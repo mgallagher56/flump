@@ -16,33 +16,24 @@ const meta: Meta<typeof SecurityPage> = {
       </HelmetProvider>
     ),
   ],
-  parameters: {
-    layout: "fullscreen",
-  },
+  parameters: { layout: "fullscreen" },
 };
 
 export default meta;
 type Story = StoryObj<typeof SecurityPage>;
 
-const assertHeading: Story["play"] = async ({ canvasElement }) => {
+const assertPage: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(
     canvas.getByRole("heading", { level: 1, name: "Security and privacy" }),
-  ).toBeInTheDocument();
-  await expect(canvas.queryByRole("dialog")).toBeNull();
+  ).toBeVisible();
+  await expect(canvas.getByRole("list", { name: "Security facts" })).toBeVisible();
 };
 
-export const Light: Story = {
-  globals: { theme: "light" },
-  play: assertHeading,
-};
+export const Light: Story = { globals: { theme: "light" }, play: assertPage };
 
 export const Dark: Story = {
   globals: { theme: "dark" },
-  parameters: {
-    // E8 waiver: color-contrast
-    a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } },
-    backgrounds: { default: "dark" },
-  },
-  play: assertHeading,
+  parameters: { backgrounds: { default: "dark" } },
+  play: assertPage,
 };
