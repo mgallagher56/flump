@@ -12,7 +12,7 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 | Page                        | Route            | Source                                                             | Verdict                     |
 | --------------------------- | ---------------- | ------------------------------------------------------------------ | --------------------------- |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.4 approved in round 8     |
+| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.5 approved in round 10    |
 | Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | Approved on the second look |
 | Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look  |
 | Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look |
@@ -80,6 +80,10 @@ E35 W5 adds two optional questions after a check-in, at most once a calendar qua
 ### Round 9: the "Reduce motion" setting (cookies 0.2)
 
 The marketing header gained a "Reduce motion" button (owner, 28 November 2026). It stores `flump-motion` (`reduce`) in localStorage, written only when the person presses it and removed when they press it again; the script before first paint only reads it, and nothing is sent. An independent Fable decider, signed `fable-decider`, checked the cookies page wording against the code on 28 November 2026 and approved it with changes: the label quoted as on screen, a data map row, and this record. It is strictly necessary (recording a selection the person made, PECR Schedule A1 paragraph 4), so no consent or banner change is needed, and the privacy notice needs no change.
+
+### Round 10: the questions after a check-in removed (privacy notice 0.5)
+
+On 28 November 2026 the owner removed the two optional questions after a check-in, with their Settings switch, and ruled that the stored answers are dropped (no one had answered). Migration `DropWellbeingAnswers1795760000000` drops `wellbeing_answers` and `user_profiles.wellbeing_questions`. Privacy notice 0.5 removes the section "Two questions after a check-in", the retention line for the answers and the mention in the right to object, and adds the 0.5 line to the version history. ROPA row 14 is withdrawn and the `data-map.md` row is removed. An independent Fable decider, signed `fable-decider`, reviewed it on 28 November 2026 and approved it with two changes, both applied verbatim: the history line says Flump "has deleted the answers" in place of "holds any answers" (backups may keep deleted data until they expire, which the Backups line already covers), and ROPA "Open for the owner" item 6 is withdrawn. It found the other legal pages, the data map, the functionality map, the export, the retention job and the tests otherwise clean. Not legal advice; Fable is not a solicitor. The notice is dated 2 December 2026, the day the release that removed the questions deployed; on the rebase onto main it became round 10, after round 9 took cookies 0.2.
 
 ## Judgement calls the reviewer made
 
