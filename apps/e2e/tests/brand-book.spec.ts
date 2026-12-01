@@ -14,7 +14,7 @@ const THEMES = ["light", "dark"] as const;
 
 interface TextCheckFailure {
   diagram: string;
-  kind: "overlap" | "clip" | "too-small";
+  kind: "overlap" | "clip" | "too-small" | "line-overlap";
   detail: string;
 }
 
@@ -44,7 +44,7 @@ test.describe("brand book", () => {
           let checkedDiagrams = 0;
           const issues: Array<{
             diagram: string;
-            kind: "overlap" | "clip" | "too-small";
+            kind: "overlap" | "clip" | "too-small" | "line-overlap";
             detail: string;
           }> = [];
 
@@ -147,6 +147,54 @@ test.describe("brand book", () => {
                       kind: "overlap",
                       detail: `"${a.text}" [${a.rect.left.toFixed(1)}, ${a.rect.top.toFixed(1)}, ${a.rect.right.toFixed(1)}, ${a.rect.bottom.toFixed(1)}] overlaps "${b.text}" [${b.rect.left.toFixed(1)}, ${b.rect.top.toFixed(1)}, ${b.rect.right.toFixed(1)}, ${b.rect.bottom.toFixed(1)}]`,
                     });
+                  }
+                }
+              }
+
+              const lineEls = Array.from(svg.querySelectorAll("path, polyline, line"));
+              for (const lineEl of lineEls) {
+                if (lineEl.hasAttribute("data-axis") || lineEl.closest("[data-axis]")) continue;
+                const style = getComputedStyle(lineEl);
+                const stroke = style.stroke;
+                const strokeWidth = Number.parseFloat(style.strokeWidth);
+                const strokeOpacity = Number.parseFloat(style.strokeOpacity);
+                const fill = style.fill;
+                const hasVisibleStroke =
+                  stroke !== "none" &&
+                  stroke !== "transparent" &&
+                  !(Number.isFinite(strokeWidth) && strokeWidth <= 0) &&
+                  !(Number.isFinite(strokeOpacity) && strokeOpacity <= 0);
+                const hasNoFill =
+                  fill === "none" || fill === "transparent" || fill === "rgba(0, 0, 0, 0)";
+                if (!hasVisibleStroke || !hasNoFill) continue;
+
+                const geom = lineEl as SVGGeometryElement;
+                const ctm = geom.getScreenCTM();
+                if (!ctm || typeof geom.getTotalLength !== "function") continue;
+                const totalLength = geom.getTotalLength();
+                if (!(totalLength > 0)) continue;
+
+                const hitTexts = new Set<number>();
+                for (let d = 0; d <= totalLength; d += 2) {
+                  const p = geom.getPointAtLength(d);
+                  const pt = new DOMPoint(p.x, p.y).matrixTransform(ctm);
+                  for (let bi = 0; bi < boxes.length; bi += 1) {
+                    if (hitTexts.has(bi)) continue;
+                    const b = boxes[bi];
+                    if (!b) continue;
+                    if (
+                      pt.x > b.rect.left + 1 &&
+                      pt.x < b.rect.right - 1 &&
+                      pt.y > b.rect.top + 1 &&
+                      pt.y < b.rect.bottom - 1
+                    ) {
+                      hitTexts.add(bi);
+                      issues.push({
+                        diagram: label,
+                        kind: "line-overlap",
+                        detail: `"${b.text}" [${b.rect.left.toFixed(1)}, ${b.rect.top.toFixed(1)}, ${b.rect.right.toFixed(1)}, ${b.rect.bottom.toFixed(1)}] intersects ${lineEl.tagName.toLowerCase()} at (${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`,
+                      });
+                    }
                   }
                 }
               }
