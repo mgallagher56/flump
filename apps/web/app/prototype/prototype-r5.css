@@ -333,3 +333,37 @@ html[data-proto-trend="beads"][data-proto-trend-state="full"]
   [data-proto-trend-variant="beads"][data-proto-trend-state="full"] {
   display: block;
 }
+
+/* ================================================================== */
+/* Round five, settled (owner, 1 Dec 2026): foreground grain, rounded */
+/* bars, stamp icons                                                   */
+/* ================================================================== */
+
+/* Surfaces that carry figures get a fainter grain, so digits stay crisp (about 60% of the rest). */
+html[data-proto-level="2"][data-proto-texture="fg"]
+  main
+  :is(
+    [data-kpi-card],
+    [data-tone="hero"],
+    [data-section-card],
+    [data-card]:has([data-figure], [data-money], [data-kpi-value])
+  ) {
+  --p-grain: url("/prototype-textures/grain-faint.svg");
+}
+/* Midnight: the small grey labels and notes on cards lifted towards the primary text, so the
+   lowest text sits comfortably above AA on the grained card. */
+html.dark[data-proto-level="2"][data-proto-texture="fg"]
+  main
+  :is([data-kpi-card], [data-section-card], [data-card], [data-tone="hero"])
+  :is([data-kpi-eyebrow], [data-kpi-foot], p, span):not(
+    [data-figure],
+    [data-figure] *,
+    [data-kpi-value],
+    [data-kpi-value] *
+  ) {
+  color: color-mix(in oklab, var(--colors-text-secondary) 55%, var(--colors-text-primary));
+}
+html[data-proto-trend="bars"][data-proto-trend-state="real"]
+  [data-proto-trend-variant="bars"][data-proto-trend-state="real"] {
+  display: block;
+}

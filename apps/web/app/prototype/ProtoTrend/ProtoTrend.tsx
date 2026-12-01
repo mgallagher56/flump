@@ -14,7 +14,7 @@ import { trendBars } from "~/features/dashboard/components/NetWorthTrendBars/Net
 type Slot = NetWorthTrendBar | null;
 
 export const PROTO_TREND_VARIANTS = ["today", "bars", "line", "beads"] as const;
-export const PROTO_TREND_STATES = ["one", "gaps", "full"] as const;
+export const PROTO_TREND_STATES = ["real", "one", "gaps", "full"] as const;
 
 /** Every month in order, with a null for each month that has no check-in. */
 const fullSlots = (bars: readonly NetWorthTrendBar[]): Slot[] => {
@@ -29,6 +29,7 @@ const fullSlots = (bars: readonly NetWorthTrendBar[]): Slot[] => {
 
 const stateSlots = (bars: readonly NetWorthTrendBar[], state: string): Slot[] => {
   const full = fullSlots(bars);
+  if (state === "real") return full;
   if (state === "one") return full.slice(-1);
   if (state === "gaps")
     return full.map((s, i) => (i === 1 || i === 2 || i === full.length - 3 ? null : s));
@@ -52,9 +53,13 @@ const scaleFor = (slots: Slot[]) => {
 
 const xFor = (i: number, n: number) => (n === 1 ? W - 24 : 12 + (i * (W - 36)) / (n - 1));
 
-const Bars: FC<{ slots: Slot[] }> = ({ slots }) => {
+/**
+ * Settled treatment (owner, 1 Dec 2026): rounded bars on the engine's own scale, which runs from
+ * zero and is never cropped (`selectNetWorthTrend`: `top` and `height` are percentages of the
+ * plot). A missing month is a small quiet dot on the zero line.
+ */
+const Bars: FC<{ slots: Slot[]; zero: number }> = ({ slots, zero }) => {
   const s = trendBars();
-  const y = scaleFor(slots);
   const n = slots.length;
   return (
     <>
@@ -65,31 +70,31 @@ const Bars: FC<{ slots: Slot[] }> = ({ slots }) => {
         strokeWidth={1.5}
         x1={0}
         x2={W}
-        y1={BASE + 2}
-        y2={BASE + 2}
+        y1={zero + 2}
+        y2={zero + 2}
       />
       {slots.map((slot, i) =>
         slot === null ? (
           <circle
             className={s.earlier}
             cx={xFor(i, n)}
-            cy={BASE - 2}
+            cy={zero - 2}
             fill="currentColor"
             key={`m${i}`}
-            opacity={0.4}
+            opacity={0.55}
             r={2.5}
           />
-        ) : (
+        ) : slot.height === 0 ? null : (
           <rect
             className={slot.latest ? s.latest : s.earlier}
             fill="currentColor"
-            height={BASE - y(slot.netWorth)}
+            height={slot.height}
             key={slot.month}
             opacity={slot.latest ? 1 : 0.58}
-            rx={7}
+            rx={Math.min(7, slot.height / 2)}
             width={18}
             x={xFor(i, n) - 9}
-            y={y(slot.netWorth)}
+            y={slot.top}
           />
         ),
       )}
@@ -265,7 +270,7 @@ export const ProtoTrend: FC<{ trend: NetWorthTrend }> = ({ trend }) => (
             key={`${variant}-${state}`}
             viewBox={`0 0 ${W} ${H}`}
           >
-            {variant === "bars" ? <Bars slots={slots} /> : null}
+            {variant === "bars" ? <Bars slots={slots} zero={trend.zeroLine} /> : null}
             {variant === "line" ? <Line slots={slots} /> : null}
             {variant === "beads" ? <Beads slots={slots} /> : null}
           </svg>
