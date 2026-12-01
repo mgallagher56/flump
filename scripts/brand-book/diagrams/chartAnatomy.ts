@@ -11,11 +11,11 @@ export function renderChartAnatomyDiagram(_tokens: BrandTokens): string {
       <rect x="592" y="14" width="64" height="22" rx="11" fill="${colorVar("surface.sunken")}" stroke="${colorVar("border")}"/>
       <text x="624" y="29" text-anchor="middle" fill="${colorVar("text.secondary")}" font-family="var(--font-body)" font-size="11" font-weight="500">Example</text>
 
-      <line x1="76" y1="62" x2="532" y2="62" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
-      <line x1="76" y1="102" x2="532" y2="102" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
-      <line x1="76" y1="142" x2="532" y2="142" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
-      <line x1="76" y1="182" x2="532" y2="182" stroke="${colorVar("chart.baseline")}" stroke-width="1.25"/>
-      <line x1="76" y1="212" x2="532" y2="212" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line data-axis x1="76" y1="62" x2="532" y2="62" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line data-axis x1="76" y1="102" x2="532" y2="102" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line data-axis x1="76" y1="142" x2="532" y2="142" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line data-axis x1="76" y1="182" x2="532" y2="182" stroke="${colorVar("chart.baseline")}" stroke-width="1.25"/>
+      <line data-axis x1="76" y1="212" x2="532" y2="212" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
 
       <text x="66" y="66" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">£150k</text>
       <text x="66" y="106" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">£100k</text>
@@ -35,7 +35,7 @@ export function renderChartAnatomyDiagram(_tokens: BrandTokens): string {
 
       <text x="544" y="74" fill="${colorVar("primary")}" font-family="var(--font-body)" font-size="11">Estimated range</text>
       <text x="544" y="94" fill="${colorVar("chart.projection")}" font-family="var(--font-body)" font-size="11" font-weight="600">Estimate (dashed)</text>
-      <text x="356" y="114" fill="${colorVar("chart.primary")}" font-family="var(--font-body)" font-size="11" font-weight="600">Net worth</text>
+      <text x="344" y="114" text-anchor="end" fill="${colorVar("chart.primary")}" font-family="var(--font-body)" font-size="11" font-weight="600">Net worth</text>
       <text x="544" y="184" fill="${colorVar("chart.debt")}" font-family="var(--font-body)" font-size="11" font-weight="600">Debt (apricot)</text>
       <text x="544" y="201" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Zero line (£0)</text>
 
@@ -57,10 +57,10 @@ export function renderChartAnatomyDiagram(_tokens: BrandTokens): string {
       <rect x="236" y="12" width="68" height="22" rx="11" fill="${colorVar("surface.sunken")}" stroke="${colorVar("border")}"/>
       <text x="270" y="27" text-anchor="middle" fill="${colorVar("text.secondary")}" font-family="var(--font-body)" font-size="12" font-weight="500">Example</text>
 
-      <line x1="60" y1="62" x2="296" y2="62" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
-      <line x1="60" y1="102" x2="296" y2="102" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
-      <line x1="60" y1="142" x2="296" y2="142" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
-      <line x1="60" y1="182" x2="296" y2="182" stroke="${colorVar("chart.baseline")}" stroke-width="1.25"/>
+      <line data-axis x1="60" y1="62" x2="296" y2="62" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line data-axis x1="60" y1="102" x2="296" y2="102" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line data-axis x1="60" y1="142" x2="296" y2="142" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line data-axis x1="60" y1="182" x2="296" y2="182" stroke="${colorVar("chart.baseline")}" stroke-width="1.25"/>
 
       <text x="52" y="66" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12" style="font-variant-numeric:tabular-nums">£150k</text>
       <text x="52" y="106" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12" style="font-variant-numeric:tabular-nums">£100k</text>
