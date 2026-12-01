@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
-import { axeBothThemes, scrollToFoot, untilStill, withoutWebgl } from "../support/marketingMotion";
+import { axeViolations, scrollToFoot, untilStill, withoutWebgl } from "../support/marketingMotion";
 
 /*
  * The marketing pages built to the approved prototypes after the home page (OTHER-PAGES-PLAN
@@ -501,30 +501,35 @@ for (const row of PAGES) {
       });
     }
 
-    test("axe finds no violation once every moment has finished, light then dark", async ({
-      browser,
-    }) => {
-      // A live-scene page opens without WebGL (withoutWebgl; coordinator, 1 Dec 2026), so its
-      // scene keeps the still image: the rest of the page is the same DOM either way, and the
-      // software-drawn scene had starved the CI runner. The home axe test keeps the live canvas.
-      const context = await browser.newContext({
-        viewport: { width: 1280, height: 900 },
-        colorScheme: "light",
+    // One test per theme (coordinator, 1 Dec 2026): each loads, scrolls and runs axe once. The
+    // features index, the largest page, ran both passes after one scroll past the limit on CI.
+    for (const theme of ["light", "dark"] as const) {
+      test(`axe finds no violation once every moment has finished, ${theme}`, async ({
+        browser,
+      }) => {
+        // A live-scene page opens without WebGL (withoutWebgl; coordinator, 1 Dec 2026), so its
+        // scene keeps the still image: the rest of the page is the same DOM either way, and the
+        // software-drawn scene had starved the CI runner. The home axe test keeps the live canvas.
+        const context = await browser.newContext({
+          viewport: { width: 1280, height: 900 },
+          colorScheme: theme,
+        });
+        if (row.scene === "live") await withoutWebgl(context);
+        const page = await context.newPage();
+        await page.goto(`${MARKETING_URL}${row.path}`);
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        if (row.scene === "live") {
+          // The still image for the reason expected, not a page that failed to draw.
+          const stage = page.locator(row.orbs.selector);
+          await expect(stage).toHaveAttribute("data-scene", "still");
+          await expect(stage).toHaveAttribute("data-still-reason", "no-webgl");
+        }
+        await scrollToFoot(page);
+        await untilStill(page, MOMENT_PARTS);
+        expect(await axeViolations(page)).toEqual([]);
+        await page.context().close();
       });
-      if (row.scene === "live") await withoutWebgl(context);
-      const page = await context.newPage();
-      await page.goto(`${MARKETING_URL}${row.path}`);
-      if (row.scene === "live") {
-        // The still image for the reason expected, not a page that failed to draw.
-        const stage = page.locator(row.orbs.selector);
-        await expect(stage).toHaveAttribute("data-scene", "still");
-        await expect(stage).toHaveAttribute("data-still-reason", "no-webgl");
-      }
-      await scrollToFoot(page);
-      await untilStill(page, MOMENT_PARTS);
-      expect(await axeBothThemes(page)).toEqual([]);
-      await page.context().close();
-    });
+    }
   });
 }
 
