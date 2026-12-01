@@ -188,6 +188,24 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
     expect(scrollTo).toHaveBeenLastCalledWith({ left: 600, behavior: "smooth" });
   });
 
+  it("changes the chosen dot's current state once, not again when the scroll lands there", async () => {
+    renderFeatures();
+    const list = screen.getByRole("list", { name: "Flump features" });
+    const pay = dot("Pay");
+    const changes: (string | null)[] = [];
+    const observer = new MutationObserver(() => changes.push(pay.getAttribute("aria-current")));
+    observer.observe(pay, { attributes: true, attributeFilter: ["aria-current"] });
+    pay.focus();
+    fireEvent.click(pay);
+    scrollRowTo(600);
+    fireEvent(list, new Event("scrollend"));
+    await Promise.resolve();
+    observer.disconnect();
+    // One change for a screen reader to announce: to current at the press, then nothing.
+    expect(changes).toEqual(["true"]);
+    expect(currentDot()).toEqual(["Pay"]);
+  });
+
   it("follows the row again once the scroll ends or the visitor scrolls it", () => {
     renderFeatures();
     const list = screen.getByRole("list", { name: "Flump features" });
