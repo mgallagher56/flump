@@ -50,10 +50,12 @@ export function renderCover(tokens: BrandTokens): string {
   ).join("");
 
   return `<section class="cover-spread" id="cover" aria-label="Flump brand book cover">
-    ${renderCoverGlassOrbs()}
     <div class="spread-inner cover-content">
-      <div class="cover-mark-wrap">
-        ${renderK2LogoSvg(tokens, { idPrefix: "cover-k2", sizePx: 200, title: "Flump three-bubble logo" })}
+      <div class="cover-mark-stage">
+        ${renderCoverGlassOrbs()}
+        <div class="cover-mark-wrap">
+          ${renderK2LogoSvg(tokens, { idPrefix: "cover-k2", sizePx: 240, title: "Flump three-bubble logo" })}
+        </div>
       </div>
       <div style="display:grid;gap:var(--space-3);justify-items:center">
         <p class="cover-kicker">Flump: finance without the fog</p>
