@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
-import { scrollToFoot, untilStill } from "../support/marketingMotion";
+import { axeBothThemes, scrollToFoot, untilStill } from "../support/marketingMotion";
 
 /*
  * The marketing pages built to the approved prototypes after the home page (OTHER-PAGES-PLAN
@@ -502,27 +501,18 @@ for (const row of PAGES) {
       });
     }
 
-    for (const theme of ["light", "dark"] as const) {
-      test(`axe finds no violation once every moment has finished, ${theme}`, async ({
-        browser,
-      }) => {
-        const page = await openPage(browser, row.path, {
-          viewport: { width: 1280, height: 900 },
-          colorScheme: theme,
-        });
-        await scrollToFoot(page);
-        await untilStill(page, MOMENT_PARTS);
-        const results = await new AxeBuilder({ page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-          .analyze();
-        expect(
-          results.violations.map(
-            (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
-          ),
-        ).toEqual([]);
-        await page.context().close();
+    test("axe finds no violation once every moment has finished, light then dark", async ({
+      browser,
+    }) => {
+      const page = await openPage(browser, row.path, {
+        viewport: { width: 1280, height: 900 },
+        colorScheme: "light",
       });
-    }
+      await scrollToFoot(page);
+      await untilStill(page, MOMENT_PARTS);
+      expect(await axeBothThemes(page)).toEqual([]);
+      await page.context().close();
+    });
   });
 }
 
