@@ -91,6 +91,7 @@ const Facts: FC = () => {
               as="li"
               className={factCard}
               data-arrive-item=""
+              radius="panel"
               data-fact={fact.id}
               id={fact.id}
               key={fact.id}
@@ -134,7 +135,7 @@ export const SecurityPage: FC = () => (
       />
       <Facts />
       <MarketingBand id="reporting" tone="canvas">
-        <SoftCard band="canvas" className={reportingCard}>
+        <SoftCard band="canvas" className={reportingCard} radius="showcase">
           <DisclosurePolicySection />
         </SoftCard>
       </MarketingBand>

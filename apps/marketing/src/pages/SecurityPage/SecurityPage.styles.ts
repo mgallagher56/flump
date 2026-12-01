@@ -39,11 +39,7 @@ export const factCard = css({
   alignItems: "flex-start",
   py: "4",
   px: "5",
-  // Longhands: they come after the card's own corner in the stylesheet, so they win.
-  borderTopLeftRadius: "20px",
-  borderTopRightRadius: "20px",
-  borderBottomLeftRadius: "20px",
-  borderBottomRightRadius: "20px",
+  // Its 20px corner is SoftCard's `panel` radius step.
   color: "text.primary",
   "& p": { margin: 0 },
 });
@@ -62,11 +58,7 @@ export const factLink = css({
 export const reportingCard = css({
   maxWidth: "46rem",
   p: "clamp(24px, 3vw, 48px)",
-  // Longhands: they come after the card's own corner in the stylesheet, so they win.
-  borderTopLeftRadius: "28px",
-  borderTopRightRadius: "28px",
-  borderBottomLeftRadius: "28px",
-  borderBottomRightRadius: "28px",
+  // Its 28px corner is SoftCard's `showcase` radius step.
   color: "text.primary",
   // The prototype's prose links (`o2-prose a`): semibold.
   "& a": { fontWeight: "semibold" },

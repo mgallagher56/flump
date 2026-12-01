@@ -6,13 +6,13 @@ import { Header } from "../../components/Header";
 import { HeroBand } from "../../components/HeroBand";
 import { MarketingBand } from "../../components/MarketingBand";
 import { MarketingPageShell } from "../../components/MarketingPageShell";
+import { InviteSignIn } from "../../components/InviteSignIn";
 import { PageMeta } from "../../components/PageMeta";
 import { SoftCard } from "../../components/SoftCard";
 import { type HeroOrbTones, StillHeroOrbs } from "../../components/StillHeroOrbs";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { PRICING } from "../../utils/pricing";
-import { signupCta } from "../../utils/site";
 import {
   featureIcon,
   featureItem,
@@ -23,6 +23,7 @@ import {
   paidNote,
   paidPrice,
   planBand,
+  planActions,
   planCard,
   planName,
   stack,
@@ -73,7 +74,6 @@ function planMoment({ gsap }: GsapKit, root: HTMLElement): undefined {
  * bubbles stay at the band's far edges (none under 64rem, where they would sit behind the card).
  */
 export const PricingPage: FC = () => {
-  const cta = signupCta();
   const ref = useRef<HTMLDivElement>(null);
   useGsapMoment(ref, planMoment);
   // Build-time constant (vite.config.ts): false in a launch build with no price set, so the paid
@@ -105,6 +105,7 @@ export const PricingPage: FC = () => {
               as="section"
               className={planCard}
               data-plan="beta"
+              radius="showcase"
             >
               <h2 className={planName} id="plan-beta">
                 Free during the beta
@@ -119,10 +120,11 @@ export const PricingPage: FC = () => {
                   </li>
                 ))}
               </ul>
-              <div>
+              <div className={planActions}>
                 <Button asChild size="lg" variant="primary">
-                  <a href={cta.href}>{cta.label}</a>
+                  <a href="/preview">Interactive preview</a>
                 </Button>
+                <InviteSignIn />
               </div>
             </SoftCard>
 

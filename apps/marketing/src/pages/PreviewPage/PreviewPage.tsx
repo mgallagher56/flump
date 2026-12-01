@@ -178,6 +178,7 @@ export const PreviewPage: FC = () => {
         </PreviewMoment>
         <TicketClose
           text="Flump is free during the beta. Enter a few rough numbers to see where you stand."
+          signIn
           titleId="preview-cta-title"
           tone="canvas"
         />

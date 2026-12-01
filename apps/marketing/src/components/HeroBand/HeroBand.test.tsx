@@ -23,16 +23,11 @@ describe("HeroBand", () => {
     expect(within(region).queryByRole("link")).toBeNull();
   });
 
-  it("puts the actions and then the pause control under the copy when given", () => {
-    render(
-      band({
-        actions: <a href="/x">Request an invite</a>,
-        pause: <button type="button">Pause animation</button>,
-      }),
-    );
-    const link = screen.getByRole("link", { name: "Request an invite" });
-    const pause = screen.getByRole("button", { name: "Pause animation" });
-    expect(link.compareDocumentPosition(pause) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  it("puts the actions under the copy when given", () => {
+    render(band({ actions: <a href="/x">Interactive preview</a> }));
+    const lead = screen.getByText("One plan you can use today.");
+    const link = screen.getByRole("link", { name: "Interactive preview" });
+    expect(lead.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("leaves out a label that only repeats the title, and keeps one that does not", () => {

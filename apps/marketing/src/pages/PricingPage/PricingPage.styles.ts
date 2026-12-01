@@ -16,11 +16,15 @@ export const planCard = css({
   display: "grid",
   gap: "5",
   p: "clamp(24px, 3vw, 48px)",
-  // Longhands: they come after the card's own corner in the stylesheet, so they win.
-  borderTopLeftRadius: "28px",
-  borderTopRightRadius: "28px",
-  borderBottomLeftRadius: "28px",
-  borderBottomRightRadius: "28px",
+  // Its 28px corner is SoftCard's `showcase` radius step.
+});
+
+/** The plan's button, then the quiet sign-in line under it, from the card's left edge. */
+export const planActions = css({
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "flex-start",
+  gap: "3",
 });
 
 export const planName = css({
