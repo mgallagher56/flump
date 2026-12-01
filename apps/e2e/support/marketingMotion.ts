@@ -78,22 +78,17 @@ export async function scrollToFoot(page: Page): Promise<void> {
 /**
  * axe at WCAG 2.2 AA on a page whose moments have all finished, once in each theme: light, then the
  * page switched to dark in place (the theme follows the system setting live), so one load and one
- * full scroll serve both. Waits for the theme to flip and its colour transitions to end first.
- * Returns each violation as "rule: targets", prefixed with its theme.
+ * full scroll serve both. Transitions are switched off first, so the new theme's colours apply at
+ * once: waiting for them to end instead never returned on home, whose off-screen bands skip
+ * rendering (`content-visibility: auto`), so a colour transition there never runs. axe reads
+ * only the final colours. Returns each violation as "rule: targets", prefixed with its theme.
  */
 export async function axeBothThemes(page: Page): Promise<string[]> {
   const found: string[] = [];
+  await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    await page.evaluate(() =>
-      Promise.all(
-        document
-          .getAnimations()
-          .filter((animation) => animation instanceof CSSTransition)
-          .map((animation) => animation.finished.catch(() => undefined)),
-      ),
-    );
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
