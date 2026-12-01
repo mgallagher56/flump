@@ -218,6 +218,25 @@ describe("merge gate (BE-01)", () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
+  // PR 991 (coordinator, 1 Dec 2026): E2E smoke runs as two shards by spec file and reports through
+  // the job that keeps the required name. It must run even when a shard fails or is cancelled, and
+  // pass only when both shards succeeded: a skipped or cancelled shard is not a pass.
+  test("the E2E smoke aggregate needs both shards, always runs and passes only on success", () => {
+    const ci = readWorkflow("ci-pipeline.yml");
+    const job = ci.jobs["e2e-smoke"] as Job & { needs?: string; if?: string; steps?: unknown[] };
+    expect(job.name).toBe("🎭 E2E smoke");
+    expect(job.needs).toBe("e2e-smoke-shard");
+    expect(job.if).toContain("always()");
+    const [check] = (job.steps ?? []) as { env?: Record<string, string>; run?: string }[];
+    expect(check?.env?.SHARDS).toBe("${{ needs.e2e-smoke-shard.result }}");
+    expect(check?.run).toContain('test "$SHARDS" = "success"');
+    const shard = ci.jobs["e2e-smoke-shard"] as Job & {
+      steps?: { env?: Record<string, string> }[];
+    };
+    expect(shard.strategy?.matrix?.specs).toEqual(["home", "rest"]);
+    expect(shard.steps?.some((step) => step.env?.E2E_SPECS === "${{ matrix.specs }}")).toBe(true);
+  });
+
   // E41 P5: the Storybook halves report through the jobs that keep the required names. Dropping a
   // need, or the success check, would quietly stop a required check covering part of the suite.
   test("the Storybook a11y aggregates need every leg of their theme and pass only on success", () => {
