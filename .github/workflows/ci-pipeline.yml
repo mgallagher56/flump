@@ -439,11 +439,19 @@ jobs:
   # Playwright smoke suite (apps/e2e): the built backend, web and marketing apps against a real
   # Postgres, signed in through the test-only cookie session (E2E_DEV_SESSION, development
   # builds only; see apps/e2e/README.md). Playwright starts the three servers itself.
-  e2e-smoke:
-    name: 🎭 E2E smoke
+  # Two shards, split by spec file (coordinator, 1 Dec 2026): the home page spec alone, and every
+  # other spec (apps/e2e/playwright.config.ts, E2E_SPECS). One job no longer fits its 15 minutes
+  # at two workers, and three workers starved the runner. The required check is the aggregator
+  # below, under this job's old name.
+  e2e-smoke-shard:
+    name: 🎭 E2E smoke (${{ matrix.specs }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        specs: [home, rest]
     permissions:
       actions: write
       contents: read
@@ -505,7 +513,11 @@ jobs:
 
       # Retries are off (L10), so a flaky spec fails here instead of passing on a second try. A
       # spec parked in apps/e2e/quarantine.ts is skipped by the run and named in the job summary.
+      # A shard that finds no tests fails: Playwright exits non-zero on "No tests found", and the
+      # run passes no --pass-with-no-tests.
       - name: 🎭 Run E2E smoke tests
+        env:
+          E2E_SPECS: ${{ matrix.specs }}
         run: bun run test:e2e
 
       - name: 🧾 Report quarantined specs
@@ -518,12 +530,31 @@ jobs:
         # actions/upload-artifact v7.0.2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.specs }}
           path: |
             apps/e2e/playwright-report
             apps/e2e/test-results
           retention-days: 7
           if-no-files-found: ignore
+
+  # The required check (.github/required-checks.json), under the smoke job's old id and name. It
+  # always runs and passes only when the shards' combined result is exactly success: a failed,
+  # cancelled or skipped shard fails it. On the nightly schedule the shards do not run, so neither
+  # does this.
+  e2e-smoke:
+    name: 🎭 E2E smoke
+    needs: e2e-smoke-shard
+    if: ${{ always() && github.event_name != 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: ✅ Both shards passed
+        env:
+          SHARDS: ${{ needs.e2e-smoke-shard.result }}
+        run: |
+          echo "E2E smoke shards: $SHARDS"
+          test "$SHARDS" = "success"
 
   # E12 S1a: the Expo app (apps/mobile). Lint, types, Jest, a production export for iOS and Android,
   # the bundle search and expo-doctor, all on this Linux runner: no EAS Build, no paid minutes, no
