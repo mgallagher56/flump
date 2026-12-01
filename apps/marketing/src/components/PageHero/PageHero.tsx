@@ -2,8 +2,6 @@ import { type FC, type ReactNode, useRef } from "react";
 import { HeroBand } from "../HeroBand";
 import { HeroOrbs, type HeroOrbTones } from "../HeroOrbs";
 import { LitCtas } from "../LitCtas";
-import { MotionControl } from "../MotionControl";
-import { heroPause } from "./PageHero.styles";
 
 export interface PageHeroProps {
   /** The h1's id; it labels the band. */
@@ -16,7 +14,7 @@ export interface PageHeroProps {
   badge?: ReactNode;
   /** One more line under the lead (and the badge). */
   note?: string;
-  /** Where "Interactive preview" beside "Request an invite" goes; left out, no second button. */
+  /** Where "Interactive preview" goes: the preview, or one section of it. */
   previewHref?: string;
   /** The four orb colours, biggest first. */
   tones: HeroOrbTones;
@@ -26,22 +24,17 @@ export interface PageHeroProps {
 
 /**
  * The first band of the features and area pages (OTHER-PAGES-PLAN slice P1, from the approved
- * prototypes at `prototypes/others`): `HeroBand` with the calls to action and the pointer light, and
- * the orbs beside the copy, live at scene level S1. The scene is this page's only ambient motion,
- * so its pause control sits here, under the calls to action (MK14, WCAG 2.2.2).
+ * prototypes at `prototypes/others`): `HeroBand` with the one call to action, "Interactive preview",
+ * and its pointer light, and the orbs beside the copy, live at scene level S1. The scene is this
+ * page's only ambient motion; the header's "Reduce motion" stops it (MK14, WCAG 2.2.2).
  */
 export const PageHero: FC<PageHeroProps> = ({ previewHref, tones, ...band }) => {
   const ref = useRef<HTMLElement>(null);
   return (
     <HeroBand
       {...band}
-      actions={<LitCtas previewHref={previewHref} secondary={Boolean(previewHref)} />}
+      actions={<LitCtas previewHref={previewHref} />}
       orbs={<HeroOrbs tones={tones} watchRef={ref} />}
-      pause={
-        <span className={heroPause}>
-          <MotionControl />
-        </span>
-      }
       ref={ref}
     />
   );

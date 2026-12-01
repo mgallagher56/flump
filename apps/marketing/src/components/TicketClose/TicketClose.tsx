@@ -1,9 +1,10 @@
 import { Button } from "@repo/ui";
-import { type FC, useRef } from "react";
+import { type FC, type ReactNode, useRef } from "react";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { signupCta } from "../../utils/site";
-import { GettingStartedTicket } from "../GettingStartedTicket";
+import { signInHref } from "../../utils/site";
+import { CloseStack } from "../CloseStack";
 import { closeMoment } from "../HomeClose";
+import { InviteSignIn } from "../InviteSignIn";
 import { MarketingBand } from "../MarketingBand";
 import type { MarketingSectionTone } from "../MarketingSection";
 import { SoftCard } from "../SoftCard";
@@ -11,23 +12,33 @@ import { closeCard, closePicture, closeText, closeTitle } from "./TicketClose.st
 
 export interface TicketCloseProps {
   tone: MarketingSectionTone;
-  /** The line under the question; the area pages' own by default. */
+  /** The one line under the question. */
   text?: string;
-  /** The question's id, which labels the band. */
+  /** The question's id, which names the band. */
   titleId?: string;
+  /** The close's picture; prototype 10's gathered stack unless a page gives another. */
+  picture?: ReactNode;
+  /**
+   * The button signs in instead of opening the preview: for the preview page itself, where the
+   * preview is already open (coordinator, 28 Nov 2026).
+   */
+  signIn?: boolean;
 }
 
 /**
- * The close of the area and AI connection pages (the approved prototypes): the getting started
- * ticket, the question, one line and "Request an invite" in one card, in production's words. The
- * card rises, then the ticket, once, on time.
+ * The close of the area and AI connection pages: the picture (prototype 10's gathered stack of the
+ * home hero's pieces, owner, 28 Nov 2026), the question, one line, "Interactive preview" and the
+ * quiet sign-in line for people with an invite link (invites are shared by hand, owner,
+ * 28 Nov 2026), in one card, in production's words. The card rises, then the pieces gather, once,
+ * on time.
  */
 export const TicketClose: FC<TicketCloseProps> = ({
   tone,
   text = "Start with a few rough figures.",
   titleId = "feature-cta-title",
+  picture = <CloseStack />,
+  signIn = false,
 }) => {
-  const cta = signupCta();
   const ref = useRef<HTMLDivElement>(null);
   useGsapMoment(ref, closeMoment);
   return (
@@ -36,18 +47,24 @@ export const TicketClose: FC<TicketCloseProps> = ({
         <SoftCard
           band={tone === "canvas" ? "canvas" : "card"}
           className={closeCard}
+          radius="showcase"
           data-testid="feature-final-cta"
         >
           <div className={closePicture} data-close-picture="">
-            <GettingStartedTicket />
+            {picture}
           </div>
           <h2 className={closeTitle} id={titleId}>
             Ready to see your own figures?
           </h2>
           <p className={closeText}>{text}</p>
           <Button asChild size="lg" variant="primary">
-            <a href={cta.href}>{cta.label}</a>
+            {signIn ? (
+              <a href={signInHref()}>Sign in</a>
+            ) : (
+              <a href="/preview">Interactive preview</a>
+            )}
           </Button>
+          {!signIn && <InviteSignIn />}
         </SoftCard>
       </div>
     </MarketingBand>

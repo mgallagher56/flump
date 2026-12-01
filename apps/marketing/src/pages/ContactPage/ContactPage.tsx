@@ -15,7 +15,6 @@ import { useGsapMoment } from "../../motion/useGsapMoment";
 import { mailto, SUPPORT_EMAIL } from "../../utils/site";
 import {
   addressLine,
-  betaBand,
   card,
   cardHeading,
   link,
@@ -47,7 +46,7 @@ export const ContactPage: FC = () => {
     <MarketingPageShell>
       <PageMeta
         title="Contact | Flump"
-        description="Email Flump to ask for a beta invite, with a question or feedback, or to raise a complaint."
+        description="Email Flump with a question or feedback, or to raise a complaint."
       />
 
       <Header />
@@ -56,15 +55,15 @@ export const ContactPage: FC = () => {
         <HeroBand
           compact
           data-testid="contact-hero"
-          lead="Email us for an invite, with a question or with feedback."
+          lead="Email us with a question or with feedback."
           orbs={<StillHeroOrbs tones={CONTACT_HERO_TONES} />}
           title="Contact Flump"
           titleId="contact-title"
         />
-        <MarketingBand className={betaBand} id="beta" tone="card" width="narrow">
+        <MarketingBand tone="card" width="narrow">
           <div className={stack} ref={ref}>
             <TiltLight data-arrive-item="">
-              <SoftCard aria-labelledby="contact-email" as="section" className={card}>
+              <SoftCard aria-labelledby="contact-email" as="section" className={card} radius="showcase">
                 <h2 className={cardHeading} id="contact-email">
                   Email
                 </h2>
@@ -77,7 +76,7 @@ export const ContactPage: FC = () => {
                   )}
                 </p>
                 <p className={prose}>
-                  Sign-up is invite-only, so ask here. Privacy requests and complaints come here
+                  Access is by invite link during testing. Privacy requests and complaints come here
                   too. Please leave out account numbers, balances and other financial details.
                 </p>
               </SoftCard>

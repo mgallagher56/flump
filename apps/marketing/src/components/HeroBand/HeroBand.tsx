@@ -25,8 +25,6 @@ export interface HeroBandProps {
   orbs: ReactNode;
   /** The calls to action under the copy; left out, none (the approved S0 pages have none). */
   actions?: ReactNode;
-  /** The pause control, under the calls to action, when the band has ambient motion. */
-  pause?: ReactNode;
   /** The shorter band of a page whose hero is a title and one line. */
   compact?: boolean;
   /** The band, for a scene that loads as it nears the viewport. */
@@ -49,7 +47,6 @@ export const HeroBand: FC<HeroBandProps> = ({
   note,
   orbs,
   actions,
-  pause,
   compact = false,
   ref,
   children,
@@ -68,7 +65,6 @@ export const HeroBand: FC<HeroBandProps> = ({
         {note && <p className={heroNote}>{note}</p>}
         {children}
         {actions && <div className={heroCtas}>{actions}</div>}
-        {pause}
       </div>
     </div>
   </section>
