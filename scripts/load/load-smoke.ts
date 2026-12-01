@@ -27,6 +27,7 @@ import {
   type Sample,
   summarise,
   summaryMarkdown,
+  termsAgreementFor,
 } from "./lib";
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -135,6 +136,31 @@ async function waitUntilReady(): Promise<void> {
   fail(`${base.origin}${HEALTH_ROUTE} did not answer 200 within 60 seconds`);
 }
 
+/**
+ * Agrees to the terms of use in force the way a person does through the web app's acceptance page
+ * (apps/web/app/routes/terms-acceptance.tsx): read the newest versions, then record them. Until
+ * then the AuthGuard answers 403 `terms_not_accepted` to every other route. Idempotent: nothing is
+ * written once the newest versions are agreed.
+ */
+async function agreeToTerms(): Promise<void> {
+  const status = await call("/user-profile/terms-acceptance");
+  if (status.status !== 200)
+    fail(`GET /user-profile/terms-acceptance answered ${status.status} before the run`);
+  let agreement: ReturnType<typeof termsAgreementFor>;
+  try {
+    agreement = termsAgreementFor(status.json);
+  } catch (error) {
+    fail((error as Error).message);
+  }
+  if (!agreement) return;
+  const recorded = await call("/user-profile/terms-acceptance", {
+    method: "POST",
+    body: agreement,
+  });
+  if (recorded.status !== 200)
+    fail(`POST /user-profile/terms-acceptance answered ${recorded.status} before the run`);
+}
+
 /** Idempotent: writes the sample rows only when the dev user has none of them. */
 async function seed(): Promise<void> {
   const accounts = await call("/accounts");
@@ -194,6 +220,7 @@ async function run(): Promise<Sample[]> {
 }
 
 await waitUntilReady();
+await agreeToTerms();
 await seed();
 // One unrecorded pass, so the first measured request is not also the first query on a cold pool.
 for (const route of READ_ROUTES) {

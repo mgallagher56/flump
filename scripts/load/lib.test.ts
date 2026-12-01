@@ -11,6 +11,7 @@ import {
   type Sample,
   summarise,
   summaryMarkdown,
+  termsAgreementFor,
 } from "./lib";
 
 describe("assertLocalTarget", () => {
@@ -183,5 +184,42 @@ describe("load smoke workflow", () => {
 
   test("runs on a schedule", () => {
     expect(workflow).toMatch(/schedule:\s*\n\s*- cron:/);
+  });
+});
+
+describe("termsAgreementFor", () => {
+  const doc = (version: string) => ({
+    version,
+    updated: "25 November 2026",
+    effectiveFrom: "2026-11-25",
+    path: "/terms",
+    changed: false,
+  });
+  const status = (agreed: boolean) => ({
+    required: !agreed,
+    agreed,
+    firstTime: !agreed,
+    terms: doc("3.0"),
+    privacyNotice: doc("2.1"),
+  });
+
+  test("sends the newest versions the status lists when they are not agreed", () => {
+    expect(termsAgreementFor(status(false))).toEqual({
+      termsVersion: "3.0",
+      privacyNoticeVersion: "2.1",
+    });
+  });
+
+  test("sends nothing once the newest versions are agreed", () => {
+    expect(termsAgreementFor(status(true))).toBeNull();
+  });
+
+  test("refuses a status it cannot read rather than guessing", () => {
+    expect(() => termsAgreementFor(null)).toThrow("agreed");
+    expect(() => termsAgreementFor({ agreed: "no" })).toThrow("agreed");
+    expect(() => termsAgreementFor({ agreed: false, terms: doc("3.0") })).toThrow("versions");
+    expect(() =>
+      termsAgreementFor({ agreed: false, terms: { version: 3 }, privacyNotice: doc("2.1") }),
+    ).toThrow("versions");
   });
 });
