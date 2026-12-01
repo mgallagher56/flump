@@ -124,7 +124,7 @@ export function renderUiButtonsSpecimen(): string {
   const buttons = React.createElement(
     "div",
     { className: "ui-specimen-row", "data-ui-specimen": "button" },
-    React.createElement(Button, { type: "button", variant: "primary" }, "Request an invite"),
+    React.createElement(Button, { type: "button", variant: "primary" }, "Save changes"),
     React.createElement(Button, { type: "button", variant: "secondary" }, "Edit details"),
     React.createElement(Button, { type: "button", variant: "outline" }, "Interactive preview"),
     React.createElement(Button, { type: "button", variant: "ghost" }, "Cancel"),
