@@ -10,9 +10,9 @@ import { renderUiExampleTagSpecimen } from "../uiSpecimens";
 export function renderIllustrationChapter(tokens: BrandTokens): string {
   const defs = tokens.illustration.definitions;
   const h = tokens.sampleHousehold;
-  const openerVisual = `<div class="opener-visual-plate">
+  const openerVisual = `<div class="opener-open-visual">
     ${renderDocumentPictureSvg(tokens, defs["feature-accounts"], "illus-opener-accounts", "orb")}
-    <p class="swatch-note">Drawn live from shared shape coordinates used across the website, web app and mobile app.</p>
+    <p class="swatch-note">Drawn directly as vector shapes so the website, web app and mobile app render the exact same picture.</p>
   </div>`;
 
   const madeFromRows = [
@@ -66,20 +66,20 @@ export function renderIllustrationChapter(tokens: BrandTokens): string {
     {
       pic: defs["empty-accounts"],
       id: "illus-empty-accounts",
-      title: "Empty accounts state",
-      note: "Neutral paper and mint tones for an uncrowded starting screen.",
+      title: "Empty accounts",
+      note: "Stacked savings and credit cards with a dashed space for the next account and a No bank login pill.",
     },
     {
       pic: defs["check-in-done"],
       id: "illus-check-in-done",
-      title: "Completed check-in",
-      note: "A quiet calendar slip confirming the month is recorded.",
+      title: "Completed monthly check-in",
+      note: "A ticked monthly check-in slip listing example savings, pension and credit card balances.",
     },
     {
-      pic: defs["empty-pension"],
-      id: "illus-empty-pension",
-      title: "Empty pension state",
-      note: "Sample figure tagged with the real-text Example label.",
+      pic: defs["feature-debt"],
+      id: "illus-feature-debt",
+      title: "Credit card",
+      note: "A mint credit card showing an example balance, interest rate and monthly payment without red or alarm.",
     },
   ]
     .map(
@@ -93,22 +93,22 @@ export function renderIllustrationChapter(tokens: BrandTokens): string {
 
   const orbGallery = [
     {
-      pic: defs["feature-ai-connection"],
-      id: "illus-ai-connection",
-      title: "AI connection",
-      note: "Opt-in sky, teal, violet and rose accents on marketing.",
+      pic: defs["check-in"],
+      id: "illus-check-in",
+      title: "Check-in calendar",
+      note: "Calendar page with an opt-in teal month band and a rose edge on the Check-in day tab.",
     },
     {
-      pic: defs["feature-pay"],
-      id: "illus-feature-pay",
-      title: "Take-home pay slip",
-      note: "Tilted payslip with tabular figures and crisp contrast.",
+      pic: defs["empty-pension"],
+      id: "illus-empty-pension",
+      title: "Pension statement",
+      note: "Stacked pension statement with an opt-in violet header mark and rule.",
     },
     {
-      pic: defs["feature-debt"],
-      id: "illus-feature-debt",
-      title: "Repayment schedule card",
-      note: "Card statement illustration without alarm or red fills.",
+      pic: defs["not-found"],
+      id: "illus-not-found",
+      title: "Where next? card",
+      note: "Direction card with opt-in violet and teal tinted tabs for navigation.",
     },
   ]
     .map(
@@ -124,9 +124,9 @@ export function renderIllustrationChapter(tokens: BrandTokens): string {
     ${renderChapterOpener({
       num: "07",
       title: "Illustration",
-      lead: "Tilted paper documents, bank cards, payslips and calendar slips drawn directly from shared shape coordinates.",
+      lead: "Tilted paper documents, bank cards, payslips and calendar slips drawn directly from shared shape lists.",
       visualHtml: openerVisual,
-      surface: "subtle",
+      surface: "canvas",
       hook: "chapter-07",
     })}
 
@@ -135,7 +135,7 @@ export function renderIllustrationChapter(tokens: BrandTokens): string {
         <div class="editorial-copy">
           <h3 class="sub-title">Quiet paper documents in the apps</h3>
           <p class="prose">
-            Empty states and monthly check-ins stay neutral in paper and mint tones, tilted at most 6 degrees and sized so small text never drops below 12 pixels. Every sample figure carries a real-text "${tokens.illustration.exampleTag.text}" tag.
+            Empty states and monthly check-ins stay neutral in paper and mint tones, tilted at most 6 degrees and sized so small text never drops below 12 pixels. Every sample figure carries a readable "${tokens.illustration.exampleTag.text}" tag.
           </p>
         </div>
         <div class="grid-3">
@@ -197,7 +197,7 @@ export function renderIllustrationChapter(tokens: BrandTokens): string {
               </div>
             </div>
             <figcaption class="diagram-caption">
-              Six household documents gathering once into one Monthly picture card, showing the home page opening sequence.
+              Example household: six documents gathering once into one Monthly picture card, showing the home page opening sequence.
             </figcaption>
           </figure>
         </div>
@@ -213,7 +213,8 @@ export function renderIllustrationChapter(tokens: BrandTokens): string {
           desktopAlt:
             "Marketing AI connection page at 1280px showing glass orbs and tilted document preview",
           phoneAlt: "Marketing AI connection page at 375px phone width",
-          caption: "AI connection page at 1280px and 375px.",
+          caption: "AI connection page.",
+          layout: "pair-reverse",
         })}
       </div>
     </div>
@@ -226,7 +227,7 @@ export function renderIllustrationChapter(tokens: BrandTokens): string {
             <ul class="plain-list">
               <li>Illustrations are decorative and always sit beside plain text carrying the full meaning.</li>
               <li>Empty states pair one paper picture with one sentence and one clear action.</li>
-              <li>Every document showing sample pounds or percentages carries the real-text "Example" tag.</li>
+              <li>Every document showing sample pounds or percentages carries the readable "Example" tag.</li>
             </ul>
           </article>
           <article class="card">

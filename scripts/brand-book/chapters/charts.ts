@@ -5,42 +5,75 @@ import { type BrandTokens, colorVar } from "../tokens";
 export function renderChartsChapter(tokens: BrandTokens): string {
   const h = tokens.sampleHousehold;
   const drawMs = Number.parseFloat(tokens.authored.primitiveDurations.draw.value);
-  const openerVisual = `<div class="opener-visual-plate" data-motion-hook="chart-specimen">
+  const openerVisual = `<div class="opener-open-visual" data-motion-hook="chart-specimen">
     ${renderChartAnatomyDiagram(tokens)}
   </div>`;
 
-  const drawnChartSvg = `<svg viewBox="0 0 640 240" role="img" aria-labelledby="diag-draw-chart-title diag-draw-chart-desc">
-    <title id="diag-draw-chart-title">Self-drawing savings chart</title>
-    <desc id="diag-draw-chart-desc">Sample household cash and savings line drawing from June to November, ending at ${h.savings} and ${h.savingsRate}.</desc>
-    <rect x="1" y="1" width="638" height="238" rx="14" fill="${colorVar("surface.card")}" stroke="${colorVar("border")}"/>
-    <text x="24" y="30" fill="${colorVar("text.primary")}" font-family="var(--font-heading)" font-size="13" font-weight="600">Cash and savings over six months</text>
-    <rect x="552" y="14" width="64" height="22" rx="11" fill="${colorVar("surface.sunken")}" stroke="${colorVar("border")}"/>
-    <text x="584" y="29" text-anchor="middle" fill="${colorVar("text.secondary")}" font-family="var(--font-body)" font-size="11" font-weight="500">Example</text>
+  const drawnChartSvg = `
+    <svg class="diagram-svg-wide" viewBox="0 0 640 240" role="img" aria-labelledby="diag-draw-chart-title diag-draw-chart-desc">
+      <title id="diag-draw-chart-title">Self-drawing savings chart</title>
+      <desc id="diag-draw-chart-desc">Sample household cash and savings line drawing from June to November, ending at ${h.savings} and ${h.savingsRate}.</desc>
+      <rect x="1" y="1" width="638" height="238" rx="14" fill="${colorVar("surface.card")}" stroke="${colorVar("border")}"/>
+      <text x="24" y="30" fill="${colorVar("text.primary")}" font-family="var(--font-heading)" font-size="13" font-weight="600">Cash and savings over six months</text>
+      <rect x="552" y="14" width="64" height="22" rx="11" fill="${colorVar("surface.sunken")}" stroke="${colorVar("border")}"/>
+      <text x="584" y="29" text-anchor="middle" fill="${colorVar("text.secondary")}" font-family="var(--font-body)" font-size="11" font-weight="500">Example</text>
 
-    <line x1="72" y1="62" x2="540" y2="62" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
-    <line x1="72" y1="106" x2="540" y2="106" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
-    <line x1="72" y1="150" x2="540" y2="150" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
-    <line x1="72" y1="194" x2="540" y2="194" stroke="${colorVar("chart.baseline")}" stroke-width="1.25"/>
+      <line x1="72" y1="62" x2="540" y2="62" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line x1="72" y1="106" x2="540" y2="106" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line x1="72" y1="150" x2="540" y2="150" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line x1="72" y1="194" x2="540" y2="194" stroke="${colorVar("chart.baseline")}" stroke-width="1.25"/>
 
-    <text x="60" y="66" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">£24k</text>
-    <text x="60" y="110" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">£18k</text>
-    <text x="60" y="154" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">£12k</text>
-    <text x="60" y="198" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">£6k</text>
+      <text x="60" y="66" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">£24k</text>
+      <text x="60" y="110" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">£18k</text>
+      <text x="60" y="154" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">£12k</text>
+      <text x="60" y="198" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">£6k</text>
 
-    <path class="motion-chart-area" d="M72,162 L165,148 L259,134 L353,120 L446,104 L540,86 L540,194 L72,194 Z" fill="${colorVar("chart.wealth")}" fill-opacity="0.14"/>
-    <path class="motion-chart-line" pathLength="100" d="M72,162 L165,148 L259,134 L353,120 L446,104 L540,86" fill="none" stroke="${colorVar("chart.wealth")}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle class="motion-chart-dot" cx="540" cy="86" r="5" fill="${colorVar("chart.wealth")}"/>
+      <path class="motion-chart-area" d="M72,162 L165,146 L259,132 L353,118 L446,102 L540,84 L540,194 L72,194 Z" fill="${colorVar("chart.wealth")}" fill-opacity="0.14"/>
+      <path class="motion-chart-line" pathLength="100" d="M72,162 L165,146 L259,132 L353,118 L446,102 L540,84" fill="none" stroke="${colorVar("chart.wealth")}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle class="motion-chart-dot" cx="540" cy="84" r="5" fill="${colorVar("chart.wealth")}"/>
 
-    <text x="554" y="83" fill="${colorVar("text.primary")}" font-family="var(--font-heading)" font-size="13" font-weight="700" style="font-variant-numeric:tabular-nums">${h.savings}</text>
-    <text x="554" y="102" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">${h.savingsRate}</text>
+      <text x="554" y="81" fill="${colorVar("text.primary")}" font-family="var(--font-heading)" font-size="13" font-weight="700" style="font-variant-numeric:tabular-nums">${h.savings}</text>
+      <text x="554" y="100" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">${h.savingsRate}</text>
 
-    <text x="72" y="220" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Jun</text>
-    <text x="165" y="220" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Jul</text>
-    <text x="259" y="220" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Aug</text>
-    <text x="353" y="220" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Sep</text>
-    <text x="446" y="220" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Oct</text>
-    <text x="540" y="220" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Nov</text>
-  </svg>`;
+      <text x="72" y="220" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Jun</text>
+      <text x="165" y="220" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Jul</text>
+      <text x="259" y="220" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Aug</text>
+      <text x="353" y="220" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Sep</text>
+      <text x="446" y="220" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Oct</text>
+      <text x="540" y="220" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="11">Nov</text>
+    </svg>
+    <svg class="diagram-svg-narrow" viewBox="0 0 320 264" role="img" aria-labelledby="diag-draw-chart-n-title diag-draw-chart-n-desc">
+      <title id="diag-draw-chart-n-title">Self-drawing savings chart</title>
+      <desc id="diag-draw-chart-n-desc">Sample household cash and savings line drawing from June to November, ending at ${h.savings} and ${h.savingsRate}.</desc>
+      <rect x="1" y="1" width="318" height="262" rx="12" fill="${colorVar("surface.card")}" stroke="${colorVar("border")}"/>
+      <text x="16" y="28" fill="${colorVar("text.primary")}" font-family="var(--font-heading)" font-size="13" font-weight="600">Cash and savings</text>
+      <rect x="236" y="12" width="68" height="22" rx="11" fill="${colorVar("surface.sunken")}" stroke="${colorVar("border")}"/>
+      <text x="270" y="27" text-anchor="middle" fill="${colorVar("text.secondary")}" font-family="var(--font-body)" font-size="12" font-weight="500">Example</text>
+
+      <text x="16" y="54" fill="${colorVar("text.primary")}" font-family="var(--font-heading)" font-size="14" font-weight="700" style="font-variant-numeric:tabular-nums">${h.savings}</text>
+      <text x="86" y="54" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12" style="font-variant-numeric:tabular-nums">${h.savingsRate}</text>
+
+      <line x1="56" y1="78" x2="296" y2="78" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line x1="56" y1="118" x2="296" y2="118" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line x1="56" y1="158" x2="296" y2="158" stroke="${colorVar("chart.grid")}" stroke-width="1"/>
+      <line x1="56" y1="198" x2="296" y2="198" stroke="${colorVar("chart.baseline")}" stroke-width="1.25"/>
+
+      <text x="48" y="82" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12" style="font-variant-numeric:tabular-nums">£24k</text>
+      <text x="48" y="122" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12" style="font-variant-numeric:tabular-nums">£18k</text>
+      <text x="48" y="162" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12" style="font-variant-numeric:tabular-nums">£12k</text>
+      <text x="48" y="202" text-anchor="end" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12" style="font-variant-numeric:tabular-nums">£6k</text>
+
+      <path class="motion-chart-area" d="M64,170 L110,155 L156,142 L202,128 L248,112 L292,96 L292,198 L64,198 Z" fill="${colorVar("chart.wealth")}" fill-opacity="0.14"/>
+      <path class="motion-chart-line" pathLength="100" d="M64,170 L110,155 L156,142 L202,128 L248,112 L292,96" fill="none" stroke="${colorVar("chart.wealth")}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle class="motion-chart-dot" cx="292" cy="96" r="5" fill="${colorVar("chart.wealth")}"/>
+
+      <text x="64" y="226" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12">Jun</text>
+      <text x="110" y="226" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12">Jul</text>
+      <text x="156" y="226" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12">Aug</text>
+      <text x="202" y="226" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12">Sep</text>
+      <text x="248" y="226" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12">Oct</text>
+      <text x="292" y="226" text-anchor="middle" fill="${colorVar("text.muted")}" font-family="var(--font-body)" font-size="12">Nov</text>
+    </svg>`;
 
   const seriesChips = [
     {
@@ -48,7 +81,7 @@ export function renderChartsChapter(tokens: BrandTokens): string {
       tone: "var(--color-chart-primary)",
       note: "Primary teal line",
     },
-    { name: "Savings", tone: "var(--color-chart-wealth)", note: "Sage pot growth" },
+    { name: "Savings", tone: "var(--color-chart-wealth)", note: "Sage green for savings balances" },
     { name: "What you owe", tone: "var(--color-chart-debt)", note: "Warm apricot, never red" },
     {
       name: "Future estimates",
@@ -71,7 +104,7 @@ export function renderChartsChapter(tokens: BrandTokens): string {
       title: "Charts",
       lead: "Every chart answers one clear question at a glance, labels lines directly and pairs colour with dashes, markers or text.",
       visualHtml: openerVisual,
-      surface: "subtle",
+      surface: "canvas",
       hook: "chapter-09",
     })}
 

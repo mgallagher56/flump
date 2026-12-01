@@ -217,14 +217,16 @@ export interface ChapterOpenerOptions {
   title: string;
   lead: string;
   visualHtml: string;
-  surface?: "canvas" | "card" | "subtle";
+  surface?: "canvas" | "card" | "subtle" | "midnight";
   hook?: string;
 }
 
 export function renderChapterOpener(options: ChapterOpenerOptions): string {
   const { num, title, lead, visualHtml, surface = "subtle", hook } = options;
   const hookAttr = hook ? ` data-motion-hook="${escapeHtml(hook)}"` : "";
-  return `<header class="chapter-opener chapter-opener-${surface}"${hookAttr}>
+  const themeClass = surface === "midnight" ? " theme-dark" : "";
+  const themeAttr = surface === "midnight" ? ' data-theme="dark"' : "";
+  return `<header class="chapter-opener chapter-opener-${surface}${themeClass}"${themeAttr}${hookAttr}>
     <div class="spread-inner chapter-opener-grid">
       <div class="chapter-opener-copy">
         <span class="chapter-num num">${escapeHtml(num)}</span>
@@ -238,6 +240,16 @@ export function renderChapterOpener(options: ChapterOpenerOptions): string {
   </header>`;
 }
 
+const SCREEN_CROP_RATIOS: Record<string, { desktop: string; phone: string }> = {
+  "marketing-home": { desktop: "960 / 600", phone: "750 / 936" },
+  "marketing-features": { desktop: "960 / 435", phone: "750 / 1400" },
+  "marketing-feature-budget": { desktop: "960 / 435", phone: "750 / 1292" },
+  "marketing-ai-connection": { desktop: "960 / 420", phone: "750 / 1204" },
+  "web-budget": { desktop: "960 / 465", phone: "750 / 1332" },
+  "web-dashboard": { desktop: "960 / 477", phone: "750 / 1400" },
+  "web-pension": { desktop: "960 / 474", phone: "750 / 1372" },
+};
+
 interface ScreenFrameOptions {
   baseName: string;
   variant: "desktop" | "phone";
@@ -250,6 +262,8 @@ function renderScreenFrame(options: ScreenFrameOptions): string {
   const widthSuffix = variant === "desktop" ? "1280" : "375";
   const width = variant === "desktop" ? 960 : 750;
   const height = variant === "desktop" ? 600 : 1520;
+  const aspect =
+    SCREEN_CROP_RATIOS[baseName]?.[variant] ?? (variant === "desktop" ? "960 / 600" : "750 / 1200");
   const lightFile = `${baseName}-${widthSuffix}-light.jpg`;
   const darkFile = `${baseName}-${widthSuffix}-dark.jpg`;
   const safeAlt = escapeHtml(alt);
@@ -257,12 +271,25 @@ function renderScreenFrame(options: ScreenFrameOptions): string {
     ? `<figcaption class="screen-caption">${escapeHtml(caption)}</figcaption>`
     : "";
   return `<figure class="screen-frame screen-frame-${variant}">
-    <div class="screen-viewport">
+    <div class="screen-viewport" style="--screen-aspect:${aspect}">
       <img class="screen-img themed-img-light" src="assets/screens/${escapeHtml(lightFile)}" alt="${safeAlt} (light theme)" width="${width}" height="${height}" loading="lazy"/>
       <img class="screen-img themed-img-dark" src="assets/screens/${escapeHtml(darkFile)}" alt="${safeAlt} (dark theme)" width="${width}" height="${height}" loading="lazy"/>
     </div>
     ${cap}
   </figure>`;
+}
+
+export function renderDesktopScreenOnly(options: {
+  baseName: string;
+  alt: string;
+  caption?: string;
+}): string {
+  return `<div class="screen-desktop-only">${renderScreenFrame({
+    baseName: options.baseName,
+    variant: "desktop",
+    alt: options.alt,
+    caption: options.caption,
+  })}</div>`;
 }
 
 export interface ScreenPairOptions {
@@ -272,16 +299,58 @@ export interface ScreenPairOptions {
   desktopAlt: string;
   phoneAlt: string;
   caption: string;
+  layout?: "wide" | "pair" | "pair-reverse" | "phone-beside";
+  extraHtml?: string;
 }
 
 export function renderScreenPair(options: ScreenPairOptions): string {
-  const { baseName, title, copy, desktopAlt, phoneAlt, caption } = options;
+  const {
+    baseName,
+    title,
+    copy,
+    desktopAlt,
+    phoneAlt,
+    caption,
+    layout = "pair",
+    extraHtml = "",
+  } = options;
+
+  if (layout === "phone-beside") {
+    return `<div class="screen-spread" data-motion-hook="screen-pair">
+      <div class="editorial-split screen-phone-beside">
+        <div class="editorial-copy">
+          <h3 class="sub-title">${escapeHtml(title)}</h3>
+          <p class="prose">${escapeHtml(copy)}</p>
+          ${extraHtml}
+        </div>
+        <div class="screen-phone-slot">
+          ${renderScreenFrame({ baseName, variant: "phone", alt: phoneAlt, caption })}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if (layout === "wide") {
+    return `<div class="screen-spread" data-motion-hook="screen-pair">
+      <div class="screen-spread-head">
+        <h3 class="sub-title">${escapeHtml(title)}</h3>
+        <p class="prose">${escapeHtml(copy)}</p>
+      </div>
+      <div class="screen-showcase-wide">
+        ${renderScreenFrame({ baseName, variant: "desktop", alt: desktopAlt })}
+        ${renderScreenFrame({ baseName, variant: "phone", alt: phoneAlt })}
+      </div>
+      <p class="screen-pair-caption">${escapeHtml(caption)}</p>
+    </div>`;
+  }
+
+  const revClass = layout === "pair-reverse" ? " screen-pair-reverse" : "";
   return `<div class="screen-spread" data-motion-hook="screen-pair">
     <div class="screen-spread-head">
       <h3 class="sub-title">${escapeHtml(title)}</h3>
       <p class="prose">${escapeHtml(copy)}</p>
     </div>
-    <div class="screen-pair">
+    <div class="screen-pair${revClass}">
       ${renderScreenFrame({ baseName, variant: "desktop", alt: desktopAlt })}
       ${renderScreenFrame({ baseName, variant: "phone", alt: phoneAlt })}
     </div>
@@ -302,31 +371,6 @@ export function renderCoverGlassOrbs(): string {
         `<span class="${orb.cls} glass-orb glass-orb-${orb.tone}" data-motion-hook="cover-orb"></span>`,
     )
     .join("")}</div>`;
-}
-
-export interface ColorFieldOptions {
-  key: ColorKey;
-  name: string;
-  role: string;
-}
-
-export function renderColorField(tokens: BrandTokens, options: ColorFieldOptions): string {
-  const { key, name, role } = options;
-  const lightVal = tokens.native.light.colors[key];
-  const darkVal = tokens.native.dark.colors[key];
-  return `<article class="color-field-card">
-    <div class="color-field-fill" style="background:${colorVar(key)}" aria-hidden="true"></div>
-    <div class="color-field-meta">
-      <div class="color-field-title">
-        <strong>${escapeHtml(name)}</strong>
-      </div>
-      <p class="swatch-note">${escapeHtml(role)}</p>
-      <div class="swatch-values num">
-        <span class="swatch-val">Light: <strong>${escapeHtml(lightVal)}</strong></span>
-        <span class="swatch-val">Dark: <strong>${escapeHtml(darkVal)}</strong></span>
-      </div>
-    </div>
-  </article>`;
 }
 
 export interface ThemedImageOptions {

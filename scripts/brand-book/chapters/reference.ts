@@ -122,7 +122,7 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
     ["border", "Default card hairline"],
     ["border.subtle", "Quiet dividers"],
     ["border.strong", "Control boundaries and outline buttons"],
-    ["border.input", "Form inputs and dashed modelling zone edge"],
+    ["border.input", "Form inputs and dashed what-if area edge"],
     ["border.focusRing", "2px keyboard focus outline with 2px offset"],
     ["border.hero", "Edge of headline panel"],
     ["border.section", "Dark rule under an app section title"],
@@ -226,7 +226,7 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
       sizeLabel: `${native.textStyles["numeric.result"].fontSize}px`,
       weight: authored.webTextStyles.numeric.result.value.fontWeight,
       lh: authored.webTextStyles.numeric.result.value.lineHeight,
-      use: "Result block figure",
+      use: "Key answer inside a section",
       sample: "£21,000",
       tabular: true,
     },
@@ -386,7 +386,7 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
       sizeLabel: `${native.textStyles["label.sm"].fontSize}px`,
       weight: authored.webTextStyles.label.sm.value.fontWeight,
       lh: authored.webTextStyles.label.sm.value.lineHeight,
-      use: "KPI labels and table headers (12px floor)",
+      use: "KPI labels and table headers (12px minimum)",
       sample: "Breathing room",
     },
   ];
@@ -590,10 +590,10 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
       .join("")}
   </div>`;
 
-  const openerVisual = `<div class="opener-visual-plate">
-    <p class="chapter-kicker">Token specification</p>
-    <p class="prose">
-      Every colour, size, radius, shadow and timing below is read straight from the system token sources. Open any group to inspect exact values for light and dark themes.
+  const openerVisual = `<div class="opener-open-visual">
+    <p class="opener-statement-kicker">Design token specification</p>
+    <p class="opener-statement-body">
+      Every value in this book, read from the design tokens. Open any group below to inspect light and dark values.
     </p>
   </div>`;
 
@@ -601,30 +601,30 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
     ${renderChapterOpener({
       num: "Ref",
       title: "Reference",
-      lead: "Complete design token names and resolved light and dark values, collapsed by topic with visual scales.",
+      lead: "Every value in this book, read from the design tokens.",
       visualHtml: openerVisual,
-      surface: "card",
+      surface: "midnight",
     })}
 
     <div class="spread">
       <div class="spread-inner">
         <div class="ref-stack">
-          ${renderSwatchSection(tokens, "Logo colour tokens", logoEntries)}
-          ${renderSwatchSection(tokens, "Marketing orb colour tokens", orbEntries)}
-          ${renderSwatchSection(tokens, "Surface colour tokens", surfaceEntries)}
-          ${renderSwatchSection(tokens, "Domain surface tint tokens", tintEntries)}
-          ${renderSwatchSection(tokens, "Text colour tokens", textEntries)}
-          ${renderSwatchSection(tokens, "Primary and accent colour tokens", primaryAccentEntries)}
-          ${renderSwatchSection(tokens, "Border colour tokens", borderEntries)}
-          ${renderSwatchSection(tokens, "Status colour tokens", statusEntries)}
-          ${renderSwatchSection(tokens, "Material colour tokens", materialEntries)}
-          ${renderSwatchSection(tokens, "Chart colour tokens", chartEntries)}
+          ${renderSwatchSection(tokens, "Logo colours", logoEntries)}
+          ${renderSwatchSection(tokens, "Marketing orb colours", orbEntries)}
+          ${renderSwatchSection(tokens, "Surface colours", surfaceEntries)}
+          ${renderSwatchSection(tokens, "Product area tints", tintEntries)}
+          ${renderSwatchSection(tokens, "Text colours", textEntries)}
+          ${renderSwatchSection(tokens, "Primary and accent colours", primaryAccentEntries)}
+          ${renderSwatchSection(tokens, "Borders", borderEntries)}
+          ${renderSwatchSection(tokens, "Status colours", statusEntries)}
+          ${renderSwatchSection(tokens, "Card materials", materialEntries)}
+          ${renderSwatchSection(tokens, "Chart colours", chartEntries)}
           ${renderRefSection("Type scale", `${typeRows.length} styles`, typeVisualHtml)}
           ${renderRefSection("Spacing, sizes and breakpoints", `${spacingRows.length} tokens`, `<div class="ref-scale-grid">${spacingScaleHtml}</div>`)}
           ${renderRefSection("Corner radii", `${radiusRows.length} radii`, `<div class="ref-scale-grid">${radiusVisualHtml}</div>`)}
-          ${renderRefSection("Stacking order", `${zEntries.length} layers`, `<div class="ref-scale-grid">${zScaleHtml}</div>`)}
-          ${renderRefSection("Elevation and shadows", `${shadowKeys.length} shadows`, `<div class="grid-2">${shadowKeys.map((item) => renderShadowSpecimen(tokens, item.key, item.note)).join("")}</div>`)}
-          ${renderRefSection("Motion durations and easings", `${durationItems.length + easingItems.length} tokens`, `<div class="ref-scale-grid">${durationItems.join("")}${easingItems.join("")}</div>`)}
+          ${renderRefSection("Layer order", `${zEntries.length} layers`, `<div class="ref-scale-grid">${zScaleHtml}</div>`)}
+          ${renderRefSection("Shadows", `${shadowKeys.length} shadows`, `<div class="grid-2">${shadowKeys.map((item) => renderShadowSpecimen(tokens, item.key, item.note)).join("")}</div>`)}
+          ${renderRefSection("Motion timings and curves", `${durationItems.length + easingItems.length} tokens`, `<div class="ref-scale-grid">${durationItems.join("")}${easingItems.join("")}</div>`)}
         </div>
       </div>
     </div>

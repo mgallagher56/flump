@@ -1,30 +1,32 @@
+import { renderRadiusScaleDiagram } from "../diagrams/radiusScale";
 import { renderSpacingBlocksDiagram } from "../diagrams/spacingBlocks";
-import { renderChapterOpener, renderProvenanceComment, renderScreenPair } from "../renderHelpers";
+import {
+  renderChapterOpener,
+  renderDesktopScreenOnly,
+  renderProvenanceComment,
+  renderScreenPair,
+} from "../renderHelpers";
 import { type BrandTokens, shadowVar } from "../tokens";
 
 export function renderLayoutChapter(tokens: BrandTokens): string {
-  const { native } = tokens;
-
   const readingOrder = [
     { label: "Page header", note: "Title and one plain sentence", dashed: false },
     { label: "Headline figure", note: "One saved fact, never an estimate", dashed: false },
-    { label: "Summary strip", note: "Supporting figures from saved records", dashed: false },
+    { label: "Supporting cards", note: "Figures worked out from saved records", dashed: false },
     {
       label: "Your saved details",
       note: "Editable inputs separated from scenarios",
       dashed: false,
     },
     {
-      label: "What-if modelling",
-      note: "Dashed zone tagged Illustration, not saved",
+      label: "What-if area",
+      note: "Dashed outline tagged Illustration, not saved",
       dashed: true,
     },
     { label: "Further details", note: "Collapsed behind Show details", dashed: false },
   ];
 
-  const openerVisual = `<div class="opener-visual-plate">
-    <p class="chapter-kicker">One reading order on every page</p>
-    <ol class="reading-order-list">
+  const readingOrderHtml = `<ol class="reading-order-list">
       ${readingOrder
         .map(
           (
@@ -39,51 +41,62 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
           </li>`,
         )
         .join("")}
-    </ol>
+    </ol>`;
+
+  const openerVisual = `<div class="opener-open-visual">
+    ${renderDesktopScreenOnly({
+      baseName: "web-budget",
+      alt: "Your budget page at 1280px showing left over figure above income and outgoing cards",
+      caption: "Example household on the budget page (desktop view).",
+    })}
+    <div class="opener-phone-only">
+      <p class="chapter-kicker">One reading order on every page</p>
+      ${readingOrderHtml}
+    </div>
   </div>`;
 
-  const radiusItems: ReadonlyArray<{
-    key: keyof typeof native.radii;
-    name: string;
-    note: string;
-  }> = [
-    { key: "none", name: "Square", note: "Flush dividers and full-bleed edges" },
-    { key: "xs", name: "Tag", note: "Compact badges inside dense tables" },
-    { key: "sm", name: "Small control", note: "Compact switches and inline pills" },
-    { key: "control", name: "Control", note: "Buttons, text fields and slider readouts" },
-    { key: "lg", name: "Selected tab", note: "Active tab thumbs and icon tiles" },
-    { key: "card", name: "Card", note: "Data cards, tables and drawers" },
-    { key: "tray", name: "Tray", note: "Dialogs, sheets and headline panels" },
-    { key: "full", name: "Pill", note: "Status pills, avatars and theme switches" },
-  ];
-
-  const radiusCards = radiusItems
-    .map((item) => {
-      const val = `${native.radii[item.key]}px`;
-      const demoRadius = item.key === "full" ? "9999px" : val;
-      return `<div class="card">
-        <div class="radius-demo num" style="border-radius:${demoRadius}">${val}</div>
-        <strong>${item.name}</strong>
-        <p class="swatch-note">${item.note}</p>
-      </div>`;
-    })
-    .join("");
-
   const shadowCards: ReadonlyArray<{
-    key: keyof typeof native.light.shadows;
+    key: keyof typeof tokens.native.light.shadows;
+    level: string;
     name: string;
     note: string;
   }> = [
-    { key: "xs", name: "Subtle lift", note: "Active tab thumbs and small resting pills" },
-    { key: "card", name: "Resting card", note: "Standard cards and tables paired with a 1px edge" },
-    { key: "raised", name: "Raised surface", note: "Hovered cards, dragged items and sticky bars" },
-    { key: "overlay", name: "Floating overlay", note: "Dialogs, side sheets, menus and toasts" },
+    {
+      key: "xs",
+      level: "Level 1",
+      name: "Subtle lift",
+      note: "Active tab thumbs and small resting pills.",
+    },
+    {
+      key: "card",
+      level: "Level 2",
+      name: "Resting card",
+      note: "Standard cards and tables paired with a 1 pixel edge.",
+    },
+    {
+      key: "raised",
+      level: "Level 3",
+      name: "Raised surface",
+      note: "Hovered cards, dragged items and sticky bars.",
+    },
+    {
+      key: "overlay",
+      level: "Level 4",
+      name: "Floating overlay",
+      note: "Dialogs, side sheets, menus and toasts.",
+    },
   ];
 
   const shadowDemos = shadowCards
     .map(
-      (item) => `<div class="shadow-demo" style="box-shadow:${shadowVar(item.key)}">
-        <strong>${item.name}</strong>
+      (
+        item,
+        idx,
+      ) => `<div class="shadow-stack-item" style="box-shadow:${shadowVar(item.key)};--stack-step:${idx}">
+        <div class="shadow-stack-head">
+          <strong>${item.name}</strong>
+          <span class="chapter-kicker">${item.level}</span>
+        </div>
         <p class="swatch-note">${item.note}</p>
       </div>`,
     )
@@ -95,7 +108,7 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
       title: "Layout, radius and elevation",
       lead: "Saved facts always lead the page, what-if sliders stay inside dashed zones, and softer inner corners nest inside larger frames.",
       visualHtml: openerVisual,
-      surface: "card",
+      surface: "midnight",
       hook: "chapter-06",
     })}
 
@@ -109,7 +122,9 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
             "Your budget page at 1280px showing left over figure above income and outgoing cards",
           phoneAlt: "Your budget page at 375px phone width",
           caption:
-            "Your budget at 1280px and 375px. Every interactive target keeps at least 44 by 44 pixels on touch screens.",
+            "Example household on the budget page. Every interactive target keeps at least 44 by 44 pixels on touch screens.",
+          layout: "phone-beside",
+          extraHtml: `<div style="margin-top:var(--space-2)">${readingOrderHtml}</div>`,
         })}
       </div>
     </div>
@@ -125,8 +140,8 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
             </p>
             <ul class="plain-list">
               <li>Phone navigation switches to a compact top bar at 768 pixels and expands to the full navigation bar at 1024 pixels.</li>
-              <li>Interactive buttons and links preserve a 44 by 44 pixel minimum tap target even in compact density.</li>
-              <li>What-if modelling zones use a dashed border with no background fill so estimates never look like saved balances.</li>
+              <li>Interactive buttons and links preserve a 44 by 44 pixel minimum tap target even in tighter desktop layouts.</li>
+              <li>What-if areas use a dashed border with no background fill so estimates never look like saved balances.</li>
             </ul>
           </div>
         </div>
@@ -135,27 +150,31 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
 
     <div class="spread">
       <div class="spread-inner">
-        <div class="editorial-copy">
-          <h3 class="sub-title">Corner radii</h3>
-          <p class="prose">A nested shape always uses a smaller corner radius than the container around it.</p>
-        </div>
-        <div class="grid-4">
-          ${radiusCards}
+        <div class="editorial-split editorial-split-text-first">
+          <div class="editorial-copy">
+            <h3 class="sub-title">Corner radii</h3>
+            <p class="prose">
+              A nested shape always uses a smaller corner radius than the container around it, stepping smoothly from 24 pixel trays down to 4 pixel table tags.
+            </p>
+          </div>
+          ${renderRadiusScaleDiagram(tokens)}
         </div>
       </div>
     </div>
 
     <div class="spread spread-subtle">
       <div class="spread-inner">
-        <div class="editorial-copy">
-          <h3 class="sub-title">Elevation and shadows</h3>
-          <p class="prose">
-            Light mode shadows use a faint deep-green ink tint rather than cold grey-blue. Dark mode separates layers through stepped charcoal surfaces, crisp edges and subtle top highlights.
-          </p>
-        </div>
-        <div class="shadow-tray">
-          <div class="grid-2">
-            ${shadowDemos}
+        <div class="editorial-split">
+          <div class="editorial-copy">
+            <h3 class="sub-title">Elevation and shadows</h3>
+            <p class="prose">
+              Light mode shadows use a faint deep-green ink tint rather than cold grey-blue. Dark mode separates layers through stepped charcoal surfaces, crisp edges and subtle top highlights.
+            </p>
+          </div>
+          <div class="shadow-tray">
+            <div class="shadow-stack">
+              ${shadowDemos}
+            </div>
           </div>
         </div>
       </div>

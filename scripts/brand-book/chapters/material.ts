@@ -5,11 +5,11 @@ import type { BrandTokens } from "../tokens";
 import { renderUiCardsSpecimen } from "../uiSpecimens";
 
 export function renderMaterialChapter(tokens: BrandTokens): string {
-  const openerVisual = `<div class="opener-visual-plate" style="justify-items:center">
+  const openerVisual = `<div class="opener-hero-stack">
     <div style="display:flex;align-items:center;justify-content:center;gap:24px;padding:12px 0">
-      <span class="glass-orb glass-orb-sky" style="--orb-size:6.5rem" aria-hidden="true"></span>
-      <span class="glass-orb glass-orb-violet" style="--orb-size:4.5rem" aria-hidden="true"></span>
-      <span class="glass-orb glass-orb-teal" style="--orb-size:3.5rem" aria-hidden="true"></span>
+      <span class="glass-orb glass-orb-sky" style="--orb-size:7rem" aria-hidden="true"></span>
+      <span class="glass-orb glass-orb-violet" style="--orb-size:4.75rem" aria-hidden="true"></span>
+      <span class="glass-orb glass-orb-teal" style="--orb-size:3.75rem" aria-hidden="true"></span>
     </div>
     <p class="swatch-note">Neutral glass and paper surfaces paired with colour-tinted glass spheres.</p>
   </div>`;
@@ -20,16 +20,16 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
       title: "Material",
       lead: "Crisp neutral card surfaces keep financial text legible while lit glass orbs carry depth on the marketing site.",
       visualHtml: openerVisual,
-      surface: "subtle",
+      surface: "canvas",
       hook: "chapter-05",
     })}
 
     <div class="spread">
       <div class="spread-inner">
         <div class="editorial-copy">
-          <h3 class="sub-title">Three card surfaces from the UI library</h3>
+          <h3 class="sub-title">Three card surfaces</h3>
           <p class="prose">
-            Rendered directly from Flump's card component: solid resting cards hold saved figures, soft glass cards wrap navigation and marketing tiles, and ruled paper cards carry sample statements with a real-text "Example" tag.
+            Solid resting cards hold saved figures, soft glass cards wrap navigation and marketing tiles, and ruled paper cards carry sample statements with a readable "Example" tag.
           </p>
         </div>
         ${renderUiCardsSpecimen()}
@@ -46,7 +46,8 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
             "Marketing features page showing glass orbs beside the headline and neutral feature cards",
           phoneAlt: "Marketing features page at phone width",
           caption:
-            "Everything Flump does at 1280px and 375px. Card materials stay neutral so text meets strict contrast in both themes.",
+            "Everything Flump does. Card materials stay neutral so text meets strict contrast in both themes.",
+          layout: "wide",
         })}
       </div>
     </div>

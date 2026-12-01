@@ -20,7 +20,7 @@ interface KeyFrame {
 const MARKETING_KEY_FRAMES: ReadonlyArray<KeyFrame> = [
   {
     file: "proto-first-round.jpg",
-    title: "First round: quiet micro-interactions",
+    title: "First round: quiet interactive details",
     date: "26 November 2026",
     caption:
       "Early exploration kept the page mostly still and tested small interactive responses around the dashboard summary.",
@@ -50,15 +50,14 @@ const MARKETING_KEY_FRAMES: ReadonlyArray<KeyFrame> = [
 ];
 
 export function renderEvolutionChapter(tokens: BrandTokens): string {
-  const openerVisual = `<div class="opener-visual-plate">
+  const openerVisual = `<div class="opener-open-visual">
     ${renderThemedImage({
-      lightFile: "baseline-2026-11-28-home-light.jpg",
-      darkFile: "baseline-2026-11-28-home-dark.jpg",
-      alt: "Finished Flump marketing home page on 28 November 2026",
+      lightFile: "baseline-2026-11-14-home-light.jpg",
+      darkFile: "baseline-2026-11-14-home-dark.jpg",
+      alt: "Flump marketing home page on 14 November 2026 in the initial warm cream and deep green palette",
       width: 960,
       height: 675,
-      caption:
-        "From warm cream ledger (14 Nov) to Mint and Midnight with assembling documents (28 Nov 2026).",
+      caption: "Where it started on 14 November 2026: warm cream grounds and deep green panels.",
     })}
   </div>`;
 
@@ -78,9 +77,9 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
     ${renderChapterOpener({
       num: "11",
       title: "How the brand has evolved",
-      lead: "Two focused weeks in November 2026 moved Flump from a warm cream ledger to Mint and Midnight, paper documents and the three-bubble mark.",
+      lead: "Two focused weeks in November 2026 moved Flump from a warm cream palette to Mint and Midnight, paper documents and the three-bubble mark.",
       visualHtml: openerVisual,
-      surface: "subtle",
+      surface: "midnight",
       hook: "chapter-11",
     })}
 
@@ -93,26 +92,26 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
               <h3 class="card-title">The first look: warm cream, deep green and sand</h3>
             </div>
             <p class="prose">
-              The initial release paired warm cream backgrounds and sand-tinted neutrals with deep teal-green headline panels, Plus Jakarta Sans headings and Inter body text. On 15 November, a round of updates added a soft plum accent, simple flat illustrations, the setup progress ring and the plain-language label "Breathing room".
+              The initial release paired warm cream backgrounds and sand-tinted neutrals with deep teal-green headline panels, Plus Jakarta Sans headings and Inter body text. On 15 November, a round of updates added a soft plum accent, simple flat illustrations, the setup progress ring and the plain-language label "Breathing room" (how many months savings would cover essential spending).
             </p>
             <div class="grid-2">
               ${renderThemedImage({
+                lightFile: "baseline-2026-11-14-dash-light.jpg",
+                darkFile: "baseline-2026-11-14-dash-dark.jpg",
+                alt: "Web dashboard on 14 November 2026 in the first warm cream and deep green palette",
+                width: 960,
+                height: 570,
+                caption:
+                  "Web dashboard on 14 November 2026: warm cream canvas, deep green net worth panel and red debt figures before the calm colour rules.",
+              })}
+              ${renderThemedImage({
                 lightFile: "baseline-2026-11-20-home-light.jpg",
                 darkFile: "baseline-2026-11-20-home-dark.jpg",
-                alt: "Marketing home page on 20 November 2026 in the first warm cream and deep green palette",
+                alt: "Marketing home page on 20 November 2026 in the warm cream and deep green palette",
                 width: 960,
                 height: 675,
                 caption:
-                  'Home page on 20 November 2026: warm surfaces, "All your money. One clear picture." and a deep green headline card.',
-              })}
-              ${renderThemedImage({
-                lightFile: "baseline-2026-11-20-dash-light.jpg",
-                darkFile: "baseline-2026-11-20-dash-dark.jpg",
-                alt: "Web dashboard on 20 November 2026 in the first warm cream and deep green palette",
-                width: 960,
-                height: 477,
-                caption:
-                  "Web dashboard on 20 November 2026: deep green headline net worth block above summary cards and monthly check-in.",
+                  'Home page on 20 November 2026: "All your money. One clear picture." with the updated Breathing room summary.',
               })}
             </div>
             ${renderProvenanceComment("DECISIONS.md (round 5, 12 Nov 2026), STYLE-GUIDE 14, commits f9e258b65, fd845e44f, c9bf34005, 9e385a3dc, f80ed2fc6")}
@@ -124,7 +123,7 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
               <h3 class="card-title">Moving to Midnight and Mint</h3>
             </div>
             <p class="prose">
-              The owner replaced the cream and deep green look on 24 November 2026 because it sat too close to another company's site, and wanted Flump to have its own distinct character. Mint introduced a pale mint canvas with a solid mint headline card and charcoal primary buttons; Midnight introduced cool charcoal surfaces with mint figures. On 25 November, the light logo mark returned from charcoal to deep teal.
+              We replaced the warm cream and deep green look on 24 November 2026 to give Flump a look of its own. Mint introduced a pale mint canvas with a solid mint headline card and charcoal primary buttons; Midnight introduced cool charcoal surfaces with mint figures. On 25 November, the light logo mark returned from charcoal to deep teal.
             </p>
             <div class="grid-2">
               ${renderThemedImage({
@@ -142,7 +141,7 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
                 width: 960,
                 height: 477,
                 caption:
-                  "After (25 November 2026): Mint in light mode and cool charcoal Midnight in dark mode.",
+                  "After (25 November 2026): Mint in light mode and cool charcoal Midnight in dark mode. The seven vertical bars on the right of the headline card show the net worth trend across recent months.",
               })}
             </div>
             ${renderPaletteEvolutionDiagram(tokens)}
@@ -155,7 +154,7 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
               <h3 class="card-title">Pictures: from flat scenes to paper documents</h3>
             </div>
             <p class="prose">
-              Early illustrations used simple rounded geometric scenes with a sun and dotted arc. On 27 November 2026, Flump moved to tilted paper documents, bank cards and calendar slips drawn from shared shape data, keeping every sample figure clearly marked with a real-text "Example" tag.
+              Early illustrations used simple rounded geometric scenes with a sun and dotted arc. On 27 November 2026, Flump moved to tilted paper documents, bank cards and calendar slips drawn from shared shape data, keeping every sample figure clearly marked with a readable "Example" tag.
             </p>
             <div class="grid-2">
               <figure class="card-subtle">
@@ -164,7 +163,7 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
               </figure>
               <figure class="card-subtle">
                 ${renderDocumentPictureSvg(tokens, tokens.illustration.definitions["check-in-done"], "hist-doc-checkin", "app")}
-                <figcaption class="swatch-note">After: paper check-in slip drawn live from shared coordinates, carrying the "Example" tag.</figcaption>
+                <figcaption class="swatch-note">After: paper check-in slip drawn directly from vector shapes, carrying the "Example" tag.</figcaption>
               </figure>
             </div>
             ${renderProvenanceComment("STYLE-GUIDE 8.1, 8.3, 14; PR 968 (cac6aab93); Illustration.scenes.tsx and Illustration.documents.ts")}
@@ -176,12 +175,15 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
               <h3 class="card-title">Designing the home page</h3>
             </div>
             <p class="prose">
-              Over two days, thirteen interactive motion prototypes tested how the marketing site should move without overwhelming people. Four key stages trace the path from quiet micro-interactions to the chosen design.
+              On 26 and 27 November 2026, thirteen interactive motion prototypes tested how the marketing site should move without overwhelming people. Four key stages trace the path from quiet interactive details to the chosen design.
             </p>
-            <div class="grid-2">
-              ${keyFramesHtml}
+            <div class="theme-frame theme-dark proto-dark-gallery" data-theme="dark">
+              <div class="grid-2">
+                ${keyFramesHtml}
+              </div>
+              <p class="swatch-note">Captured and shown in dark mode (Midnight).</p>
             </div>
-            ${renderProvenanceComment("origin/claude/marketing-motion-prototypes-66c08d, ROLLOUT-PLAN.md, DECISIONS.md (27 Nov 2026, D1 to D7)")}
+            ${renderProvenanceComment("origin/claude/marketing-motion-prototypes-66c08d commits 35544df46, e82a4bf0f, 502794f3a, 6f3f0922d (2026-11-26) and 015481a1d, 588ba532d, 82fe9b9a3, a2d7c8ca7, 034c0069e, 64e1b45aa, 8763cade2 (2026-11-27); ROLLOUT-PLAN.md; DECISIONS.md (27 Nov 2026, D1 to D7)")}
           </article>
 
           <article class="timeline-entry">
@@ -192,38 +194,37 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
             <p class="prose">
               On 27 and 28 November 2026, the rebuilt home page and feature pages shipped with assembling document cards, glass orbs and the new three-bubble mark, while leaving full-width solid colour bands behind.
             </p>
-            <div class="grid-2">
-              ${renderThemedImage({
-                lightFile: "baseline-2026-11-25-home-light.jpg",
-                darkFile: "baseline-2026-11-25-home-dark.jpg",
-                alt: "Marketing home page before the rebuild on 25 November 2026",
-                width: 960,
-                height: 675,
-                caption: "Before (25 November 2026): single-column hero above a solid colour band.",
-              })}
-              ${renderThemedImage({
-                lightFile: "baseline-2026-11-28-home-light.jpg",
-                darkFile: "baseline-2026-11-28-home-dark.jpg",
-                alt: "Marketing home page after the rebuild on 28 November 2026",
-                width: 960,
-                height: 675,
-                caption:
-                  "After (28 November 2026): split hero with monthly picture card, soft bubbles and three-bubble mark.",
-              })}
-            </div>
+            ${renderThemedImage({
+              lightFile: "baseline-2026-11-25-home-light.jpg",
+              darkFile: "baseline-2026-11-25-home-dark.jpg",
+              alt: "Marketing home page before the rebuild on 25 November 2026",
+              width: 960,
+              height: 675,
+              caption: "Before (25 November 2026): single-column hero above a solid colour band.",
+            })}
             <div class="grid-2">
               <figure class="history-figure">
-                <video class="history-video" muted loop playsinline controls preload="metadata" poster="assets/history/baseline-2026-11-28-home-light.jpg" width="960" height="675" data-brand-video="hero">
-                  <source src="assets/video/home-hero-light.webm" type="video/webm">
-                </video>
-                <img class="history-video-poster" src="assets/history/baseline-2026-11-28-home-light.jpg" alt="Still poster of the home page hero assembling in light theme" width="960" height="675" loading="lazy"/>
-                <figcaption class="swatch-note">The finished home page hero assembling from six household documents in light theme (8 seconds).</figcaption>
+                <div class="history-video-wrap">
+                  <video class="history-video" muted loop playsinline preload="metadata" poster="assets/history/baseline-2026-11-28-home-light.jpg" width="960" height="675" data-brand-video="hero">
+                    <source src="assets/video/home-hero-light.webm" type="video/webm">
+                  </video>
+                  <img class="history-video-poster" src="assets/history/baseline-2026-11-28-home-light.jpg" alt="Still poster of the home page hero assembling in light theme" width="960" height="675" loading="lazy"/>
+                </div>
+                <div class="video-controls-bar">
+                  <button type="button" class="video-toggle-btn" data-video-toggle="hero" aria-label="Play home page hero recording" aria-pressed="false">Play</button>
+                </div>
+                <figcaption class="swatch-note">After (28 November 2026): the finished home page hero assembling from six household documents in light theme.</figcaption>
               </figure>
               <figure class="history-figure">
-                <video class="history-video" muted loop playsinline controls preload="metadata" poster="assets/history/baseline-2026-11-28-home-dark.jpg" width="960" height="600" data-brand-video="journey">
-                  <source src="assets/video/home-journey-dark.webm" type="video/webm">
-                </video>
-                <img class="history-video-poster" src="assets/history/baseline-2026-11-28-home-dark.jpg" alt="Still poster of the home page scroll journey in dark theme" width="960" height="600" loading="lazy"/>
+                <div class="history-video-wrap">
+                  <video class="history-video" muted loop playsinline preload="metadata" poster="assets/history/baseline-2026-11-28-home-dark.jpg" width="960" height="600" data-brand-video="journey">
+                    <source src="assets/video/home-journey-dark.webm" type="video/webm">
+                  </video>
+                  <img class="history-video-poster" src="assets/history/baseline-2026-11-28-home-dark.jpg" alt="Still poster of the home page scroll journey in dark theme" width="960" height="600" loading="lazy"/>
+                </div>
+                <div class="video-controls-bar">
+                  <button type="button" class="video-toggle-btn" data-video-toggle="journey" aria-label="Play scroll journey recording" aria-pressed="false">Play</button>
+                </div>
                 <figcaption class="swatch-note">The scroll journey stepping through Flump's money areas in dark theme.</figcaption>
               </figure>
             </div>
@@ -233,35 +234,29 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
           <article class="timeline-entry">
             <div class="timeline-head">
               <span class="pill num">12 to 27 November 2026</span>
-              <h3 class="card-title">The logo: from a single blob to three glass bubbles</h3>
+              <h3 class="card-title">The logo: from a soft teal blob to three glass bubbles</h3>
             </div>
             <p class="prose">
-              Flump began with a single teal sphere mark. When the marketing site introduced lit glass bubbles, three design rounds tested clearer silhouettes that could still read at favicon size before landing on the three-bubble mark on 27 November 2026.
+              Flump began with a soft teal blob. When the marketing site introduced lit glass bubbles, design rounds tested clearer silhouettes that could still read at small tab sizes before landing on the three-bubble mark on 27 November 2026.
             </p>
 
             <div class="card-subtle">
-              <h4 class="card-title">The earlier mark (before 27 November 2026)</h4>
-              ${renderThemedImage({
-                lightFile: "logo-old-light.png",
-                darkFile: "logo-old-dark.png",
-                alt: "Earlier single teal sphere Flump mark and wordmark",
-                width: 976,
-                height: 298,
-                caption:
-                  "Single teal sphere mark used across the first release and the initial Midnight and Mint release.",
-              })}
+              <h4 class="card-title">The earlier mark: a soft teal blob</h4>
+              <div class="logo-old-frame">
+                ${renderThemedImage({
+                  lightFile: "logo-old-light.png",
+                  darkFile: "logo-old-dark.png",
+                  alt: "Earlier soft teal blob Flump mark and wordmark",
+                  width: 976,
+                  height: 298,
+                  caption:
+                    "Soft teal blob mark used from 12 November 2026 through the initial Midnight and Mint release.",
+                })}
+              </div>
             </div>
 
-            <h4 class="sub-title">Alternatives considered</h4>
+            <h4 class="sub-title">Two core alternatives considered</h4>
             <div class="logo-alt-grid">
-              ${renderThemedImage({
-                lightFile: "logo-alt-orb-light.png",
-                darkFile: "logo-alt-orb-dark.png",
-                alt: "Alternative logo: single glass orb",
-                width: 976,
-                height: 298,
-                caption: "Single glass orb: soft translucent sphere echoing the marketing orb.",
-              })}
               ${renderThemedImage({
                 lightFile: "logo-alt-rising-light.png",
                 darkFile: "logo-alt-rising-dark.png",
@@ -282,13 +277,14 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
 
             <h4 class="sub-title">The chosen three-bubble mark</h4>
             <div class="logo-showcase-hero">
-              ${renderK2LogoSvg(tokens, { idPrefix: "hist-chosen-logo", sizePx: 136, title: "Chosen three-bubble Flump mark" })}
+              ${renderK2LogoSvg(tokens, { idPrefix: "hist-chosen-logo", sizePx: 200, title: "Chosen three-bubble Flump mark" })}
               <div>
                 <div class="brand-wordmark">Flump</div>
+                <p class="prose">Three glass bubbles climbing over one floor shadow adapt cleanly to light and dark themes from shared geometry, and simplify to crisp flat fills at browser tab size.</p>
                 <p class="swatch-note">Shipped on 27 November 2026 across the website, web app, browser favicon and mobile app icons.</p>
               </div>
             </div>
-            ${renderProvenanceComment("STYLE-GUIDE 9 and 14 (27 Nov 2026); PR 981 (5bf009a04); .brand-inputs/v2/r1-1, r1-3, r1-4, r2-6; FlumpLogo.art.ts")}
+            ${renderProvenanceComment("STYLE-GUIDE 9 and 14 (27 Nov 2026); PR 981 (5bf009a04); earlier teal blob commit 14f119be6 (12 Nov 2026); .brand-inputs/v2/r1-1, r1-4, r2-6; FlumpLogo.art.ts")}
           </article>
         </div>
       </div>

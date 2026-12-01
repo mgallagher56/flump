@@ -2,10 +2,10 @@ import { renderChapterOpener, renderProvenanceComment, renderScreenPair } from "
 import type { BrandTokens } from "../tokens";
 
 export function renderCharacterChapter(_tokens: BrandTokens): string {
-  const openerVisual = `<div class="opener-visual-plate">
-    <p class="chapter-kicker">Brand promise</p>
-    <p class="brand-wordmark" style="font-size:clamp(1.75rem,3vw,2.5rem)">Flump: finance without the fog</p>
-    <p class="prose">
+  const openerVisual = `<div class="opener-statement">
+    <p class="opener-statement-kicker">Brand promise</p>
+    <p class="brand-wordmark" style="font-size:clamp(2rem,3.5vw,3rem);color:var(--color-text-hero-figure)">Flump: finance without the fog</p>
+    <p class="opener-statement-body">
       Three questions govern every screen: can someone worried about money read it without feeling judged, is there one clear thing to look at first, and does it feel like the same product everywhere?
     </p>
   </div>`;
@@ -16,7 +16,7 @@ export function renderCharacterChapter(_tokens: BrandTokens): string {
       title: "Character and voice",
       lead: "A calm, numerate friend who shows the working, treats every household equally and never judges anyone's money.",
       visualHtml: openerVisual,
-      surface: "subtle",
+      surface: "midnight",
       hook: "chapter-01",
     })}
 
@@ -25,11 +25,12 @@ export function renderCharacterChapter(_tokens: BrandTokens): string {
         ${renderScreenPair({
           baseName: "marketing-home",
           title: "One voice from first visit to daily check-in",
-          copy: "The home page opens with a plain statement of what Flump holds, paired with an illustrative monthly picture so an outsider understands the product in seconds.",
+          copy: "The home page opens with a plain statement of what Flump holds, paired with an illustrative monthly picture so any visitor can see how the product works at a glance.",
           desktopAlt: "Flump marketing home page showing the headline and monthly overview card",
           phoneAlt: "Flump marketing home page at phone width",
           caption:
-            "Desktop (1280px) and phone (375px) views of the home page. Switch Light or Dark at the top to compare Mint and Midnight.",
+            "Example household on the marketing home page. Switch Light or Dark at the top to compare Mint and Midnight.",
+          layout: "wide",
         })}
       </div>
     </div>
@@ -51,7 +52,7 @@ export function renderCharacterChapter(_tokens: BrandTokens): string {
               <h4 class="card-title">Plain</h4>
               <p class="prose">Everyday words, short sentences under 25 words and the figure up front.</p>
               <blockquote class="quote-box">
-                <span class="chapter-kicker">Approved copy</span>
+                <span class="chapter-kicker">In the product</span>
                 <span>"Add your first account to see what you own and what you owe."</span>
               </blockquote>
             </article>
@@ -59,7 +60,7 @@ export function renderCharacterChapter(_tokens: BrandTokens): string {
               <h4 class="card-title">Factual</h4>
               <p class="prose">States what a number is and what it assumes, never telling a reader what to do.</p>
               <blockquote class="quote-box">
-                <span class="chapter-kicker">Approved copy</span>
+                <span class="chapter-kicker">In the product</span>
                 <span>"Estimate: paid off in Mar 2030, if payments stay at £320 a month."</span>
               </blockquote>
             </article>
@@ -67,7 +68,7 @@ export function renderCharacterChapter(_tokens: BrandTokens): string {
               <h4 class="card-title">Even-handed</h4>
               <p class="prose">Renting, paying a mortgage, carrying debt or saving all appear in the same calm voice.</p>
               <blockquote class="quote-box">
-                <span class="chapter-kicker">Approved copy</span>
+                <span class="chapter-kicker">In the product</span>
                 <span>"You owe £8,420 across 3 debts."</span>
               </blockquote>
             </article>
@@ -75,7 +76,7 @@ export function renderCharacterChapter(_tokens: BrandTokens): string {
               <h4 class="card-title">Honest</h4>
               <p class="prose">Labels estimates and sample figures openly and owns mistakes without blaming the person.</p>
               <blockquote class="quote-box">
-                <span class="chapter-kicker">Approved copy</span>
+                <span class="chapter-kicker">In the product</span>
                 <span>"We could not save that change. Your figures are unchanged. Try again."</span>
               </blockquote>
             </article>

@@ -160,7 +160,16 @@ export function renderUiCardsSpecimen(): string {
           { className: "prose" },
           "Saved balances, budgets and tables sit on solid cards with a hairline edge so figures stay sharp.",
         ),
-        React.createElement("p", { className: "ui-card-figure num" }, "£21,000"),
+        React.createElement(
+          "p",
+          { className: "ui-card-figure num" },
+          "£21,000",
+          React.createElement(
+            "span",
+            { className: "swatch-note", style: { display: "block", fontWeight: 400 } },
+            "Example household",
+          ),
+        ),
       ),
     ),
     React.createElement(
@@ -199,7 +208,16 @@ export function renderUiCardsSpecimen(): string {
           { className: "prose num" },
           "Ruled paper texture, a 1 pixel edge and a soft shadow for sample statements.",
         ),
-        React.createElement("p", { className: "ui-card-figure num" }, "£3,249 a month"),
+        React.createElement(
+          "p",
+          { className: "ui-card-figure num" },
+          "£3,249 a month",
+          React.createElement(
+            "span",
+            { className: "swatch-note", style: { display: "block", fontWeight: 400 } },
+            "Example household",
+          ),
+        ),
       ),
     ),
   );
@@ -255,7 +273,8 @@ const DOMAIN_TILE_SPECS: ReadonlyArray<DomainTileSpec> = [
     iconName: "Wallet",
     area: "Budget",
     colour: "Rose",
-    scope: "Monthly bills and breathing room",
+    scope:
+      "Monthly bills and breathing room (how many months savings would cover essential spending)",
   },
   {
     domain: "accounts",
