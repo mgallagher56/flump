@@ -6,9 +6,9 @@
 # server's major version), age for encryption, and Bun. No repository secrets are baked in;
 # every value comes from the service's variables at run time.
 # Base images pinned by digest (BE-01, M17).
-FROM oven/bun:1.4.4-slim@sha256:1846adf22496bd711036aae8be147e57bdebbaea2e5264e3e0b5af1db187d9a4 AS bun
+FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS bun
 
-FROM postgres:18-bookworm@sha256:ece55f7868da684e400f82f1030a050718adbdd65c23aa500c486f6e2950dc0f
+FROM postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
 RUN apt-get update \
   && apt-get install -y --no-install-recommends age ca-certificates \
   && rm -rf /var/lib/apt/lists/*
