@@ -56,6 +56,12 @@
       "automerge": false
     },
     {
+      "description": "An Expo SDK pins React Native and the third-party native modules it bundles (react-native-svg exactly, others to a minor), and expo-doctor fails on any version newer than the SDK lists. Renovate cannot read the SDK's list, so these wait for approval on the Dependency Dashboard (security fixes skip it); they normally move with an Expo SDK bump, set by `bunx expo install --fix` in apps/mobile",
+      "matchPackageNames": ["react-native", "react-native-*", "@react-native/*"],
+      "minimumReleaseAge": "7 days",
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "The Playwright image tag is v<semver>-<ubuntu codename>",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["mcr.microsoft.com/playwright"],
