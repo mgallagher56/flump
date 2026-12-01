@@ -156,7 +156,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18-alpine@sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015
+        image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -225,7 +225,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18-alpine@sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015
+        image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -460,7 +460,7 @@ jobs:
     # The database name must contain the word e2e (apps/e2e refuses any other).
     services:
       postgres:
-        image: postgres:18-alpine@sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015
+        image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -670,7 +670,7 @@ jobs:
       - name: ⚙️ Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
 
       - name: 🔎 What does this change run?
         id: changed
@@ -851,7 +851,7 @@ jobs:
     # Throwaway database for the backend boot smoke below (fake credentials, CI only).
     services:
       postgres:
-        image: postgres:18-alpine@sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015
+        image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: flump_ci
           POSTGRES_PASSWORD: flump-ci-not-a-secret
@@ -970,7 +970,7 @@ jobs:
         if: steps.changed.outputs.run == 'true'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
 
       - name: 📜 Generate per-image CycloneDX SBOMs
         if: steps.changed.outputs.run == 'true'

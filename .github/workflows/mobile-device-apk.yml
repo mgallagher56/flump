@@ -54,7 +54,7 @@ jobs:
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "17.0.21+9"
 
       # Ordinary builds (the e2e APK) leave the development launcher out, so they load straight
       # from Metro. This build is for a phone: switch the launcher on for this checkout only.
