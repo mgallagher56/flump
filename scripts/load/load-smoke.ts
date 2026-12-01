@@ -136,8 +136,15 @@ async function waitUntilReady(): Promise<void> {
   fail(`${base.origin}${HEALTH_ROUTE} did not answer 200 within 60 seconds`);
 }
 
+/** The backend's error code from a refusal body, such as `terms_not_accepted`, for a fail message. */
+function refusalCode(json: unknown): string {
+  const body = json as { code?: unknown; error?: unknown } | null;
+  const code = body?.code ?? body?.error;
+  return typeof code === "string" ? ` (${code})` : "";
+}
+
 /**
- * Agrees to the terms of use in force the way a person does through the web app's acceptance page
+ * Agrees to the newest terms of use (which covers the version in force) the way a person does through the web app's acceptance page
  * (apps/web/app/routes/terms-acceptance.tsx): read the newest versions, then record them. Until
  * then the AuthGuard answers 403 `terms_not_accepted` to every other route. Idempotent: nothing is
  * written once the newest versions are agreed.
@@ -145,7 +152,9 @@ async function waitUntilReady(): Promise<void> {
 async function agreeToTerms(): Promise<void> {
   const status = await call("/user-profile/terms-acceptance");
   if (status.status !== 200)
-    fail(`GET /user-profile/terms-acceptance answered ${status.status} before the run`);
+    fail(
+      `GET /user-profile/terms-acceptance answered ${status.status}${refusalCode(status.json)} before the run`,
+    );
   let agreement: ReturnType<typeof termsAgreementFor>;
   try {
     agreement = termsAgreementFor(status.json);
@@ -158,13 +167,16 @@ async function agreeToTerms(): Promise<void> {
     body: agreement,
   });
   if (recorded.status !== 200)
-    fail(`POST /user-profile/terms-acceptance answered ${recorded.status} before the run`);
+    fail(
+      `POST /user-profile/terms-acceptance answered ${recorded.status}${refusalCode(recorded.json)} before the run`,
+    );
 }
 
 /** Idempotent: writes the sample rows only when the dev user has none of them. */
 async function seed(): Promise<void> {
   const accounts = await call("/accounts");
-  if (accounts.status !== 200) fail(`GET /accounts answered ${accounts.status} before the run`);
+  if (accounts.status !== 200)
+    fail(`GET /accounts answered ${accounts.status}${refusalCode(accounts.json)} before the run`);
   const existing = Array.isArray(accounts.json) ? (accounts.json as { name?: string }[]) : [];
   if (existing.some((a) => a.name === SEED_ACCOUNTS[0].name)) return;
   const writes: Promise<{ status: number }>[] = [];
