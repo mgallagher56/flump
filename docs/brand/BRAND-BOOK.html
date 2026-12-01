@@ -2700,7 +2700,7 @@ code {
 }
 
 .logo-old-frame {
-  max-width: 300px;
+  max-width: 220px;
 }
 
 .logo-alt-grid {
@@ -2725,6 +2725,19 @@ code {
   border: 1px solid var(--color-border);
   background-color: var(--color-surface-card);
   box-shadow: var(--shadow-card);
+}
+
+.logo-showcase-hero svg {
+  width: 200px;
+  height: 200px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .logo-showcase-hero svg {
+    width: 280px;
+    height: 280px;
+  }
 }
 
 .brand-wordmark {
@@ -9035,11 +9048,11 @@ tr:last-child td {
       <rect x="592" y="14" width="64" height="22" rx="11" fill="var(--color-surface-sunken)" stroke="var(--color-border)"/>
       <text x="624" y="29" text-anchor="middle" fill="var(--color-text-secondary)" font-family="var(--font-body)" font-size="11" font-weight="500">Example</text>
 
-      <line x1="76" y1="62" x2="532" y2="62" stroke="var(--color-chart-grid)" stroke-width="1"/>
-      <line x1="76" y1="102" x2="532" y2="102" stroke="var(--color-chart-grid)" stroke-width="1"/>
-      <line x1="76" y1="142" x2="532" y2="142" stroke="var(--color-chart-grid)" stroke-width="1"/>
-      <line x1="76" y1="182" x2="532" y2="182" stroke="var(--color-chart-baseline)" stroke-width="1.25"/>
-      <line x1="76" y1="212" x2="532" y2="212" stroke="var(--color-chart-grid)" stroke-width="1"/>
+      <line data-axis x1="76" y1="62" x2="532" y2="62" stroke="var(--color-chart-grid)" stroke-width="1"/>
+      <line data-axis x1="76" y1="102" x2="532" y2="102" stroke="var(--color-chart-grid)" stroke-width="1"/>
+      <line data-axis x1="76" y1="142" x2="532" y2="142" stroke="var(--color-chart-grid)" stroke-width="1"/>
+      <line data-axis x1="76" y1="182" x2="532" y2="182" stroke="var(--color-chart-baseline)" stroke-width="1.25"/>
+      <line data-axis x1="76" y1="212" x2="532" y2="212" stroke="var(--color-chart-grid)" stroke-width="1"/>
 
       <text x="66" y="66" text-anchor="end" fill="var(--color-text-muted)" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">£150k</text>
       <text x="66" y="106" text-anchor="end" fill="var(--color-text-muted)" font-family="var(--font-body)" font-size="11" style="font-variant-numeric:tabular-nums">£100k</text>
@@ -9059,7 +9072,7 @@ tr:last-child td {
 
       <text x="544" y="74" fill="var(--color-primary)" font-family="var(--font-body)" font-size="11">Estimated range</text>
       <text x="544" y="94" fill="var(--color-chart-projection)" font-family="var(--font-body)" font-size="11" font-weight="600">Estimate (dashed)</text>
-      <text x="356" y="114" fill="var(--color-chart-primary)" font-family="var(--font-body)" font-size="11" font-weight="600">Net worth</text>
+      <text x="344" y="114" text-anchor="end" fill="var(--color-chart-primary)" font-family="var(--font-body)" font-size="11" font-weight="600">Net worth</text>
       <text x="544" y="184" fill="var(--color-chart-debt)" font-family="var(--font-body)" font-size="11" font-weight="600">Debt (apricot)</text>
       <text x="544" y="201" fill="var(--color-text-muted)" font-family="var(--font-body)" font-size="11">Zero line (£0)</text>
 
@@ -9081,10 +9094,10 @@ tr:last-child td {
       <rect x="236" y="12" width="68" height="22" rx="11" fill="var(--color-surface-sunken)" stroke="var(--color-border)"/>
       <text x="270" y="27" text-anchor="middle" fill="var(--color-text-secondary)" font-family="var(--font-body)" font-size="12" font-weight="500">Example</text>
 
-      <line x1="60" y1="62" x2="296" y2="62" stroke="var(--color-chart-grid)" stroke-width="1"/>
-      <line x1="60" y1="102" x2="296" y2="102" stroke="var(--color-chart-grid)" stroke-width="1"/>
-      <line x1="60" y1="142" x2="296" y2="142" stroke="var(--color-chart-grid)" stroke-width="1"/>
-      <line x1="60" y1="182" x2="296" y2="182" stroke="var(--color-chart-baseline)" stroke-width="1.25"/>
+      <line data-axis x1="60" y1="62" x2="296" y2="62" stroke="var(--color-chart-grid)" stroke-width="1"/>
+      <line data-axis x1="60" y1="102" x2="296" y2="102" stroke="var(--color-chart-grid)" stroke-width="1"/>
+      <line data-axis x1="60" y1="142" x2="296" y2="142" stroke="var(--color-chart-grid)" stroke-width="1"/>
+      <line data-axis x1="60" y1="182" x2="296" y2="182" stroke="var(--color-chart-baseline)" stroke-width="1.25"/>
 
       <text x="52" y="66" text-anchor="end" fill="var(--color-text-muted)" font-family="var(--font-body)" font-size="12" style="font-variant-numeric:tabular-nums">£150k</text>
       <text x="52" y="106" text-anchor="end" fill="var(--color-text-muted)" font-family="var(--font-body)" font-size="12" style="font-variant-numeric:tabular-nums">£100k</text>
@@ -10195,7 +10208,7 @@ tr:last-child td {
 
             <h4 class="sub-title">The chosen three-bubble mark</h4>
             <div class="logo-showcase-hero">
-              <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="Chosen three-bubble Flump mark" focusable="false">
+              <svg width="280" height="280" viewBox="0 0 200 200" role="img" aria-label="Chosen three-bubble Flump mark" focusable="false">
     <title>Chosen three-bubble Flump mark</title>
     <defs>
       <radialGradient id="hist-chosen-logo-contact">
@@ -10283,7 +10296,6 @@ tr:last-child td {
               <div>
                 <div class="brand-wordmark">Flump</div>
                 <p class="prose">Three glass bubbles climbing over one floor shadow adapt cleanly to light and dark themes from shared geometry, and simplify to crisp flat fills at browser tab size.</p>
-                <p class="swatch-note">Shipped on 27 November 2026 across the website, web app, browser favicon and mobile app icons.</p>
               </div>
             </div>
             <!-- Provenance: STYLE-GUIDE 9 and 14 (27 Nov 2026); PR 981 (5bf009a04); earlier teal blob commit 14f119be6 (12 Nov 2026); .brand-inputs/v2/r1-1, r1-4, r2-6; FlumpLogo.art.ts -->
