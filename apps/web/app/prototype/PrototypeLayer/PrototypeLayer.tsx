@@ -14,18 +14,11 @@ import { applyReducedMotion, readReducedMotion } from "../motion";
 
 // Round two: a new key, so the revised level 2 is the default even where round one stored a level.
 const LEVEL_KEY = "flump-proto-level-r2";
-const TEXTURE_KEY = "flump-proto-texture-r4";
+const TEXTURE_KEY = "flump-proto-texture-r5";
 const ICONS_KEY = "flump-proto-icons-r4";
-export const PROTO_TEXTURES = ["grain", "relief", "fibre", "emboss", "bands", "falloff"] as const;
-export const PROTO_ICONS = ["orb", "cluster", "docs", "stamp", "clay", "hand", "dots"] as const;
-const TEXTURE_NAMES: Record<string, string> = {
-  grain: "Grain",
-  relief: "Relief",
-  fibre: "Fibre",
-  emboss: "Emboss",
-  bands: "Bands only",
-  falloff: "Light falloff",
-};
+export const PROTO_TEXTURES = ["bg", "fg"] as const;
+export const PROTO_ICONS = ["stamp"] as const;
+const TEXTURE_NAMES: Record<string, string> = { bg: "Background", fg: "Foreground" };
 const ICON_NAMES: Record<string, string> = {
   orb: "Glass orb",
   cluster: "Orb cluster",
@@ -98,9 +91,9 @@ export const PrototypeLayer: FC = () => {
   const { theme, setPreference } = useThemeContext();
   const [level, setLevel] = useState<ProtoLevel | null>(null);
   const [capture, setCapture] = useState(false);
-  const [texture, setTexture] = useState<(typeof PROTO_TEXTURES)[number]>("grain");
+  const [texture, setTexture] = useState<(typeof PROTO_TEXTURES)[number]>("bg");
   const [budget, setBudget] = useState<"a" | "b">("a");
-  const [icons, setIcons] = useState<(typeof PROTO_ICONS)[number]>("orb");
+  const [icons, setIcons] = useState<(typeof PROTO_ICONS)[number]>("stamp");
 
   // Read the query once per navigation: a level or theme in the link wins and is remembered.
   useEffect(() => {
@@ -119,13 +112,13 @@ export const PrototypeLayer: FC = () => {
     setTexture(
       textureParam && (PROTO_TEXTURES as readonly string[]).includes(textureParam)
         ? (textureParam as (typeof PROTO_TEXTURES)[number])
-        : readChoice(TEXTURE_KEY, PROTO_TEXTURES, "grain"),
+        : readChoice(TEXTURE_KEY, PROTO_TEXTURES, "bg"),
     );
     const iconsParam = params.get("icons");
     setIcons(
       iconsParam && (PROTO_ICONS as readonly string[]).includes(iconsParam)
         ? (iconsParam as (typeof PROTO_ICONS)[number])
-        : readChoice(ICONS_KEY, PROTO_ICONS, "orb"),
+        : readChoice(ICONS_KEY, PROTO_ICONS, "stamp"),
     );
     applyReducedMotion(readReducedMotion());
   }, [location.search, setPreference]);
@@ -305,13 +298,13 @@ export const PrototypeLayer: FC = () => {
             </fieldset>
           ) : null}
           <fieldset className="proto-control__group">
-            <legend className="proto-control__legend">Texture</legend>
+            <legend className="proto-control__legend">Grain on</legend>
             <span aria-hidden="true" className="proto-control__label">
-              Texture
+              Grain on
             </span>
             {PROTO_TEXTURES.map((value) => (
               <button
-                aria-label={`Texture ${TEXTURE_NAMES[value]}`}
+                aria-label={`Grain on the ${TEXTURE_NAMES[value].toLowerCase()}`}
                 aria-pressed={texture === value}
                 className="proto-control__button"
                 key={value}
@@ -319,24 +312,6 @@ export const PrototypeLayer: FC = () => {
                 type="button"
               >
                 {TEXTURE_NAMES[value]}
-              </button>
-            ))}
-          </fieldset>
-          <fieldset className="proto-control__group">
-            <legend className="proto-control__legend">Icons</legend>
-            <span aria-hidden="true" className="proto-control__label">
-              Icons
-            </span>
-            {PROTO_ICONS.map((value) => (
-              <button
-                aria-label={`Icons ${ICON_NAMES[value]}`}
-                aria-pressed={icons === value}
-                className="proto-control__button"
-                key={value}
-                onClick={() => setIcons(value)}
-                type="button"
-              >
-                {ICON_NAMES[value]}
               </button>
             ))}
           </fieldset>

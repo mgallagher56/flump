@@ -1,0 +1,286 @@
+/* biome-ignore-all lint: a throwaway prototype sketch (never merged), raw and !important on purpose. */
+/*
+ * PROTOTYPE ONLY (app design prototypes branch, never merged). Round five (owner, 1 Dec 2026):
+ * grain on one layer only (data-proto-texture="bg" or "fg"), and stamp icons everywhere.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Grain on one layer only                                             */
+/* ------------------------------------------------------------------ */
+
+/* (a) Background: the page canvas carries the grain; cards, bands, buttons and bars are clean. */
+html[data-proto-level="2"][data-proto-texture="bg"] {
+  --p-grain: none;
+}
+html[data-proto-level="2"][data-proto-texture="bg"] body {
+  background-image:
+    url("/prototype-textures/grain-soft.svg"),
+    radial-gradient(
+      1400px 520px at 50% -160px,
+      color-mix(in oklab, var(--colors-primary) 7%, transparent),
+      transparent 70%
+    ) !important;
+  background-repeat: repeat, no-repeat !important;
+}
+/* Clean foreground: the drawer, the onboarding art panel and the welcome panel lose their grain too. */
+html[data-proto-level="2"][data-proto-texture="bg"]
+  :is([data-testid="mobile-nav-drawer"], [data-proto-onboarding-art], [data-proto-welcome]) {
+  --p-grain: none;
+}
+
+/* (b) Foreground: cards, panels, bands, outline buttons, the bar and the drawer carry the grain;
+   the canvas is clean. */
+html[data-proto-level="2"][data-proto-texture="fg"] {
+  --p-grain: url("/prototype-textures/grain-soft.svg");
+}
+html[data-proto-level="2"][data-proto-texture="fg"] body {
+  background-image: radial-gradient(
+    1400px 520px at 50% -160px,
+    color-mix(in oklab, var(--colors-primary) 7%, transparent),
+    transparent 70%
+  ) !important;
+  background-repeat: no-repeat !important;
+}
+html[data-proto-level="2"][data-proto-texture="fg"] :is([data-proto-onboarding]) {
+  background:
+    radial-gradient(
+      1200px 520px at 20% -120px,
+      color-mix(in oklab, var(--colors-primary) 10%, transparent),
+      transparent 70%
+    ),
+    var(--colors-surface-canvas) !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Stamp icons, everywhere                                             */
+/* ------------------------------------------------------------------ */
+
+/* The seal: paper, a pressed ring, a soft emboss; the glyph pressed in, in the area's ink. */
+html[data-proto-level="2"] {
+  --stamp-paper: var(--colors-material-paper-fill);
+  --stamp-hi: rgb(255 255 255 / 0.85);
+  --stamp-lo: rgb(15 42 42 / 0.18);
+}
+html.dark[data-proto-level="2"],
+.dark[data-proto-icons-scope] {
+  --stamp-paper: #2f363f;
+  --stamp-hi: rgb(255 255 255 / 0.1);
+  --stamp-lo: rgb(0 0 0 / 0.45);
+}
+html[data-proto-level="2"] [data-proto-nav-icon],
+html[data-proto-level="2"] main [data-tile-tone],
+html[data-proto-level="2"] [role="dialog"] [data-tile-tone],
+[data-proto-icons-scope="stamp"] [data-tile-tone] {
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background:
+    radial-gradient(
+      circle,
+      transparent 0 62%,
+      color-mix(in oklab, var(--t-ink) 42%, transparent) 63% 66%,
+      transparent 67%
+    ),
+    radial-gradient(
+      circle at 40% 30%,
+      color-mix(in oklab, var(--stamp-paper) 82%, #fff),
+      var(--stamp-paper) 72%
+    ) !important;
+  box-shadow:
+    inset 0 1px 0 0 var(--stamp-hi),
+    inset 0 -2px 3px 0 var(--stamp-lo),
+    0 1px 2px 0 var(--stamp-lo) !important;
+}
+html.dark[data-proto-level="2"] main [data-tile-tone],
+html.dark[data-proto-level="2"] [data-proto-nav-icon],
+html.dark[data-proto-level="2"] [role="dialog"] [data-tile-tone],
+.dark[data-proto-icons-scope="stamp"] [data-tile-tone] {
+  background:
+    radial-gradient(
+      circle,
+      transparent 0 62%,
+      color-mix(in oklab, var(--t-ink) 55%, transparent) 63% 66%,
+      transparent 67%
+    ),
+    radial-gradient(circle at 40% 30%, #3a414b, var(--stamp-paper) 72%) !important;
+}
+html[data-proto-level="2"] :is(main, [role="dialog"]) [data-tile-tone] svg,
+html[data-proto-level="2"] [data-proto-nav-icon] svg,
+[data-proto-icons-scope="stamp"] [data-tile-tone] svg {
+  color: var(--t-ink) !important;
+  scale: 0.84;
+  stroke-width: 2.1;
+  filter: drop-shadow(0 1px 0 var(--stamp-hi));
+}
+/* At 16 and 20px the ring would crowd the glyph: no ring, a larger glyph, a plain paper disc. */
+[data-proto-icons-scope="stamp"] [data-tile-tone][data-size="16"],
+[data-proto-icons-scope="stamp"] [data-tile-tone][data-size="20"] {
+  background: radial-gradient(
+    circle at 40% 30%,
+    color-mix(in oklab, var(--stamp-paper) 82%, #fff),
+    var(--stamp-paper) 72%
+  ) !important;
+}
+.dark[data-proto-icons-scope="stamp"] [data-tile-tone][data-size="16"],
+.dark[data-proto-icons-scope="stamp"] [data-tile-tone][data-size="20"] {
+  background: radial-gradient(circle at 40% 30%, #3a414b, var(--stamp-paper) 72%) !important;
+}
+[data-proto-icons-scope="stamp"] [data-tile-tone]:is([data-size="16"], [data-size="20"]) svg {
+  scale: 1;
+  stroke-width: 2.4;
+  filter: none;
+}
+/* The current page in the bottom bar: the seal in mint ink. */
+html[data-proto-level="2"] nav [aria-current="page"] [data-proto-nav-icon] {
+  --t-ink: var(--colors-primary);
+}
+
+/* The small stamp: icons inside buttons, notices, alerts, info controls, the drawer and the top bar.
+   A pressed paper disc behind the glyph, no ring. Direction glyphs stay plain (see the README). */
+html[data-proto-level="2"]
+  :is(
+    main [data-variant] > svg,
+    main [data-variant] > span > svg,
+    [role="dialog"] [data-variant] > svg,
+    main [role="note"] > svg,
+    main [role="note"] svg:first-child,
+    main [data-notice] svg,
+    main [role="alert"] svg,
+    main [role="status"] > svg,
+    main button[aria-haspopup] > svg,
+    main button[data-state] > svg,
+    .proto-explain__button > svg,
+    [data-testid="mobile-nav-drawer"] > div:first-child > :not(:first-child) a svg,
+    [data-testid="mobile-nav-drawer"] > div:last-child :is(a, button) > svg,
+    header[data-sticky-header] [role="radiogroup"] svg,
+    header[data-sticky-header] [role="group"] button svg,
+    .proto-motion-toggle > svg
+  ):not(
+    :is(
+      .lucide-chevron-down,
+      .lucide-chevron-up,
+      .lucide-chevron-left,
+      .lucide-chevron-right,
+      .lucide-arrow-right,
+      .lucide-arrow-left,
+      .lucide-arrow-up,
+      .lucide-arrow-down,
+      .lucide-x,
+      .lucide-check,
+      .lucide-external-link,
+      .lucide-minus
+    )
+  ) {
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 40% 30%,
+    color-mix(in oklab, var(--stamp-paper) 82%, #fff),
+    var(--stamp-paper) 72%
+  );
+  box-shadow:
+    inset 0 1px 0 0 var(--stamp-hi),
+    inset 0 -1px 2px 0 var(--stamp-lo),
+    0 1px 1px 0 var(--stamp-lo);
+  stroke-width: 2.2;
+}
+html.dark[data-proto-level="2"]
+  :is(
+    main [data-variant] > svg,
+    main [data-variant] > span > svg,
+    [role="dialog"] [data-variant] > svg,
+    main [role="note"] svg:first-child,
+    main [data-notice] svg,
+    main [role="alert"] svg,
+    main button[aria-haspopup] > svg,
+    main button[data-state] > svg,
+    .proto-explain__button > svg,
+    [data-testid="mobile-nav-drawer"] > div:first-child > :not(:first-child) a svg,
+    [data-testid="mobile-nav-drawer"] > div:last-child :is(a, button) > svg,
+    .proto-motion-toggle > svg
+  ):not(
+    :is(
+      .lucide-chevron-down,
+      .lucide-chevron-up,
+      .lucide-chevron-left,
+      .lucide-chevron-right,
+      .lucide-arrow-right,
+      .lucide-arrow-left,
+      .lucide-arrow-up,
+      .lucide-arrow-down,
+      .lucide-x,
+      .lucide-check,
+      .lucide-external-link,
+      .lucide-minus
+    )
+  ) {
+  background: radial-gradient(circle at 40% 30%, #3a414b, var(--stamp-paper) 72%);
+}
+/* On a filled primary button the disc would fight the fill: keep the glyph plain there. */
+html[data-proto-level="2"] [data-variant="primary"] svg {
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+/* The drawer rows' icons: the full seal, in the current page's mint where it is current. */
+html[data-proto-level="2"]
+  [data-testid="mobile-nav-drawer"]
+  > div:first-child
+  > :not(:first-child)
+  a
+  svg {
+  width: 18px;
+  height: 18px;
+  padding: 5px;
+  color: var(--colors-primary);
+}
+
+/* The sheet's neutral stamps take mint ink resolved in their own panel's theme. */
+[data-proto-icons-scope] [data-tile-tone="neutral"] {
+  --t-ink: var(--colors-primary);
+}
+
+/* "Where your money goes" rows: their category icons as stamps too. */
+html[data-proto-level="2"]
+  #budget-categories
+  li[data-list-row]
+  > :is(button, a)
+  > span
+  > span:first-child
+  > span:first-child {
+  --t-ink: var(--colors-chart-series5);
+  border-radius: 9999px !important;
+  color: var(--t-ink) !important;
+  background:
+    radial-gradient(
+      circle,
+      transparent 0 62%,
+      color-mix(in oklab, var(--t-ink) 42%, transparent) 63% 66%,
+      transparent 67%
+    ),
+    radial-gradient(
+      circle at 40% 30%,
+      color-mix(in oklab, var(--stamp-paper) 82%, #fff),
+      var(--stamp-paper) 72%
+    ) !important;
+  box-shadow:
+    inset 0 1px 0 0 var(--stamp-hi),
+    inset 0 -2px 3px 0 var(--stamp-lo),
+    0 1px 2px 0 var(--stamp-lo) !important;
+}
+html.dark[data-proto-level="2"]
+  #budget-categories
+  li[data-list-row]
+  > :is(button, a)
+  > span
+  > span:first-child
+  > span:first-child {
+  background:
+    radial-gradient(
+      circle,
+      transparent 0 62%,
+      color-mix(in oklab, var(--t-ink) 55%, transparent) 63% 66%,
+      transparent 67%
+    ),
+    radial-gradient(circle at 40% 30%, #3a414b, var(--stamp-paper) 72%) !important;
+}

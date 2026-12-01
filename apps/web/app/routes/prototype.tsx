@@ -19,8 +19,8 @@ const LEVELS = [
   },
   {
     value: 2,
-    name: "Level 2, revised (round four)",
-    note: "The owner's pick, revised: medium depth with six texture ideas to choose from, glass orbs from our own three.js scene drifting slowly, a softer pointer light on the larger clickable cards, a redesigned drawer, terms screen and onboarding (stop them in Settings or with Pause motion in the header), a choice of icon style, and an info button on each calculated headline figure that shows its working.",
+    name: "Level 2, revised (round five)",
+    note: "The owner's pick, revised: grain on one layer only (switch between the background and the cards), stamp icons everywhere, and round four's orbs, drawer, terms screen and onboarding unchanged.",
   },
   {
     value: 3,
@@ -33,8 +33,8 @@ export default function PrototypeIndex() {
   const [origins, setOrigins] = useState<Origins>({});
   const [firstAccount, setFirstAccount] = useState<string | null>(null);
   const [level, setLevel] = useState(2);
-  const [texture, setTexture] = useState("grain");
-  const [icons, setIcons] = useState("orb");
+  const [texture, setTexture] = useState("bg");
+  const [icons] = useState("stamp");
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
@@ -89,7 +89,7 @@ export default function PrototypeIndex() {
         {level === 2 ? (
           <>
             <fieldset>
-              <legend>Texture</legend>
+              <legend>Grain</legend>
               {[
                 ["grain", "Grain"],
                 ["relief", "Relief"],
@@ -103,28 +103,6 @@ export default function PrototypeIndex() {
                     checked={texture === v}
                     name="texture"
                     onChange={() => setTexture(v)}
-                    type="radio"
-                  />
-                  {n}
-                </label>
-              ))}
-            </fieldset>
-            <fieldset>
-              <legend>Icons</legend>
-              {[
-                ["orb", "Glass orb"],
-                ["cluster", "Orb cluster"],
-                ["docs", "Paper document"],
-                ["stamp", "Stamp"],
-                ["clay", "Clay"],
-                ["hand", "Hand line"],
-                ["dots", "No icon"],
-              ].map(([v, n]) => (
-                <label key={v}>
-                  <input
-                    checked={icons === v}
-                    name="icons"
-                    onChange={() => setIcons(v)}
                     type="radio"
                   />
                   {n}

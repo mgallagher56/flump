@@ -1,108 +1,149 @@
 /*
- * PROTOTYPE ONLY (app design prototypes branch, never merged): the icon options side by side, in
- * light and dark, at 16, 20, 24 and 40px, so legibility at small sizes can be judged by eye.
+ * PROTOTYPE ONLY (app design prototypes branch, never merged): the full stamp icon set, every
+ * glyph the app uses today, in light and dark, at 16, 20, 24 and 40px. The glyphs are Lucide's,
+ * pressed into a drawn seal; a bespoke debossed redraw would be the production step.
  */
-import {
-  ChartLine,
-  CreditCard,
-  HandCoins,
-  House as HomeIcon,
-  House,
-  Landmark,
-  LayoutGrid,
-  type LucideIcon,
-  PiggyBank,
-  ShieldCheck,
-  Wallet,
-} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import * as L from "lucide-react";
 import type { MetaFunction } from "react-router";
 
-export const meta: MetaFunction = () => [{ title: "Icon options | Flump" }];
+export const meta: MetaFunction = () => [{ title: "Stamp icons | Flump" }];
 
-const GLYPHS: ReadonlyArray<{ icon: LucideIcon; tone: string; name: string }> = [
-  { icon: Wallet, tone: "sage", name: "Current account" },
-  { icon: PiggyBank, tone: "sage", name: "Savings" },
-  { icon: ChartLine, tone: "sage", name: "Investments" },
-  { icon: ShieldCheck, tone: "sky", name: "Pension" },
-  { icon: House, tone: "apricot", name: "Mortgage" },
-  { icon: CreditCard, tone: "apricot", name: "Credit card" },
-  { icon: HandCoins, tone: "apricot", name: "Loan" },
-  { icon: Landmark, tone: "accent", name: "Accounts (navigation)" },
-  { icon: LayoutGrid, tone: "teal", name: "Your sections (header)" },
-  { icon: HomeIcon, tone: "teal", name: "Home (navigation)" },
+type Entry = [name: string, label: string, tone: string];
+
+/** Every Lucide glyph imported by apps/web and packages/ui today, grouped by use. */
+const GROUPS: ReadonlyArray<{ title: string; note: string; items: readonly Entry[] }> = [
+  {
+    title: "Navigation and areas",
+    note: "Top bar, bottom bar, drawer and section headers.",
+    items: [
+      ["House", "Home", "teal"],
+      ["Landmark", "Accounts", "accent"],
+      ["Wallet", "Budget, current account", "rose"],
+      ["Briefcase", "Pay", "rose"],
+      ["PiggyBank", "Savings", "sage"],
+      ["ChartLine", "Investments", "sage"],
+      ["Sprout", "Pension, retirement", "sky"],
+      ["CreditCard", "Cards and loans", "apricot"],
+      ["Building2", "Mortgage", "teal"],
+      ["Scale", "Net worth counts", "teal"],
+      ["FileText", "Self Assessment, documents", "violet"],
+      ["Calculator", "Calculators", "neutral"],
+      ["Bot", "Connect AI", "neutral"],
+      ["Settings", "Settings", "neutral"],
+      ["LayoutGrid", "Your sections", "neutral"],
+      ["History", "History", "accent"],
+      ["CalendarCheck", "Monthly check-in", "accent"],
+      ["Users", "Household", "neutral"],
+      ["GraduationCap", "Student loan", "apricot"],
+      ["WalletCards", "Accounts list", "accent"],
+      ["Menu", "Menu", "neutral"],
+      ["LogOut", "Sign out", "neutral"],
+    ],
+  },
+  {
+    title: "Actions",
+    note: "Inside buttons and menus, shown as the small stamp in the app.",
+    items: [
+      ["Plus", "Add", "neutral"],
+      ["Pencil", "Edit", "neutral"],
+      ["Trash2", "Delete", "neutral"],
+      ["Download", "Download", "neutral"],
+      ["Upload", "Upload, import", "neutral"],
+      ["Copy", "Copy", "neutral"],
+      ["ClipboardCopy", "Copy to clipboard", "neutral"],
+      ["SlidersHorizontal", "Choose what shows", "neutral"],
+      ["Filter", "Filter", "neutral"],
+      ["ArrowUpDown", "Sort", "neutral"],
+      ["RotateCcw", "Undo, reset", "neutral"],
+      ["Eraser", "Clear data", "neutral"],
+      ["ListPlus", "Add entries", "neutral"],
+      ["UserPlus", "Invite", "neutral"],
+      ["UserX", "Delete account", "neutral"],
+      ["Link2", "Link", "neutral"],
+      ["Camera", "Photo", "neutral"],
+      ["Mail", "Email", "neutral"],
+      ["Pause", "Pause motion", "neutral"],
+      ["Play", "Play motion", "neutral"],
+      ["Ellipsis", "More", "neutral"],
+      ["Eye", "Show", "neutral"],
+      ["KeyRound", "Sign-in", "neutral"],
+      ["Lock", "Private", "neutral"],
+    ],
+  },
+  {
+    title: "Status and notices",
+    note: "Notices, alerts, info buttons and progress. Colour never judges: no status colour on a seal.",
+    items: [
+      ["Info", "Information, how it is worked out", "neutral"],
+      ["CircleAlert", "Attention", "neutral"],
+      ["TriangleAlert", "Warning", "neutral"],
+      ["CircleCheck", "Done", "neutral"],
+      ["CircleDashed", "Not set", "neutral"],
+      ["Clock", "Pending", "neutral"],
+      ["Lightbulb", "Tip", "neutral"],
+      ["LifeBuoy", "Help", "neutral"],
+      ["ListChecks", "Setup checklist", "neutral"],
+      ["Zap", "Bills", "rose"],
+      ["TrendingUp", "Rising", "neutral"],
+      ["TrendingDown", "Falling", "neutral"],
+    ],
+  },
+  {
+    title: "Empty states and pages",
+    note: "Where a page has nothing yet, beside the document pictures.",
+    items: [
+      ["Inbox", "Nothing here yet", "neutral"],
+      ["Folder", "Imports", "neutral"],
+      ["ClipboardList", "Records", "violet"],
+      ["Calendar", "Dates", "accent"],
+      ["CalendarDays", "Months", "accent"],
+      ["ChartPie", "Where money goes", "rose"],
+      ["BarChart3", "Charts", "neutral"],
+      ["Layers", "Groups", "neutral"],
+      ["MessageSquare", "Feedback", "neutral"],
+      ["Image", "Picture", "neutral"],
+      ["Monitor", "System theme", "neutral"],
+      ["Sun", "Light theme", "neutral"],
+      ["Moon", "Dark theme", "neutral"],
+      ["Laptop", "Device", "neutral"],
+      ["UserRound", "Profile", "neutral"],
+    ],
+  },
 ];
+
+const PLAIN_COUNT = 8;
 
 const SIZES = [16, 20, 24, 40] as const;
 
-const OPTIONS = [
-  {
-    id: "today",
-    name: "Today",
-    note: "For comparison: the tinted rounded square with a line glyph.",
-    drawings: "None (library)",
-  },
-  {
-    id: "orb",
-    name: "1. Glass orb",
-    note: "A tiny glass orb, our own pre-rendered three.js sprite in the area's tone, carrying the library glyph in white.",
-    drawings: "None new: four orb sprites (already made) plus the Lucide glyphs",
-  },
-  {
-    id: "cluster",
-    name: "2. Orb cluster",
-    note: "No glyph: one to three small glass beads arranged to mean the section, like the logo's three bubbles (coins in a row, a climbing stack, a large bead with a small one in orbit, two apart).",
-    drawings: "One arrangement per section, about 10, drawn in CSS here; no icon set",
-  },
-  {
-    id: "docs",
-    name: "3. Paper document",
-    note: "The icon is a miniature paper document: a card, a passbook, a statement with its round mark, a slip.",
-    drawings: "Six to eight bespoke miniatures (SVG); a paper tile with the glyph for the rest",
-  },
-  {
-    id: "stamp",
-    name: "4. Stamp",
-    note: "An embossed paper seal with a ring, the glyph pressed into it.",
-    drawings: "None new: a CSS seal and the Lucide glyphs; a bespoke deboss set would be about 40",
-  },
-  {
-    id: "clay",
-    name: "5. Clay",
-    note: "A soft hand-pressed pebble in the area's tint with a thicker glyph.",
-    drawings: "None new; production would want one hand-modelled shape per area (about 9)",
-  },
-  {
-    id: "hand",
-    name: "6. Hand line",
-    note: "A single-weight hand-drawn line. Approximated here by wobbling the library glyphs; the real thing is a drawn set.",
-    drawings: "A full bespoke set, about 40 glyphs, drawn by hand",
-  },
-  {
-    id: "dots",
-    name: "7. No icon",
-    note: "A dot in the area's colour; the words do the work. Calmest, smallest, works at every size.",
-    drawings: "None",
-  },
-] as const;
+const icon = (name: string): LucideIcon =>
+  ((L as unknown as Record<string, LucideIcon>)[name] ?? L.Circle) as LucideIcon;
 
-const Tile = ({ icon: Icon, tone, size }: { icon: LucideIcon; tone: string; size: number }) => (
-  <span className="proto-sheet__tile" data-tile-tone={tone} style={{ width: size, height: size }}>
-    <Icon aria-hidden="true" size={Math.round(size * 0.6)} strokeWidth={size <= 20 ? 2 : 1.75} />
-  </span>
-);
+const Stamp = ({ name, tone, size }: { name: string; tone: string; size: number }) => {
+  const Icon = icon(name);
+  return (
+    <span
+      className="proto-sheet__tile"
+      data-size={size}
+      data-tile-tone={tone}
+      style={{ width: size, height: size }}
+    >
+      <Icon aria-hidden="true" size={Math.round(size * (size <= 20 ? 0.78 : 0.58))} />
+    </span>
+  );
+};
 
-const Panel = ({ option, dark }: { option: string; dark: boolean }) => (
+const Panel = ({ items, dark }: { items: readonly Entry[]; dark: boolean }) => (
   <div
     className={`proto-sheet__panel${dark ? " dark" : ""}`}
-    data-proto-icons-scope={option === "today" ? undefined : option}
-    data-proto-sheet-today={option === "today" ? "" : undefined}
+    data-proto-icons-scope="stamp"
     data-theme={dark ? "dark" : undefined}
   >
     <p className="proto-sheet__panel-title">{dark ? "Dark (Midnight)" : "Light (mint)"}</p>
     <table className="proto-sheet__table">
       <thead>
         <tr>
-          <th scope="col">Glyph</th>
+          <th scope="col">Icon</th>
           {SIZES.map((s) => (
             <th key={s} scope="col">
               {s}px
@@ -111,12 +152,12 @@ const Panel = ({ option, dark }: { option: string; dark: boolean }) => (
         </tr>
       </thead>
       <tbody>
-        {GLYPHS.map((g) => (
-          <tr key={g.name}>
-            <th scope="row">{g.name}</th>
+        {items.map(([name, label, tone]) => (
+          <tr key={name}>
+            <th scope="row">{label}</th>
             {SIZES.map((s) => (
               <td key={s}>
-                <Tile icon={g.icon} size={s} tone={g.tone} />
+                <Stamp name={name} size={s} tone={tone} />
               </td>
             ))}
           </tr>
@@ -126,24 +167,24 @@ const Panel = ({ option, dark }: { option: string; dark: boolean }) => (
   </div>
 );
 
-export default function PrototypeIcons() {
+export default function PrototypeStampIcons() {
+  const total = GROUPS.reduce((n, g) => n + g.items.length, 0);
   return (
     <div className="proto-sheet">
-      <h1>Icon options</h1>
+      <h1>Stamp icons</h1>
       <p className="proto-index__lead">
-        Seven directions from the site's own objects, at the sizes the app uses. Colour names the
-        area only: debt is apricot (violet for an orb), never rose. Choose one on any screen with
-        the Icons switch in the prototype control.
+        The full set the app uses today, {total} icons, in the stamp style: a paper seal with a
+        pressed ring, the glyph pressed in, in the area's colour (debt apricot, never rose). At 16
+        and 20px the ring is left off so the glyph keeps its room. Direction glyphs inside controls
+        ({PLAIN_COUNT}: chevrons, arrows, close, tick, external link, minus) stay plain lines.
       </p>
-      {OPTIONS.map((o) => (
-        <section aria-labelledby={`opt-${o.id}`} className="proto-sheet__option" key={o.id}>
-          <h2 id={`opt-${o.id}`}>{o.name}</h2>
-          <p className="proto-index__note">
-            {o.note} Bespoke drawings: {o.drawings}.
-          </p>
+      {GROUPS.map((g) => (
+        <section aria-labelledby={`g-${g.title}`} className="proto-sheet__option" key={g.title}>
+          <h2 id={`g-${g.title}`}>{g.title}</h2>
+          <p className="proto-index__note">{g.note}</p>
           <div className="proto-sheet__panels">
-            <Panel dark={false} option={o.id} />
-            <Panel dark option={o.id} />
+            <Panel dark={false} items={g.items} />
+            <Panel dark items={g.items} />
           </div>
         </section>
       ))}
