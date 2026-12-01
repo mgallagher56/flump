@@ -174,8 +174,8 @@ ${lightThemeCss}
 
 .logo-floor-light { display: var(--logo-floor-light-display); }
 .logo-floor-dark { display: var(--logo-floor-dark-display); }
-.themed-img-light { display: var(--show-on-light); }
-.themed-img-dark { display: var(--show-on-dark); }
+:root .themed-img-light { display: var(--show-on-light); }
+:root .themed-img-dark { display: var(--show-on-dark); }
 
 .theme-light {
   color-scheme: light;
@@ -894,7 +894,6 @@ code {
 .screen-img {
   width: 100%;
   height: auto;
-  display: block;
 }
 
 .screen-caption,
