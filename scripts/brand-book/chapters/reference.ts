@@ -480,6 +480,12 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
       `${native.radii.tray}px`,
       "Dialogs, sheets, trays and headline block (12px compact)",
     ],
+    ["radii.panel", `${native.radii.panel}px`, "Marketing fact, depth and AI cards (10px compact)"],
+    [
+      "radii.showcase",
+      `${native.radii.showcase}px`,
+      "Marketing closing showcase card (14px compact)",
+    ],
     ["radii.full", `${native.radii.full}px`, "Badges, avatars and switches (pill)"],
   ];
 

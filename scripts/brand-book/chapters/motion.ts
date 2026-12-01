@@ -333,9 +333,9 @@ export function renderMotionChapter(tokens: BrandTokens): string {
           </article>
 
           <article class="card">
-            <h3 class="card-title">Reduced motion and pause controls</h3>
+            <h3 class="card-title">Reduced motion and the "Reduce motion" switch</h3>
             <p class="prose">
-              When reduced motion is active, transitions become instant or short fades and ambient scenes stop. The marketing site renders its finished still state in HTML first and shows a visible "Pause animation" and "Play animation" control on scenes lasting over 5 seconds.
+              When reduced motion is active, transitions become instant or short fades and ambient scenes stop. The marketing site renders its finished still state in HTML first and never loads heavy animation scripts under reduced motion. Every marketing page also has a "Reduce motion" switch in its header: it gives the same still site, stops any scene that would move for more than 5 seconds, and is remembered across pages and visits.
             </p>
           </article>
         </div>
