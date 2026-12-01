@@ -281,14 +281,20 @@ describe("the committed baseline file", () => {
     // Raised to 32 KB, signed by the coordinator on 28 Nov 2026: 1.2 KB more from splitting the hero
     // so the no-scene pages cannot reach three.js.
     expect(budget("AreaPage")).toEqual(family(32_000, 230_000));
-    for (const page of ["PricingPage", "NotFoundPage"])
-      expect(budget(page), page).toEqual(family(8_000, 80_000));
     // Re-set from measurement (MP3), signed by the coordinator on 28 Nov 2026: preview +10.3 KB,
     // security +14.8 KB (its document picture), contact +8.6 KB.
-    expect(budget("PreviewPage")).toEqual(family(11_000, 80_000));
     expect(budget("SecurityPage")).toEqual(family(16_000, 80_000));
     expect(budget("ContactPage")).toEqual(family(10_000, 80_000));
-    for (const page of ["PrivacyPage", "TermsPage", "CookiesPage", "AccessibilityPage"])
-      expect(budget(page), page).toEqual(family(2_000, 0));
+    // Raised by the coordinator on 1 Dec 2026 (PR 991, the owner's 28 Nov requests: the header's
+    // Reduce motion on every page, the card stack close, the sign-in line, glass bubbles), to
+    // first-load ceilings of preview 221.5 KB, pricing 175.7 KB, not found 181.9 KB, privacy
+    // 174.5 KB, terms 172.6 KB, cookies 173.1 KB and accessibility 170.9 KB.
+    expect(budget("PreviewPage")).toEqual(family(13_034, 80_000));
+    expect(budget("PricingPage")).toEqual(family(9_271, 80_000));
+    expect(budget("NotFoundPage")).toEqual(family(8_670, 80_000));
+    expect(budget("PrivacyPage")).toEqual(family(2_733, 0));
+    expect(budget("TermsPage")).toEqual(family(2_778, 0));
+    expect(budget("CookiesPage")).toEqual(family(2_839, 0));
+    expect(budget("AccessibilityPage")).toEqual(family(2_749, 0));
   });
 });
