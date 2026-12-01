@@ -14,12 +14,12 @@ const THEMES = ["light", "dark"] as const;
 
 interface TextCheckFailure {
   diagram: string;
-  kind: "overlap" | "clip";
+  kind: "overlap" | "clip" | "too-small";
   detail: string;
 }
 
 test.describe("brand book", () => {
-  test("inline SVG diagrams have no overlapping or clipped text at 390px and 1440px in light and dark", async ({
+  test("inline SVG diagrams have no overlapping, clipped or undersized text at 390px and 1440px in light and dark", async ({
     page,
   }) => {
     const failures: TextCheckFailure[] = [];
@@ -39,10 +39,14 @@ test.describe("brand book", () => {
             ),
         );
 
-        const result = await page.evaluate(() => {
+        const result = await page.evaluate((vpWidth) => {
           const svgs = Array.from(document.querySelectorAll("main svg"));
           let checkedDiagrams = 0;
-          const issues: Array<{ diagram: string; kind: "overlap" | "clip"; detail: string }> = [];
+          const issues: Array<{
+            diagram: string;
+            kind: "overlap" | "clip" | "too-small";
+            detail: string;
+          }> = [];
 
           for (const svg of svgs) {
             const svgRect = svg.getBoundingClientRect();
@@ -69,6 +73,7 @@ test.describe("brand book", () => {
             const hasVb = vb && vb.width > 0 && vb.height > 0;
             const scaleX = hasVb ? svgRect.width / vb.width : 1;
             const scaleY = hasVb ? svgRect.height / vb.height : 1;
+            const minScale = Math.min(scaleX, scaleY);
 
             for (const textEl of textEls) {
               const r = textEl.getBoundingClientRect();
@@ -78,6 +83,18 @@ test.describe("brand book", () => {
                 text: txt,
                 rect: { left: r.left, right: r.right, top: r.top, bottom: r.bottom },
               });
+
+              if (vpWidth === 390) {
+                const fontSizePx = Number.parseFloat(getComputedStyle(textEl).fontSize);
+                const renderedPx = fontSizePx * minScale;
+                if (renderedPx < 11) {
+                  issues.push({
+                    diagram: label,
+                    kind: "too-small",
+                    detail: `"${txt}" renders at ${renderedPx.toFixed(2)}px (font ${fontSizePx} * scale ${minScale.toFixed(3)}) < 11px`,
+                  });
+                }
+              }
 
               if (
                 r.left < svgRect.left - 1 ||
@@ -137,7 +154,7 @@ test.describe("brand book", () => {
           }
 
           return { checkedDiagrams, issues };
-        });
+        }, viewport.width);
 
         diagramCount = Math.max(diagramCount, result.checkedDiagrams);
         for (const issue of result.issues) {
@@ -150,8 +167,78 @@ test.describe("brand book", () => {
       }
     }
 
-    expect(diagramCount).toBeGreaterThanOrEqual(9);
+    expect(diagramCount).toBeGreaterThanOrEqual(10);
     expect(failures).toEqual([]);
+  });
+
+  test("cover orbs never overlap any text box in the cover at 390px and 1440px in light and dark", async ({
+    page,
+  }) => {
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await page.goto(BRAND_BOOK_URL);
+      await page.evaluate(() => document.fonts.ready);
+
+      for (const theme of THEMES) {
+        await page.locator(`[data-theme-choice="${theme}"]`).click();
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolveRaf) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => resolveRaf())),
+            ),
+        );
+
+        const overlapCheck = await page.evaluate(() => {
+          const cover = document.getElementById("cover");
+          if (!cover) return { orbCount: 0, intersections: ["missing #cover"] };
+
+          const orbEls = Array.from(cover.querySelectorAll(".cover-orb"));
+          const orbRects = orbEls
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width > 0 && r.height > 0);
+
+          const walker = document.createTreeWalker(cover, NodeFilter.SHOW_TEXT);
+          const textRects: Array<{ text: string; rect: DOMRect }> = [];
+          let node = walker.nextNode();
+          while (node) {
+            const text = (node.textContent ?? "").trim();
+            if (text.length > 0 && node.parentElement) {
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              for (const rect of Array.from(range.getClientRects())) {
+                if (rect.width > 0 && rect.height > 0) {
+                  textRects.push({ text, rect });
+                }
+              }
+            }
+            node = walker.nextNode();
+          }
+
+          const intersections: string[] = [];
+          for (let i = 0; i < orbRects.length; i += 1) {
+            const orb = orbRects[i];
+            if (!orb) continue;
+            for (const t of textRects) {
+              const intersects =
+                orb.right > t.rect.left + 1 &&
+                orb.left < t.rect.right - 1 &&
+                orb.bottom > t.rect.top + 1 &&
+                orb.top < t.rect.bottom - 1;
+              if (intersects) {
+                intersections.push(
+                  `orb ${i + 1} [${orb.left.toFixed(1)},${orb.top.toFixed(1)},${orb.right.toFixed(1)},${orb.bottom.toFixed(1)}] intersects "${t.text}" [${t.rect.left.toFixed(1)},${t.rect.top.toFixed(1)},${t.rect.right.toFixed(1)},${t.rect.bottom.toFixed(1)}]`,
+                );
+              }
+            }
+          }
+
+          return { orbCount: orbRects.length, intersections };
+        });
+
+        expect(overlapCheck.orbCount).toBe(4);
+        expect(overlapCheck.intersections).toEqual([]);
+      }
+    }
   });
 
   test("makes zero network requests, has no console errors, no horizontal overflow at 390px and sticky bar clears chapters", async ({
@@ -259,9 +346,18 @@ test.describe("brand book", () => {
       const timingScales = Array.from(
         document.querySelectorAll('[data-motion-demo="timing-scale"] .motion-timing-fill'),
       ).map((el) => getComputedStyle(el).transform);
-      const chartOffset = getComputedStyle(
-        document.querySelector('[data-motion-demo="drawn-chart"] .motion-chart-line') as Element,
-      ).strokeDashoffset;
+      const chartLines = Array.from(
+        document.querySelectorAll('[data-motion-demo="drawn-chart"] .motion-chart-line'),
+      );
+      const visibleChartLine = chartLines.find((el) => el.getBoundingClientRect().width > 0) as
+        | SVGGeometryElement
+        | undefined;
+      const chartStyle = visibleChartLine ? getComputedStyle(visibleChartLine) : null;
+      const chartOffset = chartStyle?.strokeDashoffset ?? "";
+      const chartDashArray = chartStyle?.strokeDasharray ?? "";
+      const chartOpacity = chartStyle?.opacity ?? "";
+      const chartLen = visibleChartLine ? visibleChartLine.getTotalLength() : 0;
+      const chartHeight = visibleChartLine ? visibleChartLine.getBoundingClientRect().height : 0;
       const countText = document
         .querySelector('[data-motion-demo="count-up"] [data-count-up]')
         ?.textContent?.trim();
@@ -281,6 +377,10 @@ test.describe("brand book", () => {
         entranceOpacity,
         timingScales,
         chartOffset,
+        chartDashArray,
+        chartOpacity,
+        chartLen,
+        chartHeight,
         countText,
         gatherDisplay,
         tiltLightAttr,
@@ -295,7 +395,10 @@ test.describe("brand book", () => {
     expect(
       reducedCheck.timingScales.every((t) => t === "none" || t === "matrix(1, 0, 0, 1, 0, 0)"),
     ).toBe(true);
-    expect(reducedCheck.chartOffset).toBe("0px");
+    expect(reducedCheck.chartOffset === "0px" || reducedCheck.chartDashArray === "none").toBe(true);
+    expect(reducedCheck.chartOpacity).toBe("1");
+    expect(reducedCheck.chartLen).toBeGreaterThan(100);
+    expect(reducedCheck.chartHeight).toBeGreaterThan(20);
     expect(reducedCheck.countText).toBe("£21,000");
     expect(reducedCheck.gatherDisplay).toBe("none");
     expect(reducedCheck.tiltLightAttr).toBe("on");
@@ -358,9 +461,18 @@ test.describe("brand book", () => {
       const entranceOpacity = Array.from(
         document.querySelectorAll('[data-motion-demo="entrance"] .motion-entrance-item'),
       ).map((el) => getComputedStyle(el).opacity);
-      const chartOffset = getComputedStyle(
-        document.querySelector('[data-motion-demo="drawn-chart"] .motion-chart-line') as Element,
-      ).strokeDashoffset;
+      const chartLines = Array.from(
+        document.querySelectorAll('[data-motion-demo="drawn-chart"] .motion-chart-line'),
+      );
+      const visibleChartLine = chartLines.find((el) => el.getBoundingClientRect().width > 0) as
+        | SVGGeometryElement
+        | undefined;
+      const chartStyle = visibleChartLine ? getComputedStyle(visibleChartLine) : null;
+      const chartOffset = chartStyle?.strokeDashoffset ?? "";
+      const chartDashArray = chartStyle?.strokeDasharray ?? "";
+      const videoToggleDisplays = Array.from(document.querySelectorAll(".video-toggle-btn")).map(
+        (el) => getComputedStyle(el).display,
+      );
       const gatherDisplay = getComputedStyle(
         document.querySelector(".motion-gather-layer") as Element,
       ).display;
@@ -374,9 +486,11 @@ test.describe("brand book", () => {
         replayDisplays,
         videoDisplays,
         posterDisplays,
+        videoToggleDisplays,
         bodyBg,
         entranceOpacity,
         chartOffset,
+        chartDashArray,
         gatherDisplay,
         countText,
       };
@@ -388,10 +502,93 @@ test.describe("brand book", () => {
     expect(printCheck.replayDisplays.every((d) => d === "none")).toBe(true);
     expect(printCheck.videoDisplays).toEqual(["none", "none"]);
     expect(printCheck.posterDisplays).toEqual(["block", "block"]);
+    expect(printCheck.videoToggleDisplays).toEqual(["none", "none"]);
     expect(printCheck.bodyBg).toBe(lightCanvasBg);
     expect(printCheck.entranceOpacity.every((o) => o === "1")).toBe(true);
-    expect(printCheck.chartOffset).toBe("0px");
+    expect(printCheck.chartOffset === "0px" || printCheck.chartDashArray === "none").toBe(true);
     expect(printCheck.gatherDisplay).toBe("none");
     expect(printCheck.countText).toBe("£21,000");
+  });
+
+  test("reduced motion media and custom video controls behave without covering posters", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(BRAND_BOOK_URL);
+    await page.evaluate(() => document.fonts.ready);
+
+    const chartState = await page.evaluate(() => {
+      const visible = Array.from(
+        document.querySelectorAll('[data-motion-demo="drawn-chart"] .motion-chart-line'),
+      ).find((el) => el.getBoundingClientRect().width > 0) as SVGGeometryElement | undefined;
+      if (!visible) return null;
+      const cs = getComputedStyle(visible);
+      return {
+        dashoffset: cs.strokeDashoffset,
+        dasharray: cs.strokeDasharray,
+        opacity: cs.opacity,
+        length: visible.getTotalLength(),
+      };
+    });
+    expect(chartState).not.toBeNull();
+    expect(chartState?.dashoffset === "0px" || chartState?.dasharray === "none").toBe(true);
+    expect(chartState?.opacity).toBe("1");
+    expect(chartState?.length ?? 0).toBeGreaterThan(100);
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(BRAND_BOOK_URL);
+    await page.evaluate(() => document.fonts.ready);
+
+    const videoCheck = await page.evaluate(() => {
+      const videos = Array.from(document.querySelectorAll("video[data-brand-video]"));
+      const buttons = Array.from(document.querySelectorAll("[data-video-toggle]"));
+      const overlaps: string[] = [];
+      for (const btn of buttons) {
+        const key = btn.getAttribute("data-video-toggle");
+        const vid = document.querySelector(`video[data-brand-video="${key}"]`);
+        if (!vid) {
+          overlaps.push(`missing video for ${key}`);
+          continue;
+        }
+        const br = btn.getBoundingClientRect();
+        const vr = vid.getBoundingClientRect();
+        const hits =
+          br.right > vr.left + 1 &&
+          br.left < vr.right - 1 &&
+          br.bottom > vr.top + 1 &&
+          br.top < vr.bottom - 1;
+        if (hits) overlaps.push(`button ${key} overlaps video`);
+      }
+      return {
+        nativeControls: videos.map((v) => v.hasAttribute("controls")),
+        buttonLabels: buttons.map((b) => b.getAttribute("aria-label") ?? ""),
+        overlaps,
+      };
+    });
+
+    expect(videoCheck.nativeControls).toEqual([false, false]);
+    expect(videoCheck.buttonLabels.every((l) => l.length > 0)).toBe(true);
+    expect(videoCheck.overlaps).toEqual([]);
+
+    const firstToggle = page.locator("[data-video-toggle]").first();
+    await firstToggle.scrollIntoViewIfNeeded();
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolveRaf) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolveRaf())),
+        ),
+    );
+    const pressedBefore = await firstToggle.getAttribute("aria-pressed");
+    const expectedAfterFirstClick = pressedBefore === "true" ? "false" : "true";
+    await firstToggle.click();
+    await expect(firstToggle).toHaveAttribute("aria-pressed", expectedAfterFirstClick);
+    await firstToggle.click();
+    await expect(firstToggle).toHaveAttribute(
+      "aria-pressed",
+      expectedAfterFirstClick === "true" ? "false" : "true",
+    );
+    const labelText = await firstToggle.getAttribute("aria-label");
+    expect(labelText).toMatch(/^(Play|Pause) home page hero recording$/);
   });
 });
