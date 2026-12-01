@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
-import { scrollInSteps, untilStill } from "../support/marketingMotion";
+import { axeBothThemes, scrollInSteps, untilStill } from "../support/marketingMotion";
 
 /*
  * The new marketing home page (ROLLOUT-PLAN slice M1; UX-GUIDELINES 12.2). These checks need a
@@ -1655,23 +1654,16 @@ test.describe("marketing home: no errors", () => {
 });
 
 test.describe("marketing home: accessibility", () => {
-  for (const theme of THEMES) {
-    test(`axe finds no violation once every band has arrived, ${theme}`, async ({ browser }) => {
-      test.setTimeout(SCENE_SCROLL_BUDGET);
-      const page = await openPage(browser, {
-        viewport: { width: 1280, height: 900 },
-        colorScheme: theme,
-      });
-      await scrollThrough(page);
-      const results = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-        .analyze();
-      expect(
-        results.violations.map(
-          (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
-        ),
-      ).toEqual([]);
-      await page.context().close();
+  test("axe finds no violation once every band has arrived, light then dark", async ({
+    browser,
+  }) => {
+    test.setTimeout(SCENE_SCROLL_BUDGET);
+    const page = await openPage(browser, {
+      viewport: { width: 1280, height: 900 },
+      colorScheme: "light",
     });
-  }
+    await scrollThrough(page);
+    expect(await axeBothThemes(page)).toEqual([]);
+    await page.context().close();
+  });
 });
