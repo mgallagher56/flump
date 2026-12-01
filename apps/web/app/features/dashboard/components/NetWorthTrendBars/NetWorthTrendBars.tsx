@@ -2,6 +2,7 @@ import type { NetWorthTrend, NetWorthTrendBar } from "@flump/finance-engine";
 import { formatMoney, VisuallyHidden } from "@repo/ui";
 import type { FC } from "react";
 import { formatMonth } from "~/features/snapshot/snapshotModel";
+import { ProtoTrend } from "~/prototype/ProtoTrend";
 import { trendBars } from "./NetWorthTrendBars.styles";
 
 export interface NetWorthTrendBarsProps {
@@ -63,6 +64,8 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
       <svg
         aria-hidden="true"
         className={slots.plot}
+        // PROTOTYPE ONLY: today's bars, hidden when another trend option is picked.
+        data-proto-trend-today=""
         data-testid={`${id}-plot`}
         id={`${id}-plot`}
         focusable="false"
@@ -96,6 +99,8 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
           y2={trend.zeroLine}
         />
       </svg>
+      {/* PROTOTYPE ONLY: the alternative treatments, shown by the prototype CSS. */}
+      <ProtoTrend trend={trend} />
       <VisuallyHidden as="div">
         <p>{trendIntro(trend.bars.length)}</p>
         <ul>

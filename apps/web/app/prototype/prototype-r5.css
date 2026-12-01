@@ -284,3 +284,52 @@ html.dark[data-proto-level="2"]
     ),
     radial-gradient(circle at 40% 30%, #3a414b, var(--stamp-paper) 72%) !important;
 }
+
+/* ------------------------------------------------------------------ */
+/* The Home hero's trend: alternatives (data-proto-trend, -trend-state) */
+/* ------------------------------------------------------------------ */
+
+html[data-proto-level="2"]:is(
+    [data-proto-trend="bars"],
+    [data-proto-trend="line"],
+    [data-proto-trend="beads"]
+  )
+  [data-proto-trend-today] {
+  display: none;
+}
+html[data-proto-level="2"]:is(
+    [data-proto-trend="bars"],
+    [data-proto-trend="line"],
+    [data-proto-trend="beads"]
+  )
+  [data-proto-trends] {
+  display: block !important;
+}
+[data-proto-trends] > svg {
+  display: none;
+  height: 4.75rem;
+  width: auto;
+  max-width: 100%;
+  overflow: visible;
+  forced-color-adjust: none;
+}
+html[data-proto-trend="bars"][data-proto-trend-state="one"]
+  [data-proto-trend-variant="bars"][data-proto-trend-state="one"],
+html[data-proto-trend="bars"][data-proto-trend-state="gaps"]
+  [data-proto-trend-variant="bars"][data-proto-trend-state="gaps"],
+html[data-proto-trend="bars"][data-proto-trend-state="full"]
+  [data-proto-trend-variant="bars"][data-proto-trend-state="full"],
+html[data-proto-trend="line"][data-proto-trend-state="one"]
+  [data-proto-trend-variant="line"][data-proto-trend-state="one"],
+html[data-proto-trend="line"][data-proto-trend-state="gaps"]
+  [data-proto-trend-variant="line"][data-proto-trend-state="gaps"],
+html[data-proto-trend="line"][data-proto-trend-state="full"]
+  [data-proto-trend-variant="line"][data-proto-trend-state="full"],
+html[data-proto-trend="beads"][data-proto-trend-state="one"]
+  [data-proto-trend-variant="beads"][data-proto-trend-state="one"],
+html[data-proto-trend="beads"][data-proto-trend-state="gaps"]
+  [data-proto-trend-variant="beads"][data-proto-trend-state="gaps"],
+html[data-proto-trend="beads"][data-proto-trend-state="full"]
+  [data-proto-trend-variant="beads"][data-proto-trend-state="full"] {
+  display: block;
+}

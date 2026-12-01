@@ -93,6 +93,8 @@ export const PrototypeLayer: FC = () => {
   const [capture, setCapture] = useState(false);
   const [texture, setTexture] = useState<(typeof PROTO_TEXTURES)[number]>("bg");
   const [budget, setBudget] = useState<"a" | "b">("a");
+  const [trend, setTrend] = useState<string>("today");
+  const [trendState, setTrendState] = useState<string>("full");
   const [icons, setIcons] = useState<(typeof PROTO_ICONS)[number]>("stamp");
 
   // Read the query once per navigation: a level or theme in the link wins and is remembered.
@@ -108,6 +110,11 @@ export const PrototypeLayer: FC = () => {
     if (themeParam === "light" || themeParam === "dark") setPreference(themeParam);
     if (params.get("capture") === "1") setCapture(true);
     setBudget(params.get("budget") === "b" ? "b" : "a");
+    const trendParam = params.get("trend");
+    if (trendParam && ["today", "bars", "line", "beads"].includes(trendParam)) setTrend(trendParam);
+    const trendStateParam = params.get("trendstate");
+    if (trendStateParam && ["one", "gaps", "full"].includes(trendStateParam))
+      setTrendState(trendStateParam);
     const textureParam = params.get("texture");
     setTexture(
       textureParam && (PROTO_TEXTURES as readonly string[]).includes(textureParam)
@@ -126,6 +133,11 @@ export const PrototypeLayer: FC = () => {
   useEffect(() => {
     document.documentElement.dataset.protoBudget = budget;
   }, [budget]);
+
+  useEffect(() => {
+    document.documentElement.dataset.protoTrend = trend;
+    document.documentElement.dataset.protoTrendState = trendState;
+  }, [trend, trendState]);
 
   // Round three: medium depth is the depth; texture is the choice.
   useEffect(() => {
@@ -277,6 +289,59 @@ export const PrototypeLayer: FC = () => {
       </fieldset>
       {level === 2 ? (
         <>
+          {location.pathname === "/" ? (
+            <>
+              <fieldset className="proto-control__group">
+                <legend className="proto-control__legend">Net worth trend</legend>
+                <span aria-hidden="true" className="proto-control__label">
+                  Trend
+                </span>
+                {(
+                  [
+                    ["today", "Today"],
+                    ["bars", "Rounded bars"],
+                    ["line", "Line"],
+                    ["beads", "Beads"],
+                  ] as const
+                ).map(([value, name]) => (
+                  <button
+                    aria-label={`Trend ${name}`}
+                    aria-pressed={trend === value}
+                    className="proto-control__button"
+                    key={value}
+                    onClick={() => setTrend(value)}
+                    type="button"
+                  >
+                    {name}
+                  </button>
+                ))}
+              </fieldset>
+              <fieldset className="proto-control__group">
+                <legend className="proto-control__legend">Trend sample state</legend>
+                <span aria-hidden="true" className="proto-control__label">
+                  Months
+                </span>
+                {(
+                  [
+                    ["one", "One"],
+                    ["gaps", "With gaps"],
+                    ["full", "Full run"],
+                  ] as const
+                ).map(([value, name]) => (
+                  <button
+                    aria-label={`Trend months ${name}`}
+                    aria-pressed={trendState === value}
+                    className="proto-control__button"
+                    key={value}
+                    onClick={() => setTrendState(value)}
+                    type="button"
+                  >
+                    {name}
+                  </button>
+                ))}
+              </fieldset>
+            </>
+          ) : null}
           {location.pathname === "/app/budget" ? (
             <fieldset className="proto-control__group">
               <legend className="proto-control__legend">Budget list layout</legend>
