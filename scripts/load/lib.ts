@@ -164,6 +164,39 @@ export function planProblem(plan: {
   return null;
 }
 
+/** The body of POST /user-profile/terms-acceptance: the newest versions the status lists. */
+export interface TermsAgreement {
+  termsVersion: string;
+  privacyNoticeVersion: string;
+}
+
+/** LegalPageVersionNumber in @flump/api-contract: "1.0", "2.3". */
+const LEGAL_VERSION = /^\d{1,4}\.\d{1,4}$/;
+const isLegalVersion = (value: unknown): value is string =>
+  typeof value === "string" && LEGAL_VERSION.test(value);
+
+/**
+ * What the smoke's user must agree to before the backend serves it, read from the answer to
+ * GET /user-profile/terms-acceptance (TermsStatusResponse in @flump/api-contract): null when the
+ * newest versions are already agreed, otherwise those versions, as the web app's acceptance page
+ * sends them. The AuthGuard answers 403 `terms_not_accepted` to every other call until then.
+ * Throws when the answer is not a status this smoke can read.
+ */
+export function termsAgreementFor(status: unknown): TermsAgreement | null {
+  const s = status as {
+    agreed?: unknown;
+    terms?: { version?: unknown };
+    privacyNotice?: { version?: unknown };
+  } | null;
+  if (typeof s?.agreed !== "boolean") throw new Error("the terms status has no `agreed` flag");
+  if (s.agreed) return null;
+  const termsVersion = s.terms?.version;
+  const privacyNoticeVersion = s.privacyNotice?.version;
+  if (!isLegalVersion(termsVersion) || !isLegalVersion(privacyNoticeVersion))
+    throw new Error("the terms status lists no terms and privacy notice versions");
+  return { termsVersion, privacyNoticeVersion };
+}
+
 /** A Markdown table of the run, for the CI job summary and the baseline document. */
 export function summaryMarkdown(summary: Summary, budget: Budget, breaches: string[]): string {
   const row = (name: string, s: RouteStats) =>
