@@ -274,8 +274,7 @@ describe("the committed baseline file", () => {
       cssGzip: 25_000,
       lazyJsGzip: lazy,
     });
-    for (const page of ["FeaturesIndexPage", "AiConnectionPage"])
-      expect(budget(page), page).toEqual(family(15_000, 230_000));
+    expect(budget("AiConnectionPage")).toEqual(family(15_000, 230_000));
     // AreaPage only, signed by the coordinator on 27 Nov 2026: its set piece, the home journey's
     // sample, is server-rendered (MK1) and measured +27.3 KB over main.
     // Raised to 32 KB, signed by the coordinator on 28 Nov 2026: 1.2 KB more from splitting the hero
@@ -283,8 +282,9 @@ describe("the committed baseline file", () => {
     expect(budget("AreaPage")).toEqual(family(32_000, 230_000));
     // Re-set from measurement (MP3), signed by the coordinator on 28 Nov 2026: preview +10.3 KB,
     // security +14.8 KB (its document picture), contact +8.6 KB.
-    expect(budget("SecurityPage")).toEqual(family(16_000, 80_000));
-    expect(budget("ContactPage")).toEqual(family(10_000, 80_000));
+    // Raised for dependency drift (PR 995, below).
+    expect(budget("SecurityPage")).toEqual(family(16_687, 80_000));
+    expect(budget("ContactPage")).toEqual(family(10_382, 80_000));
     // Raised by the coordinator on 1 Dec 2026 (PR 991, the owner's 28 Nov requests: the header's
     // Reduce motion on every page, the card stack close, the sign-in line, glass bubbles), to
     // first-load ceilings of preview 221.5 KB, pricing 175.7 KB, not found 181.9 KB, privacy
@@ -296,5 +296,10 @@ describe("the committed baseline file", () => {
     expect(budget("TermsPage")).toEqual(family(2_778, 0));
     expect(budget("CookiesPage")).toEqual(family(2_839, 0));
     expect(budget("AccessibilityPage")).toEqual(family(2_749, 0));
+    // Raised for dependency drift (PR 995, the December non-major updates; signed by the
+    // coordinator): every page's first-load script grew by 476 to 490 bytes, about 200 of them
+    // react-router 7.18.7's redirect target check, to first-load ceilings of features index
+    // 188.5 KB, security 184.5 KB and contact 177.2 KB.
+    expect(budget("FeaturesIndexPage")).toEqual(family(15_394, 230_000));
   });
 });
