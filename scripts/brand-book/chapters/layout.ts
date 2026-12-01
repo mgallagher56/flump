@@ -154,7 +154,7 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
           <div class="editorial-copy">
             <h3 class="sub-title">Corner radii</h3>
             <p class="prose">
-              A nested shape always uses a smaller corner radius than the container around it, stepping smoothly from 24 pixel trays down to 4 pixel table tags.
+              A nested shape always uses a smaller corner radius than the container around it, stepping smoothly from 24 pixel trays down to 4 pixel table tags. The marketing site has two softer card radii of its own: 20 pixels for its fact, depth and AI panels and 28 pixels for the closing showcase card. Both halve on compact screens.
             </p>
           </div>
           ${renderRadiusScaleDiagram(tokens)}
