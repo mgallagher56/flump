@@ -91,6 +91,10 @@ function useCarousel(listRef: RefObject<HTMLUListElement | null>, count: number)
     last: count - 1,
     atEnd: false,
   });
+  // The tile a button asked for. Its dot is current at once, not only once the smooth scroll has
+  // finished and been measured (seconds on a slow device); the row's own position takes over again
+  // when that scroll ends or the visitor scrolls the row themself.
+  const [target, setTarget] = useState<number | null>(null);
 
   useEffect(() => {
     const list = listRef.current;
@@ -103,12 +107,22 @@ function useCarousel(listRef: RefObject<HTMLUListElement | null>, count: number)
     const queue = () => {
       if (!frame) frame = requestAnimationFrame(measure);
     };
+    const settle = () => {
+      setTarget(null);
+      measure();
+    };
     measure();
     list.addEventListener("scroll", queue, { passive: true });
+    list.addEventListener("scrollend", settle);
+    for (const own of ["wheel", "touchstart", "pointerdown"] as const)
+      list.addEventListener(own, settle, { passive: true });
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
     observer?.observe(list);
     return () => {
       list.removeEventListener("scroll", queue);
+      list.removeEventListener("scrollend", settle);
+      for (const own of ["wheel", "touchstart", "pointerdown"] as const)
+        list.removeEventListener(own, settle);
       observer?.disconnect();
       cancelAnimationFrame(frame);
     };
@@ -117,8 +131,10 @@ function useCarousel(listRef: RefObject<HTMLUListElement | null>, count: number)
   const goTo = useCallback(
     (index: number) => {
       const list = listRef.current;
-      const tile = list?.children[Math.max(0, Math.min(count - 1, index))];
+      const to = Math.max(0, Math.min(count - 1, index));
+      const tile = list?.children[to];
       if (!list || !tile) return;
+      setTarget(to);
       const padding = Number.parseFloat(getComputedStyle(list).scrollPaddingLeft) || 0;
       const left =
         list.scrollLeft +
@@ -131,8 +147,11 @@ function useCarousel(listRef: RefObject<HTMLUListElement | null>, count: number)
   );
 
   // At the end of the row the last dot is current, since the last tile is the one just reached.
-  const current = position.atEnd && position.overflow ? count - 1 : position.first;
-  return { position, current, goTo };
+  const current = target ?? (position.atEnd && position.overflow ? count - 1 : position.first);
+  // Previous and next step from the tile asked for, so a second quick press goes one further.
+  const from = target ?? position.first;
+  const atLast = target === null ? position.last >= count - 1 : target >= count - 1;
+  return { position, current, from, atLast, goTo };
 }
 
 /**
@@ -192,7 +211,7 @@ export const HomeFeatures: FC = () => {
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const names = FEATURES.map((feature) => feature.name);
-  const { position, current, goTo } = useCarousel(listRef, names.length);
+  const { position, current, from, atLast, goTo } = useCarousel(listRef, names.length);
   useGsapMoment(rootRef, featuresMoment);
 
   return (
@@ -219,9 +238,9 @@ export const HomeFeatures: FC = () => {
           <CarouselStepButton
             controls={FEATURES_LIST_ID}
             direction="previous"
-            disabled={position.first <= 0}
-            targetLabel={names[position.first - 1]}
-            onClick={() => goTo(position.first - 1)}
+            disabled={from <= 0}
+            targetLabel={names[from - 1]}
+            onClick={() => goTo(from - 1)}
           />
           <CarouselDots
             controls={FEATURES_LIST_ID}
@@ -233,9 +252,9 @@ export const HomeFeatures: FC = () => {
           <CarouselStepButton
             controls={FEATURES_LIST_ID}
             direction="next"
-            disabled={position.last >= names.length - 1}
-            targetLabel={names[position.first + 1]}
-            onClick={() => goTo(position.first + 1)}
+            disabled={atLast}
+            targetLabel={names[from + 1]}
+            onClick={() => goTo(from + 1)}
           />
         </div>
       </div>
