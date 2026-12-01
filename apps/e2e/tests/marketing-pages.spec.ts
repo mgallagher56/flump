@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
-import { axeBothThemes, scrollToFoot, untilStill } from "../support/marketingMotion";
+import { axeBothThemes, scrollToFoot, untilStill, withoutWebgl } from "../support/marketingMotion";
 
 /*
  * The marketing pages built to the approved prototypes after the home page (OTHER-PAGES-PLAN
@@ -504,10 +504,22 @@ for (const row of PAGES) {
     test("axe finds no violation once every moment has finished, light then dark", async ({
       browser,
     }) => {
-      const page = await openPage(browser, row.path, {
+      // A live-scene page opens without WebGL (withoutWebgl; coordinator, 1 Dec 2026), so its
+      // scene keeps the still image: the rest of the page is the same DOM either way, and the
+      // software-drawn scene had starved the CI runner. The home axe test keeps the live canvas.
+      const context = await browser.newContext({
         viewport: { width: 1280, height: 900 },
         colorScheme: "light",
       });
+      if (row.scene === "live") await withoutWebgl(context);
+      const page = await context.newPage();
+      await page.goto(`${MARKETING_URL}${row.path}`);
+      if (row.scene === "live") {
+        // The still image for the reason expected, not a page that failed to draw.
+        const stage = page.locator(row.orbs.selector);
+        await expect(stage).toHaveAttribute("data-scene", "still");
+        await expect(stage).toHaveAttribute("data-still-reason", "no-webgl");
+      }
       await scrollToFoot(page);
       await untilStill(page, MOMENT_PARTS);
       expect(await axeBothThemes(page)).toEqual([]);
