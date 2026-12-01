@@ -1964,7 +1964,7 @@ code {
 }
 
 .logo-old-frame {
-  max-width: 300px;
+  max-width: 220px;
 }
 
 .logo-alt-grid {
@@ -1989,6 +1989,19 @@ code {
   border: 1px solid ${colorVar("border")};
   background-color: ${colorVar("surface.card")};
   box-shadow: ${shadowVar("card")};
+}
+
+.logo-showcase-hero svg {
+  width: 200px;
+  height: 200px;
+  flex-shrink: 0;
+}
+
+@media (min-width: ${bpMd}) {
+  .logo-showcase-hero svg {
+    width: 280px;
+    height: 280px;
+  }
 }
 
 .brand-wordmark {
