@@ -27,16 +27,16 @@
     "@flump/finance-engine": "workspace:*",
     "@flump/mcp": "workspace:*",
     "@flump/observability": "workspace:*",
-    "@nestjs/common": "12.5.1",
+    "@nestjs/common": "12.6.0",
     "@nestjs/config": "12.1.1",
-    "@nestjs/core": "12.5.1",
-    "@nestjs/platform-express": "12.5.1",
+    "@nestjs/core": "12.6.0",
+    "@nestjs/platform-express": "12.6.0",
     "@nestjs/typeorm": "12.0.3",
-    "@sentry/node": "11.13.0",
-    "@workos-inc/node": "12.3.0",
+    "@sentry/node": "11.17.0",
+    "@workos-inc/node": "12.4.0",
     "express": "5.3.0",
     "helmet": "8.3.0",
-    "jose": "6.2.17",
+    "jose": "6.2.18",
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
@@ -44,13 +44,13 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@nestjs/testing": "12.5.1",
+    "@nestjs/testing": "12.6.0",
     "@types/express": "5.0.6",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.7",
     "@types/supertest": "7.2.1",
     "@typescript/typescript6": "6.0.2",
     "supertest": "7.3.2",
     "typescript": "7.0.2",
-    "vitest": "5.1.0"
+    "vitest": "5.1.1"
   }
 }
