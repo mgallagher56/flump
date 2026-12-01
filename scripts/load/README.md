@@ -5,8 +5,10 @@ against a backend on this machine, with a recorded baseline and a budget.
 
 ## What it does
 
-`load-smoke.ts` waits for `/health/ready`, writes a small set of sample rows for the dev user if
-they are not there (6 accounts, 20 budget entries), makes one unrecorded pass, then for 45 seconds
+`load-smoke.ts` waits for `/health/ready`, agrees to the terms of use in force for the dev user
+as the web app's acceptance page does (`GET` then `POST /user-profile/terms-acceptance`; the
+backend answers 403 `terms_not_accepted` to everything else until then), writes a small set of
+sample rows for the dev user if they are not there (6 accounts, 20 budget entries), makes one unrecorded pass, then for 45 seconds
 sends:
 
 - 4 authenticated reads a second, round-robin over `/user-profile`, `/accounts`,
