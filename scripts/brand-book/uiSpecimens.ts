@@ -3,7 +3,6 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import type { LucideIcon } from "lucide-react";
 import { Button } from "../../packages/ui/src/primitives/Button/Button";
 import { Card } from "../../packages/ui/src/primitives/Card/Card";
 import { ExampleTag } from "../../packages/ui/src/primitives/ExampleTag/ExampleTag";
@@ -14,15 +13,25 @@ import { REPO_ROOT } from "./tokens";
 const webRequire = createRequire(resolve(REPO_ROOT, "apps/web/package.json"));
 const uiRequire = createRequire(resolve(REPO_ROOT, "packages/ui/package.json"));
 
-const React = webRequire("react") as typeof import("react");
-const { renderToStaticMarkup } = webRequire(
-  "react-dom/server",
-) as typeof import("react-dom/server");
+/** The slice of React and react-dom this build uses, typed locally so the root workspace needs no React dependency. */
+type ReactElementLike = unknown;
+type LucideIcon = unknown;
+interface ReactLike {
+  createElement(
+    type: unknown,
+    props?: Record<string, unknown> | null,
+    ...children: unknown[]
+  ): ReactElementLike;
+}
+const React = webRequire("react") as ReactLike;
+const { renderToStaticMarkup } = webRequire("react-dom/server") as {
+  renderToStaticMarkup(element: ReactElementLike): string;
+};
 const lucide = uiRequire("lucide-react") as Record<string, LucideIcon>;
 
 let cachedUiCss: string | null = null;
 
-function renderStaticClean(element: React.ReactElement): string {
+function renderStaticClean(element: ReactElementLike): string {
   return renderToStaticMarkup(element).replaceAll(' xmlns="http://www.w3.org/2000/svg"', "");
 }
 
