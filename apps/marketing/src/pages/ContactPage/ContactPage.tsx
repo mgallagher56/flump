@@ -60,10 +60,15 @@ export const ContactPage: FC = () => {
           title="Contact Flump"
           titleId="contact-title"
         />
-        <MarketingBand tone="card" width="narrow">
+        <MarketingBand id="email" tone="card" width="narrow">
           <div className={stack} ref={ref}>
             <TiltLight data-arrive-item="">
-              <SoftCard aria-labelledby="contact-email" as="section" className={card} radius="showcase">
+              <SoftCard
+                aria-labelledby="contact-email"
+                as="section"
+                className={card}
+                radius="showcase"
+              >
                 <h2 className={cardHeading} id="contact-email">
                   Email
                 </h2>

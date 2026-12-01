@@ -4,9 +4,9 @@ import { type FC, useRef } from "react";
 import { Footer } from "../../components/Footer";
 import { Header } from "../../components/Header";
 import { HeroBand } from "../../components/HeroBand";
+import { InviteSignIn } from "../../components/InviteSignIn";
 import { MarketingBand } from "../../components/MarketingBand";
 import { MarketingPageShell } from "../../components/MarketingPageShell";
-import { InviteSignIn } from "../../components/InviteSignIn";
 import { PageMeta } from "../../components/PageMeta";
 import { SoftCard } from "../../components/SoftCard";
 import { type HeroOrbTones, StillHeroOrbs } from "../../components/StillHeroOrbs";
@@ -22,8 +22,8 @@ import {
   paidName,
   paidNote,
   paidPrice,
-  planBand,
   planActions,
+  planBand,
   planCard,
   planName,
   stack,
