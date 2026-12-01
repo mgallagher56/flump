@@ -130,14 +130,6 @@ export function renderShadowSpecimen(tokens: BrandTokens, key: ShadowKey, note: 
   </div>`;
 }
 
-export function renderTokenRow(path: string, value: string, note: string): string {
-  return `<tr>
-    <td><code>${escapeHtml(path)}</code></td>
-    <td class="num" data-path="${escapeHtml(path)}" data-value="${escapeHtml(value)}"><strong>${escapeHtml(value)}</strong></td>
-    <td>${escapeHtml(note)}</td>
-  </tr>`;
-}
-
 export function renderRulerTokenItem(
   path: string,
   value: string,
@@ -220,10 +212,6 @@ export function renderProvenanceComment(sources: string): string {
   return `<!-- Provenance: ${safe} -->`;
 }
 
-export function renderExampleTag(): string {
-  return `<span class="example-tag">Example</span>`;
-}
-
 export interface ChapterOpenerOptions {
   num: string;
   title: string;
@@ -250,14 +238,14 @@ export function renderChapterOpener(options: ChapterOpenerOptions): string {
   </header>`;
 }
 
-export interface ScreenFrameOptions {
+interface ScreenFrameOptions {
   baseName: string;
   variant: "desktop" | "phone";
   alt: string;
   caption?: string;
 }
 
-export function renderScreenFrame(options: ScreenFrameOptions): string {
+function renderScreenFrame(options: ScreenFrameOptions): string {
   const { baseName, variant, alt, caption } = options;
   const widthSuffix = variant === "desktop" ? "1280" : "375";
   const width = variant === "desktop" ? 960 : 750;
