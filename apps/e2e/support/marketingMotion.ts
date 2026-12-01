@@ -105,13 +105,25 @@ export async function scrollToFoot(page: Page): Promise<void> {
   }
 }
 
+/** axe at WCAG 2.2 AA in the page's current theme. Returns each violation as "rule: targets". */
+export async function axeViolations(page: Page): Promise<string[]> {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  return results.violations.map(
+    (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
+  );
+}
+
 /**
- * axe at WCAG 2.2 AA on a page whose moments have all finished, once in each theme: light, then the
- * page switched to dark in place (the theme follows the system setting live), so one load and one
- * full scroll serve both. Transitions are switched off first, so the new theme's colours apply at
+ * axe on a page whose moments have all finished, once in each theme: light, then the page switched
+ * to dark in place (the theme follows the system setting live), so one load and one full scroll
+ * serve both. Home's axe test uses it; the marketing-pages axe tests run one theme per test
+ * (coordinator, 1 Dec 2026), since the features index's two passes after one scroll ran past the
+ * test's limit on CI. Transitions are switched off first, so the new theme's colours apply at
  * once: waiting for them to end instead never returned on home, whose off-screen bands skip
- * rendering (`content-visibility: auto`), so a colour transition there never runs. axe reads
- * only the final colours. Returns each violation as "rule: targets", prefixed with its theme.
+ * rendering (`content-visibility: auto`), so a colour transition there never runs. axe reads only
+ * the final colours. Returns each violation as "rule: targets", prefixed with its theme.
  */
 export async function axeBothThemes(page: Page): Promise<string[]> {
   const found: string[] = [];
@@ -119,11 +131,7 @@ export async function axeBothThemes(page: Page): Promise<string[]> {
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze();
-    for (const v of results.violations)
-      found.push(`${theme} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+    for (const violation of await axeViolations(page)) found.push(`${theme} ${violation}`);
   }
   return found;
 }
