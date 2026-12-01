@@ -118,13 +118,16 @@ function useCarousel(listRef: RefObject<HTMLUListElement | null>, count: number)
     const hasScrollEnd = "onscrollend" in window;
     const queue = () => {
       if (!frame) frame = requestAnimationFrame(measure);
+    };
+    const scrolled = () => {
+      queue();
       if (!hasScrollEnd) {
         window.clearTimeout(quiet);
         quiet = window.setTimeout(settle, SCROLL_SETTLE_MS);
       }
     };
     measure();
-    list.addEventListener("scroll", queue, { passive: true });
+    list.addEventListener("scroll", scrolled, { passive: true });
     list.addEventListener("scrollend", settle);
     // The visitor's own scrolling, keys included, takes over from a button's choice.
     for (const own of ["wheel", "touchstart", "pointerdown", "keydown"] as const)
@@ -132,7 +135,7 @@ function useCarousel(listRef: RefObject<HTMLUListElement | null>, count: number)
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
     observer?.observe(list);
     return () => {
-      list.removeEventListener("scroll", queue);
+      list.removeEventListener("scroll", scrolled);
       list.removeEventListener("scrollend", settle);
       for (const own of ["wheel", "touchstart", "pointerdown", "keydown"] as const)
         list.removeEventListener(own, settle);

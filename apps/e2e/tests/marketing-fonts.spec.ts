@@ -34,7 +34,8 @@ for (const path of ["/", "/pricing"]) {
       const w = window as unknown as Record<string, unknown>;
       w.__shift = 0;
       w.__shiftSources = [] as string[];
-      new PerformanceObserver((list) => {
+      // Kept on the window, so the reading below can take records not yet delivered.
+      const observer = new PerformanceObserver((list) => {
         for (const entry of list.getEntries() as unknown as {
           value: number;
           hadRecentInput: boolean;
@@ -56,7 +57,9 @@ for (const path of ["/", "/pricing"]) {
             );
           }
         }
-      }).observe({ type: "layout-shift", buffered: true });
+      });
+      w.__shiftObserver = observer;
+      observer.observe({ type: "layout-shift", buffered: true });
     });
     await page.goto(`${MARKETING_URL}${path}`);
     // The web fonts are in use: both families loaded, and two frames drawn with them.
@@ -77,6 +80,12 @@ for (const path of ["/", "/pricing"]) {
     );
     const { shift, sources } = await page.evaluate(() => {
       const w = window as unknown as Record<string, unknown>;
+      // Shifts recorded but not yet delivered to the callback count too.
+      for (const entry of (w.__shiftObserver as PerformanceObserver).takeRecords() as unknown as {
+        value: number;
+        hadRecentInput: boolean;
+      }[])
+        if (!entry.hadRecentInput) w.__shift = (w.__shift as number) + entry.value;
       return { shift: w.__shift, sources: w.__shiftSources };
     });
     // The measured value, for setting the bound from CI's rendering.
