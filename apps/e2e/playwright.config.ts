@@ -22,6 +22,16 @@ const NEW_USER_SPEC = /new-user-[^/]*\.spec\.ts$/;
 // ("renter-…"), so the project switches persona, and spends a reset, once.
 const LINK_SPECS = /tests\/links\/.*\.spec\.ts$/;
 
+// The CI smoke job runs in two shards (coordinator, 1 Dec 2026), split by spec file because the
+// links project depends on the whole chromium project, which Playwright's --shard would run in
+// each shard. E2E_SPECS=home runs the home page spec alone; E2E_SPECS=rest runs every other spec,
+// defined as everything but the home spec so no spec can fall between them. Unset, everything runs.
+const HOME_SPEC = /tests\/marketing-home\.spec\.ts$/;
+const specs = process.env.E2E_SPECS;
+if (specs !== undefined && specs !== "home" && specs !== "rest") {
+  throw new Error(`E2E_SPECS must be "home", "rest" or unset, not "${specs}"`);
+}
+
 // Known-flaky tests (quarantine.ts) are left out of the gating run and named in the CI summary.
 // E2E_QUARANTINE=only runs just those, to check whether one is still flaky.
 const quarantined = quarantinePattern();
@@ -60,26 +70,36 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"], extraHTTPHeaders: clientAddressHeaders("chromium") },
-      testIgnore: [NEW_USER_SPEC, LINK_SPECS],
+      ...(specs === "home"
+        ? { testMatch: HOME_SPEC }
+        : { testIgnore: [NEW_USER_SPEC, LINK_SPECS, ...(specs === "rest" ? [HOME_SPEC] : [])] }),
     },
-    {
-      name: "links",
-      use: { ...devices["Desktop Chrome"], extraHTTPHeaders: clientAddressHeaders("links") },
-      testMatch: LINK_SPECS,
-      fullyParallel: false,
-      workers: 1,
-      dependencies: ["chromium"],
-    },
-    // The suite has one user. The journey clears it, so the project runs alone, after the persona
-    // and link specs, one file at a time in name order: the journey, then the spec that builds on it.
-    {
-      name: "new-user",
-      use: { ...devices["Desktop Chrome"], extraHTTPHeaders: clientAddressHeaders("new-user") },
-      testMatch: NEW_USER_SPEC,
-      fullyParallel: false,
-      workers: 1,
-      dependencies: ["links"],
-    },
+    // The home shard runs the home spec only: no links or new-user specs.
+    ...(specs === "home"
+      ? []
+      : [
+          {
+            name: "links",
+            use: { ...devices["Desktop Chrome"], extraHTTPHeaders: clientAddressHeaders("links") },
+            testMatch: LINK_SPECS,
+            fullyParallel: false,
+            workers: 1,
+            dependencies: ["chromium"],
+          },
+          // The suite has one user. The journey clears it, so the project runs alone, after the persona
+          // and link specs, one file at a time in name order: the journey, then the spec that builds on it.
+          {
+            name: "new-user",
+            use: {
+              ...devices["Desktop Chrome"],
+              extraHTTPHeaders: clientAddressHeaders("new-user"),
+            },
+            testMatch: NEW_USER_SPEC,
+            fullyParallel: false,
+            workers: 1,
+            dependencies: ["links"],
+          },
+        ]),
   ],
   webServer: webServers(
     {},
