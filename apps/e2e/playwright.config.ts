@@ -41,11 +41,9 @@ export default defineConfig({
   retries: 0,
   grep: onlyQuarantined ? quarantined : undefined,
   grepInvert: onlyQuarantined ? undefined : quarantined,
-  // Three on CI: the runner has 4 vCPUs (ubuntu-latest on a public repository), one left for the
-  // backend, web, marketing and Postgres processes the suite starts, since the marketing scene
-  // tests draw WebGL in software and wait on timing. Two left the job over its 15 minutes once
-  // the marketing pages grew (PR 991).
-  workers: isCI ? 3 : undefined,
+  // Two on CI. Three (PR 991) starved the 4 vCPU runner: tests waiting on motion to settle timed
+  // out while the backend, web, marketing and Postgres shared the same cores.
+  workers: isCI ? 2 : undefined,
   timeout: 30_000,
   expect: { timeout: 10_000 },
   reporter: isCI
