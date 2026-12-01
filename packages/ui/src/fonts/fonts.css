@@ -2,9 +2,257 @@
  * Self-hosted variable fonts (font-display: swap is set by each @fontsource-variable stylesheet).
  * Apps import this once: `import "@repo/ui/fonts.css";` and drop their Google Fonts <link> tags.
  *
- * FONT SWAP PROCEDURE: change the @fontsource-variable import below and the matching entry in
- * `fontFamilies` (src/tokens/typography.ts). Nothing else names a typeface.
- * Only the weight axis ("wght.css") is loaded: no italic, no optical-size axis.
+ * FONT SWAP PROCEDURE: change the @fontsource-variable import below, the matching entry in
+ * `fontFamilies` (packages/tokens/src/typography.ts) and the fallback faces below. Nothing else
+ * names a typeface. Only the weight axis ("wght.css") is loaded: no italic, no optical-size axis.
  */
 @import "@fontsource-variable/inter/wght.css";
 @import "@fontsource-variable/plus-jakarta-sans/wght.css";
+
+/*
+ * Metric-matched fallbacks: until a web font arrives the text draws in Arial (Liberation Sans on
+ * Linux, which has Arial's metrics), sized to the web font's width and given its ascent and
+ * descent, so the swap keeps line breaks and nothing moves (the marketing-fonts e2e spec). Arial
+ * has a regular and a bold face while the web fonts are variable, so each weight band has its own
+ * size-adjust: the web font's width over Arial's for English words, measured in Chromium at 1000px
+ * (1 Dec 2026). Figures get their own face (unicode-range, declared after the text face so it wins
+ * for digits), sized to the web font's tabular figures, which the site sets numbers in: Arial's
+ * digits are all one width, Inter's tabular ones 14.6% wider. Ascent and descent are the web
+ * font's (Inter 0.969 and 0.241, Plus Jakarta Sans 1.038 and 0.222) divided by the size-adjust, so
+ * every face sits on the same lines. Re-measure on a font swap.
+ */
+
+/* Inter Fallback, weight 400, text */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular");
+  font-weight: 100 449;
+  size-adjust: 106.12%;
+  ascent-override: 91.31%;
+  descent-override: 22.71%;
+  line-gap-override: 0%;
+}
+/* Inter Fallback, weight 400, figures */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular");
+  font-weight: 100 449;
+  unicode-range: U+0030-0039;
+  size-adjust: 114.6%;
+  ascent-override: 84.55%;
+  descent-override: 21.03%;
+  line-gap-override: 0%;
+}
+/* Inter Fallback, weight 500, text */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular");
+  font-weight: 450 549;
+  size-adjust: 107.63%;
+  ascent-override: 90.03%;
+  descent-override: 22.39%;
+  line-gap-override: 0%;
+}
+/* Inter Fallback, weight 500, figures */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular");
+  font-weight: 450 549;
+  unicode-range: U+0030-0039;
+  size-adjust: 114.6%;
+  ascent-override: 84.55%;
+  descent-override: 21.03%;
+  line-gap-override: 0%;
+}
+/* Inter Fallback, weight 600, text */
+@font-face {
+  font-family: "Inter Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  font-weight: 550 649;
+  size-adjust: 101.49%;
+  ascent-override: 95.48%;
+  descent-override: 23.75%;
+  line-gap-override: 0%;
+}
+/* Inter Fallback, weight 600, figures */
+@font-face {
+  font-family: "Inter Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  font-weight: 550 649;
+  unicode-range: U+0030-0039;
+  size-adjust: 114.6%;
+  ascent-override: 84.55%;
+  descent-override: 21.03%;
+  line-gap-override: 0%;
+}
+/* Inter Fallback, weight 700, text */
+@font-face {
+  font-family: "Inter Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  font-weight: 650 749;
+  size-adjust: 102.9%;
+  ascent-override: 94.17%;
+  descent-override: 23.42%;
+  line-gap-override: 0%;
+}
+/* Inter Fallback, weight 700, figures */
+@font-face {
+  font-family: "Inter Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  font-weight: 650 749;
+  unicode-range: U+0030-0039;
+  size-adjust: 114.6%;
+  ascent-override: 84.55%;
+  descent-override: 21.03%;
+  line-gap-override: 0%;
+}
+/* Inter Fallback, weight 800, text */
+@font-face {
+  font-family: "Inter Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  font-weight: 750 900;
+  size-adjust: 104.62%;
+  ascent-override: 92.62%;
+  descent-override: 23.04%;
+  line-gap-override: 0%;
+}
+/* Inter Fallback, weight 800, figures */
+@font-face {
+  font-family: "Inter Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  font-weight: 750 900;
+  unicode-range: U+0030-0039;
+  size-adjust: 114.6%;
+  ascent-override: 84.55%;
+  descent-override: 21.03%;
+  line-gap-override: 0%;
+}
+/* Plus Jakarta Sans Fallback, weight 400, text */
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular");
+  font-weight: 100 449;
+  size-adjust: 104.17%;
+  ascent-override: 99.64%;
+  descent-override: 21.31%;
+  line-gap-override: 0%;
+}
+/* Plus Jakarta Sans Fallback, weight 400, figures */
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular");
+  font-weight: 100 449;
+  unicode-range: U+0030-0039;
+  size-adjust: 106.62%;
+  ascent-override: 97.36%;
+  descent-override: 20.82%;
+  line-gap-override: 0%;
+}
+/* Plus Jakarta Sans Fallback, weight 500, text */
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular");
+  font-weight: 450 549;
+  size-adjust: 105.28%;
+  ascent-override: 98.59%;
+  descent-override: 21.09%;
+  line-gap-override: 0%;
+}
+/* Plus Jakarta Sans Fallback, weight 500, figures */
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular");
+  font-weight: 450 549;
+  unicode-range: U+0030-0039;
+  size-adjust: 107.29%;
+  ascent-override: 96.75%;
+  descent-override: 20.69%;
+  line-gap-override: 0%;
+}
+/* Plus Jakarta Sans Fallback, weight 600, text */
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  font-weight: 550 649;
+  size-adjust: 98.92%;
+  ascent-override: 104.93%;
+  descent-override: 22.44%;
+  line-gap-override: 0%;
+}
+/* Plus Jakarta Sans Fallback, weight 600, figures */
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  font-weight: 550 649;
+  unicode-range: U+0030-0039;
+  size-adjust: 107.95%;
+  ascent-override: 96.16%;
+  descent-override: 20.57%;
+  line-gap-override: 0%;
+}
+/* Plus Jakarta Sans Fallback, weight 700, text */
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  font-weight: 650 749;
+  size-adjust: 99.94%;
+  ascent-override: 103.86%;
+  descent-override: 22.21%;
+  line-gap-override: 0%;
+}
+/* Plus Jakarta Sans Fallback, weight 700, figures */
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  font-weight: 650 749;
+  unicode-range: U+0030-0039;
+  size-adjust: 108.62%;
+  ascent-override: 95.56%;
+  descent-override: 20.44%;
+  line-gap-override: 0%;
+}
+/* Plus Jakarta Sans Fallback, weight 800, text */
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  font-weight: 750 900;
+  size-adjust: 100.97%;
+  ascent-override: 102.80%;
+  descent-override: 21.99%;
+  line-gap-override: 0%;
+}
+/* Plus Jakarta Sans Fallback, weight 800, figures */
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  font-weight: 750 900;
+  unicode-range: U+0030-0039;
+  size-adjust: 109.29%;
+  ascent-override: 94.98%;
+  descent-override: 20.31%;
+  line-gap-override: 0%;
+}

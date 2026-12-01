@@ -221,6 +221,15 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
     expect(currentDot()).toEqual(["Accounts"]);
   });
 
+  it("follows the row again after a key that scrolls it", () => {
+    renderFeatures();
+    const list = screen.getByRole("list", { name: "Flump features" });
+    fireEvent.click(dot("Pay"));
+    scrollX = 300;
+    fireEvent.keyDown(list, { key: "ArrowLeft" });
+    expect(currentDot()).toEqual(["Budget"]);
+  });
+
   it("marks the last dot and disables next at the end of the row", () => {
     renderFeatures();
     // 1,800 − 600: the end. Tiles five and six are in view.
@@ -247,6 +256,57 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
     } finally {
       window.matchMedia = original;
     }
+  });
+});
+
+describe("HomeFeatures: the carousel where the browser has no scrollend (Safari before 26)", () => {
+  // Takes `onscrollend` off whichever prototype holds it, as in a browser without the event.
+  let owner: object | null = null;
+  let descriptor: PropertyDescriptor | undefined;
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ["requestAnimationFrame", "cancelAnimationFrame", "setTimeout", "clearTimeout"],
+    });
+    scrollX = 0;
+    scrollTo.mockClear();
+    stubLayout();
+    for (let p: object | null = window; p; p = Object.getPrototypeOf(p)) {
+      if (Object.hasOwn(p, "onscrollend")) {
+        owner = p;
+        descriptor = Object.getOwnPropertyDescriptor(p, "onscrollend");
+        delete (p as Record<string, unknown>).onscrollend;
+        break;
+      }
+    }
+    expect("onscrollend" in window).toBe(false);
+  });
+  afterEach(() => {
+    if (owner && descriptor) Object.defineProperty(owner, "onscrollend", descriptor);
+    owner = null;
+    unstubLayout();
+    vi.useRealTimers();
+  });
+
+  it("follows the row again a short time after its last scroll event", () => {
+    renderFeatures();
+    fireEvent.click(dot("Pay"));
+    expect(currentDot()).toEqual(["Pay"]);
+    // The smooth scroll is under way: its scroll events keep the chosen dot.
+    scrollRowTo(150);
+    act(() => vi.advanceTimersByTime(100));
+    scrollRowTo(300);
+    act(() => vi.advanceTimersByTime(100));
+    expect(currentDot()).toEqual(["Pay"]);
+    // It stopped short at Budget, and no scroll event has come since: the row's position wins.
+    act(() => vi.advanceTimersByTime(100));
+    expect(currentDot()).toEqual(["Budget"]);
+  });
+
+  it("does not settle a button's choice before the row starts to move", () => {
+    renderFeatures();
+    fireEvent.click(dot("Pay"));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(currentDot()).toEqual(["Pay"]);
   });
 });
 
