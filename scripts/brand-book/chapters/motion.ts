@@ -1,4 +1,9 @@
-import { renderChapterOpener, renderProvenanceComment, renderScreenPair } from "../renderHelpers";
+import {
+  renderChapterOpener,
+  renderDesktopScreenOnly,
+  renderProvenanceComment,
+  renderScreenPair,
+} from "../renderHelpers";
 import { type BrandTokens, toCssIdent } from "../tokens";
 import { renderUiExampleTagSpecimen, renderUiStatusBadgesSpecimen } from "../uiSpecimens";
 
@@ -19,17 +24,24 @@ export function renderMotionChapter(tokens: BrandTokens): string {
   const countMs = parseMs(marketingDurations.count.value);
   const maxBarMs = parseMs(marketingDurations.hero.value);
 
-  const openerVisual = `<div class="opener-visual-plate">
-    <div class="grid-2">
-      <div class="motion-stage" data-motion-hook="motion-demo-app">
-        <span class="chapter-kicker">App scale</span>
-        <strong class="num" style="font-size:var(--text-heading-md-size)">${appMinMs} to ${appMaxMs} ms</strong>
-        <p class="swatch-note">Brief transitions that confirm saves and step changes without shifting real balances.</p>
-      </div>
-      <div class="motion-stage" data-motion-hook="motion-demo-marketing">
-        <span class="chapter-kicker">Marketing calm scale</span>
-        <strong class="num" style="font-size:var(--text-heading-md-size)">${mktMinMs} to ${mktMaxMs} ms</strong>
-        <p class="swatch-note">Unhurried scroll scenes and assembling document cards over sample figures only.</p>
+  const openerVisual = `<div class="opener-open-visual">
+    ${renderDesktopScreenOnly({
+      baseName: "marketing-feature-budget",
+      alt: "Budget and breathing room marketing page at 1280px showing glass orbs",
+      caption: "Glass orbs and calm motion on the marketing site.",
+    })}
+    <div class="opener-phone-only">
+      <div class="grid-2">
+        <div class="motion-stage" data-motion-hook="motion-demo-app">
+          <span class="chapter-kicker">App scale</span>
+          <strong class="num" style="font-size:var(--text-heading-md-size)">${appMinMs} to ${appMaxMs} ms</strong>
+          <p class="swatch-note">Brief transitions that confirm saves and step changes without shifting real balances.</p>
+        </div>
+        <div class="motion-stage" data-motion-hook="motion-demo-marketing">
+          <span class="chapter-kicker">Marketing calm scale</span>
+          <strong class="num" style="font-size:var(--text-heading-md-size)">${mktMinMs} to ${mktMaxMs} ms</strong>
+          <p class="swatch-note">Unhurried scroll scenes and assembling document cards over sample figures only.</p>
+        </div>
       </div>
     </div>
   </div>`;
@@ -176,7 +188,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
       title: "Motion",
       lead: "Quiet, brief feedback inside the apps and calm scroll scenes on the marketing site, both pausing cleanly under reduced motion.",
       visualHtml: openerVisual,
-      surface: "card",
+      surface: "midnight",
       hook: "chapter-08",
     })}
 
@@ -250,12 +262,13 @@ export function renderMotionChapter(tokens: BrandTokens): string {
         ${renderScreenPair({
           baseName: "marketing-feature-budget",
           title: "Marketing scenes versus quiet app pages",
-          copy: "Marketing area pages use glass orbs and calm scroll reveals on tagged sample cards, while all motion code stays strictly outside the web and mobile apps.",
+          copy: "The web and mobile apps keep their own brief, quiet transitions; 3D scenes and heavy marketing motion never reach the apps.",
           desktopAlt:
             "Budget and breathing room marketing page at 1280px showing glass orbs and sample monthly card",
           phoneAlt: "Budget and breathing room marketing page at 375px phone width",
           caption:
-            "Budget area page at 1280px and 375px. Notice the real-text Example tag beside the illustrative monthly figure.",
+            "Budget area page on the marketing site. Breathing room means how many months savings would cover essential spending.",
+          layout: "phone-beside",
         })}
       </div>
     </div>

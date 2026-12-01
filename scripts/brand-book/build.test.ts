@@ -382,7 +382,7 @@ describe("Flump brand book", () => {
     for (const match of videoTags) {
       const attrs = match[1] ?? "";
       const body = match[2] ?? "";
-      expect(attrs).toMatch(/\bcontrols\b/i);
+      expect(attrs).not.toMatch(/\bcontrols\b/i);
       expect(attrs).toMatch(/\bmuted\b/i);
       expect(attrs).toMatch(/\bloop\b/i);
       expect(attrs).toMatch(/\bplaysinline\b/i);
@@ -402,6 +402,14 @@ describe("Flump brand book", () => {
       expect(videoTarget.startsWith(`${BRAND_DIR}/`)).toBe(true);
       expect(existsSync(videoTarget)).toBe(true);
       referencedVideos.add((sourceSrc as string).slice("assets/video/".length));
+    }
+
+    const videoToggleButtons = [
+      ...committedHtml.matchAll(/<button\b([^>]*\bdata-video-toggle="([^"]+)"[^>]*)>/gi),
+    ];
+    expect(videoToggleButtons.length).toBe(2);
+    for (const btnMatch of videoToggleButtons) {
+      expect(btnMatch[1]).toMatch(/\baria-label="[^"]+"/i);
     }
 
     const videoDir = resolve(BRAND_DIR, "assets/video");

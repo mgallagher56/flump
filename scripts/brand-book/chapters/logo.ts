@@ -14,19 +14,19 @@ function renderFaviconInline(idSuffix: string): string {
 }
 
 export function renderLogoChapter(tokens: BrandTokens): string {
-  const openerVisual = `<div class="opener-visual-plate" style="justify-items:center;text-align:center">
-    ${renderK2LogoSvg(tokens, { idPrefix: "ch02-hero-logo", sizePx: 168, title: "Flump three-bubble mark" })}
-    <div class="brand-wordmark" style="font-size:clamp(2rem,4vw,3rem)">Flump</div>
-    <p class="swatch-note">Drawn in code from shared geometry so every platform renders the same silhouette.</p>
+  const openerVisual = `<div class="opener-hero-stack">
+    ${renderK2LogoSvg(tokens, { idPrefix: "ch02-hero-logo", sizePx: 176, title: "Flump three-bubble mark" })}
+    <div class="brand-wordmark" style="font-size:clamp(2.25rem,4.5vw,3.5rem)">Flump</div>
+    <p class="opener-statement-body">Drawn in code from shared geometry so every platform renders the exact same mark.</p>
   </div>`;
 
   return `<section class="chapter" id="logo">
     ${renderChapterOpener({
       num: "02",
       title: "The logo",
-      lead: "Three lit glass bubbles climbing over a single floor shadow, representing separate parts of household money coming together.",
+      lead: "Three lit glass bubbles climbing from the smallest violet one at the top back to the largest teal one at the front over one floor shadow.",
       visualHtml: openerVisual,
-      surface: "card",
+      surface: "midnight",
       hook: "chapter-02",
     })}
 
@@ -63,7 +63,7 @@ export function renderLogoChapter(tokens: BrandTokens): string {
           <div class="editorial-copy">
             <h3 class="sub-title">Geometry and clear space</h3>
             <p class="prose">
-              Three circles rise from violet at the top through sky to a deep teal foreground bubble inside a 200 by 200 frame.
+              Three circles climb from the smallest violet bubble at the top back through sky to the largest teal bubble at the front inside a 200 by 200 frame.
             </p>
             <ul class="plain-list">
               <li>Keep clear space equal to at least half the mark's width on all four sides.</li>
@@ -98,16 +98,16 @@ export function renderLogoChapter(tokens: BrandTokens): string {
           <article class="card">
             <h3 class="card-title">Mobile launcher icons</h3>
             <p class="prose">
-              iOS and Android launcher icons centre the three-bubble mark on the Midnight canvas, with a transparent foreground layer sized inside Android's adaptive safe zone.
+              iOS and Android launcher icons centre the three-bubble mark on the Midnight canvas, leaving clear padding around the mark so Android can crop it cleanly into circles or rounded squares.
             </p>
-            <div class="logo-stage">
-              <div>
+            <div class="launcher-icon-grid">
+              <div class="launcher-icon-tile theme-dark" data-theme="dark">
                 <img class="icon-img" src="assets/icon.png" alt="Flump mobile app icon on dark canvas" width="96" height="96"/>
                 <p class="swatch-note">App icon</p>
               </div>
-              <div class="theme-frame theme-dark" data-theme="dark" style="padding:16px">
-                <img class="icon-img" src="assets/adaptive-icon.png" alt="Flump Android adaptive foreground icon" width="96" height="96"/>
-                <p class="swatch-note">Adaptive foreground</p>
+              <div class="launcher-icon-tile theme-dark" data-theme="dark">
+                <img class="icon-img" src="assets/adaptive-icon.png" alt="Flump Android icon layer on dark canvas" width="96" height="96"/>
+                <p class="swatch-note">Android icon layer</p>
               </div>
             </div>
           </article>

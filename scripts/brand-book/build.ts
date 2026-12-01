@@ -271,6 +271,13 @@ ${renderTopBar(tokens, renderPageControls())}
     });
   }
 
+  for (const line of document.querySelectorAll('[data-motion-playable="drawn-chart"] .motion-chart-line')) {
+    line.addEventListener("animationend", () => {
+      const parent = line.closest('[data-motion-playable="drawn-chart"]');
+      if (parent) parent.classList.remove("is-playing");
+    });
+  }
+
   if ("IntersectionObserver" in window) {
     const demoObs = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -298,12 +305,30 @@ ${renderTopBar(tokens, renderPageControls())}
   const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   const isReduced = () => root.getAttribute("data-motion") === "reduce" || Boolean(mq && mq.matches);
 
+  function setToggleBtnState(btn, playing) {
+    btn.textContent = playing ? "Pause" : "Play";
+    btn.setAttribute("aria-pressed", playing ? "true" : "false");
+    const curLabel = btn.getAttribute("aria-label") || "";
+    const base = curLabel.startsWith("Play ")
+      ? curLabel.slice(5)
+      : curLabel.startsWith("Pause ")
+        ? curLabel.slice(6)
+        : curLabel;
+    if (base) btn.setAttribute("aria-label", (playing ? "Pause " : "Play ") + base);
+  }
+
+  function syncToggleBtn(v) {
+    const key = v.getAttribute("data-brand-video");
+    const btn = key ? document.querySelector('[data-video-toggle="' + key + '"]') : null;
+    if (btn) setToggleBtnState(btn, !v.paused);
+  }
+
   function syncVideos() {
     const videos = document.querySelectorAll("video[data-brand-video]");
     const canPlay = !isReduced() && !document.hidden;
     for (let i = 0; i < videos.length; i += 1) {
       const v = videos[i];
-      if (canPlay && v.getAttribute("data-in-view") === "true") {
+      if (canPlay && v.getAttribute("data-in-view") === "true" && v.getAttribute("data-user-paused") !== "true") {
         v.muted = true;
         v.loop = true;
         const p = v.play();
@@ -311,7 +336,33 @@ ${renderTopBar(tokens, renderPageControls())}
       } else {
         v.pause();
       }
+      syncToggleBtn(v);
     }
+  }
+
+  for (const btn of document.querySelectorAll("[data-video-toggle]")) {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-video-toggle");
+      const v = key ? document.querySelector('video[data-brand-video="' + key + '"]') : null;
+      if (!v) return;
+      if (v.paused) {
+        v.removeAttribute("data-user-paused");
+        v.muted = true;
+        v.loop = true;
+        const p = v.play();
+        if (p && p.catch) p.catch(() => {});
+        setToggleBtnState(btn, true);
+      } else {
+        v.setAttribute("data-user-paused", "true");
+        v.pause();
+        setToggleBtnState(btn, false);
+      }
+    });
+  }
+
+  for (const v of document.querySelectorAll("video[data-brand-video]")) {
+    v.addEventListener("play", () => syncToggleBtn(v));
+    v.addEventListener("pause", () => syncToggleBtn(v));
   }
 
   if ("IntersectionObserver" in window) {
