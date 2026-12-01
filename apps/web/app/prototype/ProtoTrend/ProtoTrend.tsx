@@ -16,6 +16,25 @@ type Slot = NetWorthTrendBar | null;
 export const PROTO_TREND_VARIANTS = ["today", "bars", "line", "beads"] as const;
 export const PROTO_TREND_STATES = ["real", "one", "gaps", "full", "flat", "dip"] as const;
 
+/**
+ * The sentence and the bars must never disagree. The sentence under the figure compares today's
+ * figure with the latest check-in before this month. So when this month has no check-in yet, the
+ * last bar is today's figure (the latest, solid) and the bar before it is that check-in: the last
+ * two bars are exactly the two values the sentence compares, and "Same as November" means two
+ * level bars. When this month is checked in, the latest check-in already is this month.
+ */
+const withNow = (
+  bars: readonly NetWorthTrendBar[],
+  now?: { month: string; netWorth: number },
+): NetWorthTrendBar[] => {
+  const last = bars.at(-1);
+  if (!now || !last || last.month >= now.month) return [...bars];
+  return [
+    ...bars.slice(bars.length >= 7 ? 1 : 0).map((b) => ({ ...b, latest: false })),
+    { ...last, month: now.month, netWorth: now.netWorth, latest: true, missedBefore: null },
+  ];
+};
+
 /** Every month in order, with a null for each month that has no check-in. */
 const fullSlots = (bars: readonly NetWorthTrendBar[]): Slot[] => {
   const out: Slot[] = [];
@@ -299,11 +318,14 @@ const Beads: FC<{ slots: Slot[] }> = ({ slots }) => {
 };
 
 /** Every alternative in every state, hidden; the prototype CSS shows one. */
-export const ProtoTrend: FC<{ trend: NetWorthTrend }> = ({ trend }) => (
+export const ProtoTrend: FC<{
+  trend: NetWorthTrend;
+  now?: { month: string; netWorth: number };
+}> = ({ trend, now }) => (
   <span aria-hidden="true" data-proto-trends="" style={{ display: "none" }}>
     {(["bars", "line", "beads"] as const).flatMap((variant) =>
       PROTO_TREND_STATES.map((state) => {
-        const slots = stateSlots(trend.bars, state);
+        const slots = stateSlots(withNow(trend.bars, now), state);
         return (
           <svg
             aria-hidden="true"

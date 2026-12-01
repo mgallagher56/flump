@@ -10,6 +10,8 @@ export interface NetWorthTrendBarsProps {
   trend: NetWorthTrend;
   /** Element id, also the `data-testid`. */
   id?: string;
+  /** PROTOTYPE ONLY: today's net worth and month, for the prototype's fitted bars. */
+  now?: { month: string; netWorth: number };
 }
 
 /** Plot units. The plot is 100 high, so the engine's percentages are used as they are. */
@@ -47,6 +49,7 @@ export const barLine = (bar: NetWorthTrendBar): string => {
 export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
   trend,
   id = "net-worth-trend",
+  now,
 }) => {
   const slots = trendBars();
   // One slot per bar, and one empty slot before a bar that follows a break in the check-ins.
@@ -100,7 +103,7 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
         />
       </svg>
       {/* PROTOTYPE ONLY: the alternative treatments, shown by the prototype CSS. */}
-      <ProtoTrend trend={trend} />
+      <ProtoTrend now={now} trend={trend} />
       <VisuallyHidden as="div">
         <p>{trendIntro(trend.bars.length)}</p>
         <ul>

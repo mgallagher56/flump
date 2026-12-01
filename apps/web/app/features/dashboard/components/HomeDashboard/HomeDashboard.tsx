@@ -393,7 +393,13 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const homeCounted = homeEstimate !== null && homeEstimate > 0 && !leftOut.includes("property");
   const heroLabel = homeCounted ? HERO_LABEL_WITH_HOME : HERO_LABEL;
   // Beside the figure on a wide hero, under it on a phone; dropped when net worth is unknown.
-  const trendAside = netWorthTrend ? <NetWorthTrendBars trend={netWorthTrend} /> : undefined;
+  const trendAside = netWorthTrend ? (
+    // PROTOTYPE ONLY: today's figure, so the prototype's bars end where the sentence measures from.
+    <NetWorthTrendBars
+      now={netWorth === null ? undefined : { month: currentMonth, netWorth }}
+      trend={netWorthTrend}
+    />
+  ) : undefined;
 
   const showsTaxEstimate = cards.includes("tax") && taxCardShowsEstimate(taxData);
   const showsDebtEstimate = cards.includes("debt") && debtCardShowsEstimate(debtData);
