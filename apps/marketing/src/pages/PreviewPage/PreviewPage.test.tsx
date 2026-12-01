@@ -53,7 +53,7 @@ describe("PreviewPage", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Ready to see your own figures?" }),
     ).toBeDefined();
-    const close = screen.getByTestId("preview-cta");
+    const close = screen.getByTestId("feature-final-cta");
     const links = within(close).getAllByRole("link");
     expect(links.map((a) => a.textContent)).toEqual(["Sign in"]);
     expect(links[0]?.getAttribute("href")).toMatch(/\/login$/);
@@ -84,14 +84,15 @@ describe("PreviewPage", () => {
     expect(screen.queryByRole("heading", { name: "Check-in" })).toBeNull();
   });
 
-  it("shows two document pictures, with only the close's ticket visible on a phone", () => {
+  it("shows the check-in picture on wide screens only, and the close's card stack at every width", () => {
     renderPage();
     const checkIn = screen.getByTestId("preview-illustration-checkin");
     expect(checkIn.querySelector('svg[data-scene="check-in"]')).not.toBeNull();
     // Wide screens only: on a phone the picture would push the figures below it down (B10).
     expect(checkIn.className).toMatch(/d_none/);
     const close = screen.getByTestId("feature-final-cta");
-    expect(close.querySelector("[data-close-picture] svg")).not.toBeNull();
+    // The close's picture is prototype 10's gathered stack of six pieces (owner, 28 Nov 2026).
+    expect(close.querySelectorAll("[data-close-picture] [data-close-piece]")).toHaveLength(6);
     expect(close.querySelector("[data-close-picture]")?.className).not.toMatch(/d_none/);
     expect(
       within(close).getByText(
