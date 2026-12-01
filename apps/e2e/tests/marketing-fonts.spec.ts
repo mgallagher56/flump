@@ -12,13 +12,16 @@ import { MARKETING_URL } from "../support/env";
  * A bound, not zero (coordinator, 1 Dec 2026): a fallback face matches the web font's width on
  * average, but each string is off by up to about 2% (104.5% to 106.6% of Arial's width), and
  * Chrome counts an inline element as shifted once it moves 3px, so a link after 150px of text can
- * still register. Zero would mean tuning faces to these pages, which the next page breaks. The
- * bound is what CI's Linux rendering measures plus modest headroom; it is not slack to spend: a
+ * still register. Zero would mean tuning faces to these pages, which the next page breaks.
+ *
+ * The bound comes from CI's Linux rendering (Liberation Sans, 1 Dec 2026): home 0.0000033, pricing
+ * 0, so 0.001 is headroom over that noise while still catching a real reflow (before the salary
+ * line's fixed break, home's dashboard grew 21px at the swap: 0.0048). It is not slack to spend: a
  * change that raises the measured shift should be fixed, not met by raising the bound. Google's
  * "good" CLS is under 0.1.
  */
 const FONT_DELAY_MS = 1500;
-const MAX_SHIFT = 0.01;
+const MAX_SHIFT = 0.001;
 
 for (const path of ["/", "/pricing"]) {
   test(`${path}: web fonts arriving after the first paint move almost nothing`, async ({
