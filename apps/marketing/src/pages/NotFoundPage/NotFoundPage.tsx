@@ -60,6 +60,7 @@ export const NotFoundPage: FC = () => {
               as="section"
               band="canvas"
               className={notFoundCard}
+              radius="showcase"
             >
               <div className={notFoundPicture} data-arrive-item="">
                 <Illustration palette="orb" scene="not-found" size="sm" variant="document" />

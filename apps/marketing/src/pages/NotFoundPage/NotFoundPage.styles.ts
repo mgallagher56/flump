@@ -42,11 +42,7 @@ export const notFoundCard = css({
   gap: "4",
   textAlign: "center",
   p: "clamp(24px, 3vw, 48px)",
-  // Longhands: they come after the card's own corner in the stylesheet, so they win.
-  borderTopLeftRadius: "28px",
-  borderTopRightRadius: "28px",
-  borderBottomLeftRadius: "28px",
-  borderBottomRightRadius: "28px",
+  // Its 28px corner is SoftCard's `showcase` radius step.
 });
 
 export const notFoundPicture = css({ width: "min(100%, 18rem)" });

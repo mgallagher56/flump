@@ -8,11 +8,7 @@ export const card = css({
   display: "grid",
   gap: "3",
   p: "clamp(24px, 3vw, 48px)",
-  // Longhands: they come after the card's own corner in the stylesheet, so they win.
-  borderTopLeftRadius: "28px",
-  borderTopRightRadius: "28px",
-  borderBottomLeftRadius: "28px",
-  borderBottomRightRadius: "28px",
+  // Its 28px corner is SoftCard's `showcase` radius step.
 });
 
 /** The prototype names the card with the plan card's heading (`o1-plan__name`). */
@@ -48,6 +44,3 @@ export const link = css({
 
 /** The band's own column gap (`SectionBand`'s 2rem), kept around the moment's wrapper. */
 export const stack = css({ display: "flex", flexDirection: "column", gap: "8" });
-
-/** The sign-up links land on this band (`/contact#beta`), below the sticky header. */
-export const betaBand = css({ scrollMarginTop: "24" });
