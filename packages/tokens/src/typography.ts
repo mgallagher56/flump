@@ -4,13 +4,13 @@
  * FONT SWAP PROCEDURE: the three family stacks below are the ONLY place a typeface is named.
  * `fonts.body`, `fonts.heading`, `fonts.numeric` and the legacy `fonts.sans`/`display`/`mono`
  * keys all derive from `fontFamilies`, as do the textStyles. To change the typeface, edit the
- * relevant line here and swap the matching @fontsource import in src/fonts/fonts.css.
+ * relevant line here and swap the matching @fontsource import and fallback faces in packages/ui/src/fonts/fonts.css.
  */
 const SYSTEM_SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 
 export const fontFamilies = {
-  body: `'Inter Variable', 'Inter', ${SYSTEM_SANS}`,
-  heading: `'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ${SYSTEM_SANS}`,
+  body: `'Inter Variable', 'Inter Fallback', 'Inter', ${SYSTEM_SANS}`,
+  heading: `'Plus Jakarta Sans Variable', 'Plus Jakarta Sans Fallback', 'Plus Jakarta Sans', ${SYSTEM_SANS}`,
   mono: "ui-monospace, SFMono-Regular, Menlo, monospace",
 } as const;
 

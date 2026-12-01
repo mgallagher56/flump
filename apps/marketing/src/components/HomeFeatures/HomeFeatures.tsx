@@ -61,6 +61,9 @@ export interface CarouselPosition {
 /** A tile counts as in view when it is inside the row, give or take 8px of rounding. */
 const EDGE_SLACK = 8;
 
+/** Where the browser has no scrollend: how long without a scroll event counts as the scroll ended. */
+const SCROLL_SETTLE_MS = 150;
+
 /** Reads the row's position from layout. Pure apart from measuring, so it can be tested with stub boxes. */
 export function measureCarousel(list: HTMLElement): CarouselPosition {
   const box = list.getBoundingClientRect();
@@ -100,31 +103,42 @@ function useCarousel(listRef: RefObject<HTMLUListElement | null>, count: number)
     const list = listRef.current;
     if (!list) return;
     let frame = 0;
+    let quiet = 0;
     const measure = () => {
       frame = 0;
       setPosition(measureCarousel(list));
     };
-    const queue = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
-    };
     const settle = () => {
+      window.clearTimeout(quiet);
       setTarget(null);
       measure();
+    };
+    // Safari before 26 has no scrollend: there the scroll counts as ended once no scroll event has
+    // come for SCROLL_SETTLE_MS.
+    const hasScrollEnd = "onscrollend" in window;
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+      if (!hasScrollEnd) {
+        window.clearTimeout(quiet);
+        quiet = window.setTimeout(settle, SCROLL_SETTLE_MS);
+      }
     };
     measure();
     list.addEventListener("scroll", queue, { passive: true });
     list.addEventListener("scrollend", settle);
-    for (const own of ["wheel", "touchstart", "pointerdown"] as const)
+    // The visitor's own scrolling, keys included, takes over from a button's choice.
+    for (const own of ["wheel", "touchstart", "pointerdown", "keydown"] as const)
       list.addEventListener(own, settle, { passive: true });
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
     observer?.observe(list);
     return () => {
       list.removeEventListener("scroll", queue);
       list.removeEventListener("scrollend", settle);
-      for (const own of ["wheel", "touchstart", "pointerdown"] as const)
+      for (const own of ["wheel", "touchstart", "pointerdown", "keydown"] as const)
         list.removeEventListener(own, settle);
       observer?.disconnect();
       cancelAnimationFrame(frame);
+      window.clearTimeout(quiet);
     };
   }, [listRef]);
 
