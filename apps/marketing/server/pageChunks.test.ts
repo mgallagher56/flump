@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   type BuildManifest,
   entryKey,
+  fontPreloadLinks,
   type ManifestChunk,
   pageFiles,
   pageLazyFiles,
@@ -60,6 +61,32 @@ describe("pageChunks", () => {
       '<link rel="modulepreload" crossorigin href="/assets/Card.js"><link rel="modulepreload" crossorigin href="/assets/PricingPage.js">',
     );
     expect(pagePreloadLinks(MANIFEST, "src/pages/Missing/index.ts")).toBe("");
+  });
+
+  it("preloads the entry's Latin Inter and Plus Jakarta Sans files, and no other subset", () => {
+    const manifest: BuildManifest = {
+      ...MANIFEST,
+      "index.html": {
+        ...(MANIFEST["index.html"] as ManifestChunk),
+        assets: [
+          "assets/inter-cyrillic-wght-normal-Dq.woff2",
+          "assets/inter-latin-ext-wght-normal-DO.woff2",
+          "assets/inter-latin-wght-normal-Dx4k.woff2",
+          "assets/plus-jakarta-sans-latin-ext-wght-normal-Dm.woff2",
+          "assets/plus-jakarta-sans-latin-wght-normal-eX_d.woff2",
+        ],
+      },
+    };
+    expect(fontPreloadLinks(manifest)).toBe(
+      '<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/inter-latin-wght-normal-Dx4k.woff2">' +
+        '<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/plus-jakarta-sans-latin-wght-normal-eX_d.woff2">',
+    );
+  });
+
+  it("refuses a build that lost either Latin font file, rather than preloading nothing", () => {
+    expect(() => fontPreloadLinks(MANIFEST)).toThrow(
+      "The build manifest has no Latin font file for inter, plus-jakarta-sans",
+    );
   });
 
   it("refuses a manifest that names a chunk it does not hold", () => {

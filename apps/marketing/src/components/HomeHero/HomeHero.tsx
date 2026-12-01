@@ -34,6 +34,7 @@ import {
   made,
   madeBar,
   madeDetail,
+  madeDetailEnd,
   madeFigure,
   madeList,
   madeName,
@@ -127,7 +128,10 @@ const Dashboard: FC = () => (
             />
             <span className={madeText}>
               <span className={madeName}>{source.name}</span>
-              <span className={madeDetail}>{source.detail}</span>
+              <span className={madeDetail}>
+                {source.detail}
+                {source.detailEnd && <span className={madeDetailEnd}> {source.detailEnd}</span>}
+              </span>
             </span>
             <span className={madeFigure}>{source.figure}</span>
           </li>

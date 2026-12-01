@@ -274,6 +274,9 @@ export const madeDetail = css({
   fontVariantNumeric: "tabular-nums",
 });
 
+/** A detail's fixed second line, from lg (`HeroSource.detailEnd`). */
+export const madeDetailEnd = css({ lg: { display: "block" } });
+
 export const madeFigure = css({
   textStyle: "numeric.sm",
   color: "text.primary",

@@ -11,7 +11,7 @@ import { analyticsMiddleware } from "./server/analytics";
 import { applyServerHardening } from "./server/hardening";
 import { buildHeadMeta, splitHoistables } from "./server/headMeta";
 import { registerOps } from "./server/ops";
-import { type BuildManifest, pagePreloadLinks } from "./server/pageChunks";
+import { type BuildManifest, fontPreloadLinks, pagePreloadLinks } from "./server/pageChunks";
 import { rateLimit } from "./server/rateLimit";
 import { redirectMiddleware } from "./server/redirects";
 import {
@@ -73,6 +73,9 @@ async function createServer() {
         fs.readFileSync(path.resolve(__dirname, "dist/client/.vite/manifest.json"), "utf-8"),
       )
     : {};
+  // The Latin web font files, preloaded on every page so the text swaps in early (pageChunks.ts).
+  // Read once at boot: a build without them stops the server here.
+  const fontPreload = isProd ? fontPreloadLinks(manifest) : "";
 
   let vite: ViteDevServer | undefined;
   if (!isProd) {
@@ -138,7 +141,7 @@ async function createServer() {
       const html = injectThemeNonce(
         template
           .replace(`<!--app-html-->`, appHtml)
-          .replace(`<!--head-meta-->`, helmetMeta + preload),
+          .replace(`<!--head-meta-->`, fontPreload + helmetMeta + preload),
         nonceAttr,
       );
 

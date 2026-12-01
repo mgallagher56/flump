@@ -3,17 +3,15 @@ import { expect, waitFor, within } from "@storybook/test";
 import { type ComponentProps, useEffect, useState } from "react";
 import { LiveRegion } from "./LiveRegion";
 
-// The first populated message is a silent baseline, so stories emit a baseline message and then
-// the changed message, which is the one that gets announced.
+// The first populated message is a silent baseline, so stories mount with a baseline message and
+// then change it, which is the one that gets announced. One timer, then the region's debounce: a
+// longer chain of timers most likely ran past the wait while the test runner throttled timers in a
+// page it was not showing (Polite in the dark shard of PR 991: still empty after 1s, against 160ms).
 const UpdatingRegion = ({ message, ...rest }: ComponentProps<typeof LiveRegion>) => {
-  const [current, setCurrent] = useState("");
+  const [current, setCurrent] = useState("Calculating…");
   useEffect(() => {
-    const first = setTimeout(() => setCurrent("Calculating…"), 10);
-    const second = setTimeout(() => setCurrent(message), 100);
-    return () => {
-      clearTimeout(first);
-      clearTimeout(second);
-    };
+    const change = setTimeout(() => setCurrent(message), 100);
+    return () => clearTimeout(change);
   }, [message]);
   return <LiveRegion {...rest} message={current} />;
 };
@@ -29,11 +27,16 @@ const meta: Meta<typeof LiveRegion> = {
 export default meta;
 type Story = StoryObj<typeof LiveRegion>;
 
+// Timers in a page the runner is not showing can run late, so the wait allows for that; what each
+// story asserts is unchanged.
+const ANNOUNCED = { timeout: 5000 };
+
 export const Polite: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await waitFor(() =>
-      expect(canvas.getByRole("status")).toHaveTextContent("Debt-free by March 2031"),
+    await waitFor(
+      () => expect(canvas.getByRole("status")).toHaveTextContent("Debt-free by March 2031"),
+      ANNOUNCED,
     );
   },
 };
@@ -42,7 +45,10 @@ export const Assertive: Story = {
   args: { politeness: "assertive", message: "Could not save" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await waitFor(() => expect(canvas.getByRole("alert")).toHaveTextContent("Could not save"));
+    await waitFor(
+      () => expect(canvas.getByRole("alert")).toHaveTextContent("Could not save"),
+      ANNOUNCED,
+    );
   },
 };
 
@@ -52,7 +58,7 @@ export const Hidden: Story = {
     const canvas = within(canvasElement);
     const region = canvas.getByRole("status");
     // Still exposed to assistive tech and updated, but not visible on screen.
-    await waitFor(() => expect(region).toHaveTextContent("Debt-free by March 2031"));
+    await waitFor(() => expect(region).toHaveTextContent("Debt-free by March 2031"), ANNOUNCED);
     await expect(region).not.toHaveAttribute("aria-hidden");
     const { width, height } = region.getBoundingClientRect();
     await expect(width <= 1 && height <= 1).toBe(true);

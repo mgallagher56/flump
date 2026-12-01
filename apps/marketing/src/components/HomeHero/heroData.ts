@@ -96,6 +96,12 @@ export interface HeroSource {
   readonly name: string;
   readonly figure: string;
   readonly detail: string;
+  /**
+   * The end of the detail, set on its own line where the rows sit two to a line (from lg). For a
+   * detail that wraps there anyway but sits within a pixel of fitting: a fixed break keeps the
+   * row's height the same in the web font and its fallback, so the font swap moves nothing.
+   */
+  readonly detailEnd?: string;
 }
 
 /** The "Made from" rows, in the order their pieces arrive. */
@@ -116,7 +122,8 @@ export const HERO_SOURCES: readonly HeroSource[] = [
     key: "payslip",
     name: "Salary",
     figure: HERO_FIGURES.salary,
-    detail: `${HERO_FIGURES.netMonthly} a month after tax`,
+    detail: `${HERO_FIGURES.netMonthly} a month`,
+    detailEnd: "after tax",
   },
   {
     key: "receipt",

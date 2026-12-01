@@ -97,6 +97,32 @@ export function pageLazyFiles(manifest: BuildManifest, pageKey: string): string[
   return [...lazy];
 }
 
+/** The web fonts every page draws above the fold with, by their @fontsource file name. */
+const PRELOADED_FONTS = ["inter", "plus-jakarta-sans"] as const;
+
+/**
+ * `<link rel="preload">` tags for the Latin Inter and Plus Jakarta Sans files, which the entry's
+ * stylesheet names (`@repo/ui/fonts.css`). Without them the browser finds the fonts only once the
+ * stylesheet is parsed and text uses them, after the first paint. Only the Latin subset: the other
+ * subsets load when a character needs them. Throws when the build has lost either file, so the
+ * server refuses to start rather than quietly preloading nothing.
+ */
+export function fontPreloadLinks(manifest: BuildManifest): string {
+  const assets = manifest[entryKey(manifest)]?.assets ?? [];
+  const files = PRELOADED_FONTS.map((name) =>
+    assets.find((file) =>
+      new RegExp(`^assets/${name}-latin-wght-normal-[\\w-]+\\.woff2$`).test(file),
+    ),
+  );
+  const missing = PRELOADED_FONTS.filter((_, i) => !files[i]);
+  if (missing.length > 0) {
+    throw new Error(`The build manifest has no Latin font file for ${missing.join(", ")}`);
+  }
+  return files
+    .map((file) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="/${file}">`)
+    .join("");
+}
+
 /** `<link rel="modulepreload">` tags for a page's own files. */
 export function pagePreloadLinks(manifest: BuildManifest, pageKey: string): string {
   if (!manifest[pageKey]) return "";
