@@ -26,8 +26,9 @@ vi.mock("~/utils/auth.server", async (importOriginal) => ({
 vi.mock("@workos-inc/authkit-react-router", () => ({
   authLoader: () => async () => new Response(null, { status: 302, headers: { Location: "/app" } }),
   configure: vi.fn(),
-  getSignInUrl: async () => "https://auth.example.test/sign-in",
-  getSignUpUrl: async () => "https://auth.example.test/sign-up",
+  // The real functions resolve to the URL and the PKCE cookie headers for the redirect.
+  getSignInUrl: async () => ({ url: "https://auth.example.test/sign-in", headers: new Headers() }),
+  getSignUpUrl: async () => ({ url: "https://auth.example.test/sign-up", headers: new Headers() }),
   signOut: vi.fn(),
   authkitLoader: vi.fn(),
 }));
