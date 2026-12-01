@@ -367,3 +367,9 @@ html[data-proto-trend="bars"][data-proto-trend-state="real"]
   [data-proto-trend-variant="bars"][data-proto-trend-state="real"] {
   display: block;
 }
+html[data-proto-trend="bars"][data-proto-trend-state="flat"]
+  [data-proto-trend-variant="bars"][data-proto-trend-state="flat"],
+html[data-proto-trend="bars"][data-proto-trend-state="dip"]
+  [data-proto-trend-variant="bars"][data-proto-trend-state="dip"] {
+  display: block;
+}

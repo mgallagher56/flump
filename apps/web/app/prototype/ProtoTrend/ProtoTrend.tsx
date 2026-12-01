@@ -14,7 +14,7 @@ import { trendBars } from "~/features/dashboard/components/NetWorthTrendBars/Net
 type Slot = NetWorthTrendBar | null;
 
 export const PROTO_TREND_VARIANTS = ["today", "bars", "line", "beads"] as const;
-export const PROTO_TREND_STATES = ["real", "one", "gaps", "full"] as const;
+export const PROTO_TREND_STATES = ["real", "one", "gaps", "full", "flat", "dip"] as const;
 
 /** Every month in order, with a null for each month that has no check-in. */
 const fullSlots = (bars: readonly NetWorthTrendBar[]): Slot[] => {
@@ -30,6 +30,15 @@ const fullSlots = (bars: readonly NetWorthTrendBar[]): Slot[] => {
 const stateSlots = (bars: readonly NetWorthTrendBar[], state: string): Slot[] => {
   const full = fullSlots(bars);
   if (state === "real") return full;
+  // Illustrative only: made-up values on the household's months, never shown as real figures.
+  if (state === "flat" || state === "dip") {
+    const made =
+      state === "flat"
+        ? [42100, 42150, 42120, 42160, 42140, 42130, 42150]
+        : [42100, 43600, 44900, 41200, 39800, 42300, 44100];
+    const real = full.filter((x): x is NetWorthTrendBar => x !== null);
+    return real.map((bar, i) => ({ ...bar, netWorth: made[i % made.length], missedBefore: null }));
+  }
   if (state === "one") return full.slice(-1);
   if (state === "gaps")
     return full.map((s, i) => (i === 1 || i === 2 || i === full.length - 3 ? null : s));
@@ -53,14 +62,40 @@ const scaleFor = (slots: Slot[]) => {
 
 const xFor = (i: number, n: number) => (n === 1 ? W - 24 : 12 + (i * (W - 36)) / (n - 1));
 
+/** The lowest month's bar: 30% of the plot height, so no month looks like nothing. */
+export const TREND_FLOOR = 0.3;
+/** Within this share of the largest month (or under £100), the months count as level. */
+export const TREND_LEVEL_SHARE = 0.005;
+export const TREND_LEVEL_POUNDS = 100;
+/** Level months sit at 60% of the plot height. */
+export const TREND_LEVEL_HEIGHT = 0.6;
+
 /**
- * Settled treatment (owner, 1 Dec 2026): rounded bars on the engine's own scale, which runs from
- * zero and is never cropped (`selectNetWorthTrend`: `top` and `height` are percentages of the
- * plot). A missing month is a small quiet dot on the zero line.
+ * Fit to range (owner ruling, 1 Dec 2026, this component only): the bars fit the range of the months
+ * shown. The lowest month keeps a floor of 30% of the height, the highest reaches the top, and the
+ * rest fall in between in proportion. Months that are level (the spread under 0.5% of the largest
+ * month, or under £100) are drawn level at 60%. A fall is simply a shorter bar in the same ink.
  */
-const Bars: FC<{ slots: Slot[]; zero: number }> = ({ slots, zero }) => {
+export const fitHeight = (values: readonly number[]) => {
+  const hi = Math.max(...values);
+  const lo = Math.min(...values);
+  const level =
+    hi - lo <
+    Math.max(
+      TREND_LEVEL_POUNDS,
+      Math.abs(hi) * TREND_LEVEL_SHARE,
+      Math.abs(lo) * TREND_LEVEL_SHARE,
+    );
+  return (v: number) =>
+    level ? TREND_LEVEL_HEIGHT : TREND_FLOOR + ((v - lo) / (hi - lo)) * (1 - TREND_FLOOR);
+};
+
+const Bars: FC<{ slots: Slot[]; label?: string }> = ({ slots, label }) => {
   const s = trendBars();
   const n = slots.length;
+  const values = slots.filter((x): x is NetWorthTrendBar => x !== null).map((x) => x.netWorth);
+  const share = fitHeight(values);
+  const plot = BASE - TOP;
   return (
     <>
       <line
@@ -70,34 +105,42 @@ const Bars: FC<{ slots: Slot[]; zero: number }> = ({ slots, zero }) => {
         strokeWidth={1.5}
         x1={0}
         x2={W}
-        y1={zero + 2}
-        y2={zero + 2}
+        y1={BASE + 2}
+        y2={BASE + 2}
       />
-      {slots.map((slot, i) =>
-        slot === null ? (
-          <circle
-            className={s.earlier}
-            cx={xFor(i, n)}
-            cy={zero - 2}
-            fill="currentColor"
-            key={`m${i}`}
-            opacity={0.55}
-            r={2.5}
-          />
-        ) : slot.height === 0 ? null : (
+      {slots.map((slot, i) => {
+        if (slot === null)
+          return (
+            <circle
+              className={s.earlier}
+              cx={xFor(i, n)}
+              cy={BASE - 2}
+              fill="currentColor"
+              key={`m${i}`}
+              opacity={0.55}
+              r={2.5}
+            />
+          );
+        const h = share(slot.netWorth) * plot;
+        return (
           <rect
             className={slot.latest ? s.latest : s.earlier}
             fill="currentColor"
-            height={slot.height}
+            height={h}
             key={slot.month}
             opacity={slot.latest ? 1 : 0.58}
-            rx={Math.min(7, slot.height / 2)}
+            rx={7}
             width={18}
             x={xFor(i, n) - 9}
-            y={slot.top}
+            y={BASE - h}
           />
-        ),
-      )}
+        );
+      })}
+      {label ? (
+        <text className={s.earlier} fill="currentColor" fontSize={13} fontWeight={600} x={0} y={8}>
+          {label}
+        </text>
+      ) : null}
     </>
   );
 };
@@ -270,7 +313,12 @@ export const ProtoTrend: FC<{ trend: NetWorthTrend }> = ({ trend }) => (
             key={`${variant}-${state}`}
             viewBox={`0 0 ${W} ${H}`}
           >
-            {variant === "bars" ? <Bars slots={slots} zero={trend.zeroLine} /> : null}
+            {variant === "bars" ? (
+              <Bars
+                label={state === "flat" || state === "dip" ? "Illustrative" : undefined}
+                slots={slots}
+              />
+            ) : null}
             {variant === "line" ? <Line slots={slots} /> : null}
             {variant === "beads" ? <Beads slots={slots} /> : null}
           </svg>

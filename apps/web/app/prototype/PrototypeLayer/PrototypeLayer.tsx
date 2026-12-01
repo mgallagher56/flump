@@ -113,7 +113,7 @@ export const PrototypeLayer: FC = () => {
     const trendParam = params.get("trend");
     if (trendParam && ["today", "bars", "line", "beads"].includes(trendParam)) setTrend(trendParam);
     const trendStateParam = params.get("trendstate");
-    if (trendStateParam && ["real", "one", "gaps", "full"].includes(trendStateParam))
+    if (trendStateParam && ["real", "one", "gaps", "full", "flat", "dip"].includes(trendStateParam))
       setTrendState(trendStateParam);
     const textureParam = params.get("texture");
     setTexture(
