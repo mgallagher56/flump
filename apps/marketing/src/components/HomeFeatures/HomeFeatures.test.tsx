@@ -176,6 +176,33 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
     expect(scrollTo).toHaveBeenLastCalledWith({ left: 900, behavior: "smooth" });
   });
 
+  it("marks the chosen dot at once, before the smooth scroll gets there", () => {
+    renderFeatures();
+    expect(currentDot()).toEqual(["Accounts"]);
+    fireEvent.click(screen.getByRole("button", { name: "Next: Budget" }));
+    // Nothing has scrolled yet (on a slow device the smooth scroll takes seconds): Budget is current.
+    expect(currentDot()).toEqual(["Budget"]);
+    // A second quick press steps on from Budget, not from where the row still is.
+    fireEvent.click(screen.getByRole("button", { name: "Next: Pay" }));
+    expect(currentDot()).toEqual(["Pay"]);
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 600, behavior: "smooth" });
+  });
+
+  it("follows the row again once the scroll ends or the visitor scrolls it", () => {
+    renderFeatures();
+    const list = screen.getByRole("list", { name: "Flump features" });
+    fireEvent.click(dot("Pay"));
+    expect(currentDot()).toEqual(["Pay"]);
+    // The scroll stopped short (say the visitor caught it): the measured tile wins at its end.
+    scrollX = 300;
+    fireEvent(list, new Event("scrollend"));
+    expect(currentDot()).toEqual(["Budget"]);
+    fireEvent.click(dot("Debt and borrowing"));
+    scrollX = 0;
+    fireEvent.pointerDown(list);
+    expect(currentDot()).toEqual(["Accounts"]);
+  });
+
   it("marks the last dot and disables next at the end of the row", () => {
     renderFeatures();
     // 1,800 − 600: the end. Tiles five and six are in view.
