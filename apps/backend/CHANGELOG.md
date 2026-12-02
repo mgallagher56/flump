@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.50.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.49.0...flump/backend-v1.50.0) (2026-12-02)
+
+
+### Features ✨
+
+* **backend:** drop the wellbeing_answers table and the switch column ([75f0c81](https://github.com/mgallagher56/flump/commit/75f0c812e21f401b01bcddd03474f64ec4d0e810))
+
+
+### Documentation 📙
+
+* **legal:** privacy notice 0.5, the questions after a check-in removed ([0ddd7a9](https://github.com/mgallagher56/flump/commit/0ddd7a932686cb06818207660e89e799db97c1e8))
+
 ## [1.49.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.48.0...flump/backend-v1.49.0) (2026-12-02)
 
 
