@@ -283,30 +283,30 @@ export function renderMotionChapter(tokens: BrandTokens): string {
         </div>
         <div class="tier-strip-grid">
           <article class="tier-card">
-            <span class="chapter-kicker">Tier 1</span>
+            <span class="chapter-kicker">Tier A</span>
             <h4 class="card-title">Always fine</h4>
             <p class="prose">Changes no layout, timing or reading order.</p>
             <ul class="plain-list">
-              <li>Neutral glass card surfaces</li>
+              <li>Glass card surfaces on cards holding no figure</li>
               <li>Still document pictures</li>
               <li>Crisp focus rings and quiet hover lights</li>
             </ul>
           </article>
 
           <article class="tier-card tier-card-muted">
-            <span class="chapter-kicker">Tier 2</span>
+            <span class="chapter-kicker">Tier B</span>
             <h4 class="card-title">Named moments only</h4>
             <p class="prose">Plays once per visit after content is already readable.</p>
             <ul class="plain-list">
-              <li>Chart line drawing itself once</li>
-              <li>Saved figure confirmation highlight</li>
-              <li>Monthly check-in advance and save tick</li>
+              <li>Chart line drawing itself once per visit</li>
+              <li>Check-in completion picture settling</li>
+              <li>Onboarding step entrances and setup progress</li>
             </ul>
             <div>${renderUiStatusBadgesSpecimen()}</div>
           </article>
 
           <article class="tier-card tier-card-stop">
-            <span class="chapter-kicker">Tier 3</span>
+            <span class="chapter-kicker">Tier C</span>
             <h4 class="card-title">Never in the app</h4>
             <p class="prose">Delays reading or animates what holds real money.</p>
             <ul class="plain-list">
