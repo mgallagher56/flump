@@ -43,6 +43,7 @@ export * from "./recorded-return.js";
 export * from "./retirement.js";
 export * from "./retirement-input.js";
 export * from "./retirement-tax.js";
+export * from "./round-estimate.js";
 export * from "./sample-households.js";
 export * from "./savings-interest.js";
 export * from "./section24.js";

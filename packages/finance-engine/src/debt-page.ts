@@ -179,6 +179,19 @@ export const interestInFirstYear = (
 
 export type PayoffOrder = "avalanche" | "snowball";
 
+/**
+ * The what-if's "Use the left over" amount: what the budget leaves over each month, never below
+ * £0 (0 with no budget), and the extra payment the button sets, to the pound (E12 S11, moved from
+ * web's `PayExtraTool` so both apps work it out the same way).
+ */
+export function payExtraLeftOver(monthlySurplus: number | null): {
+  leftOver: number;
+  useTarget: number;
+} {
+  const leftOver = Math.max(0, monthlySurplus ?? 0);
+  return { leftOver, useTarget: Math.round(leftOver) };
+}
+
 /** One point on the payoff chart: the debt left in that month, whole pounds. */
 export interface PayExtraRow {
   month: number;
