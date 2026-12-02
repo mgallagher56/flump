@@ -70,6 +70,26 @@ describe("Card", () => {
     expect(boxOf("c").padding).toBe(points);
   });
 
+  it.each([
+    ["figure", "figure"],
+    ["glass", "standard"],
+  ] as const)("variant %s with grain %s draws as today's card for now", async (variant, grain) => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Card testID="plain">
+          <Text>Body</Text>
+        </Card>
+        <Card testID="redesign" variant={variant} grain={grain}>
+          <Text>Body</Text>
+        </Card>
+      </ThemeProvider>,
+    );
+    // Accepted, not drawn: the same box as the default card, and neither prop reaches the View.
+    expect(boxOf("redesign")).toEqual(boxOf("plain"));
+    expect(screen.getByTestId("redesign").props.variant).toBeUndefined();
+    expect(screen.getByTestId("redesign").props.grain).toBeUndefined();
+  });
+
   it.each(Object.entries(cardStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<Card {...props} />);
   });

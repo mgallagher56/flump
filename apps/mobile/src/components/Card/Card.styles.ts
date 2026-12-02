@@ -10,6 +10,17 @@ export type CardSurface = "default" | "subtle" | "sunken";
  */
 export type CardElevation = "none" | "resting";
 export type CardPadding = "none" | "sm" | "md" | "lg";
+/**
+ * The redesign's card kinds (web's W1 `Card` API, docs/design/app-redesign/PRODUCTION-PLAN.md):
+ * `glass` for sections, `figure` for a headline figure. Accepted now so screens are built with the
+ * new API (E12 S11); until the redesign tokens land both draw as today's card.
+ */
+export type CardVariant = "glass" | "figure";
+/**
+ * The redesign's paper grain over a card. Accepted and recorded now; nothing is drawn for it until
+ * the redesign's grain tokens and tiles land, when this becomes a token change only.
+ */
+export type CardGrain = "none" | "standard" | "figure";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({

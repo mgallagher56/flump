@@ -1,0 +1,15 @@
+import type { IconTileProps } from "./IconTile";
+
+/** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
+export const iconTileStates = {
+  debt: { name: "trending-down", tone: "apricot" },
+  mortgage: { name: "building-2", tone: "teal" },
+  savings: { name: "piggy-bank", tone: "sage" },
+  pension: { name: "coins", tone: "violet" },
+  rose: { name: "briefcase", tone: "rose" },
+  sky: { name: "wallet", tone: "sky" },
+  accent: { name: "scale", tone: "accent" },
+  neutral: { name: "file-text", tone: "neutral" },
+  small: { name: "trending-down", tone: "apricot", size: 24 },
+  smallest: { name: "building-2", tone: "teal", size: 16 },
+} satisfies Record<string, IconTileProps>;

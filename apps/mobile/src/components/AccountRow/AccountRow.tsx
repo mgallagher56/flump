@@ -1,7 +1,10 @@
 import { useMemo } from "react";
 import { View } from "react-native";
+import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Icon } from "../Icon";
+import { IconTile } from "../IconTile";
+import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { formatWholePounds, Money } from "../Money/Money";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
@@ -15,7 +18,9 @@ export interface AccountRowProps {
   balance: number | undefined;
   /** A line under the type, such as "This balance is below zero. Check the amount or the account type." */
   note?: string | null;
-  /** Opens the account's page. */
+  /** A domain tile at the start of the row (the Debt screen's apricot tile, E12 S11). */
+  tile?: { name: IconName; tone: IconTileTone };
+  /** Opens the account's page, or its edit form where the list says so. */
   onPress(): void;
   testID?: string;
 }
@@ -25,7 +30,15 @@ export interface AccountRowProps {
  * one balance, opening the account's page. One element for a screen reader ("Residential mortgage,
  * Mortgage, £186,000"), at least 48 high. A debt is the amount owed, in the ordinary text colour.
  */
-export function AccountRow({ name, typeLine, balance, note, onPress, testID }: AccountRowProps) {
+export function AccountRow({
+  name,
+  typeLine,
+  balance,
+  note,
+  tile,
+  onPress,
+  testID,
+}: AccountRowProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const figure = balance === undefined ? null : balance;
@@ -46,6 +59,9 @@ export function AccountRow({ name, typeLine, balance, note, onPress, testID }: A
       style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
       onPress={onPress}
     >
+      {tile ? (
+        <IconTile name={tile.name} tone={tile.tone} size={32} testID={testID && `${testID}-tile`} />
+      ) : null}
       <View style={styles.text}>
         <Text>{name}</Text>
         {typeLine ? (

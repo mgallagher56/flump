@@ -251,7 +251,69 @@ describe("KpiStrip", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
+  it("a figure in words is shown and read in place of pounds, with its info tip", async () => {
+    await strip(kpiStripStates.debtFigures);
+    expect(screen.getByText("January 2030")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Debt-free date, January 2030, Estimate").props.accessible).toBe(
+      true,
+    );
+    expect(screen.getByRole("button", { name: "About Debt-free date" })).toBeOnTheScreen();
+    expect(
+      StyleSheet.flatten(screen.getByTestId("kpi-strip-debt-free-figure").props.style).fontVariant,
+    ).toEqual(["tabular-nums"]);
+    expect(screen.getByLabelText("Paying each month, £305, Minimum payments")).toBeOnTheScreen();
+  });
+
+  it("the prompt's one button, in place of the cards", async () => {
+    const onPress = jest.fn();
+    await strip({
+      ...kpiStripStates.debtRatePrompt,
+      emptyAction: { label: "Add a rate", onPress, testID: "add-rate" },
+    });
+    expect(
+      screen.getByText("Add the rate for your debt to see your debt-free date"),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText("Debt-free date")).toBeNull();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Add a rate" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("an unknown figure shows Not set with the reason it is left out, read with it", async () => {
+    await strip(kpiStripStates.mortgageFigures);
+    expect(
+      screen.getByLabelText(
+        "Loan to value, Not set, You have more than one property on Accounts, so we cannot tell which is your home.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("4.5%")).toBeOnTheScreen();
+    expect(screen.queryByText("£0")).toBeNull();
+  });
+
+  it("an unknown figure's action shows only while it is unknown", async () => {
+    const onPress = jest.fn();
+    const ltv = (value: number | null) => ({
+      items: [
+        {
+          key: "ltv",
+          label: "Loan to value",
+          value,
+          emptyAction: { label: "Add your home's value", onPress, testID: "ltv-add" },
+        },
+      ],
+    });
+    await strip(ltv(null));
+    await userEvent.setup().press(screen.getByTestId("ltv-add"));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    await strip(ltv(60));
+    expect(screen.queryByTestId("ltv-add")).toBeNull();
+  });
+
   describe("layout", () => {
+    it("three figures stack on a 390 point phone at the normal text size", async () => {
+      await strip(kpiStripStates.mortgageFigures);
+      expect(direction()).toBe("column");
+    });
+
     const direction = () =>
       (StyleSheet.flatten(screen.getByTestId("kpi-strip").props.style) as ViewStyle).flexDirection;
 

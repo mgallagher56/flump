@@ -34,6 +34,15 @@ export interface ScenarioZoneProps {
   announcement?: string;
   /** Starts closed behind a show and hide control, with the summary in place of the basis. */
   collapsible?: boolean;
+  /**
+   * Open or closed, held by the screen, as web's `open`: a link elsewhere on the screen opens the
+   * zone (the Mortgage screen's "Model a rate change", S11). Leave out and the zone holds it.
+   */
+  open?: boolean;
+  /** Called with the new state when the show and hide control is pressed. */
+  onOpenChange?: (open: boolean) => void;
+  /** The screen's own caveat, first inside the projection notice (web's `notice` lead). */
+  noticeLead?: string;
   /** The control's words while closed. */
   showLabel?: string;
   /** Its words while open. Defaults to "Hide what-if". */
@@ -59,14 +68,22 @@ export function ScenarioZone({
   onReset,
   announcement = "",
   collapsible = false,
+  open: openProp,
+  onOpenChange,
+  noticeLead,
   showLabel = title,
   hideLabel = SCENARIO.hide,
   testID = "scenario-zone",
 }: ScenarioZoneProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const [opened, setOpened] = useState(false);
+  const [ownOpened, setOwnOpened] = useState(false);
+  const opened = openProp ?? ownOpened;
   const open = !collapsible || opened;
+  const toggle = () => {
+    setOwnOpened(!opened);
+    onOpenChange?.(!opened);
+  };
 
   useEffect(() => {
     if (announcement) {
@@ -96,7 +113,7 @@ export function ScenarioZone({
             accessibilityState={{ expanded: open }}
             testID={`${testID}-toggle`}
             style={styles.toggle}
-            onPress={() => setOpened((was) => !was)}
+            onPress={toggle}
           >
             <Text textStyle="label.md" style={styles.toggleLabel}>
               {open ? hideLabel : showLabel}
@@ -121,7 +138,7 @@ export function ScenarioZone({
               onPress={onReset}
             />
           ) : null}
-          <ProjectionNotice testID={`${testID}-notice`} />
+          <ProjectionNotice lead={noticeLead} testID={`${testID}-notice`} />
         </View>
       ) : null}
     </View>
