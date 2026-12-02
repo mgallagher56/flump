@@ -11,6 +11,10 @@
  * - Any other pull request: nothing; the job still reports a pass in seconds, so the required
  *   check is never left pending.
  *
+ * The job runs as two parallel legs, one per theme (`THEME` is the leg's theme): every flow in
+ * both themes no longer fits one job's 45 minutes (28 flows, 2 December 2026). Each leg runs the
+ * decided set in its own theme only, and the dark leg passes in seconds when dark is not wanted.
+ *
  * Writes `run`, `flows` (full, smoke or none), `themes` and `reason` to $GITHUB_OUTPUT.
  */
 import { spawnSync } from "node:child_process";
@@ -21,7 +25,7 @@ import { type BunLock, lockClosure } from "./android-apk-cache-key";
 export interface Scope {
   readonly run: boolean;
   readonly flows: "full" | "smoke" | "none";
-  readonly themes: "light" | "light dark";
+  readonly themes: "light" | "dark" | "light dark";
   readonly reason: string;
 }
 
@@ -73,14 +77,37 @@ export function decideScope(input: ScopeInput): Scope {
   return { run: false, flows: "none", themes: "light", reason: "nothing the app uses changed" };
 }
 
-/** The workflow's header (everything before `jobs:`) and the mobile-e2e-android job's block. */
+export type Theme = "light" | "dark";
+
+/** What the leg for one theme runs: the decided scope, in that theme alone. */
+export function legScope(scope: Scope, theme: Theme): Scope {
+  if (scope.themes.split(" ").includes(theme)) return { ...scope, themes: theme };
+  if (!scope.run) return { ...scope, themes: theme };
+  return {
+    run: false,
+    flows: "none",
+    themes: theme,
+    reason: `${theme} runs on pushes to main and nightly only`,
+  };
+}
+
+/**
+ * The workflow's header (everything before `jobs:`) and the blocks of the mobile-e2e-android
+ * jobs (the theme legs and the result job after them).
+ */
 export function jobText(workflow: string): string {
   const lines = workflow.split("\n");
   const jobs = lines.indexOf("jobs:");
   const start = lines.indexOf("  mobile-e2e-android:");
   if (jobs === -1 || start === -1) return workflow;
   let end = start + 1;
-  while (end < lines.length && !/^ {2}[\w-]+:\s*$/.test(lines[end])) end++;
+  const header = /^ {2}[\w-]+:\s*$/;
+  while (
+    end < lines.length &&
+    (!header.test(lines[end]) || lines[end].startsWith("  mobile-e2e-android-"))
+  ) {
+    end++;
+  }
   return [...lines.slice(0, jobs), ...lines.slice(start, end)].join("\n");
 }
 
@@ -121,7 +148,9 @@ if (import.meta.main) {
         closure(at(mergeBase, "bun.lock")) !== closure(at("HEAD", "bun.lock")),
     };
   }
-  const scope = decideScope(input);
+  const theme = process.env.THEME;
+  if (theme !== "light" && theme !== "dark") throw new Error("THEME must be light or dark");
+  const scope = legScope(decideScope(input), theme);
   const lines = [
     `run=${scope.run}`,
     `flows=${scope.flows}`,
