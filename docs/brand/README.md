@@ -13,7 +13,7 @@ The marketing site serves this page and `assets/` at `/brand-book/`, an unlisted
 - **Contents drawer**: jump directly to any chapter from the sticky top bar.
 - **Colour theme (`System`, `Light`, `Dark`)**: switches between Mint (light), Midnight (dark) or the device setting without reloading, updating themed diagrams, UI specimens and screen captures across the page.
 - **Reduce motion**: sets `data-motion="reduce"` on the page root for readers who prefer stillness.
-- Both choices are saved in browser storage when available and degrade cleanly with scripts turned off, falling back to the device theme.
+- Both choices are saved in browser storage when available, only when the reader presses a control, and degrade cleanly with scripts turned off, falling back to the device theme. The book uses the keys the marketing site already uses and lists on its Cookies page, `flump-theme` and `flump-motion`, with the same values. On the site the choice is therefore shared between the site and the book. Opened as a file, the browser keeps those keys for that file only.
 
 ## Motion, reduced motion and print
 
