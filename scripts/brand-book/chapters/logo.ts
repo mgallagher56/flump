@@ -81,7 +81,7 @@ export function renderLogoChapter(tokens: BrandTokens): string {
           <article class="card">
             <h3 class="card-title">Browser favicon</h3>
             <p class="prose">
-              At 16 to 40 pixels in browser tabs, the three bubbles switch to clean flat fills with a canvas-coloured cutout ring behind the front teal bubble so the overlap holds up at tiny sizes.
+              In browser tabs the three bubbles switch to flat fills, in a light and a dark version, with a canvas-coloured ring behind the front teal bubble so the overlap holds up small.
             </p>
             <div class="logo-stage">
               <div class="theme-frame theme-light" style="padding:20px;justify-items:center">

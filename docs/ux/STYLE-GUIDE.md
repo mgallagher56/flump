@@ -622,6 +622,8 @@ The detail goes behind the info tip, not in the description: "savings" means the
 
 ## 14. Decisions
 
+Brand book: the PR that records a decision here also updates `scripts/brand-book` (the chapter it changes, the evolution chapter, any changed screens) and commits a fresh `bun run brand-book`.
+
 ### 27 November 2026: the marketing design language
 
 Decider: the owner, who accepted the six recommendations of [`docs/design/motion/ROLLOUT-PLAN.md`](../design/motion/ROLLOUT-PLAN.md) (DECISIONS, D1 to D6) after choosing prototype 11 on branch `claude/marketing-motion-prototypes-66c08d`. On the rules: "happy to rewrite these rules to fit the new approvals".
