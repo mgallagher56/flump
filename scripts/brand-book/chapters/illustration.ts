@@ -133,9 +133,9 @@ export function renderIllustrationChapter(tokens: BrandTokens): string {
     <div class="spread">
       <div class="spread-inner">
         <div class="editorial-copy">
-          <h3 class="sub-title">Quiet paper documents in the apps</h3>
+          <h3 class="sub-title">Quiet paper documents</h3>
           <p class="prose">
-            Empty states and monthly check-ins stay neutral in paper and mint tones, tilted at most 6 degrees and sized so small text never drops below 12 pixels. Every sample figure carries a readable "${tokens.illustration.exampleTag.text}" tag.
+            The marketing site's paper document pictures stay neutral in paper and mint tones, tilted at most 6 degrees and sized so small text never drops below 12 pixels. Every sample figure carries a readable "${tokens.illustration.exampleTag.text}" tag. Empty states and monthly check-ins in the apps use flat scenes today.
           </p>
         </div>
         <div class="grid-3">
