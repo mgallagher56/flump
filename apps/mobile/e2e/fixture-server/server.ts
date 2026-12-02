@@ -52,6 +52,7 @@
  *                                           current account; twoMonths: two recorded months (S6);
  *                                           owner and renter: personas.ts's home-owning and
  *                                           renting households with six recorded months (S5);
+ *                                           everything: personas.ts's EVERYTHING household;
  *                                           malformed: the ok data with one account's balance
  *                                           missing from GET /accounts (out of step)
  *            | renter-linked | scottish-refused  Home's strip (S5b), all on the renter's accounts:
@@ -116,6 +117,8 @@ import {
   cannedCheckIns,
   cannedClientPolicy,
   cannedProfile,
+  EVERYTHING_BUDGET,
+  EVERYTHING_FACTS,
   FIXTURE_PERSON,
   HOMEOWNER_BUDGET,
   HOMEOWNER_FACTS,
@@ -148,6 +151,7 @@ const DATA_SCENARIOS = [
   "unavailable",
   "empty",
   "owner",
+  "everything",
   "renter",
   "malformed",
   "renter-linked",
@@ -176,6 +180,7 @@ const HOUSEHOLDS: Record<
   malformed: { store: "ok", budget: [] },
   empty: { store: "empty", budget: [] },
   owner: { store: "owner", budget: HOMEOWNER_BUDGET, facts: HOMEOWNER_FACTS },
+  everything: { store: "everything", budget: EVERYTHING_BUDGET, facts: EVERYTHING_FACTS },
   renter: { store: "renter", budget: RENTER_BUDGET, facts: RENTER_FACTS },
   "renter-linked": {
     store: "renter",
@@ -386,6 +391,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     ok: buildCheckInStore(userId, new Date(now()), "ok"),
     empty: buildCheckInStore(userId, new Date(now()), "empty"),
     owner: buildCheckInStore(userId, new Date(now()), "owner"),
+    everything: buildCheckInStore(userId, new Date(now()), "everything"),
     renter: buildCheckInStore(userId, new Date(now()), "renter"),
     "pension-only": buildCheckInStore(userId, new Date(now()), "pension-only"),
     joint: buildCheckInStore(userId, new Date(now()), "joint"),
