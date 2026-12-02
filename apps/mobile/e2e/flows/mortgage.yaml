@@ -1,0 +1,74 @@
+# E12 S11: Your mortgage for the home-owning household of apps/e2e/support/personas.ts (a £186,000
+# repayment mortgage at 4.5% with £1,250 a month saved, on a £310,000 home), opened from More: the
+# hero and the strip of three by test id, then the what-if opened on Rate change, then Your
+# details. Jest covers the empty, partial, error, terms, out of step and offline states, the tabs
+# and the picker (Mortgage.test.tsx).
+# The runner runs it in light and in dark, stopping and settling the app first; no retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "owner"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- tapOn:
+    id: "tab-more"
+- scrollUntilVisible:
+    element:
+      id: "more-row-mortgage"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "more-row-mortgage"
+- extendedWaitUntil:
+    visible:
+      id: "mortgage-hero"
+    timeout: 30000
+- assertVisible:
+    id: "mortgage-figures-balance"
+- scrollUntilVisible:
+    element:
+      id: "mortgage-figures-rate"
+    direction: DOWN
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "mortgage-figures-ltv"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: mortgage-owner-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "mortgage-what-if-zone-toggle"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "mortgage-what-if-zone-toggle"
+- scrollUntilVisible:
+    element:
+      id: "mortgage-what-if-tool-rate-change"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "mortgage-what-if-tool-rate-change"
+- scrollUntilVisible:
+    element:
+      id: "mortgage-what-if-rate-base"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: "mortgage-what-if-rate-comparisons"
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      ACCOUNT_WRITES: "0"
+- takeScreenshot: mortgage-rate-change-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "mortgage-details-saved"
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: "mortgage-details-edit"
+- takeScreenshot: mortgage-details-${THEME}

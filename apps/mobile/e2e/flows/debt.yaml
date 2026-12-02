@@ -1,0 +1,85 @@
+# E12 S11: Cards and loans for the home-owning household of apps/e2e/support/personas.ts (a car
+# loan and a credit card), opened from More: the hero, the strip and the list by test id. The
+# what-if opens and takes £100 a month; the result shows, the hero is still there and the server
+# has saved nothing. Then one row opens S8's edit form for that debt. Jest covers the empty, error,
+# terms, out of step and offline states (Debt.test.tsx).
+# The runner runs it in light and in dark, stopping and settling the app first; no retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "owner"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- tapOn:
+    id: "tab-more"
+- scrollUntilVisible:
+    element:
+      id: "more-row-debt"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "more-row-debt"
+- extendedWaitUntil:
+    visible:
+      id: "debt-hero"
+    timeout: 30000
+- assertVisible:
+    id: "debt-figures-debt-free"
+- assertVisible:
+    id: "debt-figures-monthly"
+- takeScreenshot: debt-owner-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "debt-what-if-toggle"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "debt-what-if-toggle"
+- scrollUntilVisible:
+    element:
+      id: "pay-extra-extra"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "pay-extra-extra"
+- inputText: "100"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "pay-extra-outcome"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    text: "Debt-free .* sooner"
+- assertVisible:
+    id: "debt-what-if-reset"
+# A what-if input saves and sends nothing; the saved figures stand.
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      ACCOUNT_WRITES: "0"
+- takeScreenshot: debt-what-if-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "debt-hero"
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: "debt-figures-debt-free"
+# One row opens S8's edit form for that debt. Account ids are made at runtime, so by its name.
+- scrollUntilVisible:
+    element:
+      text: "Car loan.*"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    text: "Car loan.*"
+- extendedWaitUntil:
+    visible:
+      id: "account-form-name"
+    timeout: 30000
+- assertVisible:
+    id: "account-form-delete"
+- takeScreenshot: debt-edit-${THEME}
