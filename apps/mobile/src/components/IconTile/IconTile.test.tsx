@@ -69,7 +69,8 @@ describe("IconTile", () => {
     );
     expect(boxOf("t")).toMatchObject({ width: size, height: size, borderRadius: 9999 });
     // The tile's one child is the icon's own box.
-    const icon = (screen.toJSON() as { children: { props: { style: unknown } }[] }).children[0];
+    const icon = (screen.toJSON() as unknown as { children: { props: { style: unknown } }[] })
+      .children[0];
     expect(icon?.props.style).toEqual({ width: glyph, height: glyph });
   });
 
@@ -94,8 +95,9 @@ describe("IconTile", () => {
           <IconTile testID="t" {...props} />
         </ThemeProvider>,
       );
-      const side = props.size ?? 40;
-      const icon = (screen.toJSON() as { children: { props: { style: ViewStyle } }[] }).children[0];
+      const side = "size" in props ? props.size : 40;
+      const icon = (screen.toJSON() as unknown as { children: { props: { style: ViewStyle } }[] })
+        .children[0];
       // The glyph is half the tile and grows with the text to at most double: the tile's own size.
       expect(icon?.props.style.width).toBeLessThanOrEqual(side);
     },

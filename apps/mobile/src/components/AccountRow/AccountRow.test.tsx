@@ -50,6 +50,13 @@ describe("AccountRow", () => {
     );
   });
 
+  it("with no onPress (offline) it is read-only: one item, no link and no chevron", async () => {
+    await render(ui({ ...accountRowStates.readOnly, testID: "r" }));
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByLabelText("Car loan, Personal loan, £8,400").props.accessible).toBe(true);
+    expect(JSON.stringify(screen.toJSON())).not.toContain("m9 18 6-6-6-6");
+  });
+
   it("is at least 48 points high", async () => {
     await render(ui({ ...accountRowStates.asset, testID: "r" }));
     const style = StyleSheet.flatten(screen.getByTestId("r").props.style);

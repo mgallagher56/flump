@@ -1,0 +1,73 @@
+import { light } from "@flump/tokens/native";
+import { render, screen, userEvent } from "@testing-library/react-native";
+import { StyleSheet, type TextStyle } from "react-native";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { DebtList, type DebtListProps } from "./DebtList";
+import { debtListStates } from "./DebtList.states";
+
+const draw = (props: DebtListProps) =>
+  render(
+    <ThemeProvider scheme="light">
+      <DebtList {...props} />
+    </ThemeProvider>,
+  );
+
+describe("DebtList", () => {
+  it("web's heading and sentence, then one row a debt read as name, type and amount owed", async () => {
+    await draw(debtListStates.owner);
+    expect(screen.getByRole("header", { name: "Your debts" })).toBeOnTheScreen();
+    expect(
+      screen.getByText("Select edit on a debt to see or change its rate and minimum payment."),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Car loan, Personal loan, £8,400" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("link", { name: "Credit card, Credit card, £1,200" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("an amount owed is positive, tabular and in the ordinary text colour, never red", async () => {
+    await draw(debtListStates.owner);
+    const style = StyleSheet.flatten(screen.getByText("£8,400").props.style) as TextStyle;
+    expect(style.color).toBe(light.colors["text.primary"]);
+    expect(style.fontVariant).toEqual(["tabular-nums"]);
+    expect(JSON.stringify(screen.toJSON())).not.toContain(light.colors["status.danger.text"]);
+  });
+
+  it("each row's tile is apricot, the debt colour", async () => {
+    await draw(debtListStates.owner);
+    const tile = screen.getByTestId("debt-list-row-car-tile", { includeHiddenElements: true });
+    expect(StyleSheet.flatten(tile.props.style).backgroundColor).toBe(
+      light.colors["surface.tint.apricot"],
+    );
+  });
+
+  it("pressing a row opens that debt's edit form", async () => {
+    const onEdit = jest.fn();
+    await draw({ ...debtListStates.owner, onEdit });
+    await userEvent.setup().press(screen.getByRole("link", { name: /^Credit card/ }));
+    expect(onEdit).toHaveBeenCalledWith("card");
+    expect(screen.getByRole("link", { name: /^Car loan/ }).props.accessibilityHint).toBe(
+      "Edit Car loan",
+    );
+  });
+
+  it("eight rows show; the rest sit behind Show all debts", async () => {
+    await draw(debtListStates.long);
+    expect(screen.getAllByRole("link")).toHaveLength(8);
+    expect(screen.queryByLabelText(/^Card 9,/)).toBeNull();
+    await userEvent.setup().press(screen.getByText("Show all debts"));
+    expect(screen.getAllByRole("link")).toHaveLength(10);
+    expect(screen.getByText("Hide the rest")).toBeOnTheScreen();
+  });
+
+  it("offline the rows are read-only", async () => {
+    await draw(debtListStates.offline);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByLabelText("Car loan, Personal loan, £8,400")).toBeOnTheScreen();
+  });
+
+  it.each(Object.entries(debtListStates))("%s holds at 200%% text", async (_name, props) => {
+    await expectHoldsAtDoubleText(<DebtList {...props} />);
+  });
+});
