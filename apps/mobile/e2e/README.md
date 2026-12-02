@@ -69,3 +69,8 @@ maestro test -e THEME=light e2e/flows
 ```
 
 You know it took when Sign in comes straight back signed in with no WorkOS page: the fixture's authorize page redirects at once. If a WorkOS page appears, the app is on the real settings; stop and start again from the first line. Go back to the real settings the same way: stop this Metro, then start yours without `EXPO_NO_DOTENV`.
+
+### Large text and the iPhone
+
+- **Tabs at large text.** From 150% text the tab bar is a sideways-scrolling row of labels (phone audit P19), so a tab can sit past the bar's edge, where `tapOn` cannot reach it. A flow that may run at large text taps tabs through `subflows/tap-tab.yaml` with `TAB` set to the tab's test id; it swipes the bar until the tab shows. The sign-out subflow already does.
+- **`hideKeyboard` on the iPhone.** On the iOS simulator Maestro's `hideKeyboard` fails on the number pad, which has no return key (seen 2 December 2026 with `debt.yaml`). CI runs Android only, where it works, so the flows keep it; for an iPhone check by hand, run a copy without that step.
