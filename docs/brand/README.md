@@ -4,6 +4,10 @@
 
 It reads colour, typography, spacing, radius, elevation, motion, logo, illustration and document card values directly from `packages/tokens/src`, `packages/ui/src/primitives/FlumpLogo/FlumpLogo.art.ts`, `packages/ui/src/primitives/Illustration/Illustration.documents.ts` and `packages/ui/src/primitives/Illustration/Illustration.scenes.tsx`. Interactive controls, cards, badges and area tiles are statically rendered at build time from `packages/ui/src/primitives/` with their generated styles, alongside paired desktop and phone screen captures in `docs/brand/assets/screens/`.
 
+## Where it is served
+
+The marketing site serves this page and `assets/` at `/brand-book/`, an unlisted address to hand to people such as an outside designer or investor. The build copies them (`apps/marketing/server/copyBrandBook.ts`); nothing is committed twice. The page and its files carry `noindex, nofollow` as a meta tag and an `X-Robots-Tag` header. No page, the sitemap or `robots.txt` names the address, so keep it that way: a `robots.txt` Disallow line would advertise it. It goes live with the next marketing release.
+
 ## Page controls
 
 - **Contents drawer**: jump directly to any chapter from the sticky top bar.
