@@ -22,6 +22,7 @@ export {
   type PayExtraOutcome,
   type PayExtraRow,
   type PayoffOrder,
+  payExtraLeftOver,
   selectDebtPage,
   selectDebtPageFromRows,
   selectPayExtra,

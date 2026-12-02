@@ -11,6 +11,8 @@ import {
   calculateMortgagePayment,
   compareMortgageRates,
   estimateMortgageAtFixEnd,
+  type MortgageOverpaymentScheduleResult,
+  simulateMortgageOverpayment,
 } from "./mortgage.js";
 import { isFigureKnown } from "./picture/figure.js";
 import {
@@ -20,6 +22,7 @@ import {
 } from "./picture/selectors/housing-cost.js";
 import { selectLoanToValue } from "./picture/selectors/loan-to-value.js";
 import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
+import { roundEstimate } from "./round-estimate.js";
 
 /**
  * The Mortgage page's figures and rules (E12 S11): the sums and decisions web's Mortgage page made
@@ -786,5 +789,104 @@ export function roundRateChange(rates: CompareMortgageRatesResult): {
     lower: Math.round(rates.lowerMonthlyPaymentGbp),
     lowerChange: Math.abs(Math.round(rates.lowerDeltaMonthlyGbp)),
     lowerSame: rates.lowerDeltaMonthlyGbp === 0,
+  };
+}
+
+/** The what-if's figures as its zone holds them: the saved ones, or what the person typed. */
+export interface MortgageScenarioValues {
+  loanAmount: number;
+  interestRate: number;
+  /** Years, possibly fractional (a stored term in months reads as 18.1666...). */
+  remainingTerm: number;
+  /** Extra paid each month on top of the scheduled payment. */
+  overpayment: number;
+}
+
+/**
+ * The what-if's monthly payment at its figures, or 0 when one is missing, and that payment with
+ * the overpayment on top: the zone's announcement says the second (E12 S11, moved from web's
+ * Mortgage page so both apps add the same way).
+ */
+export function scenarioMonthlyPayment(
+  values: MortgageScenarioValues,
+  mortgageType: RepaymentType,
+): { payment: number; withOverpayment: number } {
+  const payment = monthlyMortgagePayment(
+    values.loanAmount,
+    values.interestRate,
+    values.remainingTerm,
+    mortgageType,
+  );
+  return { payment, withOverpayment: payment + values.overpayment };
+}
+
+/** One row of the overpay tool's yearly table: the balance owed at that point, whole pounds. */
+export interface OverpaymentRow {
+  /** Months from today: 0, 12, 24 and so on, then the end of the term. */
+  monthIndex: number;
+  /** The calendar year and month (1 to 12) of the point, counted from today's month. */
+  year: number;
+  month: number;
+  /** Without the overpayment. An interest-only loan stays at the whole loan to the end. */
+  standard: number;
+  /** With the overpayment. */
+  overpay: number;
+}
+
+/** The overpay tool's figures: the engine's schedules, the payment with the extra and the table. */
+export interface Overpayment {
+  result: MortgageOverpaymentScheduleResult;
+  /** The scheduled payment plus the overpayment. */
+  paymentWithExtra: number;
+  /** Interest saved, rounded as every long projection is (`roundEstimate`). */
+  interestSavedEstimate: number;
+  /** A row a year from today, and the end of the term when it falls part way through a year. */
+  rows: OverpaymentRow[];
+}
+
+/**
+ * The overpay what-if from its figures, or null until balance, rate and term are all known (or the
+ * engine has no scheduled payment). Scenario state only, never saved data. `today` dates the rows.
+ */
+export function selectOverpayment(
+  values: MortgageScenarioValues,
+  mortgageType: RepaymentType,
+  today: Date,
+): Overpayment | null {
+  const { loanAmount, interestRate, remainingTerm, overpayment } = values;
+  if (!(loanAmount > 0 && interestRate > 0 && remainingTerm > 0)) return null;
+  const result = simulateMortgageOverpayment({
+    loanAmount,
+    annualRatePct: interestRate,
+    termYears: remainingTerm,
+    overpayment,
+    mortgageType,
+  });
+  if (!result) return null;
+  const interestOnly = mortgageType === "interest-only";
+  const rowAt = (monthIndex: number): OverpaymentRow => {
+    const at = new Date(today.getFullYear(), today.getMonth() + monthIndex, 1);
+    return {
+      monthIndex,
+      year: at.getFullYear(),
+      month: at.getMonth() + 1,
+      standard: Math.round(result.standardBalances[monthIndex] ?? (interestOnly ? loanAmount : 0)),
+      overpay: Math.round(result.overpayBalances[monthIndex] ?? 0),
+    };
+  };
+  const rows: OverpaymentRow[] = [];
+  for (let monthIndex = 0; monthIndex <= result.totalMonths; monthIndex += 12) {
+    rows.push(rowAt(monthIndex));
+  }
+  if (result.totalMonths % 12 !== 0) {
+    const end = rowAt(result.totalMonths);
+    if (rows.at(-1)?.year === end.year) rows[rows.length - 1] = end;
+    else rows.push(end);
+  }
+  return {
+    result,
+    paymentWithExtra: result.monthlyScheduled + overpayment,
+    interestSavedEstimate: roundEstimate(result.interestSaved),
+    rows,
   };
 }

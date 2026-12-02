@@ -17,6 +17,7 @@ import {
   pickHomeProperty,
   rateFractionDigits,
   savedMortgageFigures,
+  scenarioMonthlyPayment,
   selectMortgagePage,
   storedMonthlyPayment,
 } from "@flump/finance-engine";
@@ -693,15 +694,13 @@ const MortgageContainer: FC = () => {
     scenarioValues.loanAmount === loanAmount &&
     scenarioValues.interestRate === interestRate &&
     scenarioValues.remainingTerm === remainingTerm;
-  const scenarioPayment = monthlyMortgagePayment(
-    scenarioValues.loanAmount,
-    scenarioValues.interestRate,
-    scenarioValues.remainingTerm,
+  const { payment: scenarioPayment, withOverpayment } = scenarioMonthlyPayment(
+    scenarioValues,
     mortgageType,
   );
   const scenarioAnnouncement =
     scenario.isModified && scenarioPayment > 0
-      ? `Monthly payment ${formatCurrency(scenarioPayment + scenarioValues.overpayment)}${
+      ? `Monthly payment ${formatCurrency(withOverpayment)}${
           scenarioValues.overpayment > 0
             ? `, including ${formatCurrency(scenarioValues.overpayment)} extra a month`
             : ""

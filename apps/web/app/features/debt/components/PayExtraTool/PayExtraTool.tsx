@@ -3,6 +3,7 @@ import {
   formatPayoffDuration,
   type PayExtraRow,
   type PayoffOrder,
+  payExtraLeftOver,
   selectPayExtra,
 } from "@flump/finance-engine";
 import {
@@ -290,9 +291,10 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
   interestKnown = true,
 }) => {
   const { formatCurrency } = useFormatCurrency();
-  const leftOver = Math.max(0, budgetLeftOver ?? 0);
+  // The left over and the amount "Use the left over" sets, worked out in the engine.
+  const { leftOver, useTarget: wholeLeftOver } = payExtraLeftOver(budgetLeftOver);
   const max = sliderMax(leftOver, extraPayment);
-  const useTarget = Math.min(Math.round(leftOver), max);
+  const useTarget = Math.min(wholeLeftOver, max);
 
   const activeOrder = ORDERS.find((o) => o.value === selectedStrategy) ?? ORDERS[0];
   // The change, the interest figures and the chart rows, worked out once in the engine.

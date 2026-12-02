@@ -36,9 +36,12 @@ export {
   type MortgagePageRow,
   type MortgagePageRows,
   type MortgagePartialFigure,
+  type MortgageScenarioValues,
   monthlyMortgagePayment,
   mortgageAccountFigures,
   mortgageLastUpdated,
+  type Overpayment,
+  type OverpaymentRow,
   propertyForMortgage,
   type RateChange,
   type RefinanceWarning,
@@ -47,8 +50,10 @@ export {
   rateFractionDigits,
   roundRateChange,
   savedMortgageFigures,
+  scenarioMonthlyPayment,
   selectMortgagePage,
   selectMortgagePageFromRows,
+  selectOverpayment,
   selectRateChange,
   storedMonthlyPayment,
   withWholeBalances,
@@ -59,3 +64,4 @@ export {
   fixedRateEnd,
   selectFixedRateEnds,
 } from "./picture/selectors/housing-cost.js";
+export { roundEstimate } from "./round-estimate.js";

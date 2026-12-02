@@ -48,6 +48,9 @@ describe("the mortgage entry", () => {
       "simulateMortgageOverpayment",
       "calculateMortgageCostSummary",
       "fixedRateEnd",
+      "selectOverpayment",
+      "scenarioMonthlyPayment",
+      "roundEstimate",
     ]) {
       expect(typeof (entry as Record<string, unknown>)[name]).toBe("function");
     }

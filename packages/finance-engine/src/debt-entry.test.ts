@@ -52,6 +52,7 @@ describe("the debt entry", () => {
       "selectPayExtra",
       "formatPayoffDuration",
       "interestInFirstYear",
+      "payExtraLeftOver",
       "compareAvalancheAndSnowball",
       "calculateDebtSchedule",
     ]) {
