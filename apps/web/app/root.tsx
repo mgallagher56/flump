@@ -38,6 +38,7 @@ import "./prototype/prototype-r4.css";
 import "./prototype/prototype-r4-texture.css";
 import "./prototype/prototype-r4-icons.css";
 import "./prototype/prototype-r5.css";
+import "./prototype/prototype-r6-icon-art.css";
 import { TermsStatusResponse } from "@flump/api-contract";
 import { hasUpcomingAcceptanceChange } from "@flump/business-details";
 import { TermsChangeNotice } from "~/features/legal/components/TermsChangeNotice";

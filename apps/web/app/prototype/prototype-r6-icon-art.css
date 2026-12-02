@@ -1,0 +1,201 @@
+/* biome-ignore-all lint: a throwaway prototype sketch (never merged), raw values on purpose. */
+/*
+ * PROTOTYPE ONLY (app design prototypes branch, never merged). Round six: the bespoke stamp icon
+ * artwork sample on /prototype/icons-artwork. The drawing is in IconArt.tsx; this file holds only
+ * the colours each take reads and the sheet's layout.
+ */
+
+.art {
+  --a-ink: var(--colors-chart-series1);
+  --a-paper: var(--stamp-paper, var(--colors-material-paper-fill));
+  --a-paper-hi: color-mix(in oklab, var(--a-paper) 82%, #fff);
+  --a-hi: rgb(255 255 255 / 0.9);
+  --a-lo: color-mix(in oklab, var(--a-ink) 45%, #0f2a2a);
+  --a-ring: color-mix(in oklab, var(--a-ink) 42%, transparent);
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+  color: var(--colors-text-primary);
+}
+.dark .art {
+  --a-paper-hi: #3a414b;
+  --a-hi: rgb(255 255 255 / 0.1);
+  --a-lo: rgb(0 0 0 / 0.6);
+  --a-ring: color-mix(in oklab, var(--a-ink) 55%, transparent);
+}
+/* Area colours, as the tiles: debt is apricot, never rose. */
+.art[data-art-tone="teal"] {
+  --a-ink: var(--colors-chart-series1);
+}
+.art[data-art-tone="sage"] {
+  --a-ink: var(--colors-chart-series2);
+}
+.art[data-art-tone="apricot"] {
+  --a-ink: var(--colors-chart-series3);
+}
+.art[data-art-tone="sky"] {
+  --a-ink: var(--colors-chart-series6);
+}
+.art[data-art-tone="accent"] {
+  --a-ink: var(--colors-accent);
+}
+.art svg {
+  display: block;
+  overflow: visible;
+}
+.art-plain {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .art-take {
+    display: none;
+  }
+  .art-plain {
+    display: inline;
+  }
+  .art svg {
+    color: CanvasText;
+  }
+}
+
+/* The two surfaces: the plain page canvas, and a card with the settled foreground grain. */
+.art-panel[data-art-surface="canvas"] {
+  background: var(--colors-surface-canvas);
+}
+.art-panel[data-art-surface="card"] {
+  background: url("/prototype-textures/grain-soft.svg"), var(--colors-surface-card);
+}
+.art-panels {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr));
+}
+.art-table th[scope="row"] {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.art-table__use {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--colors-text-secondary);
+}
+.art-table td,
+.art-table thead th {
+  text-align: center;
+}
+.art-table thead th:first-child {
+  text-align: left;
+}
+.art-table__today {
+  border-left: 1px solid var(--colors-border);
+}
+.art-table thead .art-table__today {
+  white-space: nowrap;
+}
+
+/* The grid panel. */
+.art-grids {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  gap: 16px;
+}
+.art-grids__item {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.art-grids__item figcaption {
+  width: 100%;
+  font-size: 13px;
+  color: var(--colors-text-secondary);
+}
+.art-grid {
+  color: var(--colors-text-primary);
+  border-radius: 6px;
+}
+.art-grid__lines path {
+  stroke: color-mix(in oklab, var(--colors-text-secondary) 35%, transparent);
+  stroke-width: 0.05;
+}
+.art-grid__keys :is(rect, circle) {
+  fill: none;
+  stroke: color-mix(in oklab, var(--colors-primary) 80%, transparent);
+  stroke-width: 0.08;
+}
+.art-grid__keys rect:first-child {
+  stroke-dasharray: 0.3 0.3;
+}
+
+/* In use. */
+.art-use {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.art-use__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.art-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  border: 1px solid var(--colors-border);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--colors-text-primary);
+}
+.art-btn--primary {
+  border-color: transparent;
+  background: var(--colors-primary);
+  color: var(--colors-text-on-contrast);
+}
+.art-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--colors-primary);
+}
+.art-notice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--colors-border);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.art-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.art-nav__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.art-empty {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.art-rules {
+  padding-left: 20px;
+}
+.art-rules li + li {
+  margin-top: 6px;
+}
