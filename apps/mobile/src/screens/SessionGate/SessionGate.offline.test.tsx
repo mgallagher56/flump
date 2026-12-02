@@ -557,10 +557,10 @@ describe("the Budget from saved figures (E12 S10)", () => {
                   links={{
                     setUp: LINKS.setUp,
                     budget: LINKS.setUp,
-                    mortgage: LINKS.setUp,
                     salary: LINKS.setUp,
                   }}
                   onOpenAccounts={jest.fn()}
+                  onOpenMortgage={jest.fn()}
                   now={NOW}
                 />
               </OfflineReading>
@@ -666,10 +666,10 @@ describe("the connection drops mid-session (E12 S7 follow-up)", () => {
                   links={{
                     setUp: LINKS.setUp,
                     budget: LINKS.setUp,
-                    mortgage: LINKS.setUp,
                     salary: LINKS.setUp,
                   }}
                   onOpenAccounts={jest.fn()}
+                  onOpenMortgage={jest.fn()}
                   now={NOW}
                 />
               </OfflineReading>

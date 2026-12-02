@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import {
   BUDGET_WEB_ROUTE,
-  MORTGAGE_WEB_ROUTE,
   SALARY_WEB_ROUTE,
   SET_UP_WEB_ROUTE,
   useShell,
@@ -23,10 +22,10 @@ export default function BudgetTab() {
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
         onOpenAccounts={() => router.navigate("/accounts")}
+        onOpenMortgage={() => router.push({ pathname: "/page/[key]", params: { key: "mortgage" } })}
         links={{
           setUp: webLink(shell, SET_UP_WEB_ROUTE),
           budget: webLink(shell, BUDGET_WEB_ROUTE),
-          mortgage: webLink(shell, MORTGAGE_WEB_ROUTE),
           salary: webLink(shell, SALARY_WEB_ROUTE),
         }}
       />

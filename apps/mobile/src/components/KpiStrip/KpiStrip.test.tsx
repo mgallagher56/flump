@@ -309,9 +309,24 @@ describe("KpiStrip", () => {
   });
 
   describe("layout", () => {
-    it("three figures stack on a 390 point phone at the normal text size", async () => {
+    it("three figures on a 390 point phone: the first two side by side, the third full width below", async () => {
       await strip(kpiStripStates.mortgageFigures);
       expect(direction()).toBe("column");
+      const row = screen.getByTestId("kpi-strip-row");
+      expect((StyleSheet.flatten(row.props.style) as ViewStyle).flexDirection).toBe("row");
+      const keys = kpiStripStates.mortgageFigures.items?.map((item) => item.key) ?? [];
+      expect(keys).toHaveLength(3);
+      expect(within(row).getByTestId(`kpi-strip-${keys[0]}`)).toBeTruthy();
+      expect(within(row).getByTestId(`kpi-strip-${keys[1]}`)).toBeTruthy();
+      expect(within(row).queryByTestId(`kpi-strip-${keys[2]}`)).toBeNull();
+      expect(screen.getByTestId(`kpi-strip-${keys[2]}`)).toBeTruthy();
+    });
+
+    it("three figures at 150% text: all stacked, no row", async () => {
+      windowSize(390, 1.5);
+      await strip(kpiStripStates.mortgageFigures);
+      expect(direction()).toBe("column");
+      expect(screen.queryByTestId("kpi-strip-row")).toBeNull();
     });
 
     const direction = () =>
