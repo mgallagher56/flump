@@ -963,6 +963,69 @@ Specified 27 November 2026 by the S10 lane, with the scope decided by a fable de
 
 **Built (S10, 27 November 2026).** The mobile half, on the engine half above. `src/data/budget.ts` adds `POST`, `PATCH` (with `If-Match` from the row's `updatedAt`, now in the loose pick) and `DELETE /budget-entries/:id`, each body parsed with the contract's strict request schema first, so `isPrimaryIncome`, `isDefault` and `contractEndDate` can never go out; each answer updates the one cached list (`queryKeys.budgetEntries()`), and a 412 reads it again. `parseBudgetProfile` adds `customBudgetCategories` to the strip's facts. `useBudgetData` is Home's one state (loading, not set up, error with Try again, terms, out of step, ready); a failed read is never "No budget yet". Ready is `selectBudgetPageFromRows` over the same rows, and web's empty rule moved into the engine as `isBudgetEmpty` (no change on web; Stryker: one equivalent survivor, triaged). The screen (`src/screens/Budget/`) follows web's order: title and subtitle, `TaxRatesStatusBanner`, `HeroFigure` with the safe-to-spend line or its prompts (not set and refused never £0), `KpiStrip` (new `items` mode) and the equation line, `BudgetCategoryList`, `BreathingRoom` (figure, source line, the basis drawer whose switches PATCH `isEssential`), the runway `ScenarioZone` (closed with its summary; reset only when modified; no input sends a request, tested by counting calls) and `DebtHelpLink`. "Edit budget" opens `BudgetEditor` in place, as web's: Money in first, each section's own sole, unlinked entries open `BudgetEntryForm` in a native sheet (no slide under Reduce Motion), with web's labels, "Saved", "Entry deleted", web's failure and conflict words, and deletion through `ConfirmDialog`; linked and joint entries are one link each to web's Budget page. New components, each with the colocated set and a gallery entry: `ScenarioZone`, `ProjectionNotice`, `DebtHelpLink`, `BudgetCategoryList`, `BreathingRoom`, `BudgetEntryForm`, `BudgetEditor`. Words in `src/copy/budget.ts`, pinned by `apps/web/app/features/budget/budgetCopyParity.test.tsx`. Phone equals web, by hand in `Budget.test.tsx`: the renter shows £125 left over, £2,085 in, £1,960 out and categories £950, £565, £295, £150, as `budget-page.parity.test.ts`. Fixture server: budget rows keep their ids until a reset and take the three writes (`budgetWrites` in the stats); flow `e2e/flows/budget.yaml`. Shared files touched: `shell.ts` (`SALARY_WEB_ROUTE`), `KpiStrip`, the gallery list, `routes.test.tsx`, `tabs.yaml` and the runner's screenshot list. Left for the device run: the flow itself, the sheet on both platforms, 200% text and 320 points wide. **After S7 merged (27 November 2026):** the tab sits inside `OfflineReading` like Home and Accounts, so restored offline it shows the saved budget (the `budgetEntries` read S7 already seals) under the age notice, with no Edit budget, no editor sheet and the Breathing room switches disabled, as the account page hides its writes; the what-if zone stays, since it sends nothing. Every request goes through the one API client and its `noStoreFetch`. Pinned in `SessionGate.offline.test.tsx`.
 
+### 9.10c S11. Debt and mortgage
+
+Specified 2 December 2026 by a Fable planning agent; not started. Decisions: open (the questions at the end go to the coordinator, who may pass them to a fable decider). Its own PR, separate from the redesign restyle (coordinator).
+
+**Goal.** More's "Cards and loans" and "Mortgage" rows show web's Debt and Mortgage pages (`apps/web/app/containers/debt/DebtContainer.tsx`, `apps/web/app/containers/mortgage/MortgageContainer.tsx`) for the same rows: the same figures, order, words and states. Facts only, no recommendation (advice boundary policy).
+
+**Fixed by the coordinator**
+
+- Built with the redesign's component APIs behind today's theme, so the restyle is a token and component change: `Card` gains `grain` and `variant`, `Icon` gains `stamp`, a new `IconTile` (teal for mortgage, apricot for debt), and list rows take a leading tile. Prop names copy web's W1 (`docs/design/app-redesign/PRODUCTION-PLAN.md`).
+- Layout target: the approved prototype's 390px Debt and empty Debt captures. **There is no Mortgage capture.** Proposed: Mortgage follows web's `/app/mortgage` order, in the Debt capture's pattern (tile header, hero card, strip, details card, closed zone); the prototype lane adds a 390px Mortgage capture before the restyle, and any deviation needs the owner's yes.
+- No shaming: debt in apricot, never red; no warning icon; amounts owed shown positive; the same components for a renter, whose Mortgage screen is the neutral "No mortgage added".
+- Headline figures on saved data; each what-if in a `ScenarioZone` that starts closed underneath; saved figures and scenario inputs never share state.
+- Every figure from the engine or the API, none worked out on the device; web's strings. No tax or rate figure is new or changed: the 24.9% assumed APR after a 0% deal (`ASSUMED_PROMO_REVERT_APR_PCT` in `debt-payoff.ts`) and the 1 point rate change are web's. Any change found during the moves is its own commit, signed by a fable decider through the coordinator.
+
+**Scope**
+
+| In S11 | Linked "on the website" | Out |
+| --- | --- | --- |
+| Debt: header, hero, strip, "Your debts", pay-extra what-if, help line, empty state with the overdrawn sentence | "UK debt calculators" drawer; "Compare paying off early with saving" (S14) | Web's `AddDebtDialog` and `MortgageEditDialog` as separate forms |
+| Mortgage: empty, partial and complete states, fixed rate line, "Your details" with equity, Overpay and Rate change what-ifs, cost details | "Overpay or save"; buy to let yields (need tax records, S13); "Mortgage estimates" (S22) | Page illustrations (redesign Q7); two-line charts (question 3) |
+| Add, edit and delete through S8's account form | Partner mode (Settings, as S9) | Stamp duty, loan to value milestones (S22) |
+
+**Engine moves first (S5 method).** Characterisation tests pin web's results and pass unchanged after the move; web's copies are deleted; Stryker on the new files.
+
+- `packages/finance-engine/src/debt-page.ts` (`selectDebtPageFromRows`) takes the sums and rules in `DebtContainer.tsx` (payoff balance, minimum total, missing rate and estimated minimum flags, overdrawn count, headline), `interestInFirstYear` and `formatPayoffDuration` (`features/debt/utils/payoffFormat.ts`), and months sooner, interest less and the yearly rows (`PayExtraTool.tsx`).
+- `mortgage-page.ts` (`selectMortgagePageFromRows`) takes `savedMortgageFigures`, `firstResidentialFigures`, `propertyForMortgage`, the buy to let loan to value division, the missing-details list, hero choice, subline and "Last updated" (`MortgageContainer.tsx`), the zero-rate guard (`utils/mortgagePayment.ts`), `mortgageFormat.ts`, `fixedRateEndSentence` (`MortgageAlerts.tsx`) and the rounding in `RateChangeTool.tsx`.
+- Narrow entries `@flump/finance-engine/debt` and `/mortgage`, each with a reach test as `budget-entry.test.ts`. `debt-payoff.ts` imports the student loan rules, so the payoff schedule (`compareAvalancheAndSnowball`, `calculateDebtSchedule`) splits into `debt-payoff-core.ts`, as `uk-take-home-core.ts` did; `debt-payoff.ts` re-exports it.
+- Existing calls reused: `PortfolioSnapshot.toDebtItems`, `selectConsumerDebtTotal`, `selectLoanToValue`, `estimateHomeEquity`, `pickHomeProperty`, `fixedRateEnd`, `calculateMortgagePayment`, `calculateMortgageCostSummary`, `simulateMortgageOverpayment`, `compareMortgageRates`, `estimateMortgageAtFixEnd` (`mortgage.ts`, `home-equity.ts`, `picture/selectors/`).
+
+**Screens**
+
+- **Debt** (`flump://page/debt`): title "Cards and loans" with its description; hero "Total you owe", "Across 3 debts"; strip of two, "Debt-free date" ("Estimate", or "Not paid off") and "Paying each month"; with a rate missing, the one prompt and "Add a rate"; the assumed-rate line; "Your debts", each row a leading apricot tile, name, type and balance ("Rate not added" where so), one control opening S8's edit form (delete inside it); "Add a debt" opens S8's add form; "Model a change to your debts" with a typed extra payment, the order choice and web's results, "Interest this year" hidden as web hides it; `DebtHelpLink`. Empty: "No debts added", plus web's overdrawn sentence from `consumerDebtTotal`.
+- **Mortgage** (`flump://page/mortgage`): title "Your mortgage"; Residential and Buy to let tabs only with both. Empty: web's three wordings. Partial: at most two plain figures, one prompt, "Add mortgage details". Complete: hero "Monthly payment" when one is saved, else "Remaining balance"; strip of three (the other of those two, "Interest rate", "Loan to value" with web's reasons when left out), stacked at 390; the fixed rate sentence with "Model a rate change"; "Your details" with "Your equity"; "Model a change to your mortgage" (Overpay, Rate change, "Starting figures"); "Show cost details".
+- **States, both:** skeleton after 200ms (`useDelayedLoading`), empty, error with Try again (never the empty state), terms, out of step; inside `OfflineReading` under `SavedFiguresFrame`, with add and edit hidden and the zones kept. Labels read label, figure and caption as one; targets 48 by 48 (44pt minimum); AA in both themes; 200% text; 320 points.
+
+**Data.** No new endpoint or contract change. Reads: `/accounts`, `/account-details`, `/user-profile`, `/budget-entries` (the what-if's "left over each month"), all already sealed by S7. Writes: S8's `src/data/accountWrites.ts` (`If-Match`, idempotency key). New `src/features/debt/useDebtData.ts` and `src/features/mortgage/useMortgageData.ts`, as `src/features/budget/useBudgetData.ts`.
+
+**Components.** New, each with the colocated set and a gallery entry: `IconTile`, `DebtList`, `PayExtraTool`, `MortgageDetails`, `MortgageWhatIf`, and screens `src/screens/Debt/` and `src/screens/Mortgage/`. Changed: `Card`, `Icon`, `ListRow` and `AccountRow` (leading tile), `KpiStrip` (three items, text values). Reused: `HeroFigure`, `ScenarioZone`, `ProjectionNotice`, `DataList`, `CollapsibleDrawer`, `EmptyState`, `ErrorState`, `InfoTip`, `CurrencyInput`, `PercentInput`, `OptionList`, `DebtHelpLink`, `AccountForm`. Wiring: `app/(app)/page/[key].tsx` renders the two screens in place of `ComingSoon`; `ownerPageFor` links open them in the app (`src/copy/accounts.ts`, `AccountDetail.tsx`); `app/(app)/accounts/new.tsx` takes a starting type; `shell.ts` says S12 for debts and is corrected. Laws: colocated components, semantic tokens, `KpiStrip`, no money arithmetic in `apps/mobile/src`.
+
+**Copy.** `src/copy/debt.ts` and `src/copy/mortgage.ts`, word for word from the two containers and the `features/debt` and `features/mortgage` components, pinned by `debtCopyParity.test.tsx` and `mortgageCopyParity.test.tsx` beside `budgetCopyParity.test.tsx`. Fixed notices from `disclaimers.ts`.
+
+**Tests**
+
+1. Engine: characterisation before and after with no expected value edited; reach tests; Stryker survivors triaged.
+2. Phone equals web: the homeowner and renter fixtures through both paths, each figure compared, with by-hand figures in `Debt.test.tsx` and `Mortgage.test.tsx`.
+3. Jest per state; a scenario input sends no request (counted) and changes no saved figure; offline hides writes; no red token and no warning icon on either screen.
+4. Maestro: **two flows, about 3 minutes on the Android light leg (33 to about 36 of 45)**. `debt.yaml`: hero, open the what-if, type an amount, result shown, hero unchanged, open a row's edit form. `mortgage.yaml`: hero, strip, Rate change, details. Empty and error states stay in Jest. Above 38 minutes, merge into one flow.
+5. Lint, types, `check:laws`, knip and the changed packages' tests.
+
+**Parity log.** Close or update the rows of 13 Nov (scenario zone), 14 Nov (debt and mortgage figures), 15 Nov (#737 "Interest this year"; the title row, since web now reads "Cards and loans"), 17 Nov (#766 limit and 0% date), 19 Nov (zones closed; area colours), 21 Nov (`RateChangeTool` done, estimates S22), 22 Nov, 27 Nov (overdrawn sentence). New row: S11 on mobile, edits through the account form, with the linked list above.
+
+**Open questions**
+
+1. Mortgage layout with no capture. Recommend the proposal above.
+2. Edit through S8's form instead of web's two dialogs. Recommend yes: the same field set (parity log, 19 November).
+3. Two-line charts (debt balance, overpayment). Recommend S11 ships web's yearly table and summary sentence; the charts come with the restyle. In S11 they cost about 1 agent-day (`ChartFigure` takes one series).
+4. "Overpay or save" and buy to let yields. Recommend the website until S13 and S22.
+5. Two or more mortgages of a kind. Recommend a `SelectField` above the hero, shown only then; the choice is not stored.
+6. Splitting `debt-payoff.ts`. Recommend yes, with no figure change.
+7. Typed inputs in place of web's sliders. Recommend yes.
+
+**Estimate.** 8 agent-days: engine 3, mobile 5. 9 with the charts.
+
 ### 9.11 Later slices
 
 Each is specified in full when the slice before it merges, from the web page as it then is and the parity log. Fixed now:
