@@ -28,6 +28,7 @@ export const PROTO_SCREENS: readonly ProtoScreen[] = [
   { id: "budget", name: "Budget", path: "/app/budget", stack: "data" },
   { id: "pay", name: "Pay (take-home)", path: "/app/take-home", stack: "data" },
   { id: "debt", name: "Debt and borrowing", path: "/app/debt", stack: "data" },
+  { id: "mortgage", name: "Mortgage", path: "/app/mortgage", stack: "data" },
   { id: "savings", name: "Savings", path: "/app/savings", stack: "data" },
   { id: "pension", name: "Pension", path: "/app/pension", stack: "data" },
   {
