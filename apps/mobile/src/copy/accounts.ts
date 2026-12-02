@@ -151,9 +151,9 @@ export const ACCOUNT = {
    * even when the link can only say "Open the Flump website".
    */
   onWebsite: "Goals and the estimated return are on the Flump website for now.",
-  /** Web's `ownerPageFor` link words, on the website until the app has the page (S11, S12). */
-  seeMortgage: "See your mortgage on the website",
-  seeDebts: "See your debts on the website",
+  /** Web's `ownerPageFor` link words; both pages are in the app since S11. */
+  seeMortgage: "See your mortgage",
+  seeDebts: "See your debts",
   notFound: "We cannot find that account.",
   backToAccounts: "Back to accounts",
   /** The header while the account's name is not known. */

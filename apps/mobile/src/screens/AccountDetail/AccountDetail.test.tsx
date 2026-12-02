@@ -9,22 +9,21 @@ import { AccountDetail, type AccountDetailProps } from "./AccountDetail";
 
 const LINKS: AccountDetailProps["links"] = {
   setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
-  mortgage: { url: "https://app.test.invalid/app/mortgage", exact: true },
-  debts: { url: "https://app.test.invalid/app/debt", exact: true },
 };
 
 /** A build with no web app address: every website link opens the marketing home page. */
 const MARKETING = { url: "https://m.test.invalid", exact: false };
-const NO_WEB_APP: AccountDetailProps["links"] = {
-  setUp: MARKETING,
-  mortgage: MARKETING,
-  debts: MARKETING,
-};
+const NO_WEB_APP: AccountDetailProps["links"] = { setUp: MARKETING };
 
 const ON_WEBSITE = "Goals and the estimated return are on the Flump website for now.";
 
 async function detail(api: ReturnType<typeof fakeApi>, id: string, links = LINKS) {
-  const props = { onSignOut: jest.fn(), onBackToAccounts: jest.fn(), onEdit: jest.fn() };
+  const props = {
+    onSignOut: jest.fn(),
+    onBackToAccounts: jest.fn(),
+    onEdit: jest.fn(),
+    onOpenOwnerPage: jest.fn(),
+  };
   const { ui } = withApi(
     <AccountDetail
       {...props}
@@ -217,20 +216,15 @@ describe("AccountDetail", () => {
     expect(screen.queryByText(/Edit this account on the website/)).toBeNull();
   });
 
-  it("without a web app address, the owner page link says where it really goes", async () => {
+  it("without a web app address, the owner page link still opens the app's own page", async () => {
     const h = household();
-    await detail(fakeApi(routes(h)), h.idOf("Mortgage"), NO_WEB_APP);
+    const props = await detail(fakeApi(routes(h)), h.idOf("Mortgage"), NO_WEB_APP);
     expect(await screen.findByText(ON_WEBSITE)).toBeOnTheScreen();
-    expect(screen.queryByText("See your mortgage on the website")).toBeNull();
-    const links = screen.getAllByRole("link", { name: /^Open the Flump website\. ./ });
-    // The mortgage's own page only: Edit stays in the app.
-    expect(links).toHaveLength(1);
-    // The words say where it really goes; its name adds what it was for, as Android exposes no hint.
-    expect(links[0]?.props.accessibilityLabel).toBe(
-      "Open the Flump website. See your mortgage on the website.",
-    );
-    await userEvent.setup().press(links[0] as never);
-    expect(Linking.openURL).toHaveBeenCalledWith(MARKETING.url);
+    // The Mortgage screen is in the app (S11): no website button stands in for it.
+    expect(screen.queryAllByRole("link", { name: /^Open the Flump website\. ./ })).toHaveLength(0);
+    await userEvent.setup().press(screen.getByRole("link", { name: "See your mortgage" }));
+    expect(props.onOpenOwnerPage).toHaveBeenCalledWith("mortgage");
+    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
   it("the quick update saves a debt's amount owed as minus it, with If-Match (S8)", async () => {
@@ -352,28 +346,28 @@ describe("AccountDetail", () => {
     );
   });
 
-  it("a mortgage links to See your mortgage on the website, as web's owner page link", async () => {
+  it("a mortgage links to See your mortgage, the app's own page, as web's owner page link", async () => {
     const h = household();
-    await detail(fakeApi(routes(h)), h.idOf("Mortgage"));
-    await userEvent
-      .setup()
-      .press(await screen.findByRole("link", { name: "See your mortgage on the website" }));
-    expect(Linking.openURL).toHaveBeenCalledWith(LINKS.mortgage.url);
-    expect(screen.queryByText("See your debts on the website")).toBeNull();
+    const props = await detail(fakeApi(routes(h)), h.idOf("Mortgage"));
+    await userEvent.setup().press(await screen.findByRole("link", { name: "See your mortgage" }));
+    expect(props.onOpenOwnerPage).toHaveBeenCalledWith("mortgage");
+    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(screen.queryByText("See your debts")).toBeNull();
   });
 
   it.each([
     ["Barclaycard", "Credit Card", -1200],
     ["Car loan", "Loan", -8400],
     ["Student loan", "Student Loan", -38500],
-  ] as const)("%s (%s) links to See your debts on the website", async (name, type, balance) => {
-    const h = household([{ name, type, balance, nov: balance }]);
-    await detail(fakeApi(routes(h)), h.idOf(name));
-    await userEvent
-      .setup()
-      .press(await screen.findByRole("link", { name: "See your debts on the website" }));
-    expect(Linking.openURL).toHaveBeenCalledWith(LINKS.debts.url);
-  });
+  ] as const)(
+    "%s (%s) links to See your debts, the app's own page",
+    async (name, type, balance) => {
+      const h = household([{ name, type, balance, nov: balance }]);
+      const props = await detail(fakeApi(routes(h)), h.idOf(name));
+      await userEvent.setup().press(await screen.findByRole("link", { name: "See your debts" }));
+      expect(props.onOpenOwnerPage).toHaveBeenCalledWith("debts");
+    },
+  );
 
   it("a saving has no owner page link", async () => {
     const h = personaHousehold(HOMEOWNER);

@@ -484,9 +484,10 @@ describe("an account's page from saved figures", () => {
                   id={id}
                   onSignOut={jest.fn()}
                   marketingOrigin="https://m.test.invalid"
-                  links={{ setUp: LINKS.setUp, mortgage: LINKS.setUp, debts: LINKS.setUp }}
+                  links={{ setUp: LINKS.setUp }}
                   onBackToAccounts={jest.fn()}
                   onEdit={jest.fn()}
+                  onOpenOwnerPage={jest.fn()}
                   now={NOW}
                 />
               </OfflineReading>
