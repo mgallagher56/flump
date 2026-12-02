@@ -86,18 +86,30 @@ describe("loadGsapKit", () => {
 describe("loadGsapKit with Reduce motion pressed during the wait", () => {
   afterEach(() => document.documentElement.removeAttribute("data-motion"));
 
-  it("downloads nothing and settles nothing; a later call once motion is back loads the kit", async () => {
+  it("imports nothing and settles nothing; the next call starts afresh and loads once motion is back", async () => {
     vi.stubGlobal("requestIdleCallback", undefined);
+    // Counts evaluations of the GSAP module: one per import that actually happens.
+    let imported = 0;
+    vi.doMock("./gsapKit", () => {
+      imported += 1;
+      return { gsap: "the gsap module" };
+    });
     const { loadGsapKit } = await fresh();
     const loaded = vi.fn();
 
-    void loadGsapKit().then(loaded);
+    const first = loadGsapKit();
+    void first.then(loaded);
     document.documentElement.setAttribute("data-motion", "reduce");
     await vi.advanceTimersByTimeAsync(200);
+    expect(imported).toBe(0);
     expect(loaded).not.toHaveBeenCalled();
-
+    // The memo was dropped: a call now is a new load, not the stranded one.
     document.documentElement.removeAttribute("data-motion");
-    await expect(loadGsapKit()).resolves.toMatchObject({ gsap: "the gsap module" });
+    const second = loadGsapKit();
+    expect(second).not.toBe(first);
+
+    await expect(second).resolves.toMatchObject({ gsap: "the gsap module" });
+    expect(imported).toBe(1);
     expect(loaded).not.toHaveBeenCalled();
   });
 });

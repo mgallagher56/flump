@@ -1,5 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
+import { holdIdle, motionRangeEntered, releaseIdle } from "../support/idleHold";
 import { axeViolations, scrollToFoot, untilStill, withoutWebgl } from "../support/marketingMotion";
 
 /*
@@ -591,6 +592,34 @@ test.describe("marketing: the header's Reduce motion across pages (MK14)", () =>
     await page.reload();
     expect(await atBody()).toBeNull();
     await expect(reduce).toHaveAttribute("aria-pressed", "false");
+    await context.close();
+  });
+
+  test("pressed before the scene's idle moment, it stops three.js downloading on that page", async ({
+    browser,
+  }) => {
+    const { context, page, press } = await openRecorded(browser);
+    // The scene waits for the browser's first idle moment after load (MK12). Every idle callback
+    // is held, so the press always lands inside that wait (support/idleHold.ts).
+    await holdIdle(context);
+    await page.goto(`${MARKETING_URL}/features`);
+    const stage = page.getByTestId("hero-stage");
+    // The power policy allows the live scene, and the stage's observer of the hero band has fired:
+    // loadHeroOrbScene is waiting for the held idle moment.
+    await expect(stage).toHaveAttribute("data-still-reason", "loading");
+    await expect
+      .poll(() => motionRangeEntered(page, 'section:has([data-testid="hero-stage"])'))
+      .toBe(true);
+    const scripts: string[] = [];
+    context.on("request", (request) => {
+      if (request.resourceType() === "script") scripts.push(new URL(request.url()).pathname);
+    });
+    await press("true");
+    await releaseIdle(page);
+    await page.waitForLoadState("networkidle");
+    expect(scripts.filter((path) => /heroOrbScene|three/.test(path))).toEqual([]);
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(stage).toHaveAttribute("data-scene", "still");
     await context.close();
   });
 

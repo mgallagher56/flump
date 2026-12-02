@@ -1,5 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
+import { holdIdle, motionRangeEntered, releaseIdle } from "../support/idleHold";
 import { axeBothThemes, scrollInSteps, untilStill } from "../support/marketingMotion";
 
 /*
@@ -701,25 +702,12 @@ test.describe("marketing home: controls", () => {
   test("Reduce motion pressed before the motion libraries' idle moment stops them downloading on that page", async ({
     page,
   }) => {
-    // The libraries wait for the browser's first idle moment after load (MK12). Hold every idle
-    // callback, so the press always lands inside that wait, then let them run.
-    await page.addInitScript(() => {
-      const held: (() => void)[] = [];
-      const idle = window as unknown as { heldIdle: () => number; releaseIdle: () => void };
-      idle.heldIdle = () => held.length;
-      idle.releaseIdle = () => {
-        for (const run of held.splice(0)) run();
-      };
-      window.requestIdleCallback = (callback) => {
-        held.push(() => callback({ didTimeout: false, timeRemaining: () => 50 }));
-        return held.length;
-      };
-    });
+    // The libraries wait for the browser's first idle moment after load (MK12). Every idle
+    // callback is held, so the press always lands inside that wait (support/idleHold.ts).
+    await holdIdle(page);
     await page.goto(HOME);
-    // The hero's moment and the journey have asked for the idle moment: a download is queued.
-    await expect
-      .poll(() => page.evaluate(() => (window as unknown as { heldIdle: () => number }).heldIdle()))
-      .toBeGreaterThan(0);
+    // The hero's moment has asked for GSAP: its observer has fired, so loadGsapKit is waiting.
+    await expect.poll(() => motionRangeEntered(page, "#home-hero")).toBe(true);
     const scripts: string[] = [];
     page.on("request", (request) => {
       if (request.resourceType() === "script") scripts.push(new URL(request.url()).pathname);
@@ -727,9 +715,11 @@ test.describe("marketing home: controls", () => {
     const reduce = page.getByRole("banner").getByRole("button", { name: "Reduce motion" });
     await reduce.click();
     await expect(reduce).toHaveAttribute("aria-pressed", "true");
-    await page.evaluate(() => (window as unknown as { releaseIdle: () => void }).releaseIdle());
+    await releaseIdle(page);
     await page.waitForLoadState("networkidle");
-    // GSAP, the hero's assembly and three.js stay undownloaded: the press came first.
+    // GSAP, the hero's assembly and three.js stay undownloaded: the press came first. The loaders
+    // check again after the wait (importAfterFirstPaint), so this holds whether or not the journey's
+    // scene had asked too (it does where #journey is within range, in a taller window).
     expect(
       scripts.filter((path) =>
         /gsapKit|hero(Assembly|Scroll|OrbScene)|journeyScene|three/.test(path),
