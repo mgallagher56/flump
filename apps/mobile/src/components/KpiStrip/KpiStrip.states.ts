@@ -107,4 +107,40 @@ export const kpiStripStates = {
     items: [],
     emptyPrompt: "Add your income and spending to see money in and going out",
   },
+  /** The Debt screen's two figures (S11): a date in words, then pounds. */
+  debtFigures: {
+    items: [
+      {
+        key: "debt-free",
+        label: "Debt-free date",
+        value: null,
+        text: "January 2030",
+        caption: "Estimate",
+        explain:
+          "Worked out from your saved balances, APRs and minimum payments. It assumes no new borrowing and that rates stay the same, apart from a 0% deal ending.",
+      },
+      { key: "monthly", label: "Paying each month", value: 305, caption: "Minimum payments" },
+    ],
+  },
+  /** A rate missing: the one prompt with its one button (S11). */
+  debtRatePrompt: {
+    items: [],
+    emptyPrompt: "Add the rate for your debt to see your debt-free date",
+    emptyAction: { label: "Add a rate", onPress: () => undefined },
+  },
+  /** The Mortgage screen's three figures, stacked (S11), loan to value left out with its reason. */
+  mortgageFigures: {
+    items: [
+      { key: "balance", label: "Remaining balance", value: 186000 },
+      { key: "rate", label: "Interest rate", value: null, text: "4.5%" },
+      {
+        key: "ltv",
+        label: "Loan to value",
+        value: null,
+        explain: "Your mortgage balance divided by the home value you saved.",
+        emptyNote:
+          "You have more than one property on Accounts, so we cannot tell which is your home.",
+      },
+    ],
+  },
 } satisfies Record<string, KpiStripProps>;

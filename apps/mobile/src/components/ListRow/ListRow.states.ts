@@ -8,4 +8,9 @@ export const listRowStates = {
   longLabel: { label: "Savings and pension", icon: "piggy-bank", onPress: noop },
   action: { label: "Sign out", icon: "log-out", onPress: noop, accessibilityRole: "button" },
   noIcon: { label: "This phone", onPress: noop },
+  tile: {
+    label: "Cards and loans",
+    tile: { name: "trending-down", tone: "apricot" },
+    onPress: noop,
+  },
 } satisfies Record<string, ListRowProps>;

@@ -15,14 +15,32 @@ import { formatWholePounds } from "../Money/Money";
 import { Text } from "../Text";
 import { createStyles, skeletonHeights, stacks } from "./KpiStrip.styles";
 
-/** One figure for a screen other than Home (the Budget tab's money in and going out, S10). */
+/** One action under a card or the strip's prompt (a link or a button). */
+interface KpiAction {
+  label: string;
+  onPress(): void;
+  testID?: string;
+}
+
+/**
+ * One figure for a screen other than Home (the Budget tab's money in and going out, S10; the Debt
+ * and Mortgage screens' figures, S11).
+ */
 interface KpiItem {
   /** Names the card's test id: `<testID>-<key>`. */
   key: string;
   label: string;
-  /** Pounds, or null when unknown: "Not set", never £0. */
+  /** Pounds, or null when unknown: "Not set", never £0. Ignored when `text` is given. */
   value: number | null;
+  /** A figure already in words ("January 2030", "4.5%", "Not paid off"), shown in place of pounds. */
+  text?: string;
   caption?: string | null;
+  /** Plain-English explanation behind an `InfoTip` beside the label, as web's `KpiCard`. */
+  explain?: string;
+  /** With no figure: the one way to add it (web's `emptyAction`). */
+  emptyAction?: KpiAction;
+  /** With no figure: why it is left out, in place of an action (web's text `emptyAction`). */
+  emptyNote?: string;
 }
 
 export interface KpiStripProps {
@@ -35,6 +53,8 @@ export interface KpiStripProps {
   items?: readonly KpiItem[];
   /** With `items`: one sentence in place of the cards, when both figures are unknown (web's rule). */
   emptyPrompt?: string;
+  /** With `emptyPrompt`: its one button (the Debt screen's "Add a rate", S11). */
+  emptyAction?: KpiAction;
   /** Waiting for the figures: two cells of still blocks, the size of the cells that replace them. */
   loading?: boolean;
   /** Opens where the budget is added (the website until S10). Home's strip only. */
@@ -56,6 +76,10 @@ interface KpiCardProps {
   label: string;
   /** Pounds; null is unknown ("Not set"); absent for a refused figure, which shows its notice. */
   value?: number | null;
+  /** A figure already in words, shown and read in place of pounds. */
+  text?: string;
+  /** Under an unknown figure: why it is left out. */
+  note?: string;
   /** The line under the figure (or the refusal's notice), when there is one. */
   caption?: string | null;
   /** Its own control under the group (the income-only link). */
@@ -77,6 +101,8 @@ interface KpiCardProps {
 function KpiCard({
   label,
   value,
+  text,
+  note,
   caption,
   action,
   explain,
@@ -86,8 +112,14 @@ function KpiCard({
   styles,
 }: KpiCardProps) {
   const figure =
-    value === undefined ? null : value === null ? formatWholePounds(null) : spokenPounds(value);
-  const spoken = [label, figure, caption].filter(Boolean).join(", ");
+    text !== undefined
+      ? text
+      : value === undefined
+        ? null
+        : value === null
+          ? formatWholePounds(null)
+          : spokenPounds(value);
+  const spoken = [label, figure, caption, note].filter(Boolean).join(", ");
   const labelNode = (
     <Text
       textStyle="label.md"
@@ -111,12 +143,21 @@ function KpiCard({
       ) : null}
       <View accessible accessibilityLabel={spoken} style={styles.group} testID={groupTestID}>
         {explain ? null : labelNode}
-        {value === undefined ? null : (
+        {text !== undefined ? (
+          <Text textStyle="heading.md" tabular testID={`${testID}-figure`}>
+            {text}
+          </Text>
+        ) : value === undefined ? null : (
           <Money value={value} size="kpi" testID={`${testID}-figure`} />
         )}
         {caption ? (
           <Text textStyle="body.sm" color="secondary">
             {caption}
+          </Text>
+        ) : null}
+        {note ? (
+          <Text textStyle="body.sm" color="secondary" testID={`${testID}-note`}>
+            {note}
           </Text>
         ) : null}
       </View>
@@ -230,6 +271,7 @@ export function KpiStrip({
   strip,
   items,
   emptyPrompt,
+  emptyAction,
   loading = false,
   onAddBudget,
   onAddSpending,
@@ -247,23 +289,52 @@ export function KpiStrip({
       return emptyPrompt ? (
         <Card testID={`${testID}-prompt`} style={styles.prompt}>
           <Text>{emptyPrompt}</Text>
+          {emptyAction ? (
+            <Button
+              label={emptyAction.label}
+              variant="secondary"
+              size="sm"
+              testID={emptyAction.testID}
+              onPress={emptyAction.onPress}
+            />
+          ) : null}
         </Card>
       ) : null;
     }
+    // Three figures always stack on a phone (the Mortgage screen, S11); two stack from 150% text.
+    const stackItems = stacked || items.length > 2;
     return (
-      <View style={layout} testID={testID}>
-        {items.map((item) => (
-          <KpiCard
-            key={item.key}
-            label={item.label}
-            value={item.value}
-            caption={item.caption}
-            testID={`${testID}-${item.key}`}
-            groupTestID={`${testID}-${item.key}-group`}
-            stacked={stacked}
-            styles={styles}
-          />
-        ))}
+      <View style={stackItems ? styles.column : layout} testID={testID}>
+        {items.map((item) => {
+          const unknown = item.text === undefined && item.value === null;
+          const action = unknown ? item.emptyAction : undefined;
+          return (
+            <KpiCard
+              key={item.key}
+              label={item.label}
+              value={item.value}
+              text={item.text}
+              note={unknown ? item.emptyNote : undefined}
+              caption={item.caption}
+              explain={item.explain}
+              action={
+                action ? (
+                  <Button
+                    label={action.label}
+                    variant="link"
+                    size="sm"
+                    testID={action.testID}
+                    onPress={action.onPress}
+                  />
+                ) : undefined
+              }
+              testID={`${testID}-${item.key}`}
+              groupTestID={`${testID}-${item.key}-group`}
+              stacked={stackItems}
+              styles={styles}
+            />
+          );
+        })}
       </View>
     );
   }
