@@ -1,6 +1,11 @@
 import { DEVICE_LOCK_KEY, OFFLINE_CACHE_KEY, THEME_KEY } from "../device/storageKeys";
 import { deviceKeys } from "./deviceKeys";
-import { INSTALL_MARKER_KEY, type PreferencesLike, wipeAfterReinstall } from "./reinstall";
+import {
+  INSTALL_MARKER_KEY,
+  INSTALL_MARKER_VALUE,
+  type PreferencesLike,
+  wipeAfterReinstall,
+} from "./reinstall";
 
 function preferences(initial: Record<string, unknown> = {}) {
   const values = { ...initial };
@@ -12,7 +17,33 @@ function preferences(initial: Record<string, unknown> = {}) {
   return prefs;
 }
 
+/**
+ * What iOS hands back on the next launch: React Native's `Settings` reads NSUserDefaults through
+ * `RCTJSONClean`, which turns every number and boolean into a double, so a stored `true` comes back
+ * as `1`. Strings come back as they were.
+ */
+function relaunched(prefs: { values: Record<string, unknown> }) {
+  const roundTripped = Object.fromEntries(
+    Object.entries(prefs.values).map(([key, value]) => [
+      key,
+      typeof value === "boolean" || typeof value === "number" ? Number(value) : value,
+    ]),
+  );
+  return preferences(roundTripped);
+}
+
 describe("wipeAfterReinstall", () => {
+  it("a cold start after the first launch clears nothing, as iOS reads the marker back", async () => {
+    const firstLaunch = preferences();
+    const tokens = { clear: jest.fn(async () => true) };
+    await wipeAfterReinstall(firstLaunch, tokens);
+    expect(tokens.clear).toHaveBeenCalledTimes(1);
+
+    // Signed in, then the app is killed and opened again: the refresh token must survive.
+    await wipeAfterReinstall(relaunched(firstLaunch), tokens);
+    expect(tokens.clear).toHaveBeenCalledTimes(1);
+  });
+
   it("first launch of an installation (no marker): clears the store, then sets the marker", async () => {
     const prefs = preferences();
     const order: string[] = [];
@@ -24,18 +55,20 @@ describe("wipeAfterReinstall", () => {
     };
     await wipeAfterReinstall(prefs, tokens);
     expect(order).toEqual(["clear, marker undefined"]);
-    expect(prefs.values[INSTALL_MARKER_KEY]).toBe(true);
+    expect(prefs.values[INSTALL_MARKER_KEY]).toBe(INSTALL_MARKER_VALUE);
   });
 
   it("a later launch (marker set) clears nothing", async () => {
     const tokens = { clear: jest.fn(async () => true) };
-    await wipeAfterReinstall(preferences({ [INSTALL_MARKER_KEY]: true }), tokens);
+    await wipeAfterReinstall(preferences({ [INSTALL_MARKER_KEY]: INSTALL_MARKER_VALUE }), tokens);
     expect(tokens.clear).not.toHaveBeenCalled();
   });
 
   it.each([
     ["a string", "true"],
     ["a number", 1],
+    // An earlier build's boolean marker, as iOS reads it back: one more wipe, then the string.
+    ["the boolean true", true],
   ])("a marker that is %s is not trusted: the store is cleared", async (_name, value) => {
     const tokens = { clear: jest.fn(async () => true) };
     await wipeAfterReinstall(preferences({ [INSTALL_MARKER_KEY]: value }), tokens);
@@ -50,7 +83,7 @@ describe("wipeAfterReinstall", () => {
     tokens.clear.mockResolvedValue(true);
     await wipeAfterReinstall(prefs, tokens);
     expect(tokens.clear).toHaveBeenCalledTimes(2);
-    expect(prefs.values[INSTALL_MARKER_KEY]).toBe(true);
+    expect(prefs.values[INSTALL_MARKER_KEY]).toBe(INSTALL_MARKER_VALUE);
   });
 
   it("unreadable preferences change nothing and do not throw", async () => {
@@ -81,7 +114,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
       [DEVICE_LOCK_KEY, { keychainAccessible: 7 }],
       [OFFLINE_CACHE_KEY, { keychainAccessible: 7 }],
     ]);
-    expect(prefs.values[INSTALL_MARKER_KEY]).toBe(true);
+    expect(prefs.values[INSTALL_MARKER_KEY]).toBe(INSTALL_MARKER_VALUE);
   });
 
   it("a key that will not go leaves the marker unset, so the next launch tries again", async () => {
@@ -108,7 +141,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
     };
     const tokens = { clear: jest.fn(async () => true) };
     await wipeAfterReinstall(
-      preferences({ [INSTALL_MARKER_KEY]: true }),
+      preferences({ [INSTALL_MARKER_KEY]: INSTALL_MARKER_VALUE }),
       tokens,
       deviceKeys(store, 7),
     );
