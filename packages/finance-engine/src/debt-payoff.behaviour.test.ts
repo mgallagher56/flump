@@ -2,23 +2,21 @@ import { describe, expect, it } from "vitest";
 import {
   ASSUMED_PROMO_REVERT_APR_PCT,
   analyzePromoCliff,
+  bridgePayoffMonth,
   calculateAvalanche,
   calculateCarFinanceBalloon,
   calculateDebtSchedule,
+  calculateDebtToWealthBridge,
   calculateOverdraftCost,
   calculateSnowball,
   calculateZeroPercentCliff,
   compareAvalancheAndSnowball,
+  evaluateUkStudentLoan,
   filterConsumerDebts,
   normalizeDebtItem,
   projectCrossoverWealth,
   sortDebtsByStrategy,
 } from "./debt-payoff.js";
-import {
-  bridgePayoffMonth,
-  calculateDebtToWealthBridge,
-  evaluateUkStudentLoan,
-} from "./debt-payoff-student-loan.js";
 import type { DebtItem, DebtToWealthBridgePoint } from "./types.js";
 
 // Every expected figure below is worked by hand, month by month, with round numbers.
