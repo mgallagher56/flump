@@ -20,8 +20,13 @@ export interface AccountRowProps {
   note?: string | null;
   /** A domain tile at the start of the row (the Debt screen's apricot tile, E12 S11). */
   tile?: { name: IconName; tone: IconTileTone };
-  /** Opens the account's page, or its edit form where the list says so. */
-  onPress(): void;
+  /**
+   * Opens the account's page, or its edit form where the list says so. Left out (offline, where
+   * nothing can be changed), the row is read-only: no link and no chevron.
+   */
+  onPress?: () => void;
+  /** What a screen reader hears after the row, saying where it goes ("Opens the edit form"). */
+  accessibilityHint?: string;
   testID?: string;
 }
 
@@ -37,6 +42,7 @@ export function AccountRow({
   note,
   tile,
   onPress,
+  accessibilityHint,
   testID,
 }: AccountRowProps) {
   const theme = useTheme();
@@ -51,14 +57,8 @@ export function AccountRow({
   ]
     .filter(Boolean)
     .join(", ");
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={spoken}
-      testID={testID}
-      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
-      onPress={onPress}
-    >
+  const content = (
+    <>
       {tile ? (
         <IconTile name={tile.name} tone={tile.tone} size={32} testID={testID && `${testID}-tile`} />
       ) : null}
@@ -80,6 +80,25 @@ export function AccountRow({
         ) : null}
       </View>
       <Money value={figure} size="md" testID={testID ? `${testID}-balance` : undefined} />
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View accessible accessibilityLabel={spoken} testID={testID} style={styles.row}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={spoken}
+      accessibilityHint={accessibilityHint}
+      testID={testID}
+      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+      onPress={onPress}
+    >
+      {content}
       <Icon name="chevron-right" size="sm" />
     </Pressable>
   );
