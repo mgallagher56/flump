@@ -1,7 +1,9 @@
 // @vitest-environment node
-import { PortfolioSnapshot, selectLoanToValue } from "@flump/finance-engine";
+
 import { describe, expect, it } from "vitest";
-import { isJointAccount, withWholeBalances } from "./jointMortgage";
+import { isJointAccount, withWholeBalances } from "./mortgage-page.js";
+import { selectLoanToValue } from "./picture/selectors/loan-to-value.js";
+import { PortfolioSnapshot } from "./portfolio.js";
 
 const ltvOf = (accounts: Record<string, unknown>[]) => {
   const figure = selectLoanToValue(new PortfolioSnapshot(withWholeBalances(accounts), []));

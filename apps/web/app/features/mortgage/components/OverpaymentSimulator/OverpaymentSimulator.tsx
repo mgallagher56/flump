@@ -1,4 +1,4 @@
-import { simulateMortgageOverpayment } from "@flump/finance-engine";
+import { formatDuration, formatRate, simulateMortgageOverpayment } from "@flump/finance-engine";
 import {
   CHART_INK,
   ChartFigure,
@@ -20,7 +20,6 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "rec
 import { ChartTooltip } from "~/features/charts/components/ChartTooltip";
 import { chartCursorProps } from "~/features/charts/utils/chartProps";
 import { evenYearTicks, maxYearTicks } from "~/features/mortgage/chartAxis";
-import { formatDuration, formatRate } from "~/features/mortgage/mortgageFormat";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { formatEstimate } from "~/utils/roundEstimate";
 import {

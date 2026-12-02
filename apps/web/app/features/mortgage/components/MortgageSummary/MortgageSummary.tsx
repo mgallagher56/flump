@@ -1,9 +1,8 @@
-import { estimateHomeEquity } from "@flump/finance-engine";
+import { estimateHomeEquity, formatYearsLeft } from "@flump/finance-engine";
 import { Button, Icon, Money, PageSection } from "@repo/ui";
 import { Check, ClipboardList } from "lucide-react";
 import type { FC } from "react";
 import { equityShareSubline } from "~/features/mortgage/components/HomeEquityLine";
-import { formatYearsLeft } from "~/features/mortgage/mortgageFormat";
 import {
   detailLabel,
   detailRow,

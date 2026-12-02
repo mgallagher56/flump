@@ -6,7 +6,7 @@ import {
   formatRate,
   formatYearsLeft,
   rateFractionDigits,
-} from "./mortgageFormat";
+} from "./mortgage-page.js";
 
 describe("mortgageFormat", () => {
   it("writes durations as years and months (copy guide 4.3)", () => {

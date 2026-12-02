@@ -1,4 +1,4 @@
-import { compareMortgageOverpayVsSave } from "@flump/finance-engine";
+import { compareMortgageOverpayVsSave, rateFractionDigits } from "@flump/finance-engine";
 import {
   ChartFigure,
   CollapsibleDrawer,
@@ -19,7 +19,6 @@ import { type FC, useId, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartTooltip, chartBarCursorProps } from "~/features/charts";
 import { OVERPAYMENT_RANGE } from "~/features/mortgage/components/OverpaymentSimulator";
-import { rateFractionDigits } from "~/features/mortgage/mortgageFormat";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { usePrefersReducedMotion } from "~/hooks/usePrefersReducedMotion";
 import {
