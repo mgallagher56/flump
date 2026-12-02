@@ -14,7 +14,6 @@ export * from "./check-in-day.js";
 export * from "./compliance/advice-lexicon.js";
 export * from "./debt-page.js";
 export * from "./debt-payoff.js";
-export * from "./debt-payoff-student-loan.js";
 export * from "./deposit-timeline.js";
 export * from "./disclaimers.js";
 export * from "./forecast.js";
