@@ -301,40 +301,60 @@ export function KpiStrip({
         </Card>
       ) : null;
     }
-    // Three figures always stack on a phone (the Mortgage screen, S11); two stack from 150% text.
-    const stackItems = stacked || items.length > 2;
+    const card = (item: KpiItem, inRow: boolean) => {
+      const unknown = item.text === undefined && item.value === null;
+      const action = unknown ? item.emptyAction : undefined;
+      return (
+        <KpiCard
+          key={item.key}
+          label={item.label}
+          value={item.value}
+          text={item.text}
+          note={unknown ? item.emptyNote : undefined}
+          caption={item.caption}
+          explain={item.explain}
+          action={
+            action ? (
+              <Button
+                label={action.label}
+                variant="link"
+                size="sm"
+                testID={action.testID}
+                onPress={action.onPress}
+              />
+            ) : undefined
+          }
+          testID={`${testID}-${item.key}`}
+          groupTestID={`${testID}-${item.key}-group`}
+          stacked={!inRow}
+          styles={styles}
+        />
+      );
+    };
+    // Two figures sit side by side; a third goes full width underneath (the approved Mortgage
+    // capture, S11). From 150% text every figure stacks.
+    if (stacked || items.length === 1) {
+      return (
+        <View style={styles.column} testID={testID}>
+          {items.map((item) => card(item, false))}
+        </View>
+      );
+    }
+    if (items.length === 2) {
+      return (
+        <View style={layout} testID={testID}>
+          {items.map((item) => card(item, true))}
+        </View>
+      );
+    }
+    const [first, second, ...rest] = items;
     return (
-      <View style={stackItems ? styles.column : layout} testID={testID}>
-        {items.map((item) => {
-          const unknown = item.text === undefined && item.value === null;
-          const action = unknown ? item.emptyAction : undefined;
-          return (
-            <KpiCard
-              key={item.key}
-              label={item.label}
-              value={item.value}
-              text={item.text}
-              note={unknown ? item.emptyNote : undefined}
-              caption={item.caption}
-              explain={item.explain}
-              action={
-                action ? (
-                  <Button
-                    label={action.label}
-                    variant="link"
-                    size="sm"
-                    testID={action.testID}
-                    onPress={action.onPress}
-                  />
-                ) : undefined
-              }
-              testID={`${testID}-${item.key}`}
-              groupTestID={`${testID}-${item.key}-group`}
-              stacked={stackItems}
-              styles={styles}
-            />
-          );
-        })}
+      <View style={styles.column} testID={testID}>
+        <View style={layout} testID={`${testID}-row`}>
+          {first ? card(first, true) : null}
+          {second ? card(second, true) : null}
+        </View>
+        {rest.map((item) => card(item, false))}
       </View>
     );
   }

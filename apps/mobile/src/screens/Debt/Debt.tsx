@@ -3,8 +3,14 @@ import {
   debtScenarioOutcome,
   type PayoffOrder,
 } from "@flump/finance-engine/debt";
-import { useContext, useMemo, useState } from "react";
-import { Linking, View } from "react-native";
+import { useContext, useMemo, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  findNodeHandle,
+  Linking,
+  type ScrollViewInstance,
+  View,
+} from "react-native";
 import { Button } from "../../components/Button";
 import { DebtHelpLink } from "../../components/DebtHelpLink";
 import { DebtList } from "../../components/DebtList";
@@ -15,7 +21,7 @@ import { KpiStrip } from "../../components/KpiStrip";
 import { PayExtraTool } from "../../components/PayExtraTool";
 import { ScenarioZone } from "../../components/ScenarioZone";
 import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
+import { Text, type TextRef } from "../../components/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
   acrossDebts,
@@ -101,6 +107,11 @@ export function Debt({
   const budget = useBudgetEntriesQuery();
   const onRefresh = () => Promise.all([refreshAll(), budget.refetch()]).then(() => undefined);
   const skeleton = useDelayedLoading(data.status === "loading");
+  const jump: DebtJump = {
+    scroll: useRef<ScrollViewInstance>(null),
+    listY: useRef<number | null>(null),
+    heading: useRef<TextRef>(null),
+  };
   if (data.status === "error" && data.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -114,7 +125,7 @@ export function Debt({
   if (data.status === "notSetUp") return <NotSetUp setUp={links.setUp} edges={EDGES} />;
   const hasDebts = data.status === "ready" && data.page.hasDebts;
   return (
-    <Screen edges={EDGES} testID="debt" onRefresh={onRefresh}>
+    <Screen edges={EDGES} testID="debt" onRefresh={onRefresh} scrollRef={jump.scroll}>
       <View>
         <Text accessibilityRole="header" textStyle="heading.md">
           {DEBT.title}
@@ -130,9 +141,30 @@ export function Debt({
         onEditDebt={onEditDebt}
         onOpenBudget={onOpenBudget}
         today={now}
+        jump={jump}
       />
     </Screen>
   );
+}
+
+/**
+ * Web's zone footer "Update your details" scrolls to "Your debts" and moves focus to its heading;
+ * here the same, through the screen's scroll view and the heading's node.
+ */
+interface DebtJump {
+  scroll: { current: ScrollViewInstance | null };
+  listY: { current: number | null };
+  heading: { current: TextRef | null };
+}
+
+function showDebts({ scroll, listY, heading }: DebtJump) {
+  if (listY.current !== null) scroll.current?.scrollTo({ y: listY.current, animated: false });
+  const title = heading.current;
+  if (!title) return;
+  // As SelectField: where the new architecture gives no node handle, the focus event goes to the view.
+  const node = findNodeHandle(title);
+  if (node != null) AccessibilityInfo.setAccessibilityFocus(node);
+  else AccessibilityInfo.sendAccessibilityEvent(title, "focus");
 }
 
 function Body({
@@ -147,6 +179,7 @@ function Body({
   onEditDebt(id: string): void;
   onOpenBudget(): void;
   today: () => Date;
+  jump: DebtJump;
 }) {
   if (data.status === "error") {
     // Never "No debts added" or £0 for a failed read; out of step never blames the connection.
@@ -184,6 +217,7 @@ function Ready({
   onEditDebt,
   onOpenBudget,
   today,
+  jump,
 }: {
   page: DebtPageState;
   links: DebtWebLinks;
@@ -191,6 +225,7 @@ function Ready({
   onEditDebt(id: string): void;
   onOpenBudget(): void;
   today: () => Date;
+  jump: DebtJump;
 }) {
   // Restored offline (E12 S7): no add and no edit, since each writes; the notice above already says
   // changes need a connection. The what-if stays, as it sends nothing.
@@ -271,18 +306,31 @@ function Ready({
           {PROMO_REVERT_ASSUMED_LINE}
         </Text>
       ) : null}
-      <DebtList
-        debts={page.debts.map((debt) => ({
-          id: debt.id,
-          name: debt.name,
-          detail: debtRowDetail(debt),
-          // The engine's amount owed, already positive.
-          balance: debt.balance ?? 0,
-        }))}
-        onEdit={offline ? undefined : onEditDebt}
-        testID="debt-list"
+      <View
+        testID="debt-list-section"
+        onLayout={(e) => {
+          jump.listY.current = e.nativeEvent.layout.y;
+        }}
+      >
+        <DebtList
+          headingRef={jump.heading}
+          debts={page.debts.map((debt) => ({
+            id: debt.id,
+            name: debt.name,
+            detail: debtRowDetail(debt),
+            // The engine's amount owed, already positive.
+            balance: debt.balance ?? 0,
+          }))}
+          onEdit={offline ? undefined : onEditDebt}
+          testID="debt-list"
+        />
+      </View>
+      <PayExtra
+        page={page}
+        onOpenBudget={onOpenBudget}
+        today={today}
+        onUpdateDetails={() => showDebts(jump)}
       />
-      <PayExtra page={page} onOpenBudget={onOpenBudget} today={today} />
       <WebsiteLink
         link={links.compare}
         label={DEBT_LINKS.compareOnWebsite}
@@ -321,10 +369,12 @@ function PayExtra({
   page,
   onOpenBudget,
   today,
+  onUpdateDetails,
 }: {
   page: DebtPageState;
   onOpenBudget(): void;
   today: () => Date;
+  onUpdateDetails(): void;
 }) {
   const [extra, setExtra] = useState<number | null>(null);
   const [order, setOrder] = useState<PayoffOrder>(SAVED_ORDER);
@@ -359,6 +409,15 @@ function PayExtra({
       }}
       announcement={headline}
       noticeLead={zoneNoticeLead(page.monthlySurplus === null, page.aprUnknown)}
+      footer={
+        <Button
+          label={ZONE.updateDetails}
+          variant="ghost"
+          size="sm"
+          testID="debt-what-if-update-details"
+          onPress={onUpdateDetails}
+        />
+      }
       testID="debt-what-if"
     >
       <PayExtraTool

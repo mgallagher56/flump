@@ -16,7 +16,6 @@ import { Budget, type BudgetWebLinks } from "./Budget";
 const LINKS: BudgetWebLinks = {
   setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
   budget: { url: "https://app.test.invalid/app/budget", exact: true },
-  mortgage: { url: "https://app.test.invalid/app/mortgage", exact: true },
   salary: { url: "https://app.test.invalid/app/profile#settings-age-and-pay", exact: true },
 };
 
@@ -25,10 +24,12 @@ type Api = ReturnType<typeof fakeApi>;
 async function budget(api: Api, now: () => Date = NOW) {
   const onSignOut = jest.fn();
   const onOpenAccounts = jest.fn();
+  const onOpenMortgage = jest.fn();
   const { ui, queryClient } = withApi(
     <Budget
       onSignOut={onSignOut}
       onOpenAccounts={onOpenAccounts}
+      onOpenMortgage={onOpenMortgage}
       marketingOrigin="https://m.test.invalid"
       links={LINKS}
       now={now}
@@ -36,7 +37,7 @@ async function budget(api: Api, now: () => Date = NOW) {
     api.client,
   );
   await render(ui);
-  return { onSignOut, onOpenAccounts, queryClient };
+  return { onSignOut, onOpenAccounts, onOpenMortgage, queryClient };
 }
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -921,6 +922,18 @@ describe("Budget", () => {
         screen.getByRole("switch", { name: "Eating out" }).props.accessibilityState,
       ).toMatchObject({ checked: false });
     });
+  });
+
+  it("a mortgage holder's housing row opens the app's Mortgage screen, not the website", async () => {
+    const h = renterHousehold();
+    const owner = { ...h, profile: { ...h.profile, housingStatus: "mortgage" as const } };
+    const { onOpenMortgage } = await budget(fakeApi(routes(owner)));
+    await screen.findByLabelText(HERO);
+    const opened = (Linking.openURL as jest.Mock).mock.calls.length;
+    await user().press(screen.getByTestId("budget-categories-housing"));
+    expect(onOpenMortgage).toHaveBeenCalledTimes(1);
+    // No website opened by the press (the spy keeps earlier tests' calls).
+    expect((Linking.openURL as jest.Mock).mock.calls.slice(opened)).toEqual([]);
   });
 
   it("View your savings accounts opens the Accounts tab", async () => {

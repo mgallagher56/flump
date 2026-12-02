@@ -23,6 +23,8 @@ export interface ScenarioZoneProps {
   result?: ReactNode;
   /** Below the outcome: more inputs one step away. */
   extra?: ReactNode;
+  /** After "Reset to saved figures", before the notice: web's zone footer actions. */
+  footer?: ReactNode;
   /** True when any input differs from where the zone starts: then "Reset to saved figures" shows. */
   isModified?: boolean;
   /** Puts every input back. Only offered while `isModified`. */
@@ -64,6 +66,7 @@ export function ScenarioZone({
   children,
   result,
   extra,
+  footer,
   isModified = false,
   onReset,
   announcement = "",
@@ -138,6 +141,7 @@ export function ScenarioZone({
               onPress={onReset}
             />
           ) : null}
+          {footer}
           <ProjectionNotice lead={noticeLead} testID={`${testID}-notice`} />
         </View>
       ) : null}

@@ -85,14 +85,12 @@ import { TermsRequired } from "../TermsRequired";
 /** The Budget tab sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
 
-/** The website pages the Budget tab links to until the app has them (S11, S12, S15). */
+/** The website pages the Budget tab links to until the app has them (S12, S15). */
 export interface BudgetWebLinks {
   /** Web's onboarding, for a person who has not finished setting up. */
   setUp: WebLink;
   /** Web's Budget page: the setup wizard, linked and joint entries, categories and housing. */
   budget: WebLink;
-  /** Web's mortgage page, which a mortgage holder's housing row opens (S11). */
-  mortgage: WebLink;
   /** Web's Profile, where the salary behind take-home pay is added. */
   salary: WebLink;
 }
@@ -105,6 +103,8 @@ export interface BudgetProps {
   links: BudgetWebLinks;
   /** Opens the app's Accounts tab, where the savings accounts are listed (S6). */
   onOpenAccounts(): void;
+  /** Opens the app's Mortgage screen, which a mortgage holder's housing row leads to (S11). */
+  onOpenMortgage(): void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -124,6 +124,7 @@ export function Budget({
   marketingOrigin,
   links,
   onOpenAccounts,
+  onOpenMortgage,
   now = () => new Date(),
 }: BudgetProps) {
   const data = useBudgetData(now);
@@ -161,6 +162,7 @@ export function Budget({
         skeleton={skeleton}
         links={links}
         onOpenAccounts={onOpenAccounts}
+        onOpenMortgage={onOpenMortgage}
         onMessage={showMessages}
       />
     </Screen>
@@ -172,12 +174,14 @@ function Body({
   skeleton,
   links,
   onOpenAccounts,
+  onOpenMortgage,
   onMessage,
 }: {
   data: Exclude<BudgetDataState, { status: "notSetUp" }>;
   skeleton: boolean;
   links: BudgetWebLinks;
   onOpenAccounts(): void;
+  onOpenMortgage(): void;
   onMessage(): void;
 }) {
   if (data.status === "error") {
@@ -206,7 +210,15 @@ function Body({
       />
     ) : null;
   }
-  return <Ready data={data} links={links} onOpenAccounts={onOpenAccounts} onMessage={onMessage} />;
+  return (
+    <Ready
+      data={data}
+      links={links}
+      onOpenAccounts={onOpenAccounts}
+      onOpenMortgage={onOpenMortgage}
+      onMessage={onMessage}
+    />
+  );
 }
 
 type ReadyData = Extract<BudgetDataState, { status: "ready" }>;
@@ -231,11 +243,13 @@ function Ready({
   data,
   links,
   onOpenAccounts,
+  onOpenMortgage,
   onMessage,
 }: {
   data: ReadyData;
   links: BudgetWebLinks;
   onOpenAccounts(): void;
+  onOpenMortgage(): void;
   /** A new toast or error sits at the top of the page: bring it into view (as the account form). */
   onMessage(): void;
 }) {
@@ -322,7 +336,7 @@ function Ready({
             }))}
             metaFor={(c) => (c === "housing" ? housingTenureLabel(housingStatus) : undefined)}
             linkFor={(c) =>
-              c === "housing" && housingStatus === "mortgage" ? open(links.mortgage) : undefined
+              c === "housing" && housingStatus === "mortgage" ? onOpenMortgage : undefined
             }
             onEditBudget={offline ? undefined : () => setView("editing")}
           />
