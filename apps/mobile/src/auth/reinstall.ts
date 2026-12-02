@@ -13,6 +13,13 @@
 import type { TokenStore } from "./tokenStore";
 
 export const INSTALL_MARKER_KEY = "flump.installed";
+/**
+ * The marker's value, a string on purpose: React Native's iOS `Settings` reads NSUserDefaults back
+ * through `RCTJSONClean`, which turns a stored `true` into the number `1` on the next launch. A
+ * boolean marker therefore never matched after a cold start, and every cold start wiped the
+ * refresh token (the iPhone sign-out seen on 27 November 2026). Strings come back unchanged.
+ */
+export const INSTALL_MARKER_VALUE = "installed";
 
 /** React Native's iOS `Settings`, or a stand-in in tests. */
 export interface PreferencesLike {
@@ -35,11 +42,11 @@ export async function wipeAfterReinstall(
   others?: Clearable,
 ): Promise<void> {
   try {
-    if (preferences.get(INSTALL_MARKER_KEY) === true) return;
+    if (preferences.get(INSTALL_MARKER_KEY) === INSTALL_MARKER_VALUE) return;
     const tokensCleared = await tokens.clear();
     const othersCleared = others ? await others.clear() : true;
     if (!tokensCleared || !othersCleared) return;
-    preferences.set({ [INSTALL_MARKER_KEY]: true });
+    preferences.set({ [INSTALL_MARKER_KEY]: INSTALL_MARKER_VALUE });
   } catch {
     // Preferences unreadable: change nothing.
   }
