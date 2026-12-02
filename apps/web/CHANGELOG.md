@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.58.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.57.0...flump/web-v1.58.0) (2026-12-02)
+
+
+### Features ✨
+
+* **check-in:** remove the wellbeing questions and their Settings switch ([08bc860](https://github.com/mgallagher56/flump/commit/08bc8602c15a8d3c956dc45ecffec9b4040cea2e))
+* **fonts:** preload the Latin web fonts, metric-matched fallbacks, and a bound on the font-swap shift; carousel settles without scrollend; LiveRegion story waits for its announcement ([5918156](https://github.com/mgallagher56/flump/commit/59181568090beba3ce1cd0590c2127a75dcec7b6))
+* **marketing:** owner's home and site changes of 28 Nov 2026 (squashed for the rebase onto PR 987) ([58a416c](https://github.com/mgallagher56/flump/commit/58a416cd3a784b2bbd388a72210727f9b7a2467c))
+
+
+### Bug Fixes 🪲
+
+* **deps:** update all non-major third-party dependencies ([feab647](https://github.com/mgallagher56/flump/commit/feab647bb62cbf291f0e90e59ade8e5e78ae261b))
+* **deps:** update expo sdk and react ([5bef25b](https://github.com/mgallagher56/flump/commit/5bef25b9625accb3c48a97e149eb7f111a610558))
+
+
+### Tests 🧪
+
+* **web:** the WorkOS sign-in mock returns the URL and headers, as the real function does ([5cfc951](https://github.com/mgallagher56/flump/commit/5cfc951adf9a045b94d97f93c77bdbdbbcdf3ee8))
+
 ## [1.57.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.56.0...flump/web-v1.57.0) (2026-11-28)
 
 
