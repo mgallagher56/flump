@@ -10,15 +10,24 @@ import {
   ICON_SIZES,
   type IconColor,
   type IconSize,
+  type IconStamp,
   MAX_ICON_SCALE,
 } from "./Icon.styles";
 
 export interface IconProps {
   name: IconName;
-  /** Defaults to `md` (24 points), web's `Icon` default. */
-  size?: IconSize;
+  /**
+   * Defaults to `md` (24 points), web's `Icon` default. A number of points is for a glyph inside
+   * another component's frame (`IconTile`).
+   */
+  size?: IconSize | number;
   /** Defaults to `secondary`. */
   color?: IconColor;
+  /**
+   * The redesign's stamp (web's W1 API). Defaults to `none`. Today it draws nothing; a direction
+   * glyph never stamps (`stampFor`).
+   */
+  stamp?: IconStamp;
   testID?: string;
 }
 
@@ -40,10 +49,18 @@ function Shape({ shape }: { shape: IconShape }) {
  * or row it sits in carries the name, so the icon is hidden from screen readers. It grows with the
  * phone's text size, up to twice its size, so it stays in step with the label beside it.
  */
-export function Icon({ name, size = "md", color = "secondary", testID }: IconProps) {
+export function Icon({
+  name,
+  size = "md",
+  color = "secondary",
+  // Accepted for the redesign and not drawn yet; `stampFor` holds its rule for when it is.
+  stamp: _stamp = "none",
+  testID,
+}: IconProps) {
   const theme = useTheme();
   const { stroke } = useMemo(() => createStyles(theme), [theme]);
-  const side = Math.round(ICON_SIZES[size] * Math.min(Math.max(useTextScale(), 1), MAX_ICON_SCALE));
+  const points = typeof size === "number" ? size : ICON_SIZES[size];
+  const side = Math.round(points * Math.min(Math.max(useTextScale(), 1), MAX_ICON_SCALE));
   return (
     <View
       testID={testID}

@@ -48,6 +48,8 @@ import { HeroFigure } from "../../components/HeroFigure";
 import { heroFigureStates } from "../../components/HeroFigure/HeroFigure.states";
 import { Icon } from "../../components/Icon";
 import { iconStates } from "../../components/Icon/Icon.states";
+import { IconTile } from "../../components/IconTile";
+import { iconTileStates } from "../../components/IconTile/IconTile.states";
 import { InfoTip } from "../../components/InfoTip";
 import { infoTipStates } from "../../components/InfoTip/InfoTip.states";
 import { InlineAlert } from "../../components/InlineAlert";
@@ -180,6 +182,7 @@ export const GALLERY: readonly GalleryEntry[] = [
   entry("TabBar", TabBar, tabBarStates),
   entry("AppHeader", AppHeader, appHeaderStates),
   entry("ListRow", ListRow, listRowStates),
+  entry("IconTile", IconTile, iconTileStates),
   entry("EmptyState", EmptyState, emptyStateStates),
   entry("AccountRow", AccountRow, accountRowStates),
   entry("AccountGroup", AccountGroup, accountGroupStates),

@@ -20,6 +20,13 @@ export const accountRowStates = {
     note: "This balance is below zero. Check the amount or the account type.",
     onPress: noop,
   },
+  debtWithTile: {
+    name: "Credit card",
+    typeLine: "Credit card · Rate not added",
+    balance: 1200,
+    tile: { name: "trending-down", tone: "apricot" },
+    onPress: noop,
+  },
   noBalance: { name: "Pension", typeLine: null, balance: undefined, onPress: noop },
   longName: {
     name: "Stocks and shares ISA with a much longer name than most",

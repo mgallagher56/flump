@@ -38,6 +38,18 @@ describe("AccountRow", () => {
     expect(screen.queryByText("£0")).toBeNull();
   });
 
+  it("a debt's leading tile is apricot, hidden, and the row reads as before", async () => {
+    await render(ui({ ...accountRowStates.debtWithTile, testID: "r" }));
+    expect(
+      screen.getByRole("link", { name: "Credit card, Credit card, Rate not added, £1,200" }),
+    ).toBeOnTheScreen();
+    const tile = screen.getByTestId("r-tile", { includeHiddenElements: true });
+    expect(tile.props.accessibilityElementsHidden).toBe(true);
+    expect(StyleSheet.flatten(tile.props.style).backgroundColor).toBe(
+      light.colors["surface.tint.apricot"],
+    );
+  });
+
   it("is at least 48 points high", async () => {
     await render(ui({ ...accountRowStates.asset, testID: "r" }));
     const style = StyleSheet.flatten(screen.getByTestId("r").props.style);

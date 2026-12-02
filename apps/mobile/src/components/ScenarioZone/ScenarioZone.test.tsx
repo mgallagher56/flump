@@ -78,6 +78,28 @@ describe("ScenarioZone", () => {
     expect(box.borderColor).toBe(tokens.colors["border.section"]);
   });
 
+  it("held open by the screen: a link elsewhere opens it, and the toggle says so back", async () => {
+    const onOpenChange = jest.fn();
+    await draw({ ...scenarioZoneStates.closed, open: false, onOpenChange });
+    expect(screen.queryByTestId("scenario-zone-content")).toBeNull();
+    await screen.rerender(
+      <ThemeProvider scheme="light">
+        <ScenarioZone {...scenarioZoneStates.closed} open onOpenChange={onOpenChange} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("scenario-zone-content")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId("scenario-zone-toggle"));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("puts the screen's caveat first in the one notice", async () => {
+    await draw({ ...scenarioZoneStates.open, noticeLead: "Some debts have no APR set." });
+    expect(screen.getAllByTestId("scenario-zone-notice")).toHaveLength(1);
+    expect(
+      screen.getByText(/^Some debts have no APR set\. Guidance, not advice\./),
+    ).toBeOnTheScreen();
+  });
+
   it.each(Object.entries(scenarioZoneStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<ScenarioZone {...props} />);
   });

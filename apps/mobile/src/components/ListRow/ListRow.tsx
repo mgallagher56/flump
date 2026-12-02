@@ -3,6 +3,8 @@ import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Icon } from "../Icon";
+import { IconTile } from "../IconTile";
+import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { createStyles } from "./ListRow.styles";
@@ -11,6 +13,8 @@ export interface ListRowProps {
   label: string;
   /** Left out where the list has no icons (the Settings list, E12 S9). */
   icon?: IconName;
+  /** A domain tile at the start of the row, in place of the plain icon (the redesign's rows). */
+  tile?: { name: IconName; tone: IconTileTone };
   onPress(): void;
   /** `link` for a row that opens a page (the default); `button` for an action such as Sign out. */
   accessibilityRole?: "link" | "button";
@@ -24,6 +28,7 @@ export interface ListRowProps {
 export function ListRow({
   label,
   icon,
+  tile,
   onPress,
   accessibilityRole = "link",
   testID,
@@ -37,7 +42,11 @@ export function ListRow({
       style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
       onPress={onPress}
     >
-      {icon ? <Icon name={icon} /> : null}
+      {tile ? (
+        <IconTile name={tile.name} tone={tile.tone} size={32} testID={testID && `${testID}-tile`} />
+      ) : icon ? (
+        <Icon name={icon} />
+      ) : null}
       <Text style={styles.label}>{label}</Text>
       {accessibilityRole === "link" ? (
         <View style={styles.end}>

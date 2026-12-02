@@ -12,4 +12,7 @@ export const cardStates = {
   sunken: { children: body("A sunken block."), surface: "sunken", elevation: "none" },
   compact: { children: body("Small padding."), padding: "sm" },
   roomy: { children: body("Large padding."), padding: "lg" },
+  /** The redesign's API: drawn as today's card until its tokens land. */
+  figure: { children: body("A headline figure's card."), variant: "figure", grain: "figure" },
+  glass: { children: body("A section's card."), variant: "glass", grain: "standard" },
 } satisfies Record<string, CardProps>;

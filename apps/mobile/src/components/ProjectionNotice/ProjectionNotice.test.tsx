@@ -27,6 +27,19 @@ describe("ProjectionNotice", () => {
     expect(box.backgroundColor).toBe(tokens.colors["status.neutral.bg"]);
   });
 
+  it("a lead comes first in the same note, and the fixed words follow unchanged", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <ProjectionNotice {...projectionNoticeStates.withLead} />
+      </ThemeProvider>,
+    );
+    expect(
+      screen.getByText(
+        "Some debts have no APR set, so the estimate uses 0% for them and the real dates may be later. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it.each(Object.entries(projectionNoticeStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<ProjectionNotice {...props} />);
   });

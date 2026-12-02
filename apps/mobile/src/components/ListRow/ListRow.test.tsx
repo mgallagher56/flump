@@ -34,6 +34,27 @@ describe("ListRow", () => {
     expect(chevrons()).toHaveLength(0);
   });
 
+  it("a tile takes the icon's place, hidden from screen readers; the name stays the label", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <ListRow {...listRowStates.tile} testID="row" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("link", { name: "Cards and loans" })).toBeOnTheScreen();
+    const tile = screen.getByTestId("row-tile", { includeHiddenElements: true });
+    expect(tile.props.accessibilityElementsHidden).toBe(true);
+    expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ width: 32, height: 32 });
+  });
+
+  it("no tile without one", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <ListRow {...listRowStates.page} testID="row" />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("row-tile", { includeHiddenElements: true })).toBeNull();
+  });
+
   it.each(Object.entries(listRowStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<ListRow {...props} />);
   });

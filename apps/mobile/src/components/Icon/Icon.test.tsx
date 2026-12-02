@@ -5,6 +5,7 @@ import { ICON_SHAPES } from "../../navigation/iconShapes";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Icon } from "./Icon";
 import { iconStates } from "./Icon.states";
+import { stampFor } from "./Icon.styles";
 
 const HIDDEN = { includeHiddenElements: true } as const;
 
@@ -36,6 +37,13 @@ describe("Icon", () => {
     ["secondary", "text.secondary"],
     ["primary", "text.primary"],
     ["accent", "primary"],
+    ["teal", "primary"],
+    ["sage", "chart.wealth"],
+    ["apricot", "chart.debt"],
+    ["violet", "chart.accentPurple"],
+    ["rose", "chart.series5"],
+    ["sky", "chart.accentCyan"],
+    ["decor", "accent"],
   ] as const)("colour %s strokes in %s, in each theme", async (color, token) => {
     for (const [scheme, set] of [
       ["light", light],
@@ -79,6 +87,45 @@ describe("Icon", () => {
       expect(screen.getByTestId("i", HIDDEN).props.style).toEqual({ width: side, height: side });
     },
   );
+
+  it("a number of points sizes the glyph inside another frame", async () => {
+    textSize(1);
+    await render(
+      <ThemeProvider scheme="light">
+        <Icon testID="i" name="house" size={20} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("i", HIDDEN).props.style).toEqual({ width: 20, height: 20 });
+  });
+
+  it("a stamp draws nothing yet: the same tree as without one", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Icon testID="i" name="building-2" />
+      </ThemeProvider>,
+    );
+    const plain = JSON.stringify(screen.toJSON());
+    await render(
+      <ThemeProvider scheme="light">
+        <Icon testID="i" name="building-2" stamp="small" />
+      </ThemeProvider>,
+    );
+    expect(JSON.stringify(screen.toJSON())).toBe(plain);
+  });
+
+  it("a direction glyph never takes a stamp; any other glyph keeps the one asked for", () => {
+    expect(stampFor("building-2", "small")).toBe("small");
+    expect(stampFor("building-2", "none")).toBe("none");
+    for (const glyph of [
+      "arrow-up",
+      "arrow-down",
+      "chevron-right",
+      "chevron-left",
+      "minus",
+    ] as const) {
+      expect(stampFor(glyph, "small")).toBe("none");
+    }
+  });
 
   it.each(Object.entries(iconStates))("%s renders", async (_name, props) => {
     await render(
