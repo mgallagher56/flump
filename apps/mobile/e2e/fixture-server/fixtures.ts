@@ -183,7 +183,11 @@ export interface PersonaAccount {
   interestRate?: number;
   monthlyContribution?: number;
   termMonths?: number;
-  studentLoanPlan?: "PLAN_2";
+  studentLoanPlan?: "PLAN_1" | "PLAN_2";
+  ownership?: "sole" | "joint";
+  sharePercent?: number;
+  /** Months from now to the end of the fixed rate; the date is that month's last day. */
+  fixedRateEndsInMonths?: number;
 }
 
 /** personas.ts `HISTORY_MONTHS`: months of history written before the current month. */
@@ -252,6 +256,7 @@ export const HOMEOWNER_ACCOUNTS: readonly PersonaAccount[] = [
     interestRate: 4.5,
     termMonths: 218,
     monthlyContribution: 1250,
+    fixedRateEndsInMonths: 20,
     monthlyChange: -550,
   },
   {
@@ -280,6 +285,122 @@ export const HOMEOWNER_ACCOUNTS: readonly PersonaAccount[] = [
   },
 ];
 
+/** personas.ts `EVERYTHING`: age 52, joint home and mortgage, a rental flat, pensions and debts. */
+export const EVERYTHING_ACCOUNTS: readonly PersonaAccount[] = [
+  {
+    name: "Joint current account",
+    type: "Current",
+    balance: 4800,
+    monthlyChange: 60,
+    ownership: "joint",
+    sharePercent: 50,
+  },
+  { name: "Personal current account", type: "Current", balance: 2350, monthlyChange: 25 },
+  { name: "Business account", type: "Current", balance: 5600, monthlyChange: 180 },
+  {
+    name: "Easy access savings",
+    type: "Saving",
+    balance: 12400,
+    interestRate: 4.3,
+    monthlyContribution: 250,
+    monthlyChange: 290,
+  },
+  {
+    name: "Cash ISA",
+    type: "Saving",
+    balance: 20000,
+    interestRate: 4.5,
+    monthlyContribution: 300,
+    monthlyChange: 370,
+  },
+  {
+    name: "Stocks and shares ISA",
+    type: "Investment",
+    balance: 86500,
+    interestRate: 5,
+    monthlyContribution: 500,
+    monthlyChange: 860,
+  },
+  {
+    name: "General investment account",
+    type: "Investment",
+    balance: 31200,
+    interestRate: 5,
+    monthlyChange: 130,
+  },
+  {
+    name: "Home",
+    type: "Property",
+    balance: 525000,
+    monthlyChange: 900,
+    ownership: "joint",
+    sharePercent: 50,
+  },
+  {
+    name: "Residential mortgage",
+    type: "Mortgage",
+    balance: 312000,
+    interestRate: 4.2,
+    termMonths: 240,
+    monthlyContribution: 1924,
+    fixedRateEndsInMonths: 4,
+    monthlyChange: -820,
+    ownership: "joint",
+    sharePercent: 50,
+  },
+  { name: "Rental flat", type: "Property", balance: 230000, monthlyChange: 250 },
+  {
+    name: "Buy-to-let mortgage",
+    type: "Mortgage",
+    balance: 138000,
+    interestRate: 5.4,
+    termMonths: 204,
+    monthlyContribution: 621,
+    fixedRateEndsInMonths: 26,
+    monthlyChange: 0,
+  },
+  {
+    name: "Workplace pension",
+    type: "Pension",
+    balance: 241000,
+    interestRate: 5,
+    monthlyChange: 2100,
+  },
+  {
+    name: "Personal pension",
+    type: "Pension",
+    balance: 58700,
+    interestRate: 5,
+    monthlyContribution: 250,
+    monthlyChange: 480,
+  },
+  {
+    name: "Rewards credit card",
+    type: "Credit Card",
+    balance: 2650,
+    interestRate: 23.9,
+    monthlyContribution: 400,
+    monthlyChange: -60,
+  },
+  {
+    name: "Car finance",
+    type: "Loan",
+    balance: 14300,
+    interestRate: 6.9,
+    monthlyContribution: 395,
+    termMonths: 40,
+    monthlyChange: -310,
+  },
+  {
+    name: "Student loan",
+    type: "Student Loan",
+    balance: 6100,
+    interestRate: 4.3,
+    studentLoanPlan: "PLAN_1",
+    monthlyChange: -120,
+  },
+];
+
 /** The renter's accounts with no debt: the pension pots take the strip's second card (S5b). */
 const PENSION_ONLY_ACCOUNTS: readonly PersonaAccount[] = RENTER_ACCOUNTS.filter(
   (a) => a.type !== "Credit Card" && a.type !== "Student Loan",
@@ -292,6 +413,8 @@ export interface PersonaBudgetRow {
   amount: number;
   isIncome?: boolean;
   isEssential?: boolean;
+  ownership?: "sole" | "joint";
+  sharePercent?: number;
 }
 
 /** personas.ts `RENTER.budget`. None of it is linked: the income is typed. */
@@ -329,6 +452,70 @@ export const HOMEOWNER_BUDGET: readonly PersonaBudgetRow[] = [
   { name: "Easy access savings", category: "savings", amount: 200 },
 ];
 
+/** personas.ts `EVERYTHING.budget`. */
+export const EVERYTHING_BUDGET: readonly PersonaBudgetRow[] = [
+  { name: "Salary after tax", category: "income", amount: 4310, isIncome: true },
+  { name: "Self-employed work", category: "income", amount: 1100, isIncome: true },
+  { name: "Rent from the flat", category: "income", amount: 1150, isIncome: true },
+  {
+    name: "Mortgage payment",
+    category: "housing",
+    amount: 1924,
+    isEssential: true,
+    ownership: "joint",
+    sharePercent: 50,
+  },
+  { name: "Buy-to-let mortgage", category: "housing", amount: 621, isEssential: true },
+  {
+    name: "Council tax",
+    category: "bills",
+    amount: 260,
+    isEssential: true,
+    ownership: "joint",
+    sharePercent: 50,
+  },
+  {
+    name: "Energy",
+    category: "bills",
+    amount: 210,
+    isEssential: true,
+    ownership: "joint",
+    sharePercent: 50,
+  },
+  {
+    name: "Water",
+    category: "bills",
+    amount: 60,
+    isEssential: true,
+    ownership: "joint",
+    sharePercent: 50,
+  },
+  { name: "Phone and broadband", category: "bills", amount: 85, isEssential: true },
+  { name: "Home insurance", category: "bills", amount: 45, isEssential: true },
+  { name: "Landlord insurance", category: "bills", amount: 32, isEssential: true },
+  { name: "Car finance payment", category: "bills", amount: 395, isEssential: true },
+  { name: "Credit card payment", category: "bills", amount: 400, isEssential: true },
+  {
+    name: "Groceries",
+    category: "expenses",
+    amount: 780,
+    isEssential: true,
+    ownership: "joint",
+    sharePercent: 50,
+  },
+  { name: "Travel", category: "expenses", amount: 240, isEssential: true },
+  { name: "Childcare and school costs", category: "expenses", amount: 520, isEssential: true },
+  { name: "Eating out", category: "expenses", amount: 180 },
+  { name: "Subscriptions", category: "expenses", amount: 65 },
+  { name: "Holidays", category: "expenses", amount: 300 },
+  { name: "Gifts and celebrations", category: "expenses", amount: 90 },
+  { name: "Everything else", category: "expenses", amount: 250 },
+  { name: "Cash ISA", category: "savings", amount: 300 },
+  { name: "Easy access savings", category: "savings", amount: 250 },
+  { name: "Stocks and shares ISA", category: "savings", amount: 500 },
+  { name: "Personal pension", category: "savings", amount: 250 },
+];
+
 /** personas.ts `RENTER.profile`'s answers the budget's take-home line is worked out from. */
 export const RENTER_FACTS = {
   employmentType: "employed",
@@ -353,6 +540,24 @@ export const HOMEOWNER_FACTS = {
   monthlyHousingCost: 1250,
   pensionPercent: 8,
   isSalarySacrifice: false,
+} as const satisfies Partial<UserProfileResponse>;
+
+/** personas.ts `EVERYTHING.profile`'s answers, as `RENTER_FACTS`. */
+export const EVERYTHING_FACTS = {
+  employmentType: "employed",
+  annualSalary: 74000,
+  monthlyTakeHome: 4310,
+  taxRegion: "ENGLAND",
+  studentLoanPlans: ["PLAN_1"],
+  secondIncomeMonthly: 1100,
+  hasRentalIncome: true,
+  rentalIncomeMonthly: 1150,
+  housingStatus: "mortgage",
+  monthlyHousingCost: 1680,
+  propertyOwnershipShare: 50,
+  pensionPercent: 7,
+  pensionEmployerPercent: 7,
+  isSalarySacrifice: true,
 } as const satisfies Partial<UserProfileResponse>;
 
 /**
@@ -382,8 +587,8 @@ export function cannedBudgetEntries(
         isEssential: row.isEssential ?? false,
         notes: null,
         isDefault: false,
-        ownership: "sole",
-        sharePercent: null,
+        ownership: row.ownership ?? "sole",
+        sharePercent: row.sharePercent ?? null,
         linkKind: linked ? "take_home" : null,
         linkAccountId: null,
         createdAt: iso,
@@ -422,12 +627,14 @@ function buildPersonaStore(
       creditLimit: null,
       promoZeroPercentUntil: null,
       termMonths: seed.termMonths ?? null,
-      fixedRateEndDate: null,
+      fixedRateEndDate: seed.fixedRateEndsInMonths
+        ? lastDayOfMonth(addCheckInMonths(current, seed.fixedRateEndsInMonths))
+        : null,
       isCurrent: true,
       currency: "GBP",
       studentLoanPlan: seed.studentLoanPlan ?? null,
-      ownership: "sole",
-      sharePercent: null,
+      ownership: seed.ownership ?? "sole",
+      sharePercent: seed.sharePercent ?? null,
       linkedAccountId: null,
       repaymentType: seed.type === "Mortgage" ? "repayment" : null,
       connectionId: null,
@@ -472,6 +679,7 @@ export type CheckInStoreKind =
   | "ok"
   | "empty"
   | "owner"
+  | "everything"
   | "renter"
   | "pension-only"
   | "joint"
@@ -643,6 +851,7 @@ export function buildCheckInStore(userId: string, now: Date, kind: CheckInStoreK
   if (kind === "joint") return buildTwoMonthStore(userId, now, JOINT_ACCOUNTS);
   if (kind === "twoMonths") return buildTwoMonthStore(userId, now, TWO_MONTH_ACCOUNTS);
   if (kind === "owner") return buildPersonaStore(userId, now, HOMEOWNER_ACCOUNTS);
+  if (kind === "everything") return buildPersonaStore(userId, now, EVERYTHING_ACCOUNTS);
   if (kind === "renter") return buildPersonaStore(userId, now, RENTER_ACCOUNTS);
   if (kind === "pension-only") return buildPersonaStore(userId, now, PENSION_ONLY_ACCOUNTS);
   if (kind === "empty") {
