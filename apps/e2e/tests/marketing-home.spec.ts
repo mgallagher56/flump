@@ -698,6 +698,47 @@ test.describe("marketing home: controls", () => {
     expect(await driftNames(page)).toEqual(["none"]);
   });
 
+  test("Reduce motion pressed before the motion libraries' idle moment stops them downloading on that page", async ({
+    page,
+  }) => {
+    // The libraries wait for the browser's first idle moment after load (MK12). Hold every idle
+    // callback, so the press always lands inside that wait, then let them run.
+    await page.addInitScript(() => {
+      const held: (() => void)[] = [];
+      const idle = window as unknown as { heldIdle: () => number; releaseIdle: () => void };
+      idle.heldIdle = () => held.length;
+      idle.releaseIdle = () => {
+        for (const run of held.splice(0)) run();
+      };
+      window.requestIdleCallback = (callback) => {
+        held.push(() => callback({ didTimeout: false, timeRemaining: () => 50 }));
+        return held.length;
+      };
+    });
+    await page.goto(HOME);
+    // The hero's moment and the journey have asked for the idle moment: a download is queued.
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { heldIdle: () => number }).heldIdle()))
+      .toBeGreaterThan(0);
+    const scripts: string[] = [];
+    page.on("request", (request) => {
+      if (request.resourceType() === "script") scripts.push(new URL(request.url()).pathname);
+    });
+    const reduce = page.getByRole("banner").getByRole("button", { name: "Reduce motion" });
+    await reduce.click();
+    await expect(reduce).toHaveAttribute("aria-pressed", "true");
+    await page.evaluate(() => (window as unknown as { releaseIdle: () => void }).releaseIdle());
+    await page.waitForLoadState("networkidle");
+    // GSAP, the hero's assembly and three.js stay undownloaded: the press came first.
+    expect(
+      scripts.filter((path) =>
+        /gsapKit|hero(Assembly|Scroll|OrbScene)|journeyScene|three/.test(path),
+      ),
+    ).toEqual([]);
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(page.locator("[data-enhanced]")).toHaveCount(0);
+  });
+
   for (const width of [320, 360, 390, 768, 1000, 1440] as const) {
     test(`at ${width}px "Reduce motion" sits in the bar beside the theme switch, a whole 44px target, never in the menu`, async ({
       browser,

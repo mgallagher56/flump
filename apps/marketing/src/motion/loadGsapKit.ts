@@ -1,3 +1,5 @@
+import { isReducedMotion } from "@repo/ui";
+
 /** The GSAP module, once loaded. */
 export type GsapKit = typeof import("./gsapKit");
 
@@ -27,8 +29,17 @@ let kit: Promise<GsapKit> | undefined;
 /**
  * GSAP and its plugins, loaded once after first paint. Callers check reduced motion first (the
  * hooks in this folder do), so with reduced motion this is never called and GSAP never downloads.
+ *
+ * Reduced motion is read again when the idle moment comes, because the wait outlives the caller's
+ * check: "Reduce motion" pressed during it (MK14) cancels the download, not just its use. The
+ * promise then never settles, as the callers waiting on it were cancelled by that same press, and
+ * the next call starts afresh, so turning motion back on can still load the kit.
  */
 export function loadGsapKit(): Promise<GsapKit> {
-  kit ??= afterFirstPaint().then(() => import("./gsapKit"));
+  kit ??= afterFirstPaint().then(() => {
+    if (!isReducedMotion()) return import("./gsapKit");
+    kit = undefined;
+    return new Promise<never>(() => {});
+  });
   return kit;
 }
