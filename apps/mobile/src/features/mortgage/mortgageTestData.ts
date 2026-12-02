@@ -9,7 +9,7 @@ import type { AccountListResponse } from "@flump/api-contract";
 import { type BudgetSeed, type Household, household } from "../check-in/checkInTestData";
 
 /** personas.ts `HOMEOWNER.budget`. */
-export const OWNER_BUDGET: readonly BudgetSeed[] = [
+const OWNER_BUDGET: readonly BudgetSeed[] = [
   { name: "Salary after tax", category: "income", amount: 3450, isIncome: true },
   { name: "Mortgage payment", category: "housing", amount: 1250, isEssential: true },
   { name: "Council tax", category: "bills", amount: 190, isEssential: true },

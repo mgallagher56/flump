@@ -5,7 +5,8 @@ export type IconSize = "sm" | "md";
 /**
  * `primary`, `secondary` and `accent` are the UI colours. The domain colours draw a glyph inside an
  * `IconTile` (E12 S11): `apricot` is debt (the chart's debt colour, never a danger token), `teal`
- * is the mortgage and home, `decor` the decorative accent.
+ * is the mortgage and home, `decor` the decorative accent. Violet and rose are the orb's only
+ * (STYLE-GUIDE 2.7 MC1), so no glyph takes them.
  */
 export type IconColor =
   | "primary"
@@ -14,8 +15,6 @@ export type IconColor =
   | "teal"
   | "sage"
   | "apricot"
-  | "violet"
-  | "rose"
   | "sky"
   | "decor";
 
@@ -54,8 +53,6 @@ export const createStyles = (theme: Theme) => ({
     teal: theme.colors.primary,
     sage: theme.colors["chart.wealth"],
     apricot: theme.colors["chart.debt"],
-    violet: theme.colors["chart.accentPurple"],
-    rose: theme.colors["chart.series5"],
     sky: theme.colors["chart.accentCyan"],
     decor: theme.colors.accent,
   } satisfies Record<IconColor, string>,
