@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.49.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.48.0...flump/backend-v1.49.0) (2026-12-02)
+
+
+### Features ✨
+
+* **check-in:** remove the wellbeing questions and their Settings switch ([08bc860](https://github.com/mgallagher56/flump/commit/08bc8602c15a8d3c956dc45ecffec9b4040cea2e))
+
+
+### Bug Fixes 🪲
+
+* **deps:** update all non-major third-party dependencies ([feab647](https://github.com/mgallagher56/flump/commit/feab647bb62cbf291f0e90e59ade8e5e78ae261b))
+
 ## [1.48.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.47.1...flump/backend-v1.48.0) (2026-11-28)
 
 

@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.45.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.44.0...flump/marketing-v1.45.0) (2026-12-02)
+
+
+### Features ✨
+
+* **fonts:** preload the Latin web fonts, metric-matched fallbacks, and a bound on the font-swap shift; carousel settles without scrollend; LiveRegion story waits for its announcement ([5918156](https://github.com/mgallagher56/flump/commit/59181568090beba3ce1cd0590c2127a75dcec7b6))
+* **marketing:** owner's home and site changes of 28 Nov 2026 (squashed for the rebase onto PR 987) ([58a416c](https://github.com/mgallagher56/flump/commit/58a416cd3a784b2bbd388a72210727f9b7a2467c))
+
+
+### Bug Fixes 🪲
+
+* **deps:** update all non-major third-party dependencies ([feab647](https://github.com/mgallagher56/flump/commit/feab647bb62cbf291f0e90e59ade8e5e78ae261b))
+* **deps:** update expo sdk and react ([5bef25b](https://github.com/mgallagher56/flump/commit/5bef25b9625accb3c48a97e149eb7f111a610558))
+* **marketing:** PR 987's pages carry the 28 Nov changes: no pause slot in HeroBand, one Interactive preview in PageHero and on pricing with the sign-in line, the preview page's close signs in, contact keeps no #beta band, and 987's longhand corners become the showcase and panel radius steps ([87aa759](https://github.com/mgallagher56/flump/commit/87aa759eeabb0e4b9d7e2bc324ff2aaddc4c3c65))
+* **marketing:** the features carousel marks the chosen dot at once, not only after its smooth scroll is measured (about 4s with the CPU slowed 8x; the MK9 e2e test's 8s wait flaked on a busy CI runner); the row's position takes over at scroll end or when the visitor scrolls ([ac4f225](https://github.com/mgallagher56/flump/commit/ac4f225f3997c24907921dd89a91b926faed98a9))
+
+
+### Tests 🧪
+
+* **e2e:** the font test takes undelivered layout-shift records; the carousel's settle timer starts only on scroll, not on resize (review of PR 1000) ([3109a49](https://github.com/mgallagher56/flump/commit/3109a494d755220316f31be787728721c4f59132))
+
+
+### Miscellaneous 🙃
+
+* **marketing:** seven first-load script ceilings raised for the 28 Nov requests (coordinator, 1 Dec 2026), and a test that the chosen carousel dot changes its current state once ([fdf24be](https://github.com/mgallagher56/flump/commit/fdf24bee9302ba49952a2db2fb31fe45cfa45882))
+
 ## [1.44.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.43.0...flump/marketing-v1.44.0) (2026-11-28)
 
 
