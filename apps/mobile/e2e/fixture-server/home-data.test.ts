@@ -33,6 +33,9 @@ import {
   selectSavedNetWorthSeries,
 } from "@flump/finance-engine/net-worth";
 import {
+  EVERYTHING_ACCOUNTS,
+  EVERYTHING_BUDGET,
+  EVERYTHING_FACTS,
   HOMEOWNER_ACCOUNTS,
   HOMEOWNER_BUDGET,
   HOMEOWNER_FACTS,
@@ -99,7 +102,7 @@ async function signedIn() {
     fetch(`${server.origin}${path}`, { headers: { authorization: `Bearer ${access_token}` } });
 }
 
-async function heroFor(data: "owner" | "renter") {
+async function heroFor(data: "owner" | "renter" | "everything") {
   server.setScenario({ data });
   const api = await signedIn();
   const accounts = AccountListResponse.parse(await (await api("/v1/accounts")).json());
@@ -126,6 +129,7 @@ describe("Home's households", () => {
   it.each([
     ["RENTER", RENTER_ACCOUNTS],
     ["HOMEOWNER", HOMEOWNER_ACCOUNTS],
+    ["EVERYTHING", EVERYTHING_ACCOUNTS],
   ] as const)("%s's accounts are personas.ts's, figure for figure", (name, copied) => {
     const source = readFileSync(join(__dirname, "../../../e2e/support/personas.ts"), "utf8");
     expect(source).toContain(`export const HISTORY_MONTHS = ${PERSONA_HISTORY_MONTHS};`);
@@ -146,6 +150,9 @@ describe("Home's households", () => {
       "monthlyContribution",
       "termMonths",
       "studentLoanPlan",
+      "ownership",
+      "sharePercent",
+      "fixedRateEndsInMonths",
     ] as const;
     const fromSource = objects.map((text) =>
       Object.fromEntries(
@@ -188,6 +195,20 @@ describe("Home's households", () => {
     expect(change).toEqual({ priorMonth: "2026-10", change: 2575 });
     expect(trend?.bars).toHaveLength(6);
     expect(trend?.bars.at(-1)).toMatchObject({ month: "2026-10", netWorth: 228825, latest: true });
+  });
+
+  it("everything: the net worth is the prototype's £641,700, joint accounts at 50%", async () => {
+    const { totals, accounts } = await heroFor("everything");
+    // Assets: joint current 4,800 x 50% = 2,400; 2,350; 5,600; 12,400; 20,000; 86,500; 31,200;
+    // joint home 525,000 x 50% = 262,500; rental flat 230,000; pensions 241,000 + 58,700.
+    // Total 952,650. Owed: joint mortgage 312,000 x 50% = 156,000; buy-to-let 138,000; card
+    // 2,650; car finance 14,300 = 310,950. The student loan is not counted by default.
+    // 952,650 - 310,950 = 641,700.
+    expect(accounts.find((a) => a.name === "Residential mortgage")).toMatchObject({
+      ownership: "joint",
+      sharePercent: 50,
+    });
+    expect(totals.netWorth).toBe(641700);
   });
 
   it("malformed: GET /accounts has an account with no balance, which the contract refuses", async () => {
@@ -238,6 +259,7 @@ describe("Home's strip in each household (S5b)", () => {
   it.each([
     ["RENTER", RENTER_BUDGET],
     ["HOMEOWNER", HOMEOWNER_BUDGET],
+    ["EVERYTHING", EVERYTHING_BUDGET],
   ] as const)("%s's budget is personas.ts's, row for row", (name, copied) => {
     const block = personaBlock(name, "budget: [", "],");
     const fromSource = [...block.matchAll(/\{([^{}]*)\}/g)].map((m) => {
@@ -247,9 +269,15 @@ describe("Home's strip in each household (S5b)", () => {
           .exec(text)?.[1]
           ?.replaceAll('"', "");
       return Object.fromEntries(
-        ["name", "category", "amount", "isIncome", "isEssential"].flatMap((k) =>
-          field(k) === undefined ? [] : [[k, field(k)]],
-        ),
+        [
+          "name",
+          "category",
+          "amount",
+          "isIncome",
+          "isEssential",
+          "ownership",
+          "sharePercent",
+        ].flatMap((k) => (field(k) === undefined ? [] : [[k, field(k)]])),
       );
     });
     const fromCopy = copied.map((row: PersonaBudgetRow) =>
@@ -261,6 +289,7 @@ describe("Home's strip in each household (S5b)", () => {
   it.each([
     ["RENTER", RENTER_FACTS],
     ["HOMEOWNER", HOMEOWNER_FACTS],
+    ["EVERYTHING", EVERYTHING_FACTS],
   ] as const)("%s's profile answers are personas.ts's", (name, facts) => {
     const block = personaBlock(name, "profile: {", "accounts:");
     for (const [key, value] of Object.entries(facts)) {
