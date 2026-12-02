@@ -157,6 +157,17 @@ describe("Flump brand book", () => {
     expect(built).toBe(committedHtml);
   });
 
+  it("asks search engines not to index or follow it, as the marketing site serves it at an unlisted address", () => {
+    const head = committedHtml.slice(0, committedHtml.indexOf("</head>"));
+    expect(head).toContain('<meta name="robots" content="noindex, nofollow">');
+  });
+
+  it("writes only attribute-less inline script tags, which the marketing server stamps with its CSP nonce", () => {
+    const tags = committedHtml.match(/<script\b[^>]*>/gi) ?? [];
+    expect(tags.length).toBeGreaterThan(0);
+    expect(new Set(tags)).toEqual(new Set(["<script>"]));
+  });
+
   it("(b) every data-path element and CSS custom property matches native.generated.ts and primitives", () => {
     const elements = parseDataTokenElements(committedHtml);
     expect(elements.length).toBeGreaterThan(80);
