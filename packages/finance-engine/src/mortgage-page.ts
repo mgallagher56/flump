@@ -23,6 +23,7 @@ import {
 import { selectLoanToValue } from "./picture/selectors/loan-to-value.js";
 import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
 import { roundEstimate } from "./round-estimate.js";
+import { getUkCalendarDate } from "./uk-tax-year-calendar.js";
 
 /**
  * The Mortgage page's figures and rules (E12 S11): the sums and decisions web's Mortgage page made
@@ -824,7 +825,7 @@ export function scenarioMonthlyPayment(
 export interface OverpaymentRow {
   /** Months from today: 0, 12, 24 and so on, then the end of the term. */
   monthIndex: number;
-  /** The calendar year and month (1 to 12) of the point, counted from today's month. */
+  /** The calendar year and month (1 to 12) of the point, counted from today's London month. */
   year: number;
   month: number;
   /** Without the overpayment. An interest-only loan stays at the whole loan to the end. */
@@ -854,7 +855,7 @@ export function selectOverpayment(
   today: Date,
 ): Overpayment | null {
   const { loanAmount, interestRate, remainingTerm, overpayment } = values;
-  if (!(loanAmount > 0 && interestRate > 0 && remainingTerm > 0)) return null;
+  // Null until balance, rate and term are all above 0: the engine's own guard.
   const result = simulateMortgageOverpayment({
     loanAmount,
     annualRatePct: interestRate,
@@ -863,14 +864,19 @@ export function selectOverpayment(
     mortgageType,
   });
   if (!result) return null;
-  const interestOnly = mortgageType === "interest-only";
+  // Months are counted from today's London month, so a row never shifts with the phone's zone.
+  const [startYear, startMonth] = getUkCalendarDate(today).split("-").map(Number) as [
+    number,
+    number,
+  ];
   const rowAt = (monthIndex: number): OverpaymentRow => {
-    const at = new Date(today.getFullYear(), today.getMonth() + monthIndex, 1);
+    const count = startYear * 12 + (startMonth - 1) + monthIndex;
     return {
       monthIndex,
-      year: at.getFullYear(),
-      month: at.getMonth() + 1,
-      standard: Math.round(result.standardBalances[monthIndex] ?? (interestOnly ? loanAmount : 0)),
+      year: Math.floor(count / 12),
+      month: (count % 12) + 1,
+      // Both schedules hold a balance for every month from 0 to the end of the term.
+      standard: Math.round(result.standardBalances[monthIndex] ?? 0),
       overpay: Math.round(result.overpayBalances[monthIndex] ?? 0),
     };
   };
