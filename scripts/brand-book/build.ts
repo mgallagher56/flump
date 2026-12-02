@@ -1,5 +1,7 @@
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { MOTION_STORAGE_KEY } from "../../apps/marketing/src/motion/motionScript";
+import { THEME_STORAGE_KEY } from "../../packages/ui/src/hooks/themeScript";
 import { renderCharacterChapter } from "./chapters/character";
 import { renderChartsChapter } from "./chapters/charts";
 import { renderColourChapter } from "./chapters/colour";
@@ -71,11 +73,11 @@ ${css}
   try {
     const root = document.documentElement;
     root.classList.add("js-motion");
-    const theme = localStorage.getItem("flump-brand-book-theme");
+    const theme = localStorage.getItem("${THEME_STORAGE_KEY}");
     if (theme === "light" || theme === "dark") {
       root.setAttribute("data-theme", theme);
     }
-    if (localStorage.getItem("flump-brand-book-motion") === "reduce") {
+    if (localStorage.getItem("${MOTION_STORAGE_KEY}") === "reduce") {
       root.setAttribute("data-motion", "reduce");
     }
   } catch {}
@@ -96,8 +98,8 @@ ${renderTopBar(tokens, renderPageControls())}
 </footer>
 <script>
 (() => {
-  const THEME_KEY = "flump-brand-book-theme";
-  const MOTION_KEY = "flump-brand-book-motion";
+  const THEME_KEY = "${THEME_STORAGE_KEY}";
+  const MOTION_KEY = "${MOTION_STORAGE_KEY}";
   const root = document.documentElement;
   const themeButtons = document.querySelectorAll("[data-theme-choice]");
   const motionButton = document.querySelector("[data-motion-toggle]");

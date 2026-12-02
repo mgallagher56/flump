@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
+import { MOTION_STORAGE_KEY } from "../../apps/marketing/src/motion/motionScript";
 import {
   marketingDurations,
   marketingEasings,
@@ -18,6 +19,7 @@ import {
   spacing,
   zIndex,
 } from "../../packages/tokens/src/native.generated";
+import { THEME_STORAGE_KEY } from "../../packages/ui/src/hooks/themeScript";
 import { buildBrandBook } from "./build";
 import { REPO_ROOT, toCssIdent } from "./tokens";
 
@@ -166,6 +168,34 @@ describe("Flump brand book", () => {
     const tags = committedHtml.match(/<script\b[^>]*>/gi) ?? [];
     expect(tags.length).toBeGreaterThan(0);
     expect(new Set(tags)).toEqual(new Set(["<script>"]));
+  });
+
+  it("has no inline event handler and no outside or src script, so a CSP nonce covers every script", () => {
+    expect(committedHtml).not.toMatch(/<[a-z][^>]*\son[a-z]+\s*=/i);
+    expect(committedHtml).not.toMatch(/<script\b[^>]*\bsrc\s*=/i);
+    expect(committedHtml).not.toMatch(/javascript:/i);
+  });
+
+  it("saves the reader's choices under the keys the marketing site already uses and discloses", () => {
+    const scripts = [...committedHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+      (m) => m[1] ?? "",
+    );
+    const code = scripts.join("\n");
+    const keys = [...code.matchAll(/["'](flump[-\w.]*)["']/g)].map((m) => m[1]);
+    expect(new Set(keys)).toEqual(new Set([THEME_STORAGE_KEY, MOTION_STORAGE_KEY]));
+    // Written only by the controls' click handlers, never on load: the one writer is writeStorage.
+    expect(code.match(/localStorage\.(?:setItem|removeItem)\(/g)).toHaveLength(2);
+    const writes = [...code.matchAll(/writeStorage\(([A-Z]+_KEY[^;]*)\);/g)].map((m) => m[1]);
+    expect(writes).toEqual([
+      'THEME_KEY, choice === "system" ? null : choice',
+      'MOTION_KEY, next ? "reduce" : null',
+    ]);
+    for (const call of ["writeStorage(THEME_KEY", "writeStorage(MOTION_KEY"]) {
+      const at = code.indexOf(call);
+      expect(code.lastIndexOf('addEventListener("click"', at)).toBeGreaterThan(
+        code.lastIndexOf("function ", at),
+      );
+    }
   });
 
   it("(b) every data-path element and CSS custom property matches native.generated.ts and primitives", () => {

@@ -61,7 +61,7 @@ describe("brand book route", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
-    expect(res.headers.get("cache-control")).toBe("no-cache");
+    expect(res.headers.get("cache-control")).toBe("no-store");
     const body = await res.text();
     expect(body).toBe(
       '<!DOCTYPE html><head><script nonce="abc123">a()</script></head><body><script nonce="abc123">b()</script></body>',
@@ -100,7 +100,8 @@ describe("brand book route", () => {
     for (const p of [
       "/brand-book/README.md",
       `/brand-book/${BRAND_BOOK_FILE}`,
-      "/brand-book/assets/../README.md",
+      "/brand-book/assets/%2e%2e/README.md",
+      "/brand-book/assets/..%2fREADME.md",
     ]) {
       const res = await fetch(`${base}${p}`);
       expect(await res.text(), p).toBe("<html>catch-all</html>");
