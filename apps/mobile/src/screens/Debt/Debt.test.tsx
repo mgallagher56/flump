@@ -1,6 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo, Linking, ScrollView } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { renterHousehold } from "../../features/budget/budgetTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
@@ -250,6 +250,27 @@ describe("Debt", () => {
       expect(screen.queryByRole("link", { name: /^Car loan/ })).toBeNull();
       expect(screen.getByLabelText("Car loan, Personal loan, £8,400")).toBeOnTheScreen();
       expect(screen.getByTestId("debt-what-if-toggle")).toBeOnTheScreen();
+    });
+
+    it("the what-if's Update your details scrolls to Your debts and moves focus to its heading", async () => {
+      const focus = jest
+        .spyOn(AccessibilityInfo, "setAccessibilityFocus")
+        .mockImplementation(() => {});
+      const focusEvent = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation(() => {});
+      await debt(fakeApi(routes(ownerHousehold())));
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      fireEvent(screen.getByTestId("debt-list-section"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 640, width: 358, height: 300 } },
+      });
+      const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+      await user().press(screen.getByTestId("debt-what-if-toggle"));
+      await user().press(screen.getByRole("button", { name: "Update your details" }));
+      expect(scrollTo).toHaveBeenCalledWith({ y: 640, animated: false });
+      // One focus move to the "Your debts" heading, by node or by event.
+      expect(focus.mock.calls.length + focusEvent.mock.calls.length).toBe(1);
+      if (focusEvent.mock.calls.length) expect(focusEvent.mock.calls[0]?.[1]).toBe("focus");
     });
 
     it("offline with a rate missing: the prompt without its button", async () => {

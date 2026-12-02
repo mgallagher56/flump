@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { type ComponentRef, type Ref, useMemo } from "react";
 // The one place raw React Native text is allowed (biome.json, apps/mobile override).
 import { Text as NativeText, type TextProps as NativeTextProps } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -17,7 +17,12 @@ export interface TextProps
   truncate?: boolean;
   /** At most this many lines. */
   lineClamp?: 1 | 2 | 3 | 4;
+  /** For moving screen reader focus to a heading. */
+  ref?: Ref<TextRef>;
 }
+
+/** What a `Text` ref holds. */
+export type TextRef = ComponentRef<typeof NativeText>;
 
 /**
  * All text in the app. Sizes follow the phone's text size setting, which cannot be turned off here.

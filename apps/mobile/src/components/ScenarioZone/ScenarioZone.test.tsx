@@ -51,6 +51,28 @@ describe("ScenarioZone", () => {
     expect(onReset).toHaveBeenCalledTimes(1);
   });
 
+  it("shows its footer only while open, after Reset and before the notice", async () => {
+    const footer = <Text testID="zone-footer">Update your details</Text>;
+    await draw({ ...scenarioZoneStates.closed, footer });
+    expect(screen.queryByTestId("zone-footer")).toBeNull();
+    await screen.rerender(
+      <ThemeProvider scheme="light">
+        <ScenarioZone {...scenarioZoneStates.open} footer={footer} onReset={jest.fn()} isModified />
+      </ThemeProvider>,
+    );
+    const content = screen.getByTestId("scenario-zone-content");
+    const order = (content.props.children as { props?: { testID?: string } }[])
+      .flat()
+      .map((child) => child?.props?.testID ?? null)
+      .filter(Boolean);
+    expect(order).toEqual([
+      "scenario-zone-result",
+      "scenario-zone-reset",
+      "zone-footer",
+      "scenario-zone-notice",
+    ]);
+  });
+
   it("announces the outcome with its prefix only once something changed", async () => {
     const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
     await draw({ ...scenarioZoneStates.open, announcement: "" });
