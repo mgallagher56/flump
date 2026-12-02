@@ -25,10 +25,18 @@ appId: app.flump.mobile
     visible:
       id: "debt-hero"
     timeout: 30000
-- assertVisible:
-    id: "debt-figures-debt-free"
-- assertVisible:
-    id: "debt-figures-monthly"
+# In place assertions below a scroll position can fail on the light leg's phone, where a control
+# sits a few points under the fold (2 December 2026): every check scrolls to what it checks.
+- scrollUntilVisible:
+    element:
+      id: "debt-figures-debt-free"
+    direction: DOWN
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "debt-figures-monthly"
+    direction: DOWN
+    timeout: 15000
 - takeScreenshot: debt-owner-${THEME}
 - scrollUntilVisible:
     element:
@@ -51,8 +59,11 @@ appId: app.flump.mobile
       id: "pay-extra-outcome"
     direction: DOWN
     timeout: 15000
-- assertVisible:
-    text: "Debt-free .* sooner"
+- scrollUntilVisible:
+    element:
+      text: "Debt-free .* sooner"
+    direction: DOWN
+    timeout: 15000
 # Reset sits under the result and the order choice, so after the scroll that brought the result in
 # it can be just below the fold, by a few points that differ between themes and phones (the light
 # leg failed here on 2 December 2026). Scroll to it rather than assume it is already in view.
@@ -72,8 +83,12 @@ appId: app.flump.mobile
       id: "debt-hero"
     direction: UP
     timeout: 15000
-- assertVisible:
-    id: "debt-figures-debt-free"
+# Back up at the hero, the strip under it can still be just below the fold.
+- scrollUntilVisible:
+    element:
+      id: "debt-figures-debt-free"
+    direction: DOWN
+    timeout: 15000
 # One row opens S8's edit form for that debt. Account ids are made at runtime, so by its name.
 - scrollUntilVisible:
     element:
@@ -86,6 +101,10 @@ appId: app.flump.mobile
     visible:
       id: "account-form-name"
     timeout: 30000
-- assertVisible:
-    id: "account-form-delete"
+# Delete is the form's last control, below the fold; nothing has focus, so no keyboard covers it.
+- scrollUntilVisible:
+    element:
+      id: "account-form-delete"
+    direction: DOWN
+    timeout: 15000
 - takeScreenshot: debt-edit-${THEME}

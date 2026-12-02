@@ -25,8 +25,13 @@ appId: app.flump.mobile
     visible:
       id: "mortgage-hero"
     timeout: 30000
-- assertVisible:
-    id: "mortgage-figures-balance"
+# Every check scrolls to what it checks: a control can sit a few points under the fold on the light
+# leg's phone (2 December 2026).
+- scrollUntilVisible:
+    element:
+      id: "mortgage-figures-balance"
+    direction: DOWN
+    timeout: 15000
 - scrollUntilVisible:
     element:
       id: "mortgage-figures-rate"
@@ -57,8 +62,12 @@ appId: app.flump.mobile
       id: "mortgage-what-if-rate-base"
     direction: DOWN
     timeout: 15000
-- assertVisible:
-    id: "mortgage-what-if-rate-comparisons"
+# The comparisons sit under the base figures, below the fold once those are in view.
+- scrollUntilVisible:
+    element:
+      id: "mortgage-what-if-rate-comparisons"
+    direction: DOWN
+    timeout: 15000
 - runScript:
     file: ../scripts/assert-account-data.js
     env:
@@ -69,6 +78,10 @@ appId: app.flump.mobile
       id: "mortgage-details-saved"
     direction: UP
     timeout: 15000
-- assertVisible:
-    id: "mortgage-details-edit"
+# Edit sits above the saved details card, so scrolling up until the card shows can leave it above.
+- scrollUntilVisible:
+    element:
+      id: "mortgage-details-edit"
+    direction: UP
+    timeout: 15000
 - takeScreenshot: mortgage-details-${THEME}
