@@ -954,9 +954,11 @@ html[data-proto-level="2"] #checkin-summary > div:first-child [data-proto-doc] s
 }
 @media (max-width: 69.99rem) {
   html[data-proto-level="2"] [data-proto-onboarding-art] [data-proto-step-picture] {
-    width: 190px;
-    right: 16px;
-    top: 16px;
+    /* Fix (2 Dec 2026): was 190px, narrower than the picture's 280px minimum, so it was cropped.
+       The whole picture at its own minimum, inside the panel's 16px padding. */
+    width: min(280px, 100%);
+    right: auto;
+    top: auto;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
