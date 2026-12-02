@@ -40,8 +40,6 @@ describe("Icon", () => {
     ["teal", "primary"],
     ["sage", "chart.wealth"],
     ["apricot", "chart.debt"],
-    ["violet", "chart.accentPurple"],
-    ["rose", "chart.series5"],
     ["sky", "chart.accentCyan"],
     ["decor", "accent"],
   ] as const)("colour %s strokes in %s, in each theme", async (color, token) => {

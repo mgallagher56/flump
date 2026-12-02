@@ -1,3 +1,4 @@
+import { getUkCalendarDate } from "@flump/finance-engine/check-in";
 import {
   type AvalancheVsSnowballComparison,
   type PayoffOrder,
@@ -5,7 +6,6 @@ import {
   selectPayExtra,
 } from "@flump/finance-engine/debt";
 import { formatIsoMonthYear } from "@flump/finance-engine/mortgage";
-import { formatCurrency } from "@flump/format";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { SHOW_DATA } from "../../copy/accounts";
@@ -23,6 +23,7 @@ import { CollapsibleDrawer } from "../CollapsibleDrawer";
 import { CurrencyInput } from "../CurrencyInput";
 import { DataList } from "../DataList";
 import { FormField } from "../FormField";
+import { formatWholePounds } from "../Money/Money";
 import { OptionList } from "../OptionList";
 import { Text } from "../Text";
 import { createStyles } from "./PayExtraTool.styles";
@@ -51,10 +52,11 @@ export interface PayExtraToolProps {
   testID?: string;
 }
 
-/** "Sep 2029" for the month `offset` months from today, as web's `monthLabel`. */
+/** "Sep 2029" for the month `offset` months from today's London month, as web's `monthLabel`. */
 function monthLabel(offset: number, today: Date): string {
-  const at = new Date(today.getFullYear(), today.getMonth() + offset, 1);
-  const key = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-01`;
+  const [year, month] = getUkCalendarDate(today).split("-").map(Number) as [number, number];
+  const count = year * 12 + (month - 1) + offset;
+  const key = `${Math.floor(count / 12)}-${String((count % 12) + 1).padStart(2, "0")}-01`;
   return formatIsoMonthYear(key) ?? key;
 }
 
@@ -98,7 +100,7 @@ export function PayExtraTool({
   const interestRow = interestKnown
     ? {
         label: payExtra.showBaseline ? PAY_EXTRA.interestWithExtra : PAY_EXTRA.interestAtMinimum,
-        value: formatCurrency(
+        value: formatWholePounds(
           payExtra.showBaseline ? payExtra.interestYearScenario : payExtra.interestYearMinimum,
         ),
       }
@@ -202,13 +204,15 @@ export function PayExtraTool({
             rows={payExtra.yearRows.map((row) => ({
               id: String(row.month),
               label: monthLabel(row.month, today),
-              figure: formatCurrency(row.scenario),
-              spoken: `${payExtra.showBaseline ? PAY_EXTRA.withExtra : PAY_EXTRA.debtRemaining} ${formatCurrency(row.scenario)}`,
+              figure: formatWholePounds(row.scenario),
+              spoken: `${payExtra.showBaseline ? PAY_EXTRA.withExtra : PAY_EXTRA.debtRemaining} ${formatWholePounds(row.scenario)}`,
               detail: payExtra.showBaseline
                 ? {
                     label: PAY_EXTRA.minimumOnly,
                     figure:
-                      row.minimum === null ? PAY_EXTRA.notPaidOffCell : formatCurrency(row.minimum),
+                      row.minimum === null
+                        ? PAY_EXTRA.notPaidOffCell
+                        : formatWholePounds(row.minimum),
                   }
                 : undefined,
             }))}

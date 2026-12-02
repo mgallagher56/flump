@@ -16,8 +16,9 @@ describe("IconTile", () => {
     ["apricot", "surface.tint.apricot", "chart.debt"],
     ["teal", "surface.tint.teal", "primary"],
     ["sage", "surface.tint.sage", "chart.wealth"],
-    ["violet", "surface.tint.violet", "chart.accentPurple"],
-    ["rose", "surface.tint.rose", "chart.series5"],
+    // Violet and rose are the orb's only (STYLE-GUIDE 2.7 MC1): neutral until the redesign.
+    ["violet", "surface.subtle", "text.secondary"],
+    ["rose", "surface.subtle", "text.secondary"],
     ["sky", "surface.tint.sky", "chart.accentCyan"],
     ["accent", "accent.subtle", "accent"],
     ["neutral", "surface.subtle", "text.secondary"],

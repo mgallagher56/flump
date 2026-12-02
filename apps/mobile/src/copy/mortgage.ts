@@ -9,6 +9,8 @@
  * fixed rate line states when it ends with no alarm, and a renter's screen assumes nothing (advice
  * policy R1). The figures come from the engine; these functions only put them into words.
  */
+
+import { getUkCalendarDate } from "@flump/finance-engine/check-in";
 import {
   type FixedRateEndFact,
   formatDuration,
@@ -23,12 +25,19 @@ import { formatCurrency } from "@flump/format";
 const pounds = (value: number) => formatCurrency(value);
 
 /** Web's "balance, interest rate and years left". */
-export const formatList = (items: readonly string[]): string =>
+const formatList = (items: readonly string[]): string =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 /** Up to 2 decimals, en-GB: the rate in sentences ("4.25"). */
 const RATE = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
-export const rateNumber = (rate: number) => RATE.format(rate);
+const rateNumber = (rate: number) => RATE.format(rate);
+
+/** Loan to value as web's `Num`: 60%, 38.7%, to the engine's fraction digits. */
+export const ltvPercent = (percent: number, fractionDigits: number) =>
+  `${new Intl.NumberFormat("en-GB", {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(percent)}%`;
 
 /** Web's `PageHeader` and tabs. */
 export const MORTGAGE = {
@@ -152,17 +161,23 @@ export const DETAILS = {
 /** "Saved. Last updated November 2026", or "Saved". */
 export function savedLine(lastUpdated: MortgageLastUpdated | null): string {
   if (!lastUpdated) return DETAILS.saved;
-  const when =
+  // A day is read in London, then written from its own date in UTC so it never shifts.
+  const [year, month, day] =
     lastUpdated.kind === "day"
-      ? new Date(lastUpdated.iso).toLocaleDateString("en-GB", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        })
-      : new Date(lastUpdated.year, lastUpdated.month - 1, 1).toLocaleDateString("en-GB", {
-          month: "long",
-          year: "numeric",
-        });
+      ? (getUkCalendarDate(new Date(lastUpdated.iso)).split("-").map(Number) as [
+          number,
+          number,
+          number,
+        ])
+      : [lastUpdated.year, lastUpdated.month, 1];
+  const options: Intl.DateTimeFormatOptions =
+    lastUpdated.kind === "day"
+      ? { day: "numeric", month: "long", year: "numeric" }
+      : { month: "long", year: "numeric" };
+  const when = new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-GB", {
+    timeZone: "UTC",
+    ...options,
+  });
   return `${DETAILS.saved}. Last updated ${when}`;
 }
 
@@ -308,7 +323,7 @@ export const overpayTableCaption = (hasOverpayment: boolean) =>
     : "Mortgage balance by year";
 
 /** "June 2028" for a stored ISO date, read in UTC as web's `RateChangeTool`. */
-export function longMonthYear(iso: string): string | null {
+function longMonthYear(iso: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!match) return null;
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));

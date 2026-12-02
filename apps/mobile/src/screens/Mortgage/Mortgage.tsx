@@ -8,7 +8,6 @@ import {
   type MortgageScenarioValues,
   scenarioMonthlyPayment,
 } from "@flump/finance-engine/mortgage";
-import { formatCurrency } from "@flump/format";
 import { type ReactNode, useContext, useMemo, useState } from "react";
 import { Linking, View } from "react-native";
 import { Button } from "../../components/Button";
@@ -39,6 +38,7 @@ import {
   interestLegend,
   interestShare,
   loanLegend,
+  ltvPercent,
   MORTGAGE,
   partialLabel,
   partialPrompt,
@@ -89,13 +89,6 @@ export interface MortgageProps {
 }
 
 const open = (link: WebLink) => () => void Linking.openURL(link.url);
-
-/** Loan to value as web's `Num`: 60%, 38.7%. */
-const ltvText = (percent: number, fractionDigits: number) =>
-  `${new Intl.NumberFormat("en-GB", {
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  }).format(percent)}%`;
 
 /**
  * Your mortgage (E12 S11, plan 9.10c): web's Mortgage page for the same rows, in the approved
@@ -360,7 +353,7 @@ function Ready({
             label: FIGURES.ltv,
             value: null,
             text: page.loanToValue
-              ? ltvText(page.loanToValue.percent, page.loanToValue.fractionDigits)
+              ? ltvPercent(page.loanToValue.percent, page.loanToValue.fractionDigits)
               : undefined,
             explain: page.isBtl ? FIGURES.ltvExplainBtl : FIGURES.ltvExplain,
             emptyNote:
@@ -565,11 +558,11 @@ function CostDetails({ page }: { page: MortgagePageFromRows }) {
     page.mortgageType,
   );
   const row = (label: string, value: number, testID: string) => (
-    <View accessible accessibilityLabel={`${label}, ${formatCurrency(value)}`} testID={testID}>
+    <View accessible accessibilityLabel={`${label}, ${formatWholePounds(value)}`} testID={testID}>
       <Text textStyle="label.md" color="secondary">
         {label}
       </Text>
-      <Text tabular>{formatCurrency(value)}</Text>
+      <Text tabular>{formatWholePounds(value)}</Text>
     </View>
   );
   return (

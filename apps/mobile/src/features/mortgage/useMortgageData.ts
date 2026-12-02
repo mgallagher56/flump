@@ -60,7 +60,7 @@ export type MortgageDataState =
  * The page for a choice, from the engine. With no choice, web's opening view. With one, as web's
  * tab switch and account choice: that mortgage's stored figures, 0 where none is saved.
  */
-export function mortgagePageFor(
+function mortgagePageFor(
   rows: {
     accounts: Parameters<typeof selectMortgagePageFromRows>[0]["accounts"];
     details: Parameters<typeof selectMortgagePageFromRows>[0]["details"];

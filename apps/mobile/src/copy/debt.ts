@@ -100,7 +100,7 @@ const TYPE_LABELS: Partial<Record<DebtType, string>> = {
   other: "Other",
 };
 
-export const debtTypeLabel = (type: DebtType | undefined): string =>
+const debtTypeLabel = (type: DebtType | undefined): string =>
   (type && TYPE_LABELS[type]) || "Other";
 
 /** "1 Jan 2027" for a stored ISO date, read in UTC as web's `formatPromoDate`. */
