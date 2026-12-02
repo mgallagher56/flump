@@ -2,9 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { scenarioMonthlyPayment, selectOverpayment } from "./mortgage-page.js";
 
-/** Local dates, as the rows count months from today's month in the phone's own time. */
-const NOV_2026 = new Date(2026, 10, 20);
-const JAN_2026 = new Date(2026, 0, 10);
+/** Midday in London, so the London month is the one named whatever the machine's zone. */
+const NOV_2026 = new Date("2026-11-20T12:00:00Z");
+const JAN_2026 = new Date("2026-01-10T12:00:00Z");
 
 describe("scenarioMonthlyPayment", () => {
   it("adds the overpayment to the payment at the scenario's figures", () => {
@@ -75,6 +75,27 @@ describe("selectOverpayment", () => {
       [0, 2026, 1],
       [12, 2027, 1],
       [30, 2028, 7],
+    ]);
+  });
+
+  it("counts from the London month: 23:30 on 31 October in UTC is already November in London", () => {
+    // 2026-10-31T23:30Z is 31 October in London (GMT from 25 October), so October; an hour later,
+    // 1 November 00:30 London, November.
+    const october = selectOverpayment(
+      { loanAmount: 100_000, interestRate: 6, remainingTerm: 1, overpayment: 0 },
+      "interest-only",
+      new Date("2026-10-31T23:30:00Z"),
+    );
+    expect(october?.rows[0]).toMatchObject({ year: 2026, month: 10 });
+    const november = selectOverpayment(
+      { loanAmount: 100_000, interestRate: 6, remainingTerm: 1, overpayment: 0 },
+      "interest-only",
+      new Date("2026-11-01T00:30:00Z"),
+    );
+    // 12 months on from November 2026 is November 2027.
+    expect(november?.rows.map((r) => [r.year, r.month])).toEqual([
+      [2026, 11],
+      [2027, 11],
     ]);
   });
 
