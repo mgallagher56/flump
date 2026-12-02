@@ -1,4 +1,4 @@
-import { formatDuration, formatRate, simulateMortgageOverpayment } from "@flump/finance-engine";
+import { formatDuration, formatRate, selectOverpayment } from "@flump/finance-engine";
 import {
   CHART_INK,
   ChartFigure,
@@ -267,19 +267,17 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
   const simulation = useMemo(() => {
     if (!hasInputs) return null;
 
-    const result = simulateMortgageOverpayment({
-      loanAmount,
-      annualRatePct: interestRate,
-      termYears: remainingTerm,
-      overpayment,
+    // The schedules, the payment with the extra and the yearly rows come from the engine, which
+    // the mobile app reads too (E12 S11).
+    const selected = selectOverpayment(
+      { loanAmount, interestRate, remainingTerm, overpayment },
       mortgageType,
-    });
-    if (!result) return null;
+      new Date(),
+    );
+    if (!selected) return null;
 
     const {
       monthlyScheduled,
-      standardBalances,
-      overpayBalances,
       standardTotalInterest,
       overpayTotalInterest,
       interestSaved,
@@ -287,37 +285,19 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
       newTermMonths,
       principalReduced,
       totalMonths,
-    } = result;
+    } = selected.result;
 
-    // One point a year, labelled with the calendar year (this year first), and the end of the
-    // term as the last point when it falls part way through a year.
-    const now = new Date();
-    const dateAt = (monthIdx: number) => new Date(now.getFullYear(), now.getMonth() + monthIdx, 1);
     // Built from a "YYYY-MM" key so the month never shifts with the time zone ("Sep", never "Sept").
-    const monthAt = (monthIdx: number) => {
-      const date = dateAt(monthIdx);
-      return formatMonthTick(
-        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
-      );
-    };
-    const rowAt = (monthIdx: number): ChartRow => ({
-      year: String(dateAt(monthIdx).getFullYear()),
-      month: monthAt(monthIdx),
-      standard: Math.round(standardBalances[monthIdx] ?? (isInterestOnly ? loanAmount : 0)),
-      overpay: Math.round(overpayBalances[monthIdx] ?? 0),
-    });
-    const chartData: ChartRow[] = [];
-    for (let monthIdx = 0; monthIdx <= totalMonths; monthIdx += 12) {
-      chartData.push(rowAt(monthIdx));
-    }
-    if (totalMonths % 12 !== 0) {
-      const end = rowAt(totalMonths);
-      if (chartData.at(-1)?.year === end.year) chartData[chartData.length - 1] = end;
-      else chartData.push(end);
-    }
+    const chartData: ChartRow[] = selected.rows.map((row) => ({
+      year: String(row.year),
+      month: formatMonthTick(`${row.year}-${String(row.month).padStart(2, "0")}`),
+      standard: row.standard,
+      overpay: row.overpay,
+    }));
 
     return {
       monthlyScheduled,
+      paymentWithExtra: selected.paymentWithExtra,
       standardTotalInterest,
       overpayTotalInterest,
       interestSaved,
@@ -327,15 +307,7 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
       totalMonths,
       chartData,
     };
-  }, [
-    hasInputs,
-    loanAmount,
-    interestRate,
-    remainingTerm,
-    overpayment,
-    isInterestOnly,
-    mortgageType,
-  ]);
+  }, [hasInputs, loanAmount, interestRate, remainingTerm, overpayment, mortgageType]);
 
   const interestSaved = simulation?.interestSaved ?? null;
   const monthsSaved = simulation?.monthsSaved ?? null;
@@ -423,7 +395,7 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
                 label: isInterestOnly
                   ? "Interest payment with the extra"
                   : "Monthly payment with the extra",
-                value: formatCurrency(simulation.monthlyScheduled + overpayment),
+                value: formatCurrency(simulation.paymentWithExtra),
               }
             : undefined
         }
