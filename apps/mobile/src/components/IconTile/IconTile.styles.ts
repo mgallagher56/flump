@@ -15,13 +15,17 @@ export type IconTileTone =
 
 export type IconTileSize = 16 | 20 | 24 | 32 | 40;
 
-/** The glyph's colour for each tone, from the icon's domain colours. Never a status token. */
+/**
+ * The glyph's colour for each tone, from the icon's domain colours. Never a status token. Violet
+ * and rose are the orb's only today (STYLE-GUIDE 2.7 MC1), so those two tones draw as neutral
+ * until the redesign's tile tokens land; the props stay the same.
+ */
 export const GLYPH_COLOR = {
   teal: "teal",
   sage: "sage",
   apricot: "apricot",
-  violet: "violet",
-  rose: "rose",
+  violet: "secondary",
+  rose: "secondary",
   sky: "sky",
   accent: "decor",
   neutral: "secondary",
@@ -40,8 +44,9 @@ export const createStyles = (theme: Theme) =>
     teal: { backgroundColor: theme.colors["surface.tint.teal"] },
     sage: { backgroundColor: theme.colors["surface.tint.sage"] },
     apricot: { backgroundColor: theme.colors["surface.tint.apricot"] },
-    violet: { backgroundColor: theme.colors["surface.tint.violet"] },
-    rose: { backgroundColor: theme.colors["surface.tint.rose"] },
+    // Neutral for now: violet and rose tints are the orb's only (STYLE-GUIDE 2.7 MC1).
+    violet: { backgroundColor: theme.colors["surface.subtle"] },
+    rose: { backgroundColor: theme.colors["surface.subtle"] },
     sky: { backgroundColor: theme.colors["surface.tint.sky"] },
     accent: { backgroundColor: theme.colors["accent.subtle"] },
     neutral: { backgroundColor: theme.colors["surface.subtle"] },

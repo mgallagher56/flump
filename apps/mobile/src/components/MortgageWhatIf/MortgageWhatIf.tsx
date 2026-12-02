@@ -6,7 +6,6 @@ import {
   selectOverpayment,
   selectRateChange,
 } from "@flump/finance-engine/mortgage";
-import { formatCurrency } from "@flump/format";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { SHOW_DATA } from "../../copy/accounts";
@@ -36,6 +35,7 @@ import { CurrencyInput } from "../CurrencyInput";
 import { DataList } from "../DataList";
 import { FormField } from "../FormField";
 import { InfoTip } from "../InfoTip";
+import { formatWholePounds } from "../Money/Money";
 import { OptionList } from "../OptionList";
 import { PercentInput } from "../PercentInput";
 import { Text } from "../Text";
@@ -202,7 +202,7 @@ function Overpay({
     ? overpayNote(selected.interestSavedEstimate, values.interestRate)
     : rateAssumption(values.interestRate);
   const row = hasOverpayment
-    ? `${interestOnly ? OVERPAY.interestPaymentWithExtra : OVERPAY.paymentWithExtra}: ${formatCurrency(selected.paymentWithExtra)}`
+    ? `${interestOnly ? OVERPAY.interestPaymentWithExtra : OVERPAY.paymentWithExtra}: ${formatWholePounds(selected.paymentWithExtra)}`
     : null;
   return (
     <View style={styles.panel} testID={testID}>
@@ -259,10 +259,10 @@ function Overpay({
           rows={selected.rows.map((r) => ({
             id: String(r.monthIndex),
             label: String(r.year),
-            figure: formatCurrency(r.standard),
-            spoken: `${hasOverpayment ? OVERPAY.noOverpayment : OVERPAY.balanceOwed} ${formatCurrency(r.standard)}`,
+            figure: formatWholePounds(r.standard),
+            spoken: `${hasOverpayment ? OVERPAY.noOverpayment : OVERPAY.balanceOwed} ${formatWholePounds(r.standard)}`,
             detail: hasOverpayment
-              ? { label: OVERPAY.withOverpayment, figure: formatCurrency(r.overpay) }
+              ? { label: OVERPAY.withOverpayment, figure: formatWholePounds(r.overpay) }
               : undefined,
           }))}
           testID={`${testID}-table`}
@@ -334,7 +334,7 @@ function RateChange({
             accessible
             accessibilityLabel={[
               paymentAt(change.rates.baseRatePct),
-              formatCurrency(shownFigures.base),
+              formatWholePounds(shownFigures.base),
               note,
             ]
               .filter(Boolean)
@@ -346,7 +346,7 @@ function RateChange({
               {paymentAt(change.rates.baseRatePct)}
             </Text>
             <Text textStyle="heading.md" tabular testID={`${testID}-base`}>
-              {formatCurrency(shownFigures.base)}
+              {formatWholePounds(shownFigures.base)}
             </Text>
             {note ? (
               <Text textStyle="body.sm" color="secondary" tabular>
