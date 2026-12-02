@@ -371,6 +371,62 @@ describe("TabBar", () => {
     }
   });
 
+  // iOS accessibility text sizes (React Native's iOS multipliers for the five accessibility
+  // categories) and Android's largest font scale: P19's scrolling label row engages, every tab
+  // stays in the tablist in web's order with its 48 point target, and no label is clipped, so all
+  // five are reachable by swiping or by the screen reader (coordinator, 2 December 2026).
+  describe.each([
+    ["iOS accessibility medium", 1.786, 402],
+    ["iOS accessibility large", 2.143, 402],
+    ["iOS accessibility extra large", 2.643, 402],
+    ["iOS accessibility extra extra large", 3.143, 402],
+    ["iOS accessibility extra extra extra large", 3.571, 402],
+    ["iOS accessibility extra extra extra large, small phone", 3.571, 320],
+    ["Android font scale 2.0", 2, 411],
+  ])("at %s (%sx, %i points)", (_name, scale, width) => {
+    it("scrolls one row of all five labelled tabs, each with its 48 point target", async () => {
+      phone(scale, width);
+      await renderBar("home", "light", scale);
+      expect(screen.getByTestId("tab-scroll").props.horizontal).toBe(true);
+      expect(rows().map((row) => row.tabs)).toEqual([
+        ["tab-home", "tab-accounts", "tab-budget", "tab-taxAndPay", "tab-more"],
+      ]);
+      for (const tab of screen.getAllByRole("tab")) {
+        expect(flat<ViewStyle>(tab.props.style)).toMatchObject({ minHeight: 48, minWidth: 48 });
+      }
+      for (const item of TABS) {
+        expect(screen.getByRole("tab", { name: item.label })).toBeOnTheScreen();
+        expect(screen.getByText(item.label).props.numberOfLines).toBeUndefined();
+      }
+      // P19: from 150% text the label alone names the tab.
+      expect(
+        screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenElements: true }),
+      ).toHaveLength(0);
+    });
+
+    it("brings More into view when it is the current tab", async () => {
+      phone(scale, width);
+      const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+      await render(
+        <ThemeProvider scheme="light" textScale={scale}>
+          <TabBar items={TABS} activeKey="more" onSelect={jest.fn()} />
+        </ThemeProvider>,
+      );
+      const viewport = width - 8;
+      await fireEvent(screen.getByTestId("tab-bar"), "layout", {
+        nativeEvent: { layout: { width: viewport } },
+      });
+      // A row about twice the viewport, More as its last cell.
+      const content = viewport * 2;
+      await fireEvent(screen.getByTestId("tab-scroll"), "contentSizeChange", content, 48);
+      await fireEvent(screen.getByTestId("tab-cell-more"), "layout", {
+        nativeEvent: { layout: { x: content - 90, width: 90 } },
+      });
+      // More's cell ends at the row's end, so the bar scrolls to its furthest: content - viewport.
+      expect(scrollTo).toHaveBeenCalledWith({ x: content - viewport, animated: false });
+    });
+  });
+
   it("when scrolling, scrolls the active tab into view on mount and when activeKey changes", async () => {
     phone(2, 320);
     const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});

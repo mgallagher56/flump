@@ -1,0 +1,18 @@
+# Taps the tab whose test id is in TAB (for example tab-more). From 150% text the tab bar is a
+# sideways-scrolling row of labels (phone audit P19), so a tab can sit past the bar's edge: the bar
+# is swiped left, at most four times, until the tab shows. At the normal size it shows at once and
+# nothing is swiped. Maestro's own scrollUntilVisible swipes the page, not the bar.
+appId: app.flump.mobile
+---
+- repeat:
+    while:
+      notVisible:
+        id: ${TAB}
+    times: 4
+    commands:
+      - swipe:
+          from:
+            id: "tab-scroll"
+          direction: LEFT
+- tapOn:
+    id: ${TAB}
