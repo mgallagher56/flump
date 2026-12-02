@@ -34,6 +34,8 @@ import { DateField } from "../../components/DateField";
 import { dateFieldStates } from "../../components/DateField/DateField.states";
 import { DebtHelpLink } from "../../components/DebtHelpLink";
 import { debtHelpLinkStates } from "../../components/DebtHelpLink/DebtHelpLink.states";
+import { DebtList } from "../../components/DebtList";
+import { debtListStates } from "../../components/DebtList/DebtList.states";
 import { EmptyState } from "../../components/EmptyState";
 import { emptyStateStates } from "../../components/EmptyState/EmptyState.states";
 import { ErrorState } from "../../components/ErrorState";
@@ -60,6 +62,10 @@ import { ListRow } from "../../components/ListRow";
 import { listRowStates } from "../../components/ListRow/ListRow.states";
 import { Money } from "../../components/Money";
 import { moneyStates } from "../../components/Money/Money.states";
+import { MortgageDetails } from "../../components/MortgageDetails";
+import { mortgageDetailsStates } from "../../components/MortgageDetails/MortgageDetails.states";
+import { MortgageWhatIf } from "../../components/MortgageWhatIf";
+import { mortgageWhatIfStates } from "../../components/MortgageWhatIf/MortgageWhatIf.states";
 import { NetWorthBasisLine } from "../../components/NetWorthBasisLine";
 import { netWorthBasisLineStates } from "../../components/NetWorthBasisLine/NetWorthBasisLine.states";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars";
@@ -67,6 +73,8 @@ import { netWorthTrendBarsStates } from "../../components/NetWorthTrendBars/NetW
 import { OptionList } from "../../components/OptionList";
 import type { OptionListProps } from "../../components/OptionList/OptionList";
 import { optionListStates } from "../../components/OptionList/OptionList.states";
+import { PayExtraTool } from "../../components/PayExtraTool";
+import { payExtraToolStates } from "../../components/PayExtraTool/PayExtraTool.states";
 import { PercentInput } from "../../components/PercentInput";
 import { percentInputStates } from "../../components/PercentInput/PercentInput.states";
 import { PhraseConfirm } from "../../components/PhraseConfirm";
@@ -208,4 +216,8 @@ export const GALLERY: readonly GalleryEntry[] = [
   entry("BreathingRoom", BreathingRoom, breathingRoomStates),
   entry("BudgetEntryForm", BudgetEntryForm, budgetEntryFormStates),
   entry("BudgetEditor", BudgetEditor, budgetEditorStates),
+  entry("DebtList", DebtList, debtListStates),
+  entry("PayExtraTool", PayExtraTool, payExtraToolStates),
+  entry("MortgageDetails", MortgageDetails, mortgageDetailsStates),
+  entry("MortgageWhatIf", MortgageWhatIf, mortgageWhatIfStates),
 ];

@@ -27,6 +27,7 @@ export const accountRowStates = {
     tile: { name: "trending-down", tone: "apricot" },
     onPress: noop,
   },
+  readOnly: { name: "Car loan", typeLine: "Personal loan", balance: 8400 },
   noBalance: { name: "Pension", typeLine: null, balance: undefined, onPress: noop },
   longName: {
     name: "Stocks and shares ISA with a much longer name than most",

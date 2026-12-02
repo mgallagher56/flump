@@ -1,0 +1,144 @@
+import { render, screen, userEvent } from "@testing-library/react-native";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { MortgageWhatIf, type MortgageWhatIfProps } from "./MortgageWhatIf";
+import { mortgageWhatIfStates } from "./MortgageWhatIf.states";
+
+const draw = (props: MortgageWhatIfProps) =>
+  render(
+    <ThemeProvider scheme="light">
+      <MortgageWhatIf {...props} />
+    </ThemeProvider>,
+  );
+
+describe("MortgageWhatIf", () => {
+  it("Overpay at £0: the prompt, the rate assumption and no table columns for the extra", async () => {
+    await draw(mortgageWhatIfStates.overpay);
+    expect(screen.getByText("Type an amount to see what changes")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Assumes the rate stays at 4.5% for the whole term."),
+    ).toBeOnTheScreen();
+    // 218 months is 18 years 2 months.
+    expect(
+      screen.getByText("Illustration: the mortgage is paid off over 18 years 2 months."),
+    ).toBeOnTheScreen();
+  });
+
+  it("£200 extra: sooner, the interest saved as a rounded estimate and the payment with it", async () => {
+    await draw(mortgageWhatIfStates.overpaying);
+    expect(screen.getByText("Paid off sooner by")).toBeOnTheScreen();
+    // The engine's figures for £186,000 at 4.5% over 218 months with £200 extra; the payment with
+    // the extra is the scheduled £1,250.47 plus £200, shown as £1,450.
+    expect(screen.getByTestId("mortgage-what-if-overpay-row").props.children).toBe(
+      "Monthly payment with the extra: £1,450",
+    );
+    // Observed from the engine: £18,539.30 saved, rounded to three figures, and 42 months sooner.
+    expect(screen.getByTestId("mortgage-what-if-overpay-note").props.children).toBe(
+      "Less interest in total (estimate): ~£18,500. Assumes the rate stays at 4.5% for the whole term.",
+    );
+    expect(screen.getByTestId("mortgage-what-if-overpay-outcome").props.children).toBe(
+      "3 years 6 months",
+    );
+  });
+
+  it("the yearly table behind Show data, a row a year from today", async () => {
+    await draw(mortgageWhatIfStates.overpaying);
+    await userEvent.setup().press(screen.getByText("Show data"));
+    expect(
+      screen.getByText("Mortgage balance by year, no overpayment and with overpayment"),
+    ).toBeOnTheScreen();
+    // The first row is this year at the whole balance on both lines.
+    expect(
+      screen.getByLabelText(
+        "2026, Balance owed, no overpayment £186,000, Balance owed, with overpayment £186,000",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("typing an overpayment calls back with it; clearing it is £0", async () => {
+    const onChange = jest.fn();
+    await draw({ ...mortgageWhatIfStates.overpay, onChange });
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId("mortgage-what-if-overpay-extra"), "150");
+    expect(onChange).toHaveBeenLastCalledWith("overpayment", 150);
+    await user.clear(screen.getByTestId("mortgage-what-if-overpay-extra"));
+    expect(onChange).toHaveBeenLastCalledWith("overpayment", 0);
+  });
+
+  it("Rate change: the payment now and 1 point either way, from the fixed rate's end", async () => {
+    await draw(mortgageWhatIfStates.rateChange);
+    expect(screen.getByTestId("mortgage-what-if-rate-basis").props.children).toBe(
+      "Starting from £186,000 at 4.5%, fixed until July 2028.",
+    );
+    expect(screen.getByText("Payment at 4.5%")).toBeOnTheScreen();
+    // Observed from the engine (estimateMortgageAtFixEnd, roundRateChange): £1,251 now, £1,343
+    // (+£93) a point higher, £1,162 (−£89) a point lower, from £174,547 owed at the fix end.
+    expect(screen.getByTestId("mortgage-what-if-rate-base").props.children).toBe("£1,251");
+    expect(
+      screen.getByLabelText("Payment at 5.5%, 1 point higher, £1,343 (+£93)"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Payment at 3.5%, 1 point lower, £1,162 (−£89)"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Starting from your estimated balance of £174,547 when your fixed rate ends in July 2028.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("a blank rate change shows the payment now and no comparison", async () => {
+    await draw({ ...mortgageWhatIfStates.rateChange, delta: null });
+    expect(screen.getByText("Payment at 4.5%")).toBeOnTheScreen();
+    expect(screen.queryByTestId("mortgage-what-if-rate-comparisons")).toBeNull();
+  });
+
+  it("with no rate saved, each tool names what to add", async () => {
+    await draw(mortgageWhatIfStates.missing);
+    expect(
+      screen.getByText("Add your interest rate to see what overpaying would change."),
+    ).toBeOnTheScreen();
+    await draw({ ...mortgageWhatIfStates.missing, tool: "rate-change" });
+    expect(
+      screen.getByText(
+        "Add a loan amount, interest rate and term to see how rate changes affect the payment.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("the tool choice, and Overpay or save on the website", async () => {
+    const onToolChange = jest.fn();
+    const onPress = jest.fn();
+    await draw({
+      ...mortgageWhatIfStates.overpay,
+      onToolChange,
+      overpayOrSave: { label: "Overpay or save on the website", onPress },
+    });
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("mortgage-what-if-tool-rate-change"));
+    expect(onToolChange).toHaveBeenCalledWith("rate-change");
+    await user.press(screen.getByRole("link", { name: "Overpay or save on the website" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("Starting figures: years and months typed set the term in years, marked as changed", async () => {
+    const onChange = jest.fn();
+    await draw({
+      ...mortgageWhatIfStates.overpay,
+      values: { ...mortgageWhatIfStates.overpay.values, remainingTerm: 20 },
+      onChange,
+    });
+    const user = userEvent.setup();
+    await user.press(screen.getByText("Starting figures"));
+    expect(screen.getByTestId("mortgage-what-if-edited-remainingTerm")).toBeOnTheScreen();
+    expect(screen.queryByTestId("mortgage-what-if-edited-loanAmount")).toBeNull();
+    await user.clear(screen.getByTestId("mortgage-what-if-months"));
+    await user.type(screen.getByTestId("mortgage-what-if-months"), "6");
+    // 20 years and 6 months is 246 months, 20.5 years.
+    expect(onChange).toHaveBeenLastCalledWith("remainingTerm", 20.5);
+  });
+
+  it.each(Object.entries(mortgageWhatIfStates))("%s holds at 200%% text", async (_n, props) => {
+    await expectHoldsAtDoubleText(<MortgageWhatIf {...props} />);
+  });
+});
