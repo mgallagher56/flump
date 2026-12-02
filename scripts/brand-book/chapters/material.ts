@@ -72,7 +72,7 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
             <div class="motion-demo-body">
               <strong class="card-title">Floating glass orbs</strong>
               <figcaption class="swatch-note">
-                Four glass orbs floating slowly in place, used in the top band of feature and area pages on the website.
+                Four glass orbs floating slowly in place, used in the top band of the features, area and AI connection pages on the website.
               </figcaption>
             </div>
           </figure>

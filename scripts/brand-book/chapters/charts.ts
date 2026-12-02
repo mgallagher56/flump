@@ -162,7 +162,7 @@ export function renderChartsChapter(tokens: BrandTokens): string {
             <h3 class="card-title">Axes, estimates and formatting</h3>
             <ul class="plain-list">
               <li>Future estimates use a dashed line with assumptions stated directly beneath; estimates over one year show a shaded range with low and high pound figures in text.</li>
-              <li>Bar axes always start at zero, with no logarithmic scales or second vertical axis.</li>
+              <li>Bar axes always start at zero, a zero line is drawn when values cross zero, and there are no logarithmic scales or second vertical axis.</li>
               <li>Keep at most six ticks on the horizontal axis, format years in full ("2030") and use three-letter months ("Sep", never "Sept").</li>
               <li>All axis, legend and tooltip figures use fixed-width UK currency formatting, and unknown values show as "Not set" rather than zero.</li>
             </ul>
