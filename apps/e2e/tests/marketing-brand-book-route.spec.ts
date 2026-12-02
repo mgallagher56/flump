@@ -76,7 +76,8 @@ test("its scripts run under the site's CSP with no console error", async ({ page
   await expect(page.locator("html")).toHaveClass(/js-motion/);
   await page.locator('[data-theme-choice="dark"]').first().click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  const firstImage = page.locator('img[src^="assets/"]').first();
+  // Each screen has a light and a dark copy; only the current theme's copy is shown.
+  const firstImage = page.locator('img[src^="assets/"]:visible').first();
   await firstImage.scrollIntoViewIfNeeded();
   await expect
     .poll(() => firstImage.evaluate((img: HTMLImageElement) => img.naturalWidth))
