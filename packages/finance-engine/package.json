@@ -36,6 +36,16 @@
       "import": "./dist/budget-entry.js",
       "default": "./src/budget-entry.ts"
     },
+    "./debt": {
+      "types": "./dist/debt-entry.d.ts",
+      "import": "./dist/debt-entry.js",
+      "default": "./src/debt-entry.ts"
+    },
+    "./mortgage": {
+      "types": "./dist/mortgage-entry.d.ts",
+      "import": "./dist/mortgage-entry.js",
+      "default": "./src/mortgage-entry.ts"
+    },
     "./home-strip": {
       "types": "./dist/home-strip-entry.d.ts",
       "import": "./dist/home-strip-entry.js",

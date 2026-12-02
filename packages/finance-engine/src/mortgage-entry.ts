@@ -1,0 +1,61 @@
+/**
+ * The Mortgage page on its own (`@flump/finance-engine/mortgage`), for the mobile app (E12 S11).
+ * Metro does not drop unused exports, so importing the package root bundles all of it, including
+ * the tax vector catalogue. This entry reaches the mortgage maths and the fix-end facts but not
+ * the vector sign-off (`tax-year-verification.ts`) or the debt payoff schedule;
+ * `mortgage-entry.test.ts` keeps them out. `selectMortgagePageFromRows` takes the API rows and
+ * does every sum.
+ */
+
+export { estimateHomeEquity, type HomeEquity, type HomeProperty } from "./home-equity.js";
+export {
+  type CompareMortgageRatesResult,
+  calculateMortgageCostSummary,
+  calculateMortgagePayment,
+  compareMortgageRates,
+  estimateMortgageAtFixEnd,
+  type MortgageCostSummary,
+  simulateMortgageOverpayment,
+} from "./mortgage.js";
+export {
+  btlAccountTerm,
+  firstResidentialFigures,
+  fixedRateEndSentence,
+  formatDuration,
+  formatIsoMonthYear,
+  formatRate,
+  formatYearsLeft,
+  isJointAccount,
+  type LoanToValueGap,
+  ltvFractionDigits,
+  type MortgageCategory,
+  type MortgageLastUpdated,
+  type MortgagePage,
+  type MortgagePageFromRows,
+  type MortgagePageInput,
+  type MortgagePageRow,
+  type MortgagePageRows,
+  type MortgagePartialFigure,
+  monthlyMortgagePayment,
+  mortgageAccountFigures,
+  mortgageLastUpdated,
+  propertyForMortgage,
+  type RateChange,
+  type RefinanceWarning,
+  type RepaymentType,
+  rateChangeTermMonths,
+  rateFractionDigits,
+  roundRateChange,
+  savedMortgageFigures,
+  selectMortgagePage,
+  selectMortgagePageFromRows,
+  selectRateChange,
+  storedMonthlyPayment,
+  withWholeBalances,
+} from "./mortgage-page.js";
+export {
+  type AccountFixedRateEnd,
+  type FixedRateEndFact,
+  fixedRateEnd,
+  selectFixedRateEnds,
+} from "./picture/selectors/housing-cost.js";
