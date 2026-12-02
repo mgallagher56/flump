@@ -100,7 +100,9 @@ const buildCss = (): string => {
     return `:is(${sel}){--art-s:${v("small")};--art-r:${v("ring")};--art-k:${v("specks")};--art-l:${v("line")};}`;
   }).join("\n");
   // The sheets keep today's library stamp beside the new set for comparison.
-  const glyph = `svg:is(${ALL}):not(.proto-sheet__tile *)`;
+  // The :not(#…) matches every glyph; it only lifts these rules above the older stamp styles
+  // (round four and five), whose long selectors would otherwise keep their paper disc.
+  const glyph = `svg:is(${ALL}):not(.proto-sheet__tile *):not(#proto-art-lift)`;
   return `
 ${perGlyph}
 @media not (forced-colors: active) {
