@@ -2517,10 +2517,7 @@ figures:
     name: Debt-free date and interest
     area: accounts
     computed_by:
-      {
-        function: compareAvalancheAndSnowball,
-        path: packages/finance-engine/src/debt-payoff.ts,
-      }
+      { function: compareAvalancheAndSnowball, path: packages/finance-engine/src/debt-payoff.ts }
     other_paths:
       - {
           function: selectDebtPage,
