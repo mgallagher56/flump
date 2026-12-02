@@ -1,6 +1,6 @@
+import { rateFractionDigits } from "@flump/finance-engine";
 import { InfoTip, SliderField } from "@repo/ui";
 import type { FC } from "react";
-import { rateFractionDigits } from "~/features/mortgage/mortgageFormat";
 import {
   editedMark,
   inputsBody,

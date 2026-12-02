@@ -1,16 +1,17 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fixedRateEndSentence } from "~/features/mortgage/components/MortgageAlerts/MortgageAlerts";
-import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool";
 import {
+  firstResidentialFigures,
+  fixedRateEndSentence,
   formatDuration,
   formatIsoMonthYear,
   formatRate,
   formatYearsLeft,
+  monthlyMortgagePayment,
   rateFractionDigits,
-} from "~/features/mortgage/mortgageFormat";
-import { monthlyMortgagePayment } from "~/utils/mortgagePayment";
-import MortgageContainer, { firstResidentialFigures } from "./MortgageContainer";
+} from "@flump/finance-engine";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool";
+import MortgageContainer from "./MortgageContainer";
 
 type Row = Record<string, unknown>;
 

@@ -240,6 +240,15 @@ flowchart LR
   f_net_worth_choices ==> g_net_worth_change
   g_net_worth_change -.-> s_dashboard
   g_net_worth_change -.-> s_mobile_home
+  g_debt_page{{"The Debt page's saved figures, flags and pay-extra what-if"}}
+  f_account_balance ==> g_debt_page
+  f_account_rate ==> g_debt_page
+  f_account_monthly_amount ==> g_debt_page
+  f_card_limit_and_zero_percent_end ==> g_debt_page
+  f_ownership_share ==> g_debt_page
+  f_budget_entries(["Budget lines"])
+  f_budget_entries ==> g_debt_page
+  g_debt_page -.-> s_debt
   g_account_shown_balance{{"An account's balance as shown, and its change since last month"}}
   f_account_balance ==> g_account_shown_balance
   f_balance_history ==> g_account_shown_balance
@@ -379,11 +388,25 @@ flowchart LR
   f_housing_cost -.-> s_budget
   f_housing_cost -.-> s_picture
   f_housing_cost -.-> s_retirement
+  g_mortgage_page{{"The Mortgage page's saved figures, hero, missing details and rate change"}}
+  f_account_balance(["Account balance today"])
+  f_account_balance ==> g_mortgage_page
+  f_account_rate(["Interest rate on an account"])
+  f_account_rate ==> g_mortgage_page
+  f_account_monthly_amount(["Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)"])
+  f_account_monthly_amount ==> g_mortgage_page
+  f_mortgage_term_and_fix_end ==> g_mortgage_page
+  f_home_value ==> g_mortgage_page
+  f_property_kind ==> g_mortgage_page
+  f_mortgage_property_link ==> g_mortgage_page
+  f_repayment_type ==> g_mortgage_page
+  f_ownership_share(["Joint ownership and the user's share of an account"])
+  f_ownership_share ==> g_mortgage_page
+  f_housing_status ==> g_mortgage_page
+  g_mortgage_page -.-> s_mortgage
   g_home_equity{{"Home equity"}}
   f_home_value ==> g_home_equity
-  f_account_balance(["Account balance today"])
   f_account_balance ==> g_home_equity
-  f_ownership_share(["Joint ownership and the user's share of an account"])
   f_ownership_share ==> g_home_equity
   f_property_kind ==> g_home_equity
   g_home_equity -.-> s_mortgage
@@ -394,7 +417,6 @@ flowchart LR
   g_loan_to_value -.-> s_mortgage
   g_mortgage_payment{{"Mortgage monthly payment (calculated)"}}
   f_account_balance ==> g_mortgage_payment
-  f_account_rate(["Interest rate on an account"])
   f_account_rate ==> g_mortgage_payment
   f_mortgage_term_and_fix_end ==> g_mortgage_payment
   g_mortgage_payment -.-> s_mortgage

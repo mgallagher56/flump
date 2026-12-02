@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { formatPayoffDuration } from "./payoffFormat";
+import { formatPayoffDuration } from "./debt-page.js";
 
 describe("formatPayoffDuration", () => {
   it("reads months under 24 and years and months from 24", () => {

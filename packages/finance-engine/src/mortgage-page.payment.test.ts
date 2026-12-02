@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { monthlyMortgagePayment } from "./mortgagePayment";
+import { monthlyMortgagePayment } from "./mortgage-page.js";
 
 describe("monthlyMortgagePayment", () => {
   it("returns 0 for any missing input rather than NaN or Infinity", () => {

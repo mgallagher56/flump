@@ -22,6 +22,7 @@ import {
   PortfolioSnapshot,
   resolveNetWorthScope,
   selectLoanToValue,
+  withWholeBalances,
 } from "@flump/finance-engine";
 import { PERSONAS, type PersonaFixture, type PersonaName } from "@flump/finance-engine/testing";
 import { cleanup, render } from "@testing-library/react";
@@ -81,7 +82,6 @@ import { DebtContainer } from "~/containers/debt/DebtContainer";
 import MortgageContainer from "~/containers/mortgage/MortgageContainer";
 import { buildAccountRows } from "~/features/accounts/accountRows";
 import { HomeDashboard } from "~/features/dashboard/components/HomeDashboard";
-import { withWholeBalances } from "~/features/mortgage/jointMortgage";
 import {
   addMonths,
   buildCheckInRows,

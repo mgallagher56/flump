@@ -5,16 +5,20 @@ import {
 } from "@flump/api-contract";
 import {
   BUY_TO_LET_PROPERTY_LABEL,
-  categorizeAccountType,
+  btlAccountTerm as btlAccountTermFrom,
+  firstResidentialFigures,
+  formatYearsLeft,
   getCurrentUKTaxYear,
   HOME_ESTIMATE_LABEL,
   type HomeProperty,
-  isBuyToLetAccount,
-  isFigureKnown,
-  PortfolioSnapshot,
+  type MortgagePageRow,
+  monthlyMortgagePayment,
+  mortgageAccountFigures,
   pickHomeProperty,
-  resolveAccountSharePercent,
-  selectLoanToValue,
+  rateFractionDigits,
+  savedMortgageFigures,
+  selectMortgagePage,
+  storedMonthlyPayment,
 } from "@flump/finance-engine";
 import {
   Button,
@@ -44,12 +48,6 @@ import { MortgageTracker } from "~/features/mortgage/components/MortgageTracker"
 import { OverpaymentSimulator } from "~/features/mortgage/components/OverpaymentSimulator";
 import { OverpayVsSaveCompare } from "~/features/mortgage/components/OverpayVsSaveCompare";
 import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool";
-import { isJointAccount, withWholeBalances } from "~/features/mortgage/jointMortgage";
-import {
-  formatIsoMonthYear,
-  formatYearsLeft,
-  rateFractionDigits,
-} from "~/features/mortgage/mortgageFormat";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
@@ -58,7 +56,6 @@ import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
 import { CONFLICT_MESSAGE, isConflict, versionEtag } from "~/services/conflict";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
-import { monthlyMortgagePayment } from "~/utils/mortgagePayment";
 import { roundTo2dp } from "~/utils/roundTo2dp";
 import {
   pageRoot,
@@ -74,18 +71,6 @@ import {
   savedSection,
   tabPanel,
 } from "./MortgageContainer.styles";
-
-/** The monthly payment saved on an account (its monthly contribution), or 0 when none is saved. */
-const storedMonthlyPayment = (rows: readonly { id?: string }[], id: string | null): number => {
-  if (!id) return 0;
-  const row = rows.find((a) => a.id === id) as { monthlyContribution?: unknown } | undefined;
-  const stored = Number(row?.monthlyContribution);
-  return Number.isFinite(stored) && stored > 0 ? stored : 0;
-};
-
-/** Loan to value to at most 1 decimal place, trailing zero dropped: 60 -> "60%", 38.7 -> "38.7%". */
-const ltvFractionDigits = (ltv: number): number =>
-  Number.isInteger(Math.round(ltv * 10) / 10) ? 0 : 1;
 
 /**
  * The term typed as years and months, in whole months (1..600), or 0 when nothing usable is typed.
@@ -115,59 +100,7 @@ const AMBIGUOUS_RENTAL_TEXT =
 type RepaymentType = "repayment" | "interest-only";
 
 /** The account row fields this page reads and the saves write. */
-interface PropertyRow {
-  id?: string;
-  name?: string;
-  type?: string;
-  accountSubtype?: string | null;
-  ownership?: "sole" | "joint" | null;
-  sharePercent?: number | null;
-  /** Mortgage accounts: the Property account the mortgage is on (system audit slice 4). */
-  linkedAccountId?: string | null;
-  /** Mortgage accounts: how it is repaid, or null when not saved. */
-  repaymentType?: RepaymentType | null;
-  interestRate?: unknown;
-  termMonths?: unknown;
-  /** The saved balance: a property's value. */
-  balance?: number | string | null;
-  updatedAt?: unknown;
-}
-
-const isPropertyRow = (row: PropertyRow): boolean => categorizeAccountType(row.type) === "property";
-
-/**
- * The property a mortgage is on: the one it is linked to, else (residential) the home that
- * `pickHomeProperty` finds, so a rental is never the home, or (buy to let) the one rental property
- * no other mortgage is linked to. More than one candidate is ambiguous, and nothing is offered or
- * written (HM-3, HM-4).
- */
-const propertyForMortgage = (
-  rows: readonly PropertyRow[],
-  mortgage: PropertyRow | null,
-  category: "residential" | "btl",
-): HomeProperty<PropertyRow> => {
-  const withId = rows.filter((row) => !!row.id);
-  const linkedId = mortgage?.linkedAccountId;
-  const linked = linkedId
-    ? withId.find((row) => row.id === linkedId && isPropertyRow(row))
-    : undefined;
-  if (category === "btl") {
-    if (linked) return { status: "one", account: linked };
-    const taken = new Set(
-      withId
-        .filter((row) => row.id !== mortgage?.id && !!row.linkedAccountId)
-        .map((row) => row.linkedAccountId),
-    );
-    const free = withId.filter(
-      (row) => isPropertyRow(row) && isBuyToLetAccount(row) && !taken.has(row.id),
-    );
-    if (free.length === 0) return { status: "none" };
-    if (free.length === 1) return { status: "one", account: free[0] as PropertyRow };
-    return { status: "ambiguous", accounts: free };
-  }
-  if (linked && !isBuyToLetAccount(linked)) return { status: "one", account: linked };
-  return pickHomeProperty(withId);
-};
+type PropertyRow = MortgagePageRow;
 
 type ScenarioTool = "overpayment" | "rate-change" | "overpay-vs-save";
 type PropertyCategory = "residential" | "btl";
@@ -195,74 +128,8 @@ const scrollToId = (id: string) => {
   document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
 };
 
-const longDate = (iso: string | null | undefined): string | null => {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-};
-
-type SnapshotAccounts = ConstructorParameters<typeof PortfolioSnapshot>[0];
-type SnapshotDetails = ConstructorParameters<typeof PortfolioSnapshot>[1];
-type MortgageRow = { id?: unknown; interestRate?: unknown; termMonths?: unknown };
-
-/**
- * One mortgage account's saved figures, read from the whole-loan rows: each is null when it is not
- * saved (not above 0), so the caller decides what an unsaved figure falls back to. `row` defaults
- * to the account whose id is `id`. Nothing is assumed and nothing is written.
- */
-const savedMortgageFigures = (
-  accounts: SnapshotAccounts,
-  accountDetails: SnapshotDetails,
-  id: string,
-  row: MortgageRow | undefined = (accounts as unknown as readonly MortgageRow[]).find(
-    (a) => a.id === id,
-  ),
-): { balance: number | null; rate: number | null; termYears: number | null } => {
-  const balance = new PortfolioSnapshot(
-    withWholeBalances(accounts),
-    accountDetails,
-  ).getLatestBalance(id);
-  const rate = Number(row?.interestRate);
-  const termMonths = Number(row?.termMonths);
-  return {
-    balance: balance > 0 ? balance : null,
-    rate: rate > 0 ? rate : null,
-    termYears: termMonths > 0 ? termMonths / 12 : null,
-  };
-};
-
-/**
- * The first residential mortgage account and its saved figures, read as the account effect in the
- * page reads them (savedMortgageFigures): a balance, rate or term that is not saved stays at its
- * fallback (the profile balance, or 0 for empty).
- */
-export const firstResidentialFigures = (
-  accounts: SnapshotAccounts,
-  accountDetails: SnapshotDetails,
-  profileBalance: number,
-): {
-  accountId: string | null;
-  loanAmount: number;
-  interestRate: number;
-  remainingTerm: number;
-} => {
-  const rows = accounts as unknown as ReadonlyArray<
-    MortgageRow & { type?: string; name?: string | null; accountSubtype?: string | null }
-  >;
-  const first = rows.find((a) => a.type === "Mortgage" && !isBuyToLetAccount(a) && !!a.id);
-  if (!first) {
-    return { accountId: null, loanAmount: profileBalance, interestRate: 0, remainingTerm: 0 };
-  }
-  const id = String(first.id);
-  const saved = savedMortgageFigures(accounts, accountDetails, id, first);
-  return {
-    accountId: id,
-    loanAmount: saved.balance ?? profileBalance,
-    interestRate: saved.rate ?? 0,
-    remainingTerm: saved.termYears ?? 0,
-  };
-};
+const longDate = (iso: string): string =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 const MortgageContainer: FC = () => {
   const {
@@ -367,83 +234,47 @@ const MortgageContainer: FC = () => {
       }),
     [userProfile, pictureAccounts, accountDetails],
   );
-  const selectedFixEnd = selectedAccountId
-    ? (picture.fixedRateEnds.find((fact) => fact.accountId === selectedAccountId) ?? null)
-    : null;
+  // The page's saved figures and rules, worked out once in the engine from the patched rows and
+  // the figures held above (E12 S11).
+  const page = useMemo(
+    () =>
+      selectMortgagePage({
+        accounts: pictureAccounts as PropertyRow[],
+        details: accountDetails,
+        profile: {
+          hasMortgage: profileFacts.hasMortgage,
+          housingStatus: profileFacts.housingStatus,
+          updatedAt: (userProfile as { updatedAt?: string } | undefined)?.updatedAt,
+        },
+        category: propertyCategory,
+        selectedAccountId,
+        loanAmount,
+        interestRate,
+        remainingTerm,
+        fixedRateEnds: picture.fixedRateEnds,
+        savedAt,
+      }),
+    [
+      pictureAccounts,
+      accountDetails,
+      profileFacts.hasMortgage,
+      profileFacts.housingStatus,
+      userProfile,
+      propertyCategory,
+      selectedAccountId,
+      loanAmount,
+      interestRate,
+      remainingTerm,
+      picture.fixedRateEnds,
+      savedAt,
+    ],
+  );
+  const { selectedFixEnd, storedPayment, mortgageAccounts, btlMortgageAccounts } = page;
+  const { selectedMortgageRow, homeRow, homeAmbiguous, rentalProperties } = page;
+  // The edit dialog takes the rows as the loader sent them.
+  const categoryAccounts = page.categoryAccounts as any[];
+  const { savedPropertyValue, mortgageSharePercent, homeSharePercent, mortgageType } = page;
   const selectedFixEndDate = selectedFixEnd?.date ?? null;
-
-  // The payment the user saved on the selected residential mortgage account (stored as the
-  // account's monthly contribution). A saved fact, so it can be the hero (ruling D2). Read from
-  // the patched rows, so a payment saved on this page shows at once.
-  const storedPayment = useMemo(() => {
-    if (propertyCategory === "btl" || !selectedAccountId) return 0;
-    return storedMonthlyPayment(pictureAccounts, selectedAccountId);
-  }, [pictureAccounts, selectedAccountId, propertyCategory]);
-
-  // Mortgage accounts by kind, from the patched rows so a link or type saved here shows at once.
-  // Buy-to-let mortgages are left out of the residential view, and the buy to let tab reads only
-  // them: never the old profile copy (HM-4, DB-1).
-  const mortgageAccounts = useMemo(
-    () =>
-      (pictureAccounts as any[]).filter(
-        (acc: any) => acc.type === "Mortgage" && !isBuyToLetAccount(acc),
-      ),
-    [pictureAccounts],
-  );
-  const btlMortgageAccounts = useMemo(
-    () =>
-      (pictureAccounts as any[]).filter(
-        (acc: any) => acc.type === "Mortgage" && isBuyToLetAccount(acc),
-      ),
-    [pictureAccounts],
-  );
-  // The properties the user lets, saved on Accounts.
-  const rentalProperties = useMemo(
-    () =>
-      (pictureAccounts as PropertyRow[]).filter(
-        (row) => !!row.id && isPropertyRow(row) && isBuyToLetAccount(row),
-      ),
-    [pictureAccounts],
-  );
-  const categoryAccounts = isBtl ? btlMortgageAccounts : mortgageAccounts;
-
-  const selectedMortgageRow = selectedAccountId
-    ? ((pictureAccounts as PropertyRow[]).find((a) => a.id === selectedAccountId) ?? null)
-    : null;
-
-  // The property the selected mortgage is on: where the value the edit form offers is stored.
-  // With more than one candidate it is ambiguous, so nothing is offered or written.
-  const propertyChoice = useMemo(
-    () =>
-      propertyForMortgage(pictureAccounts as PropertyRow[], selectedMortgageRow, propertyCategory),
-    [pictureAccounts, selectedMortgageRow, propertyCategory],
-  );
-  const homeRow = propertyChoice.status === "one" ? propertyChoice.account : null;
-  const homeAmbiguous = propertyChoice.status === "ambiguous";
-  // Its saved whole value, from the same rows as the picture, so a value saved here shows at once.
-  const savedPropertyValue = useMemo(() => {
-    if (!homeRow) return 0;
-    const snapshot = new PortfolioSnapshot(withWholeBalances(pictureAccounts), accountDetails);
-    return Math.max(0, snapshot.getLatestBalance(String(homeRow.id)));
-  }, [homeRow, pictureAccounts, accountDetails]);
-  // The user's share of the selected mortgage when it is joint, else null (held solely).
-  const mortgageSharePercent = isJointAccount(selectedMortgageRow)
-    ? resolveAccountSharePercent(selectedMortgageRow)
-    : null;
-  // The user's share of the property, for equity: its own share when it is joint. With no
-  // property yet, a typed value is saved at the mortgage's share, so the equity line uses that.
-  const homeSharePercent = homeRow
-    ? isJointAccount(homeRow)
-      ? resolveAccountSharePercent(homeRow)
-      : null
-    : mortgageSharePercent;
-
-  // How the selected mortgage is repaid: saved on the account only (system audit leftovers, item
-  // 3: the profile's old answer was copied onto the sole residential mortgage and is not read).
-  // None saved: a residential mortgage shows repayment, as the engine estimates it, and buy to
-  // let shows interest-only, as before.
-  const mortgageType: RepaymentType =
-    selectedMortgageRow?.repaymentType ?? (isBtl ? "interest-only" : "repayment");
 
   // What can be stored: a mortgage account holds balance and rate, and a residential one also
   // its term, fixed rate end and payment. Anything else would only be held in memory, so the
@@ -455,18 +286,7 @@ const MortgageContainer: FC = () => {
   // no money in the URL).
   // Buy to let keeps no term on the profile, so the what-if tools start from the term saved on the
   // one buy-to-let mortgage account when there is exactly one (P40). Read only: nothing is written.
-  const btlAccountTerm = useMemo(() => {
-    const btlMortgages = (
-      accounts as Array<{
-        type?: string;
-        name?: string | null;
-        accountSubtype?: string | null;
-        termMonths?: unknown;
-      }>
-    ).filter((a) => a.type === "Mortgage" && isBuyToLetAccount(a));
-    const termMonths = btlMortgages.length === 1 ? Number(btlMortgages[0]?.termMonths) : 0;
-    return termMonths > 0 ? termMonths / 12 : 0;
-  }, [accounts]);
+  const btlAccountTerm = useMemo(() => btlAccountTermFrom(accounts), [accounts]);
   const savedFigures = useMemo(
     () => ({
       loanAmount,
@@ -733,18 +553,8 @@ const MortgageContainer: FC = () => {
     }
   };
 
-  const currentMonthlyPayment = useMemo(
-    () => monthlyMortgagePayment(loanAmount, interestRate, remainingTerm, mortgageType),
-    [loanAmount, interestRate, remainingTerm, mortgageType],
-  );
-
   // Buy to let never asks for years left: many are interest-only.
-  const missingMortgageDetails = [
-    loanAmount > 0 ? null : "balance",
-    interestRate > 0 ? null : "interest rate",
-    remainingTerm > 0 || isBtl ? null : "years left",
-  ].filter((x): x is string => x !== null);
-  const isComplete = missingMortgageDetails.length === 0;
+  const { currentMonthlyPayment, missingMortgageDetails, isComplete } = page;
 
   // ?tool= opens a what-if tool once the zone is on the page (it is hidden until the figures it
   // needs are saved).
@@ -758,67 +568,16 @@ const MortgageContainer: FC = () => {
     scrollToId(SCENARIO_ZONE_ID);
   }, [toolParam, isComplete]);
 
-  // Property value is only ever what the user entered; it is never derived from the loan.
-  // Residential loan to value (E16 PR 3): the selected residential mortgage over residential
-  // Property accounts (the seeded home estimate is one), buy to let left out. Built from the
-  // same rows as the picture, so a saved balance (accountPatches) is never stale. Whole loan over
-  // whole property value (E34): a share of either side would misstate it.
-  const residentialLtvFigure = useMemo(
-    () =>
-      selectLoanToValue(new PortfolioSnapshot(withWholeBalances(pictureAccounts), accountDetails), {
-        mortgageAccountId: selectedAccountId,
-      }),
-    [pictureAccounts, accountDetails, selectedAccountId],
-  );
-  const residentialLtv = isFigureKnown(residentialLtvFigure) ? residentialLtvFigure.value : null;
-  // Buy to let: the whole mortgage over the whole value of the rental it is on.
-  const propertyValue = isBtl ? savedPropertyValue : (residentialLtv?.homeValue ?? 0);
-  const ltvLoan = isBtl ? loanAmount : (residentialLtv?.mortgageBalance ?? 0);
-
-  const hasLtvData = ltvLoan > 0 && propertyValue > 0;
-  const currentLtv = !hasLtvData
-    ? 0
-    : !isBtl && residentialLtv
-      ? residentialLtv.percent
-      : (ltvLoan / propertyValue) * 100;
-
-  // The selected account's stored fix-end date, from the picture. Shown as a fact within six
-  // months of the end, and once it has ended.
-  const refinanceWarning =
-    !isBtl && selectedFixEnd && (selectedFixEnd.ended || selectedFixEnd.monthsRemaining <= 6)
-      ? {
-          diffMonths: selectedFixEnd.monthsRemaining,
-          ended: selectedFixEnd.ended,
-          date: selectedFixEnd.date,
-        }
-      : null;
-
-  // Residential or buy to let tabs show only when the user has both (E16 PR 6).
-  const hasResidential =
-    mortgageAccounts.length > 0 ||
-    !!profileFacts.hasMortgage ||
-    profileFacts.housingStatus === "mortgage";
-  // Buy to let comes from Accounts only: a buy-to-let mortgage or a rental property.
-  const hasBtl = btlMortgageAccounts.length > 0 || rentalProperties.length > 0;
-  const showCategoryTabs = hasResidential && hasBtl;
+  // Property value is only ever what the user entered; it is never derived from the loan. Loan
+  // to value is the whole loan over the whole property value (E34), and the fix-end line shows
+  // within six months of the end and once it has ended.
+  const { refinanceWarning, hasResidential, hasBtl, showCategoryTabs } = page;
 
   // Read the stored figures for one mortgage account. Unset values stay empty (0). The balance
   // is the whole loan (E34), so the payment, the simulator and a save all work on what is owed.
   // Read from the patched rows, so a figure saved on this page shows (CS-1).
-  const accountFigures = (id: string) => {
-    const account = (pictureAccounts as any[]).find((a: any) => a.id === id);
-    const balance = new PortfolioSnapshot(
-      withWholeBalances(pictureAccounts),
-      accountDetails,
-    ).getLatestBalance(id);
-    const rate = Number(account?.interestRate);
-    const termMonths = Number(account?.termMonths);
-    return {
-      balance: Math.max(balance || 0, 0),
-      rate: Math.max(rate || 0, 0),
-      term: termMonths > 0 ? termMonths / 12 : 0,
-    };
-  };
+  const accountFigures = (id: string) =>
+    mortgageAccountFigures(pictureAccounts, accountDetails, id);
 
   // Pre-populate with the first mortgage account of the shown kind.
   useEffect(() => {
@@ -910,33 +669,21 @@ const MortgageContainer: FC = () => {
           editMortgageType,
         )
       : null;
-  const knownMonthlyPayment = currentMonthlyPayment > 0 ? currentMonthlyPayment : null;
   // The one payment figure on the page: the saved payment, else the estimate.
-  const pagePayment = storedPayment > 0 ? storedPayment : knownMonthlyPayment;
+  const { knownMonthlyPayment, pagePayment } = page;
 
   // "Last updated" for the Saved line: this session's save, else the newest stored month for the
   // linked account, else when the profile was last changed.
   const lastUpdated = useMemo(() => {
-    const fromSave = longDate(savedAt);
-    if (fromSave) return `Last updated ${fromSave}`;
-    if (selectedAccountId) {
-      const rows = accountDetails.filter((row: any) => String(row.accountId) === selectedAccountId);
-      const latest = rows.reduce(
-        (best: any, row: any) =>
-          !best || row.year * 12 + row.month > best.year * 12 + best.month ? row : best,
-        null,
-      );
-      if (latest) {
-        const month = new Date(latest.year, latest.month - 1, 1).toLocaleDateString("en-GB", {
-          month: "long",
-          year: "numeric",
-        });
-        return `Last updated ${month}`;
-      }
-    }
-    const fromProfile = longDate((userProfile as { updatedAt?: string } | undefined)?.updatedAt);
-    return fromProfile ? `Last updated ${fromProfile}` : null;
-  }, [savedAt, selectedAccountId, accountDetails, userProfile]);
+    const at = page.lastUpdated;
+    if (!at) return null;
+    if (at.kind === "day") return `Last updated ${longDate(at.iso)}`;
+    const month = new Date(at.year, at.month - 1, 1).toLocaleDateString("en-GB", {
+      month: "long",
+      year: "numeric",
+    });
+    return `Last updated ${month}`;
+  }, [page.lastUpdated]);
 
   // Scenario outputs. These read scenario values only, and nothing above reads them.
   const scenarioValues = scenario.values;
@@ -961,16 +708,12 @@ const MortgageContainer: FC = () => {
         }`
       : "";
 
-  const selectedAccount = selectedAccountId
-    ? categoryAccounts.find((acc: any) => acc.id === selectedAccountId)
-    : null;
+  const { selectedAccount } = page;
   // The page shows the whole loan; net worth elsewhere counts the user's share (E34).
-  const jointBalanceNote = isJointAccount(selectedAccount) ? "Whole loan, held jointly" : undefined;
+  const jointBalanceNote = page.jointBalance ? "Whole loan, held jointly" : undefined;
 
   // Two or more possible properties: the value comes from Accounts, where each one is kept.
   const homeFromAccounts = homeAmbiguous;
-  // Saved property value for the equity row in "Your details": shown only when one is known.
-  const savedHomeValue = savedPropertyValue;
 
   const editDialog = (
     <MortgageEditDialog
@@ -1012,9 +755,8 @@ const MortgageContainer: FC = () => {
     />
   );
 
-  const noAccount = categoryAccounts.length === 0;
   // Someone with no mortgage on record may not have one, so the empty view assumes nothing.
-  const assumesNoMortgage = noAccount && !profileFacts.hasMortgage;
+  const { noAccount, assumesNoMortgage } = page;
 
   const header = (
     <>
@@ -1049,32 +791,25 @@ const MortgageContainer: FC = () => {
   // PARTIAL STATE (E16 PR 6): what is saved as at most two plain figures, and one prompt with one
   // button. No strip of "Not set", no empty cards and no scenario zone.
   if (!isComplete) {
-    const known: { label: string; value: ReactNode }[] = [];
-    if (loanAmount > 0) {
-      known.push({ label: "Remaining balance", value: <Money size="md" value={loanAmount} /> });
-    }
-    if (knownMonthlyPayment !== null) {
-      known.push({
-        label: "Monthly payment",
-        value: <Money size="md" value={Math.round(knownMonthlyPayment)} />,
-      });
-    }
-    if (interestRate > 0) {
-      known.push({
-        label: "Interest rate",
-        value: (
-          <Num
-            fractionDigits={rateFractionDigits(interestRate)}
-            kind="percent"
-            size="md"
-            value={interestRate}
-          />
-        ),
-      });
-    }
-    if (!isBtl && remainingTerm > 0) {
-      known.push({ label: "Years left", value: formatYearsLeft(remainingTerm) });
-    }
+    const known: { label: string; value: ReactNode }[] = page.partialFigures.map((figure) =>
+      figure.kind === "balance"
+        ? { label: "Remaining balance", value: <Money size="md" value={figure.value} /> }
+        : figure.kind === "payment"
+          ? { label: "Monthly payment", value: <Money size="md" value={figure.value} /> }
+          : figure.kind === "rate"
+            ? {
+                label: "Interest rate",
+                value: (
+                  <Num
+                    fractionDigits={rateFractionDigits(figure.value)}
+                    kind="percent"
+                    size="md"
+                    value={figure.value}
+                  />
+                ),
+              }
+            : { label: "Years left", value: formatYearsLeft(figure.value) },
+    );
     const prompt = {
       title: isBtl
         ? `Add your buy to let mortgage ${formatList(missingMortgageDetails)} to see your monthly payment and what overpaying would change`
@@ -1134,7 +869,7 @@ const MortgageContainer: FC = () => {
           >
             {known.length > 0 ? (
               <dl className={plainFigures()}>
-                {known.slice(0, 2).map((figure) => (
+                {known.map((figure) => (
                   <div className={plainFigure()} key={figure.label}>
                     <dt className={plainFigureLabel()}>{figure.label}</dt>
                     <dd className={plainFigureValue()}>{figure.value}</dd>
@@ -1164,22 +899,7 @@ const MortgageContainer: FC = () => {
   // COMPLETE STATE (ruling D2: the hero is a saved fact, never an estimate). One code path: the
   // hero is the saved monthly payment when there is one, else the saved balance. The strip below
   // keeps to three: the other of those two, the rate and loan to value.
-  const fixEndText =
-    !isBtl && selectedFixEnd
-      ? selectedFixEnd.ended
-        ? "Fixed rate has ended"
-        : (() => {
-            const when = formatIsoMonthYear(selectedFixEnd.date);
-            return when ? `Fixed until ${when}` : undefined;
-          })()
-      : undefined;
-
-  const typeText = mortgageType === "interest-only" ? "Interest-only" : "Repayment";
-  // Saved facts only (ruling D2): the stored fixed rate end date, else the repayment type. A term
-  // end month would be today plus the stored term, which drifts, so it never sits here.
-  const heroSubline =
-    fixEndText ?? (isBtl ? `Buy to let, ${typeText.toLowerCase()}` : `${typeText} mortgage`);
-  const heroIsPayment = storedPayment > 0;
+  const { heroSubline, heroIsPayment } = page;
 
   return (
     <PageBody className={pageRoot()}>
@@ -1278,12 +998,12 @@ const MortgageContainer: FC = () => {
             }
             label="Loan to value"
             value={
-              hasLtvData ? (
+              page.loanToValue ? (
                 <Num
-                  fractionDigits={ltvFractionDigits(currentLtv)}
+                  fractionDigits={page.loanToValue.fractionDigits}
                   kind="percent"
                   size="kpi"
-                  value={currentLtv}
+                  value={page.loanToValue.percent}
                 />
               ) : null
             }
@@ -1302,17 +1022,8 @@ const MortgageContainer: FC = () => {
 
       <MortgageSummary
         accountName={selectedAccount ? String(selectedAccount.name ?? "Mortgage") : null}
-        homeEquity={
-          // Not with two or more homes: one mortgage set against several would misstate it.
-          savedHomeValue > 0 && !homeFromAccounts
-            ? {
-                homeValue: savedHomeValue,
-                homeSharePercent,
-                mortgageBalance: loanAmount,
-                mortgageSharePercent,
-              }
-            : null
-        }
+        // Not with two or more homes: one mortgage set against several would misstate it.
+        homeEquity={page.homeEquity}
         lastUpdated={lastUpdated}
         mortgageType={mortgageType}
         propertyCategory={propertyCategory}

@@ -1199,8 +1199,8 @@ facts:
       - { surface: savings, path: apps/web/app/containers/savings/SavingsContainer.tsx }
       - {
           surface: mortgage,
-          path: apps/web/app/features/mortgage/jointMortgage.ts,
-          note: "the page deliberately shows whole balances",
+          path: packages/finance-engine/src/mortgage-page.ts,
+          note: "the page deliberately shows whole balances (withWholeBalances, moved from web in E12 S11)",
         }
       - { surface: mcp-read, path: apps/backend/src/modules/agent/agent-data.service.ts }
       - {
@@ -2331,6 +2331,89 @@ figures:
       prompt stands in for a figure, the ranked category totals, the page's rows with linked lines
       in place, the breathing room basis count and the what-if illustration) moved into the engine
       in E12 S10 with no figure change.
+  - id: debt-page
+    name: The Debt page's saved figures, flags and pay-extra what-if
+    area: accounts
+    computed_by: { function: selectDebtPage, path: packages/finance-engine/src/debt-page.ts }
+    other_paths:
+      - {
+          function: selectDebtPageFromRows,
+          status: wrapper,
+          path: packages/finance-engine/src/debt-page.ts,
+          note: "the same page from the API rows, with the budget's left over (selectBudgetPageFromRows) and Home's owed figure; the mobile app's one call",
+        }
+      - {
+          function: selectPayExtra,
+          status: wrapper,
+          path: packages/finance-engine/src/debt-page.ts,
+          note: "months sooner, interest less, interest this year and the yearly rows",
+        }
+    inputs:
+      [
+        account-balance,
+        account-rate,
+        account-monthly-amount,
+        card-limit-and-zero-percent-end,
+        ownership-share,
+        budget-entries,
+      ]
+    shown_on:
+      - {
+          surface: debt,
+          path: apps/web/app/containers/debt/DebtContainer.tsx,
+          note: "DebtContainer and PayExtraTool call the same module's functions (E12 S11)",
+        }
+    links: []
+    verdict: holds
+    note: >-
+      The sums and rules web's Debt page held outside the engine (the payoff balance, the minimum
+      total, the missing rate and estimated minimum flags, the overdrawn count, the announced
+      outcome, the payoff duration words, the first year's interest and the pay-extra rows) moved
+      into the engine in E12 S11 with no figure change.
+  - id: mortgage-page
+    name: The Mortgage page's saved figures, hero, missing details and rate change
+    area: home
+    computed_by:
+      { function: selectMortgagePage, path: packages/finance-engine/src/mortgage-page.ts }
+    other_paths:
+      - {
+          function: selectMortgagePageFromRows,
+          status: wrapper,
+          path: packages/finance-engine/src/mortgage-page.ts,
+          note: "the same page from the API rows, opened as web opens it; the mobile app's one call",
+        }
+      - {
+          function: selectRateChange,
+          status: wrapper,
+          path: packages/finance-engine/src/mortgage-page.ts,
+          note: "the rate change tool's comparison and its rounding (roundRateChange)",
+        }
+    inputs:
+      [
+        account-balance,
+        account-rate,
+        account-monthly-amount,
+        mortgage-term-and-fix-end,
+        home-value,
+        property-kind,
+        mortgage-property-link,
+        repayment-type,
+        ownership-share,
+        housing-status,
+      ]
+    shown_on:
+      - {
+          surface: mortgage,
+          path: apps/web/app/containers/mortgage/MortgageContainer.tsx,
+          note: "MortgageContainer, MortgageAlerts and RateChangeTool call the same module's functions (E12 S11)",
+        }
+    links: []
+    verdict: holds
+    note: >-
+      The sums and rules web's Mortgage page held outside the engine (the saved figures, the
+      property a mortgage is on, the missing details, the hero and its subline, the fix-end line,
+      last updated, the zero-rate guard, the duration, rate and date formats and the rate change
+      rounding) moved into the engine in E12 S11 with no figure change.
   - id: account-shown-balance
     name: An account's balance as shown, and its change since last month
     area: accounts
@@ -2415,9 +2498,10 @@ figures:
       }
     other_paths:
       - {
-          function: "payoff balance fallback",
+          function: "selectDebtPage payoff balance fallback",
           status: duplicate,
-          path: apps/web/app/containers/debt/DebtContainer.tsx,
+          path: packages/finance-engine/src/debt-page.ts,
+          note: "moved from DebtContainer.tsx in E12 S11 with no change",
         }
     inputs: [account-balance, ownership-share]
     shown_on:
@@ -2433,8 +2517,17 @@ figures:
     name: Debt-free date and interest
     area: accounts
     computed_by:
-      { function: compareAvalancheAndSnowball, path: packages/finance-engine/src/debt-payoff.ts }
+      {
+        function: compareAvalancheAndSnowball,
+        path: packages/finance-engine/src/debt-payoff-core.ts,
+      }
     other_paths:
+      - {
+          function: selectDebtPage,
+          status: wrapper,
+          path: packages/finance-engine/src/debt-page.ts,
+          note: "the Debt page's minimum-only date, flags and sums (E12 S11)",
+        }
       - {
           function: selectDebtSummary,
           status: wrapper,
@@ -2499,9 +2592,10 @@ figures:
           note: "the one choice of the home; none when more than one property is not buy to let",
         }
       - {
-          function: "buy-to-let and fallback loan to value",
+          function: "selectMortgagePage buy-to-let and fallback loan to value",
           status: duplicate,
-          path: apps/web/app/containers/mortgage/MortgageContainer.tsx,
+          path: packages/finance-engine/src/mortgage-page.ts,
+          note: "moved from MortgageContainer.tsx in E12 S11 with no change",
         }
     inputs: [home-value, account-balance, property-kind]
     shown_on:
@@ -2530,7 +2624,8 @@ figures:
       - {
           function: monthlyMortgagePayment,
           status: wrapper,
-          path: apps/web/app/utils/mortgagePayment.ts,
+          path: packages/finance-engine/src/mortgage-page.ts,
+          note: "a rate of 0 means not entered (moved from web in E12 S11)",
         }
     inputs: [account-balance, account-rate, mortgage-term-and-fix-end]
     shown_on:

@@ -1,8 +1,4 @@
-import {
-  compareMortgageRates,
-  estimateMortgageAtFixEnd,
-  fixedRateEnd,
-} from "@flump/finance-engine";
+import { fixedRateEnd, roundRateChange, selectRateChange } from "@flump/finance-engine";
 import { ResultBlock, SimulatorSplitLayout, SliderField } from "@repo/ui";
 import { type FC, useEffect, useMemo, useState } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
@@ -101,67 +97,35 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
     [fixEndDate, referenceDate],
   );
 
-  const hasValidInputs =
-    effectiveLoan !== null &&
-    effectiveLoan > 0 &&
-    effectiveRate !== null &&
-    effectiveRate >= 0 &&
-    (mortgageType === "interest-only" || (termYears !== null && termYears > 0));
-
-  const termMonths =
-    termYears !== null && termYears > 0
-      ? Math.round(termYears * 12)
-      : mortgageType === "interest-only"
-        ? 12
-        : 0;
-
+  // The comparison (from the balance at a future fix end when there is one) and its rounding are
+  // the engine's; null until loan, rate and (for repayment) term are known.
   const calculation = useMemo(() => {
-    if (!hasValidInputs || effectiveLoan === null || effectiveRate === null) return null;
-
-    if (
-      fixFact &&
-      !fixFact.ended &&
-      fixFact.monthsRemaining > 0 &&
-      termMonths > fixFact.monthsRemaining
-    ) {
-      const fixResult = estimateMortgageAtFixEnd({
-        balanceGbp: effectiveLoan,
-        currentAnnualRatePct: effectiveRate,
-        remainingTermMonths: termMonths,
-        monthsUntilFixEnd: fixFact.monthsRemaining,
-        currentMonthlyPaymentGbp,
-        comparisonAnnualRatePct: effectiveRate,
-        deltaPct: effectiveDelta,
-        repaymentType: mortgageType,
-      });
-      return {
-        rates: fixResult.rates,
-        balanceAtFixEndGbp: fixResult.balanceAtFixEndGbp,
-        fixEndLabel: formatMonthYear(fixFact.date),
-      };
-    }
-
-    return {
-      rates: compareMortgageRates({
-        loanGbp: effectiveLoan,
-        annualRatePct: effectiveRate,
-        termMonths,
-        deltaPct: effectiveDelta,
-        repaymentType: mortgageType,
-      }),
-      balanceAtFixEndGbp: null,
-      fixEndLabel: null,
-    };
+    const result = selectRateChange({
+      loanGbp: effectiveLoan,
+      annualRatePct: effectiveRate,
+      termYears,
+      deltaPct: effectiveDelta,
+      mortgageType,
+      fixEnd: fixFact,
+      currentMonthlyPaymentGbp,
+    });
+    return result
+      ? {
+          ...result,
+          shown: roundRateChange(result.rates),
+          fixEndLabel: result.fixEndDate ? formatMonthYear(result.fixEndDate) : null,
+        }
+      : null;
   }, [
-    hasValidInputs,
     effectiveLoan,
     effectiveRate,
-    fixFact,
-    termMonths,
-    currentMonthlyPaymentGbp,
+    termYears,
     effectiveDelta,
     mortgageType,
+    fixFact,
+    currentMonthlyPaymentGbp,
   ]);
+  const hasValidInputs = calculation !== null;
 
   const loanSliderMax = Math.max(500000, Math.ceil((effectiveLoan ?? 200000) / 50000) * 100000);
   const deltaUnit = effectiveDelta === 1 ? "point" : "points";
@@ -217,6 +181,7 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
   );
 
   const rates = calculation?.rates;
+  const shown = calculation?.shown;
   const noteText =
     calculation?.fixEndLabel && calculation.balanceAtFixEndGbp !== null
       ? `Starting from your estimated balance of ${formatCurrency(Math.round(calculation.balanceAtFixEndGbp))} when your fixed rate ends in ${calculation.fixEndLabel}.`
@@ -232,14 +197,14 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
         <div className={outcomeColumn()}>
           <ResultBlock
             emptyPrompt="Add a loan amount, interest rate and term to see how rate changes affect the payment."
-            figure={rates ? formatCurrency(Math.round(rates.baseMonthlyPaymentGbp)) : null}
+            figure={shown ? formatCurrency(shown.base) : null}
             id="rate-change-result"
             label={
               rates ? `Payment at ${rateFormat.format(rates.baseRatePct)}%` : "Monthly payment"
             }
             note={noteText}
           />
-          {rates ? (
+          {rates && shown ? (
             <dl
               className={comparisonList}
               data-testid="rate-change-comparisons"
@@ -251,8 +216,8 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
                   {rateFormat.format(rates.deltaPct)} {deltaUnit} higher
                 </dt>
                 <dd className={comparisonValue}>
-                  {formatCurrency(Math.round(rates.higherMonthlyPaymentGbp))} (+
-                  {formatCurrency(Math.round(rates.higherDeltaMonthlyGbp))})
+                  {formatCurrency(shown.higher)} (+
+                  {formatCurrency(shown.higherChange)})
                 </dd>
               </div>
               <div className={comparisonRow}>
@@ -261,11 +226,8 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
                   {rateFormat.format(rates.deltaPct)} {deltaUnit} lower
                 </dt>
                 <dd className={comparisonValue}>
-                  {formatCurrency(Math.round(rates.lowerMonthlyPaymentGbp))} (
-                  {rates.lowerDeltaMonthlyGbp === 0
-                    ? "£0"
-                    : `\u2212${formatCurrency(Math.abs(Math.round(rates.lowerDeltaMonthlyGbp)))}`}
-                  )
+                  {formatCurrency(shown.lower)} (
+                  {shown.lowerSame ? "£0" : `\u2212${formatCurrency(shown.lowerChange)}`})
                 </dd>
               </div>
             </dl>

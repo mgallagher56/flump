@@ -62,6 +62,8 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Net worth change since last month](#net-worth-change)                                                                                   | figure | accounts    | Holds                                     |
 | [Home's two-figure strip (left over each month, what you owe or pension pots)](#home-strip)                                              | figure | budget      | Holds                                     |
 | [The Budget page's overview facts, ranked categories, breathing room basis and illustration](#budget-page)                               | figure | budget      | Holds                                     |
+| [The Debt page's saved figures, flags and pay-extra what-if](#debt-page)                                                                 | figure | accounts    | Holds                                     |
+| [The Mortgage page's saved figures, hero, missing details and rate change](#mortgage-page)                                               | figure | home        | Holds                                     |
 | [An account's balance as shown, and its change since last month](#account-shown-balance)                                                 | figure | accounts    | Holds                                     |
 | [An account's balance each month](#account-balance-series)                                                                               | figure | accounts    | Holds                                     |
 | [Change since the first month on a chart](#series-change)                                                                                | figure | accounts    | Holds                                     |
@@ -480,7 +482,7 @@ Read by:
 - Engine picture (headline figures): `packages/finance-engine/src/joint-share.ts`
 - Accounts: `apps/web/app/features/accounts/accountRows.ts`
 - Savings: `apps/web/app/containers/savings/SavingsContainer.tsx`
-- Mortgage: `apps/web/app/features/mortgage/jointMortgage.ts` (the page deliberately shows whole balances)
+- Mortgage: `packages/finance-engine/src/mortgage-page.ts` (the page deliberately shows whole balances (withWholeBalances, moved from web in E12 S11))
 - AI read tools: `apps/backend/src/modules/agent/agent-data.service.ts`
 - AI read tools: `packages/mcp/src/tools/read/listAccounts.ts` (sharePercent beside a balance already at the share (E34 C1))
 
@@ -716,6 +718,25 @@ Shown on:
 - Dashboard: `apps/web/app/routes/_index.tsx` (the Home hero's change line; netWorthDelta.ts keeps only the words (E12 S5))
 - Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts` (the mobile Home hero (E12 S5), from the same selector over the same series)
 
+### The Debt page's saved figures, flags and pay-extra what-if
+
+<a id="debt-page"></a>
+
+- Id: `debt-page` (derived figure)
+- Verdict: Holds. Findings: none. Links: none.
+- Computed by: `selectDebtPage` in `packages/finance-engine/src/debt-page.ts`
+- Built from: `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share`, `budget-entries`
+- Note: The sums and rules web's Debt page held outside the engine (the payoff balance, the minimum total, the missing rate and estimated minimum flags, the overdrawn count, the announced outcome, the payoff duration words, the first year's interest and the pay-extra rows) moved into the engine in E12 S11 with no figure change.
+
+Other code paths that compute it:
+
+- `selectDebtPageFromRows` [wrapper] in `packages/finance-engine/src/debt-page.ts` (the same page from the API rows, with the budget's left over (selectBudgetPageFromRows) and Home's owed figure; the mobile app's one call)
+- `selectPayExtra` [wrapper] in `packages/finance-engine/src/debt-page.ts` (months sooner, interest less, interest this year and the yearly rows)
+
+Shown on:
+
+- Debt: `apps/web/app/containers/debt/DebtContainer.tsx` (DebtContainer and PayExtraTool call the same module's functions (E12 S11))
+
 ### An account's balance as shown, and its change since last month
 
 <a id="account-shown-balance"></a>
@@ -797,7 +818,7 @@ Shown on:
 
 Other code paths that compute it:
 
-- `payoff balance fallback` [duplicate] in `apps/web/app/containers/debt/DebtContainer.tsx`
+- `selectDebtPage payoff balance fallback` [duplicate] in `packages/finance-engine/src/debt-page.ts` (moved from DebtContainer.tsx in E12 S11 with no change)
 
 Shown on:
 
@@ -812,11 +833,12 @@ Shown on:
 
 - Id: `debt-free-date` (derived figure)
 - Verdict: Duplicated (two stores that can disagree). Findings: SD-4, SD-6, SD-10. Links: L46, L72.
-- Computed by: `compareAvalancheAndSnowball` in `packages/finance-engine/src/debt-payoff.ts`
+- Computed by: `compareAvalancheAndSnowball` in `packages/finance-engine/src/debt-payoff-core.ts`
 - Built from: `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`
 
 Other code paths that compute it:
 
+- `selectDebtPage` [wrapper] in `packages/finance-engine/src/debt-page.ts` (the Debt page's minimum-only date, flags and sums (E12 S11))
 - `selectDebtSummary` [wrapper] in `packages/finance-engine/src/picture/selectors/debt-summary.ts` (the picture's debt summary; the Dashboard, get_debt_overview and the context pack read it)
 - `simulate_debt_payoff` [duplicate] in `packages/mcp/src/tools/simulate/simulateDebtPayoff.ts` (drops debts with no rate and still gives a date)
 
@@ -1137,6 +1159,25 @@ Read by:
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/housing-cost.ts` (selectHousingCost and selectHousingPayment share one housingPayment)
 - Retirement plan: `packages/finance-engine/src/retirement-input.ts` (the rent at the linked rent line's share (rentAtShare); the mortgage from the account)
 
+### The Mortgage page's saved figures, hero, missing details and rate change
+
+<a id="mortgage-page"></a>
+
+- Id: `mortgage-page` (derived figure)
+- Verdict: Holds. Findings: none. Links: none.
+- Computed by: `selectMortgagePage` in `packages/finance-engine/src/mortgage-page.ts`
+- Built from: `account-balance`, `account-rate`, `account-monthly-amount`, `mortgage-term-and-fix-end`, `home-value`, `property-kind`, `mortgage-property-link`, `repayment-type`, `ownership-share`, `housing-status`
+- Note: The sums and rules web's Mortgage page held outside the engine (the saved figures, the property a mortgage is on, the missing details, the hero and its subline, the fix-end line, last updated, the zero-rate guard, the duration, rate and date formats and the rate change rounding) moved into the engine in E12 S11 with no figure change.
+
+Other code paths that compute it:
+
+- `selectMortgagePageFromRows` [wrapper] in `packages/finance-engine/src/mortgage-page.ts` (the same page from the API rows, opened as web opens it; the mobile app's one call)
+- `selectRateChange` [wrapper] in `packages/finance-engine/src/mortgage-page.ts` (the rate change tool's comparison and its rounding (roundRateChange))
+
+Shown on:
+
+- Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx` (MortgageContainer, MortgageAlerts and RateChangeTool call the same module's functions (E12 S11))
+
 ### Home equity
 
 <a id="home-equity"></a>
@@ -1167,7 +1208,7 @@ Shown on:
 Other code paths that compute it:
 
 - `pickHomeProperty` [wrapper] in `packages/finance-engine/src/home-equity.ts` (the one choice of the home; none when more than one property is not buy to let)
-- `buy-to-let and fallback loan to value` [duplicate] in `apps/web/app/containers/mortgage/MortgageContainer.tsx`
+- `selectMortgagePage buy-to-let and fallback loan to value` [duplicate] in `packages/finance-engine/src/mortgage-page.ts` (moved from MortgageContainer.tsx in E12 S11 with no change)
 
 Shown on:
 
@@ -1187,7 +1228,7 @@ Other code paths that compute it:
 
 - `calculateMonthlyMortgagePayment` [duplicate] in `packages/finance-engine/src/mortgage.ts` (rounded twin on the same core formula)
 - `inline formula in calculateMortgageVsIsa` [duplicate] in `packages/finance-engine/src/mortgage.ts`
-- `monthlyMortgagePayment` [wrapper] in `apps/web/app/utils/mortgagePayment.ts`
+- `monthlyMortgagePayment` [wrapper] in `packages/finance-engine/src/mortgage-page.ts` (a rate of 0 means not entered (moved from web in E12 S11))
 
 Shown on:
 
