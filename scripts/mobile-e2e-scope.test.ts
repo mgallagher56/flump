@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { decideScope, jobText, type ScopeInput } from "./mobile-e2e-scope";
+import { decideScope, jobText, legScope, type ScopeInput } from "./mobile-e2e-scope";
 
 const pr = (changed: string[], extra: Partial<ScopeInput> = {}): ScopeInput => ({
   event: "pull_request",
@@ -91,14 +91,48 @@ describe("decideScope: which flows and themes the mobile e2e job runs", () => {
   });
 });
 
+describe("legScope: what one theme's leg of the job runs", () => {
+  test("on main and nightly, each leg runs every flow in its own theme", () => {
+    const scope = decideScope({
+      event: "push",
+      changed: [],
+      jobChanged: false,
+      appLockChanged: false,
+    });
+    expect(legScope(scope, "light")).toEqual({ ...scope, themes: "light" });
+    expect(legScope(scope, "dark")).toEqual({ ...scope, themes: "dark" });
+  });
+
+  test("on a pull request the light leg runs what the change needs and the dark leg nothing", () => {
+    const scope = decideScope(pr(["apps/mobile/app/index.tsx"]));
+    expect(legScope(scope, "light")).toEqual(scope);
+    expect(legScope(scope, "dark")).toEqual({
+      run: false,
+      flows: "none",
+      themes: "dark",
+      reason: "dark runs on pushes to main and nightly only",
+    });
+  });
+
+  test("a leg never runs when the change needs nothing", () => {
+    const scope = decideScope(pr([]));
+    expect(legScope(scope, "light")).toEqual(scope);
+    expect(legScope(scope, "dark").run).toBe(false);
+  });
+});
+
 describe("jobText: the part of the workflow this job depends on", () => {
   const workflow = (header: string, mine: string, other: string) =>
-    `name: CI\non:\n  ${header}\njobs:\n  lint:\n    runs-on: ${other}\n  mobile-e2e-android:\n    runs-on: ${mine}\n  docker-build:\n    runs-on: ${other}\n`;
+    `name: CI\non:\n  ${header}\njobs:\n  lint:\n    runs-on: ${other}\n  mobile-e2e-android:\n    runs-on: ${mine}\n  mobile-e2e-android-result:\n    needs: ${mine}\n  docker-build:\n    runs-on: ${other}\n`;
 
   test("changes with this job's block or the workflow header", () => {
     const base = jobText(workflow("push", "a", "a"));
     expect(jobText(workflow("push", "b", "a"))).not.toBe(base);
     expect(jobText(workflow("pull_request", "a", "a"))).not.toBe(base);
+  });
+
+  test("takes in the result job that follows it", () => {
+    expect(jobText(workflow("push", "a", "a"))).toContain("mobile-e2e-android-result:");
   });
 
   test("ignores other jobs", () => {

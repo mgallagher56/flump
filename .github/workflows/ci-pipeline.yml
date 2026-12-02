@@ -646,11 +646,18 @@ jobs:
   # The debug APK holds no JavaScript, so it is restored from the cache when its key matches
   # (scripts/android-apk-cache-key.ts); the nightly run always builds it.
   # Flake policy: no retries of anything. A red run is read from the uploaded screenshots and logs.
+  # Light and dark run as parallel legs: with 28 flows, both themes in one job took 41 to 60
+  # minutes of flows alone and hit the 45-minute limit on main (2 December 2026). The dark leg
+  # passes in seconds on a pull request. The required check is mobile-e2e-android-result below.
   mobile-e2e-android:
-    name: 🤖 Mobile e2e (Android)
+    name: 🤖 Mobile e2e (Android, ${{ matrix.theme }})
     if: github.event_name != 'schedule' || github.event.schedule == '23 2 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [light, dark]
     permissions:
       contents: read
     # The workflow sets TURBO_TOKEN for every job; blank it here so no step, Gradle plugin or the
@@ -676,6 +683,7 @@ jobs:
         id: changed
         env:
           BASE_REF: ${{ github.base_ref }}
+          THEME: ${{ matrix.theme }}
         run: bun scripts/mobile-e2e-scope.ts
 
       # Without the Turbo cache: that cache needs `actions: write`, and this job keeps read-only.
@@ -826,12 +834,28 @@ jobs:
         if: always() && steps.changed.outputs.run == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mobile-e2e-android
+          name: mobile-e2e-android-${{ matrix.theme }}
           path: |
             ${{ runner.temp }}/maestro-out
             ${{ runner.temp }}/e2e-logs
           retention-days: 7
           if-no-files-found: ignore
+
+  # The required check, under the job's old name: passes only when both theme legs passed.
+  mobile-e2e-android-result:
+    name: 🤖 Mobile e2e (Android)
+    if: always() && (github.event_name != 'schedule' || github.event.schedule == '23 2 * * *')
+    needs: [mobile-e2e-android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: ✅ Both theme legs passed
+        env:
+          RESULT: ${{ needs.mobile-e2e-android.result }}
+        run: |
+          echo "mobile-e2e-android: $RESULT"
+          [ "$RESULT" = "success" ]
 
   # A change must never silently break the Railway images (E12 T2.23, BE-01 L10). The job is a
   # required check, so it always runs and reports; the build steps run whenever anything that

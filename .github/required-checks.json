@@ -53,7 +53,7 @@
     {
       "name": "🤖 Mobile e2e (Android)",
       "workflow": "ci-pipeline.yml",
-      "job": "mobile-e2e-android"
+      "job": "mobile-e2e-android-result"
     },
     {
       "name": "🛡️ Dependency audit",
