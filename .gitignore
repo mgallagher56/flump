@@ -52,3 +52,6 @@ stryker-setup-*.js
 
 # verify-flump runs: live state and kept evidence (.claude/skills/verify-flump)
 .verify/
+
+# bun run brand-book:pdf output: made on demand from the committed HTML
+docs/brand/BRAND-BOOK.pdf

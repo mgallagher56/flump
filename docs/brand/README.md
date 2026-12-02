@@ -19,7 +19,7 @@ The marketing site serves this page and `assets/` at `/brand-book/`, an unlisted
 
 - **Live motion**: approved marketing and app motion specimens play using the exact durations and easings from `packages/tokens/src/motion.ts`, starting once when scrolled into view and offering a `Play again` button. The two home page videos in the evolution chapter play muted in a loop only while in view and when motion is allowed. The three-bubble logo stays still everywhere.
 - **Reduced motion**: under `@media (prefers-reduced-motion: reduce)` or `data-motion="reduce"`, all animations jump to their finished state at once, floating orbs and bubbles stand still, hover light stays active without card tilt, and videos stay paused on their poster frame. With scripts turned off, CSS animations play once (or rest finished under reduced motion) and all copy remains readable.
-- **Print**: the `@media print` stylesheet forces the Mint (light) theme, settles every animation to its finished state, hides navigation, controls and video elements, shows still poster images instead of videos, avoids awkward page breaks inside cards and diagrams, and styles links plainly.
+- **Print**: the `@media print` stylesheet forces the Mint (light) theme, settles every animation to its finished state, hides navigation, controls and video elements, shows still poster images instead of videos, prints on A4 landscape without shadows or blur, opens the Reference appendix, keeps cards and diagrams whole while long groups break between their items, and styles links plainly.
 
 ## Standing rules take precedence
 
@@ -37,3 +37,7 @@ bun run brand-book
 bun test scripts/brand-book
 bun run --cwd apps/e2e e2e:brand-book
 ```
+
+`bun run brand-book:pdf` prints the book through its print stylesheet to `docs/brand/BRAND-BOOK.pdf` (gitignored, text selectable). Pass another path to write elsewhere.
+
+To retake the screen captures in `assets/screens/`, start a verify-flump run (the homeowner persona) and run `verify-flump drive brand-book-screens`. It writes the 28 files under their own names; set `BRAND_BOOK_SCREENS_OUT` to write them elsewhere and compare first. Then regenerate the book and commit the screens that changed.
