@@ -56,11 +56,12 @@ export interface AccountDetailProps {
   marketingOrigin: string;
   links: {
     setUp: WebLink;
-    /** Web's mortgage page, which owns a mortgage's detail (web's `ownerPageFor`). */
-    mortgage: WebLink;
-    /** Web's debts page, which owns a debt's or student loan's detail. */
-    debts: WebLink;
   };
+  /**
+   * Opens the app's page that owns this account's detail (web's `ownerPageFor`): the Mortgage
+   * screen for a mortgage, Cards and loans for a debt or student loan (E12 S11).
+   */
+  onOpenOwnerPage(page: "mortgage" | "debts"): void;
   /** Back to the accounts list, from "We cannot find that account." */
   onBackToAccounts(): void;
   /** Opens the edit form, where delete sits too (E12 S8). */
@@ -83,6 +84,7 @@ export function AccountDetail({
   links,
   onBackToAccounts,
   onEdit,
+  onOpenOwnerPage,
   header = () => null,
   now = () => new Date(),
 }: AccountDetailProps) {
@@ -114,7 +116,12 @@ export function AccountDetail({
     <>
       {header(title)}
       <Screen edges={EDGES} testID="account-detail" onRefresh={refresh} keyboardAware>
-        <Body state={state} links={links} onBackToAccounts={onBackToAccounts} onEdit={onEdit} />
+        <Body
+          state={state}
+          onBackToAccounts={onBackToAccounts}
+          onEdit={onEdit}
+          onOpenOwnerPage={onOpenOwnerPage}
+        />
       </Screen>
     </>
   );
@@ -122,12 +129,12 @@ export function AccountDetail({
 
 function Body({
   state,
-  links,
   onBackToAccounts,
   onEdit,
+  onOpenOwnerPage,
 }: {
   state: Exclude<AccountDetailState, { status: "notSetUp" }>;
-} & Pick<AccountDetailProps, "links" | "onBackToAccounts" | "onEdit">) {
+} & Pick<AccountDetailProps, "onBackToAccounts" | "onEdit" | "onOpenOwnerPage">) {
   const skeleton = useDelayedLoading(state.status === "loading");
   if (state.status === "error") {
     return (
@@ -168,17 +175,17 @@ function Body({
       </>
     );
   }
-  return <Loaded detail={detail} links={links} onEdit={onEdit} />;
+  return <Loaded detail={detail} onEdit={onEdit} onOpenOwnerPage={onOpenOwnerPage} />;
 }
 
 function Loaded({
   detail,
-  links,
   onEdit,
+  onOpenOwnerPage,
 }: {
   detail: Detail;
-  links: AccountDetailProps["links"];
   onEdit(): void;
+  onOpenOwnerPage: AccountDetailProps["onOpenOwnerPage"];
 }) {
   const { account, hero, owed } = detail;
   const writes = useAccountWrites();
@@ -204,7 +211,7 @@ function Loaded({
   const jointHistory = describeJointWholeHistory(share, wholeOf);
   const chartSummary = accountChartSummary(detail.firstMonth, detail.change, detail.endCarried);
   const lastPoint = detail.series.at(-1);
-  const owner = ownerLink(account.type, links);
+  const owner = ownerLink(account.type);
   return (
     <>
       {typeSubtitle ? (
@@ -304,12 +311,11 @@ function Loaded({
       )}
       {owner ? (
         <Button
-          label={owner.link.exact ? owner.label : OPEN_FLUMP_WEBSITE}
-          accessibilityLabel={websiteButtonName(owner.link, owner.label)}
+          label={owner.label}
           variant="link"
           accessibilityRole="link"
           testID="account-owner-page"
-          onPress={() => void Linking.openURL(owner.link.url)}
+          onPress={() => onOpenOwnerPage(owner.page)}
         />
       ) : null}
       <Text textStyle="body.sm" color="secondary" testID="account-on-website">
@@ -319,10 +325,10 @@ function Loaded({
   );
 }
 
-/** Web's owner page link for this type, with the words and the website link for it. */
-function ownerLink(type: string, links: AccountDetailProps["links"]) {
+/** Web's owner page link for this type, with its words: the page is in the app (E12 S11). */
+function ownerLink(type: string) {
   const page = ownerPageFor(type);
-  if (page === "mortgage") return { label: ACCOUNT.seeMortgage, link: links.mortgage };
-  if (page === "debts") return { label: ACCOUNT.seeDebts, link: links.debts };
+  if (page === "mortgage") return { label: ACCOUNT.seeMortgage, page };
+  if (page === "debts") return { label: ACCOUNT.seeDebts, page };
   return null;
 }

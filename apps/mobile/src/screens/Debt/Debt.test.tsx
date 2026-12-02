@@ -1,0 +1,382 @@
+import { dark, light } from "@flump/tokens/native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { Linking } from "react-native";
+import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { renterHousehold } from "../../features/budget/budgetTestData";
+import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
+import { ShellContext } from "../../navigation/shell";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { Debt, type DebtWebLinks } from "./Debt";
+
+/** The website's pages (placeholder addresses). */
+const LINKS: DebtWebLinks = {
+  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
+  compare: {
+    url: "https://app.test.invalid/tools/mortgage-overpayment-vs-isa-calculator",
+    exact: true,
+  },
+  calculators: { url: "https://app.test.invalid/app/debt", exact: true },
+};
+
+type Api = ReturnType<typeof fakeApi>;
+
+async function debt(
+  api: Api,
+  { offline = false, scheme = "light" }: { offline?: boolean; scheme?: "light" | "dark" } = {},
+) {
+  const props = {
+    onSignOut: jest.fn(),
+    onAddDebt: jest.fn(),
+    onEditDebt: jest.fn(),
+    onOpenBudget: jest.fn(),
+  };
+  const { ui } = withApi(
+    <ThemeProvider scheme={scheme}>
+      <ShellContext.Provider value={{ offline } as never}>
+        <Debt {...props} marketingOrigin="https://m.test.invalid" links={LINKS} now={NOW} />
+      </ShellContext.Provider>
+    </ThemeProvider>,
+    api.client,
+  );
+  await render(ui);
+  return props;
+}
+
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+
+/** The home owner's hero, read out as one item. */
+const OWNER_HERO = "Total you owe, £9,600, Across 2 debts";
+
+/**
+ * The drawn tree as text: what is on screen, not the refresh control's element, whose owner chain
+ * holds the whole theme (every colour token) and refers back to itself.
+ */
+function treeText(): string {
+  const seen = new WeakSet<object>();
+  return JSON.stringify(screen.toJSON(), (key, value: unknown) => {
+    if (key === "refreshControl" || key === "_owner") return undefined;
+    if (value && typeof value === "object") {
+      if (seen.has(value)) return undefined;
+      seen.add(value);
+    }
+    return value;
+  });
+}
+
+/** Every test id on screen, in the order a screen reader meets them. */
+function testIdsInOrder(): string[] {
+  const ids: string[] = [];
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== "object") return;
+    const n = node as { props?: { testID?: string }; children?: unknown[] };
+    if (n.props?.testID) ids.push(n.props.testID);
+    for (const child of n.children ?? []) walk(child);
+  };
+  const json = screen.toJSON();
+  for (const root of Array.isArray(json) ? json : [json]) walk(root);
+  return ids;
+}
+
+beforeAll(async () => {
+  // The first render in a file loads the engine and React Native's components (as Budget's).
+  await debt(fakeApi(routes(ownerHousehold())));
+  await screen.findByTestId("debt-hero");
+  screen.unmount();
+}, 30_000);
+
+describe("Debt", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  describe("phone equals web", () => {
+    it("the home owner's figures are what web's DebtSummary shows for the same rows", async () => {
+      await debt(fakeApi(routes(ownerHousehold())));
+      // By hand (personas.ts HOMEOWNER): a car loan of 8,400 and a credit card of 1,200 owe
+      // 8,400 + 1,200 = 9,600, across 2 debts; minimums 265 + 40 = 305 a month.
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      expect(screen.getByLabelText("Paying each month, £305, Minimum payments")).toBeOnTheScreen();
+      // The engine's schedule (debt-page.test.ts pins it): minimum payments clear both in 37
+      // months from November 2026, so January 2030. An estimate, never the hero.
+      expect(screen.getByLabelText("Debt-free date, January 2030, Estimate")).toBeOnTheScreen();
+      // Amounts owed are positive, each row read as name, type and balance.
+      expect(
+        screen.getByRole("link", { name: "Car loan, Personal loan, £8,400" }),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByRole("link", { name: "Credit card, Credit card, £1,200" }),
+      ).toBeOnTheScreen();
+    });
+
+    it("the renter's card has no rate: the one prompt and Add a rate in place of the strip", async () => {
+      const h = renterHousehold();
+      const props = await debt(fakeApi(routes(h)));
+      // By hand (personas.ts RENTER): one credit card of 1,800.
+      expect(
+        await screen.findByLabelText("Total you owe, £1,800, Across 1 debt"),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByText("Add the rate for your debt to see your debt-free date"),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("Debt-free date")).toBeNull();
+      expect(
+        screen.getByRole("link", { name: "Credit card, Credit card, Rate not added, £1,800" }),
+      ).toBeOnTheScreen();
+      await user().press(screen.getByRole("button", { name: "Add a rate" }));
+      expect(props.onEditDebt).toHaveBeenCalledWith(h.idOf("Credit card"));
+    });
+
+    it("shows the prototype's sections in its order", async () => {
+      await debt(fakeApi(routes(ownerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      const order = [
+        "debt-add",
+        "debt-hero",
+        "debt-figures",
+        "debt-list",
+        "debt-what-if",
+        "debt-compare-saving",
+        "debt-calculators",
+        "debt-help-link",
+      ];
+      expect(testIdsInOrder().filter((id) => order.includes(id))).toEqual(order);
+      expect(screen.getByRole("header", { name: "Cards and loans" })).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "What you owe, and an estimate of when it would be paid off at minimum payments.",
+        ),
+      ).toBeOnTheScreen();
+    });
+  });
+
+  describe("states", () => {
+    it("loading: nothing at first, then the hero's blocks after 200ms, then the figures", async () => {
+      let answer: (rows: unknown) => void = () => undefined;
+      const h = ownerHousehold();
+      await debt(
+        fakeApi(routes(h, { "GET /budget-entries": () => new Promise((r) => (answer = r)) })),
+      );
+      await settle();
+      expect(screen.queryByTestId("debt-hero-loading")).toBeNull();
+      await act(async () => jest.advanceTimersByTimeAsync(250));
+      expect(screen.getByLabelText("Loading your debts")).toBeOnTheScreen();
+      await act(async () => answer(h.budgetEntries));
+      await act(async () => jest.advanceTimersByTimeAsync(500));
+      expect(screen.getByLabelText(OWNER_HERO)).toBeOnTheScreen();
+    });
+
+    it("no debts: web's empty words and Add a debt, never £0", async () => {
+      const props = await debt(
+        fakeApi(routes(household([{ name: "Current account", type: "Current", balance: 900 }]))),
+      );
+      expect(await screen.findByText("No debts added")).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "Add a credit card, loan or overdraft to see when it would be paid off at your minimum payments.",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("£0")).toBeNull();
+      expect(screen.queryByTestId("debt-hero")).toBeNull();
+      expect(screen.queryByTestId("debt-overdrawn-current")).toBeNull();
+      // The help line is for everyone, no debts included.
+      expect(screen.getByTestId("debt-help-link")).toBeOnTheScreen();
+      await user().press(screen.getByRole("button", { name: "Add a debt" }));
+      expect(props.onAddDebt).toHaveBeenCalledTimes(1);
+    });
+
+    it("no debts but an overdrawn current account: web's sentence with Home's figure", async () => {
+      await debt(
+        fakeApi(routes(household([{ name: "Current account", type: "Current", balance: -350 }]))),
+      );
+      expect(await screen.findByText("No debts added")).toBeOnTheScreen();
+      expect(screen.getByTestId("debt-overdrawn-current").props.children).toBe(
+        'Your current account is £350 below zero. That is counted in "What you owe" on Home.',
+      );
+    });
+
+    it("a failed read is an error with Try again, never No debts added", async () => {
+      let down = true;
+      const h = ownerHousehold();
+      await debt(
+        fakeApi(
+          routes(h, {
+            "GET /budget-entries": () => (down ? fail("unavailable", 503) : h.budgetEntries),
+          }),
+        ),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByTestId("debt-error")).toBeOnTheScreen();
+      expect(screen.getByText("Check your connection and try again.")).toBeOnTheScreen();
+      expect(screen.queryByText("No debts added")).toBeNull();
+      down = false;
+      await user().press(screen.getByTestId("debt-retry"));
+      await settle();
+      expect(screen.getByLabelText(OWNER_HERO)).toBeOnTheScreen();
+    });
+
+    it("terms not agreed: the terms screen, not an error", async () => {
+      const h = ownerHousehold();
+      await debt(
+        fakeApi(routes(h, { "GET /accounts": () => fail("forbidden", 403, "terms_not_accepted") })),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(
+        screen.getByRole("header", { name: "Please agree to our terms on the website" }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("debt-error")).toBeNull();
+    });
+
+    it("out of step: the profile holds a value this version cannot read", async () => {
+      const h = ownerHousehold();
+      await debt(
+        fakeApi(routes(h, { "GET /user-profile": () => ({ ...h.profile, taxRegion: "MARS" }) })),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByTestId("debt-error")).toBeOnTheScreen();
+      expect(screen.queryByText("Check your connection and try again.")).toBeNull();
+    });
+
+    it("offline: the saved figures with no Add a debt and read-only rows; the what-if stays", async () => {
+      await debt(fakeApi(routes(ownerHousehold())), { offline: true });
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      expect(screen.queryByTestId("debt-add")).toBeNull();
+      expect(screen.queryByRole("link", { name: /^Car loan/ })).toBeNull();
+      expect(screen.getByLabelText("Car loan, Personal loan, £8,400")).toBeOnTheScreen();
+      expect(screen.getByTestId("debt-what-if-toggle")).toBeOnTheScreen();
+    });
+
+    it("offline with a rate missing: the prompt without its button", async () => {
+      await debt(fakeApi(routes(renterHousehold())), { offline: true });
+      expect(
+        await screen.findByText("Add the rate for your debt to see your debt-free date"),
+      ).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Add a rate" })).toBeNull();
+    });
+  });
+
+  describe("the what-if", () => {
+    it("starts closed; an extra payment sends no request and changes no saved figure", async () => {
+      const api = fakeApi(routes(ownerHousehold()));
+      await debt(api);
+      await screen.findByLabelText(OWNER_HERO);
+      // Closed, with web's summary from the saved figures.
+      expect(
+        screen.getByText("Starts from your debts of £9,600 and minimum payments of £305 a month."),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("pay-extra-extra")).toBeNull();
+      const sent = api.calls.length;
+      const u = user();
+      await u.press(screen.getByRole("button", { name: "Show what-if: pay more each month" }));
+      expect(screen.getByText("Type an amount to see what changes")).toBeOnTheScreen();
+      await u.type(screen.getByTestId("pay-extra-extra"), "100");
+      await settle();
+      // The engine: £100 extra clears both 10 months sooner than minimum payments alone.
+      expect(screen.getByTestId("pay-extra-outcome").props.children).toBe(
+        "Debt-free 10 months sooner",
+      );
+      expect(api.calls.length).toBe(sent);
+      expect(screen.getByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      expect(screen.getByLabelText("Debt-free date, January 2030, Estimate")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Paying each month, £305, Minimum payments")).toBeOnTheScreen();
+      // Reset puts it back; still nothing sent.
+      await u.press(screen.getByRole("button", { name: "Reset to saved figures" }));
+      expect(screen.getByText("Type an amount to see what changes")).toBeOnTheScreen();
+      expect(api.calls.length).toBe(sent);
+    });
+
+    it("Use the £135 left over: the budget's left over, by hand", async () => {
+      await debt(fakeApi(routes(ownerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      const u = user();
+      await u.press(screen.getByRole("button", { name: "Show what-if: pay more each month" }));
+      // By hand (personas.ts HOMEOWNER budget): in 3,450; essentials 1,250 + 190 + 140 + 45 + 55 +
+      // 30 + 265 + 520 + 180 = 2,675, other 120 + 40 + 180 = 340, savings 100 + 200 = 300; left
+      // over 3,450 - 3,315 = 135.
+      await u.press(screen.getByRole("button", { name: "Use the £135 left over" }));
+      expect(screen.getByTestId("pay-extra-extra").props.value).toBe("135");
+      expect(screen.queryByTestId("pay-extra-use-left-over")).toBeNull();
+    });
+
+    it("no budget: the link opens the Budget tab, and the notice says the left over is not known", async () => {
+      const h = ownerHousehold();
+      const props = await debt(fakeApi(routes({ ...h, budgetEntries: [] })));
+      await screen.findByLabelText(OWNER_HERO);
+      const u = user();
+      await u.press(screen.getByRole("button", { name: "Show what-if: pay more each month" }));
+      expect(screen.getByTestId("debt-what-if-notice")).toHaveTextContent(
+        /^We do not know what you have left over each month, so these results assume you can afford the extra payment you choose\. Guidance, not advice\./,
+      );
+      await u.press(
+        screen.getByRole("link", {
+          name: "Set up your budget to see what you have left over each month",
+        }),
+      );
+      expect(props.onOpenBudget).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("links and edits", () => {
+    it("a row opens S8's edit form for that debt; Add a debt opens the add form", async () => {
+      const h = ownerHousehold();
+      const props = await debt(fakeApi(routes(h)));
+      await screen.findByLabelText(OWNER_HERO);
+      const u = user();
+      await u.press(screen.getByRole("link", { name: /^Car loan/ }));
+      expect(props.onEditDebt).toHaveBeenCalledWith(h.idOf("Car loan"));
+      await u.press(screen.getByRole("button", { name: "Add a debt" }));
+      expect(props.onAddDebt).toHaveBeenCalledTimes(1);
+    });
+
+    it("the two pages the app does not have say so and open the website", async () => {
+      await debt(fakeApi(routes(ownerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      const u = user();
+      await u.press(
+        screen.getByRole("link", { name: "Compare paying off early with saving on the website" }),
+      );
+      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.compare.url);
+      await u.press(screen.getByRole("link", { name: "UK debt calculators on the website" }));
+      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.calculators.url);
+    });
+  });
+
+  describe("no finance shaming", () => {
+    it.each([
+      ["light", light],
+      ["dark", dark],
+    ] as const)("no danger or warning colour anywhere in %s", async (scheme, set) => {
+      await debt(fakeApi(routes(renterHousehold())), { scheme });
+      await screen.findByLabelText("Total you owe, £1,800, Across 1 debt");
+      const json = treeText();
+      for (const token of [
+        "status.danger.text",
+        "status.danger.solid",
+        "status.danger.bg",
+        "status.danger.border",
+        "status.warning.text",
+        "status.warning.solid",
+        "status.warning.bg",
+      ] as const) {
+        expect(json).not.toContain(JSON.stringify(set.colors[token]));
+      }
+      // The debt tile is apricot, the chart's debt colour.
+      expect(json).toContain(JSON.stringify(set.colors["surface.tint.apricot"]));
+    });
+
+    it("no warning icon: only the tile's glyph, the chevrons and the info buttons are drawn", async () => {
+      await debt(fakeApi(routes(renterHousehold())));
+      await screen.findByLabelText("Total you owe, £1,800, Across 1 debt");
+      const json = treeText();
+      // lucide's triangle-alert and circle-alert paths: neither is in the app's shapes, nor here.
+      expect(json).not.toContain("m21.73 18-8-14");
+      expect(json).not.toContain('"x1":"12","x2":"12","y1":"8","y2":"12"');
+    });
+  });
+});

@@ -1,0 +1,595 @@
+import {
+  calculateMortgageCostSummary,
+  fixedRateEndSentence,
+  formatRate,
+  formatYearsLeft,
+  type MortgageCategory,
+  type MortgagePageFromRows,
+  type MortgageScenarioValues,
+  scenarioMonthlyPayment,
+} from "@flump/finance-engine/mortgage";
+import { formatCurrency } from "@flump/format";
+import { type ReactNode, useContext, useMemo, useState } from "react";
+import { Linking, View } from "react-native";
+import { Button } from "../../components/Button";
+import { Card } from "../../components/Card";
+import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
+import { EmptyState } from "../../components/EmptyState";
+import { ErrorState } from "../../components/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure";
+import { KpiStrip } from "../../components/KpiStrip";
+import { formatWholePounds } from "../../components/Money/Money";
+import { MortgageDetails } from "../../components/MortgageDetails";
+import { MortgageWhatIf } from "../../components/MortgageWhatIf";
+import type { MortgageTool } from "../../components/MortgageWhatIf/MortgageWhatIf";
+import { OptionList } from "../../components/OptionList";
+import { ScenarioZone } from "../../components/ScenarioZone";
+import { Screen } from "../../components/Screen";
+import { SelectField } from "../../components/SelectField";
+import { Text } from "../../components/Text";
+import { CHECK_IN } from "../../copy/checkIn";
+import {
+  ADD_DETAILS,
+  accountOption,
+  BTL_PROPERTIES_ON_WEBSITE,
+  COST,
+  emptyWords,
+  FIGURES,
+  FIXED_RATE,
+  interestLegend,
+  interestShare,
+  loanLegend,
+  MORTGAGE,
+  partialLabel,
+  partialPrompt,
+  savedLine,
+  ZONE,
+  zoneAnnouncement,
+  zoneSummaryModified,
+  zoneSummarySaved,
+} from "../../copy/mortgage";
+import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
+import { useCheckInQueries } from "../../data/checkIn";
+import { useDelayedLoading } from "../../data/useDelayedLoading";
+import {
+  type MortgageChoice,
+  type MortgageDataState,
+  useMortgageData,
+} from "../../features/mortgage/useMortgageData";
+import { ShellContext, type WebLink } from "../../navigation/shell";
+import { NotSetUp } from "../NotSetUp";
+import { TermsRequired } from "../TermsRequired";
+
+/** Under the stack header, which pads the top. */
+const EDGES = ["right", "bottom", "left"] as const;
+
+/** The website pages the Mortgage screen links to: what the app does not have yet. */
+export interface MortgageWebLinks {
+  setUp: WebLink;
+  /** Web's "Mortgage estimates" (S22). */
+  estimates: WebLink;
+  /** Web's "Overpay or save" calculator. */
+  overpayOrSave: WebLink;
+  /** Web's Mortgage page, where the buy to let properties and their yields are listed (S13). */
+  btlProperties: WebLink;
+}
+
+export interface MortgageProps {
+  onSignOut(): void;
+  marketingOrigin: string;
+  links: MortgageWebLinks;
+  /** Opens S8's account form to add a mortgage. */
+  onAddMortgage(): void;
+  /** Opens S8's account form for this mortgage; delete sits inside it. */
+  onEditMortgage(id: string): void;
+  /** Opens the Accounts tab, where a home's value is added (web's "Add your home's value"). */
+  onOpenAccounts(): void;
+  /** Injected clock for tests. */
+  now?: () => Date;
+}
+
+const open = (link: WebLink) => () => void Linking.openURL(link.url);
+
+/** Loan to value as web's `Num`: 60%, 38.7%. */
+const ltvText = (percent: number, fractionDigits: number) =>
+  `${new Intl.NumberFormat("en-GB", {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(percent)}%`;
+
+/**
+ * Your mortgage (E12 S11, plan 9.10c): web's Mortgage page for the same rows, in the approved
+ * prototype's order: the title, "Mortgage estimates" on the website, the Residential and Buy to let
+ * tabs (only with both), a picker above the hero (only with two or more of a kind), then the empty,
+ * partial or complete state. Complete: the hero, the strip of three, the fixed rate line, "Your
+ * details", the what-if closed under them and "Show cost details". Edits go through S8's account
+ * form. Every figure comes from the engine; a renter's screen is the neutral "No mortgage added".
+ */
+export function Mortgage({
+  onSignOut,
+  marketingOrigin,
+  links,
+  onAddMortgage,
+  onEditMortgage,
+  onOpenAccounts,
+  now = () => new Date(),
+}: MortgageProps) {
+  // The tab and the mortgage chosen: on screen only, never stored (coordinator, S11).
+  const [choice, setChoice] = useState<MortgageChoice | null>(null);
+  const data = useMortgageData(choice, now);
+  const { refreshAll } = useCheckInQueries();
+  const skeleton = useDelayedLoading(data.status === "loading");
+  if (data.status === "error" && data.problem === "termsNotAccepted") {
+    return (
+      <TermsRequired
+        marketingOrigin={marketingOrigin}
+        onRetry={data.retry}
+        onSignOut={onSignOut}
+        edges={EDGES}
+      />
+    );
+  }
+  if (data.status === "notSetUp") return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+  const page = data.status === "ready" ? data.page : null;
+  return (
+    <Screen edges={EDGES} testID="mortgage" onRefresh={refreshAll}>
+      <View>
+        <Text accessibilityRole="header" textStyle="heading.md">
+          {MORTGAGE.title}
+        </Text>
+        {/* With no mortgage the empty state carries the explanation, as web's. */}
+        {page && !page.noAccount ? <Text color="secondary">{MORTGAGE.description}</Text> : null}
+      </View>
+      <Button
+        label={links.estimates.exact ? MORTGAGE.estimatesOnWebsite : OPEN_FLUMP_WEBSITE}
+        accessibilityLabel={websiteButtonName(links.estimates, MORTGAGE.estimatesOnWebsite)}
+        variant="link"
+        size="sm"
+        accessibilityRole="link"
+        testID="mortgage-estimates"
+        onPress={open(links.estimates)}
+      />
+      {page?.showCategoryTabs ? (
+        <OptionList
+          label={MORTGAGE.propertyType}
+          options={[
+            { value: "residential", label: MORTGAGE.residential },
+            { value: "btl", label: MORTGAGE.btl },
+          ]}
+          value={page.category}
+          onChange={(category: MortgageCategory) =>
+            setChoice({
+              category,
+              accountId:
+                (category === "btl" ? page.btlMortgageAccounts : page.mortgageAccounts)[0]?.id ??
+                null,
+            })
+          }
+          testID="mortgage-tabs"
+        />
+      ) : null}
+      {data.status === "ready" && data.choices.length >= 2 ? (
+        <SelectField
+          label={MORTGAGE.account}
+          options={data.choices.map((c) => ({
+            value: c.id,
+            label: accountOption(c.name, c.balance),
+          }))}
+          value={data.page.selectedAccountId ?? data.choices[0]?.id ?? ""}
+          onChange={(accountId) => setChoice({ category: data.page.category, accountId })}
+          testID="mortgage-picker"
+        />
+      ) : null}
+      <Body
+        data={data}
+        skeleton={skeleton}
+        links={links}
+        onAddMortgage={onAddMortgage}
+        onEditMortgage={onEditMortgage}
+        onOpenAccounts={onOpenAccounts}
+        today={now}
+      />
+    </Screen>
+  );
+}
+
+interface ReadyProps {
+  links: MortgageWebLinks;
+  onAddMortgage(): void;
+  onEditMortgage(id: string): void;
+  onOpenAccounts(): void;
+  today: () => Date;
+}
+
+function Body({
+  data,
+  skeleton,
+  ...props
+}: { data: Exclude<MortgageDataState, { status: "notSetUp" }>; skeleton: boolean } & ReadyProps) {
+  if (data.status === "error") {
+    // Never "No mortgage added" for a failed read; out of step never blames the connection.
+    return (
+      <ErrorState
+        heading={MORTGAGE.loadErrorHeading}
+        body={
+          data.problem === "outOfStep" ? CHECK_IN.loadErrorOutOfStepBody : CHECK_IN.loadErrorBody
+        }
+        retryLabel={CHECK_IN.tryAgain}
+        testID="mortgage-error"
+        retryTestID="mortgage-retry"
+        onRetry={data.retry}
+      />
+    );
+  }
+  if (data.status === "loading") {
+    return skeleton ? (
+      <HeroFigure
+        label={FIGURES.payment}
+        value={null}
+        loading
+        loadingLabel={MORTGAGE.loading}
+        testID="mortgage-hero-loading"
+      />
+    ) : null;
+  }
+  return <Ready page={data.page} btlTerm={data.btlTerm} {...props} />;
+}
+
+function Ready({
+  page,
+  btlTerm,
+  links,
+  onAddMortgage,
+  onEditMortgage,
+  onOpenAccounts,
+  today,
+}: { page: MortgagePageFromRows; btlTerm: number } & ReadyProps) {
+  // Restored offline (E12 S7): no add or edit, since each writes. The what-if stays.
+  const offline = useContext(ShellContext)?.offline ?? false;
+  const editChosen = () =>
+    page.selectedAccountId ? onEditMortgage(page.selectedAccountId) : onAddMortgage();
+
+  if (page.noAccount) {
+    const words = emptyWords(page.isBtl ? "btl" : page.assumesNoMortgage ? "none" : "noAccount");
+    return (
+      <EmptyState
+        title={words.title}
+        description={words.description}
+        actions={
+          offline
+            ? []
+            : [{ label: words.action, onPress: onAddMortgage, testID: "mortgage-empty-add" }]
+        }
+        testID="mortgage-empty"
+      />
+    );
+  }
+
+  if (!page.isComplete) {
+    // At most two plain figures, one prompt and one button: no strip of "Not set" and no zone.
+    return (
+      <Card variant="glass" testID="mortgage-prompt">
+        {page.partialFigures.map((figure) => {
+          const value =
+            figure.kind === "rate"
+              ? formatRate(figure.value)
+              : figure.kind === "yearsLeft"
+                ? formatYearsLeft(figure.value)
+                : formatWholePounds(figure.value);
+          return (
+            <View
+              key={figure.kind}
+              accessible
+              accessibilityLabel={`${partialLabel(figure.kind)}, ${value}`}
+              testID={`mortgage-partial-${figure.kind}`}
+            >
+              <Text textStyle="label.md" color="secondary">
+                {partialLabel(figure.kind)}
+              </Text>
+              <Text textStyle="heading.sm" tabular>
+                {value}
+              </Text>
+            </View>
+          );
+        })}
+        <Text accessibilityRole="header" textStyle="heading.sm" testID="mortgage-prompt-title">
+          {partialPrompt(page.isBtl, page.missingMortgageDetails)}
+        </Text>
+        {offline ? null : (
+          <Button label={ADD_DETAILS} testID="mortgage-add-details" onPress={editChosen} />
+        )}
+      </Card>
+    );
+  }
+
+  const jointNote = page.jointBalance ? FIGURES.jointBalance : null;
+  return (
+    <>
+      {page.heroIsPayment ? (
+        <HeroFigure
+          label={FIGURES.payment}
+          value={page.storedPayment}
+          caption={page.heroSubline}
+          testID="mortgage-hero"
+        />
+      ) : (
+        <HeroFigure
+          label={FIGURES.balance}
+          value={page.loanAmount > 0 ? page.loanAmount : null}
+          caption={jointNote ? `${page.heroSubline}. ${jointNote}` : page.heroSubline}
+          emptyPrompt={FIGURES.heroEmptyPrompt}
+          emptyAction={
+            offline
+              ? undefined
+              : { label: FIGURES.addBalance, onPress: editChosen, testID: "mortgage-add-balance" }
+          }
+          testID="mortgage-hero"
+        />
+      )}
+      <KpiStrip
+        items={[
+          page.heroIsPayment
+            ? {
+                key: "balance",
+                label: FIGURES.balance,
+                value: page.loanAmount > 0 ? page.loanAmount : null,
+                caption: jointNote,
+              }
+            : {
+                key: "payment",
+                label: FIGURES.payment,
+                value: page.knownMonthlyPayment,
+                caption: FIGURES.estimate,
+                explain: page.isBtl ? FIGURES.paymentExplainBtl : FIGURES.paymentExplain,
+                emptyAction: offline
+                  ? undefined
+                  : {
+                      label: FIGURES.editDetails,
+                      onPress: editChosen,
+                      testID: "mortgage-edit-details",
+                    },
+              },
+          {
+            key: "rate",
+            label: FIGURES.rate,
+            value: null,
+            text: formatRate(page.interestRate),
+          },
+          {
+            key: "ltv",
+            label: FIGURES.ltv,
+            value: null,
+            text: page.loanToValue
+              ? ltvText(page.loanToValue.percent, page.loanToValue.fractionDigits)
+              : undefined,
+            explain: page.isBtl ? FIGURES.ltvExplainBtl : FIGURES.ltvExplain,
+            emptyNote:
+              page.loanToValueGap === "ambiguous-home"
+                ? FIGURES.ambiguousHome
+                : page.loanToValueGap === "ambiguous-rental"
+                  ? FIGURES.ambiguousRental
+                  : undefined,
+            emptyAction:
+              offline || page.homeAmbiguous
+                ? undefined
+                : page.isBtl
+                  ? {
+                      label: FIGURES.addPropertyValue,
+                      onPress: editChosen,
+                      testID: "mortgage-add-value",
+                    }
+                  : {
+                      label: FIGURES.addHomeValue,
+                      onPress: onOpenAccounts,
+                      testID: "mortgage-add-value",
+                    },
+          },
+        ]}
+        testID="mortgage-figures"
+      />
+      <Zone
+        page={page}
+        btlTerm={btlTerm}
+        links={links}
+        today={today}
+        details={
+          <MortgageDetails
+            isBtl={page.isBtl}
+            mortgageType={page.mortgageType}
+            remainingTerm={page.remainingTerm}
+            accountName={
+              page.selectedAccount ? (page.selectedAccount.name ?? MORTGAGE.accountFallback) : null
+            }
+            savedLine={savedLine(page.lastUpdated)}
+            homeEquity={page.homeEquity}
+            onEdit={offline ? undefined : editChosen}
+          />
+        }
+      />
+      {page.isBtl ? null : <CostDetails page={page} />}
+    </>
+  );
+}
+
+/**
+ * The fixed rate line, "Your details" and the what-if zone, which "Model a rate change" opens on
+ * the rate change tool. The zone's figures are its own copy of the saved ones: typing in it never
+ * changes a saved figure and sends nothing (no storage, no network).
+ */
+function Zone({
+  page,
+  btlTerm,
+  links,
+  today,
+  details,
+}: {
+  page: MortgagePageFromRows;
+  btlTerm: number;
+  links: MortgageWebLinks;
+  today: () => Date;
+  details: ReactNode;
+}) {
+  const saved = useMemo<MortgageScenarioValues>(
+    () => ({
+      loanAmount: page.loanAmount,
+      interestRate: page.interestRate,
+      // Buy to let keeps no term on the page; its what-if starts from the one buy-to-let account's.
+      remainingTerm: page.isBtl && page.remainingTerm <= 0 ? btlTerm : page.remainingTerm,
+      overpayment: 0,
+    }),
+    [page.loanAmount, page.interestRate, page.remainingTerm, page.isBtl, btlTerm],
+  );
+  // Keyed by the chosen mortgage, so another choice starts the zone from its own saved figures.
+  return (
+    <ZoneFor
+      key={`${page.category}-${page.selectedAccountId ?? "none"}`}
+      page={page}
+      saved={saved}
+      links={links}
+      today={today}
+      details={details}
+    />
+  );
+}
+
+function ZoneFor({
+  page,
+  saved,
+  links,
+  today,
+  details,
+}: {
+  page: MortgagePageFromRows;
+  saved: MortgageScenarioValues;
+  links: MortgageWebLinks;
+  today: () => Date;
+  details: ReactNode;
+}) {
+  const [edits, setEdits] = useState<Partial<MortgageScenarioValues>>({});
+  const [tool, setTool] = useState<MortgageTool>("overpayment");
+  const [delta, setDelta] = useState<number | null>(1);
+  const [zoneOpen, setZoneOpen] = useState(false);
+  const [month] = useState(today);
+  const values: MortgageScenarioValues = { ...saved, ...edits };
+  const isModified =
+    values.loanAmount !== saved.loanAmount ||
+    values.interestRate !== saved.interestRate ||
+    values.remainingTerm !== saved.remainingTerm ||
+    values.overpayment !== saved.overpayment;
+  const matchesSaved =
+    values.loanAmount === saved.loanAmount &&
+    values.interestRate === saved.interestRate &&
+    values.remainingTerm === page.remainingTerm;
+  const { payment, withOverpayment } = scenarioMonthlyPayment(values, page.mortgageType);
+  const announcement =
+    isModified && payment > 0 ? zoneAnnouncement(withOverpayment, values.overpayment) : "";
+  const overpayOrSave = links.overpayOrSave;
+  return (
+    <>
+      {page.refinanceWarning ? (
+        <View testID="mortgage-fixed-rate">
+          <Text
+            tabular
+          >{`${fixedRateEndSentence(page.refinanceWarning)} ${FIXED_RATE.after}`}</Text>
+          <Button
+            label={FIXED_RATE.model}
+            variant="link"
+            size="sm"
+            testID="mortgage-model-rate-change"
+            onPress={() => {
+              setTool("rate-change");
+              setZoneOpen(true);
+            }}
+          />
+        </View>
+      ) : null}
+      {page.isBtl ? (
+        <Button
+          label={links.btlProperties.exact ? BTL_PROPERTIES_ON_WEBSITE : OPEN_FLUMP_WEBSITE}
+          accessibilityLabel={websiteButtonName(links.btlProperties, BTL_PROPERTIES_ON_WEBSITE)}
+          variant="link"
+          size="sm"
+          accessibilityRole="link"
+          testID="mortgage-btl-properties"
+          onPress={open(links.btlProperties)}
+        />
+      ) : null}
+      {details}
+      <ScenarioZone
+        title={ZONE.title}
+        collapsible
+        open={zoneOpen}
+        onOpenChange={setZoneOpen}
+        showLabel={ZONE.show}
+        basis={zoneSummarySaved(saved.loanAmount, saved.interestRate, saved.remainingTerm)}
+        summary={
+          announcement
+            ? zoneSummaryModified(announcement)
+            : zoneSummarySaved(saved.loanAmount, saved.interestRate, saved.remainingTerm)
+        }
+        isModified={isModified}
+        onReset={() => setEdits({})}
+        announcement={announcement}
+        testID="mortgage-what-if-zone"
+      >
+        <MortgageWhatIf
+          values={values}
+          saved={saved}
+          onChange={(key, value) => setEdits((was) => ({ ...was, [key]: value }))}
+          mortgageType={page.mortgageType}
+          fixEnd={page.isBtl ? null : page.selectedFixEnd}
+          currentPayment={matchesSaved ? page.pagePayment : null}
+          tool={tool}
+          onToolChange={setTool}
+          delta={delta}
+          onDeltaChange={setDelta}
+          overpayOrSave={{
+            label: overpayOrSave.exact ? ZONE.overpayOrSaveOnWebsite : OPEN_FLUMP_WEBSITE,
+            accessibilityLabel: websiteButtonName(overpayOrSave, ZONE.overpayOrSaveOnWebsite),
+            onPress: open(overpayOrSave),
+          }}
+          today={month}
+        />
+      </ScenarioZone>
+    </>
+  );
+}
+
+/** Web's `MortgageTracker` behind "Show cost details": the saved figures only. */
+function CostDetails({ page }: { page: MortgagePageFromRows }) {
+  const interestOnly = page.mortgageType === "interest-only";
+  const cost = calculateMortgageCostSummary(
+    page.loanAmount,
+    page.interestRate,
+    page.remainingTerm,
+    page.mortgageType,
+  );
+  const row = (label: string, value: number, testID: string) => (
+    <View accessible accessibilityLabel={`${label}, ${formatCurrency(value)}`} testID={testID}>
+      <Text textStyle="label.md" color="secondary">
+        {label}
+      </Text>
+      <Text tabular>{formatCurrency(value)}</Text>
+    </View>
+  );
+  return (
+    <CollapsibleDrawer label={COST.show} openLabel={COST.show} testID="mortgage-cost">
+      {cost === null ? (
+        <Text color="secondary">{COST.empty}</Text>
+      ) : (
+        <View testID="mortgage-cost-details">
+          {row(COST.totalInterest, cost.totalInterest, "mortgage-cost-interest")}
+          {row(COST.totalPaid, cost.totalPaid, "mortgage-cost-total")}
+          {interestOnly ? row(COST.loanAtEnd, page.loanAmount, "mortgage-cost-loan-at-end") : null}
+          <Text tabular>{interestShare(cost.interestPercentage)}</Text>
+          <Text textStyle="body.sm" color="secondary" tabular>
+            {loanLegend(interestOnly, page.loanAmount)}
+          </Text>
+          <Text textStyle="body.sm" color="secondary" tabular>
+            {interestLegend(cost.totalInterest)}
+          </Text>
+        </View>
+      )}
+    </CollapsibleDrawer>
+  );
+}

@@ -68,7 +68,13 @@ export const SECURITY_SETTINGS_WEB_ROUTE = "/app/profile?tab=security";
 export const BUDGET_WEB_ROUTE = "/app/budget";
 /** Web's net worth history, where earlier months are added until the app can (S8). */
 export const NET_WORTH_HISTORY_WEB_ROUTE = "/app/accounts/history";
-/** Web's mortgage page, which owns a mortgage's detail (`ownerPageFor`), until the app has it (S11). */
+/**
+ * Web's mortgage page. The app has its own since S11; the website's is linked for what the app
+ * does not have yet: the buy to let properties and their yields (S13), and the budget's housing row.
+ */
 export const MORTGAGE_WEB_ROUTE = "/app/mortgage";
-/** Web's debts page, which owns a debt's or student loan's detail, until the app has it (S12). */
+/**
+ * Web's debts page. The app has its own since S11 (not S12, as this said); the website's is linked
+ * for the UK debt calculators, which the app does not have.
+ */
 export const DEBTS_WEB_ROUTE = "/app/debt";
