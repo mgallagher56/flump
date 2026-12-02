@@ -1,32 +1,33 @@
 /*
- * PROTOTYPE ONLY (app design prototypes branch, never merged): round six, the bespoke stamp icon
- * artwork sample (owner, 2 Dec 2026: "Redraw them now"). Twelve glyphs drawn for the stamp in three
- * takes, at 16, 20, 24 and 40px, in both themes, on a grained card and on the plain canvas, beside
- * today's library-glyph stamp. The owner picks a take before the other 61 are drawn.
+ * PROTOTYPE ONLY (app design prototypes branch, never merged): the bespoke stamp icon set, take B
+ * "inked rubber stamp" (owner, 2 Dec 2026: "I like B"), all 73 glyphs at 16, 20, 24 and 40px, in
+ * mint and Midnight, on the plain canvas and on a grained card, beside today's library-glyph stamp.
+ * The owner approves the full set here before anything is built (production slice W6).
  */
 import type { LucideIcon } from "lucide-react";
 import * as L from "lucide-react";
 import type { FC } from "react";
 import type { MetaFunction } from "react-router";
 import { ArtOnGrid, IconArt } from "~/prototype/IconArt";
-import { ART_TAKES, type ArtTake, ICON_ARTWORK, type IconArtwork } from "~/prototype/iconArtwork";
+import { ART_GROUPS, type ArtGroup, GLYPHS, type Glyph } from "~/prototype/iconArtwork";
 
 export const meta: MetaFunction = () => [{ title: "Icon artwork | Flump" }];
 
 const SIZES = [16, 20, 24, 40] as const;
-const byId = (id: string) => ICON_ARTWORK.find((a) => a.id === id) as IconArtwork;
+const byName = (n: string) => GLYPHS.find((g) => g.lucide === n) as Glyph;
 
 const lucide = (name: string): LucideIcon =>
   ((L as unknown as Record<string, LucideIcon>)[name] ?? L.Circle) as LucideIcon;
 
 /** Today's stamp: the library glyph pressed into the seal (the round five CSS). */
-const Today: FC<{ art: IconArtwork; size: number }> = ({ art, size }) => {
-  const Icon = lucide(art.lucide);
+const Today: FC<{ glyph: Glyph; size: number }> = ({ glyph, size }) => {
+  const Icon = lucide(glyph.lucide);
   return (
     <span
       className="proto-sheet__tile"
+      data-proto-today=""
       data-size={size}
-      data-tile-tone={art.tone}
+      data-tile-tone={glyph.tone === "neutral" ? "neutral" : glyph.tone}
       style={{ width: size, height: size }}
     >
       <Icon aria-hidden="true" size={Math.round(size * (size <= 20 ? 0.78 : 0.58))} />
@@ -35,14 +36,14 @@ const Today: FC<{ art: IconArtwork; size: number }> = ({ art, size }) => {
 };
 
 const SURFACES = [
-  { dark: false, surface: "canvas", title: "Light (mint), plain canvas" },
-  { dark: false, surface: "card", title: "Light (mint), grained card" },
-  { dark: true, surface: "canvas", title: "Dark (Midnight), plain canvas" },
-  { dark: true, surface: "card", title: "Dark (Midnight), grained card" },
+  { dark: false, surface: "canvas", title: "Mint, plain canvas" },
+  { dark: false, surface: "card", title: "Mint, grained card" },
+  { dark: true, surface: "canvas", title: "Midnight, plain canvas" },
+  { dark: true, surface: "card", title: "Midnight, grained card" },
 ] as const;
 
-const Panel: FC<{ take: ArtTake; dark: boolean; surface: string; title: string }> = ({
-  take,
+const Panel: FC<{ group: ArtGroup; dark: boolean; surface: string; title: string }> = ({
+  group,
   dark,
   surface,
   title,
@@ -63,30 +64,27 @@ const Panel: FC<{ take: ArtTake; dark: boolean; surface: string; title: string }
               {s}
             </th>
           ))}
-          {SIZES.map((s, i) => (
-            <th className={i === 0 ? "art-table__today" : undefined} key={`t${s}`} scope="col">
-              {i === 0 ? `Today ${s}` : s}
-            </th>
-          ))}
+          <th className="art-table__today" scope="col">
+            Today 16
+          </th>
+          <th scope="col">24</th>
         </tr>
       </thead>
       <tbody>
-        {ICON_ARTWORK.map((art) => (
-          <tr key={art.id}>
-            <th scope="row">
-              {art.label}
-              <span className="art-table__use">{art.use}</span>
-            </th>
+        {GLYPHS.filter((g) => g.group === group).map((g) => (
+          <tr data-art-row={g.lucide} key={g.lucide}>
+            <th scope="row">{g.label}</th>
             {SIZES.map((s) => (
               <td key={s}>
-                <IconArt art={art} size={s} take={take} />
+                <IconArt glyph={g} size={s} />
               </td>
             ))}
-            {SIZES.map((s, i) => (
-              <td className={i === 0 ? "art-table__today" : undefined} key={`t${s}`}>
-                <Today art={art} size={s} />
-              </td>
-            ))}
+            <td className="art-table__today">
+              <Today glyph={g} size={16} />
+            </td>
+            <td>
+              <Today glyph={g} size={24} />
+            </td>
           </tr>
         ))}
       </tbody>
@@ -94,22 +92,79 @@ const Panel: FC<{ take: ArtTake; dark: boolean; surface: string; title: string }
   </div>
 );
 
-/** The take in place: a filled button, an outline button, a notice, a nav row, an empty state. */
-const InUse: FC<{ take: ArtTake; dark: boolean }> = ({ take, dark }) => (
+/** Every icon at 16px with no label, as it must read on its own. */
+const Unlabelled: FC<{ dark: boolean; surface: string }> = ({ dark, surface }) => (
+  <div
+    className={`proto-sheet__panel art-panel${dark ? " dark" : ""}`}
+    data-art-surface={surface}
+    data-theme={dark ? "dark" : undefined}
+  >
+    <p className="proto-sheet__panel-title">
+      {dark ? "Midnight" : "Mint"}, {surface === "card" ? "grained card" : "plain canvas"}, 16px
+    </p>
+    <div className="art-strip">
+      {GLYPHS.map((g) => (
+        <IconArt glyph={g} key={g.lucide} size={16} />
+      ))}
+    </div>
+  </div>
+);
+
+/** Neighbours that must not be mistaken for each other. */
+const PAIRS: readonly (readonly string[])[] = [
+  ["PiggyBank", "Coins", "Sprout", "ChartLine"],
+  ["CreditCard", "HandCoins", "GraduationCap", "ShieldCheck"],
+  ["Landmark", "Wallet", "WalletCards", "CreditCard"],
+  ["Info", "CircleAlert", "TriangleAlert", "CircleCheck", "Circle"],
+  ["Eye", "EyeOff", "List", "Receipt"],
+  ["CircleDashed", "Clock", "History", "RotateCcw"],
+  ["Calendar", "CalendarCheck", "CalendarDays"],
+  ["Copy", "ClipboardCopy", "ClipboardList", "FileText"],
+  ["Monitor", "Laptop", "Sun", "Moon"],
+  ["House", "Building2", "Briefcase"],
+  ["UserRound", "Users", "UserPlus", "UserX"],
+  ["Download", "Upload", "TrendingUp", "TrendingDown"],
+];
+
+const Pairs: FC<{ dark: boolean }> = ({ dark }) => (
+  <div
+    className={`proto-sheet__panel art-panel${dark ? " dark" : ""}`}
+    data-art-surface="card"
+    data-theme={dark ? "dark" : undefined}
+  >
+    <p className="proto-sheet__panel-title">{dark ? "Midnight" : "Mint"}, at 16 and 20px</p>
+    {PAIRS.map((set) => (
+      <div className="art-pairs" key={set.join()}>
+        {[16, 20].map((s) => (
+          <span className="art-pairs__size" key={s}>
+            {set.map((n) => (
+              <IconArt glyph={byName(n)} key={n} size={s} />
+            ))}
+          </span>
+        ))}
+        <span className="art-pairs__names">
+          {set.map((n) => byName(n).label.split(",")[0]).join(" · ")}
+        </span>
+      </div>
+    ))}
+  </div>
+);
+
+/** The set in place: a filled button, an outline button, a notice, a nav row, an empty state. */
+const InUse: FC<{ dark: boolean }> = ({ dark }) => (
   <div
     className={`proto-sheet__panel art-panel art-use${dark ? " dark" : ""}`}
     data-art-surface="card"
-    data-proto-icons-scope="stamp"
     data-theme={dark ? "dark" : undefined}
   >
     <p className="proto-sheet__panel-title">In use, {dark ? "Midnight" : "mint"}</p>
     <div className="art-use__row">
       <span className="art-btn art-btn--primary">
-        <L.Plus aria-hidden="true" size={16} strokeWidth={2.25} />
+        <IconArt glyph={byName("Plus")} size={16} variant="line" />
         Add account
       </span>
       <span className="art-btn">
-        <IconArt art={byId("delete")} size={16} take={take} />
+        <IconArt glyph={byName("Trash2")} size={16} />
         Delete
       </span>
       <span className="art-link">
@@ -118,19 +173,19 @@ const InUse: FC<{ take: ArtTake; dark: boolean }> = ({ take, dark }) => (
       </span>
     </div>
     <div className="art-notice">
-      <IconArt art={byId("info")} size={20} take={take} />
+      <IconArt glyph={byName("Info")} size={20} />
       <span>Your pension figure uses the value from your last check-in.</span>
     </div>
     <div className="art-nav">
-      {(["home", "accounts", "savings", "debt", "pension"] as const).map((id) => (
-        <span className="art-nav__item" key={id}>
-          <IconArt art={byId(id)} size={24} take={take} />
-          {byId(id).label}
+      {(["House", "Landmark", "Wallet", "PiggyBank", "CreditCard", "Coins"] as const).map((n) => (
+        <span className="art-nav__item" key={n}>
+          <IconArt glyph={byName(n)} size={24} />
+          {byName(n).label.split(",")[0]}
         </span>
       ))}
     </div>
     <div className="art-empty">
-      <IconArt art={byId("empty")} size={40} take={take} />
+      <IconArt glyph={byName("Inbox")} size={40} />
       <span>
         <strong>No savings added yet</strong>
         <br />
@@ -141,26 +196,26 @@ const InUse: FC<{ take: ArtTake; dark: boolean }> = ({ take, dark }) => (
 );
 
 export default function PrototypeIconArtwork() {
+  const simplified = GLYPHS.filter((g) => g.simplified);
+  const unlabelled = GLYPHS.filter((g) => g.unlabelled);
   return (
     <div className="proto-sheet art-sheet">
       <h1>Icon artwork</h1>
       <p className="proto-index__lead">
-        A sample of {ICON_ARTWORK.length} of the 73 icons, redrawn as stamp artwork instead of the
-        library glyphs pressed into a seal. Three takes on what "stamped" means when the glyph is
-        drawn for it, each at 16, 20, 24 and 40px, in mint and Midnight, on the plain canvas and on
-        a grained card, with today's stamp beside it. Pick a take and the other 61 are drawn to
-        match.
+        The full set, {GLYPHS.length} icons, redrawn as inked rubber stamps (take B): flat ink
+        straight on the surface, detail cut out of the ink. No ring at 16 and 20px, a thin inked
+        ring from 24px, a few specks on the ring at 40px. Each at 16, 20, 24 and 40px, in mint and
+        Midnight, on the plain canvas and on a grained card, with today's stamp beside it.
       </p>
 
       <section aria-labelledby="art-grid" className="proto-sheet__option">
         <h2 id="art-grid">The grid</h2>
         <p className="proto-index__note">
-          Every glyph is path data on a 24-unit grid, one source for web and native: live area 2 to
-          22, keylines a radius-9 circle and an 18-unit square, one stroke of 2 units with round
-          caps and joins, 2-unit outer corners. The line form (takes A and C) and the solid form
-          (take B) share their outlines; the solid form cuts its detail out of the ink at the same
-          weight. Drawn for the stamp: three columns on the bank, six flat-topped cog teeth, a
-          simpler piggy bank, a sprout with a ground line.
+          One drawing per icon on a 24-unit grid: live area 2 to 22, a radius-9 circle and an
+          18-unit square as keylines, one 2-unit stroke with round caps and joins, 2-unit outer
+          corners. The line form (left of each pair) strokes every part; the solid form (right)
+          fills the bodies and cuts the detail out of the ink. The same path data draws the sheet,
+          the screens and, later, the native app.
         </p>
         <div className="proto-sheet__panels">
           {[false, true].map((dark) => (
@@ -171,11 +226,11 @@ export default function PrototypeIconArtwork() {
             >
               <p className="proto-sheet__panel-title">{dark ? "Midnight" : "Mint"}</p>
               <div className="art-grids">
-                {ICON_ARTWORK.map((art) => (
-                  <figure className="art-grids__item" key={art.id}>
-                    <ArtOnGrid art={art} form="line" px={72} />
-                    <ArtOnGrid art={art} form="solid" px={72} />
-                    <figcaption>{art.label}</figcaption>
+                {GLYPHS.map((g) => (
+                  <figure className="art-grids__item" key={g.lucide}>
+                    <ArtOnGrid form="line" glyph={g} px={56} />
+                    <ArtOnGrid form="small" glyph={g} px={56} />
+                    <figcaption>{g.label.split(",")[0]}</figcaption>
                   </figure>
                 ))}
               </div>
@@ -184,49 +239,78 @@ export default function PrototypeIconArtwork() {
         </div>
       </section>
 
-      {ART_TAKES.map((t) => (
+      {ART_GROUPS.map((group) => (
         <section
-          aria-labelledby={`take-${t.id}`}
+          aria-labelledby={`g-${group}`}
           className="proto-sheet__option"
-          data-art-take-section={t.id}
-          key={t.id}
+          data-art-group={group}
+          key={group}
         >
-          <h2 id={`take-${t.id}`}>{t.name}</h2>
-          <p className="proto-index__note">{t.note}</p>
+          <h2 id={`g-${group}`}>{group}</h2>
           <div className="proto-sheet__panels art-panels">
             {SURFACES.map((s) => (
-              <Panel key={`${s.dark}-${s.surface}`} take={t.id} {...s} />
+              <Panel group={group} key={`${s.dark}-${s.surface}`} {...s} />
             ))}
-          </div>
-          <div className="proto-sheet__panels art-panels">
-            <InUse dark={false} take={t.id} />
-            <InUse dark take={t.id} />
           </div>
         </section>
       ))}
 
+      <section aria-labelledby="art-alone" className="proto-sheet__option" data-art-check="">
+        <h2 id="art-alone">At 16px, without labels</h2>
+        <p className="proto-index__note">
+          Every icon at its smallest, in the order of the tables above, then the neighbours that
+          must not be mistaken for each other.
+        </p>
+        <div className="proto-sheet__panels art-panels">
+          {SURFACES.map((s) => (
+            <Unlabelled dark={s.dark} key={`${s.dark}-${s.surface}`} surface={s.surface} />
+          ))}
+        </div>
+        <div className="proto-sheet__panels art-panels">
+          <Pairs dark={false} />
+          <Pairs dark />
+        </div>
+      </section>
+
+      <section aria-labelledby="art-use" className="proto-sheet__option">
+        <h2 id="art-use">In use</h2>
+        <div className="proto-sheet__panels art-panels">
+          <InUse dark={false} />
+          <InUse dark />
+        </div>
+      </section>
+
       <section aria-labelledby="art-rules" className="proto-sheet__option">
-        <h2 id="art-rules">Rules held in every take</h2>
+        <h2 id="art-rules">Rules and notes</h2>
         <ul className="proto-index__note art-rules">
+          <li>No ring at 16 and 20px; the thin inked ring from 24px; specks at 40px only.</li>
           <li>
-            No ring at 16 and 20px; the glyph is larger there. The ring (or seal edge) starts at
-            24px.
+            Specks sit on the ring only, never on the glyph or its cut-out detail, and never on a
+            status icon, where a speck would read as damage.
           </li>
           <li>
             Colour names the area only. Debt is apricot, never rose; status icons are neutral.
           </li>
           <li>
-            Direction glyphs (chevrons, arrows, close, tick, external link, minus) and glyphs on a
-            filled primary button stay plain lines in all three takes. None of the takes makes a
-            case otherwise: a seal or a solid glyph on a filled button fights the fill, and a
-            pressed chevron at 16px reads worse than a plain one.
+            Plain lines stay plain: chevrons, arrows, close, tick, external link and minus keep the
+            library line, and on a filled primary button the glyph is this set's line form.
           </li>
-          <li>
-            Forced colours: the artwork is hidden and the plain line glyph is drawn in the system
-            text colour.
-          </li>
+          <li>Forced colours: the line form in the system text colour.</li>
           <li>Reduced motion: nothing here moves.</li>
         </ul>
+        <h3 className="art-h3">Simplified from the library glyph ({simplified.length})</h3>
+        <ul className="proto-index__note art-rules">
+          {simplified.map((g) => (
+            <li key={g.lucide}>
+              <strong>{g.label.split(",")[0]}:</strong> {g.simplified}
+            </li>
+          ))}
+        </ul>
+        <h3 className="art-h3">Carry meaning without a label ({unlabelled.length})</h3>
+        <p className="proto-index__note">
+          {unlabelled.map((g) => g.label.split(",")[0]).join(", ")}. All are neutral (mint ink), the
+          highest-contrast ink in both themes.
+        </p>
       </section>
     </div>
   );

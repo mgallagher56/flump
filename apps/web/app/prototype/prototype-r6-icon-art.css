@@ -1,27 +1,16 @@
 /* biome-ignore-all lint: a throwaway prototype sketch (never merged), raw values on purpose. */
 /*
  * PROTOTYPE ONLY (app design prototypes branch, never merged). Round six: the bespoke stamp icon
- * artwork sample on /prototype/icons-artwork. The drawing is in IconArt.tsx; this file holds only
- * the colours each take reads and the sheet's layout.
+ * artwork, take B, on /prototype/icons-artwork. The drawing is in iconArtwork.ts and IconArt.tsx;
+ * this file holds only the area inks and the sheet's layout.
  */
 
 .art {
   --a-ink: var(--colors-chart-series1);
-  --a-paper: var(--stamp-paper, var(--colors-material-paper-fill));
-  --a-paper-hi: color-mix(in oklab, var(--a-paper) 82%, #fff);
-  --a-hi: rgb(255 255 255 / 0.9);
-  --a-lo: color-mix(in oklab, var(--a-ink) 45%, #0f2a2a);
-  --a-ring: color-mix(in oklab, var(--a-ink) 42%, transparent);
   display: inline-flex;
   flex: none;
   vertical-align: middle;
-  color: var(--colors-text-primary);
-}
-.dark .art {
-  --a-paper-hi: #3a414b;
-  --a-hi: rgb(255 255 255 / 0.1);
-  --a-lo: rgb(0 0 0 / 0.6);
-  --a-ring: color-mix(in oklab, var(--a-ink) 55%, transparent);
+  color: var(--a-ink);
 }
 /* Area colours, as the tiles: debt is apricot, never rose. */
 .art[data-art-tone="teal"] {
@@ -35,6 +24,12 @@
 }
 .art[data-art-tone="sky"] {
   --a-ink: var(--colors-chart-series6);
+}
+.art[data-art-tone="rose"] {
+  --a-ink: var(--colors-chart-series5);
+}
+.art[data-art-tone="violet"] {
+  --a-ink: var(--colors-chart-series4);
 }
 .art[data-art-tone="accent"] {
   --a-ink: var(--colors-accent);
@@ -198,4 +193,55 @@
 }
 .art-rules li + li {
   margin-top: 6px;
+}
+
+.art-grid {
+  position: relative;
+  display: inline-block;
+}
+.art-grid > svg,
+.art-grid__glyph,
+.art-grid__glyph svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.art-grid__glyph {
+  color: var(--colors-text-primary);
+  opacity: 0.92;
+}
+.art-groups-note {
+  margin: 4px 0 0;
+}
+.art-table td.art-table__flag {
+  text-align: left;
+  font-size: 12px;
+  color: var(--colors-text-secondary);
+  max-width: 220px;
+}
+.art-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.art-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 8px 0;
+  border-top: 1px solid var(--colors-border);
+}
+.art-pairs__size {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.art-pairs__names {
+  font-size: 13px;
+  color: var(--colors-text-secondary);
+}
+.art-h3 {
+  margin: 16px 0 4px;
+  font-size: 1rem;
 }

@@ -10,6 +10,7 @@ import { type FC, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useThemeContext } from "~/ThemeContext";
 import { clearExplains, placeExplains } from "../explain";
+import { ArtStyles } from "../IconArt";
 import { applyReducedMotion, readReducedMotion } from "../motion";
 
 // Round two: a new key, so the revised level 2 is the default even where round one stored a level.
@@ -260,12 +261,15 @@ export const PrototypeLayer: FC = () => {
 
   // The hand-drawn line option's filter: a slight wobble on each glyph's stroke.
   const defs = (
-    <svg aria-hidden="true" height="0" style={{ position: "absolute" }} width="0">
-      <filter id="proto-hand-line">
-        <feTurbulence baseFrequency="0.06" numOctaves="2" seed="4" type="fractalNoise" />
-        <feDisplacementMap in="SourceGraphic" scale="1.4" />
-      </filter>
-    </svg>
+    <>
+      <ArtStyles />
+      <svg aria-hidden="true" height="0" style={{ position: "absolute" }} width="0">
+        <filter id="proto-hand-line">
+          <feTurbulence baseFrequency="0.06" numOctaves="2" seed="4" type="fractalNoise" />
+          <feDisplacementMap in="SourceGraphic" scale="1.4" />
+        </filter>
+      </svg>
+    </>
   );
   if (level === null || capture || location.pathname.startsWith("/prototype")) return defs;
 
