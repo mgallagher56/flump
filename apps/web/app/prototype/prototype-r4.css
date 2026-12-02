@@ -771,7 +771,9 @@ html[data-proto-level="2"] [data-proto-onboarding-art] [data-proto-step-picture]
 }
 @media (max-width: 69.99rem) {
   html[data-proto-level="2"] [data-proto-onboarding-art] {
-    height: 150px;
+    /* Spacing pass (2 Dec 2026): the panel fits the whole picture with 16px round it, never a crop. */
+    height: auto;
+    padding: 16px;
     margin: 0 16px 8px;
     border-radius: 22px;
     overflow: hidden;
@@ -785,10 +787,10 @@ html[data-proto-level="2"] [data-proto-onboarding-art] [data-proto-step-picture]
       color-mix(in oklab, var(--colors-surface-card) 60%, transparent);
   }
   html[data-proto-level="2"] [data-proto-onboarding-art] [data-proto-step-picture] {
-    position: absolute;
-    right: 14px;
-    top: 14px;
-    width: 220px;
+    position: relative;
+    display: block;
+    width: 280px;
+    margin-left: auto;
   }
   html[data-proto-level="2"] [data-proto-onboarding-art] [data-proto-bubble="1"] {
     width: 96px;

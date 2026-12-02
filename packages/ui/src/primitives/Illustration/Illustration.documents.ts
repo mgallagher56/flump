@@ -293,18 +293,56 @@ interface Row {
   tick?: boolean;
 }
 
+/**
+ * Spacing inside illustration cards (owner, 2 Dec 2026: text close to the edges, elements close
+ * together). Grid units, so about 1px at 300 wide (0.93 to 1.33px between the smallest and largest
+ * size). Every picture keeps to these; `Illustration.test.tsx` checks the ones it can from the data.
+ */
+export const DOCUMENT_SPACING = {
+  /** Cards and sheets: no text or tag closer than this to any edge, descenders included. */
+  cardPadding: 20,
+  /** Tabs, labels and chips: their sides; height 40 so a 14-unit line has 12 or more above and below. */
+  tabPaddingX: 16,
+  tabHeight: 40,
+  /** Inner panels (the question and answer bubbles). */
+  panelPadding: 16,
+  /** The "Example" tag's top-right corner sits this far in from the card's top and right edges. */
+  tagInset: 20,
+  /** A 15 or 16-unit title's baseline, in line with the tag's words. */
+  titleBaseline: 38,
+  /** Title (or heading row) to the first thing under it; a tag to the title beside it. */
+  afterTitle: 16,
+  /** A mark (discs, chip, seal, tick) to any words. */
+  markGap: 16,
+  /** A big figure to the line under it. */
+  figureGap: 8,
+  /** Rows: baseline to baseline, the dashed rule 12 under each baseline; a label to its figure 16. */
+  rowStep: 32,
+  ruleOffset: 12,
+  labelGap: 16,
+  /** Columns: 24 between columns, the divider in the middle of the gap. */
+  columnGap: 24,
+  /** Lines of one block: line height at least 1.3 times the size. */
+  lineHeight: 1.3,
+  /** A piece laid over another stays this far from the lower piece's words. */
+  overlapClear: 12,
+} as const;
+
+const S = DOCUMENT_SPACING;
+
 /** A list of label and figure rows with dashed rules between them. */
 function rows(
   x: number,
   right: number,
   top: number,
   list: readonly Row[],
-  step = 29,
+  step: number = S.rowStep,
 ): DocumentShape[] {
   const out: DocumentShape[] = [];
   list.forEach((row, i) => {
     const y = top + i * step;
-    const labelX = row.tick ? x + 22 : x;
+    // The tick is 16 wide; its label starts 10 after it.
+    const labelX = row.tick ? x + 26 : x;
     if (row.tick) {
       out.push({ kind: "circle", cx: x + 8, cy: y - 5, r: 8, fill: "primary" });
       out.push({
@@ -323,7 +361,7 @@ function rows(
         font: row.total ? "display" : "body",
       }),
     );
-    if (i < list.length - 1) out.push(rule(x, right, y + 10));
+    if (i < list.length - 1) out.push(rule(x, right, y + S.ruleOffset));
   });
   return out;
 }
@@ -367,7 +405,7 @@ const chip = (x: number, y: number): DocumentShape[] => [
   },
 ];
 
-/** The two overlapping discs on a credit card. */
+/** The two overlapping discs on a credit card: 34 wide, `x` is the left disc's centre. */
 const discs = (x: number, y: number): DocumentShape[] => [
   { kind: "circle", cx: x, cy: y, r: 10, fill: "primary", opacity: 0.45 },
   { kind: "circle", cx: x + 14, cy: y, r: 10, fill: "primary", opacity: 0.3 },
@@ -381,10 +419,55 @@ const cardSheen = (width: number, height: number): DocumentPath => ({
   opacity: 0.07,
 });
 
+/** A card's big figure and the line under it: the line's baseline 23 above the bottom edge. */
+const FIGURE_BASE = 47;
+const META_BASE = 23;
+
+/** A tab: one line of words, 40 high, an arrow on one side. */
+function tab(
+  x: number,
+  y: number,
+  label: string,
+  wordsWidth: number,
+  rotate: number,
+  side: "back" | "next",
+  orb: DocumentOrbAccent,
+): DocumentPiece {
+  const arrow = 13;
+  const gap = 10;
+  const width = S.tabPaddingX * 2 + arrow + gap + wordsWidth;
+  const mid = S.tabHeight / 2;
+  const shapes: DocumentShape[] =
+    side === "back"
+      ? [
+          {
+            kind: "path",
+            d: `M${S.tabPaddingX + arrow} ${mid}H${S.tabPaddingX + 1}M${S.tabPaddingX + 6} ${mid - 6}l-6 6 6 6`,
+            stroke: "primary",
+            strokeWidth: 2,
+          },
+          text(S.tabPaddingX + arrow + gap, mid + 5, label, 14, "ink", {
+            weight: 700,
+            font: "display",
+          }),
+        ]
+      : [
+          text(S.tabPaddingX, mid + 5, label, 14, "ink", { weight: 700, font: "display" }),
+          {
+            kind: "path",
+            d: `M${width - S.tabPaddingX - arrow} ${mid}H${width - S.tabPaddingX - 1}M${width - S.tabPaddingX - 6} ${mid - 6}l6 6-6 6`,
+            stroke: "primary",
+            strokeWidth: 2,
+          },
+        ];
+  return piece(x, y, width, S.tabHeight, rotate, "soft", shapes, { rx: 8, orb });
+}
+
 /* ---------------------------------------------------------------------------------------------
  * Shared pieces.
  * ------------------------------------------------------------------------------------------- */
 
+/** The savings card. The chip sits at the right of the figure, clear of the title and the words. */
 function savingsCard(
   x: number,
   y: number,
@@ -392,20 +475,28 @@ function savingsCard(
   height: number,
   rotate: number,
 ): DocumentPiece {
+  const P = S.cardPadding;
   return piece(x, y, width, height, rotate, "charcoal", [
     cardSheen(width, height),
-    text(18, 32, "Cash and savings", 14, "onCharcoal", { weight: 600, font: "display" }),
-    tag(width - 12, 16, "onCharcoal"),
-    ...chip(18, 48),
-    text(18, height - 34, "£21,000", 30, "onCharcoal", {
+    text(P, S.titleBaseline, "Cash and savings", 14, "onCharcoal", {
+      weight: 600,
+      font: "display",
+    }),
+    tag(width - S.tagInset, S.tagInset, "onCharcoal"),
+    ...chip(width - P - 28, height - FIGURE_BASE - 22),
+    text(P, height - FIGURE_BASE, "£21,000", 30, "onCharcoal", {
       weight: 700,
       font: "display",
       numeric: true,
     }),
-    text(18, height - 14, "3.5% AER", 13, "onCharcoal", { numeric: true }),
+    text(P, height - META_BASE, "3.5% AER", 13, "onCharcoal", { numeric: true }),
   ]);
 }
 
+/**
+ * The credit card. The discs sit at the right of the figure; on a card with no figure (and so no
+ * tag) they take the tag's place, top right.
+ */
 function creditCard(
   x: number,
   y: number,
@@ -414,17 +505,26 @@ function creditCard(
   rotate: number,
   options: { figure?: boolean; meta?: string } = {},
 ): DocumentPiece {
+  const P = S.cardPadding;
   const shapes: DocumentShape[] = [
-    text(18, 32, "Credit card", 15, "ink", { weight: 600, font: "display" }),
-    ...discs(28, 58),
+    text(P, S.titleBaseline, "Credit card", 15, "ink", { weight: 600, font: "display" }),
   ];
   // A card with no figure carries no tag (STYLE-GUIDE 8.3).
   if (options.figure !== false) {
     shapes.push(
-      tag(width - 14, 16),
-      text(18, height - 34, "£1,800", 30, "ink", { weight: 700, font: "display", numeric: true }),
-      text(18, height - 14, options.meta ?? "22.9% APR", 13, "inkSecondary", { numeric: true }),
+      tag(width - S.tagInset, S.tagInset),
+      ...discs(width - P - 24, height - FIGURE_BASE - 11),
+      text(P, height - FIGURE_BASE, "£1,800", 30, "ink", {
+        weight: 700,
+        font: "display",
+        numeric: true,
+      }),
+      text(P, height - META_BASE, options.meta ?? "22.9% APR", 13, "inkSecondary", {
+        numeric: true,
+      }),
     );
+  } else {
+    shapes.push(...discs(width - P - 24, P + 11));
   }
   return piece(x, y, width, height, rotate, "mint", shapes);
 }
@@ -458,10 +558,21 @@ const CHECK_ROWS = [
   { label: "Credit card", value: "£1,800" },
 ] as const;
 
+const P = S.cardPadding;
+const T = S.titleBaseline;
+
+/** The "Where next?" card the not-found pictures share. */
+const whereNext = () =>
+  piece(70, 10, 180, 136, -2, "paper", [
+    title(P, T, "Where next?", 16),
+    { kind: "rect", x: P, y: 58, width: 140, height: 7, rx: 3.5, fill: "line" },
+    { kind: "rect", x: P, y: 75, width: 108, height: 7, rx: 3.5, fill: "line" },
+  ]);
+
 export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
   /** A: stacked cards, nothing linked yet, a space for the next one. */
   "empty-accounts": {
-    height: 262,
+    height: 286,
     subject: "Stacked cards, nothing linked yet",
     pieces: [
       piece(
@@ -485,56 +596,56 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
         ],
         { bare: true },
       ),
-      creditCard(96, 14, 200, 116, 4, { figure: false }),
-      savingsCard(2, 108, 214, 124, -3),
+      creditCard(88, 14, 204, 120, 4, { figure: false }),
+      savingsCard(8, 96, 240, 128, -3),
       piece(
-        196,
-        228,
-        100,
-        26,
+        176,
+        238,
+        116,
+        S.tabHeight,
         0,
         "paper",
-        [text(50, 18, "No bank login", 13, "ink", { weight: 600, anchor: "middle" })],
-        { rx: 13 },
+        [text(58, 25, "No bank login", 13, "ink", { weight: 600, anchor: "middle" })],
+        { rx: 20 },
       ),
     ],
   },
 
   /** A: a blank "New goal" slip with a flag. No figures, so no tag. */
   "empty-goals": {
-    height: 220,
+    height: 244,
     subject: "A blank goal slip with a flag",
     pieces: [
-      piece(46, 44, 208, 160, -3, "paper", [
+      piece(46, 44, 208, 186, -3, "paper", [
         { kind: "path", d: "M178 4V-40", stroke: "slot", strokeWidth: 2 },
         { kind: "path", d: "M178 -40l32 9-32 9z", fill: "primary" },
-        title(18, 34, "New goal"),
-        text(18, 68, "Target", 14, "ink"),
-        { kind: "rect", x: 74, y: 50, width: 116, height: 24, rx: 5, stroke: "slot", dashed: true },
-        text(18, 102, "By", 14, "ink"),
-        { kind: "rect", x: 74, y: 84, width: 116, height: 24, rx: 5, stroke: "slot", dashed: true },
-        { kind: "rect", x: 18, y: 120, width: 172, height: 6, rx: 3, fill: "line" },
-        text(18, 148, "Not started yet", 13, "inkSecondary"),
+        title(P, T, "New goal"),
+        text(P, 75, "Target", 14, "ink"),
+        { kind: "rect", x: 78, y: 58, width: 110, height: 24, rx: 5, stroke: "slot", dashed: true },
+        text(P, 111, "By", 14, "ink"),
+        { kind: "rect", x: 78, y: 94, width: 110, height: 24, rx: 5, stroke: "slot", dashed: true },
+        { kind: "rect", x: P, y: 134, width: 168, height: 6, rx: 3, fill: "line" },
+        text(P, 162, "Not started yet", 13, "inkSecondary"),
       ]),
     ],
   },
 
   /** B: one savings statement card with its year as a line. */
   "empty-savings": {
-    height: 220,
+    height: 230,
     subject: "A savings statement with its year as a line",
     pieces: [
-      piece(30, 14, 244, 192, -2, "paper", [
-        text(18, 32, "Cash and savings", 15, "ink", { weight: 600, font: "display" }),
-        tag(230, 16),
-        text(18, 70, "£21,000", 28, "ink", { weight: 700, font: "display", numeric: true }),
+      piece(26, 12, 248, 206, -2, "paper", [
+        text(P, T, "Cash and savings", 15, "ink", { weight: 600, font: "display" }),
+        tag(248 - S.tagInset, S.tagInset),
+        text(P, 78, "£21,000", 28, "ink", { weight: 700, font: "display", numeric: true }),
         {
           kind: "path",
-          d: "M18 122L62 114L104 106L146 96L170 104L226 88",
+          d: "M20 126L64 120L106 114L148 106L172 112L228 100",
           stroke: "primary",
           strokeWidth: 2,
         },
-        ...rows(18, 226, 152, [
+        ...rows(P, 228, 152, [
           { label: "Interest", value: "3.5% AER" },
           { label: "Added each month", value: "£300" },
         ]),
@@ -542,23 +653,23 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
     ],
   },
 
-  /** A: the credit card with a "Paying off" slip. */
+  /** A: the credit card with a "Paying off" slip, the slip clear of the card's words. */
   "empty-debt": {
-    height: 262,
+    height: 304,
     subject: "The credit card with a paying-off slip",
     pieces: [
-      creditCard(0, 6, 196, 124, -4),
+      creditCard(8, 12, 204, 128, -4),
       piece(
+        100,
         132,
-        110,
-        164,
-        146,
+        188,
+        156,
         3,
         "paper",
         [
-          title(14, 30, "Paying off", 15),
-          tag(156, 14),
-          ...rows(14, 154, 62, [
+          title(P, T, "Paying off", 15),
+          tag(188 - S.tagInset, S.tagInset),
+          ...rows(P, 168, 70, [
             { label: "Nov 2026", value: "£9,000" },
             // More than a year ahead: a projection, so "~" (UX-GUIDELINES B9).
             { label: "Jan 2028", value: "~£6,000" },
@@ -572,18 +683,18 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
 
   /** A: a pension statement. */
   "empty-pension": {
-    height: 220,
+    height: 228,
     subject: "A pension statement",
     pieces: [
-      underSheet(70, 26, 206, 164, 4),
-      piece(30, 14, 236, 180, -2, "paper", [
-        { kind: "circle", cx: 26, cy: 28, r: 10, fill: "primary", orb: "violet" },
-        { kind: "rect", x: 44, y: 20, width: 92, height: 5, rx: 2.5, fill: "line" },
-        { kind: "rect", x: 44, y: 31, width: 62, height: 5, rx: 2.5, fill: "line" },
-        tag(222, 16),
-        { kind: "path", d: "M16 50H220", stroke: "primary", strokeWidth: 2, orb: "violet" },
-        title(18, 78, "Pension statement", 15),
-        ...rows(18, 218, 110, [
+      underSheet(70, 26, 214, 170, 4),
+      piece(28, 12, 244, 202, -2, "paper", [
+        { kind: "circle", cx: 30, cy: 30, r: 10, fill: "primary", orb: "violet" },
+        { kind: "rect", x: 50, y: 21, width: 92, height: 5, rx: 2.5, fill: "line" },
+        { kind: "rect", x: 50, y: 34, width: 62, height: 5, rx: 2.5, fill: "line" },
+        tag(244 - S.tagInset, S.tagInset),
+        { kind: "path", d: "M20 58H224", stroke: "primary", strokeWidth: 2, orb: "violet" },
+        title(P, 84, "Pension statement", 15),
+        ...rows(P, 224, 116, [
           { label: "Pot value", value: "£96,000", total: true },
           { label: "You pay in", value: "5% of salary" },
           { label: "Each month", value: "£216.67" },
@@ -594,11 +705,11 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
 
   /** B: a calendar page for 26 November with a "Check-in day" tab. A date, not a figure: no tag. */
   "check-in": {
-    height: 220,
+    height: 228,
     subject: "A calendar page with a check-in day tab",
     pieces: [
-      underSheet(112, 22, 142, 150, 5),
-      piece(76, 14, 142, 160, -3, "paper", [
+      underSheet(112, 22, 142, 152, 5),
+      piece(76, 14, 142, 164, -3, "paper", [
         {
           kind: "piece",
           x: 0,
@@ -612,31 +723,31 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
           shapes: [
             // Squares off the band's lower corners where it meets the page.
             { kind: "rect", x: 0, y: 30, width: 142, height: 14, fill: "band", orb: "teal" },
-            text(71, 29, "November", 16, "onBand", {
+            text(71, 28, "November", 16, "onBand", {
               weight: 700,
               anchor: "middle",
               font: "display",
             }),
           ],
         },
-        text(71, 110, "26", 52, "ink", {
+        text(71, 108, "26", 52, "ink", {
           weight: 700,
           anchor: "middle",
           font: "display",
           numeric: true,
         }),
-        text(71, 138, "Thursday", 13, "inkSecondary", { anchor: "middle" }),
+        text(71, 136, "Thursday", 13, "inkSecondary", { anchor: "middle" }),
       ]),
       piece(
-        176,
-        164,
-        120,
-        32,
+        166,
+        178,
+        128,
+        S.tabHeight,
         6,
         "paper",
         [
-          { kind: "rect", x: 0, y: 0, width: 4, height: 32, fill: "primary", orb: "rose" },
-          text(16, 21, "Check-in day", 14, "ink", { weight: 700, font: "display" }),
+          { kind: "rect", x: 0, y: 0, width: 4, height: S.tabHeight, fill: "primary", orb: "rose" },
+          text(20, 25, "Check-in day", 14, "ink", { weight: 700, font: "display" }),
         ],
         { rx: 4 },
       ),
@@ -645,135 +756,83 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
 
   /** A: the monthly check-in slip, ticked. */
   "check-in-done": {
-    height: 220,
+    height: 222,
     subject: "The monthly check-in slip, ticked",
     pieces: [
-      underSheet(78, 22, 196, 160, 4),
-      piece(22, 14, 256, 184, -2, "paper", [
-        title(18, 34, "Monthly check-in", 16),
-        tag(242, 16),
+      underSheet(78, 22, 196, 164, 4),
+      piece(20, 14, 260, 190, -2, "paper", [
+        title(P, T, "Monthly check-in", 16),
+        tag(260 - S.tagInset, S.tagInset),
         ...rows(
-          18,
-          238,
-          70,
+          P,
+          240,
+          72,
           CHECK_ROWS.map((row) => ({ ...row, tick: true })),
         ),
-        text(18, 162, "Updated 26 November", 13, "inkSecondary"),
+        text(P, 166, "Updated 26 November", 13, "inkSecondary"),
       ]),
     ],
   },
 
-  /** B: the "Getting started" ticket in three parts. */
+  /**
+   * B: the "Getting started" ticket in three parts: three 66-wide columns 24 apart with the dashed
+   * dividers in the middle of each gap, and the three rows (number, label, detail) level across.
+   */
   onboarding: {
-    height: 210,
+    height: 216,
     subject: "A getting started ticket in three parts",
     pieces: [
-      piece(8, 24, 284, 164, -2, "paper", [
+      piece(8, 20, 284, 176, -2, "paper", [
         {
           kind: "path",
           d: "M0 6a6 6 0 0 1 6-6H278a6 6 0 0 1 6 6V7H0Z",
           fill: "primary",
           orb: "violet",
         },
-        title(16, 38, "Getting started", 16),
-        tag(270, 20),
+        title(P, 40, "Getting started", 16),
+        // The band is the top edge here: the tag sits 16 under it and 20 from the right.
+        tag(284 - S.tagInset, 24),
         {
           kind: "path",
-          d: "M100 58V150M192 58V150",
+          d: "M98 62V156M188 62V156",
           stroke: "slot",
           strokeWidth: 1.5,
           dashed: true,
         },
-        text(16, 82, "1", 24, "primary", { weight: 700, font: "display", numeric: true }),
-        text(16, 106, ["Rough", "figures"], 14, "ink", { weight: 700, lineHeight: 17 }),
-        text(16, 146, "£3,249 in", 13, "inkSecondary", { numeric: true }),
-        text(110, 82, "2", 24, "primary", { weight: 700, font: "display", numeric: true }),
-        text(110, 106, ["Your", "picture"], 14, "ink", { weight: 700, lineHeight: 17 }),
-        text(110, 146, ["£232,000", "net worth"], 13, "inkSecondary", {
+        text(20, 78, "1", 24, "primary", { weight: 700, font: "display", numeric: true }),
+        text(20, 98, ["Rough", "figures"], 14, "ink", { weight: 700, lineHeight: 18 }),
+        text(20, 137, "£3,249 in", 13, "inkSecondary", { numeric: true }),
+        text(110, 78, "2", 24, "primary", { weight: 700, font: "display", numeric: true }),
+        text(110, 98, ["Your", "picture"], 14, "ink", { weight: 700, lineHeight: 18 }),
+        text(110, 137, ["£232,000", "net worth"], 13, "inkSecondary", {
           numeric: true,
-          lineHeight: 15,
+          lineHeight: 17,
         }),
-        text(202, 82, "3", 24, "primary", { weight: 700, font: "display", numeric: true }),
-        text(202, 106, "Check in", 14, "ink", { weight: 700 }),
-        text(202, 128, ["Once a", "month"], 13, "inkSecondary", { lineHeight: 15 }),
+        text(200, 78, "3", 24, "primary", { weight: 700, font: "display", numeric: true }),
+        text(200, 98, "Check in", 14, "ink", { weight: 700 }),
+        text(200, 137, ["Once a", "month"], 13, "inkSecondary", { lineHeight: 17 }),
       ]),
     ],
   },
 
   /** B: a "Where next?" card with two direction tabs. No figures, so no tag. */
   "not-found": {
-    height: 210,
+    height: 222,
     subject: "A card with two direction tabs",
     pieces: [
-      piece(70, 10, 180, 136, -2, "paper", [
-        title(18, 36, "Where next?", 16),
-        { kind: "rect", x: 18, y: 54, width: 144, height: 7, rx: 3.5, fill: "line" },
-        { kind: "rect", x: 18, y: 70, width: 112, height: 7, rx: 3.5, fill: "line" },
-      ]),
-      piece(
-        6,
-        140,
-        158,
-        36,
-        -4,
-        "soft",
-        [
-          { kind: "path", d: "M26 18H14M19 12l-6 6 6 6", stroke: "primary", strokeWidth: 2 },
-          text(36, 23, "Flump features", 14, "ink", { weight: 700, font: "display" }),
-        ],
-        { rx: 7, orb: "violetTint" },
-      ),
-      piece(
-        168,
-        128,
-        126,
-        36,
-        4,
-        "soft",
-        [
-          text(14, 23, "Home page", 14, "ink", { weight: 700, font: "display" }),
-          { kind: "path", d: "M100 18H112M107 12l6 6-6 6", stroke: "primary", strokeWidth: 2 },
-        ],
-        { rx: 7, orb: "tealTint" },
-      ),
+      whereNext(),
+      tab(4, 172, "Flump features", 102, -4, "back", "violetTint"),
+      tab(162, 116, "Home page", 78, 4, "next", "tealTint"),
     ],
   },
 
   "not-found-app": {
-    height: 226,
+    height: 214,
     subject: "A card with two direction tabs named after app pages",
     pieces: [
-      piece(70, 10, 180, 136, -2, "paper", [
-        title(18, 36, "Where next?", 16),
-        { kind: "rect", x: 18, y: 54, width: 144, height: 7, rx: 3.5, fill: "line" },
-        { kind: "rect", x: 18, y: 70, width: 112, height: 7, rx: 3.5, fill: "line" },
-      ]),
-      piece(
-        10,
-        160,
-        104,
-        36,
-        -4,
-        "soft",
-        [
-          { kind: "path", d: "M26 18H14M19 12l-6 6 6 6", stroke: "primary", strokeWidth: 2 },
-          text(36, 23, "Home", 14, "ink", { weight: 700, font: "display" }),
-        ],
-        { rx: 7, orb: "violetTint" },
-      ),
-      piece(
-        162,
-        150,
-        130,
-        36,
-        4,
-        "soft",
-        [
-          text(14, 23, "Accounts", 14, "ink", { weight: 700, font: "display" }),
-          { kind: "path", d: "M100 18H112M107 12l6 6-6 6", stroke: "primary", strokeWidth: 2 },
-        ],
-        { rx: 7, orb: "tealTint" },
-      ),
+      whereNext(),
+      tab(12, 164, "Home", 40, -4, "back", "violetTint"),
+      tab(166, 154, "Accounts", 66, 4, "next", "tealTint"),
     ],
   },
 
@@ -792,16 +851,16 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
     subject: "This month's budget slip",
     pieces: [
       piece(
-        48,
-        12,
-        204,
-        162,
+        46,
+        16,
+        208,
+        156,
         2,
         "paper",
         [
-          title(16, 32, "This month", 16),
-          tag(190, 15),
-          ...rows(16, 188, 66, [
+          title(P, T, "This month", 16),
+          tag(208 - S.tagInset, S.tagInset),
+          ...rows(P, 188, 70, [
             { label: "Comes in", value: "£3,249" },
             { label: "Goes out", value: "£2,610" },
             { label: "Left over", value: "£639", total: true },
@@ -816,11 +875,11 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
     height: 200,
     subject: "A payslip",
     pieces: [
-      piece(26, 12, 248, 172, -1, "paper", [
-        { kind: "path", d: "M12 14H236", stroke: "slot", strokeWidth: 1, dashed: true },
-        title(16, 44, "Payslip", 16),
-        tag(234, 28),
-        ...rows(16, 232, 76, [
+      piece(26, 16, 248, 166, -1, "paper", [
+        { kind: "path", d: "M20 14H228", stroke: "slot", strokeWidth: 1, dashed: true },
+        title(P, 46, "Payslip", 16),
+        tag(248 - S.tagInset, 30),
+        ...rows(P, 228, 78, [
           { label: "Salary a year", value: "£52,000" },
           { label: "Gross this month", value: "£4,333" },
           { label: "Net pay", value: "£3,249", total: true },
@@ -835,10 +894,10 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
     subject: "One statement: cash and savings, pension, together",
     pieces: [
       underSheet(60, 26, 222, 146, 4),
-      piece(12, 14, 276, 156, -2, "paper", [
-        title(16, 34, "Savings and pension", 16),
-        tag(262, 17),
-        ...rows(16, 258, 70, [
+      piece(10, 14, 280, 160, -2, "paper", [
+        title(P, T, "Savings and pension", 16),
+        tag(280 - S.tagInset, S.tagInset),
+        ...rows(P, 260, 72, [
           { label: "Cash and savings", value: "£21,000" },
           { label: "Pension", value: "£96,000" },
           { label: "Together", value: "£117,000", total: true },
@@ -854,24 +913,28 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
   },
 
   "feature-ai-connection": {
-    height: 240,
+    height: 282,
     subject: "A question about your figures and its answer",
     pieces: [
-      piece(24, 10, 252, 216, -2, "paper", [
-        title(16, 32, ["Ask about your", "figures"], 16),
-        tag(238, 16),
+      piece(24, 10, 252, 258, -2, "paper", [
+        text(P, T, ["Ask about your", "figures"], 16, "ink", {
+          weight: 700,
+          font: "display",
+          lineHeight: 21,
+        }),
+        tag(252 - S.tagInset, S.tagInset),
         {
           kind: "piece",
-          x: 44,
-          y: 66,
+          x: 40,
+          y: 82,
           width: 192,
-          height: 70,
+          height: 80,
           rotate: 0,
           surface: "band",
-          rx: 10,
+          rx: 12,
           orb: "teal",
           shapes: [
-            text(96, 24, ["How long would my", "savings cover the", "essentials?"], 13, "onBand", {
+            text(96, 26, ["How long would my", "savings cover the", "essentials?"], 13, "onBand", {
               weight: 600,
               anchor: "middle",
               lineHeight: 17,
@@ -880,15 +943,15 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
         },
         {
           kind: "piece",
-          x: 16,
-          y: 144,
-          width: 186,
-          height: 62,
+          x: P,
+          y: 174,
+          width: 192,
+          height: 64,
           rotate: 0,
           surface: "soft",
-          rx: 10,
+          rx: 12,
           shapes: [
-            text(93, 22, ["About 10.2 months,", "from your saved figures."], 13, "ink", {
+            text(96, 26, ["About 10.2 months,", "from your saved figures."], 13, "ink", {
               weight: 600,
               anchor: "middle",
               numeric: true,
@@ -902,14 +965,14 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
 
   /** The security card: what Flump can and cannot do, with a seal. No figures, so no tag. */
   security: {
-    height: 210,
+    height: 212,
     subject: "A card that says what Flump can and cannot do",
     pieces: [
-      piece(14, 26, 240, 164, 0, "paper", [
-        { kind: "circle", cx: 28, cy: 30, r: 11, fill: "primary" },
-        title(48, 36, "Your figures", 16),
-        { kind: "path", d: "M18 54H222", stroke: "primary", strokeWidth: 2 },
-        ...rows(18, 222, 86, [
+      piece(14, 26, 240, 176, 0, "paper", [
+        { kind: "circle", cx: 31, cy: 32, r: 11, fill: "primary" },
+        title(54, T, "Your figures", 16),
+        { kind: "path", d: "M20 60H220", stroke: "primary", strokeWidth: 2 },
+        ...rows(P, 220, 88, [
           { label: "Bank login", value: "Not needed" },
           { label: "Payments", value: "None" },
           { label: "Typed in by", value: "You", total: true },

@@ -373,3 +373,17 @@ html[data-proto-trend="bars"][data-proto-trend-state="dip"]
   [data-proto-trend-variant="bars"][data-proto-trend-state="dip"] {
   display: block;
 }
+
+/* Pictures sheet (/prototype/pictures): every document picture at 280 and 320px. */
+.proto-pictures__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+.proto-pictures__cell {
+  width: 280px;
+}
+.proto-pictures__cell[data-size="md"] {
+  width: 320px;
+}
