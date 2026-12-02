@@ -2519,7 +2519,7 @@ figures:
     computed_by:
       {
         function: compareAvalancheAndSnowball,
-        path: packages/finance-engine/src/debt-payoff-core.ts,
+        path: packages/finance-engine/src/debt-payoff.ts,
       }
     other_paths:
       - {

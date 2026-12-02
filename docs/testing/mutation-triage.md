@@ -158,7 +158,7 @@ The class counts are rows, not faults: one row may cover several faults on a lin
 
 ### `src/debt-payoff.ts`
 
-Since E12 S11 (2 December 2026) the schedule rows below (everything up to `calculateCarFinanceBalloon`) sit in `src/debt-payoff-core.ts`, moved unchanged; their line numbers moved with them, so match on the source text. The student loan rows (L755, L817) stay in `debt-payoff.ts`.
+Since E12 S11 (2 December 2026) the schedule rows below (everything up to `calculateCarFinanceBalloon`) stay in `src/debt-payoff.ts`; the student loan rows (L755, L817) moved unchanged to `src/debt-payoff-student-loan.ts`. Line numbers moved with the split, so match on the source text.
 
 | Line                                              | Fault                                                                                                                                          | Class             | Reason                                                                                                                                                                                                                                                                 |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

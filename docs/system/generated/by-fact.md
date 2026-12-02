@@ -833,7 +833,7 @@ Shown on:
 
 - Id: `debt-free-date` (derived figure)
 - Verdict: Duplicated (two stores that can disagree). Findings: SD-4, SD-6, SD-10. Links: L46, L72.
-- Computed by: `compareAvalancheAndSnowball` in `packages/finance-engine/src/debt-payoff-core.ts`
+- Computed by: `compareAvalancheAndSnowball` in `packages/finance-engine/src/debt-payoff.ts`
 - Built from: `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`
 
 Other code paths that compute it:

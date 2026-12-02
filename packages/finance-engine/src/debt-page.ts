@@ -1,5 +1,5 @@
 import { type BudgetPageRows, selectBudgetPageFromRows } from "./budget-page.js";
-import { compareAvalancheAndSnowball } from "./debt-payoff-core.js";
+import { compareAvalancheAndSnowball } from "./debt-payoff.js";
 import { type Figure, isFigureKnown } from "./picture/figure.js";
 import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
 import { selectConsumerDebtTotal, selectDebtTotals } from "./picture/selectors/portfolio-totals.js";

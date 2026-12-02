@@ -15,7 +15,7 @@ import type { AvalancheVsSnowballComparison, DebtItem, PayoffResult } from "./ty
 
 /**
  * The Debt page's sums and rules (E12 S11). Every expected value is worked out by hand beside it.
- * The payoff schedule itself is `debt-payoff-core.ts`'s and has its own tests; here the cases that
+ * The payoff schedule itself is `debt-payoff.ts`'s and has its own tests; here the cases that
  * need its months use round figures (0% debts) so the months are plain division.
  */
 

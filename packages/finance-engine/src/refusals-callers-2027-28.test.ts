@@ -9,7 +9,7 @@ import {
 import {
   evaluateUkStudentLoanOrRefusal,
   studentLoanEstimateNotPublishedNotice,
-} from "./debt-payoff.js";
+} from "./debt-payoff-student-loan.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { buildFinancialPicture } from "./picture/build.js";
 import { figureRefused, figureUnknown } from "./picture/figure.js";

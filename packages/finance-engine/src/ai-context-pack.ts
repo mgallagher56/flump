@@ -11,9 +11,9 @@ import { selectSavedNetWorthSeries } from "./check-in.js";
 import {
   calculateDebtSchedule,
   compareAvalancheAndSnowball,
-  evaluateUkStudentLoanOrRefusal,
   filterConsumerDebts,
 } from "./debt-payoff.js";
+import { evaluateUkStudentLoanOrRefusal } from "./debt-payoff-student-loan.js";
 import {
   joinNetWorthLeftOut,
   type NetWorthBasis,
