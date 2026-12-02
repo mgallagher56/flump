@@ -53,8 +53,14 @@ appId: app.flump.mobile
     timeout: 15000
 - assertVisible:
     text: "Debt-free .* sooner"
-- assertVisible:
-    id: "debt-what-if-reset"
+# Reset sits under the result and the order choice, so after the scroll that brought the result in
+# it can be just below the fold, by a few points that differ between themes and phones (the light
+# leg failed here on 2 December 2026). Scroll to it rather than assume it is already in view.
+- scrollUntilVisible:
+    element:
+      id: "debt-what-if-reset"
+    direction: DOWN
+    timeout: 15000
 # A what-if input saves and sends nothing; the saved figures stand.
 - runScript:
     file: ../scripts/assert-account-data.js
