@@ -24,7 +24,7 @@ describe("the mortgage entry", () => {
     expect(files.some((f) => f.endsWith("tax-year-verification.ts"))).toBe(false);
     expect(files.some((f) => f.endsWith("/uk-take-home.ts"))).toBe(false);
     expect(files.some((f) => f.endsWith("debt-payoff.ts"))).toBe(false);
-    expect(files.some((f) => f.endsWith("debt-payoff-core.ts"))).toBe(false);
+    expect(files.some((f) => f.endsWith("debt-payoff-student-loan.ts"))).toBe(false);
     expect(files.some((f) => f.endsWith("/health-score.ts"))).toBe(false);
     expect(files.some((f) => f.endsWith("/picture/build.ts"))).toBe(false);
   });
