@@ -1,4 +1,10 @@
-import type { AvalancheVsSnowballComparison, PayoffResult } from "@flump/finance-engine";
+import {
+  type AvalancheVsSnowballComparison,
+  formatPayoffDuration,
+  type PayExtraRow,
+  type PayoffOrder,
+  selectPayExtra,
+} from "@flump/finance-engine";
 import {
   Button,
   ChartFigure,
@@ -39,7 +45,6 @@ import {
   chartYAxisProps,
 } from "~/features/charts/utils/chartProps";
 import { monthTicks, yAxisScale } from "~/features/debt/utils/chartAxis";
-import { formatPayoffDuration, interestInFirstYear } from "~/features/debt/utils/payoffFormat";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import {
   chartLabel,
@@ -53,7 +58,7 @@ import {
   orderRow,
 } from "./PayExtraTool.styles";
 
-export type PayoffOrder = "avalanche" | "snowball";
+export type { PayoffOrder };
 
 export interface PayExtraToolProps {
   /** Payoff results at the scenario's extra payment (minimum-only included). */
@@ -98,9 +103,6 @@ const ORDERS: { value: PayoffOrder; label: string; hint: string }[] = [
 /** Slider ceiling: at least £1,000, and never below what is left over or the current amount. */
 const sliderMax = (leftOver: number, extraPayment: number): number =>
   Math.max(1000, Math.ceil(leftOver / 10) * 10, Math.ceil(extraPayment / 10) * 10);
-
-/** Longest chart run, so a never-paid-off minimum line does not squash the scenario line. */
-const MAX_CHART_MONTHS = 360;
 
 /**
  * "Sep 2029" for the month `offset` months from now. Built from a "YYYY-MM" key so the month never
@@ -168,19 +170,7 @@ export const monthLabel = (offset: number, now: Date = new Date()): string => {
 const yearLabel = (offset: number, now: Date = new Date()): string =>
   String(new Date(now.getFullYear(), now.getMonth() + offset, 1).getFullYear());
 
-const achievable = (result: PayoffResult): boolean => result.payoffAchievable !== false;
-
-interface ChartRow {
-  month: number;
-  scenario: number;
-  minimum: number | null;
-}
-
-const balanceAt = (result: PayoffResult, month: number): number | null => {
-  const row = result.monthlySchedule.find((m) => m.month === month);
-  if (row) return Math.max(0, row.totalBalance);
-  return achievable(result) && month > result.months ? 0 : null;
-};
+type ChartRow = PayExtraRow;
 
 interface PayoffChartProps {
   rows: ChartRow[];
@@ -304,23 +294,16 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
   const max = sliderMax(leftOver, extraPayment);
   const useTarget = Math.min(Math.round(leftOver), max);
 
-  const active = selectedStrategy === "avalanche" ? comparison.avalanche : comparison.snowball;
-  const baseline = comparison.minimumOnly;
   const activeOrder = ORDERS.find((o) => o.value === selectedStrategy) ?? ORDERS[0];
-  const paidOff = achievable(active);
-  // Both orders can end the same way (one debt, or debts that clear in the same months).
-  const sameResult =
-    comparison.avalanche.months === comparison.snowball.months &&
-    Math.round(comparison.avalanche.totalInterest) ===
-      Math.round(comparison.snowball.totalInterest) &&
-    achievable(comparison.avalanche) === achievable(comparison.snowball);
-  const monthsSooner = achievable(baseline) ? Math.max(0, baseline.months - active.months) : 0;
-  const interestLess = Math.max(0, baseline.totalInterest - active.totalInterest);
-  const showBaseline = extraPayment > 0;
+  // The change, the interest figures and the chart rows, worked out once in the engine.
   // "Interest this year" (owner ruling 2026-11-15): out of the first view, shown here with how the
   // change alters it. Whole pounds, the next 12 months of each schedule.
-  const interestYearMinimum = Math.round(interestInFirstYear(baseline.monthlySchedule));
-  const interestYearScenario = Math.round(interestInFirstYear(active.monthlySchedule));
+  const payExtra = useMemo(
+    () => selectPayExtra({ comparison, strategy: selectedStrategy, extraPayment, startBalance }),
+    [comparison, selectedStrategy, extraPayment, startBalance],
+  );
+  const { active, paidOff, sameResult, interestLess, showBaseline, rows, yearRows } = payExtra;
+  const { interestYearMinimum, interestYearScenario } = payExtra;
   // One supporting row: the minimum-payment figure shows at £0, so moving the slider shows how
   // the change alters it.
   const interestYear = interestKnown
@@ -335,36 +318,17 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
 
   // At £0 there is no change to state: the debt-free date is in the KPI strip above, so the zone
   // shows a prompt instead of repeating it. Above £0 the outcome is only the change.
-  const outcomeFigure: { leadIn?: string; figure: string } = !paidOff
-    ? { figure: "Not paid off in this estimate" }
-    : !achievable(baseline)
-      ? { leadIn: "Paid off in", figure: formatPayoffDuration(active.months) }
-      : monthsSooner > 0
-        ? { leadIn: "Debt-free", figure: `${formatPayoffDuration(monthsSooner)} sooner` }
-        : { figure: "The same debt-free date" };
-
-  const rows = useMemo<ChartRow[]>(() => {
-    const lastScenario = paidOff ? active.months : active.monthlySchedule.length;
-    const lastBaseline = showBaseline
-      ? achievable(baseline)
-        ? baseline.months
-        : baseline.monthlySchedule.length
-      : 0;
-    const length = Math.min(MAX_CHART_MONTHS, Math.max(lastScenario, lastBaseline));
-    const start = Math.max(0, startBalance);
-    const out: ChartRow[] = [{ month: 0, scenario: Math.round(start), minimum: Math.round(start) }];
-    for (let month = 1; month <= length; month += 1) {
-      const minimum = balanceAt(baseline, month);
-      out.push({
-        month,
-        scenario: Math.round(balanceAt(active, month) ?? 0),
-        minimum: minimum === null ? null : Math.round(minimum),
-      });
-    }
-    return out;
-  }, [active, baseline, paidOff, showBaseline, startBalance]);
-
-  const yearRows = rows.filter((r) => r.month % 12 === 0 || r.month === rows.length - 1);
+  const outcomeFigure: { leadIn?: string; figure: string } =
+    payExtra.outcome.kind === "not-paid-off"
+      ? { figure: "Not paid off in this estimate" }
+      : payExtra.outcome.kind === "paid-off-in"
+        ? { leadIn: "Paid off in", figure: formatPayoffDuration(payExtra.outcome.months) }
+        : payExtra.outcome.kind === "sooner"
+          ? {
+              leadIn: "Debt-free",
+              figure: `${formatPayoffDuration(payExtra.outcome.months)} sooner`,
+            }
+          : { figure: "The same debt-free date" };
 
   const summary = paidOff
     ? `Illustration: paid off in ${formatPayoffDuration(active.months)}, ${formatCurrency(

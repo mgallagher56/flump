@@ -1,4 +1,4 @@
-import { getCurrentUKTaxYear } from "@flump/finance-engine";
+import { firstResidentialFigures, getCurrentUKTaxYear } from "@flump/finance-engine";
 import { countFigures, countNotSet, expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
@@ -8,10 +8,7 @@ import {
   contractFetch,
 } from "~/test/fixtures/contractResponses";
 import customRender from "~/testUtils/customRender";
-import MortgageContainer, {
-  firstResidentialFigures,
-  HOME_VALUE_NOT_SAVED,
-} from "./MortgageContainer";
+import MortgageContainer, { HOME_VALUE_NOT_SAVED } from "./MortgageContainer";
 
 // Mock sub-components to keep container unit test focused
 vi.mock("~/features/mortgage/components/MortgageTracker", () => ({

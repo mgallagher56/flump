@@ -1,7 +1,10 @@
 import {
   compareAvalancheAndSnowball,
   type DebtItem,
-  PortfolioSnapshot,
+  type DebtPageDebt,
+  debtPageDebts,
+  debtScenarioOutcome,
+  selectDebtPage,
 } from "@flump/finance-engine";
 import {
   Button,
@@ -16,11 +19,7 @@ import {
 import type { ToolSlug } from "@repo/ui/tools";
 import { type FC, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useFetcher, useLoaderData } from "react-router";
-import {
-  AddDebtDialog,
-  type DebtEditSource,
-  type DebtOwnership,
-} from "~/features/debt/components/AddDebtDialog";
+import { AddDebtDialog, type DebtOwnership } from "~/features/debt/components/AddDebtDialog";
 import { DebtAccountsList } from "~/features/debt/components/DebtAccountsList";
 import { DebtSummary } from "~/features/debt/components/DebtSummary";
 import { PayExtraTool } from "~/features/debt/components/PayExtraTool";
@@ -85,26 +84,8 @@ export const DebtContainer: FC = () => {
   const accountDetails = loaderData?.accountDetails;
   // Each row's minimum is at the user's share. The edit form also gets the whole stored payment
   // and the ownership, so a joint debt is edited and saved whole (SD-7).
-  const debts = useMemo<(DebtItem & DebtEditSource)[]>(
-    () =>
-      new PortfolioSnapshot(accounts ?? [], accountDetails ?? []).toDebtItems().map((item) => {
-        const saved = accounts?.find((a) => String(a.id) === item.id);
-        if (!saved) return item;
-        const stored = Number(saved.monthlyContribution);
-        const wholeBalance = Math.abs(Number(saved.balance));
-        return {
-          ...item,
-          ...(Number.isFinite(wholeBalance) ? { wholeBalance } : {}),
-          ownership: saved.ownership ?? null,
-          sharePercent: saved.sharePercent ?? null,
-          ...(saved.monthlyContribution !== null &&
-          saved.monthlyContribution !== undefined &&
-          Number.isFinite(stored) &&
-          stored > 0
-            ? { wholeMinimumPayment: stored }
-            : {}),
-        };
-      }),
+  const debts = useMemo<DebtPageDebt[]>(
+    () => debtPageDebts(accounts, accountDetails),
     [accounts, accountDetails],
   );
 
@@ -120,42 +101,33 @@ export const DebtContainer: FC = () => {
     () => compareAvalancheAndSnowball(debts, extraPayment),
     [debts, extraPayment],
   );
-  // Saved figures: minimum payments only. Used by the first view.
-  const savedComparison = useMemo(() => compareAvalancheAndSnowball(debts, 0), [debts]);
-
+  // Saved figures (minimum payments only) and the page's sums. Total debt is the picture's
+  // figure, so an overdrawn current account counts here as it does on the dashboard (it is never
+  // a payoff item, so the schedules leave it out).
+  const saved = useMemo(
+    () => selectDebtPage({ debts, accounts, totalDebt: debtInputs?.totalDebt }),
+    [debts, accounts, debtInputs?.totalDebt],
+  );
   const activeResult =
     selectedStrategy === "avalanche" ? comparison.avalanche : comparison.snowball;
-  const payoffBalance = debts.reduce((sum, d) => sum + Math.abs(d.balance ?? 0), 0);
-  // Total debt is the picture's figure, so an overdrawn current account counts here as it does
-  // on the dashboard (it is never a payoff item, so the schedules leave it out).
-  const totalDebt = Math.abs(debtInputs?.totalDebt ?? payoffBalance);
-  const totalMin = debts.reduce((sum, d) => sum + (d.minimumPayment ?? 0), 0);
-  const hasDebts = debts.length > 0;
-  // How many current accounts are below zero (a count, not a sum: the amount is the loader's).
-  const overdrawnCurrentCount = Array.isArray(accounts)
-    ? accounts.filter(
-        (a: { type?: string; balance?: unknown }) => a?.type === "Current" && Number(a.balance) < 0,
-      ).length
-    : 0;
+  const { payoffBalance, totalDebt, hasDebts, overdrawnCurrentCount, aprUnknown } = saved;
+  const { minimumEstimated, missingAprIds } = saved;
+  const totalMin = saved.monthlyMinimumTotal;
   const overdrawnCurrentTotal =
     typeof loaderData?.overdrawnCurrentTotal === "number" ? loaderData.overdrawnCurrentTotal : null;
-  // An unset APR is modelled as 0%, which would invent optimistic dates and savings.
-  const missingApr = debts.filter((d) => d.aprKnown === false);
-  const aprUnknown = missingApr.length > 0;
-  const minimumEstimated = debts.some((d) => d.minimumPaymentEstimated === true);
 
-  // Scenario outcome only; empty (nothing announced) until the extra payment is above £0, when
-  // an APR is unknown (figures would be invented), minimum payments are estimated or the payments
-  // never pay off the debt.
-  const debtHeadline =
-    hasDebts &&
-    scenario.isModified &&
-    extraPayment > 0 &&
-    !aprUnknown &&
-    !minimumEstimated &&
-    activeResult.payoffAchievable !== false
-      ? `debt-free by ${activeResult.debtFreeDate}, total interest ${formatCurrency(activeResult.totalInterest)}`
-      : "";
+  // Scenario outcome only; empty (nothing announced) until the extra payment is above £0.
+  const outcome = debtScenarioOutcome({
+    hasDebts,
+    isModified: scenario.isModified,
+    extraPayment,
+    aprUnknown,
+    minimumEstimated,
+    active: activeResult,
+  });
+  const debtHeadline = outcome
+    ? `debt-free by ${outcome.debtFreeDate}, total interest ${formatCurrency(outcome.totalInterest)}`
+    : "";
 
   const fetcher = useFetcher();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -318,14 +290,14 @@ export const DebtContainer: FC = () => {
         <>
           <DebtSummary
             debtCount={debts.length}
-            debtFreeDate={savedComparison.minimumOnly.debtFreeDate}
+            debtFreeDate={saved.debtFreeDate}
             minimumEstimated={minimumEstimated}
-            missingAprCount={missingApr.length}
+            missingAprCount={missingAprIds.length}
             monthlyMinimumTotal={totalMin}
-            payoffAchievable={savedComparison.minimumOnly.payoffAchievable !== false}
-            promoRevertAssumed={(savedComparison.minimumOnly.promoRevertAssumed?.length ?? 0) > 0}
+            payoffAchievable={saved.payoffAchievable}
+            promoRevertAssumed={saved.promoRevertAssumed.length > 0}
             totalDebt={totalDebt}
-            onAddRate={() => setEditingId(missingApr[0]?.id ?? null)}
+            onAddRate={() => setEditingId(missingAprIds[0] ?? null)}
           />
 
           <DebtAccountsList

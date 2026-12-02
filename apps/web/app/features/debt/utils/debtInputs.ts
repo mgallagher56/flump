@@ -1,4 +1,9 @@
-import type { FinancialPicture, RawAccount, RawAccountDetail } from "@flump/finance-engine";
+import {
+  debtLeftOver,
+  type FinancialPicture,
+  type RawAccount,
+  type RawAccountDetail,
+} from "@flump/finance-engine";
 import type { BudgetEntry } from "~/types/budget";
 import { buildWorkspacePicture, knownOrNull } from "~/utils/financialPicture";
 
@@ -25,11 +30,7 @@ export interface DebtInputs {
 export function debtInputsFromPicture(picture: FinancialPicture): DebtInputs {
   const budget = knownOrNull(picture.budget);
   return {
-    monthlySurplus: budget?.hasIncome ? budget.surplus : null,
-    monthlySurplusLeavesOut:
-      budget?.hasIncome && picture.budget.status === "known"
-        ? (picture.budget.assumptions?.join(" ") ?? null)
-        : null,
+    ...debtLeftOver(picture.budget),
     liquidSavings: picture.netWorth.liquidCash,
     monthlyEssentialExpenses: budget?.essentials ?? null,
     totalDebt: picture.debt.consumerDebt,
