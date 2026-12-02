@@ -34,7 +34,7 @@ Nothing in `app/` or `src/` may import from `e2e/` (Biome), and the production b
 
 ## CI: `🤖 Mobile e2e (Android)`
 
-On GitHub's Linux runner: `expo prebuild`, the debug APK, the fixture server and Metro on the runner, an API 34 emulator, then `run-android-flows.sh`. Screenshots and logs are uploaded as the `mobile-e2e-android` artifact for 7 days. Read-only permissions, no secrets, no Maestro Cloud, Maestro analytics off. No retries: a red run is read from the artifact. It is a required check and reports on every pull request.
+On GitHub's Linux runner: `expo prebuild`, the debug APK, the fixture server and Metro on the runner, an API 34 emulator, then `run-android-flows.sh`. Light and dark run as two parallel legs, `🤖 Mobile e2e (Android, light)` and `(Android, dark)`: with 28 flows, both themes in one job hit the 45-minute limit on main (2 December 2026). Each leg uploads its screenshots and logs as the `mobile-e2e-android-<theme>` artifact for 7 days. Read-only permissions, no secrets, no Maestro Cloud, Maestro analytics off. No retries: a red run is read from the artifact. The required check is `🤖 Mobile e2e (Android)`, which passes only when both legs passed; it reports on every pull request, where the dark leg passes in seconds.
 
 What runs (owner, 26 November 2026; `scripts/mobile-e2e-scope.ts`, its reason is in the job summary):
 

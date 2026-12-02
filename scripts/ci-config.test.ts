@@ -907,6 +907,29 @@ describe("mobile e2e job (E12 S2c)", () => {
     expect(flows).toContain('"$THEMES" "$FLOWS"');
   });
 
+  test("light and dark run as parallel legs, each told its theme", () => {
+    // Both themes in one job hit the 45-minute limit on main (28 flows, 2 December 2026).
+    expect(job).toContain(
+      "    strategy:\n      fail-fast: false\n      matrix:\n        theme: [light, dark]\n",
+    );
+    expect(step("🔎 What does this change run?")).toContain("THEME: ${{ matrix.theme }}");
+    expect(step("📸 Upload screenshots and logs")).toContain(
+      "name: mobile-e2e-android-${{ matrix.theme }}",
+    );
+  });
+
+  test("the required check passes only when both legs passed, and reports when one failed", () => {
+    const result = workflow.slice(
+      workflow.indexOf("  mobile-e2e-android-result:"),
+      workflow.indexOf("\n  docker-build:"),
+    );
+    expect(result).toContain("    name: 🤖 Mobile e2e (Android)\n");
+    expect(result).toContain("    needs: [mobile-e2e-android]\n");
+    expect(result).toMatch(/\n {4}if: always\(\) && /);
+    expect(result).toContain("RESULT: ${{ needs.mobile-e2e-android.result }}");
+    expect(result).toContain('[ "$RESULT" = "success" ]');
+  });
+
   test("the job runs on a nightly schedule, and the audit stays weekly", () => {
     expect(workflow).toContain('    - cron: "23 2 * * *"\n');
     expect(job).toContain(
