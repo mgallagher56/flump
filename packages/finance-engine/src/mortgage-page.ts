@@ -100,17 +100,23 @@ export const rateFractionDigits = (rate: number): number => {
   return hundredths % 10 === 0 ? 1 : 2;
 };
 
-const rateFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+// Made on first use, not when the module loads: a module-level `new` is a side effect a bundler
+// must keep, so the marketing site's chunks would carry this module even though they never call it.
+let rateFormatter: Intl.NumberFormat | undefined;
+const rateFormat = () =>
+  (rateFormatter ??= new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }));
 
 /** A rate as entered, with the percent sign: "4.5%". */
-export const formatRate = (rate: number): string => `${rateFormat.format(rate)}%`;
+export const formatRate = (rate: number): string => `${rateFormat().format(rate)}%`;
 
 const MONTH_KEY = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/;
-const shortMonthYear = new Intl.DateTimeFormat("en-GB", {
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
+let shortMonthYearFormatter: Intl.DateTimeFormat | undefined;
+const shortMonthYear = () =>
+  (shortMonthYearFormatter ??= new Intl.DateTimeFormat("en-GB", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }));
 
 /**
  * "Jan 2045" for a stored ISO date ("2045-01-01"), or `null` when it cannot be read. Read in UTC,
@@ -124,7 +130,9 @@ export const formatIsoMonthYear = (iso: string): string | null => {
     ? new Date(Date.UTC(Number(key[1]), Number(key[2]) - 1, key[3] ? Number(key[3]) : 1))
     : new Date(text);
   if (Number.isNaN(date.getTime())) return null;
-  return shortMonthYear.format(date).replace(/\bSept\b/g, "Sep");
+  return shortMonthYear()
+    .format(date)
+    .replace(/\bSept\b/g, "Sep");
 };
 
 /** Loan to value to at most 1 decimal place, trailing zero dropped: 60 -> "60%", 38.7 -> "38.7%". */

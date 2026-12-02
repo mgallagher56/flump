@@ -4,7 +4,6 @@ import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as entry from "./debt-entry.js";
 import * as payoff from "./debt-payoff.js";
-import * as studentLoan from "./debt-payoff-student-loan.js";
 import * as root from "./index.js";
 
 /** Every module a file reaches through value imports and re-exports (type-only ones are erased). */
@@ -19,11 +18,15 @@ function reach(file: string, seen = new Set<string>()): Set<string> {
 }
 
 describe("the debt entry", () => {
-  it("reaches the page and the payoff core but no student loan rules, vector or sign-off check", () => {
+  // The entry reaches debt-payoff.ts whole, its student loan estimates included, and through them
+  // and the budget's left over the UK tax year rules. A split that kept the estimates out cost the
+  // marketing site 150 bytes gzipped in its shared Header chunk, by reordering code gzip packs less
+  // well (measured against main on 2 December 2026; no code was added), so it was undone
+  // (coordinator, 2 December 2026). What stays out: the vector catalogue and its sign-off check.
+  it("reaches the page and the payoff schedule but no vector catalogue or sign-off check", () => {
     const files = [...reach(resolve(__dirname, "debt-entry.ts"))];
     expect(files.some((f) => f.endsWith("/debt-page.ts"))).toBe(true);
     expect(files.some((f) => f.endsWith("/debt-payoff.ts"))).toBe(true);
-    expect(files.some((f) => f.endsWith("/debt-payoff-student-loan.ts"))).toBe(false);
     expect(files.filter((f) => f.includes("test-vectors"))).toEqual([]);
     expect(files.some((f) => f.endsWith("tax-year-verification.ts"))).toBe(false);
     expect(files.some((f) => f.endsWith("/uk-take-home.ts"))).toBe(false);
@@ -31,21 +34,10 @@ describe("the debt entry", () => {
     expect(files.some((f) => f.endsWith("/picture/build.ts"))).toBe(false);
   });
 
-  it("the payoff core reaches no tax rules at all", () => {
-    const files = [...reach(resolve(__dirname, "debt-payoff.ts"))];
-    expect(files.map((f) => f.slice(f.lastIndexOf("/") + 1))).toEqual(["debt-payoff.ts"]);
-  });
-
-  it("the package root still hands out the schedule, the student loan estimates and the same assumed rate", () => {
+  it("the package root hands out the entry's schedule and the same assumed rate", () => {
     expect(root.compareAvalancheAndSnowball).toBe(payoff.compareAvalancheAndSnowball);
     expect(root.calculateDebtSchedule).toBe(payoff.calculateDebtSchedule);
-    expect(root.evaluateUkStudentLoan).toBe(studentLoan.evaluateUkStudentLoan);
-    expect(root.evaluateUkStudentLoanOrRefusal).toBe(studentLoan.evaluateUkStudentLoanOrRefusal);
-    expect(root.studentLoanEstimateNotPublishedNotice).toBe(
-      studentLoan.studentLoanEstimateNotPublishedNotice,
-    );
-    expect(root.calculateDebtToWealthBridge).toBe(studentLoan.calculateDebtToWealthBridge);
-    expect(root.bridgePayoffMonth).toBe(studentLoan.bridgePayoffMonth);
+    expect(entry.compareAvalancheAndSnowball).toBe(payoff.compareAvalancheAndSnowball);
     expect(payoff.ASSUMED_PROMO_REVERT_APR_PCT).toBe(24.9);
     expect(entry.ASSUMED_PROMO_REVERT_APR_PCT).toBe(24.9);
   });

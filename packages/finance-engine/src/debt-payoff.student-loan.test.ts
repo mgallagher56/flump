@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateUkStudentLoan } from "./debt-payoff-student-loan.js";
+import { evaluateUkStudentLoan } from "./debt-payoff.js";
 
 // The repay-before-write-off estimate (debt-payoff.ts, evaluateUkStudentLoan): a balance counts as
 // likely repaid when the yearly repayment is more than 1.5 times a year's interest at 6.5% on the

@@ -1,19 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  bridgePayoffMonth,
   calculateAvalanche,
   calculateDebtSchedule,
+  calculateDebtToWealthBridge,
   calculateOverdraftCost,
   calculateZeroPercentCliff,
   compareAvalancheAndSnowball,
+  evaluateUkStudentLoan,
   filterConsumerDebts,
   projectCrossoverWealth,
   sortDebtsByStrategy,
 } from "./debt-payoff.js";
-import {
-  bridgePayoffMonth,
-  calculateDebtToWealthBridge,
-  evaluateUkStudentLoan,
-} from "./debt-payoff-student-loan.js";
 import { STUDENT_LOAN_WRITE_OFF_YEARS } from "./tax-rules.js";
 import { selectUkTaxVectors } from "./test-vectors/uk-tax.vectors.js";
 import type { DebtItem } from "./types.js";
