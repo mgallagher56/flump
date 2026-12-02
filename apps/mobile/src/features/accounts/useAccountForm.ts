@@ -40,7 +40,12 @@ import {
 export type FormAccount = SavedAccountForForm & { id: string; updatedAt?: string | null };
 
 export type AccountFormMode =
-  | { kind: "add"; estimate?: boolean }
+  | {
+      kind: "add";
+      estimate?: boolean;
+      /** The type the form starts on (the Debt and Mortgage screens' add buttons, S11). */
+      type?: AccountFormState["type"];
+    }
   | { kind: "edit"; account: FormAccount };
 
 export interface UseAccountFormInput {
@@ -60,7 +65,7 @@ const asText = (value: number | null): string => (value === null ? "" : String(v
 /** The add form's start: web's estimate prefill for "Add an estimate", else blank. */
 function startFor(mode: AccountFormMode, prefill: PropertyPrefill | null): AccountFormState {
   if (mode.kind === "edit") return accountFormFromSaved(mode.account);
-  if (!prefill) return newAccountForm();
+  if (!prefill) return newAccountForm(mode.type ? { initialType: mode.type } : {});
   return newAccountForm({
     initialName: prefill.name,
     initialType: "Property",

@@ -32,7 +32,9 @@ import { type AccountForm as Form, useAccountForm } from "../../features/account
 export interface AccountFormScreenProps
   extends Omit<AccountFormProps, "mode" | "accounts" | "partnerMode"> {
   /** Add (with web's estimate prefill for "Add an estimate"), or edit the account with this id. */
-  open: { kind: "add"; estimate?: boolean } | { kind: "edit"; id: string };
+  open:
+    | { kind: "add"; estimate?: boolean; type?: (typeof ACCOUNT_FORM_TYPES)[number] }
+    | { kind: "edit"; id: string };
   /** Back to the accounts list, when the account to edit is not there. */
   onBackToAccounts(): void;
 }
@@ -117,7 +119,7 @@ export function AccountFormScreen({ open, onBackToAccounts, ...props }: AccountF
   return (
     <AccountForm
       {...props}
-      mode={{ kind: "add", estimate: open.estimate }}
+      mode={{ kind: "add", estimate: open.estimate, type: open.type }}
       accounts={list}
       partnerMode={partnerMode}
     />

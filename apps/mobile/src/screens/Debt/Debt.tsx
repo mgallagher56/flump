@@ -1,0 +1,380 @@
+import {
+  compareAvalancheAndSnowball,
+  debtScenarioOutcome,
+  type PayoffOrder,
+} from "@flump/finance-engine/debt";
+import { useContext, useMemo, useState } from "react";
+import { Linking, View } from "react-native";
+import { Button } from "../../components/Button";
+import { DebtHelpLink } from "../../components/DebtHelpLink";
+import { DebtList } from "../../components/DebtList";
+import { EmptyState } from "../../components/EmptyState";
+import { ErrorState } from "../../components/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure";
+import { KpiStrip } from "../../components/KpiStrip";
+import { PayExtraTool } from "../../components/PayExtraTool";
+import { ScenarioZone } from "../../components/ScenarioZone";
+import { Screen } from "../../components/Screen";
+import { Text } from "../../components/Text";
+import { CHECK_IN } from "../../copy/checkIn";
+import {
+  acrossDebts,
+  addRatePrompt,
+  DEBT,
+  DEBT_EMPTY,
+  DEBT_LINKS,
+  debtHeadline,
+  debtRowDetail,
+  overdrawnCurrentSentence,
+  PROMO_REVERT_ASSUMED_LINE,
+  payingCaption,
+  SUMMARY,
+  ZONE,
+  zoneNoticeLead,
+  zoneSummaryModified,
+  zoneSummarySaved,
+} from "../../copy/debt";
+import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
+import { useBudgetEntriesQuery } from "../../data/budget";
+import { useCheckInQueries } from "../../data/checkIn";
+import { useDelayedLoading } from "../../data/useDelayedLoading";
+import {
+  type DebtDataState,
+  type DebtPageState,
+  useDebtData,
+} from "../../features/debt/useDebtData";
+import { ShellContext, type WebLink } from "../../navigation/shell";
+import { NotSetUp } from "../NotSetUp";
+import { TermsRequired } from "../TermsRequired";
+
+/** Under the stack header, which pads the top. */
+const EDGES = ["right", "bottom", "left"] as const;
+
+/** Where the what-if starts: no extra payment, highest rate first (web's `SAVED_SCENARIO`). */
+const SAVED_ORDER: PayoffOrder = "avalanche";
+
+/** The website pages the Debt screen links to: what the app does not have. */
+export interface DebtWebLinks {
+  /** Web's onboarding, for a person who has not finished setting up. */
+  setUp: WebLink;
+  /** Web's "Compare paying off early with saving" calculator. */
+  compare: WebLink;
+  /** Web's Debt page, which holds the UK debt calculators. */
+  calculators: WebLink;
+}
+
+export interface DebtProps {
+  onSignOut(): void;
+  marketingOrigin: string;
+  links: DebtWebLinks;
+  /** Opens S8's account form to add a debt (a credit card to start). */
+  onAddDebt(): void;
+  /** Opens S8's account form for this debt; delete sits inside it. */
+  onEditDebt(id: string): void;
+  /** Opens the Budget tab, where the budget behind "left over" is set up. */
+  onOpenBudget(): void;
+  /** Injected clock for tests. */
+  now?: () => Date;
+}
+
+const open = (link: WebLink) => () => void Linking.openURL(link.url);
+
+/**
+ * Cards and loans (E12 S11, plan 9.10c): web's Debt page for the same rows. The title, the hero
+ * ("Total you owe"), the strip of two (or the one prompt while a rate is missing), "Your debts",
+ * the pay-extra what-if closed under the saved figures, the two website links and the debt help
+ * line, in the approved prototype's order and web's words. Add, edit and delete go through S8's
+ * account form. Every figure comes from the engine (`selectDebtPageFromRows`, `selectPayExtra`);
+ * an amount owed is a positive figure in the ordinary colours, never red.
+ */
+export function Debt({
+  onSignOut,
+  marketingOrigin,
+  links,
+  onAddDebt,
+  onEditDebt,
+  onOpenBudget,
+  now = () => new Date(),
+}: DebtProps) {
+  const data = useDebtData(now);
+  const { refreshAll } = useCheckInQueries();
+  const budget = useBudgetEntriesQuery();
+  const onRefresh = () => Promise.all([refreshAll(), budget.refetch()]).then(() => undefined);
+  const skeleton = useDelayedLoading(data.status === "loading");
+  if (data.status === "error" && data.problem === "termsNotAccepted") {
+    return (
+      <TermsRequired
+        marketingOrigin={marketingOrigin}
+        onRetry={data.retry}
+        onSignOut={onSignOut}
+        edges={EDGES}
+      />
+    );
+  }
+  if (data.status === "notSetUp") return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+  const hasDebts = data.status === "ready" && data.page.hasDebts;
+  return (
+    <Screen edges={EDGES} testID="debt" onRefresh={onRefresh}>
+      <View>
+        <Text accessibilityRole="header" textStyle="heading.md">
+          {DEBT.title}
+        </Text>
+        {/* With no debts the empty state carries the explanation, as web's. */}
+        {hasDebts ? <Text color="secondary">{DEBT.description}</Text> : null}
+      </View>
+      <Body
+        data={data}
+        skeleton={skeleton}
+        links={links}
+        onAddDebt={onAddDebt}
+        onEditDebt={onEditDebt}
+        onOpenBudget={onOpenBudget}
+        today={now}
+      />
+    </Screen>
+  );
+}
+
+function Body({
+  data,
+  skeleton,
+  ...props
+}: {
+  data: Exclude<DebtDataState, { status: "notSetUp" }>;
+  skeleton: boolean;
+  links: DebtWebLinks;
+  onAddDebt(): void;
+  onEditDebt(id: string): void;
+  onOpenBudget(): void;
+  today: () => Date;
+}) {
+  if (data.status === "error") {
+    // Never "No debts added" or £0 for a failed read; out of step never blames the connection.
+    return (
+      <ErrorState
+        heading={DEBT.loadErrorHeading}
+        body={
+          data.problem === "outOfStep" ? CHECK_IN.loadErrorOutOfStepBody : CHECK_IN.loadErrorBody
+        }
+        retryLabel={CHECK_IN.tryAgain}
+        testID="debt-error"
+        retryTestID="debt-retry"
+        onRetry={data.retry}
+      />
+    );
+  }
+  if (data.status === "loading") {
+    return skeleton ? (
+      <HeroFigure
+        label={SUMMARY.total}
+        value={null}
+        loading
+        loadingLabel={DEBT.loading}
+        testID="debt-hero-loading"
+      />
+    ) : null;
+  }
+  return <Ready page={data.page} {...props} />;
+}
+
+function Ready({
+  page,
+  links,
+  onAddDebt,
+  onEditDebt,
+  onOpenBudget,
+  today,
+}: {
+  page: DebtPageState;
+  links: DebtWebLinks;
+  onAddDebt(): void;
+  onEditDebt(id: string): void;
+  onOpenBudget(): void;
+  today: () => Date;
+}) {
+  // Restored offline (E12 S7): no add and no edit, since each writes; the notice above already says
+  // changes need a connection. The what-if stays, as it sends nothing.
+  const offline = useContext(ShellContext)?.offline ?? false;
+  if (!page.hasDebts) {
+    return (
+      <>
+        <EmptyState
+          title={DEBT_EMPTY.title}
+          description={DEBT_EMPTY.description}
+          actions={
+            offline ? [] : [{ label: DEBT.addDebt, onPress: onAddDebt, testID: "debt-empty-add" }]
+          }
+          testID="debt-empty"
+        />
+        {page.overdrawnCurrentCount > 0 &&
+        page.consumerDebtTotal !== null &&
+        page.consumerDebtTotal > 0 ? (
+          <Text color="secondary" tabular testID="debt-overdrawn-current">
+            {overdrawnCurrentSentence(page.overdrawnCurrentCount, page.consumerDebtTotal)}
+          </Text>
+        ) : null}
+        {/* Shown to everyone in the same place, never triggered by their figures (R3, R4). */}
+        <DebtHelpLink />
+      </>
+    );
+  }
+  const firstMissing = page.missingAprIds[0];
+  return (
+    <>
+      {offline ? null : (
+        <Button label={DEBT.addDebt} size="sm" testID="debt-add" onPress={onAddDebt} />
+      )}
+      <HeroFigure
+        label={SUMMARY.total}
+        value={page.totalDebt}
+        caption={acrossDebts(page.debtCount)}
+        testID="debt-hero"
+      />
+      <KpiStrip
+        items={
+          page.aprUnknown
+            ? []
+            : [
+                {
+                  key: "debt-free",
+                  label: SUMMARY.debtFree,
+                  value: null,
+                  text: page.payoffAchievable ? page.debtFreeDate : SUMMARY.notPaidOff,
+                  caption: SUMMARY.estimate,
+                  explain: SUMMARY.estimateExplain,
+                },
+                {
+                  key: "monthly",
+                  label: SUMMARY.paying,
+                  value: page.monthlyMinimumTotal,
+                  caption: payingCaption(page.minimumEstimated),
+                  explain: page.minimumEstimated
+                    ? SUMMARY.payingExplainEstimated
+                    : SUMMARY.payingExplain,
+                },
+              ]
+        }
+        emptyPrompt={addRatePrompt(page.missingAprIds.length, page.debtCount)}
+        emptyAction={
+          !offline && firstMissing
+            ? {
+                label: SUMMARY.addRate,
+                onPress: () => onEditDebt(firstMissing),
+                testID: "debt-add-rate",
+              }
+            : undefined
+        }
+        testID="debt-figures"
+      />
+      {page.promoRevertAssumed.length > 0 && !page.aprUnknown ? (
+        <Text textStyle="body.sm" color="secondary" testID="debt-promo-assumed">
+          {PROMO_REVERT_ASSUMED_LINE}
+        </Text>
+      ) : null}
+      <DebtList
+        debts={page.debts.map((debt) => ({
+          id: debt.id,
+          name: debt.name,
+          detail: debtRowDetail(debt),
+          // The engine's amount owed, already positive.
+          balance: debt.balance ?? 0,
+        }))}
+        onEdit={offline ? undefined : onEditDebt}
+        testID="debt-list"
+      />
+      <PayExtra page={page} onOpenBudget={onOpenBudget} today={today} />
+      <WebsiteLink
+        link={links.compare}
+        label={DEBT_LINKS.compareOnWebsite}
+        testID="debt-compare-saving"
+      />
+      <WebsiteLink
+        link={links.calculators}
+        label={DEBT_LINKS.calculatorsOnWebsite}
+        testID="debt-calculators"
+      />
+      <DebtHelpLink />
+    </>
+  );
+}
+
+/** A link to a page the app does not have, saying truthfully where it goes. */
+function WebsiteLink({ link, label, testID }: { link: WebLink; label: string; testID: string }) {
+  return (
+    <Button
+      label={link.exact ? label : OPEN_FLUMP_WEBSITE}
+      accessibilityLabel={websiteButtonName(link, label)}
+      variant="link"
+      size="sm"
+      accessibilityRole="link"
+      testID={testID}
+      onPress={open(link)}
+    />
+  );
+}
+
+/**
+ * Web's pay-extra what-if under the saved figures, closed. Its inputs live here only: they never
+ * reach the hero, the strip, the list, storage or the network.
+ */
+function PayExtra({
+  page,
+  onOpenBudget,
+  today,
+}: {
+  page: DebtPageState;
+  onOpenBudget(): void;
+  today: () => Date;
+}) {
+  const [extra, setExtra] = useState<number | null>(null);
+  const [order, setOrder] = useState<PayoffOrder>(SAVED_ORDER);
+  const [month] = useState(today);
+  const extraPayment = extra ?? 0;
+  const comparison = useMemo(
+    () => compareAvalancheAndSnowball(page.debts, extraPayment),
+    [page.debts, extraPayment],
+  );
+  const isModified = extraPayment > 0 || order !== SAVED_ORDER;
+  const outcome = debtScenarioOutcome({
+    hasDebts: page.hasDebts,
+    isModified,
+    extraPayment,
+    aprUnknown: page.aprUnknown,
+    minimumEstimated: page.minimumEstimated,
+    active: order === "avalanche" ? comparison.avalanche : comparison.snowball,
+  });
+  const headline = outcome ? debtHeadline(outcome.debtFreeDate, outcome.totalInterest) : "";
+  const saved = zoneSummarySaved(page.totalDebt, page.monthlyMinimumTotal);
+  return (
+    <ScenarioZone
+      title={ZONE.title}
+      collapsible
+      showLabel={ZONE.show}
+      basis={saved}
+      summary={headline ? zoneSummaryModified(extraPayment, headline) : saved}
+      isModified={isModified}
+      onReset={() => {
+        setExtra(null);
+        setOrder(SAVED_ORDER);
+      }}
+      announcement={headline}
+      noticeLead={zoneNoticeLead(page.monthlySurplus === null, page.aprUnknown)}
+      testID="debt-what-if"
+    >
+      <PayExtraTool
+        comparison={comparison}
+        startBalance={page.payoffBalance}
+        extra={extra}
+        onExtraChange={setExtra}
+        order={order}
+        onOrderChange={setOrder}
+        monthlySurplus={page.monthlySurplus}
+        monthlySurplusLeavesOut={page.monthlySurplusLeavesOut}
+        interestKnown={!page.aprUnknown && !page.minimumEstimated}
+        onSetUpBudget={onOpenBudget}
+        today={month}
+        testID="pay-extra"
+      />
+    </ScenarioZone>
+  );
+}

@@ -1,0 +1,418 @@
+import type { AccountListResponse } from "@flump/api-contract";
+import { dark, light } from "@flump/tokens/native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { Linking } from "react-native";
+import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { renterHousehold } from "../../features/budget/budgetTestData";
+import { NOW, routes } from "../../features/check-in/checkInTestData";
+import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
+import { ShellContext } from "../../navigation/shell";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { Mortgage, type MortgageWebLinks } from "./Mortgage";
+
+type Account = AccountListResponse[number];
+
+/** The website's pages (placeholder addresses). */
+const LINKS: MortgageWebLinks = {
+  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
+  estimates: { url: "https://app.test.invalid/app/mortgage-estimates", exact: true },
+  overpayOrSave: {
+    url: "https://app.test.invalid/tools/mortgage-overpayment-vs-isa-calculator",
+    exact: true,
+  },
+  btlProperties: { url: "https://app.test.invalid/app/mortgage", exact: true },
+};
+
+type Api = ReturnType<typeof fakeApi>;
+
+async function mortgage(
+  api: Api,
+  { offline = false, scheme = "light" }: { offline?: boolean; scheme?: "light" | "dark" } = {},
+) {
+  const props = {
+    onSignOut: jest.fn(),
+    onAddMortgage: jest.fn(),
+    onEditMortgage: jest.fn(),
+    onOpenAccounts: jest.fn(),
+  };
+  const { ui } = withApi(
+    <ThemeProvider scheme={scheme}>
+      <ShellContext.Provider value={{ offline } as never}>
+        <Mortgage {...props} marketingOrigin="https://m.test.invalid" links={LINKS} now={NOW} />
+      </ShellContext.Provider>
+    </ThemeProvider>,
+    api.client,
+  );
+  await render(ui);
+  return props;
+}
+
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+
+/** The home owner's hero, read out as one item. */
+const OWNER_HERO = "Monthly payment, £1,250, Fixed until Jul 2028";
+
+/** The drawn tree as text, without the refresh control's owner chain (it holds every token). */
+function treeText(): string {
+  const seen = new WeakSet<object>();
+  return JSON.stringify(screen.toJSON(), (key, value: unknown) => {
+    if (key === "refreshControl" || key === "_owner") return undefined;
+    if (value && typeof value === "object") {
+      if (seen.has(value)) return undefined;
+      seen.add(value);
+    }
+    return value;
+  });
+}
+
+function testIdsInOrder(): string[] {
+  const ids: string[] = [];
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== "object") return;
+    const n = node as { props?: { testID?: string }; children?: unknown[] };
+    if (n.props?.testID) ids.push(n.props.testID);
+    for (const child of n.children ?? []) walk(child);
+  };
+  const json = screen.toJSON();
+  for (const root of Array.isArray(json) ? json : [json]) walk(root);
+  return ids;
+}
+
+/** Ids for the added mortgages, in the contract's UUID form. */
+const BTL_ID = "00000000-0000-4000-8000-000000000001";
+const SECOND_ID = "00000000-0000-4000-8000-000000000002";
+
+/** The owner's mortgage with some fields changed. */
+const withMortgage = (fields: Partial<Account>) =>
+  ownerHousehold({
+    accounts: (rows) => rows.map((a) => (a.type === "Mortgage" ? { ...a, ...fields } : a)),
+  });
+
+beforeAll(async () => {
+  await mortgage(fakeApi(routes(ownerHousehold())));
+  await screen.findByTestId("mortgage-hero");
+  screen.unmount();
+}, 30_000);
+
+describe("Mortgage", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  describe("phone equals web", () => {
+    it("the home owner's figures are what web's Mortgage page shows for the same rows", async () => {
+      await mortgage(fakeApi(routes(ownerHousehold())));
+      // By hand (personas.ts HOMEOWNER): the saved payment of 1,250 is the hero; the fixed rate
+      // ends 2028-07-20, so "Fixed until Jul 2028".
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      // The strip of three: the balance 186,000, the rate 4.5% and loan to value
+      // 186,000 / 310,000 = 0.6, so 60%.
+      expect(screen.getByLabelText("Remaining balance, £186,000")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Interest rate, 4.5%")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Loan to value, 60%")).toBeOnTheScreen();
+      // Your details: 218 months is 18 years 2 months; equity 310,000 - 186,000 = 124,000.
+      expect(screen.getByLabelText("Years left, 18 years 2 months")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Your equity, £124,000")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Mortgage account, Residential mortgage")).toBeOnTheScreen();
+      expect(screen.getByText("Saved. Last updated November 2026")).toBeOnTheScreen();
+    });
+
+    it("the renter: web's neutral No mortgage added, which assumes nothing", async () => {
+      const props = await mortgage(fakeApi(routes(renterHousehold())));
+      expect(await screen.findByText("No mortgage added")).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "If you have a mortgage, add it to see your payment and when the term ends.",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("£0")).toBeNull();
+      expect(screen.queryByTestId("mortgage-hero")).toBeNull();
+      // The description is the empty state's, so the header does not repeat it.
+      expect(
+        screen.queryByText(
+          "What you owe on your mortgage, what it costs each month and when the term ends.",
+        ),
+      ).toBeNull();
+      await user().press(screen.getByRole("button", { name: "Add a mortgage" }));
+      expect(props.onAddMortgage).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the prototype's sections in its order", async () => {
+      await mortgage(fakeApi(routes(withMortgage({ fixedRateEndDate: "2027-03-20" }))));
+      await screen.findByTestId("mortgage-hero");
+      const order = [
+        "mortgage-estimates",
+        "mortgage-hero",
+        "mortgage-figures",
+        "mortgage-fixed-rate",
+        "mortgage-details",
+        "mortgage-what-if-zone",
+        "mortgage-cost",
+      ];
+      expect(testIdsInOrder().filter((id) => order.includes(id))).toEqual(order);
+      expect(screen.getByRole("header", { name: "Your mortgage" })).toBeOnTheScreen();
+    });
+  });
+
+  describe("states", () => {
+    it("loading: nothing at first, then the hero's blocks after 200ms", async () => {
+      let answer: (rows: unknown) => void = () => undefined;
+      const h = ownerHousehold();
+      await mortgage(
+        fakeApi(routes(h, { "GET /accounts": () => new Promise((r) => (answer = r)) })),
+      );
+      await settle();
+      expect(screen.queryByTestId("mortgage-hero-loading")).toBeNull();
+      await act(async () => jest.advanceTimersByTimeAsync(250));
+      expect(screen.getByLabelText("Loading your mortgage")).toBeOnTheScreen();
+      await act(async () => answer(h.accounts));
+      await act(async () => jest.advanceTimersByTimeAsync(500));
+      expect(screen.getByLabelText(OWNER_HERO)).toBeOnTheScreen();
+    });
+
+    it("details say a mortgage, but no account: web's second empty wording", async () => {
+      const h = renterHousehold();
+      await mortgage(fakeApi(routes({ ...h, profile: { ...h.profile, hasMortgage: true } })));
+      expect(await screen.findByText("No mortgage account added")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Add mortgage account" })).toBeOnTheScreen();
+    });
+
+    it("partial: at most two plain figures, the one prompt and Add mortgage details", async () => {
+      const h = withMortgage({ termMonths: null });
+      const props = await mortgage(fakeApi(routes(h)));
+      // No term: the balance and the rate are saved; the payment needs the years left too.
+      expect(await screen.findByLabelText("Remaining balance, £186,000")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Interest rate, 4.5%")).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "Add your years left to see when the term ends and what overpaying would change",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("mortgage-hero")).toBeNull();
+      expect(screen.queryByTestId("mortgage-what-if-zone")).toBeNull();
+      await user().press(screen.getByRole("button", { name: "Add mortgage details" }));
+      expect(props.onEditMortgage).toHaveBeenCalledWith(h.idOf("Residential mortgage"));
+    });
+
+    it("no saved payment: the balance is the hero and the estimate sits in the strip", async () => {
+      await mortgage(fakeApi(routes(withMortgage({ monthlyContribution: null }))));
+      expect(
+        await screen.findByLabelText("Remaining balance, £186,000, Fixed until Jul 2028"),
+      ).toBeOnTheScreen();
+      // The engine's repayment on 186,000 at 4.5% over 218 months: £1,250.47, shown £1,250.
+      expect(screen.getByLabelText("Monthly payment, £1,250, Estimate")).toBeOnTheScreen();
+    });
+
+    it("the fixed rate line within six months, and Model a rate change opens the zone on it", async () => {
+      await mortgage(fakeApi(routes(withMortgage({ fixedRateEndDate: "2027-03-20" }))));
+      await screen.findByTestId("mortgage-hero");
+      // 20 November 2026 to 20 March 2027 is 4 whole months.
+      expect(
+        screen.getByText(
+          "Your fixed rate ends in 4 months. After a fixed rate ends, the rate your lender charges can change.",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("mortgage-what-if-rate")).toBeNull();
+      await user().press(screen.getByRole("button", { name: "Model a rate change" }));
+      expect(screen.getByTestId("mortgage-what-if-rate")).toBeOnTheScreen();
+    });
+
+    it("a failed read is an error with Try again, never No mortgage added", async () => {
+      let down = true;
+      const h = ownerHousehold();
+      await mortgage(
+        fakeApi(
+          routes(h, { "GET /accounts": () => (down ? fail("unavailable", 503) : h.accounts) }),
+        ),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByTestId("mortgage-error")).toBeOnTheScreen();
+      expect(screen.queryByText("No mortgage added")).toBeNull();
+      down = false;
+      await user().press(screen.getByTestId("mortgage-retry"));
+      await act(async () => jest.advanceTimersByTimeAsync(500));
+      expect(screen.getByLabelText(OWNER_HERO)).toBeOnTheScreen();
+    });
+
+    it("terms not agreed: the terms screen", async () => {
+      await mortgage(
+        fakeApi(
+          routes(ownerHousehold(), {
+            "GET /accounts": () => fail("forbidden", 403, "terms_not_accepted"),
+          }),
+        ),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(
+        screen.getByRole("header", { name: "Please agree to our terms on the website" }),
+      ).toBeOnTheScreen();
+    });
+
+    it("out of step: a profile value this version cannot read is an error, not the connection", async () => {
+      const h = ownerHousehold();
+      await mortgage(
+        fakeApi(routes(h, { "GET /user-profile": () => ({ ...h.profile, hasMortgage: "yes" }) })),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByTestId("mortgage-error")).toBeOnTheScreen();
+      expect(screen.queryByText("Check your connection and try again.")).toBeNull();
+    });
+
+    it("offline: the saved figures with no Edit; the what-if stays", async () => {
+      await mortgage(fakeApi(routes(ownerHousehold())), { offline: true });
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      expect(screen.queryByTestId("mortgage-details-edit")).toBeNull();
+      expect(screen.getByTestId("mortgage-what-if-zone-toggle")).toBeOnTheScreen();
+    });
+  });
+
+  describe("two kinds, two of a kind", () => {
+    it("Residential and Buy to let tabs only when both exist; the buy to let tab reads its own", async () => {
+      const h = ownerHousehold({
+        accounts: (rows) => [
+          ...rows,
+          {
+            ...(rows.find((a) => a.type === "Mortgage") as Account),
+            id: BTL_ID,
+            name: "Flat mortgage",
+            accountSubtype: "btl_mortgage",
+            balance: -120000,
+            interestRate: 5,
+            monthlyContribution: null,
+            termMonths: 120,
+            repaymentType: "interest-only",
+            fixedRateEndDate: null,
+          },
+        ],
+      });
+      await mortgage(fakeApi(routes(h)));
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      await user().press(screen.getByTestId("mortgage-tabs-btl"));
+      // Interest-only: 120,000 x 5% / 12 = 500 a month, worked out, not saved.
+      expect(await screen.findByLabelText("Monthly payment, £500, Estimate")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Type, Buy to let")).toBeOnTheScreen();
+      expect(
+        screen.getByRole("link", { name: "Your buy to let properties on the website" }),
+      ).toBeOnTheScreen();
+    });
+
+    it("no tabs with one kind only", async () => {
+      await mortgage(fakeApi(routes(ownerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      expect(screen.queryByTestId("mortgage-tabs")).toBeNull();
+      expect(screen.queryByTestId("mortgage-picker")).toBeNull();
+    });
+
+    it("two residential mortgages: the picker above the hero, with web's option words", async () => {
+      const h = ownerHousehold({
+        accounts: (rows) => [
+          ...rows,
+          {
+            ...(rows.find((a) => a.type === "Mortgage") as Account),
+            id: SECOND_ID,
+            name: "Second charge",
+            balance: -30000,
+            monthlyContribution: 400,
+            fixedRateEndDate: null,
+          },
+        ],
+      });
+      await mortgage(fakeApi(routes(h)));
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      const ids = testIdsInOrder();
+      expect(ids.indexOf("mortgage-picker")).toBeLessThan(ids.indexOf("mortgage-hero"));
+      await user().press(screen.getByTestId("mortgage-picker"));
+      await user().press(screen.getByTestId(`mortgage-picker-option-${SECOND_ID}`));
+      // The second mortgage's own saved payment, with its repayment type in place of a fix end.
+      expect(
+        await screen.findByLabelText("Monthly payment, £400, Repayment mortgage"),
+      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Mortgage account, Second charge")).toBeOnTheScreen();
+    });
+  });
+
+  describe("the what-if", () => {
+    it("starts closed; typed figures send no request and change no saved figure", async () => {
+      const api = fakeApi(routes(ownerHousehold()));
+      await mortgage(api);
+      await screen.findByLabelText(OWNER_HERO);
+      // Closed with web's summary: 218 months is 18 years 2 months.
+      expect(
+        screen.getByText(
+          "Starts from your mortgage of £186,000 at 4.5% with 18 years 2 months left.",
+        ),
+      ).toBeOnTheScreen();
+      const sent = api.calls.length;
+      const u = user();
+      await u.press(screen.getByRole("button", { name: "Show what-if: overpay or a new rate" }));
+      await u.type(screen.getByTestId("mortgage-what-if-overpay-extra"), "200");
+      await settle();
+      expect(screen.getByTestId("mortgage-what-if-overpay-row").props.children).toBe(
+        "Monthly payment with the extra: £1,450",
+      );
+      await u.press(screen.getByTestId("mortgage-what-if-tool-rate-change"));
+      await u.clear(screen.getByTestId("mortgage-what-if-rate-delta"));
+      await u.type(screen.getByTestId("mortgage-what-if-rate-delta"), "2");
+      await settle();
+      expect(api.calls.length).toBe(sent);
+      expect(screen.getByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      expect(screen.getByLabelText("Remaining balance, £186,000")).toBeOnTheScreen();
+      await u.press(screen.getByRole("button", { name: "Reset to saved figures" }));
+      expect(api.calls.length).toBe(sent);
+    });
+
+    it("Overpay or save, Mortgage estimates and the cost details", async () => {
+      await mortgage(fakeApi(routes(ownerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      const u = user();
+      await u.press(screen.getByRole("link", { name: "Mortgage estimates on the website" }));
+      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.estimates.url);
+      await u.press(screen.getByText("Show cost details"));
+      // The engine's cost over 218 months at 4.5%: 1,250.47 x 218 = 272,602 paid, 86,602 interest.
+      expect(screen.getByLabelText("Total interest (estimate), £86,602")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Total to pay (estimate), £272,602")).toBeOnTheScreen();
+      expect(screen.getByText("31.8% of the total is interest")).toBeOnTheScreen();
+    });
+
+    it("Edit in Your details opens S8's form for the mortgage", async () => {
+      const h = ownerHousehold();
+      const props = await mortgage(fakeApi(routes(h)));
+      await screen.findByLabelText(OWNER_HERO);
+      await user().press(screen.getByTestId("mortgage-details-edit"));
+      expect(props.onEditMortgage).toHaveBeenCalledWith(h.idOf("Residential mortgage"));
+    });
+  });
+
+  describe("no finance shaming", () => {
+    it.each([
+      ["light", light],
+      ["dark", dark],
+    ] as const)(
+      "no danger or warning colour in %s, the fixed rate line included",
+      async (scheme, set) => {
+        await mortgage(fakeApi(routes(withMortgage({ fixedRateEndDate: "2026-10-01" }))), {
+          scheme,
+        });
+        expect(await screen.findByText(/^Your fixed rate has ended\./)).toBeOnTheScreen();
+        const json = treeText();
+        for (const token of [
+          "status.danger.text",
+          "status.danger.solid",
+          "status.danger.bg",
+          "status.warning.text",
+          "status.warning.solid",
+          "status.warning.bg",
+        ] as const) {
+          expect(json).not.toContain(JSON.stringify(set.colors[token]));
+        }
+        expect(json).not.toContain("m21.73 18-8-14");
+      },
+    );
+  });
+});
