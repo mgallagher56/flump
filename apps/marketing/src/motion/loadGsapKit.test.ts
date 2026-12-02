@@ -82,3 +82,22 @@ describe("loadGsapKit", () => {
     await expect(kit).resolves.toMatchObject({ gsap: "the gsap module" });
   });
 });
+
+describe("loadGsapKit with Reduce motion pressed during the wait", () => {
+  afterEach(() => document.documentElement.removeAttribute("data-motion"));
+
+  it("downloads nothing and settles nothing; a later call once motion is back loads the kit", async () => {
+    vi.stubGlobal("requestIdleCallback", undefined);
+    const { loadGsapKit } = await fresh();
+    const loaded = vi.fn();
+
+    void loadGsapKit().then(loaded);
+    document.documentElement.setAttribute("data-motion", "reduce");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(loaded).not.toHaveBeenCalled();
+
+    document.documentElement.removeAttribute("data-motion");
+    await expect(loadGsapKit()).resolves.toMatchObject({ gsap: "the gsap module" });
+    expect(loaded).not.toHaveBeenCalled();
+  });
+});
