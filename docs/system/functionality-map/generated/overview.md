@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 58 | Sections: 311 | Excluded routes: 25
+Mapped pages: 58 | Sections: 320 | Excluded routes: 25
 
 ## web
 
@@ -648,7 +648,7 @@ Mapped pages: 58 | Sections: 311 | Excluded routes: 25
 ### mobile-budget: Budget
 
 - Route: `/budget` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/budget.tsx`)
-- Purpose: The Budget tab (E12 S10), as web's Budget page for the same rows. The rates sentence, what is left over each month with safe to spend, money in and going out, where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line. Edit budget adds, changes and deletes the person's own sole, unlinked entries; linked and joint entries, categories, housing details and the setup wizard open the website until S11, S12 and S15.
+- Purpose: The Budget tab (E12 S10), as web's Budget page for the same rows. The rates sentence, what is left over each month with safe to spend, money in and going out, where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line. Edit budget adds, changes and deletes the person's own sole, unlinked entries; a mortgage holder's housing row opens the app's Mortgage screen (S11); linked and joint entries, categories and the setup wizard open the website until S12 and S15.
 
 | Section           | Component                                                              | Facts read                                                                                                                                     | Figures                                   |
 | ----------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
@@ -673,12 +673,21 @@ Mapped pages: 58 | Sections: 311 | Excluded routes: 25
 ### mobile-more-page: A More page
 
 - Route: `/page/:key` (auth: `required`, file: `apps/mobile/app/(app)/page/[key].tsx`)
-- Purpose: A page opened from the More list, also by flump://page/<key> (E12 S4). Until its own slice it says the page is on the Flump website for now and opens the same web page in the system browser. flump://page/settings opens the Settings list instead (E12 S9). An unknown key shows not found with one way back, to More. It shows no figures and reads nothing.
+- Purpose: A page opened from the More list, also by flump://page/<key> (E12 S4). Cards and loans (debt) and Mortgage show web's Debt and Mortgage pages for the same rows (E12 S11), with their what-ifs (nothing in them is saved or sent) and edits through the account form. Every other key, until its own slice, says the page is on the Flump website for now and opens the same web page in the system browser; that placeholder shows no figures and reads nothing. flump://page/settings opens the Settings list instead (E12 S9). An unknown key shows not found with one way back, to More.
 
-| Section       | Component                                               | Facts read | Figures |
-| ------------- | ------------------------------------------------------- | ---------- | ------- |
-| `placeholder` | `apps/mobile/src/screens/ComingSoon/ComingSoon.tsx`     | -          | -       |
-| `not-found`   | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx` | -          | -       |
+| Section                           | Component                                                        | Facts read                                                                                                                                                            | Figures                                        |
+| --------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `debt-hero-and-kpis`              | `apps/mobile/src/screens/Debt/Debt.tsx`                          | `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share`                                                     | `total-debts`, `debt-free-date`                |
+| `debt-list`                       | `apps/mobile/src/components/DebtList/DebtList.tsx`               | `account-name`, `account-balance`, `account-type`, `card-limit-and-zero-percent-end`                                                                                  | -                                              |
+| `debt-scenario-zone`              | `apps/mobile/src/components/PayExtraTool/PayExtraTool.tsx`       | `account-balance`, `account-rate`, `account-monthly-amount`, `budget-entries`                                                                                         | `total-debts`, `debt-free-date`, `left-over`   |
+| `debt-empty-state`                | `apps/mobile/src/screens/Debt/Debt.tsx`                          | -                                                                                                                                                                     | -                                              |
+| `mortgage-empty-or-partial-state` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                  | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `housing-status`                                                                                      | -                                              |
+| `mortgage-hero-and-kpis`          | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                  | `account-balance`, `account-monthly-amount`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`, `ownership-share`, `repayment-type`, `mortgage-property-link` | `mortgage-payment`, `loan-to-value`            |
+| `mortgage-details`                | `apps/mobile/src/components/MortgageDetails/MortgageDetails.tsx` | `account-name`, `repayment-type`, `mortgage-term-and-fix-end`, `home-value`, `account-balance`, `ownership-share`                                                     | `home-equity`                                  |
+| `mortgage-scenario-zone`          | `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx`   | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                      | `mortgage-payment`, `mortgage-rate-comparison` |
+| `mortgage-cost-details`           | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                  | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                      | -                                              |
+| `placeholder`                     | `apps/mobile/src/screens/ComingSoon/ComingSoon.tsx`              | -                                                                                                                                                                     | -                                              |
+| `not-found`                       | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`          | -                                                                                                                                                                     | -                                              |
 
 ### mobile-net-worth-history: Net worth history
 

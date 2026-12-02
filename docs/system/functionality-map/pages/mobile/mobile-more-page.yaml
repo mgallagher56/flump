@@ -3,11 +3,101 @@ app: mobile
 route: /page/:key
 title: A More page
 auth: required
-purpose: A page opened from the More list, also by flump://page/<key> (E12 S4). Until its own slice it says the page is on the Flump website for now and opens the same web page in the system browser. flump://page/settings opens the Settings list instead (E12 S9). An unknown key shows not found with one way back, to More. It shows no figures and reads nothing.
+purpose: A page opened from the More list, also by flump://page/<key> (E12 S4). Cards and loans (debt) and Mortgage show web's Debt and Mortgage pages for the same rows (E12 S11), with their what-ifs (nothing in them is saved or sent) and edits through the account form. Every other key, until its own slice, says the page is on the Flump website for now and opens the same web page in the system browser; that placeholder shows no figures and reads nothing. flump://page/settings opens the Settings list instead (E12 S9). An unknown key shows not found with one way back, to More.
 route_file: apps/mobile/app/(app)/page/[key].tsx
 
 sections:
+  - id: debt-hero-and-kpis
+    component: apps/mobile/src/screens/Debt/Debt.tsx
+    facts_read:
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+      - card-limit-and-zero-percent-end
+      - ownership-share
+    figures_shown:
+      - total-debts
+      - debt-free-date
+
+  - id: debt-list
+    component: apps/mobile/src/components/DebtList/DebtList.tsx
+    facts_read:
+      - account-name
+      - account-balance
+      - account-type
+      - card-limit-and-zero-percent-end
+
+  - id: debt-scenario-zone
+    component: apps/mobile/src/components/PayExtraTool/PayExtraTool.tsx
+    facts_read:
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+      - budget-entries
+    figures_shown:
+      - total-debts
+      - debt-free-date
+      - left-over
+
+  - id: debt-empty-state
+    component: apps/mobile/src/screens/Debt/Debt.tsx
+
+  - id: mortgage-empty-or-partial-state
+    component: apps/mobile/src/screens/Mortgage/Mortgage.tsx
+    facts_read:
+      - account-balance
+      - account-rate
+      - mortgage-term-and-fix-end
+      - housing-status
+
+  - id: mortgage-hero-and-kpis
+    component: apps/mobile/src/screens/Mortgage/Mortgage.tsx
+    facts_read:
+      - account-balance
+      - account-monthly-amount
+      - account-rate
+      - mortgage-term-and-fix-end
+      - home-value
+      - ownership-share
+      - repayment-type
+      - mortgage-property-link
+    figures_shown:
+      - mortgage-payment
+      - loan-to-value
+
+  - id: mortgage-details
+    component: apps/mobile/src/components/MortgageDetails/MortgageDetails.tsx
+    facts_read:
+      - account-name
+      - repayment-type
+      - mortgage-term-and-fix-end
+      - home-value
+      - account-balance
+      - ownership-share
+    figures_shown:
+      - home-equity
+
+  - id: mortgage-scenario-zone
+    component: apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx
+    facts_read:
+      - account-balance
+      - account-rate
+      - mortgage-term-and-fix-end
+      - repayment-type
+    figures_shown:
+      - mortgage-payment
+      - mortgage-rate-comparison
+
+  - id: mortgage-cost-details
+    component: apps/mobile/src/screens/Mortgage/Mortgage.tsx
+    facts_read:
+      - account-balance
+      - account-rate
+      - mortgage-term-and-fix-end
+      - repayment-type
+
   - id: placeholder
     component: apps/mobile/src/screens/ComingSoon/ComingSoon.tsx
+
   - id: not-found
     component: apps/mobile/src/screens/PageNotFound/PageNotFound.tsx
