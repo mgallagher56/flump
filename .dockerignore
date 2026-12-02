@@ -18,6 +18,9 @@ build
 **/coverage
 **/storybook-static
 docs
+# The marketing site serves the brand book at an unlisted address (apps/marketing/server/brandBook.ts)
+!docs/brand/BRAND-BOOK.html
+!docs/brand/assets
 .github
 .husky
 .claude

@@ -8,6 +8,7 @@ import express from "express";
 // (a production-only install) never needs it.
 import type { ViteDevServer } from "vite";
 import { analyticsMiddleware } from "./server/analytics";
+import { brandBookRouter } from "./server/brandBook";
 import { applyServerHardening } from "./server/hardening";
 import { buildHeadMeta, splitHoistables } from "./server/headMeta";
 import { registerOps } from "./server/ops";
@@ -84,9 +85,16 @@ async function createServer() {
       server: { middlewareMode: true },
       appType: "custom",
     });
+    // The unlisted brand book (server/brandBook.ts), read straight from docs/brand in development.
+    app.use(
+      brandBookRouter({ dir: path.resolve(__dirname, "../../docs/brand"), cacheHtml: false }),
+    );
     app.use(vite.middlewares as any);
   } else {
     app.use((await import("compression")).default() as any);
+    // The unlisted brand book, copied next to the client build (server/copyBrandBook.ts). Before
+    // sirv and the SSR catch-all so it keeps its own noindex header and is never rendered as a page.
+    app.use(brandBookRouter({ dir: path.resolve(__dirname, "dist/brand-book"), cacheHtml: true }));
     app.use(
       (await import("sirv")).default("dist/client", {
         extensions: [],

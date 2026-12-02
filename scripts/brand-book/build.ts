@@ -61,6 +61,7 @@ export function buildBrandBook(): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Flump brand book</title>
 <style>
 ${css}

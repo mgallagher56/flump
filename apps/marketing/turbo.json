@@ -5,6 +5,16 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
+    // The build copies the brand book from docs/brand (server/copyBrandBook.ts), so a regenerated
+    // book must not leave a cached build that serves the old one.
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env*",
+        "$TURBO_ROOT$/docs/brand/BRAND-BOOK.html",
+        "$TURBO_ROOT$/docs/brand/assets/**"
+      ]
+    },
     "test": {
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/mcp/src/tools/**"]
     },
