@@ -25,6 +25,25 @@ test("the page answers 200 with the noindex header and meta tag", async ({ reque
   const html = await res.text();
   expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
   expect(html).toContain("<title>Flump brand book</title>");
+  expect(res.headers()["cache-control"]).toBe("no-store");
+});
+
+test("the page has the site's unchanged CSP and every script carries that request's nonce", async ({
+  request,
+}) => {
+  const withoutNonce = (csp: string) => csp.replace(/'nonce-[^']+'/, "'nonce-X'");
+  const home = await request.get(`${MARKETING_URL}/`);
+  const book = await request.get(BOOK);
+  const csp = book.headers()["content-security-policy"] ?? "";
+  expect(withoutNonce(csp)).toBe(withoutNonce(home.headers()["content-security-policy"] ?? ""));
+  const nonce = csp.match(/'nonce-([^']+)'/)?.[1];
+  expect(nonce, "a nonce in the CSP").toBeTruthy();
+  const tags = (await book.text()).match(/<script\b[^>]*>/g) ?? [];
+  expect(tags.length).toBeGreaterThan(0);
+  for (const tag of tags) expect(tag).toBe(`<script nonce="${nonce}">`);
+  // A second request gets a fresh nonce: nothing is served with one baked in.
+  const again = (await request.get(BOOK)).headers()["content-security-policy"] ?? "";
+  expect(again.match(/'nonce-([^']+)'/)?.[1]).not.toBe(nonce);
 });
 
 test("an image and a video source resolve under the page, marked noindex", async ({ request }) => {
@@ -67,13 +86,18 @@ test("its scripts run under the site's CSP with no console error", async ({ page
 
 test("no marketing page, the 404 page, the sitemap or robots.txt names it", async ({ request }) => {
   const seen = new Set<string>();
-  const queue = ["/", "/no-such-page-for-the-brand-book-check"];
+  const queue404 = "/no-such-page-for-the-brand-book-check";
+  const queue = ["/", queue404];
   const linking: string[] = [];
-  while (queue.length > 0 && seen.size < 60) {
+  // About 22 pages; a cap of 30 keeps the crawl well inside the server's 120-a-minute SSR limit,
+  // which the other marketing specs share.
+  while (queue.length > 0 && seen.size < 30) {
     const path = queue.shift() as string;
     if (seen.has(path)) continue;
     seen.add(path);
     const res = await request.get(`${MARKETING_URL}${path}`);
+    // A rate-limited or failing page would hide its links, so it fails the test rather than being skipped.
+    expect(res.status(), path).toBe(path === queue404 ? 404 : 200);
     if (!(res.headers()["content-type"] ?? "").includes("text/html")) continue;
     const html = await res.text();
     for (const [, href] of html.matchAll(/\bhref="([^"]*)"/g)) {

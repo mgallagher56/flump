@@ -51,6 +51,7 @@ export function brandBookRouter({ dir, cacheHtml }: BrandBookOptions): Router {
     res.redirect(301, `${BRAND_BOOK_PATH}/`);
   });
 
+  // Stamped per request, so the page is never stored: a cached copy would carry a stale nonce.
   router.get(`${BRAND_BOOK_PATH}/`, (_req, res, next) => {
     let html = cached;
     if (html === undefined) {
@@ -63,7 +64,7 @@ export function brandBookRouter({ dir, cacheHtml }: BrandBookOptions): Router {
     const nonceAttr = res.locals.nonce ? ` nonce="${res.locals.nonce}"` : "";
     res
       .status(200)
-      .set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" })
+      .set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" })
       .end(stampScriptNonce(html, nonceAttr));
   });
 

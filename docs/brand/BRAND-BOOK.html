@@ -5677,11 +5677,11 @@ tr:last-child td {
   try {
     const root = document.documentElement;
     root.classList.add("js-motion");
-    const theme = localStorage.getItem("flump-brand-book-theme");
+    const theme = localStorage.getItem("flump-theme");
     if (theme === "light" || theme === "dark") {
       root.setAttribute("data-theme", theme);
     }
-    if (localStorage.getItem("flump-brand-book-motion") === "reduce") {
+    if (localStorage.getItem("flump-motion") === "reduce") {
       root.setAttribute("data-motion", "reduce");
     }
   } catch {}
@@ -12346,8 +12346,8 @@ tr:last-child td {
 </footer>
 <script>
 (() => {
-  const THEME_KEY = "flump-brand-book-theme";
-  const MOTION_KEY = "flump-brand-book-motion";
+  const THEME_KEY = "flump-theme";
+  const MOTION_KEY = "flump-motion";
   const root = document.documentElement;
   const themeButtons = document.querySelectorAll("[data-theme-choice]");
   const motionButton = document.querySelector("[data-motion-toggle]");
