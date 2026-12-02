@@ -78,9 +78,10 @@ describe("selectOverpayment", () => {
     ]);
   });
 
-  it("counts from the London month: 23:30 on 31 October in UTC is already November in London", () => {
+  it("in GMT the London month is the UTC month: 23:30 UTC on 31 October is still October", () => {
     // 2026-10-31T23:30Z is 31 October in London (GMT from 25 October), so October; an hour later,
-    // 1 November 00:30 London, November.
+    // 1 November 00:30 London, November. Both instants are in GMT, so a UTC reading would pass
+    // too: the British Summer Time and year-end cases below are what pin the London month.
     const october = selectOverpayment(
       { loanAmount: 100_000, interestRate: 6, remainingTerm: 1, overpayment: 0 },
       "interest-only",
@@ -97,6 +98,40 @@ describe("selectOverpayment", () => {
       [2026, 11],
       [2027, 11],
     ]);
+  });
+
+  const firstRow = (iso: string) =>
+    selectOverpayment(
+      { loanAmount: 100_000, interestRate: 6, remainingTerm: 1, overpayment: 0 },
+      "interest-only",
+      new Date(iso),
+    )?.rows[0];
+
+  it("in British Summer Time the month turns at 23:00 UTC, as London's does", () => {
+    // 22:30 UTC on 30 June is 23:30 BST, still June in London; 23:30 UTC is 00:30 BST on 1 July.
+    expect(firstRow("2026-06-30T22:30:00Z")).toMatchObject({ year: 2026, month: 6 });
+    expect(firstRow("2026-06-30T23:30:00Z")).toMatchObject({ year: 2026, month: 7 });
+  });
+
+  it("at the year end the London year turns with the month", () => {
+    // In GMT: 23:30 on 31 December is still December 2026; 00:30 on 1 January is January 2027.
+    expect(firstRow("2026-12-31T23:30:00Z")).toMatchObject({ year: 2026, month: 12 });
+    expect(firstRow("2027-01-01T00:30:00Z")).toMatchObject({ year: 2027, month: 1 });
+  });
+
+  it("the start month decides whether the end of a 2.5 year term replaces or follows the last row", () => {
+    const indexes = (iso: string) =>
+      selectOverpayment(
+        { loanAmount: 100_000, interestRate: 6, remainingTerm: 2.5, overpayment: 0 },
+        "interest-only",
+        new Date(iso),
+      )?.rows.map((r) => r.monthIndex);
+    // London June 2026: rows June 2026, 2027, 2028; the end, 30 months on, is December 2028, the
+    // same year as the 24-month row, so it replaces it: 0, 12, 30.
+    expect(indexes("2026-06-30T22:30:00Z")).toEqual([0, 12, 30]);
+    // London July 2026: rows July 2026, 2027, 2028; the end is January 2029, a later year, so it
+    // follows: 0, 12, 24, 30.
+    expect(indexes("2026-06-30T23:30:00Z")).toEqual([0, 12, 24, 30]);
   });
 
   it("a repayment loan is paid down to 0 by the end of its term", () => {
@@ -118,6 +153,18 @@ describe("selectOverpayment", () => {
     ["no balance", { loanAmount: 0, interestRate: 6, remainingTerm: 2, overpayment: 0 }],
     ["no rate", { loanAmount: 100_000, interestRate: 0, remainingTerm: 2, overpayment: 0 }],
     ["no term", { loanAmount: 100_000, interestRate: 6, remainingTerm: 0, overpayment: 0 }],
+    [
+      "a negative balance",
+      { loanAmount: -100_000, interestRate: 6, remainingTerm: 2, overpayment: 0 },
+    ],
+    [
+      "a negative rate",
+      { loanAmount: 100_000, interestRate: -6, remainingTerm: 2, overpayment: 0 },
+    ],
+    [
+      "a negative term",
+      { loanAmount: 100_000, interestRate: 6, remainingTerm: -2, overpayment: 0 },
+    ],
   ])("is null with %s", (_name, values) => {
     expect(selectOverpayment(values, "repayment", NOV_2026)).toBeNull();
   });
