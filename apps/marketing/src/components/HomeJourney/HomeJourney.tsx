@@ -74,9 +74,10 @@ export const HomeJourney: FC = () => {
 
   // The pinned changeovers need GSAP: go live only once it has loaded (never under reduced motion).
   // The first render after hydration reads motion as allowed (the server's answer), so the request
-  // waits for first paint and is dropped if reduced motion has cancelled this effect by then.
+  // waits for first paint and is dropped if reduced motion has cancelled this effect by then. Once
+  // stopped, motion coming back keeps the plain list, so GSAP is not fetched for it.
   useEffect(() => {
-    if (prefersReduced || still) return;
+    if (prefersReduced || still || stopped.current) return;
     let cancelled = false;
     afterFirstPaint()
       .then(() => (cancelled ? undefined : loadGsapKit()))
