@@ -2881,12 +2881,22 @@ ${uiSpecimensCss}
   transform: none !important;
 }
 
+@page {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
 @media print {
   :root,
   :root[data-theme="dark"],
   :root[data-theme="light"] {
     color-scheme: light;
 ${lightThemeCss}
+  }
+  .chapter-opener-midnight.theme-dark {
+    color-scheme: light;
+${lightThemeCss}
+    background-image: none;
   }
   html,
   body {
@@ -2937,19 +2947,149 @@ ${lightThemeCss}
     min-height: auto;
     break-after: page;
   }
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .book-main,
+  .chapter {
+    display: block;
+  }
   .chapter {
     break-before: page;
   }
+  .spread {
+    padding: 14px 0;
+  }
+  .chapter-opener {
+    padding: 20px 0;
+  }
+  .spread-inner {
+    display: block;
+  }
+  .spread-inner > * + * {
+    margin-top: 16px;
+  }
+  .editorial-copy {
+    display: block;
+    break-inside: avoid;
+  }
+  .editorial-copy > * + * {
+    margin-top: 8px;
+  }
+  .grid-2,
+  .grid-3,
+  .grid-4 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  .grid-2 > * {
+    flex: 1 1 calc(50% - var(--space-5));
+    min-width: 0;
+  }
+  .grid-3 > * {
+    flex: 1 1 calc(33.333% - var(--space-4));
+    min-width: 0;
+  }
+  .grid-4 > * {
+    flex: 1 1 calc(25% - var(--space-4));
+    min-width: 0;
+  }
+  .screen-pair {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.72fr);
+  }
+  .screen-pair-reverse {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.65fr);
+  }
+  .screen-pair-reverse .screen-frame-phone {
+    order: -1;
+  }
+  .screen-pair .screen-frame-phone {
+    max-width: none;
+    justify-self: stretch;
+  }
+  .history-figure img,
+  img.history-video-poster,
+  .diagram-figure svg {
+    max-height: 160mm;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
   .card,
   .card-subtle,
-  .diagram-figure,
-  .motion-demo-card,
-  .timeline-entry,
-  .history-figure,
-  .screen-frame,
+  .tier-card,
   .swatch-card,
-  .color-field-card {
+  .color-field-card,
+  .screen-frame,
+  .history-figure,
+  .motion-demo-card,
+  article,
+  .contrast-stat,
+  .type-specimen-card,
+  .editorial-split > *,
+  .theme-frame,
+  .canvas-panel,
+  .grid-2,
+  .grid-3,
+  .grid-4,
+  [class$="-grid"],
+  [class*="-grid "],
+  .grid-2 > *,
+  .grid-3 > *,
+  .grid-4 > *,
+  figure {
     break-inside: avoid;
+  }
+  /* Blocks taller than a page break between their items instead of leaving their heading alone
+     at a page foot: the reference token groups and the dark prototype gallery. Grids become
+     blocks and wrapping rows, since Chrome cuts grid rows across pages. */
+  .ref-section,
+  .ref-body,
+  .swatch-grid,
+  .ref-scale-grid,
+  .ref-type-list,
+  .proto-dark-gallery,
+  .proto-dark-gallery .grid-2 {
+    break-inside: auto;
+  }
+  .ref-section {
+    overflow: visible;
+  }
+  .ref-body,
+  .ref-type-list,
+  .proto-dark-gallery {
+    display: block;
+  }
+  .ref-body > * + *,
+  .ref-type-list > * + *,
+  .proto-dark-gallery > * + * {
+    margin-top: var(--space-3);
+  }
+  .swatch-grid,
+  .ref-scale-grid {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .swatch-grid > *,
+  .ref-scale-grid > * {
+    flex: 0 0 calc(50% - var(--space-3) / 2);
+    min-width: 0;
+  }
+  .ref-scale-row,
+  .ref-type-row,
+  .ref-radius-card,
+  .shadow-demo,
+  .contact-tile {
+    break-inside: avoid;
+  }
+  .ref-summary {
+    break-after: avoid;
   }
   h2,
   h3,

@@ -179,6 +179,16 @@ ${renderTopBar(tokens, renderPageControls())}
     });
   }
 
+  let openedForPrint = [];
+  window.addEventListener("beforeprint", () => {
+    openedForPrint = Array.from(document.querySelectorAll("main details:not([open])"));
+    for (let i = 0; i < openedForPrint.length; i += 1) openedForPrint[i].open = true;
+  });
+  window.addEventListener("afterprint", () => {
+    for (let i = 0; i < openedForPrint.length; i += 1) openedForPrint[i].open = false;
+    openedForPrint = [];
+  });
+
   if (tocDrawer) {
     const links = tocDrawer.querySelectorAll("a");
     for (let i = 0; i < links.length; i += 1) {
