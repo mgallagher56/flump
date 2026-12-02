@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.45.1](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.45.0...flump/marketing-v1.45.1) (2026-12-02)
+
+
+### Bug Fixes 🪲
+
+* **marketing:** Reduce motion pressed during the idle wait cancels the GSAP download ([6554513](https://github.com/mgallagher56/flump/commit/6554513a04a227d2fef408aef8057c36a98bb8a5))
+* **marketing:** the three.js loaders honour Reduce motion pressed during the idle wait ([959e179](https://github.com/mgallagher56/flump/commit/959e1792fb9482e2297fb5c69c6a3a8b5882d824))
+
+
+### Documentation 📙
+
+* **legal:** privacy notice 0.5, the questions after a check-in removed ([0ddd7a9](https://github.com/mgallagher56/flump/commit/0ddd7a932686cb06818207660e89e799db97c1e8))
+
 ## [1.45.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.44.0...flump/marketing-v1.45.0) (2026-12-02)
 
 
