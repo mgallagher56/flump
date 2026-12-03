@@ -2,6 +2,9 @@ import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
 import { scaledTextStyle } from "../Text/Text.styles";
 
+/** The box's edge. The text input runs over it, so the input itself is the full 48 high. */
+const INPUT_BORDER = 1.5;
+
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     box: {
@@ -11,7 +14,7 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing["1"],
       minHeight: theme.sizes["control.lg"],
       paddingHorizontal: theme.spacing["density.controlPadX"],
-      borderWidth: 1.5,
+      borderWidth: INPUT_BORDER,
       borderRadius: theme.radii.control,
       borderColor: theme.colors["border.input"],
       backgroundColor: theme.colors["surface.card"],
@@ -24,6 +27,10 @@ export const createStyles = (theme: Theme) =>
       ...scaledTextStyle("body.md", theme),
       flex: 1,
       alignSelf: "stretch",
+      // The touch target is the input, not the box around it: at least 48 high, over the box's
+      // edge, so Android's touch height is 48 dp, not 45 (device check, M1 step 5).
+      minHeight: theme.sizes["control.lg"],
+      marginVertical: -INPUT_BORDER,
       paddingVertical: theme.spacing["density.controlPadY"],
       color: theme.colors["text.primary"],
       fontVariant: ["tabular-nums"],
