@@ -174,15 +174,38 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
         taxYear: "2026/27",
       }).monthlyTotal,
     ).toBeNull();
+  });
 
+  it("a negative contribution rate is invalid data: no figure and no working, never 150", () => {
+    // The old page added the negative rate in: 60,000 x -5% / 12 = -250, plus the employer's
+    // 60,000 x 3% / 12 = 150, so it showed -100. The engine clamps the employee part to 0 and
+    // would show 150. Neither is a real figure, so the selector refuses the input instead and the
+    // page reads "Not set". Valid rates are unchanged (the cases above).
     expect(
-      selectPensionMonthlyGoingIn({
+      legacyPensionContainerMonthlyTotal({
         annualSalary: 60000,
-        employeePercent: -5,
-        employerPercent: 3,
+        savedEmployeePercent: -5,
+        savedEmployerPercent: 3,
+        isSalarySacrifice: false,
+        isSalarySacrificeEmployerNi: false,
+        directMonthlyContrib: 0,
+        taxYear: "2026/27",
+      }),
+    ).toBe(-100);
+    for (const [employeePercent, employerPercent] of [
+      [-5, 3],
+      [5, -3],
+      [Number.NaN, 3],
+    ] as const) {
+      const result = selectPensionMonthlyGoingIn({
+        annualSalary: 60000,
+        employeePercent,
+        employerPercent,
         directMonthly: 0,
         taxYear: "2026/27",
-      }).monthlyTotal,
-    ).toBe(150);
+      });
+      expect(result.monthlyTotal).toBeNull();
+      expect(result.working).toBeNull();
+    }
   });
 });
