@@ -395,6 +395,7 @@ describe("AccountDetail", () => {
   it("an unknown id: We cannot find that account, with Back to accounts", async () => {
     const props = await detail(fakeApi(routes(household())), "not-an-account");
     expect(await screen.findByText("We cannot find that account.")).toBeOnTheScreen();
+    expect(screen.getByTestId("account-not-found-card")).toBeOnTheScreen();
     expect(screen.queryByText("£0")).toBeNull();
     await userEvent.setup().press(screen.getByRole("button", { name: "Back to accounts" }));
     expect(props.onBackToAccounts).toHaveBeenCalledTimes(1);
