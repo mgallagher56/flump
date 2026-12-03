@@ -13,6 +13,14 @@ const interest = (isa: number, outsideIsa: number, accountsWithoutRate = 0) => (
   outsideIsa,
   accountsCounted: 2,
   accountsWithoutRate,
+  working: {
+    kind: "sum" as const,
+    figureLabel: "interest over the next 12 months",
+    parts: [
+      { labelKey: "s1", label: "Saver", sign: "+" as const, amount: Math.round(isa + outsideIsa) },
+    ],
+    total: Math.round(isa + outsideIsa),
+  },
 });
 
 describe("SavingsSummaryCards", () => {
@@ -143,5 +151,49 @@ describe("SavingsSummaryCards", () => {
       />,
     );
     expect(screen.getByText("An estimate. ISA interest is tax-free.")).toBeDefined();
+  });
+
+  it("renders FigureWorking buttons for Total savings and all 3 KPI cards when workings are provided", () => {
+    const est = interest(126.83, 123.36);
+    render(
+      <SavingsSummaryCards
+        accountCount={2}
+        interest={est}
+        hasIsaAccount
+        isaUsed={2400}
+        monthlySaving={300}
+        totalSavingsBalance={21000}
+        workings={{
+          total: {
+            kind: "sum",
+            figureLabel: "total savings",
+            parts: [{ labelKey: "s1", label: "Saver", sign: "+", amount: 21000 }],
+            total: 21000,
+          },
+          monthly: {
+            kind: "sum",
+            figureLabel: "saved each month",
+            parts: [{ labelKey: "s1", label: "Saver", sign: "+", amount: 300 }],
+            total: 300,
+          },
+          interest: est.working,
+          isa: {
+            kind: "formula",
+            figureLabel: "paid into ISAs this tax year",
+            sentence: "£300 a month × 8 months since 6 April = £2,400 paid into adult ISAs.",
+          },
+        }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "How total savings is worked out" })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "How saved each month is worked out" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "How interest over the next 12 months is worked out" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "How paid into ISAs this tax year is worked out" }),
+    ).toBeDefined();
   });
 });

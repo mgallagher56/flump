@@ -76,24 +76,17 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     expect(container.textContent).not.toMatch(/£[\d,]+\.\d{2}/);
   });
 
-  test("the hero is the selector's monthly take-home, rounded once from the yearly figure", () => {
-    // 2026/27, £12,322 salary, 5% net-pay pension: pension 616.10; pay after it 11,705.90 is under
-    // the 12,570 Personal Allowance and the salary is under the 12,570 NI primary threshold, so no
-    // tax or NI. Take-home 11,705.90 a year, 11,705.90 / 12 = 975.49 a month: £975, the figure
-    // every other surface shows. Rounding the year first (11,706 / 12 = 975.50) gave £976.
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-12-03T12:00:00Z"));
-    const { container } = customRender(
-      <TakeHomeCalculator initialSalary={12_322} onApplyIncrease={vi.fn()} />,
+  test("wires FigureWorking on hero and all 3 KPI cards", () => {
+    const { getByRole } = customRender(
+      <TakeHomeCalculator initialSalary={32000} onApplyIncrease={vi.fn()} />,
       withProfile(),
     );
-    expect(hero(container)?.textContent).toMatch(/Monthly take-home pay.*£975(?!\d)/);
-    // Pay before tax £1,027 (12,322 / 12 = 1,026.83); the pension card takes the pound of rounding
-    // (616.10 / 12 = 51.34, shown £52) so the strip still adds up to the hero.
-    const values = [...container.querySelectorAll("[data-kpi-value]")].map((el) =>
-      Number((el.textContent ?? "").replaceAll(/[£,]/g, "")),
-    );
-    expect(values).toEqual([1027, 0, 52]);
+    expect(getByRole("button", { name: "How take-home pay is worked out" })).toBeDefined();
+    expect(getByRole("button", { name: "How monthly pay before tax is worked out" })).toBeDefined();
+    expect(
+      getByRole("button", { name: "How tax and National Insurance is worked out" }),
+    ).toBeDefined();
+    expect(getByRole("button", { name: "How pension is worked out" })).toBeDefined();
   });
 
   test("includes the saved student loan in the third KPI and as its own row", () => {

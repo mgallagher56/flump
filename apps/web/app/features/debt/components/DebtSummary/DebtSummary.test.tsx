@@ -83,4 +83,56 @@ describe("<DebtSummary />", () => {
         .textContent,
     ).not.toContain(line);
   });
+
+  test("wires FigureWorking on Total you owe, Debt-free date and Paying each month", () => {
+    const workings = {
+      totalDebt: {
+        kind: "sum" as const,
+        figureLabel: "total you owe",
+        parts: [{ labelKey: "d1", label: "Card", sign: "+" as const, amount: 8400 }],
+        total: 8400,
+      },
+      debtFreeDate: {
+        kind: "formula" as const,
+        figureLabel: "debt-free date",
+        sentence: "Paying minimum payments gives August 2028.",
+      },
+      monthlyMinimumTotal: {
+        kind: "sum" as const,
+        figureLabel: "paying each month",
+        parts: [{ labelKey: "d1", label: "Card", sign: "+" as const, amount: 210 }],
+        total: 210,
+      },
+    };
+    const { getByRole } = customRender(<DebtSummary {...props} workings={workings} />);
+    expect(getByRole("button", { name: "How total you owe is worked out" })).toBeDefined();
+    expect(getByRole("button", { name: "How debt-free date is worked out" })).toBeDefined();
+    expect(getByRole("button", { name: "How paying each month is worked out" })).toBeDefined();
+  });
+
+  test("omits Debt-free date FigureWorking when an APR is missing", () => {
+    const workings = {
+      totalDebt: {
+        kind: "sum" as const,
+        figureLabel: "total you owe",
+        parts: [{ labelKey: "d1", label: "Card", sign: "+" as const, amount: 8400 }],
+        total: 8400,
+      },
+      debtFreeDate: {
+        kind: "formula" as const,
+        figureLabel: "debt-free date",
+        sentence: "Paying minimum payments gives August 2028.",
+      },
+      monthlyMinimumTotal: {
+        kind: "sum" as const,
+        figureLabel: "paying each month",
+        parts: [{ labelKey: "d1", label: "Card", sign: "+" as const, amount: 210 }],
+        total: 210,
+      },
+    };
+    const { queryByRole } = customRender(
+      <DebtSummary {...props} missingAprCount={1} workings={workings} />,
+    );
+    expect(queryByRole("button", { name: "How debt-free date is worked out" })).toBeNull();
+  });
 });
