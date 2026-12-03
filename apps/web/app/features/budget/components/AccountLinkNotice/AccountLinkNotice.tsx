@@ -7,21 +7,11 @@ import { accountLinkNotice } from "./AccountLinkNotice.styles";
 
 export interface AccountLinkNoticeProps {
   /** A budget entry that matches one account's monthly saving or payment (the engine's offer). */
-  offer: Pick<BudgetAccountLinkOffer, "rowName" | "accountName" | "monthly" | "link">;
+  offer: Pick<BudgetAccountLinkOffer, "rowId" | "rowName" | "accountName" | "monthly" | "link">;
   /** Links the entry to the account. Rejects when the save failed; the page says why. */
   onLink: () => Promise<void>;
   /** Keeps the entry as typed. Nothing is saved: the note goes for this visit only. */
   onKeep: () => void;
-}
-
-/** A safe id fragment from an offer's row name. */
-function offerSlug(text: string): string {
-  return (
-    text
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "offer"
-  );
 }
 
 /** What the account's monthly amount is called, by kind of line. */
@@ -39,7 +29,8 @@ export const AccountLinkNotice: FC<AccountLinkNoticeProps> = ({ offer, onLink, o
   const slots = accountLinkNotice();
   const { formatCurrency } = useFormatCurrency();
   const [linking, setLinking] = useState(false);
-  const slug = offerSlug(offer.rowName);
+  // Keyed by the row's id: two rows may share a name, and a name may hold no Latin letters.
+  const key = offer.rowId;
 
   const link = async () => {
     setLinking(true);
@@ -66,8 +57,8 @@ export const AccountLinkNotice: FC<AccountLinkNoticeProps> = ({ offer, onLink, o
       </div>
       <div className={slots.actions}>
         <Button
-          data-testid={`account-link-${slug}-link-btn`}
-          id={`account-link-${slug}-link-btn`}
+          data-testid={`account-link-${key}-link-btn`}
+          id={`account-link-${key}-link-btn`}
           pending={linking}
           size="sm"
           variant="outline"
@@ -77,9 +68,9 @@ export const AccountLinkNotice: FC<AccountLinkNoticeProps> = ({ offer, onLink, o
         </Button>
         <Button
           className={slots.keepButton}
-          data-testid={`account-link-${slug}-keep-btn`}
+          data-testid={`account-link-${key}-keep-btn`}
           disabled={linking}
-          id={`account-link-${slug}-keep-btn`}
+          id={`account-link-${key}-keep-btn`}
           size="sm"
           variant="ghost"
           onClick={onKeep}

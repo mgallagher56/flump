@@ -147,6 +147,8 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
                   {row.count > 0 ? (
                     <Money
                       className={rowAmount({ unset: row.notSet })}
+                      data-testid={`budget-amount-${row.category}`}
+                      id={`budget-amount-${slug}`}
                       size="md"
                       value={row.notSet ? null : row.total}
                     />
