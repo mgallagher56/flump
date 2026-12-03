@@ -2,13 +2,13 @@ import { type ComponentRef, type Ref, useMemo } from "react";
 // The one place raw React Native text is allowed (biome.json, apps/mobile override).
 import { Text as NativeText, type TextProps as NativeTextProps } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
-import type { FixedTextStyleKey } from "../../theme/textStyle";
+import type { TextStyleKey } from "../../theme/textStyle";
 import { createStyles, scaledTextStyle, type TextColor } from "./Text.styles";
 
 export interface TextProps
   extends Omit<NativeTextProps, "allowFontScaling" | "maxFontSizeMultiplier" | "numberOfLines"> {
-  /** A token text style with a fixed size. Defaults to `body.md`. */
-  textStyle?: FixedTextStyleKey;
+  /** A token text style with a fixed size, or the page title. Defaults to `body.md`. */
+  textStyle?: TextStyleKey;
   /** The web `Text` colour names. Defaults to `primary`. */
   color?: TextColor;
   /** Tabular numerals. Set it on every figure, date and percentage. */

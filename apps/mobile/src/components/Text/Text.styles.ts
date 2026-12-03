@@ -1,7 +1,7 @@
 import type { ColorKey } from "@flump/tokens/native";
 import { StyleSheet, type TextStyle } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
-import { type FixedTextStyleKey, textStyle } from "../../theme/textStyle";
+import { type TextStyleKey, textStyle } from "../../theme/textStyle";
 
 /** The same colour names as the web `Text` (packages/ui Text.styles.ts), each a token. */
 const TEXT_COLORS = {
@@ -36,7 +36,7 @@ export const createStyles = (theme: Theme) =>
  * The token text style at the theme's preview scale. At scale 1 (the app) this is the token style,
  * and the system text size scales it as usual.
  */
-export function scaledTextStyle(key: FixedTextStyleKey, theme: Theme): TextStyle {
+export function scaledTextStyle(key: TextStyleKey, theme: Theme): TextStyle {
   const base = textStyle(key);
   if (theme.textScale === 1) return base;
   return {
