@@ -49,9 +49,8 @@ describe("IconTile", () => {
     ["accent", "#1d5f73", "#e3b5d1"],
     ["neutral", "#0b6b5d", "#6fd0ba"],
     ["secondary", "#2f4a4a", "#cdd1d7"],
-    // Held at the neutral ink: chart.series4 and 5 are orb-only on mobile (orbColours.ts).
-    ["violet", "#0b6b5d", "#6fd0ba"],
-    ["rose", "#0b6b5d", "#6fd0ba"],
+    ["violet", "#7e67a8", "#a98fe0"],
+    ["rose", "#b03f6a", "#e58aa2"],
   ] as const)(
     "tone %s inks the ring and glyph %s in light and %s in dark",
     async (tone, lightInk, darkInk) => {
