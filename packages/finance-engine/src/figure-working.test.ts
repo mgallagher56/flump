@@ -269,6 +269,19 @@ describe("figure-working core model and sentence formatter", () => {
     );
   });
 
+  it("keeps the minus on a subtracted part of £0 (money in with nothing going out)", () => {
+    const working: FigureWorking = {
+      kind: "sum",
+      figureLabel: "left over each month",
+      parts: [
+        { labelKey: "moneyIn", label: "money in", sign: "+", amount: 2350 },
+        { labelKey: "goingOut", label: "going out", sign: "-", amount: 0 },
+      ],
+      total: 2350,
+    };
+    expect(formatFigureWorking(working).text).toBe("£2,350 money in \u2212 £0 going out = £2,350.");
+  });
+
   it("uses plural verb for 'your savings' button label and singular for other labels", () => {
     expect(figureWorkingButtonLabel("your savings")).toBe("How your savings are worked out");
     expect(figureWorkingButtonLabel("total savings")).toBe("How total savings is worked out");
