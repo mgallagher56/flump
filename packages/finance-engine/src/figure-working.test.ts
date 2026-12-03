@@ -7,10 +7,56 @@ import {
   type FigureWorking,
   type FigureWorkingPart,
   figureWorkingButtonLabel,
+  figureWorkingMismatch,
   formatFigureWorking,
   formatWorkingPounds,
   sumWorkingParts,
+  withPenceRounding,
 } from "./figure-working.js";
+
+describe("withPenceRounding caps the rounding part at what rounding can produce", () => {
+  const part = (labelKey: string, amount: number): FigureWorkingPart => ({
+    labelKey,
+    label: labelKey,
+    sign: "+",
+    amount,
+  });
+
+  it("adds a rounding part at the cap: 3 parts and a total are 4 roundings, at most 2p", () => {
+    // Each of 3 parts and the total is rounded to the penny once, each off by under half a penny,
+    // so they can miss by at most 4 x 0.5p = 2p.
+    const sum = withPenceRounding([part("a", 1), part("b", 1), part("c", 1)], 3.02);
+    expect(sum.parts.at(-1)).toEqual({
+      labelKey: "rounding",
+      label: "rounding",
+      sign: "+",
+      amount: 0.02,
+    });
+    expect(sum.note).toBe(
+      "Each amount is rounded to the penny, so £0.02 of rounding makes the parts add up.",
+    );
+  });
+
+  it("adds no rounding part 1p over the cap, so the mismatch guard fires", () => {
+    const sum = withPenceRounding([part("a", 1), part("b", 1), part("c", 1)], 3.03);
+    expect(sum.parts.map((p) => p.labelKey)).toEqual(["a", "b", "c"]);
+    expect(sum.note).toBeNull();
+    const working: FigureWorking = {
+      kind: "sum",
+      figureLabel: "x",
+      parts: sum.parts,
+      total: 3.03,
+    };
+    expect(figureWorkingMismatch(working)).not.toBeNull();
+  });
+
+  it("takes a larger rounding count when a part is itself a sum of rounded amounts", () => {
+    // Two parts, but one is three amounts each rounded on their own: 1 + 3 + 1 total = 5
+    // roundings, at most 2.5p, so 2p whole.
+    expect(withPenceRounding([part("a", 1), part("b", 1)], 2.02, 5).note).not.toBeNull();
+    expect(withPenceRounding([part("a", 1), part("b", 1)], 2.02).note).toBeNull();
+  });
+});
 
 describe("figure-working core model and sentence formatter", () => {
   it("exposes the standard title and accessible button label", () => {

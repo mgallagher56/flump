@@ -187,7 +187,10 @@ export function selectBudgetTotals(
 
   const isShort = hasIncome && surplus < 0;
   // Each part is rounded to the penny on its own, but left over and spending are rounded once
-  // from the rows, so the parts can miss by a penny: that penny is its own stated part.
+  // from the rows, so the parts can miss by a penny or two: that gap is its own stated part.
+  // Left over and short: money in (1 rounding), going out (essentials, other spending and savings,
+  // each rounded: 3) and the total (1) are 5 roundings, so at most 2p (see withPenceRounding).
+  const SURPLUS_ROUNDINGS = 5;
   const withNote = (notes: readonly string[], note: string | null): string[] =>
     note ? [...notes, note] : [...notes];
   const surplusSum = withPenceRounding(
@@ -196,6 +199,7 @@ export function selectBudgetTotals(
       { labelKey: "goingOut", label: "going out", sign: "-", amount: goingOutTotal },
     ],
     surplus,
+    SURPLUS_ROUNDINGS,
   );
   const surplusWorking: FigureWorking | null = hasIncome
     ? {
@@ -213,6 +217,7 @@ export function selectBudgetTotals(
       { labelKey: "moneyIn", label: "money in", sign: "-", amount: roundedIncome },
     ],
     Math.abs(surplus),
+    SURPLUS_ROUNDINGS,
   );
   const shortfallWorking: FigureWorking | null = isShort
     ? {
