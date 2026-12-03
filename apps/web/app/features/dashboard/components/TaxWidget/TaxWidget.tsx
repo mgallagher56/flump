@@ -1,3 +1,4 @@
+import type { FigureWorking } from "@flump/finance-engine";
 import { DELTA_PANEL_COPY, Money, StatusBadge } from "@repo/ui";
 import type { FC } from "react";
 import { sourcePagePath } from "~/features/tax/source-pages";
@@ -27,6 +28,7 @@ export interface TaxWidgetProps {
      */
     estimatedTaxDueNotice?: string | null;
     recordsCount: number;
+    working?: FigureWorking | null;
   };
 }
 
@@ -91,6 +93,7 @@ export const TaxWidget: FC<TaxWidgetProps> = ({ data }) => {
             : { to: "/app/self-assessment", label: "Open tax records" }
       }
       title="Self Assessment"
+      working={known ? (data.working ?? null) : null}
     />
   );
 };

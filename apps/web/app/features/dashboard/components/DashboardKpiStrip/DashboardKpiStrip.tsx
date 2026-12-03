@@ -1,3 +1,4 @@
+import type { FigureWorking } from "@flump/finance-engine";
 import { Button, KpiCard, KpiStrip, Money } from "@repo/ui";
 import type { FC, ReactElement } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
@@ -21,6 +22,10 @@ export interface DashboardKpiStripProps {
    * out of the linked take-home pay). Said as the first card's caption, never dropped silently.
    */
   leavesOut?: string | null;
+  /** Engine-built working for the first strip card (left over, short or income only) (W5 / G15). */
+  firstWorking?: FigureWorking | null;
+  /** Engine-built working for the second strip card (what you owe or pension pots) (W5 / G15). */
+  secondWorking?: FigureWorking | null;
 }
 
 /** True when the second card shows the debt total, so the pension card keeps the pot. */
@@ -60,6 +65,8 @@ export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
   totalOwed,
   pensionPot,
   leavesOut = null,
+  firstWorking = null,
+  secondWorking = null,
 }) => {
   const short = monthlySurplus !== null && monthlySurplus < 0;
   const showDebt = stripShowsDebt(totalOwed);
@@ -87,11 +94,12 @@ export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
             <Money fractionDigits={0} size="kpi" value={incomeOnly} />
           </span>
         }
+        working={firstWorking ?? undefined}
       />
     ) : (
       <KpiCard
         emptyAction={monthlySurplus === null ? addLink("/app/budget", "Add your budget") : null}
-        explain={monthlySurplus === null ? undefined : LEFT_OVER_EXPLAIN}
+        explain={monthlySurplus === null || firstWorking ? undefined : LEFT_OVER_EXPLAIN}
         key="left-over"
         label={short ? "Short each month" : "Left over each month"}
         subtext={monthlySurplus === null ? undefined : (leavesOut ?? LEFT_OVER_CAPTION)}
@@ -103,6 +111,7 @@ export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
             </span>
           )
         }
+        working={monthlySurplus === null ? undefined : (firstWorking ?? undefined)}
       />
     );
 
@@ -117,6 +126,7 @@ export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
           <Money fractionDigits={0} size="kpi" value={totalOwed} />
         </span>
       }
+      working={secondWorking ?? undefined}
     />
   ) : pensionPot === null ? null : (
     <KpiCard
@@ -129,6 +139,7 @@ export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
           <Money fractionDigits={0} size="kpi" value={pensionPot} />
         </span>
       }
+      working={secondWorking ?? undefined}
     />
   );
 

@@ -53,6 +53,7 @@ export const DebtWidget: FC<DebtWidgetProps> = ({ data = null }) => {
             : { to: "/app/debt", label: "Open cards and loans" }
       }
       title="Cards and loans"
+      working={date ? (data?.workings?.debtFreeDate ?? null) : null}
     />
   );
 };

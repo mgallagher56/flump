@@ -328,4 +328,25 @@ describe("WidgetCard", () => {
     });
     expect(reducedCard.dataset.pointerLit).toBeUndefined();
   });
+
+  it("wires FigureWorking above the stretched link so clicking opens the working without navigating", () => {
+    renderCard({
+      working: {
+        kind: "sum",
+        figureLabel: "savings and investments",
+        parts: [{ labelKey: "s1", label: "Cash ISA", sign: "+", amount: 12000 }],
+        total: 12000,
+      },
+    });
+    const trigger = screen.getByRole("button", {
+      name: "How savings and investments is worked out",
+    });
+    expect(trigger.parentElement?.className).toContain("z_1");
+    expect(trigger.parentElement?.className).toContain("pos_relative");
+    fireEvent.click(trigger);
+    expect(screen.getByText("How this is worked out")).toBeDefined();
+    expect(document.querySelector("[data-figure-working-body]")?.textContent).toMatch(
+      /Cash ISA.*=.*£12,000/,
+    );
+  });
 });
