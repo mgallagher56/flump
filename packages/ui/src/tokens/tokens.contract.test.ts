@@ -50,8 +50,14 @@ const SEMANTIC_COLOR_ROOTS = new Set([
 ]);
 const PRIMITIVE_SHADOWS = new Set(["cardLight", "cardHoverLight", "floatingLight"]);
 const LEGACY_SHADOWS = new Set(["cardHover", "floating"]);
-/** The stamp's shadows are web only (gradients.ts in @flump/tokens): the preset adds them. */
-const WEB_ONLY_SHADOWS = new Set(Object.keys(stampShadows));
+/**
+ * The stamp's shadows (gradients.ts in @flump/tokens) the native theme does not carry: the preset
+ * adds them for the web. Since M1 the native theme carries `stamp` and `stampSmall`.
+ */
+const NATIVE_STAMP_SHADOWS = new Set(["stamp", "stampSmall"]);
+const WEB_ONLY_SHADOWS = new Set(
+  Object.keys(stampShadows).filter((k) => !NATIVE_STAMP_SHADOWS.has(k)),
+);
 
 let spec: Spec;
 let flumpSource: number;

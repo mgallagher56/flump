@@ -81,8 +81,9 @@ export const materialGradients = {
 
 /**
  * The stamp's shadows (G5; STYLE-GUIDE 7), from the material.stamp colours: the lit rim, the
- * pressed-in shade at the foot and the drop shadow under the seal. Web only: the Panda preset adds
- * them to the semantic shadows (the native theme and the elevation rules cover `elevationShadows`).
+ * pressed-in shade at the foot and the drop shadow under the seal. The Panda preset adds them to the
+ * semantic shadows; the native theme carries `stamp` and `stampSmall` too (M1), and mobile also
+ * gets `buttonPrimary`, `stampDisc` and `tabCurrent` above as gradient data (scripts/native-theme.ts).
  */
 export const stampShadows = {
   /** The full stamp: icon tiles and the bottom bar's seals. */
