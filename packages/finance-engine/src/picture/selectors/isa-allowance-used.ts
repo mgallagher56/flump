@@ -1,7 +1,8 @@
-import { type FigureWorking, formatWorkingPounds } from "../../figure-working.js";
+import { formatWorkingPounds } from "../../figure-working.js";
+import type { FigureWorking } from "../../figure-working.js";
 import { ISA_ACCOUNT_SUBTYPES } from "../../joint-share.js";
-import { getUkTaxYearRules, resolveUkTaxYear } from "../../uk-tax-year.js";
 import { UnsupportedUkTaxYearError } from "../../uk-tax-year-calendar.js";
+import { getUkTaxYearRules, resolveUkTaxYear } from "../../uk-tax-year.js";
 
 /** The account fields the ISA estimate reads. */
 export interface IsaAllowanceAccount {
@@ -22,11 +23,15 @@ export function isAdultIsaAccount(
   nameOrAccount: string | IsaAllowanceAccount | null | undefined,
 ): boolean {
   if (nameOrAccount && typeof nameOrAccount === "object") {
-    if (nameOrAccount.accountSubtype) return ISA_ACCOUNT_SUBTYPES.has(nameOrAccount.accountSubtype);
+    if (nameOrAccount.accountSubtype) {
+      return ISA_ACCOUNT_SUBTYPES.has(nameOrAccount.accountSubtype);
+    }
     return isAdultIsaAccount(nameOrAccount.name);
   }
   const text = typeof nameOrAccount === "string" ? nameOrAccount : "";
-  if (/\bjunior\s+isa\b|\bjisa\b/i.test(text)) return false;
+  if (/\bjunior\s+isa\b|\bjisa\b/i.test(text)) {
+    return false;
+  }
   return /\b(?:l?isa)\b/i.test(text);
 }
 
@@ -61,7 +66,9 @@ function knownIsaAllowanceFor(asOf: Date): number | null {
   try {
     return isaAllowanceFor(asOf);
   } catch (error) {
-    if (error instanceof UnsupportedUkTaxYearError) return null;
+    if (error instanceof UnsupportedUkTaxYearError) {
+      return null;
+    }
     throw error;
   }
 }

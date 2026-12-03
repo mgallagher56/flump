@@ -32,10 +32,10 @@ const savingsWorkings: {
     kind: "sum",
     figureLabel: "total savings",
     parts: [
-      { labelKey: "s1", label: "Cash ISA", sign: "+", amount: 12000 },
+      { labelKey: "s1", label: "Cash ISA", sign: "+", amount: 12_000 },
       { labelKey: "s2", label: "Easy access saver", sign: "+", amount: 9000 },
     ],
-    total: 21000,
+    total: 21_000,
     resultLabel: "in savings in total",
   },
   monthly: {
@@ -61,7 +61,7 @@ const meta: Meta<typeof SavingsSummaryCards> = {
   component: SavingsSummaryCards,
   parameters: { layout: "padded" },
   args: {
-    totalSavingsBalance: 21000,
+    totalSavingsBalance: 21_000,
     accountCount: 2,
     monthlySaving: 300,
     interest,
@@ -86,7 +86,9 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
   const trigger = canvas.getAllByRole("button", { name: "How total savings is worked out" })[0];
   await expect(trigger).toHaveAttribute("data-working-id", "savings-total-working");
-  if (!trigger) throw new Error("Working trigger missing");
+  if (!trigger) {
+    throw new Error("Working trigger missing");
+  }
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
   await expect(dialog).toHaveTextContent("£12,000 Cash ISA");

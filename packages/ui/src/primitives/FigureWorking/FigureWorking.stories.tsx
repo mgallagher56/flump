@@ -8,10 +8,10 @@ const netWorthWorking: FigureWorkingModel = {
   kind: "sum",
   figureLabel: "net worth",
   parts: [
-    { labelKey: "own", label: "what you own", sign: "+", amount: 952650 },
-    { labelKey: "owe", label: "what you owe", sign: "-", amount: 310950 },
+    { labelKey: "own", label: "what you own", sign: "+", amount: 952_650 },
+    { labelKey: "owe", label: "what you owe", sign: "-", amount: 310_950 },
   ],
-  total: 641700,
+  total: 641_700,
   notes: ["Accounts you have chosen not to count, such as a student loan, are left out."],
 };
 

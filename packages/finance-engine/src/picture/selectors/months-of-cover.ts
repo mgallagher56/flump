@@ -1,15 +1,13 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { breathingRoomPhrase } from "../../breathing-room-wording.js";
-import {
-  type FigureWorking,
-  type FigureWorkingPart,
-  formatWorkingPounds,
-  withPenceRounding,
-} from "../../figure-working.js";
+import { formatWorkingPounds, withPenceRounding } from "../../figure-working.js";
+import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
-import { type Figure, figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
+import { figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import { selectBudgetTotals } from "./budget-totals.js";
-import { type EssentialCommitments, essentialCommitments } from "./commitments.js";
+import { essentialCommitments } from "./commitments.js";
+import type { EssentialCommitments } from "./commitments.js";
 import { ESTIMATED_MINIMUMS_NOTE } from "./safe-to-spend.js";
 
 export interface MonthsOfCoverWorkings {
@@ -41,7 +39,9 @@ const LIQUID_CASH_NOTE =
  * saved figure. Returns null when there is nothing to pay each month: never infinity.
  */
 export function monthsOfCoverFor(moneyToDrawOn: number, monthlyEssentials: number): number | null {
-  if (!(monthlyEssentials > 0)) return null;
+  if (!(monthlyEssentials > 0)) {
+    return null;
+  }
   return Math.round((Math.max(0, moneyToDrawOn) / monthlyEssentials) * 10) / 10;
 }
 
@@ -50,16 +50,20 @@ export function monthsOfCoverFor(moneyToDrawOn: number, monthlyEssentials: numbe
  * commitments if income stopped. Saved data only: no account preference, no scenario inputs.
  */
 export function selectMonthsOfCover(
-  budget: readonly BudgetEntryItem[],
+  budget: ReadonlyArray<BudgetEntryItem>,
   snapshot: PortfolioSnapshot,
 ): Figure<MonthsOfCover> {
   // Income plays no part in months of cover, so a take-home line that is Not set does not make it
   // unknown. A Not set housing line still does: housing is an essential.
   const totals = selectBudgetTotals(budget.filter((row) => !(row.notSet && row.isIncome)));
-  if (!isFigureKnown(totals)) return figureUnknown(["budget"], "not-set");
+  if (!isFigureKnown(totals)) {
+    return figureUnknown(["budget"], "not-set");
+  }
   // No essential spending entered (or only £0 suggestions): unknown, never "infinite". The same
   // rule as safe to spend, so the two figures are known or unknown together.
-  if (!totals.value.hasEssentials) return figureUnknown(["budgetEssentials"], "not-set");
+  if (!totals.value.hasEssentials) {
+    return figureUnknown(["budgetEssentials"], "not-set");
+  }
   const commitments = essentialCommitments(budget, snapshot);
   const liquidCash = snapshot.getTotalLiquidCash();
   // An essential savings row is a saving the person would keep paying, so it is covered too.
@@ -67,7 +71,7 @@ export function selectMonthsOfCover(
     Math.round((commitments.total + commitments.essentialSavings) * 100) / 100;
   const months = monthsOfCoverFor(liquidCash, monthlyEssentials) ?? 0;
 
-  const liquidParts: FigureWorkingPart[] = snapshot
+  const liquidParts: Array<FigureWorkingPart> = snapshot
     .getResolvedAccounts()
     .filter((a) => (a.category === "cash" || a.category === "savings") && a.nominalBalance > 0)
     .map((a) => ({
@@ -77,7 +81,7 @@ export function selectMonthsOfCover(
       amount: a.nominalBalance,
     }));
 
-  const essParts: FigureWorkingPart[] = [];
+  const essParts: Array<FigureWorkingPart> = [];
   if (commitments.essentialsExcludingDebt > 0) {
     essParts.push({
       labelKey: "essentials",
@@ -104,7 +108,7 @@ export function selectMonthsOfCover(
   }
 
   const essSum = withPenceRounding(essParts, monthlyEssentials);
-  const essNotes: string[] = [];
+  const essNotes: Array<string> = [];
   if (commitments.minimumsEstimated && commitments.debtCommitment === commitments.accountMinimums) {
     essNotes.push(ESTIMATED_MINIMUMS_NOTE);
   }
@@ -115,7 +119,9 @@ export function selectMonthsOfCover(
   ) {
     essNotes.push("Debt minimums count once between your budget and debt accounts.");
   }
-  if (essSum.note) essNotes.push(essSum.note);
+  if (essSum.note) {
+    essNotes.push(essSum.note);
+  }
 
   return figureKnown<MonthsOfCover>({
     months,

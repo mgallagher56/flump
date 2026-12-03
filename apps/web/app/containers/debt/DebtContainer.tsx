@@ -2,9 +2,9 @@ import {
   compareAvalancheAndSnowball,
   debtPageDebts,
   debtScenarioOutcome,
-  type FigureWorking,
   selectDebtPage,
 } from "@flump/finance-engine";
+import type { FigureWorking } from "@flump/finance-engine";
 import type { DebtItem, DebtPageDebt } from "@flump/finance-engine";
 import {
   Button,

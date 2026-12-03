@@ -1,8 +1,5 @@
-import {
-  type FigureWorking,
-  type FigureWorkingPart,
-  formatWorkingPounds,
-} from "../../figure-working.js";
+import { formatWorkingPounds } from "../../figure-working.js";
+import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
 import { normalizeStudentLoanPlan, pickEnginePlan } from "../../profile.js";
 import type { UkStudentLoanPlan, UkTaxRegion, UkTaxYear } from "../../types.js";
 import {
@@ -51,13 +48,17 @@ export function monthlyPayParts(f: PayFigures): MonthlyPayParts {
   const monthlyPay = Math.round(f.salary / 12);
   const derived = Math.max(0, monthlyPay - incomeTax - nationalInsurance - pension - studentLoan);
   const parts = { incomeTax, nationalInsurance, pension, studentLoan, takeHome: derived };
-  if (f.takeHome === undefined || !Number.isFinite(f.takeHome)) return parts;
+  if (f.takeHome === undefined || !Number.isFinite(f.takeHome)) {
+    return parts;
+  }
   const takeHome = Math.max(0, Math.round(f.takeHome / 12));
   const difference = derived - takeHome;
   const deductions = ["incomeTax", "nationalInsurance", "pension", "studentLoan"] as const;
   const largest = deductions.reduce((a, b) => (parts[b] > parts[a] ? b : a));
   // Only a rounding difference (a pound or two) is moved; anything larger is left as it is.
-  if (Math.abs(difference) > 3 || parts[largest] + difference < 0) return { ...parts, takeHome };
+  if (Math.abs(difference) > 3 || parts[largest] + difference < 0) {
+    return { ...parts, takeHome };
+  }
   return { ...parts, [largest]: parts[largest] + difference, takeHome };
 }
 
@@ -296,13 +297,17 @@ export function selectTakeHome(
   // F1: where monthlyPayParts moved a rounding pound onto a deduction, every sum that contains
   // that deduction says so, in the same words as that deduction's own formula line.
   const movedNotes = (
-    entries: readonly [label: string, annualRaw: number, key: PayPartKey][],
-  ): string[] => {
-    const notes: string[] = [];
+    entries: ReadonlyArray<[label: string, annualRaw: number, key: PayPartKey]>,
+  ): Array<string> => {
+    const notes: Array<string> = [];
     for (const [label, annualRaw, key] of entries) {
-      if (parts[key] === Math.round(annualRaw / 12)) continue;
+      if (parts[key] === Math.round(annualRaw / 12)) {
+        continue;
+      }
       const moved = formatAnnualToMonthly(label, annualRaw, parts[key]);
-      if (moved.roundingNote) notes.push(moved.sentence);
+      if (moved.roundingNote) {
+        notes.push(moved.sentence);
+      }
     }
     return notes.length > 0
       ? [...notes, "Rounded so the monthly parts add up to pay before tax."]
@@ -323,7 +328,7 @@ export function selectTakeHome(
     ["Student loan repayment", studentLoan, "studentLoan"],
   ]);
 
-  const takeHomeParts: FigureWorkingPart[] = [
+  const takeHomeParts: Array<FigureWorkingPart> = [
     { labelKey: "gross", label: "pay before tax", sign: "+", amount: monthlyGross },
   ];
   if (pensionAndLoan > 0) {

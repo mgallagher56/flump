@@ -25,8 +25,8 @@ export interface DebtSummary {
    * Debts whose 0% deal ends inside that schedule with no rate saved for after it, so the
    * assumed rate (`ASSUMED_PROMO_REVERT_APR_PCT`) is charged. Empty when nothing is assumed.
    */
-  promoRevertAssumed: PromoRevertAssumption[];
-  debts: DebtItem[];
+  promoRevertAssumed: Array<PromoRevertAssumption>;
+  debts: Array<DebtItem>;
   workings: {
     totalDebt: FigureWorking;
     debtFreeDate: FigureWorking;
@@ -49,9 +49,13 @@ export function selectDebtSummary(
   const debts = snapshot.toDebtItems();
   // No debt account, no summary: an overdrawn current account alone has no debt to plan (the
   // Debt page, DebtWidget and the debt-free date read this). Home's owed card does not need one.
-  if (debts.length === 0) return null;
+  if (debts.length === 0) {
+    return null;
+  }
   const totalDebt = selectConsumerDebtTotal(snapshot);
-  if (totalDebt === null) return null;
+  if (totalDebt === null) {
+    return null;
+  }
 
   const aprUnknown = debts.some((d) => d.aprKnown === false);
   const minimumOnly = calculateDebtSchedule(

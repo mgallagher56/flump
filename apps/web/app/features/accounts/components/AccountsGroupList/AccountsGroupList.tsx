@@ -1,24 +1,17 @@
 import {
   ACCOUNT_SUBTYPE_LABEL,
   categorizeAccountType,
-  type FigureWorking as FigureWorkingModel,
   jointShareLabel,
-  type NetWorthLeftOut,
-  type NetWorthWorkings,
   netWorthChoicesAvailable,
   selectAccountGroups,
 } from "@flump/finance-engine";
-import {
-  Card,
-  DataList,
-  type DataListItem,
-  FigureWorking,
-  HeroFigure,
-  IconTile,
-  type IconTileDomain,
-  Money,
-  PageSection,
-} from "@repo/ui";
+import type {
+  FigureWorking as FigureWorkingModel,
+  NetWorthLeftOut,
+  NetWorthWorkings,
+} from "@flump/finance-engine";
+import { Card, DataList, FigureWorking, HeroFigure, IconTile, Money, PageSection } from "@repo/ui";
+import type { DataListItem, IconTileDomain } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import {
   CreditCard,
@@ -27,12 +20,12 @@ import {
   Home,
   Landmark,
   LineChart,
-  type LucideIcon,
   PiggyBank,
   ShieldCheck,
   Users,
   Wallet,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { AccountTypeEnum } from "~/containers/accounts/utils";
@@ -80,14 +73,14 @@ export const ACCOUNTS_LIST_COPY = {
 export const HISTORY_HREF = "/app/accounts/history";
 
 export interface AccountsGroupListProps {
-  rows: AccountRow[];
+  rows: Array<AccountRow>;
   /** Everything owned that counts in net worth, from the financial picture. */
   totalOwn: number;
   /** Everything owed that counts in net worth under the user's choices. */
   totalOwe: number;
   netWorth: number;
   /** What net worth leaves out under the user's choices (`NetWorthTotals.leftOut`). */
-  leftOut: readonly NetWorthLeftOut[];
+  leftOut: ReadonlyArray<NetWorthLeftOut>;
   /** Rendered under the net worth figure, for example the phone's check-in button. */
   afterNetWorth?: ReactNode;
   /** The home value saved on the profile, if any; with one, the home value notice is not shown. */
@@ -101,10 +94,10 @@ export interface AccountsGroupListProps {
  * saved on the profile (P41): a listed home must never sit beside "not counted".
  */
 export const basisLeftOut = (
-  rows: readonly AccountRow[],
-  leftOut: readonly NetWorthLeftOut[],
+  rows: ReadonlyArray<AccountRow>,
+  leftOut: ReadonlyArray<NetWorthLeftOut>,
   profileHomeValue: number | null | undefined,
-): readonly NetWorthLeftOut[] => {
+): ReadonlyArray<NetWorthLeftOut> => {
   const hasHome =
     rows.some((row) => categorizeAccountType(row.type) === "property") ||
     (profileHomeValue ?? 0) > 0;
@@ -190,7 +183,9 @@ export const typeLine = (row: AccountRow): string | null => {
   const label = subtypeLabel ?? TYPE_LABEL[row.type] ?? row.type;
   const baseType = label.trim().toLowerCase() === row.name.trim().toLowerCase() ? null : label;
   const jointLabel = jointShareLabel(row);
-  if (baseType && jointLabel) return `${baseType} · ${jointLabel}`;
+  if (baseType && jointLabel) {
+    return `${baseType} · ${jointLabel}`;
+  }
   return baseType ?? jointLabel;
 };
 
@@ -242,7 +237,7 @@ interface GroupProps {
   description: string;
   icon: LucideIcon;
   domain?: IconTileDomain;
-  rows: AccountRow[];
+  rows: Array<AccountRow>;
   total?: { id: string; text: string; value: number; working?: FigureWorkingModel };
   footnote?: string;
 }

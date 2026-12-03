@@ -443,10 +443,10 @@ const kpiWorking: FigureWorking = {
   kind: "sum",
   figureLabel: "net worth",
   parts: [
-    { labelKey: "own", label: "what you own", sign: "+", amount: 420000 },
-    { labelKey: "owe", label: "what you owe", sign: "-", amount: 179000 },
+    { labelKey: "own", label: "what you own", sign: "+", amount: 420_000 },
+    { labelKey: "owe", label: "what you owe", sign: "-", amount: 179_000 },
   ],
-  total: 241000,
+  total: 241_000,
 };
 
 const kpiWorkingPlay: Story["play"] = async ({ canvasElement }) => {
@@ -468,7 +468,7 @@ export const WithWorking: Story = {
   args: {
     id: "kpi-net-worth",
     label: "Net worth",
-    value: 241000,
+    value: 241_000,
     working: kpiWorking,
     deltaText: undefined,
     subtext: "Across 4 accounts",

@@ -300,8 +300,12 @@ describe("a home-owning household (a joint home and mortgage)", () => {
       picture.debt.consumerDebtWorking,
     ];
     for (const working of workings) {
-      if (working?.kind !== "sum") continue;
-      for (const part of working.parts) expect(part.labelKey).not.toMatch(/^[ab]:/);
+      if (working?.kind !== "sum") {
+        continue;
+      }
+      for (const part of working.parts) {
+        expect(part.labelKey).not.toMatch(/^[ab]:/);
+      }
     }
   });
 });

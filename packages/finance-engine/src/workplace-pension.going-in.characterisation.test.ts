@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { calculateEmployerNISavings } from "./uk-tax.js";
 import { selectPensionMonthlyGoingIn } from "./workplace-pension.js";
 
@@ -48,7 +48,7 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
   it.each([
     {
       name: "employed with salary, employee/employer rates and no direct pot payment",
-      annualSalary: 60000,
+      annualSalary: 60_000,
       savedEmployeePercent: 5,
       savedEmployerPercent: 3,
       isSalarySacrifice: false,
@@ -57,7 +57,7 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
     },
     {
       name: "employed with salary, rates and direct pot contributions",
-      annualSalary: 48000,
+      annualSalary: 48_000,
       savedEmployeePercent: 6,
       savedEmployerPercent: 4,
       isSalarySacrifice: false,
@@ -66,7 +66,7 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
     },
     {
       name: "salary sacrifice passing employer NI saving",
-      annualSalary: 72000,
+      annualSalary: 72_000,
       savedEmployeePercent: 8,
       savedEmployerPercent: 5,
       isSalarySacrifice: true,
@@ -75,7 +75,7 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
     },
     {
       name: "salary sacrifice without passing employer NI saving",
-      annualSalary: 72000,
+      annualSalary: 72_000,
       savedEmployeePercent: 8,
       savedEmployerPercent: 5,
       isSalarySacrifice: true,
@@ -84,7 +84,7 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
     },
     {
       name: "salary sacrifice with 0% employee contribution (no NI saving)",
-      annualSalary: 50000,
+      annualSalary: 50_000,
       savedEmployeePercent: 0,
       savedEmployerPercent: 3,
       isSalarySacrifice: true,
@@ -93,7 +93,7 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
     },
     {
       name: "both rates saved as 0% and direct pot payment",
-      annualSalary: 35000,
+      annualSalary: 35_000,
       savedEmployeePercent: 0,
       savedEmployerPercent: 0,
       isSalarySacrifice: false,
@@ -102,7 +102,7 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
     },
     {
       name: "salary set with null employee rate -> unknown (null), even with direct pot payment",
-      annualSalary: 40000,
+      annualSalary: 40_000,
       savedEmployeePercent: null,
       savedEmployerPercent: 3,
       isSalarySacrifice: false,
@@ -111,7 +111,7 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
     },
     {
       name: "salary set with null employer rate -> unknown (null)",
-      annualSalary: 40000,
+      annualSalary: 40_000,
       savedEmployeePercent: 5,
       savedEmployerPercent: null,
       isSalarySacrifice: false,
@@ -138,7 +138,7 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
     },
     {
       name: "fractional percentages at £150,000 salary",
-      annualSalary: 150000,
+      annualSalary: 150_000,
       savedEmployeePercent: 4.5,
       savedEmployerPercent: 3.25,
       isSalarySacrifice: true,
@@ -167,7 +167,7 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
   it("guards non-positive salary and negative direct contributions cleanly", () => {
     expect(
       selectPensionMonthlyGoingIn({
-        annualSalary: -10000,
+        annualSalary: -10_000,
         employeePercent: 5,
         employerPercent: 3,
         directMonthly: -50,
@@ -183,7 +183,7 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
     // page reads "Not set". Valid rates are unchanged (the cases above).
     expect(
       legacyPensionContainerMonthlyTotal({
-        annualSalary: 60000,
+        annualSalary: 60_000,
         savedEmployeePercent: -5,
         savedEmployerPercent: 3,
         isSalarySacrifice: false,
@@ -198,7 +198,7 @@ describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionCon
       [Number.NaN, 3],
     ] as const) {
       const result = selectPensionMonthlyGoingIn({
-        annualSalary: 60000,
+        annualSalary: 60_000,
         employeePercent,
         employerPercent,
         directMonthly: 0,
