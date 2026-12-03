@@ -23,7 +23,7 @@
   "scripts": {
     "build": "tsc",
     "lint": "vp check .",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsrs --noEmit",
     "test": "vp test run && bun test ./src/fixtures.bun.test.ts",
     "test:coverage": "vp test run --coverage && bun test ./src/fixtures.bun.test.ts"
   },

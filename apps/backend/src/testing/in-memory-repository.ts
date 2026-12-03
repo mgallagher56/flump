@@ -1,5 +1,6 @@
 import { FindOperator } from "typeorm";
 import { vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 
 type Row = Record<string, unknown>;
 
@@ -11,18 +12,45 @@ const matchesValue = (actual: unknown, expected: unknown): boolean =>
 const matches = (row: Row, where: Row | undefined) =>
   !where || Object.entries(where).every(([key, value]) => matchesValue(row[key], value));
 
+/** The fake list query builder's surface: the chain calls the list handlers make. */
+export interface FakeListQueryBuilder {
+  where: (condition: string, p?: Row) => FakeListQueryBuilder;
+  andWhere: (condition: string, p?: Row) => FakeListQueryBuilder;
+  innerJoin: () => FakeListQueryBuilder;
+  addSelect: () => FakeListQueryBuilder;
+  orderBy: () => FakeListQueryBuilder;
+  addOrderBy: () => FakeListQueryBuilder;
+  limit: (n: number) => FakeListQueryBuilder;
+  offset: (n: number) => FakeListQueryBuilder;
+  getRawAndEntities: () => Promise<{ entities: Array<Row>; raw: Array<Row> }>;
+}
+
+/** The in-memory repository's surface: its rows and the TypeORM methods it stands in for. */
+export interface InMemoryRepository {
+  rows: Array<Row>;
+  find: Mock<(options?: { where?: Row }) => Promise<Array<Row>>>;
+  findOne: Mock<(options?: { where?: Row }) => Promise<Row | null>>;
+  create: Mock<(data: Row | Array<Row>) => Row | Array<Row>>;
+  save: Mock<(data: Row | Array<Row>) => Promise<Row | Array<Row>>>;
+  upsert: Mock<(data: Row, conflictColumns: Array<string>) => Promise<void>>;
+  update: Mock<(where: Row, patch: Row) => Promise<void>>;
+  remove: Mock<(data: Row) => Promise<Row>>;
+  createQueryBuilder: Mock<() => FakeListQueryBuilder>;
+  delete: Mock<(where: Row) => Promise<void>>;
+}
+
 /**
  * A list query builder for keyset pages (contract/pagination.ts) over `source()`. Conditions of
  * the form `alias.prop = :param` really filter, so an unscoped list still leaks and fails a test;
  * the order, the cursor predicate and the key selects are ignored (the real-Postgres suites cover
  * those).
  */
-export const fakeListQueryBuilder = (source: () => Array<Row>) => {
+export const fakeListQueryBuilder = (source: () => Array<Row>): FakeListQueryBuilder => {
   const filters: Array<[string, string]> = [];
   let params: Row = {};
   let take = Number.POSITIVE_INFINITY;
   let skip = 0;
-  const qb = {
+  const qb: FakeListQueryBuilder = {
     where: (condition: string, p?: Row) => qb.andWhere(condition, p),
     andWhere: (condition: string, p?: Row) => {
       params = { ...params, ...p };
@@ -61,7 +89,7 @@ export const fakeListQueryBuilder = (source: () => Array<Row>) => {
  * handler that forgets to scope by `userId` will leak rows and fail the test.
  * Reads return copies (like a DB would) so unsaved mutation never leaks.
  */
-export const createInMemoryRepository = (seed: Array<Row> = []) => {
+export const createInMemoryRepository = (seed: Array<Row> = []): InMemoryRepository => {
   const rows: Array<Row> = seed.map((row) => ({ ...row }));
   let nextId = 1;
 

@@ -15,7 +15,7 @@
   "scripts": {
     "build": "tsc",
     "lint": "vp check .",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsrs --noEmit",
     "test": "vp test run",
     "test:coverage": "vp test run --coverage"
   },

@@ -16,6 +16,7 @@
         "husky": "9.1.7",
         "knip": "6.48.0",
         "lint-staged": "17.6.2",
+        "tsrs": "7.1.0-beta.tsrs4",
         "turbo": "2.11.13",
         "typescript": "7.0.2",
         "vite": "catalog:",

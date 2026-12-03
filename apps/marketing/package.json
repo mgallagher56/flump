@@ -14,7 +14,7 @@
     "format": "vp fmt .",
     "test": "vp test run",
     "test:coverage": "vp test run --coverage",
-    "check-types": "tsc -b",
+    "check-types": "tsrs -b",
     "generate": "panda codegen",
     "prepare": "panda codegen"
   },
