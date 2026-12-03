@@ -151,7 +151,6 @@ export const NavDrawer: FC<NavDrawerProps> = ({
                 <button
                   aria-label={closeLabel}
                   className={navDrawerClose()}
-                  data-drawer-close=""
                   ref={closeRef}
                   type="button"
                   onClick={onClose}
