@@ -46,7 +46,7 @@ export const welcomePanel = cva({
     overflow: "hidden",
     backgroundColor: "surface.canvas",
     backgroundImage:
-      "var(--grain-standard, none), radial-gradient(120% 120% at 0% 0%, color-mix(in oklab, token(colors.primary) 14%, transparent), transparent 60%)",
+      "var(--grain-standard, none), radial-gradient(120% 120% at 0% 0%, token(colors.surface.wash), transparent 60%)",
     alignContent: "center",
     justifyItems: "start",
     gap: "4.5",
