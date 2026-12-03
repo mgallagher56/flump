@@ -61,7 +61,13 @@ export const totalRow = cva({
 });
 
 export const totalLabel = cva({
-  base: { textStyle: "label.md", color: "text.primary" },
+  base: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "1",
+    textStyle: "label.md",
+    color: "text.primary",
+  },
   variants: {
     emphasis: { true: { textStyle: "heading.sm" } },
   },

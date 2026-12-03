@@ -366,4 +366,53 @@ describe("<AccountsGroupList />", () => {
     // Not a padded Button: it starts on the text edge like its sibling.
     expect(history.className).not.toMatch(/\bpy_/);
   });
+
+  test("wires FigureWorking for net worth, total you own and total you owe", () => {
+    const { getByRole } = customRender(
+      <AccountsGroupList
+        {...props}
+        netWorth={1500}
+        rows={[
+          row({ id: "a1", name: "Monzo current", type: "Current", balance: 1500 }),
+          row({ id: "a2", name: "Easy Saver", type: "Saving", balance: 500 }),
+          row({ id: "d1", name: "Barclaycard", type: "Credit Card", balance: -300 }),
+          row({ id: "d2", name: "Car loan", type: "Loan", balance: -200 }),
+        ]}
+        totalOwe={500}
+        totalOwn={2000}
+        workings={{
+          netWorth: {
+            kind: "sum",
+            figureLabel: "net worth",
+            parts: [
+              { labelKey: "own", label: "what you own", sign: "+", amount: 2000 },
+              { labelKey: "owe", label: "what you owe", sign: "-", amount: 500 },
+            ],
+            total: 1500,
+          },
+          totalAssets: {
+            kind: "sum",
+            figureLabel: "total you own",
+            parts: [
+              { labelKey: "a1", label: "Monzo current", sign: "+", amount: 1500 },
+              { labelKey: "a2", label: "Easy Saver", sign: "+", amount: 500 },
+            ],
+            total: 2000,
+          },
+          totalLiabilities: {
+            kind: "sum",
+            figureLabel: "total you owe",
+            parts: [
+              { labelKey: "d1", label: "Barclaycard", sign: "+", amount: 300 },
+              { labelKey: "d2", label: "Car loan", sign: "+", amount: 200 },
+            ],
+            total: 500,
+          },
+        }}
+      />,
+    );
+    expect(getByRole("button", { name: "How net worth is worked out" })).toBeDefined();
+    expect(getByRole("button", { name: "How total you own is worked out" })).toBeDefined();
+    expect(getByRole("button", { name: "How total you owe is worked out" })).toBeDefined();
+  });
 });

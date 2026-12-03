@@ -82,9 +82,12 @@ describe("<BudgetOverview />", () => {
     expect(screen.queryByText("Each month")).toBeNull();
   });
 
-  it("draws no equation line under the figures; the hero's tip explains how it is worked out", () => {
+  it("does not show the old E16 equation chip and instead explains left over through FigureWorking", () => {
     customRender(<BudgetOverview entries={entries} />);
     expect(screen.queryByTestId("budget-equation")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "How left over each month is worked out" }),
+    ).toBeDefined();
   });
 
   it("shows 4 figures: the hero, the monthly figure after essentials, money in and going out", () => {
@@ -107,11 +110,17 @@ describe("<BudgetOverview />", () => {
     expect(screen.getAllByText(/^(Money in each month|Going out each month)$/)).toHaveLength(2);
   });
 
-  it("explains the hero only", () => {
+  it("explains the hero, money in, and going out with FigureWorking", () => {
     customRender(<BudgetOverview entries={entries} />);
-    expect(screen.getByRole("button", { name: "About Left over each month" })).toBeDefined();
-    expect(screen.queryByRole("button", { name: "About Money in each month" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "About Going out each month" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "How left over each month is worked out" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "How money in each month is worked out" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "How going out each month is worked out" }),
+    ).toBeDefined();
   });
 
   it("asks for income and spending when there is neither, never showing 0", () => {

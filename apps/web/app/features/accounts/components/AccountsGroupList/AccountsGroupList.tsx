@@ -1,13 +1,24 @@
 import {
   ACCOUNT_SUBTYPE_LABEL,
   categorizeAccountType,
+  type FigureWorking as FigureWorkingModel,
   jointShareLabel,
+  type NetWorthLeftOut,
+  type NetWorthWorkings,
   netWorthChoicesAvailable,
   selectAccountGroups,
 } from "@flump/finance-engine";
-import type { NetWorthLeftOut } from "@flump/finance-engine";
-import { Card, DataList, HeroFigure, IconTile, Money, PageSection } from "@repo/ui";
-import type { DataListItem, IconTileDomain } from "@repo/ui";
+import {
+  Card,
+  DataList,
+  type DataListItem,
+  FigureWorking,
+  HeroFigure,
+  IconTile,
+  type IconTileDomain,
+  Money,
+  PageSection,
+} from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import {
   CreditCard,
@@ -16,12 +27,12 @@ import {
   Home,
   Landmark,
   LineChart,
+  type LucideIcon,
   PiggyBank,
   ShieldCheck,
   Users,
   Wallet,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { AccountTypeEnum } from "~/containers/accounts/utils";
@@ -69,18 +80,20 @@ export const ACCOUNTS_LIST_COPY = {
 export const HISTORY_HREF = "/app/accounts/history";
 
 export interface AccountsGroupListProps {
-  rows: Array<AccountRow>;
+  rows: AccountRow[];
   /** Everything owned that counts in net worth, from the financial picture. */
   totalOwn: number;
   /** Everything owed that counts in net worth under the user's choices. */
   totalOwe: number;
   netWorth: number;
   /** What net worth leaves out under the user's choices (`NetWorthTotals.leftOut`). */
-  leftOut: ReadonlyArray<NetWorthLeftOut>;
+  leftOut: readonly NetWorthLeftOut[];
   /** Rendered under the net worth figure, for example the phone's check-in button. */
   afterNetWorth?: ReactNode;
   /** The home value saved on the profile, if any; with one, the home value notice is not shown. */
   profileHomeValue?: number | null;
+  /** Engine-built workings for net worth, total own and total owe (W5 / G15). */
+  workings?: NetWorthWorkings;
 }
 
 /**
@@ -88,10 +101,10 @@ export interface AccountsGroupListProps {
  * saved on the profile (P41): a listed home must never sit beside "not counted".
  */
 export const basisLeftOut = (
-  rows: ReadonlyArray<AccountRow>,
-  leftOut: ReadonlyArray<NetWorthLeftOut>,
+  rows: readonly AccountRow[],
+  leftOut: readonly NetWorthLeftOut[],
   profileHomeValue: number | null | undefined,
-): ReadonlyArray<NetWorthLeftOut> => {
+): readonly NetWorthLeftOut[] => {
   const hasHome =
     rows.some((row) => categorizeAccountType(row.type) === "property") ||
     (profileHomeValue ?? 0) > 0;
@@ -177,9 +190,7 @@ export const typeLine = (row: AccountRow): string | null => {
   const label = subtypeLabel ?? TYPE_LABEL[row.type] ?? row.type;
   const baseType = label.trim().toLowerCase() === row.name.trim().toLowerCase() ? null : label;
   const jointLabel = jointShareLabel(row);
-  if (baseType && jointLabel) {
-    return `${baseType} · ${jointLabel}`;
-  }
+  if (baseType && jointLabel) return `${baseType} · ${jointLabel}`;
   return baseType ?? jointLabel;
 };
 
@@ -231,8 +242,8 @@ interface GroupProps {
   description: string;
   icon: LucideIcon;
   domain?: IconTileDomain;
-  rows: Array<AccountRow>;
-  total?: { text: string; value: number };
+  rows: AccountRow[];
+  total?: { text: string; value: number; working?: FigureWorkingModel };
   footnote?: string;
 }
 
@@ -256,7 +267,10 @@ const Group: FC<GroupProps> = ({ id, title, description, icon, domain, rows, tot
       />
       {total ? (
         <dl className={totalRow()}>
-          <dt className={totalLabel()}>{total.text}</dt>
+          <dt className={totalLabel()}>
+            {total.text}
+            {total.working ? <FigureWorking working={total.working} /> : null}
+          </dt>
           <dd>
             <Money size="sm" value={total.value} />
           </dd>
@@ -280,6 +294,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
   leftOut,
   afterNetWorth,
   profileHomeValue,
+  workings,
 }) => {
   // Own, owe and not counted, each by type (E12 S6). The engine counts an overdrawn account (a
   // current account below zero) as money owed, not as a negative asset, so it sits under "What you
@@ -295,10 +310,15 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
       {/* Net worth is the page's one headline figure (P2), at the top, with what it leaves out. */}
       <div className={netWorthBlock()}>
         <HeroFigure
-          explain="What you own minus what you owe, from the balances saved on this page, under your choices about what counts."
+          explain={
+            workings
+              ? undefined
+              : "What you own minus what you owe, from the balances saved on this page, under your choices about what counts."
+          }
           id="accounts-net-worth"
           label={ACCOUNTS_LIST_COPY.heroLabel}
           value={netWorth}
+          working={workings?.netWorth}
         />
         <div className={netWorthAfter()}>
           <div className={netWorthLinks()}>
@@ -333,7 +353,13 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
             title={ACCOUNTS_LIST_COPY.ownTitle}
             // A total that repeats its one row is noise.
             total={
-              own.length > 1 ? { text: ACCOUNTS_LIST_COPY.ownTotal, value: totalOwn } : undefined
+              own.length > 1
+                ? {
+                    text: ACCOUNTS_LIST_COPY.ownTotal,
+                    value: totalOwn,
+                    working: workings?.totalAssets,
+                  }
+                : undefined
             }
           />
         ) : null}
@@ -347,7 +373,13 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
             rows={owe}
             title={ACCOUNTS_LIST_COPY.oweTitle}
             total={
-              owe.length > 1 ? { text: ACCOUNTS_LIST_COPY.oweTotal, value: totalOwe } : undefined
+              owe.length > 1
+                ? {
+                    text: ACCOUNTS_LIST_COPY.oweTotal,
+                    value: totalOwe,
+                    working: workings?.totalLiabilities,
+                  }
+                : undefined
             }
           />
         ) : null}
