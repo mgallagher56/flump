@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import {
+  formatTrendTodayLine,
   NET_WORTH_TREND_MAX_BARS,
   NET_WORTH_TREND_MIN_BARS,
   selectNetWorthTrend,
@@ -192,12 +193,29 @@ describe("selectNetWorthTrend", () => {
     expect(trend?.bars.map((b) => b.netWorth)).toEqual([300, 900, 600]);
   });
 
-  it("honours a smaller maxBars", () => {
+  it("honours a smaller maxBars and stays null below three kept bars in legacy mode", () => {
     const trend = selectNetWorthTrend(
       [rec("2026-07", 1), rec("2026-08", 2), rec("2026-09", 3), rec("2026-10", 4)],
       3,
     );
     expect(trend?.bars.map((b) => b.month)).toEqual(["2026-08", "2026-09", "2026-10"]);
+    expect(
+      selectNetWorthTrend(
+        [rec("2026-07", 1), rec("2026-08", 2), rec("2026-09", 3), rec("2026-10", 4)],
+        2,
+      ),
+    ).toBeNull();
+  });
+
+  it("keeps legacy positive calls uncropped with scale zero-line", () => {
+    const trend = selectNetWorthTrend([
+      rec("2026-09", 1000),
+      rec("2026-10", 2000),
+      rec("2026-11", 4000),
+    ]);
+    expect(trend?.scale).toBe("zero-line");
+    expect(trend?.level).toBe(false);
+    expect(trend?.bars.map((b) => b.fittedHeight)).toEqual([25, 50, 100]);
   });
 
   it("reads the joint-share net worth from selectNetWorthSeries", () => {
@@ -343,7 +361,7 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
   });
 
   it("appends today's bar when this month has no check-in, and omits it when checked in", () => {
-    // 3 check-ins ending Nov (10,000, 12,000, 12,000) + today Dec = 12,000:
+    // 3 check-ins ending Nov (10,000, 11,000, 12,000) + today Dec = 12,000:
     // Spread 2,000 -> fitted: Nov 100, Dec 100 (last two bars equal when netWorth unchanged).
     const withToday = selectNetWorthTrend(
       [rec("2026-09", 10000), rec("2026-10", 11000), rec("2026-11", 12000)],
@@ -523,5 +541,10 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
     expect(
       selectNetWorthTrend([], { fitted: true, now: { month: "2026-12", netWorth: 100 } }),
     ).toBeNull();
+  });
+
+  it("formats Today's bar line consistently for web and mobile (G8, Q3)", () => {
+    expect(formatTrendTodayLine("£641,700")).toBe("Today: £641,700");
+    expect(formatTrendTodayLine("minus £6,400")).toBe("Today: minus £6,400");
   });
 });

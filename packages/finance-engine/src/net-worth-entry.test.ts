@@ -31,6 +31,7 @@ describe("the net worth entry", () => {
       "netWorthBasisFromProfile",
       "selectNetWorthChange",
       "selectNetWorthTrend",
+      "formatTrendTodayLine",
       "selectNetWorth",
       "PortfolioSnapshot",
       "selectSavedNetWorthSeries",
