@@ -366,7 +366,8 @@ describe("BudgetController", () => {
       const { controller, budgetRepo } = entryController();
       const base = { category: "bills", name: "Energy", amount: 150 };
       await expect(
-        controller.createBudgetEntry(req, { ...base, ownership: "shared" as never }),
+        // @ts-expect-error -- ownership is typed as sole or joint, and this test checks the controller refuses anything else
+        controller.createBudgetEntry(req, { ...base, ownership: "shared" }),
       ).rejects.toThrow("ownership must be one of sole, joint");
       for (const sharePercent of [-1, 101, 33.5]) {
         await expect(

@@ -292,11 +292,13 @@ describe("AccountIntakeService (Deep Module)", () => {
 
     it("rejects an unknown plan with a 400 on create and update", async () => {
       await expect(
-        service.createAccount("userA", { ...loan, studentLoanPlan: "PLAN_9" as never }),
+        // @ts-expect-error -- the plan type lists only the real student loan plans, and this test checks an unknown one is refused
+        service.createAccount("userA", { ...loan, studentLoanPlan: "PLAN_9" }),
       ).rejects.toThrow(/studentLoanPlan/);
       mockAccountRepo.findOne.mockResolvedValueOnce({ id: "a1", userId: "userA" });
       await expect(
-        service.updateAccount("userA", "a1", { studentLoanPlan: "nope" as never }),
+        // @ts-expect-error -- the plan type lists only the real student loan plans, and this test checks an unknown one is refused
+        service.updateAccount("userA", "a1", { studentLoanPlan: "nope" }),
       ).rejects.toThrow(/studentLoanPlan/);
     });
 
@@ -495,7 +497,8 @@ describe("AccountIntakeService (Deep Module)", () => {
       "rejects account type %j on create and update, even without the contract",
       async (type) => {
         await expect(
-          service.createAccount("userA", { ...valid, type } as never),
+          // @ts-expect-error -- type must be a string, and this test also feeds null and a number to check that every unknown kind is refused
+          service.createAccount("userA", { ...valid, type }),
         ).rejects.toBeInstanceOf(BadRequestException);
         mockAccountRepo.findOne.mockResolvedValueOnce({
           id: "a1",
@@ -503,7 +506,8 @@ describe("AccountIntakeService (Deep Module)", () => {
           type: "Saving",
         });
         await expect(
-          service.updateAccount("userA", "a1", { type } as never),
+          // @ts-expect-error -- type must be a string, and this test also feeds null and a number to check that every unknown kind is refused
+          service.updateAccount("userA", "a1", { type }),
         ).rejects.toBeInstanceOf(BadRequestException);
         expect(mockAccountRepo.save).not.toHaveBeenCalled();
       },
@@ -1488,9 +1492,8 @@ describe("account writes: bounds, links and conditional updates", () => {
   it("refuses a mortgage-with-property request that has no property", async () => {
     const { svc, accounts } = setup();
     await expect(
-      svc.createMortgageWithProperty("userA", {
-        mortgage: { name: "Mortgage", balance: 1 },
-      } as never),
+      // @ts-expect-error -- the request type requires a property, and this test checks a request without one is refused
+      svc.createMortgageWithProperty("userA", { mortgage: { name: "Mortgage", balance: 1 } }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(accounts.rows).toHaveLength(0);
   });

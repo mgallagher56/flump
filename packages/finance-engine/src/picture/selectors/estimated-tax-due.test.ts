@@ -196,7 +196,8 @@ describe("selectEstimatedTaxDue (C-11)", () => {
 
   it("is unknown for an unsupported tax year", () => {
     expect(
-      selectEstimatedTaxDue(employee(30_000), [rent(1)], { taxYear: "1999/00" as never }),
+      // @ts-expect-error -- the tax year type lists only supported years, and this test checks an unsupported one gives unknown
+      selectEstimatedTaxDue(employee(30_000), [rent(1)], { taxYear: "1999/00" }),
     ).toEqual({ status: "unknown", missing: [], reason: "unsupported-year" });
   });
 

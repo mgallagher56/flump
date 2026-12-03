@@ -171,7 +171,8 @@ describe("legal pages", () => {
 
   it("finds a page by key and refuses an unknown one", () => {
     expect(legalPage("terms").title).toBe("Terms of use");
-    expect(() => legalPage("nope" as never)).toThrow("Unknown legal page: nope");
+    // @ts-expect-error -- the key type lists only the real legal pages, and this test checks an unknown key is refused
+    expect(() => legalPage("nope")).toThrow("Unknown legal page: nope");
   });
 
   it("never credits a solicitor or the owner with the review", () => {

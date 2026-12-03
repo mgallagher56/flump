@@ -45,7 +45,8 @@ describe("AgentAuditService (E17-N17)", () => {
       clientName: "  ",
       toolName: "Drop Table",
       scopesUsed: ["mcp:read:full", "£1,234 Jane"],
-      outcome: "nope" as never,
+      // @ts-expect-error -- the outcome type lists only the known outcomes, and this test checks an unknown one is stored as error
+      outcome: "nope",
       errorCode: "has space",
       latencyMs: -5,
       responseBytes: Number.NaN,
