@@ -286,6 +286,19 @@ export const semanticTokens = {
         rose: { value: { base: "#f3e3ea", _dark: "#4d2939" } },
         violet: { value: { base: "#e3e0f4", _dark: "#353050" } },
       },
+      // The primary wash (W3): the peak of the soft radial glow behind the onboarding and terms
+      // screens, primary at an alpha. soft behind the onboarding page, DEFAULT on the terms welcome
+      // panel, strong on the onboarding art panel. Never a fill behind a figure; text on it is
+      // checked at the peak in tokens.a11y.test.ts.
+      wash: {
+        soft: { value: { base: "rgba(11, 107, 93, 0.1)", _dark: "rgba(111, 208, 186, 0.1)" } },
+        DEFAULT: { value: { base: "rgba(11, 107, 93, 0.14)", _dark: "rgba(111, 208, 186, 0.14)" } },
+        strong: { value: { base: "rgba(11, 107, 93, 0.16)", _dark: "rgba(111, 208, 186, 0.16)" } },
+      },
+      // surface.card at 60% (W3): the onboarding art panel, which lets the page's wash show through.
+      cardTranslucent: {
+        value: { base: "rgba(248, 252, 250, 0.6)", _dark: "rgba(29, 33, 40, 0.6)" },
+      },
     },
 
     // 3. Typography Hierarchy
