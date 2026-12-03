@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import MobileNavDrawer, { currentFooterRow } from "./MobileNavDrawer";
 
@@ -42,7 +42,7 @@ vi.mock("~/components/navigation/renderHomeLogoLink", () => ({
 }));
 
 /** The drawer's hover: a surface.subtle fill under text.primary; no edge, outline or mint ink. */
-function expectDrawerFillHover(classes: string[]) {
+function expectDrawerFillHover(classes: Array<string>) {
   const hover = classes.filter((c) => c.startsWith("[@media_(hover:_hover)]"));
   expect(
     hover.some((c) => c.endsWith(":not([aria-current='page']):hover]:bg_surface.subtle")),
@@ -115,10 +115,12 @@ describe("<MobileNavDrawer /> keyboard", () => {
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     const links = Array.from(
       screen.getByTestId("mobile-drawer-footer-grid").querySelectorAll("a"),
-    ) as HTMLElement[];
+    ) as Array<HTMLElement>;
     const current = links.find((a) => a.getAttribute("aria-current") === "page");
     const other = links.find((a) => a !== current);
-    if (!current || !other) throw new Error("Footer tiles missing");
+    if (!current || !other) {
+      throw new Error("Footer tiles missing");
+    }
     const tile = other.className.split(" ");
     expect(tile).toContain("bg_surface.canvas");
     expect(tile).toContain("bd-c_border");

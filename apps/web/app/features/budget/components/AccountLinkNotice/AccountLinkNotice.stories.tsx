@@ -27,15 +27,21 @@ export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const note = canvas.getAllByRole("note")[0];
-    if (!note) throw new Error("Note missing");
+    if (!note) {
+      throw new Error("Note missing");
+    }
     await expect(note).toHaveTextContent("£265 a month on Car loan");
     const link = canvas.getAllByRole("button", { name: "Link to Car loan" })[0];
-    if (!link) throw new Error("Link button missing");
+    if (!link) {
+      throw new Error("Link button missing");
+    }
     await expect(link).toHaveAttribute("data-variant", "outline");
     await userEvent.click(link);
     await expect(args.onLink).toHaveBeenCalled();
     const keep = canvas.getAllByRole("button", { name: "Keep my own figure" })[0];
-    if (!keep) throw new Error("Keep button missing");
+    if (!keep) {
+      throw new Error("Keep button missing");
+    }
     await expect(keep).toHaveAttribute("data-variant", "ghost");
     await expect(getComputedStyle(keep).color).not.toBe(getComputedStyle(note).color);
     await expect(getComputedStyle(keep).color).toBe(getComputedStyle(link).color);
@@ -59,7 +65,9 @@ export const Savings: Story = {
   },
   play: async ({ canvasElement }) => {
     const note = within(canvasElement).getAllByRole("note")[0];
-    if (!note) throw new Error("Note missing");
+    if (!note) {
+      throw new Error("Note missing");
+    }
     const buttons = Array.from(note.querySelectorAll("button"));
     await expect(buttons.map((b) => b.textContent)).toEqual([
       "Link to Easy access saver",
@@ -85,14 +93,18 @@ export const LongName: Story = {
   },
   play: async ({ canvasElement }) => {
     const note = within(canvasElement).getAllByRole("note")[0];
-    if (!note) throw new Error("Note missing");
+    if (!note) {
+      throw new Error("Note missing");
+    }
     const buttons = Array.from(note.querySelectorAll("button"));
     await expect(buttons.map((b) => b.textContent)).toEqual([
       "Link to Barclaycard Platinum balance transfer card",
       "Keep my own figure",
     ]);
     const [link, keep] = buttons;
-    if (!link || !keep) throw new Error("Actions missing");
+    if (!link || !keep) {
+      throw new Error("Actions missing");
+    }
     await expect(window.innerWidth).toBeGreaterThanOrEqual(768);
     await expect(
       Math.abs(link.getBoundingClientRect().top - keep.getBoundingClientRect().top),

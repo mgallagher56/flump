@@ -1,8 +1,9 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { PiggyBank } from "lucide-react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
-import NavMenu, { type NavRouteItem } from "./NavMenu";
+import NavMenu from "./NavMenu";
+import type { NavRouteItem } from "./NavMenu";
 
 const mocks = vi.hoisted(() => ({
   pathname: "/app/pension",
@@ -32,7 +33,7 @@ vi.mock("react-router", async () => {
  * a proven pair in both themes (TEXTS x SURFACES in packages/tokens/src/contrast.ts). No edge, no
  * outline and no mint ink, on a hover device only.
  */
-function expectDrawerFillHover(classes: string[]) {
+function expectDrawerFillHover(classes: Array<string>) {
   const hover = classes.filter((c) => c.startsWith("[@media_(hover:_hover)]"));
   expect(
     hover.some((c) => c.endsWith(":not([aria-current='page']):hover]:bg_surface.subtle")),
@@ -46,7 +47,7 @@ function expectDrawerFillHover(classes: string[]) {
 }
 
 describe("<NavMenu />", () => {
-  const groupedRoutes: NavRouteItem[] = [
+  const groupedRoutes: Array<NavRouteItem> = [
     { key: "budget", route: "/app/budget" },
     {
       key: "wealth",
@@ -144,7 +145,7 @@ describe("<NavMenu />", () => {
   });
 
   it("mobile: each group is a labelled group, not a landmark, its rows' icons as small stamps", () => {
-    const withIcons: NavRouteItem[] = [
+    const withIcons: Array<NavRouteItem> = [
       {
         key: "wealth",
         children: [{ key: "savings", route: "/app/savings", icon: PiggyBank }],

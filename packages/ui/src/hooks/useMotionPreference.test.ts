@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useMotionPreference as fromBarrel } from "./index";
 import { useMotionPreference, usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
@@ -24,7 +24,9 @@ function mockMatchMedia(initial: boolean) {
   return {
     set(value: boolean) {
       matches = value;
-      for (const l of [...listeners]) l();
+      for (const l of [...listeners]) {
+        l();
+      }
     },
   };
 }

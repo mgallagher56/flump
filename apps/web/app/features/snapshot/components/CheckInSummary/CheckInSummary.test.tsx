@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { CheckInSummary as Summary } from "../../checkInModel";
 import { CheckInSummary } from "./CheckInSummary";
 
@@ -23,7 +23,7 @@ const setup = (summary: Partial<Summary> = {}) => {
       onDone={onDone}
       summary={{
         changed: changes(2),
-        netWorth: 231400,
+        netWorth: 231_400,
         change: 1250,
         previousMonth: "2026-10",
         ...summary,
@@ -90,7 +90,9 @@ describe("CheckInSummary", () => {
     expect(screen.getByText("Net worth").className).toContain("c_text.primary");
     expect(screen.getByText("Up £1,250 on October 2026.").className).toContain("c_text.primary");
     for (const el of document.querySelectorAll('[class*="textStyle_numeric"]')) {
-      if (el !== figure) expect(el.className).not.toContain("numeric.kpi");
+      if (el !== figure) {
+        expect(el.className).not.toContain("numeric.kpi");
+      }
     }
   });
 
