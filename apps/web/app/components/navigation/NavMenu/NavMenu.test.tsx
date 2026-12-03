@@ -41,9 +41,18 @@ function expectDrawerFillHover(classes: Array<string>) {
   expect(hover.some((c) => c.endsWith(":not([aria-current='page']):hover]:c_text.primary"))).toBe(
     true,
   );
+  // Normal colours: no edge, outline or mint ink.
+  const normal = hover.filter((c) => !c.includes("highContrast"));
   for (const prop of ["bx-sh_", "bd-c_", "bd-w_", "ring", "outline", "c_primary"]) {
-    expect(hover.filter((c) => c.includes(`:hover]:${prop}`))).toEqual([]);
+    expect(normal.filter((c) => c.includes(`:hover]:${prop}`))).toEqual([]);
   }
+  // Forced colours drop the fill, so the hover keeps a cue there: a 1px Highlight outline inset by
+  // its own width, on hover only.
+  const forced = hover.filter(
+    (c) => c.includes(":not([aria-current='page']):hover]") && c.includes("highContrast"),
+  );
+  expect(forced.some((c) => c.endsWith("_1px_solid_Highlight"))).toBe(true);
+  expect(forced.some((c) => c.endsWith("_-1px"))).toBe(true);
 }
 
 describe("<NavMenu />", () => {
