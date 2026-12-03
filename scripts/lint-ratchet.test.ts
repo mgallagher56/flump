@@ -88,6 +88,15 @@ test("coveredFiles keeps the project's own source and drops imports, declaration
   expect(coveredFiles(listing, "apps/web", "/repo")).toEqual(["apps/web/app/a.ts"]);
 });
 
+test("coveredFiles for the root project keeps every repo file outside node_modules", () => {
+  const listing = [
+    "/repo/vite.config.ts",
+    "/repo/scripts/lib/x.ts",
+    "/repo/node_modules/y.ts",
+  ].join("\n");
+  expect(coveredFiles(listing, ".", "/repo")).toEqual(["vite.config.ts", "scripts/lib/x.ts"]);
+});
+
 test("isTestFile: tests, stories, states and test folders", () => {
   for (const path of [
     "a.test.ts",
@@ -107,6 +116,16 @@ test("ratchetOverride turns every ratcheted rule off, and leaves the base's sett
   expect(new Set(Object.values(off.rules))).toEqual(new Set(["off"]));
   expect(ratchetOverride(true).rules).toEqual({
     "import-x/no-namespace": ["error", { ignore: ["@radix-ui/*", "@sentry/*", "expo-*", "three"] }],
+    // R1 (coordinator signature, 3 Dec 2026): React Router's thrown Response and data() only.
+    "typescript/only-throw-error": [
+      "error",
+      {
+        allow: [
+          { from: "lib", name: "Response" },
+          { from: "package", package: "react-router", name: "DataWithResponseInit" },
+        ],
+      },
+    ],
   });
 });
 
