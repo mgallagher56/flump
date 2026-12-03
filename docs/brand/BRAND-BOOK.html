@@ -6880,16 +6880,24 @@ tr:last-child td {
 
     <div class="spread">
       <div class="spread-inner">
-        <article class="card-subtle">
-          <h3 class="card-title">Guidance, not advice, and five no-shaming tests</h3>
-          <p class="prose">
-            Flump provides calculations and estimates, never financial recommendations. Any encouragement feature must pass all five tests: no points, scores or financial ranks; no comparison with other people; no guilt-driven streaks or "missed" months; acknowledge the check-in action rather than the amount; and equal warmth for every starting point.
-          </p>
-        </article>
+        <div class="grid-2">
+          <article class="card-subtle">
+            <h3 class="card-title">Guidance, not advice, and five no-shaming tests</h3>
+            <p class="prose">
+              Flump provides calculations and estimates, never financial recommendations. Any encouragement feature must pass all five tests: no points, scores or financial ranks; no comparison with other people; no guilt-driven streaks or "missed" months; acknowledge the check-in action rather than the amount; and equal warmth for every starting point.
+            </p>
+          </article>
+          <article class="card-subtle">
+            <h3 class="card-title">Always able to show its working</h3>
+            <p class="prose">
+              Every worked-out number comes from one shared finance-engine builder and explains itself in one plain en-GB sentence behind a small-stamped trigger ("How this is worked out"), naming only the inputs, assumptions and what choices or missing facts leave out.
+            </p>
+          </article>
+        </div>
       </div>
     </div>
 
-    <!-- Provenance: STYLE-GUIDE 1; UX-GUIDELINES 1, 9, 11; COPY-GUIDE 1, 2.1, 2.3, 2.5 -->
+    <!-- Provenance: STYLE-GUIDE 1, 7.2; UX-GUIDELINES 1, 9, 11, G15; COPY-GUIDE 1, 2.1, 2.3, 2.5 -->
   </section>
 <section class="chapter" id="logo">
     <header class="chapter-opener chapter-opener-midnight theme-dark" data-theme="dark" data-motion-hook="chapter-02">
@@ -9432,7 +9440,26 @@ tr:last-child td {
       </div>
     </div>
 
-    <!-- Provenance: STYLE-GUIDE 4, 5 (app radii, W1), 6 (grain is a material), rule C6; packages/tokens/src/index.ts, layout.ts, elevation.ts, breakpoints.ts -->
+    <div class="spread">
+      <div class="spread-inner">
+        <div class="editorial-split">
+          <div class="editorial-copy">
+            <h3 class="sub-title">Explained figures without extra clutter</h3>
+            <p class="prose">
+              Calculated totals on Home and across every workspace page keep a single quiet small-stamp button beside their label. Opening the popover mounts the engine's plain sentence showing which figures were added, subtracted, multiplied or divided, leaving the reading surface calm by default while keeping the maths one tap away.
+            </p>
+          </div>
+          <article class="card-subtle">
+            <h4 class="card-title">How this is worked out</h4>
+            <p class="prose">
+              <strong>Example (left over each month):</strong> £3,000 money in &minus; £1,700 going out = £1,300 left over each month. Screen readers hear spoken words (<em>minus</em>, <em>equals</em>) while the visual equation stays scannable.
+            </p>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <!-- Provenance: STYLE-GUIDE 4, 5 (app radii, W1), 6 (grain is a material), 7.2, rule C6; UX-GUIDELINES G15; packages/tokens/src/index.ts, layout.ts, elevation.ts, breakpoints.ts -->
   </section>
 <section class="chapter" id="illustration">
     <header class="chapter-opener chapter-opener-canvas" data-motion-hook="chapter-07">
@@ -11364,6 +11391,17 @@ tr:last-child td {
               Shared paper document pictures replaced flat scenes in web empty states, onboarding, the terms screen and app error pages. Spacing inside <code>DOCUMENT_SPACING</code> grew the paper canvases instead of shrinking labels below 12 pixels, <code>not-found-app</code> added Home and Accounts destination tabs with one still sky orb, and onboarding gained uncropped step art with a 280ms entrance that stops under reduced motion.
             </p>
             <!-- Provenance: STYLE-GUIDE 8.2, 8.3, 11.1, 14 (3 Dec 2026); PRODUCTION-PLAN A5, A6, A11 to A13, G9, G10, G12 -->
+          </article>
+
+          <article class="timeline-entry">
+            <div class="timeline-head">
+              <span class="pill num">3 December 2026</span>
+              <h3 class="card-title">Explained figures across every calculation</h3>
+            </div>
+            <p class="prose">
+              Added a shared <code>FigureWorking</code> contract alongside every real finance-engine calculation and wired the small-stamped "How this is worked out" popover across 33 places spanning Home, Accounts, History, Budget, Pay, Debt, Savings and Pension, retiring the inline budget equation chip cleanly while keeping mobile entry exports in sync.
+            </p>
+            <!-- Provenance: STYLE-GUIDE 7.2, 14 (W5, 3 Dec 2026); UX-GUIDELINES G15; PRODUCTION-PLAN W5 -->
           </article>
         </div>
       </div>

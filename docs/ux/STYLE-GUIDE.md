@@ -325,7 +325,7 @@ A domain's icon sits on an `IconTile`, drawn as a stamp: a round paper seal, a p
 
 `Icon` with `stamp="small"`: a paper disc with no ring round an inline glyph. The disc is 3px wider than the glyph on each side (a 16px glyph in a 22px disc), in `material.stamp.paper` lit by `material.stamp.highlight`, with the `edge` rim and a faint `shade`; the glyph keeps its colour (`currentColor`) at stroke 2.2.
 
-- It is opted into at each call site, never applied by a selector. Where it goes: the leading icons of outline, secondary and ghost buttons; notices, alerts and status lines; info buttons; the header's Pause motion button. The theme switch and the account menu stay plain, as the reference shows them (coordinator, 2 Dec 2026).
+- It is opted into at each call site, never applied by a selector. Where it goes: the leading icons of outline, secondary and ghost buttons; notices, alerts and status lines; info buttons (including `FigureWorking` on calculated figures, G15/W5); the header's Pause motion button. The theme switch and the account menu stay plain, as the reference shows them (coordinator, 2 Dec 2026).
 - The disc grows inside the control's existing padding: a control's size and its 44px touch target never change (risk R10, ruled).
 
 ### 7.3 The exceptions

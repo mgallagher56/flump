@@ -184,6 +184,25 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
       </div>
     </div>
 
-    ${renderProvenanceComment("STYLE-GUIDE 4, 5 (app radii, W1), 6 (grain is a material), rule C6; packages/tokens/src/index.ts, layout.ts, elevation.ts, breakpoints.ts")}
+    <div class="spread">
+      <div class="spread-inner">
+        <div class="editorial-split">
+          <div class="editorial-copy">
+            <h3 class="sub-title">Explained figures without extra clutter</h3>
+            <p class="prose">
+              Calculated totals on Home and across every workspace page keep a single quiet small-stamp button beside their label. Opening the popover mounts the engine's plain sentence showing which figures were added, subtracted, multiplied or divided, leaving the reading surface calm by default while keeping the maths one tap away.
+            </p>
+          </div>
+          <article class="card-subtle">
+            <h4 class="card-title">How this is worked out</h4>
+            <p class="prose">
+              <strong>Example (left over each month):</strong> £3,000 money in &minus; £1,700 going out = £1,300 left over each month. Screen readers hear spoken words (<em>minus</em>, <em>equals</em>) while the visual equation stays scannable.
+            </p>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    ${renderProvenanceComment("STYLE-GUIDE 4, 5 (app radii, W1), 6 (grain is a material), 7.2, rule C6; UX-GUIDELINES G15; packages/tokens/src/index.ts, layout.ts, elevation.ts, breakpoints.ts")}
   </section>`;
 }
