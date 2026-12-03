@@ -89,6 +89,22 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     expect(getByRole("button", { name: "How pension is worked out" })).toBeDefined();
   });
 
+  test("each card shows the engine's own monthly part, the same total its working reaches", async () => {
+    // £42,000, 5% net-pay pension, Plan 2, 2026/27 England: the engine's monthly parts are tax
+    // and NI £651 (455 + 196, with the £1 rounding on Income Tax) and pension and loan £270
+    // (175 + 95). 3,500 - 651 - 270 = 2,579, the hero.
+    vi.useFakeTimers({ now: new Date("2026-12-03T12:00:00Z"), toFake: ["Date"] });
+    const { container, getByRole, findByRole } = customRender(
+      <TakeHomeCalculator initialSalary={42000} onApplyIncrease={vi.fn()} />,
+      withProfile({ taxRegion: "ENGLAND", studentLoanPlans: ["PLAN_2"] } as Partial<UserProfile>),
+    );
+    const values = [...container.querySelectorAll("[data-kpi-value]")].map((el) => el.textContent);
+    expect(values).toEqual(["£3,500", "£651", "£270"]);
+    expect(hero(container)?.textContent).toContain("£2,579");
+    fireEvent.click(getByRole("button", { name: "How tax and National Insurance is worked out" }));
+    expect((await findByRole("dialog")).textContent).toMatch(/=\s*equals\s+£651 a month\./);
+  });
+
   test("includes the saved student loan in the third KPI and as its own row", () => {
     const { container, getAllByText, getByRole, getByText } = customRender(
       <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
