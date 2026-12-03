@@ -19,7 +19,7 @@ describe("MarketingTokens Foundation", () => {
     render(<MarketingTokens />);
     const authored = [
       ...paths(semanticTokens.colors.orb, ["orb"]),
-      // The marketing materials only: grain and stamp (app redesign W1) are the web app's.
+      // The marketing materials only: grain and stamp (app redesign W1) and pointerLight (W2) are the web app's.
       ...paths(semanticTokens.colors.material.glass, ["material", "glass"]),
       ...paths(semanticTokens.colors.material.paper, ["material", "paper"]),
     ];
@@ -28,6 +28,7 @@ describe("MarketingTokens Foundation", () => {
       "glass",
       "grain",
       "paper",
+      "pointerLight",
       "stamp",
     ]);
     for (const token of authored) {
