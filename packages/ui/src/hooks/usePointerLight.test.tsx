@@ -50,7 +50,22 @@ function TestCard({ enabled = true }: { enabled?: boolean }) {
   return <div data-testid="card" ref={ref} />;
 }
 
-const box = { left: 100, top: 200, width: 200, height: 100 };
+/** A DOMRect for a box at (left, top), so tests stub getBoundingClientRect without a cast. */
+function rect(left: number, top: number, width: number, height: number): DOMRect {
+  const r = {
+    left,
+    top,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+    x: left,
+    y: top,
+  };
+  return { ...r, toJSON: () => r };
+}
+
+const box = rect(100, 200, 200, 100);
 
 function pointer(el: HTMLElement, type: "pointermove" | "pointerleave", init: PointerEventInit) {
   fireEvent(el, new PointerEvent(type, { bubbles: true, ...init }));
@@ -59,8 +74,7 @@ function pointer(el: HTMLElement, type: "pointermove" | "pointerleave", init: Po
 function setup(enabled = true) {
   render(<TestCard enabled={enabled} />);
   const card = screen.getByTestId("card");
-  card.getBoundingClientRect = () =>
-    ({ ...box, right: 300, bottom: 300, x: 100, y: 200 }) as DOMRect;
+  card.getBoundingClientRect = () => box;
   return card;
 }
 
@@ -89,7 +103,9 @@ describe("usePointerLight", () => {
     pointer(card, "pointermove", { pointerType: "mouse", clientX: 250, clientY: 275 });
     expect(setSpy).not.toHaveBeenCalled();
 
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(setSpy).toHaveBeenCalledTimes(2);
     expect(card.style.getPropertyValue("--light-x")).toBe("75%");
     expect(card.style.getPropertyValue("--light-y")).toBe("75%");
@@ -97,7 +113,9 @@ describe("usePointerLight", () => {
 
     // Pen also drives the light.
     pointer(card, "pointermove", { pointerType: "pen", clientX: 100, clientY: 200 });
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(card.style.getPropertyValue("--light-x")).toBe("0%");
     expect(card.style.getPropertyValue("--light-y")).toBe("0%");
 
@@ -116,7 +134,9 @@ describe("usePointerLight", () => {
 
     // Frame 1 sets data-pointer-lit="true" and clamps negative coordinates to 0%.
     pointer(card, "pointermove", { pointerType: "mouse", clientX: 50, clientY: 150 });
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(card.dataset.pointerLit).toBe("true");
     expect(card.style.getPropertyValue("--light-x")).toBe("0%");
     expect(card.style.getPropertyValue("--light-y")).toBe("0%");
@@ -124,17 +144,20 @@ describe("usePointerLight", () => {
 
     // Frame 2 updates --light-x/--light-y without rewriting data-pointer-lit; clamps > 100% to 100%.
     pointer(card, "pointermove", { pointerType: "mouse", clientX: 400, clientY: 400 });
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(card.style.getPropertyValue("--light-x")).toBe("100%");
     expect(card.style.getPropertyValue("--light-y")).toBe("100%");
     expect(observer.takeRecords()).toHaveLength(0);
 
     // Zero-sized rect does not write light properties or set data-pointer-lit.
     pointer(card, "pointerleave", { pointerType: "mouse" });
-    card.getBoundingClientRect = () =>
-      ({ left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0 }) as DOMRect;
+    card.getBoundingClientRect = () => rect(0, 0, 0, 0);
     pointer(card, "pointermove", { pointerType: "mouse", clientX: 10, clientY: 10 });
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(card.dataset.pointerLit).toBeUndefined();
     observer.disconnect();
   });
@@ -150,18 +173,24 @@ describe("usePointerLight", () => {
       passive: true,
     });
     pointer(card, "pointermove", { pointerType: "mouse", clientX: 200, clientY: 250 });
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(card.dataset.pointerLit).toBeUndefined();
 
     // Even on a hybrid device with fineHover true, touch pointerType is ignored.
     addSpy.mockClear();
     mockMedia({ fineHover: true, reduced: false });
     const hybrid = render(<TestCard />);
-    const el = hybrid.getAllByTestId("card")[1] as HTMLDivElement;
-    el.getBoundingClientRect = () =>
-      ({ ...box, right: 300, bottom: 300, x: 100, y: 200 }) as DOMRect;
+    const el = hybrid.getAllByTestId("card")[1];
+    if (el === undefined) {
+      throw new Error("the hybrid card did not render");
+    }
+    el.getBoundingClientRect = () => box;
     pointer(el, "pointermove", { pointerType: "touch", clientX: 200, clientY: 250 });
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(el.dataset.pointerLit).toBeUndefined();
   });
 
@@ -177,7 +206,9 @@ describe("usePointerLight", () => {
     act(() => updateMedia({ reduced: false }));
     expect(addSpy).toHaveBeenCalledWith("pointermove", expect.any(Function), { passive: true });
     pointer(card, "pointermove", { pointerType: "mouse", clientX: 200, clientY: 250 });
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(card.dataset.pointerLit).toBe("true");
 
     // Turn app Reduce motion choice on: light clears immediately and stops tracking.
@@ -188,7 +219,9 @@ describe("usePointerLight", () => {
     expect(card.dataset.pointerLit).toBeUndefined();
     expect(card.style.getPropertyValue("--light-x")).toBe("");
     pointer(card, "pointermove", { pointerType: "mouse", clientX: 250, clientY: 250 });
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(card.dataset.pointerLit).toBeUndefined();
   });
 
@@ -198,8 +231,7 @@ describe("usePointerLight", () => {
     const removeElSpy = vi.spyOn(HTMLDivElement.prototype, "removeEventListener");
     const { unmount } = render(<TestCard />);
     const card = screen.getByTestId("card");
-    card.getBoundingClientRect = () =>
-      ({ ...box, right: 300, bottom: 300, x: 100, y: 200 }) as DOMRect;
+    card.getBoundingClientRect = () => box;
     expect(updateMedia.listenerCount("(hover: hover) and (pointer: fine)")).toBe(1);
     expect(addElSpy).not.toHaveBeenCalledWith("pointermove", expect.any(Function), {
       passive: true,
@@ -209,7 +241,9 @@ describe("usePointerLight", () => {
     act(() => updateMedia({ fineHover: true }));
     expect(addElSpy).toHaveBeenCalledWith("pointermove", expect.any(Function), { passive: true });
     pointer(card, "pointermove", { pointerType: "mouse", clientX: 200, clientY: 250 });
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(card.dataset.pointerLit).toBe("true");
     expect(card.style.getPropertyValue("--light-x")).toBe("50%");
 
@@ -220,7 +254,9 @@ describe("usePointerLight", () => {
     expect(card.dataset.pointerLit).toBeUndefined();
     expect(card.style.getPropertyValue("--light-x")).toBe("");
     pointer(card, "pointermove", { pointerType: "mouse", clientX: 200, clientY: 250 });
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(card.dataset.pointerLit).toBeUndefined();
 
     // Unmounting removes the media query change listener.
