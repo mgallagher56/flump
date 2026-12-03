@@ -90,13 +90,13 @@ export const welcomeLead = cva({
 
 export const welcomePicture = cva({
   base: {
+    // Shown only on desktop. The size, tilt and gap sit in the base (they do nothing while it is
+    // hidden), so they reuse classes other pages already ship instead of adding desktop-only ones.
     display: "none",
-    [DESKTOP_TERMS]: {
-      display: "block",
-      width: "min(280px, 100%)",
-      rotate: "-2deg",
-      marginTop: "2",
-    },
+    width: "min(280px, 100%)",
+    rotate: "-2deg",
+    marginTop: "2",
+    [DESKTOP_TERMS]: { display: "block" },
   },
 });
 
@@ -138,7 +138,7 @@ export const welcomeOrb2 = cva({
     "--orb-size": "24px",
     right: "0",
     top: "30px",
-    [DESKTOP_TERMS]: { "--orb-size": "40px", right: "0", top: "78px" },
+    [DESKTOP_TERMS]: { "--orb-size": "40px", top: "78px" },
   },
 });
 

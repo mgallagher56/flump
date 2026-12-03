@@ -102,7 +102,7 @@ export const mobileBottomBarLink = cva({
       // Tokens (gradients.bottomBarPill, shadows.bottomBarPill), so they ship once as CSS (G11).
       backgroundImage: "token(gradients.bottomBarPill)",
       boxShadow: "bottomBarPill",
-      "@media (forced-colors: active)": { backgroundImage: "none", boxShadow: "none" },
+      _highContrast: { backgroundImage: "none", boxShadow: "none" },
     },
     // Anything after the label (the sandbox's lock icon) sits beside the item icon as a badge,
     // not in a row under the label, so every label shares one baseline (RESCORE B7). The label
@@ -154,7 +154,7 @@ export const mobileBottomBarIcon = cva({
       filter:
         "drop-shadow(0 1px 0 token(colors.material.stamp.glint)) drop-shadow(0 -0.5px 0 var(--seal-press))",
     },
-    "@media (forced-colors: active)": {
+    _highContrast: {
       background: "none",
       boxShadow: "none",
       borderWidth: "1px",
@@ -164,7 +164,7 @@ export const mobileBottomBarIcon = cva({
       "button &": { color: "ButtonText", borderColor: "ButtonText" },
       "& svg": { filter: "none" },
     },
-    "@media print": {
+    _print: {
       background: "none",
       boxShadow: "none",
       "& svg": { filter: "none" },
