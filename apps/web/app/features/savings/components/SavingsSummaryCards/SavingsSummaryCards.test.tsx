@@ -1,11 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
-import {
-  INTEREST_LABEL,
-  interestExplain,
-  KPI_PROMPT_TITLE,
-  SavingsSummaryCards,
-} from "./SavingsSummaryCards";
+import { describe, expect, it } from "vitest";
+import { INTEREST_LABEL, KPI_PROMPT_TITLE, SavingsSummaryCards } from "./SavingsSummaryCards";
 
 const interest = (isa: number, outsideIsa: number, accountsWithoutRate = 0) => ({
   total: isa + outsideIsa,
@@ -32,7 +27,7 @@ describe("SavingsSummaryCards", () => {
         hasIsaAccount
         isaUsed={2400}
         monthlySaving={300}
-        totalSavingsBalance={21_000}
+        totalSavingsBalance={21000}
       />,
     );
     expect(container.querySelectorAll('[data-tone="hero"]')).toHaveLength(1);
@@ -97,30 +92,6 @@ describe("SavingsSummaryCards", () => {
     );
     expect(screen.getByText(KPI_PROMPT_TITLE)).toBeDefined();
     expect(screen.queryByText("Not set")).toBeNull();
-  });
-
-  it("explains the split, the tax position and what is left out", () => {
-    expect(interestExplain(interest(126.83, 123.36, 1))).toBe(
-      "An estimate from each savings account's balance, interest rate and monthly saving, if the rate stays the same. It assumes each month's saving goes in at the end of the month. £127 is from ISAs and £123 from other savings. Interest in an ISA is tax-free. Whether you pay tax on other interest depends on your other income. Accounts without an interest rate are not counted.",
-    );
-  });
-
-  it("rounds the split so the two parts add up to the card", () => {
-    // 100.50 + 100.50 = 201.00, so the card reads £201. Rounding each part alone would give
-    // £101 + £101 = £202. Instead ISA = round(100.50) = £101 and other = 201 − 101 = £100.
-    expect(interestExplain(interest(100.5, 100.5))).toContain(
-      "£101 is from ISAs and £100 from other savings.",
-    );
-  });
-
-  it("leaves out a part of the split that rounds to £0", () => {
-    // ISA £0.40 rounds to £0; total 0.40 + 143.70 = 144.10, shown as £144. With the ISA part at
-    // £0 the split sentence is left out, rather than "£0 is from ISAs and £144 from other savings".
-    const text = interestExplain(interest(0.4, 143.7));
-    expect(text).not.toContain("is from ISAs");
-    expect(text).not.toMatch(/£0(?![\d,])/);
-    // Other savings £0.30 rounds to £0: total 80.00 + 0.30 = 80.30, shown as £80, all from ISAs.
-    expect(interestExplain(interest(80, 0.3))).not.toContain("from other savings");
   });
 
   it("hides the interest card when the total rounds to £0", () => {

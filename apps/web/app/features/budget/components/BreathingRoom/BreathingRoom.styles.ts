@@ -47,3 +47,22 @@ export const breathingRoomSourceLink = cva({
     whiteSpace: "nowrap",
   },
 });
+
+export const breathingRoomWorkingsRow = cva({
+  base: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "4",
+  },
+});
+
+export const breathingRoomWorkingItem = cva({
+  base: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "1.5",
+    textStyle: "body.xs",
+    color: "text.secondary",
+  },
+});

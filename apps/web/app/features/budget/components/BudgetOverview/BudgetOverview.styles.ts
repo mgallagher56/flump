@@ -25,3 +25,16 @@ export const inlineLink = cva({
 export const figure = cva({
   base: { fontVariantNumeric: "tabular-nums" },
 });
+
+/** FigureWorking trigger inside the dark-ink hero sub-line stays light for AA contrast. */
+export const heroWorkingButton = cva({
+  base: {
+    "&&": { color: "text.onHero" },
+    "&&:hover": { color: "text.onHero" },
+    "&&[data-state='open']": {
+      color: "text.onHero",
+      backgroundColor: "transparent",
+      outline: "1px solid currentColor",
+    },
+  },
+});

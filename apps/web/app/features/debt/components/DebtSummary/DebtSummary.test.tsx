@@ -52,11 +52,10 @@ describe("<DebtSummary />", () => {
     expect(container.textContent).not.toContain("August 2028");
   });
 
-  test("explains each computed figure, so both label rows carry an info button", () => {
+  test("keeps ESTIMATE_EXPLAIN on Debt-free date when workings are absent and never adds dead explain text to Paying each month or Total you owe", () => {
     const { getByRole, queryByRole } = customRender(<DebtSummary {...props} />);
     expect(getByRole("button", { name: "About Debt-free date" })).toBeDefined();
-    // The monthly total is added up from the saved minimums; the hero (a saved total) has none.
-    expect(getByRole("button", { name: "About Paying each month" })).toBeDefined();
+    expect(queryByRole("button", { name: "About Paying each month" })).toBeNull();
     expect(queryByRole("button", { name: "About Total you owe" })).toBeNull();
   });
 
@@ -130,9 +129,38 @@ describe("<DebtSummary />", () => {
         total: 210,
       },
     };
-    const { queryByRole } = customRender(
+    const { queryByRole, getByText } = customRender(
       <DebtSummary {...props} missingAprCount={1} workings={workings} />,
     );
     expect(queryByRole("button", { name: "How debt-free date is worked out" })).toBeNull();
+    expect(getByText("Add the rate for 1 debt to see your debt-free date")).toBeDefined();
+  });
+
+  test("pairs KPI card ids with working triggers", () => {
+    const workings = {
+      totalDebt: {
+        kind: "sum" as const,
+        figureLabel: "total you owe",
+        parts: [{ labelKey: "d1", label: "Card", sign: "+" as const, amount: 8400 }],
+        total: 8400,
+      },
+      debtFreeDate: {
+        kind: "formula" as const,
+        figureLabel: "debt-free date",
+        sentence: "Paying minimum payments gives August 2028.",
+      },
+      monthlyMinimumTotal: {
+        kind: "sum" as const,
+        figureLabel: "paying each month",
+        parts: [{ labelKey: "d1", label: "Card", sign: "+" as const, amount: 210 }],
+        total: 210,
+      },
+    };
+    const { container } = customRender(<DebtSummary {...props} workings={workings} />);
+    expect(container.querySelector('[data-working-id="debt-total-working"]')).not.toBeNull();
+    expect(container.querySelector('[data-working-id="debt-free-date-working"]')).not.toBeNull();
+    expect(
+      container.querySelector('[data-working-id="debt-paying-monthly-working"]'),
+    ).not.toBeNull();
   });
 });

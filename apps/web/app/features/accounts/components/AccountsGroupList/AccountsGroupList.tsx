@@ -243,7 +243,7 @@ interface GroupProps {
   icon: LucideIcon;
   domain?: IconTileDomain;
   rows: AccountRow[];
-  total?: { text: string; value: number; working?: FigureWorkingModel };
+  total?: { id: string; text: string; value: number; working?: FigureWorkingModel };
   footnote?: string;
 }
 
@@ -269,9 +269,11 @@ const Group: FC<GroupProps> = ({ id, title, description, icon, domain, rows, tot
         <dl className={totalRow()}>
           <dt className={totalLabel()}>
             {total.text}
-            {total.working ? <FigureWorking working={total.working} /> : null}
+            {total.working ? (
+              <FigureWorking id={`${total.id}-working`} working={total.working} />
+            ) : null}
           </dt>
-          <dd>
+          <dd data-testid={total.id} id={total.id}>
             <Money size="sm" value={total.value} />
           </dd>
         </dl>
@@ -310,11 +312,6 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
       {/* Net worth is the page's one headline figure (P2), at the top, with what it leaves out. */}
       <div className={netWorthBlock()}>
         <HeroFigure
-          explain={
-            workings
-              ? undefined
-              : "What you own minus what you owe, from the balances saved on this page, under your choices about what counts."
-          }
           id="accounts-net-worth"
           label={ACCOUNTS_LIST_COPY.heroLabel}
           value={netWorth}
@@ -355,6 +352,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
             total={
               own.length > 1
                 ? {
+                    id: "accounts-total-own",
                     text: ACCOUNTS_LIST_COPY.ownTotal,
                     value: totalOwn,
                     working: workings?.totalAssets,
@@ -375,6 +373,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
             total={
               owe.length > 1
                 ? {
+                    id: "accounts-total-owe",
                     text: ACCOUNTS_LIST_COPY.oweTotal,
                     value: totalOwe,
                     working: workings?.totalLiabilities,
