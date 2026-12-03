@@ -208,6 +208,13 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
                   {`The mortgage interest credit is more than the tax on your rent, so this estimate expects ${pounds.format(result.estimatedRepayment)} of PAYE tax to be repaid.`}
                 </p>
               ) : null}
+              {/* The Class 4 annual maximum, and the Class 1 it assumes: the engine has no input
+                  for the Class 1 actually taken, so the assumption is shown, not hidden. */}
+              {result.class4AnnualMaximumApplied ? (
+                <p className={taperLine()}>
+                  {`Class 4 is ${pounds.format(result.seClass4NIDue)}, not ${pounds.format(result.class4BeforeAnnualMaximum)}, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes ${pounds.format(result.class1AssumedAtMainRate)} of Class 1 at the main rate on the salary above, from one job.`}
+                </p>
+              ) : null}
               {/* The share each rental property gives, read from Accounts: never typed here. */}
               {rentalShares.map((share) => (
                 <p className={shareLine()} key={share.accountId}>
