@@ -10,6 +10,7 @@ import {
   type FigureWorking,
   type FigureWorkingPart,
   formatWorkingPounds,
+  sumWorkingShowsPence,
 } from "./figure-working.js";
 import { type AccountOwnership, applyAccountShare, isIsaAccount } from "./joint-share.js";
 
@@ -104,6 +105,7 @@ export function estimateSavingsInterestNext12Months(
   let accountsCounted = 0;
   let accountsWithoutRate = 0;
   const parts: FigureWorkingPart[] = [];
+  const partIsIsa: boolean[] = [];
   let singleAccount: {
     name: string;
     balance: number;
@@ -126,6 +128,7 @@ export function estimateSavingsInterestNext12Months(
     accountsCounted += 1;
     const name = account.name || "Savings account";
     parts.push({ labelKey: `acc_${i}`, label: name, sign: "+", amount: interest });
+    partIsIsa.push(isIsaAccount(account));
     if (accountsCounted === 1) {
       singleAccount = { name, balance, rate, monthly: monthlyAtShare, interest };
     }
@@ -135,17 +138,25 @@ export function estimateSavingsInterestNext12Months(
   if (accountsCounted === 0) return null;
 
   const total = isa + outsideIsa;
-  const roundedTotal = Math.round(total);
-  const roundedIsa = Math.min(Math.max(0, Math.round(isa)), roundedTotal);
-  const roundedOther = roundedTotal - roundedIsa;
   const taxNotes: string[] = [
     "Assumes each rate stays the same and monthly savings go in at the end of the month.",
   ];
-  if (roundedIsa > 0 && roundedOther > 0) {
+  if (isa > 0 && outsideIsa > 0) {
+    // The split uses the parts exactly as the working shows them (pence when it is in pence), so
+    // it reads the same amounts as the lines above it.
+    const showPence = sumWorkingShowsPence(parts, total);
+    const factor = showPence ? 100 : 1;
+    let isaShown = 0;
+    let otherShown = 0;
+    parts.forEach((part, index) => {
+      const shown = Math.round(part.amount * factor);
+      if (partIsIsa[index]) isaShown += shown;
+      else otherShown += shown;
+    });
     taxNotes.push(
-      `${formatWorkingPounds(roundedIsa)} is tax-free ISA interest and ${formatWorkingPounds(roundedOther)} is outside an ISA before tax.`,
+      `${formatWorkingPounds(isaShown / factor, { showPence })} is tax-free ISA interest and ${formatWorkingPounds(otherShown / factor, { showPence })} is outside an ISA before tax.`,
     );
-  } else if (roundedIsa > 0) {
+  } else if (isa > 0) {
     taxNotes.push("Interest in an ISA is tax-free.");
   } else {
     taxNotes.push(
