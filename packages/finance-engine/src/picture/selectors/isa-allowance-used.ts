@@ -71,7 +71,7 @@ export function selectIsaAllowanceDetails(
       working: {
         kind: "formula",
         figureLabel: "paid into ISAs this tax year",
-        sentence: `No regular monthly saving is saved on your adult ISA accounts, so nothing is counted against the ${formatWorkingPounds(allowance)} annual allowance.`,
+        sentence: `No regular monthly saving is set on your adult ISA accounts, so nothing is counted against the ${formatWorkingPounds(allowance)} annual allowance.`,
         total: 0,
         notes: ISA_WORKING_NOTES,
       },
@@ -81,10 +81,16 @@ export function selectIsaAllowanceDetails(
   const raw = Math.round(monthly * months);
   const used = Math.min(allowance, raw);
   const monthLabel = months === 1 ? "1 month" : `${months} months`;
+  const wholeMonthly = Math.round(monthly);
+  const penceMonthly = Math.round(monthly * 100) / 100;
+  const showPence = wholeMonthly * months !== raw;
+  const shownProduct = showPence ? Math.round(penceMonthly * months * 100) / 100 : raw;
+  const monthlyText = formatWorkingPounds(monthly, { showPence });
+  const productText = formatWorkingPounds(shownProduct, { showPence });
   const sentence =
     raw > allowance
-      ? `${formatWorkingPounds(monthly)} a month \u00d7 ${monthLabel} since 6 April = ${formatWorkingPounds(raw)}, capped at the ${formatWorkingPounds(allowance)} annual ISA allowance.`
-      : `${formatWorkingPounds(monthly)} a month \u00d7 ${monthLabel} since 6 April = ${formatWorkingPounds(used)} paid into adult ISAs.`;
+      ? `${monthlyText} a month \u00d7 ${monthLabel} since 6 April = ${productText}, capped at the ${formatWorkingPounds(allowance)} annual ISA allowance.`
+      : `${monthlyText} a month \u00d7 ${monthLabel} since 6 April = ${productText} paid into adult ISAs.`;
   return {
     used,
     working: {
@@ -92,6 +98,7 @@ export function selectIsaAllowanceDetails(
       figureLabel: "paid into ISAs this tax year",
       sentence,
       total: used,
+      showPence,
       notes: ISA_WORKING_NOTES,
     },
   };
