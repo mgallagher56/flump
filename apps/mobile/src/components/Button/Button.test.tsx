@@ -1,5 +1,5 @@
 import { dark, light } from "@flump/tokens/native";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -12,7 +12,32 @@ const boxOf = (name: string) =>
 const labelOf = (name: string) =>
   StyleSheet.flatten(screen.getByText(name).props.style) as TextStyle;
 
+/** A touch on the button's view, as React Native's responder system delivers it. */
+const touch = (timestamp: number) => ({
+  persist: () => {},
+  currentTarget: { measure: () => {} },
+  nativeEvent: {
+    changedTouches: [],
+    identifier: 0,
+    locationX: 0,
+    locationY: 0,
+    pageX: 0,
+    pageY: 0,
+    target: 0,
+    timestamp,
+    touches: [],
+  },
+});
+/** Holds a finger on the button (Pressability's grant), so its pressed style shows. */
+const pressDown = (name: string) =>
+  fireEvent(screen.getByRole("button", { name }), "responderGrant", touch(1));
+/** Lifts it again. */
+const lift = (name: string) =>
+  fireEvent(screen.getByRole("button", { name }), "responderRelease", touch(500));
+
 describe("Button", () => {
+  afterEach(() => jest.useRealTimers());
+
   it("primary is the teal fill with the foreground label, in each theme", async () => {
     await render(
       <ThemeProvider scheme="light">
@@ -45,6 +70,88 @@ describe("Button", () => {
     expect(box.backgroundColor).toBe(fill ? light.colors[fill] : "transparent");
     expect(box.borderColor).toBe(edge ? light.colors[edge] : "transparent");
     expect(labelOf("Go").color).toBe(light.colors[label]);
+  });
+
+  // Shadows copied from native.generated.ts (W1 elevation.ts: buttonPrimary, buttonOutline).
+  const PRIMARY_SHADOW = {
+    light:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(15, 42, 42, 0.18), 0 6px 14px -6px rgba(15, 42, 42, 0.35)",
+    dark: "inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(0, 0, 0, 0.18), 0 6px 14px -6px rgba(0, 0, 0, 0.35)",
+  } as const;
+  const OUTLINE_SHADOW = {
+    light: "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.08)",
+    dark: "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.08)",
+  } as const;
+
+  it.each(["light", "dark"] as const)(
+    "%s: primary takes the buttonPrimary shadow, outline and secondary the buttonOutline one, the rest none",
+    async (scheme) => {
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <Button label="Primary" />
+          <Button variant="outline" label="Outline" />
+          <Button variant="secondary" label="Secondary" />
+          <Button variant="ghost" label="Ghost" />
+          <Button variant="danger" label="Danger" />
+        </ThemeProvider>,
+      );
+      expect(boxOf("Primary").boxShadow).toBe(PRIMARY_SHADOW[scheme]);
+      expect(boxOf("Outline").boxShadow).toBe(OUTLINE_SHADOW[scheme]);
+      expect(boxOf("Secondary").boxShadow).toBe(OUTLINE_SHADOW[scheme]);
+      expect(boxOf("Ghost").boxShadow).toBeUndefined();
+      expect(boxOf("Danger").boxShadow).toBeUndefined();
+    },
+  );
+
+  it("a disabled primary drops its shadow", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Button disabled label="Save" />
+      </ThemeProvider>,
+    );
+    expect(boxOf("Save").boxShadow).toBeUndefined();
+  });
+
+  // Hex values copied from native.generated.ts (light), web's hover tokens per variant.
+  it.each([
+    ["primary", "#2c323b", null, null],
+    ["secondary", "#e7f2ee", null, null],
+    ["outline", "#e7f2ee", "#084f45", "#084f45"],
+    ["ghost", "#e7f2ee", null, null],
+    ["link", null, null, "#084f45"],
+    ["dangerSubtle", "#fbe5e0", null, null],
+  ] as const)(
+    "%s while pressed takes web's hover look: fill %s, edge %s, label %s",
+    async (variant, fill, edge, label) => {
+      jest.useFakeTimers();
+      await render(
+        <ThemeProvider scheme="light">
+          <Button variant={variant} label="Go" />
+        </ThemeProvider>,
+      );
+      const resting = { box: boxOf("Go"), label: labelOf("Go").color };
+      await pressDown("Go");
+      const box = boxOf("Go");
+      expect(box.backgroundColor).toBe(fill ?? resting.box.backgroundColor);
+      expect(box.borderColor).toBe(edge ?? resting.box.borderColor);
+      expect(labelOf("Go").color).toBe(label ?? resting.label);
+      await lift("Go");
+      // Pressability holds the pressed look for its minimum press time (130 ms) after a quick tap.
+      await act(() => jest.advanceTimersByTime(200));
+      jest.useRealTimers();
+      expect(boxOf("Go").backgroundColor).toBe(resting.box.backgroundColor);
+      expect(labelOf("Go").color).toBe(resting.label);
+    },
+  );
+
+  it("a pending button keeps its resting colours when pressed", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Button pending label="Saving" />
+      </ThemeProvider>,
+    );
+    await pressDown("Saving");
+    expect(boxOf("Saving").backgroundColor).toBe("#14171c");
   });
 
   it("every size is at least 48 high; lg is 56", async () => {

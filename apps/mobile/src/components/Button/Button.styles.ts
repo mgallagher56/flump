@@ -23,6 +23,15 @@ interface VariantColours {
   readonly edge: ColorKey | null;
   /** Android's press ripple. iOS dims the button instead (CROSS-PLATFORM section 3). */
   readonly ripple: ColorKey;
+  /**
+   * Web's hover look, shown while the button is pressed (a phone has no hover): the fill, and for
+   * outline and link the deeper ink. `null` keeps the resting value.
+   */
+  readonly pressed: {
+    readonly fill: ColorKey | null;
+    readonly label?: ColorKey;
+    readonly edge?: ColorKey;
+  };
 }
 
 /** The same token pairs as the web recipe, so both platforms draw each variant alike. */
@@ -32,28 +41,51 @@ export const VARIANT_COLOURS: Record<ButtonVariant, VariantColours> = {
     label: "primary.foreground",
     edge: null,
     ripple: "primary.hover",
+    pressed: { fill: "primary.hover" },
   },
   secondary: {
     fill: "surface.card",
     label: "text.primary",
     edge: "border.strong",
     ripple: "surface.subtle",
+    pressed: { fill: "surface.subtle" },
   },
-  outline: { fill: null, label: "primary", edge: "primary", ripple: "surface.subtle" },
-  ghost: { fill: null, label: "text.primary", edge: null, ripple: "surface.subtle" },
-  link: { fill: null, label: "primary", edge: null, ripple: "surface.subtle" },
+  outline: {
+    fill: null,
+    label: "primary",
+    edge: "primary",
+    ripple: "surface.subtle",
+    pressed: { fill: "surface.subtle", label: "primary.emphasis", edge: "primary.emphasis" },
+  },
+  ghost: {
+    fill: null,
+    label: "text.primary",
+    edge: null,
+    ripple: "surface.subtle",
+    pressed: { fill: "surface.subtle" },
+  },
+  link: {
+    fill: null,
+    label: "primary",
+    edge: null,
+    ripple: "surface.subtle",
+    pressed: { fill: null, label: "primary.emphasis" },
+  },
   // text.onContrast clears 4.5:1 on the danger fill in both themes (packages/tokens contrast pairs).
   danger: {
     fill: "status.danger.solid",
     label: "text.onContrast",
     edge: null,
     ripple: "status.danger.border",
+    // Web dims the danger fill to 0.9 on hover; the platform's press feedback stands for it.
+    pressed: { fill: null },
   },
   dangerSubtle: {
     fill: null,
     label: "status.danger.text",
     edge: "status.danger.border",
     ripple: "status.danger.bg",
+    pressed: { fill: "status.danger.bg" },
   },
 };
 
@@ -69,6 +101,17 @@ export const IOS_PRESSED_OPACITY = 0.7;
 /** Press feedback (CROSS-PLATFORM section 3): iOS dims the button; Android draws a ripple instead. */
 export function pressedStyle(pressed: boolean, os: string): { opacity: number } | null {
   return pressed && os === "ios" ? { opacity: IOS_PRESSED_OPACITY } : null;
+}
+
+/** Web's hover look as a pressed style: only the parts the variant changes. */
+export function pressedColours(
+  pressed: VariantColours["pressed"],
+  theme: Theme,
+): { backgroundColor?: string; borderColor?: string } {
+  return {
+    ...(pressed.fill ? { backgroundColor: theme.colors[pressed.fill] } : {}),
+    ...(pressed.edge ? { borderColor: theme.colors[pressed.edge] } : {}),
+  };
 }
 
 /** Android's ripple for a variant, or none on a disabled button. */
@@ -102,7 +145,10 @@ export const createStyles = (theme: Theme) => {
       minHeight: theme.sizes["control.lg"] + theme.spacing["2"],
     },
     link: { paddingHorizontal: theme.spacing["1"], alignSelf: "flex-start" },
-    raised: { boxShadow: theme.shadows.raised },
+    // The redesign's medium depth (spec 2.5): the filled primary's lit edge and drop, and the
+    // outline and secondary buttons' lit edge (web's app-look.css gives both the outline shadow).
+    primaryShadow: { boxShadow: theme.shadows.buttonPrimary },
+    outlineShadow: { boxShadow: theme.shadows.buttonOutline },
     disabled: {
       backgroundColor: theme.colors[disabledFill],
       borderColor: theme.colors["border.subtle"],
