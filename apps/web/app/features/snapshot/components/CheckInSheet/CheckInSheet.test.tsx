@@ -513,24 +513,22 @@ describe("CheckInSheet", () => {
     // picture sits as high as the picture area is tall. The approved prototype (08bdad7c5) drew a
     // 228-unit calendar at 280px wide; today's calendar is 220 units, so the scene adds the
     // difference under the picture (never above it, where the prototype puts it straight under
-    // the buttons).
+    // the buttons): the picture's box keeps the prototype's 300 by 228 proportions at any width, so
+    // the area is exactly as tall as the prototype's, with no rounding left over.
     phoneWidth();
     setup();
     const scene = document.querySelector("[data-checkin-scene]") as HTMLElement;
     expect(scene).not.toBeNull();
     const classes = scene.className.split(" ");
-    const SPACING_PX: Record<string, number> = { "0": 0, "1": 4, "1.5": 6, "2": 8, "2.5": 10 };
-    const padding = (side: "pt" | "pb"): number => {
-      const token = classes.find((c) => c.startsWith(`${side}_`))?.slice(side.length + 1) ?? "0";
-      return SPACING_PX[token] ?? Number.NaN;
-    };
-    expect(classes.some((c) => c.startsWith("py_"))).toBe(false);
-    expect(padding("pt")).toBe(0);
-    const pictureWidth = 280;
-    const pictureHeight =
-      (documentDefinitions["check-in"].height * pictureWidth) / DOCUMENT_GRID_WIDTH;
-    const prototypeHeight =
-      (PROTOTYPE_CHECK_IN_PICTURE_HEIGHT * pictureWidth) / DOCUMENT_GRID_WIDTH;
-    expect(Math.abs(pictureHeight + padding("pb") - prototypeHeight)).toBeLessThan(1);
+    expect(classes.some((c) => /^p[tby]_/.test(c))).toBe(false);
+    const picture = (document.getElementById("checkin-start-scene") as HTMLElement)
+      .parentElement as HTMLElement;
+    expect(picture.className.split(" ")).toContain(
+      `asp_${DOCUMENT_GRID_WIDTH}_/_${PROTOTYPE_CHECK_IN_PICTURE_HEIGHT}`,
+    );
+    // Today's calendar is shorter, so it fits inside that box and starts at its top.
+    expect(documentDefinitions["check-in"].height).toBeLessThanOrEqual(
+      PROTOTYPE_CHECK_IN_PICTURE_HEIGHT,
+    );
   });
 });
