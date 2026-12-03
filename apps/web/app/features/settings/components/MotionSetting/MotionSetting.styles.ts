@@ -1,55 +1,35 @@
 import { cva } from "@repo/ui/styled-system/css";
 
+/** Spans the Profile tab's grid and sits at its start, so the card keeps its own width. */
 export const motionSection = cva({
   base: {
     gridColumn: "1 / -1",
+    justifySelf: "start",
     minWidth: 0,
+    maxWidth: "100%",
   },
 });
 
+/** The heading beside the switch, sized to its content (prototype: 14px by 18px, at most 640px). */
 export const motionCard = cva({
   base: {
-    display: "flex",
-    flexWrap: "wrap",
+    display: "inline-grid",
+    gridTemplateColumns: "auto auto",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: "4",
-    _highContrast: {
-      borderColor: "CanvasText",
-    },
-  },
-});
-
-export const motionIdentity = cva({
-  base: {
-    display: "flex",
-    alignItems: "center",
-    gap: "3",
-    minWidth: 0,
-  },
-});
-
-export const motionText = cva({
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "0.5",
-    minWidth: 0,
+    columnGap: "6",
+    width: "auto",
+    maxWidth: "640px",
+    py: "3.5",
+    px: "4.5",
+    // The heading drops above the switch where the two do not fit side by side.
+    smDown: { gridTemplateColumns: "minmax(0, 1fr)", rowGap: "2" },
   },
 });
 
 export const motionHeading = cva({
   base: {
     margin: 0,
-    textStyle: "heading.sm",
+    textStyle: "label.md",
     color: "text.primary",
-  },
-});
-
-export const motionLead = cva({
-  base: {
-    margin: 0,
-    textStyle: "body.sm",
-    color: "text.secondary",
   },
 });
