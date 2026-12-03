@@ -295,7 +295,6 @@ function simulateSchedule(
   while (month < maxMonths) {
     month++;
     displayDate = addUkCalendarMonths(referenceDate, month);
-    const monthUkDate = getUkCalendarDate(displayDate);
 
     const remainingDebts = activeDebts.filter((d) => d.balance > 0.01);
     if (remainingDebts.length === 0) {
@@ -324,10 +323,11 @@ function simulateSchedule(
       // Before a 0% deal ends the stored APR applies. From the end date on, the saved revert
       // APR applies, or the assumed rate when none is saved (0 is a saved rate).
       let currentApr = d.apr;
-      // The deal has ended in a month that falls on or after its end date (UK dates).
-      const expiry = d.promoExpiryDate ? new Date(d.promoExpiryDate) : undefined;
-      if (expiry && !Number.isNaN(expiry.getTime())) {
-        if (monthUkDate >= getUkCalendarDate(expiry)) {
+      // The deal has ended in a month whose UK date is on or after its end date. displayDate is
+      // 12:00 UTC on the month's UK date and a 'YYYY-MM-DD' end parses to 00:00 UTC, so this
+      // compares the dates. An end that does not parse (NaN) never ends the deal.
+      if (d.promoExpiryDate) {
+        if (displayDate.getTime() >= new Date(d.promoExpiryDate).getTime()) {
           const revert = resolvePromoRevertApr(d.revertApr);
           currentApr = Math.max(0, revert.aprPct);
           if (revert.assumed) d.revertAssumedApplied = true;

@@ -747,11 +747,14 @@ describe("a 0% deal with no rate saved for after it", () => {
     const later = run(promo({ promoAprExpiryDate: "2026-04-16" }), 3);
     expect(later.schedule.map((m) => m.totalInterestGbp)).toEqual([0, 0, 0]);
     expect(later.promoRevertAssumed).toEqual([]);
-    // The end is a UK date: a time on the end date is ignored and the date decides, so a deal
-    // ending at 00:00:01 UTC on 15 April has ended in month 3 too.
-    const timed = run(promo({ promoAprExpiryDate: "2026-04-15T00:00:01Z" }), 3);
-    expect(timed.schedule.map((m) => m.totalInterestGbp)).toEqual([0, 0, 16.6]);
-    expect(timed.promoRevertAssumed).toEqual([{ debtId: "p", aprPct: 24.9 }]);
+    // The end is a UK date ('YYYY-MM-DD'). Each month is taken at 12:00 UTC on its UK date, so a
+    // time on the end date up to 12:00 UTC still ends the deal in that month: 00:00:01 and
+    // 12:00:00 on 15 April both end it in month 3.
+    for (const end of ["2026-04-15T00:00:01Z", "2026-04-15T12:00:00Z"]) {
+      const timed = run(promo({ promoAprExpiryDate: end }), 3);
+      expect(timed.schedule.map((m) => m.totalInterestGbp)).toEqual([0, 0, 16.6]);
+      expect(timed.promoRevertAssumed).toEqual([{ debtId: "p", aprPct: 24.9 }]);
+    }
   });
 
   it("assumes nothing when the debt is paid off before the deal ends", () => {
