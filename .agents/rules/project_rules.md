@@ -184,7 +184,7 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
 
 ### 17. TypeScript 7 & Native Compiler Tooling
 
-- **Native CLI Compilation**: TypeScript 7.0 is compiled with Go and does not export Node programmatic compiler APIs. Framework CLIs that depend on Node compiler internals (such as Nest CLI's `nest build`) must be bypassed in favor of native `tsc` scripts (`"build": "tsc"`, `"dev": "tsc --watch"`).
+- **Native CLI Compilation**: TypeScript 7.0 is compiled with Go and does not export Node programmatic compiler APIs. Framework CLIs that depend on Node compiler internals (such as Nest CLI's `nest build`) must be bypassed in favor of native compiler scripts. Type checks run on tsrs, the Rust port of the TypeScript 7 checker, with each workspace's own project and flags (for example `"check-types": "tsrs --noEmit"`; owner decision, 3 Dec 2026). The emitting builds still run on `tsc` (`"build": "tsc"`) until their move to tsrs is proven against the current `dist` output.
 - **TypeScript 6 Compatibility Bridge**: When programmatic compiler APIs are strictly required by third-party tooling, ensure `@typescript/typescript6` is installed.
 - **Modern tsconfig Flags**: Do not use legacy compiler options removed in TS 7 (`moduleResolution: node10` or bare `baseUrl`). Use `"module": "NodeNext"` and `"moduleResolution": "NodeNext"` with `"rootDir": "./src"`.
 
