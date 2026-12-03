@@ -150,7 +150,8 @@ describe("Debt", () => {
         "debt-help-link",
       ];
       expect(testIdsInOrder().filter((id) => order.includes(id))).toEqual(order);
-      expect(screen.getByRole("header", { name: "Cards and loans" })).toBeOnTheScreen();
+      // The title is the header's page title (AppHeader), not repeated in the page.
+      expect(screen.queryByRole("header", { name: "Cards and loans" })).toBeNull();
       expect(
         screen.getByText(
           "What you owe, and an estimate of when it would be paid off at minimum payments.",

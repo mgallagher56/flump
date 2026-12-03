@@ -30,8 +30,8 @@ export interface DebtListProps {
 }
 
 /**
- * "Your debts", as web's `DebtAccountsList` (E12 S11): the heading with the apricot debt tile, its
- * one sentence, then one row a debt with its type and the amount owed as a positive figure in the
+ * "Your debts", as web's `DebtAccountsList` (E12 S11): the heading with the apricot CreditCard tile,
+ * its one sentence, then one row a debt with its type and the amount owed as a positive figure in the
  * ordinary text colour. Each row is the one control that opens the debt's edit form; past eight
  * rows the rest sit behind "Show all debts". Offline the rows are read-only.
  */
@@ -44,7 +44,6 @@ export function DebtList({ debts, onEdit, headingRef, testID = "debt-list" }: De
       name={debt.name}
       typeLine={debt.detail}
       balance={debt.balance}
-      tile={{ name: "trending-down", tone: "apricot" }}
       onPress={onEdit ? () => onEdit(debt.id) : undefined}
       // Web's edit button is named "Edit Credit card"; the row is that control here.
       accessibilityHint={onEdit ? editDebt(debt.name) : undefined}
@@ -58,7 +57,7 @@ export function DebtList({ debts, onEdit, headingRef, testID = "debt-list" }: De
       <SectionHeader
         title={LIST.title}
         description={LIST.description}
-        tile={{ name: "trending-down", tone: "apricot" }}
+        tile={{ name: "credit-card", tone: "apricot" }}
         headingRef={headingRef}
         testID={`${testID}-header`}
       />
