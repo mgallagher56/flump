@@ -329,6 +329,17 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
             </p>
             ${renderProvenanceComment("STYLE-GUIDE 8.2, 8.3, 11.1, 14 (3 Dec 2026); PRODUCTION-PLAN A5, A6, A11 to A13, G9, G10, G12")}
           </article>
+
+          <article class="timeline-entry">
+            <div class="timeline-head">
+              <span class="pill num">3 December 2026</span>
+              <h3 class="card-title">Explained figures across every calculation</h3>
+            </div>
+            <p class="prose">
+              Added a shared <code>FigureWorking</code> contract alongside every real finance-engine calculation and wired the small-stamped "How this is worked out" popover across 33 places spanning Home, Accounts, History, Budget, Pay, Debt, Savings and Pension, retiring the inline budget equation chip cleanly while keeping mobile entry exports in sync.
+            </p>
+            ${renderProvenanceComment("STYLE-GUIDE 7.2, 14 (W5, 3 Dec 2026); UX-GUIDELINES G15; PRODUCTION-PLAN W5")}
+          </article>
         </div>
       </div>
     </div>
