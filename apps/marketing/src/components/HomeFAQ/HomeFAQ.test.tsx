@@ -5,6 +5,14 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { faqMoment, HOME_FAQS, HomeFAQ } from "./HomeFAQ";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 vi.mock("../../motion/useGsapMoment", () => ({ useGsapMoment: vi.fn() }));
 
 const renderFaq = () =>
@@ -139,7 +147,7 @@ describe("HomeFAQ: prototype 10's cascade (MK2)", () => {
   it("unstacks the questions once, in document order, started by scroll and finished by time", () => {
     const { container } = renderFaq();
     // Plain selectors: role queries over the whole band are slow in happy-dom.
-    const list = container.querySelector("ul") as HTMLElement;
+    const list = htmlElement(container.querySelector("ul"));
     const { kit, set, create, tl } = fakeKit();
     faqMoment(kit, list);
     const [targets] = set.mock.calls[0] as unknown as [Array<Element>];

@@ -1,7 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { TextStyle, ViewStyle } from "react-native";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -9,10 +8,8 @@ import { Button } from "./Button";
 import { buttonStates } from "./Button.states";
 import { IOS_PRESSED_OPACITY, pressedStyle, rippleFor } from "./Button.styles";
 
-const boxOf = (name: string) =>
-  StyleSheet.flatten(screen.getByRole("button", { name }).props.style) as ViewStyle;
-const labelOf = (name: string) =>
-  StyleSheet.flatten(screen.getByText(name).props.style) as TextStyle;
+const boxOf = (name: string) => viewStyle(screen.getByRole("button", { name }).props.style);
+const labelOf = (name: string) => textStyle(screen.getByText(name).props.style);
 
 /** A touch on the button's view, as React Native's responder system delivers it. */
 const touch = (timestamp: number) => ({
@@ -274,9 +271,7 @@ describe("Button", () => {
       fontWeight: "400",
       textDecorationLine: "underline",
     });
-    const box = StyleSheet.flatten(
-      screen.getByRole("link", { name: "Change what counts" }).props.style,
-    ) as ViewStyle;
+    const box = viewStyle(screen.getByRole("link", { name: "Change what counts" }).props.style);
     expect(box).toMatchObject({ paddingHorizontal: 0, minHeight: 48, minWidth: 48 });
   });
   it("the label breaks only between words: a word too wide at the largest text shrinks instead", async () => {

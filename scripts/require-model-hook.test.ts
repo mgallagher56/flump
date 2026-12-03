@@ -7,14 +7,14 @@ import { join } from "node:path";
 const root = join(import.meta.dir, "..");
 const HOOK = join(root, ".claude/hooks/require-model.sh");
 
-function runHook(tool_name: string, tool_input: Record<string, unknown>) {
+function runHook(tool_name: string, tool_input: Readonly<Record<string, string>>) {
   return spawnSync("bash", [HOOK], {
     input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name, tool_input }),
     encoding: "utf8",
   });
 }
 
-const start = (input: Record<string, unknown>) =>
+const start = (input: Readonly<Record<string, string>>) =>
   runHook("mcp__ccd_session__start_session", { title: "Fix", prompt: "Fix it", ...input }).status;
 
 describe("require-model hook (AGENTS.md section 6)", () => {

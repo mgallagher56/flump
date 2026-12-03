@@ -15,6 +15,7 @@ import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { discoverMigrations } from "../testing/discoverMigrations";
 import type { MigrationClass } from "../testing/discoverMigrations";
+import { must } from "../testing/must";
 import { TIMESTAMP_COLUMNS } from "./TimestampsWithTimeZone1794358500000";
 
 // BE-08 (backend audit M1, M2, M3, M5): the three BE-08 migrations and the two writes that now run
@@ -42,7 +43,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     beforeEach(async () => {
-      assertSafeTestDatabase(TEST_DATABASE_URL as string, process.env);
+      assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
       const options = typeOrmOptionsFromEnv({
         NODE_ENV: "test",
         DATABASE_URL: TEST_DATABASE_URL,

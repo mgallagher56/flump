@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { ZERO_PERCENT_COPY, ZeroPercentCliffCalculator } from "./ZeroPercentCliffCalculator";
 
 const balanceSlider = () => screen.getByLabelText(ZERO_PERCENT_COPY.balance);
@@ -101,7 +102,7 @@ describe("ZeroPercentCliffCalculator", () => {
     enter(balancePill(), "3600");
     enter(monthsPill(), "-3");
     // Clamped to one month: the whole balance in a single payment.
-    expect((monthsPill() as HTMLInputElement).value).toBe("1");
+    expect(domAs(monthsPill(), HTMLInputElement).value).toBe("1");
     expect(outcomes().getByText("£3,600")).toBeDefined();
   });
 

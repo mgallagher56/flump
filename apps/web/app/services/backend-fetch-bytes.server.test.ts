@@ -12,6 +12,19 @@ afterEach(() => {
 const respond = (status: number, headers: Record<string, string> = {}, body = "abc") =>
   vi.fn().mockResolvedValue(new Response(body, { status, headers }));
 
+/** The BackendError a call rejects with; throws when it resolves or rejects with anything else. */
+const backendErrorOf = async (pending: Promise<unknown>): Promise<BackendError> => {
+  try {
+    await pending;
+  } catch (error: unknown) {
+    if (error instanceof BackendError) {
+      return error;
+    }
+    throw error;
+  }
+  throw new Error("expected a BackendError rejection");
+};
+
 describe("backendFetchBytes", () => {
   it("returns the bytes, content type and decoded filename, sending the bearer token", async () => {
     const fetchMock = respond(200, {
@@ -43,7 +56,7 @@ describe("backendFetchBytes", () => {
   ])("maps a %i response to a %s BackendError without retrying", async (status, kind) => {
     const fetchMock = respond(status, {}, "secret backend text");
     globalThis.fetch = fetchMock;
-    const err = await backendFetchBytes("/x", { accessToken: "tok" }).catch((error) => error);
+    const err = await backendErrorOf(backendFetchBytes("/x", { accessToken: "tok" }));
     expect(err).toBeInstanceOf(BackendError);
     expect(err.kind).toBe(kind);
     expect(err.message).not.toMatch(/secret|tok/);
@@ -52,22 +65,20 @@ describe("backendFetchBytes", () => {
 
   it("reports a network failure as unavailable", async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new TypeError("boom"));
-    const err = await backendFetchBytes("/x", { accessToken: "t" }).catch((error) => error);
+    const err = await backendErrorOf(backendFetchBytes("/x", { accessToken: "t" }));
     expect(err).toBeInstanceOf(BackendError);
     expect(err.kind).toBe("unavailable");
   });
 
   it("aborts on timeout and reports unavailable", async () => {
     vi.useFakeTimers();
-    globalThis.fetch = vi.fn(
-      (_url, init: RequestInit) =>
-        new Promise((_resolve, reject) => {
-          init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    globalThis.fetch = vi.fn<typeof fetch>(
+      (_url: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
         }),
-    ) as unknown as typeof fetch;
-    const pending = backendFetchBytes("/x", { accessToken: "t", timeoutMs: 50 }).catch(
-      (error) => error,
     );
+    const pending = backendErrorOf(backendFetchBytes("/x", { accessToken: "t", timeoutMs: 50 }));
     await vi.advanceTimersByTimeAsync(60);
     const err = await pending;
     expect(err).toBeInstanceOf(BackendError);
@@ -77,14 +88,14 @@ describe("backendFetchBytes", () => {
   it("rethrows the caller's abort unchanged", async () => {
     const controller = new AbortController();
     const reason = new Error("navigated away");
-    globalThis.fetch = vi.fn(
-      (_url, init: RequestInit) =>
-        new Promise((_resolve, reject) => {
-          init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    globalThis.fetch = vi.fn<typeof fetch>(
+      (_url: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
         }),
-    ) as unknown as typeof fetch;
+    );
     const pending = backendFetchBytes("/x", { accessToken: "t", signal: controller.signal }).catch(
-      (error) => error,
+      (error: unknown) => error,
     );
     controller.abort(reason);
     expect(await pending).toBe(reason);
@@ -101,16 +112,16 @@ describe("backendFetchBytes", () => {
     const reason = new Error("navigated away");
     controller.abort(reason);
     let received: AbortSignal | undefined;
-    globalThis.fetch = vi.fn((_url, init: RequestInit) => {
-      received = init.signal;
-      return init.signal?.aborted
+    globalThis.fetch = vi.fn<typeof fetch>((_url, init) => {
+      received = init?.signal ?? undefined;
+      return init?.signal?.aborted
         ? Promise.reject(init.signal.reason)
         : Promise.resolve(new Response("abc"));
-    }) as unknown as typeof fetch;
+    });
     const err = await backendFetchBytes("/x", {
       accessToken: "t",
       signal: controller.signal,
-    }).catch((error) => error);
+    }).catch((error: unknown) => error);
     expect(received?.aborted).toBe(true);
     expect(err).toBe(reason);
   });

@@ -182,7 +182,7 @@ export function readMetrics(page: Page): Promise<DomMetrics> {
       if (style.display === "contents") {
         return false;
       }
-      return !(el as HTMLElement).checkVisibility?.({ visibilityProperty: true });
+      return !el.checkVisibility?.({ visibilityProperty: true });
     };
     const label = (el: Element) =>
       (el.getAttribute("aria-label") || (el.textContent ?? "")).replaceAll(/\s+/g, " ").trim();

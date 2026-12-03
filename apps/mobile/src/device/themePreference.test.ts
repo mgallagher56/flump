@@ -44,7 +44,7 @@ describe("the stored theme choice", () => {
 
   it("reads System when the store cannot be read (a locked iPhone)", () => {
     const { store } = memoryStore();
-    (store.getItem as jest.Mock).mockImplementation(() => {
+    jest.mocked(store.getItem).mockImplementation(() => {
       throw new Error("locked");
     });
     expect(createThemePreferenceStore(store, ACCESSIBLE).read()).toBe("system");
@@ -66,7 +66,7 @@ describe("the stored theme choice", () => {
 
   it("a failed write is swallowed: the choice still applies while the app is open", async () => {
     const { store } = memoryStore();
-    (store.setItemAsync as jest.Mock).mockRejectedValue(new Error("full"));
+    jest.mocked(store.setItemAsync).mockRejectedValue(new Error("full"));
     await expect(createThemePreferenceStore(store, ACCESSIBLE).write("dark")).resolves.toBe(
       undefined,
     );

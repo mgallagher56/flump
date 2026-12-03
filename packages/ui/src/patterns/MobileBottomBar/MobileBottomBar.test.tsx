@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { materialGradients, stampShadows } from "../../tokens";
 import { sampleNavItems } from "../AppShell/AppShell.fixtures";
 import { MobileBottomBar } from "./MobileBottomBar";
@@ -30,7 +31,7 @@ describe("MobileBottomBar", () => {
     render(<MobileBottomBar activeKey="accounts" items={sampleNavItems} />);
     const stamps = screen
       .getAllByRole("link")
-      .map((link) => link.querySelector("[data-nav-icon]") as HTMLElement);
+      .map((link) => domAs(link.querySelector("[data-nav-icon]"), HTMLElement));
     expect(stamps).toHaveLength(5);
     for (const stamp of stamps) {
       expect(stamp.getAttribute("aria-hidden")).toBe("true");

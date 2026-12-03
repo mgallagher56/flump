@@ -106,7 +106,10 @@ const composedPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(new Set(centres).size).toBe(1);
   await expect(tops.length).toBe(NAMES.length + 2);
 
-  (document.activeElement as HTMLElement | null)?.blur();
+  const active = document.activeElement;
+  if (active instanceof HTMLElement || active instanceof SVGElement) {
+    active.blur();
+  }
   for (const el of [prev, ...dots, next]) {
     await userEvent.tab();
     await expect(document.activeElement).toBe(el);

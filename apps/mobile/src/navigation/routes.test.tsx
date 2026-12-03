@@ -28,6 +28,7 @@ import type { ApiClient } from "../data/apiClient";
 import { ApiProvider } from "../data/ApiProvider";
 import { fakeApi, testQueryClient } from "../data/fakeApi";
 import { household, routes } from "../features/check-in/checkInTestData";
+import { stringProp } from "../testing/hostTree";
 import { ThemeProvider } from "../theme/ThemeProvider";
 
 /**
@@ -140,7 +141,7 @@ describe("the signed-in routes", () => {
     jest.useRealTimers();
     jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     // Calls from an earlier test are not this test's.
-    (Linking.openURL as jest.Mock).mockClear();
+    jest.mocked(Linking.openURL).mockClear();
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -148,7 +149,7 @@ describe("the signed-in routes", () => {
     const { router } = await openApp("/");
     expect(router.getPathname()).toBe("/");
     expect(await screen.findByTestId("home-hero")).toBeOnTheScreen();
-    expect(screen.getAllByRole("tab").map((t) => t.props.testID)).toEqual([
+    expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
       "tab-home",
       "tab-accounts",
       "tab-budget",

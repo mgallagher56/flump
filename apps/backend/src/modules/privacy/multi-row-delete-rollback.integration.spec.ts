@@ -1,6 +1,5 @@
 import "reflect-metadata";
 import { Logger } from "@nestjs/common";
-import type { ConfigService } from "@nestjs/config";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import {
@@ -27,8 +26,8 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { financeServiceWithIntake } from "../../testing/finance-service";
+import { must } from "../../testing/must";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
-import type { BankProviderRegistry } from "../banking/providers/provider.registry";
 import { UserProfileService } from "../profile/user-profile.service";
 import { AccountDeletionService } from "./account-deletion.service";
 
@@ -50,7 +49,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     const savedNodeEnv = process.env.NODE_ENV;
 
     beforeAll(async () => {
-      const url = process.env.TEST_DATABASE_URL as string;
+      const url = must(process.env.TEST_DATABASE_URL, "TEST_DATABASE_URL");
       assertSafeTestDatabase(url, process.env);
       process.env.NODE_ENV = "test";
       const options = typeOrmOptionsFromEnv({ NODE_ENV: "test", DATABASE_URL: url });
@@ -183,8 +182,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ds.getRepository(AccountDetail),
         ds.getRepository(BankConnection),
         ds.getRepository(UserProfile),
-        { getProvider: () => undefined } as unknown as BankProviderRegistry,
-        { get: () => undefined } as unknown as ConfigService,
+        { getProvider: () => undefined },
+        { get: () => undefined },
       );
 
     it("a financial data reset that fails part-way leaves every row and the profile as they were", async () => {

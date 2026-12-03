@@ -1,5 +1,4 @@
 // @vitest-environment node
-import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import {
@@ -39,7 +38,12 @@ async function start(env: Env, allow?: () => boolean, status = 200) {
     const s = app.listen(0, "127.0.0.1", () => resolve(s));
   });
   servers.push(server);
-  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const address = server.address();
+  if (typeof address !== "object" || address === null) {
+    throw new Error("expected the test server to listen on a TCP port");
+  }
+  const port = address.port;
+  const base = `http://127.0.0.1:${port}`;
   const nextLine = () =>
     new Promise<void>((r) => {
       notify = r;
@@ -121,7 +125,7 @@ describe("analyticsMiddleware", () => {
     await got;
     expect(res.headers.get("set-cookie")).toBeNull();
     expect(lines).toHaveLength(1);
-    expect(JSON.parse(lines[0] as string)).toEqual({
+    expect(JSON.parse(lines[0] ?? "")).toEqual({
       type: "pageview",
       key: "/pricing",
       ref: "news.example",
@@ -135,7 +139,7 @@ describe("analyticsMiddleware", () => {
     const got = nextLine();
     await (await fetch(`${base}/nope/123`, nav())).text();
     await got;
-    expect(JSON.parse(lines[0] as string).key).toBe("other");
+    expect(JSON.parse(lines[0] ?? "").key).toBe("other");
   });
 
   it("is disabled when either env var is missing", async () => {
@@ -184,7 +188,7 @@ describe("analyticsMiddleware", () => {
     const got = nextLine();
     await (await fetch(`${base}/pricing`, nav())).text();
     await got;
-    expect(JSON.parse(lines[0] as string).key).toBe("other");
+    expect(JSON.parse(lines[0] ?? "").key).toBe("other");
   });
 
   it("drops lines over the global rate cap", async () => {

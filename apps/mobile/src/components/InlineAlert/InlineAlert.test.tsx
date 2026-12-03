@@ -1,15 +1,13 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { TextStyle, ViewStyle } from "react-native";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { InlineAlert } from "./InlineAlert";
 import { inlineAlertStates } from "./InlineAlert.states";
 
-const boxOf = () => StyleSheet.flatten(screen.getByRole("alert").props.style) as ViewStyle;
-const textOf = (message: string) =>
-  StyleSheet.flatten(screen.getByText(message).props.style) as TextStyle;
+const boxOf = () => viewStyle(screen.getByRole("alert").props.style);
+const textOf = (message: string) => textStyle(screen.getByText(message).props.style);
 
 describe("InlineAlert", () => {
   it("is an alert that screen readers announce, with the message as its words", async () => {

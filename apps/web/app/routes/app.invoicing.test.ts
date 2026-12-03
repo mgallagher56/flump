@@ -1,13 +1,16 @@
 // @vitest-environment node
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-const backendFetch = vi.fn();
-const backendFetchAll = vi.fn();
+type FetchOptions = { accessToken?: string; method?: string; body?: object; ifMatch?: string };
+const backendFetch = vi.fn<(endpoint: string, opts?: FetchOptions) => Promise<object>>();
+const backendFetchAll = vi.fn<(endpoint: string, opts?: FetchOptions) => Promise<Array<object>>>();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
-  backendFetchAll: (...a: Array<unknown>) => backendFetchAll(...a),
+  backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
+  backendFetchAll: (...a: Parameters<typeof backendFetchAll>) => backendFetchAll(...a),
 }));
 vi.mock("~/utils/auth.server", () => ({
   getAuthSession: async () => ({ user: { id: "u1" }, accessToken: "tok" }),
@@ -33,8 +36,15 @@ const settingsFixture = {
   updatedAt: "2026-11-15T10:00:00.000Z",
 };
 
-const loaderArgs = () =>
-  ({ request: new Request("http://localhost/app/invoicing"), params: {}, context: {} }) as never;
+const routeArgs = (request: Request): LoaderFunctionArgs => ({
+  request,
+  url: new URL(request.url),
+  pattern: "/",
+  params: {},
+  context: new RouterContextProvider(),
+});
+
+const loaderArgs = () => routeArgs(new Request("http://localhost/app/invoicing"));
 
 const actionArgs = (intent: string, fields: Record<string, string>) => {
   const body = new FormData();
@@ -42,11 +52,7 @@ const actionArgs = (intent: string, fields: Record<string, string>) => {
   for (const [k, v] of Object.entries(fields)) {
     body.set(k, v);
   }
-  return {
-    request: new Request("http://localhost/app/invoicing", { method: "POST", body }),
-    params: {},
-    context: {},
-  } as never;
+  return routeArgs(new Request("http://localhost/app/invoicing", { method: "POST", body }));
 };
 
 describe("app.invoicing route loader and action (E37 S2)", () => {
@@ -60,7 +66,7 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
   });
 
   let profile: { employmentType: string | null } = { employmentType: null };
-  const workspace = (taxRecords: Array<unknown> = [], employmentType: string | null = null) => {
+  const workspace = (taxRecords: Array<object> = [], employmentType: string | null = null) => {
     profile = { employmentType };
     backendFetchAll.mockImplementation(async (endpoint: string) => {
       if (endpoint === "/tax-records") {

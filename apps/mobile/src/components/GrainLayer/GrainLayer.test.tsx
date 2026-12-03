@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
+import type { HostElement } from "../../testing/hostTree";
+import { hostElements } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { GrainLayer } from "./GrainLayer";
 import { grainLayerStates } from "./GrainLayer.states";
@@ -40,33 +42,11 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-interface HostNode {
-  type: string;
-  props: Record<string, unknown>;
-  children: Array<HostNode | string> | null;
-}
 /** Every host image in the rendered tree, hidden ones included, in order. */
-function tiles(): Array<HostNode> {
-  const found: Array<HostNode> = [];
-  const walk = (node: HostNode | string) => {
-    if (typeof node === "string") {
-      return;
-    }
-    if (node.type === "Image") {
-      found.push(node);
-    }
-    for (const child of node.children ?? []) {
-      walk(child);
-    }
-  };
-  const root = screen.toJSON() as HostNode | Array<HostNode> | null;
-  for (const node of Array.isArray(root) ? root : root ? [root] : []) {
-    walk(node);
-  }
-  return found;
+function tiles(): Array<HostElement> {
+  return hostElements().filter((node) => node.type === "Image");
 }
-const tileStyle = (i: number) =>
-  StyleSheet.flatten(tiles()[i]?.props.style as ViewStyle) as ViewStyle;
+const tileStyle = (i: number) => viewStyle(tiles()[i]?.props.style);
 
 async function renderMeasured(
   width: number,

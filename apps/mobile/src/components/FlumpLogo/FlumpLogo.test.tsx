@@ -4,6 +4,8 @@ import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
 import { processColor } from "react-native";
 import * as web from "../../../../../packages/ui/src/primitives/FlumpLogo/FlumpLogo.art";
+import type { HostElement } from "../../testing/hostTree";
+import { hostElements } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { FlumpLogo } from "./FlumpLogo";
 import { flumpLogoStates } from "./FlumpLogo.states";
@@ -12,24 +14,8 @@ import { floorLayout, LOGO_ART, LOGO_OPACITY, orbLayout } from "./FlumpLogo.styl
 /** The hidden logo is still in the tree; queries skip hidden elements unless asked. */
 const HIDDEN = { includeHiddenElements: true } as const;
 
-interface SvgNode {
-  type: string;
-  props: { fill?: { type: number; payload?: number }; d?: string; gradient?: Array<number> };
-  children: Array<SvgNode> | null;
-}
-
-function svgNodes(type: string): Array<SvgNode> {
-  const out: Array<SvgNode> = [];
-  const walk = (node: SvgNode) => {
-    if (node.type === type) {
-      out.push(node);
-    }
-    for (const child of node.children ?? []) {
-      walk(child);
-    }
-  };
-  walk(screen.toJSON() as unknown as SvgNode);
-  return out;
+function svgNodes(type: string): Array<HostElement> {
+  return hostElements().filter((node) => node.type === type);
 }
 
 /**

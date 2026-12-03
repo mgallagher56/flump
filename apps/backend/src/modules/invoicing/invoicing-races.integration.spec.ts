@@ -11,6 +11,7 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import type { MigrationClass } from "../../testing/discoverMigrations";
+import { must } from "../../testing/must";
 import { InvoicingService } from "./invoicing.service";
 
 // Invoicing races (audit follow-up, 22 November 2026). Real Postgres only: row locks and
@@ -25,14 +26,22 @@ import { InvoicingService } from "./invoicing.service";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const PERSON = ["user", "races", String(Date.now())].join("_");
 
+/** The class name of a rejection reason; throws when the reason is not an Error. */
+const errorName = (reason: unknown): string => {
+  if (!(reason instanceof Error)) {
+    throw new Error("expected the rejection reason to be an Error");
+  }
+  return reason.constructor.name;
+};
+
 /** One request won and the other was refused with a 409, not a 500. */
 const oneWonOneRefused = <T>(results: Array<PromiseSettledResult<T>>): T => {
   const won = results.filter((r): r is PromiseFulfilledResult<T> => r.status === "fulfilled");
   const lost = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
-  expect(lost.map((r) => (r.reason as Error).constructor.name)).toEqual(["ConflictException"]);
+  expect(lost.map((r) => errorName(r.reason))).toEqual(["ConflictException"]);
   expect(lost[0]?.reason).toBeInstanceOf(ConflictException);
   expect(won).toHaveLength(1);
-  return (won[0] as PromiseFulfilledResult<T>).value;
+  return must(won[0], "the fulfilled result").value;
 };
 
 const release = async (runner: QueryRunner): Promise<void> => {
@@ -56,7 +65,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     beforeEach(async () => {
-      assertSafeTestDatabase(TEST_DATABASE_URL as string, process.env);
+      assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
       const options = typeOrmOptionsFromEnv({
         NODE_ENV: "test",
         DATABASE_URL: TEST_DATABASE_URL,
@@ -174,8 +183,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         this: Repository<WorkLogEntry>,
         options,
       ) {
-        const rows = await find.call(this, options);
-        const where = options?.where as Record<string, unknown> | undefined;
+        const rows: Array<WorkLogEntry> = await find.call(this, options);
+        const where = Array.isArray(options?.where) ? undefined : options?.where;
         const unordered = where?.id instanceof FindOperator && !options?.lock && !options?.order;
         if (this.metadata.target === WorkLogEntry && unordered && ++unorderedReads === 2) {
           return [...rows].reverse();

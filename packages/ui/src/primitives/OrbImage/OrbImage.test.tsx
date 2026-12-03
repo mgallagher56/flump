@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+import type { GlobalStyleObject, SystemStyleObject } from "../../../styled-system/types";
+import { domAs } from "../../testing";
 import { OrbImage } from "./OrbImage";
 import { orbImageGlobalCss } from "./OrbImage.styles";
 
-type Style = Record<string, any>;
-const rule = (selector: string): Style => {
-  const style = (orbImageGlobalCss as Record<string, Style>)[selector];
+const globalCss: GlobalStyleObject = orbImageGlobalCss;
+const rule = (selector: string): SystemStyleObject => {
+  const style = globalCss[selector];
   if (style === undefined) {
     throw new Error(`no style for ${selector}`);
   }
@@ -15,7 +17,7 @@ const rule = (selector: string): Style => {
 };
 const ORBS_CSS = readFileSync(path.resolve(__dirname, "../../assets/orbs/orbs.css"), "utf8");
 
-const orbOf = (container: HTMLElement) => container.firstElementChild as HTMLElement;
+const orbOf = (container: HTMLElement) => domAs(container.firstElementChild, HTMLElement);
 
 describe("OrbImage", () => {
   it("is decorative: aria-hidden, no role, no name and nothing focusable", () => {

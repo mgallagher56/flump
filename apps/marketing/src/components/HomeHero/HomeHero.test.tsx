@@ -334,8 +334,8 @@ describe("heroAssembly", () => {
     expect(timeline.play).toHaveBeenCalledTimes(1);
     // It starts from the server render's start state: six pieces already shown where they float,
     // each centred on its own middle, and the dashboard pushed back under them.
-    const pieces = gsap.set.mock.calls.filter((c) =>
-      (c[0] as Element)?.hasAttribute?.("data-hero-piece"),
+    const pieces = gsap.set.mock.calls.filter(
+      (c) => c[0] instanceof Element && c[0].hasAttribute("data-hero-piece"),
     );
     expect(pieces).toHaveLength(6);
     expect(pieces[0]?.[1]).toMatchObject({ xPercent: -50, yPercent: -50, z: 60, opacity: 1 });
@@ -533,8 +533,8 @@ describe("heroScroll (prototype 11's version)", () => {
       expect.objectContaining({ progress: 0.5, duration: FOLLOW_S, ease: "calm" }),
     );
     // The six pieces float apart in depth, centred on their own middles.
-    const pieces = gsap.set.mock.calls.filter((c) =>
-      (c[0] as Element)?.hasAttribute?.("data-hero-piece"),
+    const pieces = gsap.set.mock.calls.filter(
+      (c) => c[0] instanceof Element && c[0].hasAttribute("data-hero-piece"),
     );
     expect(pieces).toHaveLength(6);
     expect(pieces[0]?.[1]).toMatchObject({ xPercent: -50, yPercent: -50, z: 60, opacity: 1 });

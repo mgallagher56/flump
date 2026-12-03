@@ -1,7 +1,8 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
+import { stringProp } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { OptionList } from "./OptionList";
@@ -11,9 +12,7 @@ const labelColour = (text: string) =>
   (StyleSheet.flatten(screen.getByText(text).props.style) as { color?: string }).color;
 
 const styleOf = (testID: string) =>
-  StyleSheet.flatten(
-    screen.getByTestId(testID, { includeHiddenElements: true }).props.style,
-  ) as ViewStyle;
+  viewStyle(screen.getByTestId(testID, { includeHiddenElements: true }).props.style);
 
 describe("OptionList", () => {
   beforeEach(() => jest.useRealTimers());
@@ -39,7 +38,11 @@ describe("OptionList", () => {
       ["Dark", false],
     ]);
     // Position in the group, as a screen reader reads a native radio list.
-    expect(radios.map((r) => r.props.accessibilityHint)).toEqual(["1 of 3", "2 of 3", "3 of 3"]);
+    expect(radios.map((r) => stringProp(r, "accessibilityHint"))).toEqual([
+      "1 of 3",
+      "2 of 3",
+      "3 of 3",
+    ]);
     for (const radio of radios) {
       expect(StyleSheet.flatten(radio.props.style)).toMatchObject({ minHeight: 48, minWidth: 48 });
     }
@@ -110,9 +113,7 @@ describe("OptionList", () => {
       </ThemeProvider>,
     );
     const dot = screen.getByTestId("option-dot-2", { includeHiddenElements: true });
-    expect((StyleSheet.flatten(dot.props.style) as ViewStyle).backgroundColor).toBe(
-      set.colors["primary.solid"],
-    );
+    expect(viewStyle(dot.props.style).backgroundColor).toBe(set.colors["primary.solid"]);
     expect(screen.queryByTestId("option-dot-1", { includeHiddenElements: true })).toBeNull();
   });
 

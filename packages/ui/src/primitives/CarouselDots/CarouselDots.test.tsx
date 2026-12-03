@@ -118,16 +118,16 @@ describe("CarouselDots", () => {
 
   it("keeps the dots on one row with 24px targets that do not grow on touch", () => {
     expect(carouselDotsGroupRecipe.raw().flexWrap).toBe("nowrap");
-    const button = carouselDotButtonRecipe.raw() as Record<string, unknown>;
+    const button = carouselDotButtonRecipe.raw();
     expect(button["@media (pointer: coarse)"]).toBeUndefined();
   });
 
   it("gives every dot at least a 24px target and the current dot a different shape", () => {
-    const button = carouselDotButtonRecipe.raw() as Record<string, unknown>;
+    const button = carouselDotButtonRecipe.raw();
     expect(button.minWidth).toBe("24px");
     expect(button.minHeight).toBe("24px");
-    const rest = carouselDotRecipe.raw({ current: false }) as Record<string, unknown>;
-    const current = carouselDotRecipe.raw({ current: true }) as Record<string, unknown>;
+    const rest = carouselDotRecipe.raw({ current: false });
+    const current = carouselDotRecipe.raw({ current: true });
     expect(current.width).not.toBe(rest.width);
     expect(current.backgroundColor).toBe("chart.primary");
     expect(rest.backgroundColor).toBe("transparent");

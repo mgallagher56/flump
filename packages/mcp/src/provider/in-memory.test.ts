@@ -12,13 +12,19 @@ import {
 const data = (extra: Record<string, unknown>) => ({ ...emptyUser, ...extra });
 const queriesOver = (input: BuildContextPackInput) => inMemoryQueries(async () => input);
 
-const at = (value: string) => parseMonth(value) as number;
+const at = (value: string): number => {
+  const month = parseMonth(value);
+  if (month === null) {
+    throw new Error(`not a month: ${value}`);
+  }
+  return month;
+};
 
 describe("parseMonth", () => {
   it("reads YYYY-MM back as the same month", () => {
     // monthLabel turns an index back into "YYYY-MM"; a parsed month must name the same month.
     for (const value of ["2026-03", "2026-01", "2026-12", "1999-07"]) {
-      expect(monthLabel(parseMonth(value) as number)).toBe(value);
+      expect(monthLabel(at(value))).toBe(value);
     }
   });
 

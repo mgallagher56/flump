@@ -6,6 +6,14 @@ import { drawChartMoment, placeChart, settleDrawnCharts } from "./drawChartMomen
 import { DrawnLineChart } from "./DrawnLineChart";
 import type { DrawnLineChartProps } from "./DrawnLineChart";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 const PROPS: DrawnLineChartProps = {
   id: "test",
   values: [0, 50, 100],
@@ -21,7 +29,7 @@ const PROPS: DrawnLineChartProps = {
 
 const chartOf = () => {
   const { container } = render(<DrawnLineChart {...PROPS} />);
-  return container.querySelector<HTMLElement>("[data-drawn-chart]") as HTMLElement;
+  return htmlElement(container.querySelector("[data-drawn-chart]"));
 };
 
 describe("chart geometry", () => {
@@ -89,7 +97,7 @@ describe("drawChartMoment", () => {
     const fromTo = vi.fn();
     drawChartMoment(
       { fromTo } as unknown as MomentTimeline,
-      chart.parentElement as HTMLElement,
+      htmlElement(chart.parentElement),
       0.3,
       1.8,
     );
@@ -116,7 +124,7 @@ describe("drawChartMoment", () => {
   it("puts a chart left part-way back to finished", () => {
     const chart = chartOf();
     placeChart(chart, 0.2);
-    settleDrawnCharts(chart.parentElement as HTMLElement);
+    settleDrawnCharts(htmlElement(chart.parentElement));
     expect(chart.querySelector("[data-chart-clip]")?.getAttribute("width")).toBe("600");
     expect(chart.querySelector("[data-readout-text]")?.textContent).toBe("£100, Mar");
     expect(chart.querySelector("[data-readout-box]")?.getAttribute("x")).toBe(

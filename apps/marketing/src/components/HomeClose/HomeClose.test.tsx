@@ -3,13 +3,21 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { closeMoment, HomeClose } from "./HomeClose";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 vi.mock("../../motion/useGsapMoment", () => ({ useGsapMoment: vi.fn() }));
 vi.mock("../../utils/url", () => ({ getAppUrl: () => "https://app.example.test" }));
 
 describe("HomeClose", () => {
   it("asks the closing question on the calm canvas band (prototype 11), never a dark band", () => {
     const { container } = render(<HomeClose />);
-    const band = container.querySelector("#get-started") as HTMLElement;
+    const band = htmlElement(container.querySelector("#get-started"));
     expect(band.getAttribute("data-tone-band")).toBe("canvas");
     expect(band.getAttribute("data-home-section-name")).toBe("Get started");
     expect(screen.getByRole("region", { name: "Ready to see where you stand?" })).toBe(band);
@@ -53,7 +61,7 @@ describe("HomeClose", () => {
 
   it("brings the card in, then gathers the stack from prototype 10's places, once, by time", () => {
     render(<HomeClose />);
-    const root = screen.getByTestId("home-final-cta").parentElement?.parentElement as HTMLElement;
+    const root = htmlElement(screen.getByTestId("home-final-cta").parentElement?.parentElement);
     screen.getByTestId("close-stack").style.setProperty("--stack-scale", "0.5");
     const calls: Array<[unknown, Record<string, unknown>]> = [];
     const timeline = {
@@ -93,7 +101,7 @@ describe("HomeClose", () => {
 
   it("lifts another picture in whole, with no gather", () => {
     render(<HomeClose picture={<p>Another picture</p>} />);
-    const root = screen.getByTestId("home-final-cta").parentElement?.parentElement as HTMLElement;
+    const root = htmlElement(screen.getByTestId("home-final-cta").parentElement?.parentElement);
     const targets: Array<unknown> = [];
     const timeline = {
       from: (target: unknown) => {

@@ -1,6 +1,5 @@
 // @vitest-environment node
 import fs from "node:fs";
-import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import express from "express";
@@ -46,7 +45,12 @@ async function start(opts: { cacheHtml: boolean; nonce?: string }) {
     const s = app.listen(0, "127.0.0.1", () => resolve(s));
   });
   servers.push(server);
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const address = server.address();
+  if (typeof address !== "object" || address === null) {
+    throw new Error("expected the test server to listen on a TCP port");
+  }
+  const port = address.port;
+  return `http://127.0.0.1:${port}`;
 }
 
 describe("brand book route", () => {

@@ -1,14 +1,12 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { TextStyle } from "react-native";
+import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { formatWholePounds, Money, spokenPounds } from "./Money";
 import { moneyStates } from "./Money.states";
 
-const styleOf = (testID: string) =>
-  StyleSheet.flatten(screen.getByTestId(testID).props.style) as TextStyle;
+const styleOf = (testID: string) => textStyle(screen.getByTestId(testID).props.style);
 
 describe("Money", () => {
   it("shows whole pounds, rounding pence to the nearest pound", async () => {

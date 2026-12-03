@@ -1,5 +1,7 @@
 // @vitest-environment node
 // happy-dom drops Set-Cookie on Response, so use the native Node fetch classes.
+import { RouterContextProvider } from "react-router";
+import type { ActionFunctionArgs } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
@@ -24,8 +26,25 @@ import { action, loader } from "./logout._index";
 // The global test setup stubs react-router; the loader needs the real `redirect`.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
+/** Route arguments for a request; logout reads only `request`. */
+const argsFor = (request: Request): ActionFunctionArgs => ({
+  request,
+  url: new URL(request.url),
+  pattern: "/logout",
+  params: {},
+  context: new RouterContextProvider(),
+});
+
 const makeArgs = (url: string, method = "GET", headers?: Record<string, string>) =>
-  ({ request: new Request(url, { method, headers }), params: {}, context: {} }) as any;
+  argsFor(new Request(url, { method, headers }));
+
+/** The action's answer as a Response; throws when it is anything else. */
+const responseOf = (value: unknown): Response => {
+  if (value instanceof Response) {
+    return value;
+  }
+  throw new Error("expected the action to answer with a Response");
+};
 
 const CLEAR_COOKIE = "flump_has_session=; Path=/; SameSite=Lax; Max-Age=0";
 // Added by the shared `sessionClearCookies` when authkit's response did not clear the session itself.
@@ -60,11 +79,7 @@ describe("logout action", () => {
   it("sends a 'Sign in again' sign-out to /login with the settings Data tab return path", async () => {
     vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");
     const body = new URLSearchParams({ next: "/app/profile?tab=data" });
-    await action({
-      request: new Request("https://web.example.test/logout", { method: "POST", body }),
-      params: {},
-      context: {},
-    } as any);
+    await action(argsFor(new Request("https://web.example.test/logout", { method: "POST", body })));
     expect(mocks.signOut.mock.calls[0][1]).toEqual({
       returnTo: "https://web.example.test/login?returnTo=%2Fapp%2Fprofile%3Ftab%3Ddata",
     });
@@ -73,11 +88,7 @@ describe("logout action", () => {
   it("also accepts the account deletion page as the return path", async () => {
     vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");
     const body = new URLSearchParams({ next: "/account-deleted?state=pending" });
-    await action({
-      request: new Request("https://web.example.test/logout", { method: "POST", body }),
-      params: {},
-      context: {},
-    } as any);
+    await action(argsFor(new Request("https://web.example.test/logout", { method: "POST", body })));
     expect(mocks.signOut.mock.calls[0][1]).toEqual({
       returnTo: "https://web.example.test/login?returnTo=%2Faccount-deleted%3Fstate%3Dpending",
     });
@@ -86,15 +97,15 @@ describe("logout action", () => {
   it("builds the return URL from configuration, never from forwarded host headers", async () => {
     vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");
     const body = new URLSearchParams({ next: "/app/profile?tab=data" });
-    await action({
-      request: new Request("https://web.example.test/logout", {
-        method: "POST",
-        body,
-        headers: { "X-Forwarded-Host": "evil.example", "X-Forwarded-Proto": "https" },
-      }),
-      params: {},
-      context: {},
-    } as any);
+    await action(
+      argsFor(
+        new Request("https://web.example.test/logout", {
+          method: "POST",
+          body,
+          headers: { "X-Forwarded-Host": "evil.example", "X-Forwarded-Proto": "https" },
+        }),
+      ),
+    );
     expect(mocks.signOut.mock.calls[0][1].returnTo).toBe(
       "https://web.example.test/login?returnTo=%2Fapp%2Fprofile%3Ftab%3Ddata",
     );
@@ -104,22 +115,18 @@ describe("logout action", () => {
     vi.stubEnv("WORKOS_REDIRECT_URI", "");
     mocks.hasSealedSession.mockResolvedValue(false);
     const body = new URLSearchParams({ next: "/app/profile?tab=data" });
-    const res = (await action({
-      request: new Request("https://web.example.test/logout", { method: "POST", body }),
-      params: {},
-      context: {},
-    } as any)) as Response;
+    const res = responseOf(
+      await action(
+        argsFor(new Request("https://web.example.test/logout", { method: "POST", body })),
+      ),
+    );
     expect(res.headers.get("Location")).toBe("/login?returnTo=%2Fapp%2Fprofile%3Ftab%3Ddata");
   });
 
   it("ignores any other return path (no open redirect)", async () => {
     vi.stubEnv("VITE_MARKETING_URL", "https://marketing.example.test");
     const body = new URLSearchParams({ next: "https://evil.example/" });
-    await action({
-      request: new Request("https://web.example.test/logout", { method: "POST", body }),
-      params: {},
-      context: {},
-    } as any);
+    await action(argsFor(new Request("https://web.example.test/logout", { method: "POST", body })));
     expect(mocks.signOut.mock.calls[0][1]).toEqual({ returnTo: "https://marketing.example.test" });
   });
 
@@ -147,7 +154,7 @@ describe("logout action", () => {
   });
 
   it("clears the presence cookie host-only (no Domain) on localhost", async () => {
-    const res = (await action(makeArgs("http://localhost:3000/logout", "POST"))) as Response;
+    const res = responseOf(await action(makeArgs("http://localhost:3000/logout", "POST")));
     expect(res.headers.getSetCookie()).toEqual([SESSION_CLEAR, CLEAR_COOKIE]);
   });
 
@@ -160,7 +167,7 @@ describe("logout action", () => {
         headers: { "Set-Cookie": "__Host-wos-session=; Max-Age=0; Path=/" },
       }),
     );
-    const res = (await action(makeArgs("https://web.example.test/logout", "POST"))) as Response;
+    const res = responseOf(await action(makeArgs("https://web.example.test/logout", "POST")));
     expect(res.headers.getSetCookie()).toEqual([
       "__Host-wos-session=; Max-Age=0; Path=/",
       `${CLEAR_COOKIE}; Secure`,
@@ -171,14 +178,14 @@ describe("logout action", () => {
   it("does not add the legacy clear when the configured name is wos-session or outside production", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("WORKOS_COOKIE_NAME", "wos-session");
-    let res = (await action(makeArgs("https://web.example.test/logout", "POST"))) as Response;
+    let res = responseOf(await action(makeArgs("https://web.example.test/logout", "POST")));
     expect(res.headers.getSetCookie()).toEqual([
       "wos-session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
       `${CLEAR_COOKIE}; Secure`,
     ]);
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("WORKOS_COOKIE_NAME", "__Host-wos-session");
-    res = (await action(makeArgs("https://web.example.test/logout", "POST"))) as Response;
+    res = responseOf(await action(makeArgs("https://web.example.test/logout", "POST")));
     expect(res.headers.getSetCookie()).toEqual([
       "__Host-wos-session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
       `${CLEAR_COOKIE}; Secure`,
@@ -186,7 +193,7 @@ describe("logout action", () => {
   });
 
   it("clears the presence cookie host-only with Secure on https hosts", async () => {
-    const res = (await action(makeArgs("https://web.example.test/logout", "POST"))) as Response;
+    const res = responseOf(await action(makeArgs("https://web.example.test/logout", "POST")));
     expect(res.headers.getSetCookie()).toEqual([SESSION_CLEAR, `${CLEAR_COOKIE}; Secure`]);
   });
 
@@ -196,7 +203,7 @@ describe("logout action", () => {
     upstream.headers.set("Location", "https://marketing.example.test");
     mocks.signOut.mockResolvedValue(upstream);
 
-    const res = (await action(makeArgs("http://localhost:3000/logout", "POST"))) as Response;
+    const res = responseOf(await action(makeArgs("http://localhost:3000/logout", "POST")));
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("https://marketing.example.test");
     expect(res.headers.getSetCookie()).toEqual(["wos-session=; Max-Age=0; Path=/", CLEAR_COOKIE]);
@@ -209,16 +216,20 @@ describe("logout action", () => {
   });
 
   it("adds Secure when x-forwarded-proto is https on a plain-http request", async () => {
-    const res = (await action(
-      makeArgs("http://web.up.railway.app/logout", "POST", { "x-forwarded-proto": "https" }),
-    )) as Response;
+    const res = responseOf(
+      await action(
+        makeArgs("http://web.up.railway.app/logout", "POST", { "x-forwarded-proto": "https" }),
+      ),
+    );
     expect(res.headers.getSetCookie()).toEqual([SESSION_CLEAR, `${CLEAR_COOKIE}; Secure`]);
   });
 
   it("does not add Secure when x-forwarded-proto is http", async () => {
-    const res = (await action(
-      makeArgs("http://localhost:3000/logout", "POST", { "x-forwarded-proto": "http" }),
-    )) as Response;
+    const res = responseOf(
+      await action(
+        makeArgs("http://localhost:3000/logout", "POST", { "x-forwarded-proto": "http" }),
+      ),
+    );
     expect(res.headers.getSetCookie()).toEqual([SESSION_CLEAR, CLEAR_COOKIE]);
   });
 });
@@ -247,7 +258,7 @@ describe("logout action without a usable session", () => {
 
   it("no session cookie: 302 to marketing, no signOut, three cookie clears", async () => {
     mocks.hasSealedSession.mockResolvedValue(false);
-    const res = (await action(makeArgs("https://web.example.test/logout", "POST"))) as Response;
+    const res = responseOf(await action(makeArgs("https://web.example.test/logout", "POST")));
     expectClearedRedirect(res);
   });
 
@@ -255,7 +266,7 @@ describe("logout action without a usable session", () => {
     // hasSealedSession is false for a cookie that parses to a session without a `jwt`.
     mocks.hasSealedSession.mockResolvedValue(false);
     mocks.signOut.mockRejectedValue(new TypeError("Cannot destructure property 'accessToken'"));
-    const res = (await action(makeArgs("https://web.example.test/logout", "POST"))) as Response;
+    const res = responseOf(await action(makeArgs("https://web.example.test/logout", "POST")));
     expectClearedRedirect(res);
   });
 
@@ -272,7 +283,7 @@ describe("logout action without a usable session", () => {
         },
       }),
     );
-    const res = (await action(makeArgs("https://web.example.test/logout", "POST"))) as Response;
+    const res = responseOf(await action(makeArgs("https://web.example.test/logout", "POST")));
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
     expect(res.headers.get("Location")).toBe("https://auth.example.test/logout?session_id=sid");
     expect(res.headers.getSetCookie()).toEqual([
@@ -286,7 +297,7 @@ describe("logout action without a usable session", () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("WORKOS_COOKIE_NAME", "");
     mocks.hasSealedSession.mockResolvedValue(false);
-    const res = (await action(makeArgs("http://localhost:3000/logout", "POST"))) as Response;
+    const res = responseOf(await action(makeArgs("http://localhost:3000/logout", "POST")));
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("http://localhost:3001");
     expect(res.headers.getSetCookie()).toEqual([
@@ -302,7 +313,7 @@ describe("logout action without a usable session", () => {
       new TypeError("Cannot destructure property 'accessToken' from null or undefined"),
     );
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const res = (await action(makeArgs("https://web.example.test/logout", "POST"))) as Response;
+    const res = responseOf(await action(makeArgs("https://web.example.test/logout", "POST")));
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe(MARKETING);

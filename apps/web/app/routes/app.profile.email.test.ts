@@ -1,15 +1,25 @@
 // @vitest-environment node
 import { UserEmailResponse } from "@flump/api-contract";
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const backendFetch = vi.fn();
-const getAuthSession = vi.fn();
+const backendFetch =
+  vi.fn<
+    (endpoint: string, opts?: { accessToken?: string | null; schema?: object }) => Promise<object>
+  >();
+const getAuthSession =
+  vi.fn<
+    (
+      args: LoaderFunctionArgs,
+    ) => Promise<{ user: { id: string; email?: string } | null; accessToken: string | null }>
+  >();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
+  backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
   backendFetchAll: async () => [],
 }));
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
+  getAuthSession: (...a: Parameters<typeof getAuthSession>) => getAuthSession(...a),
 }));
 
 import { BackendError } from "~/services/backend-error";
@@ -18,11 +28,14 @@ import { loader } from "./app.profile";
 const PROFILE = { id: "u1", email: null };
 
 const runLoader = async () => {
-  const result = (await loader({
-    request: new Request("https://app.example/app/profile"),
+  const request = new Request("https://app.example/app/profile");
+  const result = await loader({
+    request,
+    url: new URL(request.url),
+    pattern: "/",
     params: {},
-    context: {},
-  } as never)) as unknown as { data: { accountEmail: string | null; userProfile: unknown } };
+    context: new RouterContextProvider(),
+  });
   return result.data;
 };
 

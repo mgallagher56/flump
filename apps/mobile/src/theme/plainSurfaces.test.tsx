@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, View } from "react-native";
+import { stringProp } from "../testing/hostTree";
 import { usePlainSurfaces } from "./plainSurfaces";
 
 type Listener = (on: boolean) => void;
@@ -35,7 +36,9 @@ const many = (count: number) => (
   </>
 );
 const labels = (count: number) =>
-  Array.from({ length: count }, (_, i) => screen.getByTestId(`s${i}`).props.accessibilityLabel);
+  Array.from({ length: count }, (_, i) =>
+    stringProp(screen.getByTestId(`s${i}`), "accessibilityLabel"),
+  );
 
 describe("usePlainSurfaces", () => {
   it("ten grained surfaces read each setting once and add one listener per setting (review S4)", async () => {

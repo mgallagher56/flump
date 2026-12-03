@@ -1,5 +1,12 @@
-import { ForbiddenException, GoneException, Logger, UnauthorizedException } from "@nestjs/common";
+import {
+  ForbiddenException,
+  GoneException,
+  HttpException,
+  Logger,
+  UnauthorizedException,
+} from "@nestjs/common";
 import type { ExecutionContext } from "@nestjs/common";
+import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-host";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AllowUninvited } from "./allow-uninvited";
 import { AuthGuard as RealAuthGuard } from "./auth.guard";
@@ -11,7 +18,11 @@ import { createTestJwks } from "./testing/test-jwks";
 import type { TokenVerifier } from "./token-verifier";
 import { WorkOsJwtVerifier } from "./workos-jwt.verifier";
 
-type Req = { path?: string; headers: Record<string, string | undefined>; user?: unknown };
+type Req = {
+  path?: string;
+  headers?: Record<string, string | undefined>;
+  user?: { id: string; email?: string };
+};
 
 const ctx = (request: Req): ExecutionContext =>
   ({ switchToHttp: () => ({ getRequest: () => request }) }) as unknown as ExecutionContext;
@@ -42,8 +53,20 @@ class AuthGuard extends RealAuthGuard {
 const ADMIN_ID = ["user", "admin"].join("_");
 const OTHER_ID = ["user", "someone", "else"].join("_");
 
+/** The error `promise` rejects with, narrowed to `type`; throws when it is anything else. */
+const rejection = async <E extends Error>(
+  promise: Promise<unknown>,
+  type: abstract new (...args: Array<never>) => E,
+): Promise<E> => {
+  const err: unknown = await promise.catch((error: unknown) => error);
+  if (!(err instanceof type)) {
+    throw new Error(`expected a ${type.name}`);
+  }
+  return err;
+};
+
 const refusal = async (promise: Promise<unknown>) => {
-  const err: unknown = await promise.catch((error) => error);
+  const err: unknown = await promise.catch((error: unknown) => error);
   if (!(err instanceof ForbiddenException)) {
     throw new Error("expected a ForbiddenException");
   }
@@ -56,10 +79,7 @@ const refusal = async (promise: Promise<unknown>) => {
 };
 
 const withHandler = (handler: () => void): ExecutionContext =>
-  ({
-    switchToHttp: () => ({ getRequest: () => ({ headers: { authorization: "Bearer x" } }) }),
-    getHandler: () => handler,
-  }) as unknown as ExecutionContext;
+  new ExecutionContextHost([{ headers: { authorization: "Bearer x" } }], null, handler);
 
 const verifierFor = (user: { id: string; email?: string }): TokenVerifier => ({
   verify: async () => user,
@@ -79,13 +99,13 @@ describe("AuthGuard", () => {
   it("sets request.user from a valid token", async () => {
     const request: Req = { headers: { authorization: `Bearer ${validToken}` } };
     await expect(guard.canActivate(ctx(request))).resolves.toBe(true);
-    expect((request.user as { id: string }).id).toBe("user_123");
+    expect(request.user?.id).toBe("user_123");
   });
 
   it("matches the scheme case-insensitively", async () => {
     const request: Req = { headers: { authorization: `bearer ${validToken}` } };
     await expect(guard.canActivate(ctx(request))).resolves.toBe(true);
-    expect((request.user as { id: string }).id).toBe("user_123");
+    expect(request.user?.id).toBe("user_123");
   });
 
   it.each([
@@ -113,7 +133,7 @@ describe("AuthGuard", () => {
       },
     };
     const request: Req = { headers: { authorization: "Bearer x" } };
-    const err = await new AuthGuard(verifier).canActivate(ctx(request)).catch((error) => error);
+    const err = await rejection(new AuthGuard(verifier).canActivate(ctx(request)), Error);
     expect(err).toBeInstanceOf(UnauthorizedException);
     expect(String(err.message)).not.toContain("boom");
   });
@@ -137,7 +157,7 @@ describe("AuthGuard", () => {
     await expect(new AuthGuard(new DevBypassVerifier()).canActivate(ctx(request))).resolves.toBe(
       true,
     );
-    expect((request.user as { id: string }).id).toBe("dev_user_123");
+    expect(request.user?.id).toBe("dev_user_123");
   });
 
   describe("header parsing with a verifier that accepts any token", () => {
@@ -145,7 +165,7 @@ describe("AuthGuard", () => {
     // so a refusal here can only come from the guard's own parsing.
     const accepting: TokenVerifier = { verify: async (token) => ({ id: `user_${token}` }) };
     const run = (headers: Req["headers"] | undefined) =>
-      new AuthGuard(accepting).canActivate(ctx({ headers } as Req));
+      new AuthGuard(accepting).canActivate(ctx({ headers }));
 
     it.each([
       ["a Basic scheme", "Basic abc"],
@@ -166,21 +186,22 @@ describe("AuthGuard", () => {
       const b: Req = { headers: { authorization: "Bearer   abc" } };
       await expect(new AuthGuard(accepting).canActivate(ctx(a))).resolves.toBe(true);
       await expect(new AuthGuard(accepting).canActivate(ctx(b))).resolves.toBe(true);
-      expect((a.user as { id: string }).id).toBe("user_abc");
-      expect((b.user as { id: string }).id).toBe("user_abc");
+      expect(a.user?.id).toBe("user_abc");
+      expect(b.user?.id).toBe("user_abc");
     });
 
     it("gives the same message for a malformed header as for a bad token", async () => {
       // One generic message for every 401, so a caller cannot tell which check failed.
-      const malformed = await run({ authorization: "Basic abc" }).catch((error) => error);
+      const malformed = await rejection(run({ authorization: "Basic abc" }), Error);
       const rejecting: TokenVerifier = {
         verify: async () => {
           throw new Error("bad");
         },
       };
-      const badToken = await new AuthGuard(rejecting)
-        .canActivate(ctx({ headers: { authorization: "Bearer abc" } }))
-        .catch((error) => error);
+      const badToken = await rejection(
+        new AuthGuard(rejecting).canActivate(ctx({ headers: { authorization: "Bearer abc" } })),
+        Error,
+      );
       expect(malformed.message).toBe("Authentication failed");
       expect(badToken.message).toBe("Authentication failed");
     });
@@ -308,22 +329,21 @@ const get = () => {
   throw new Error("not provided");
 };
 
-const request = () => ({ headers: { authorization: `Bearer ${DEV_BYPASS_TOKEN}` } }) as Req;
+const request = (): Req => ({ headers: { authorization: `Bearer ${DEV_BYPASS_TOKEN}` } });
 
 describe("AuthGuard erased-account check (BE-04)", () => {
   const erased = new Set(["dev_user_123"]);
   const check = { isErased: async (id: string) => erased.has(id) };
   const withHandler = (req: Req, handler: () => void): ExecutionContext =>
-    ({
-      switchToHttp: () => ({ getRequest: () => req }),
-      getHandler: () => handler,
-    }) as unknown as ExecutionContext;
+    new ExecutionContextHost([req], null, handler);
 
   it("refuses an erased account's valid token with 410 account_deleted (not 401)", async () => {
     const guard = new AuthGuard(new DevBypassVerifier(), undefined, check);
-    const err = await guard.canActivate(withHandler(request(), () => {})).catch((error) => error);
+    const err: unknown = await guard
+      .canActivate(withHandler(request(), () => {}))
+      .catch((error: unknown) => error);
     expect(err).toBeInstanceOf(GoneException);
-    expect(err.getResponse()).toEqual({
+    expect(body(err)).toEqual({
       statusCode: 410,
       error: "account_deleted",
       message: "This account has been deleted.",
@@ -390,10 +410,10 @@ describe("AuthGuard erased-account check (BE-04)", () => {
       const guard = new AuthGuard(new DevBypassVerifier(), undefined, {
         isErased: async () => false,
       });
-      const err = await guard
+      const err: unknown = await guard
         .canActivate(withHandler(request(), Probe.prototype.retryDelete))
-        .catch((error) => error);
-      expect(err.getResponse()).toMatchObject({ statusCode: 403, error: "not_invited" });
+        .catch((error: unknown) => error);
+      expect(body(err)).toMatchObject({ statusCode: 403, error: "not_invited" });
     });
   });
 
@@ -424,9 +444,20 @@ describe("AuthGuard erased-account check (BE-04)", () => {
   });
 });
 
-const body = (error: unknown) => (error as { getResponse(): unknown }).getResponse();
+function httpError(error: unknown): HttpException {
+  if (!(error instanceof HttpException)) {
+    throw new Error("expected an HttpException");
+  }
+  return error;
+}
 
-const status = (error: unknown) => (error as { getStatus(): number }).getStatus();
+function body(error: unknown): unknown {
+  return httpError(error).getResponse();
+}
+
+function status(error: unknown): number {
+  return httpError(error).getStatus();
+}
 
 const termsCheck = (agreed: boolean) => {
   const hasAgreedToTermsInForce = vi.fn(async () => agreed);
@@ -436,10 +467,7 @@ const termsCheck = (agreed: boolean) => {
 const plain = () => {};
 
 const on = (request: Req, handler: () => void): ExecutionContext =>
-  ({
-    switchToHttp: () => ({ getRequest: () => request }),
-    getHandler: () => handler,
-  }) as unknown as ExecutionContext;
+  new ExecutionContextHost([request], null, handler);
 
 const signedIn = (): Req => ({ headers: { authorization: `Bearer ${DEV_BYPASS_TOKEN}` } });
 
@@ -453,7 +481,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
       undefined,
       check,
     );
-    const error = await guard.canActivate(on(signedIn(), plain)).catch((error) => error);
+    const error = await guard.canActivate(on(signedIn(), plain)).catch((error: unknown) => error);
     expect(error).toBeInstanceOf(ForbiddenException);
     expect(body(error)).toEqual({
       statusCode: 403,
@@ -499,7 +527,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
       undefined,
       termsCheck(false),
     );
-    const error = await guard.canActivate(ctx(signedIn())).catch((error) => error);
+    const error = await guard.canActivate(ctx(signedIn())).catch((error: unknown) => error);
     expect(body(error)).toMatchObject({ error: "terms_not_accepted" });
   });
 
@@ -509,7 +537,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
         throw new Error("connection refused");
       },
     });
-    const error = await guard.canActivate(on(signedIn(), plain)).catch((error) => error);
+    const error = await guard.canActivate(on(signedIn(), plain)).catch((error: unknown) => error);
     expect(status(error)).toBe(503);
     expect(body(error)).toEqual({
       code: "service_unavailable",
@@ -525,7 +553,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
     };
     const guard = new RealAuthGuard(new DevBypassVerifier(), moduleRef as never);
     for (let i = 0; i < 2; i++) {
-      const error = await guard.canActivate(on(signedIn(), plain)).catch((error) => error);
+      const error = await guard.canActivate(on(signedIn(), plain)).catch((error: unknown) => error);
       expect(status(error)).toBe(503);
     }
     const termsLookups = moduleRef.get.mock.calls.filter(([t]) => t === TERMS_ACCEPTANCE_CHECK);
@@ -555,7 +583,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
         undefined,
         check,
       );
-      const error = await guard.canActivate(on(signedIn(), plain)).catch((error) => error);
+      const error = await guard.canActivate(on(signedIn(), plain)).catch((error: unknown) => error);
       expect(body(error)).toMatchObject({ error: "not_invited" });
       expect(check.hasAgreedToTermsInForce).not.toHaveBeenCalled();
     } finally {
@@ -572,7 +600,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
       undefined,
       check,
     );
-    const error = await guard.canActivate(on(signedIn(), plain)).catch((error) => error);
+    const error = await guard.canActivate(on(signedIn(), plain)).catch((error: unknown) => error);
     expect(error).toBeInstanceOf(GoneException);
     expect(check.hasAgreedToTermsInForce).not.toHaveBeenCalled();
   });

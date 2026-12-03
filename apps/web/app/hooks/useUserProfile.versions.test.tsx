@@ -231,7 +231,7 @@ const OTHER_PROFILE_ID = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
  * The root loader keeps answering `loaded`, as when the reload after a save has not landed yet,
  * while each fetch answers the next queued body.
  */
-function staleLoader(loaded: Record<string, unknown>) {
+function staleLoader(loaded: Partial<typeof profileFixture>) {
   const api = profileBackend();
   vi.stubGlobal("fetch", api.fetchMock);
   const saved = { ...profileFixture, ...loaded };
@@ -301,7 +301,9 @@ describe("useUserProfile versions while a reload is pending", () => {
     api.answerWith(() => new Response(JSON.stringify({ kind: "client" }), { status: 412 }));
     let error: unknown;
     await act(async () => {
-      error = await result.current.updateProfile({ firstName: "Lost" }).catch((error_) => error_);
+      error = await result.current
+        .updateProfile({ firstName: "Lost" })
+        .catch((error_: unknown) => error_);
     });
     expect((error as { status?: number }).status).toBe(412);
     expect(reload).toHaveBeenCalledTimes(1);
@@ -310,8 +312,13 @@ describe("useUserProfile versions while a reload is pending", () => {
   it("shows the fixed message when a password reset email cannot be sent", async () => {
     const { result, api } = staleLoader({ updatedAt: V1 });
     api.answer(undefined, 503);
-    const error = await result.current.sendPasswordResetEmail().catch((error_) => error_);
+    const error: unknown = await result.current
+      .sendPasswordResetEmail()
+      .catch((error_: unknown) => error_);
     expect(error).toBeInstanceOf(Error);
+    if (!(error instanceof Error)) {
+      throw new Error("expected an Error");
+    }
     expect(error.message).toBe("We could not send the password reset email. Try again.");
   });
 });

@@ -1,6 +1,5 @@
 import { createServer } from "node:http";
 import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
 import { BadRequestException, Controller, Logger, Post } from "@nestjs/common";
 import type { INestApplication, LoggerService } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -8,6 +7,7 @@ import * as Sentry from "@sentry/node";
 import request from "supertest";
 import { ObservabilityModule } from "../../src/observability/observability.module";
 import { initSentry, WITHHELD } from "../../src/observability/sentry";
+import { must } from "../../src/testing/must";
 import { assertNoLeakedKeys } from "./envelope-keys";
 
 export { assertNoLeakedKeys } from "./envelope-keys";
@@ -41,7 +41,7 @@ for (const name of ["boom", "provider", "bad"] as const) {
   Post(name)(
     BoomController.prototype,
     name,
-    Object.getOwnPropertyDescriptor(BoomController.prototype, name) as PropertyDescriptor,
+    must(Object.getOwnPropertyDescriptor(BoomController.prototype, name), name),
   );
 }
 
@@ -64,7 +64,11 @@ export async function startSink(): Promise<{
   await new Promise<void>((resolve) => {
     sink.listen(0, "127.0.0.1", resolve);
   });
-  return { envelopes, sink, port: (sink.address() as AddressInfo).port };
+  const address = sink.address();
+  if (address === null || typeof address === "string") {
+    throw new Error("expected the sink to listen on a TCP port");
+  }
+  return { envelopes, sink, port: address.port };
 }
 
 /**

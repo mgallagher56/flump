@@ -9,7 +9,7 @@ import { createFlumpMcpServer } from "./server.js";
 import { connectTestClient, TEST_TOKEN } from "./testing/client.js";
 import { createFakeProvider } from "./testing/fake-provider.js";
 import { emptyUser } from "./testing/personas.js";
-import type { McpAuditEvent } from "./types.js";
+import type { McpAuditEvent, McpServerContext } from "./types.js";
 
 async function connectWithSink(audit: (e: McpAuditEvent) => void | Promise<void>) {
   const server = createFlumpMcpServer({
@@ -150,12 +150,16 @@ const fakeServer = () => ({
   other: (cb: unknown) => cb,
 });
 
-const ctxWith = (events: Array<McpAuditEvent>) =>
-  ({
-    token: TEST_TOKEN,
-    dataProvider: createFakeProvider(emptyUser),
-    audit: (e: McpAuditEvent) => void events.push(e),
-  }) as never;
+const ctxWith = (events: Array<McpAuditEvent>): McpServerContext => ({
+  token: TEST_TOKEN,
+  dataProvider: createFakeProvider(emptyUser),
+  audit: (e: McpAuditEvent) => void events.push(e),
+});
+
+/** An object that points back at itself, which JSON cannot serialise. */
+interface Circular {
+  self?: Circular;
+}
 
 describe("withPrimitiveAudit on a stand-in server", () => {
   type Handler = (...a: Array<unknown>) => Promise<unknown>;
@@ -240,7 +244,7 @@ describe("withPrimitiveAudit on a stand-in server", () => {
       fakeServer() as never,
       ctxWith(events),
     ) as unknown as ReturnType<typeof fakeServer>;
-    const circular: Record<string, unknown> = {};
+    const circular: Circular = {};
     circular.self = circular;
     await (audited.resource("schema", "u", async () => undefined) as Handler)();
     await (audited.resource("schema", "u", async () => circular) as Handler)();

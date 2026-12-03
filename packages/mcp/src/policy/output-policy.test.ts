@@ -304,7 +304,10 @@ describe("policy violation details (unit)", () => {
       assertToolOutputPolicy({ a: "You should act." });
       expect.unreachable();
     } catch (error) {
-      const err = error as OutputPolicyError;
+      if (!(error instanceof OutputPolicyError)) {
+        throw error;
+      }
+      const err = error;
       expect(err.name).toBe("OutputPolicyError");
       // A header line, then one line per violation (the missing notice and the advice wording).
       expect(err.message.split("\n")).toHaveLength(1 + err.violations.length);

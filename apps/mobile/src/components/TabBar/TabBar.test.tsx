@@ -4,6 +4,7 @@ import { Profiler } from "react";
 import { Dimensions, ScrollView, StyleSheet } from "react-native";
 import type { TextStyle, ViewStyle } from "react-native";
 import { TABS } from "../../navigation/navItems";
+import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { TabBar } from "./TabBar";
@@ -45,7 +46,7 @@ const rows = () =>
     style: flat<ViewStyle>(row.props.style),
     tabs: within(row)
       .queryAllByRole("tab")
-      .map((tab) => tab.props.testID as string),
+      .map((tab) => stringProp(tab, "testID")),
   }));
 
 interface HostNode {
@@ -116,7 +117,7 @@ describe("TabBar", () => {
       "Main navigation",
     ]);
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((tab) => tab.props.testID)).toEqual([
+    expect(tabs.map((tab) => stringProp(tab, "testID"))).toEqual([
       "tab-home",
       "tab-accounts",
       "tab-budget",
@@ -226,7 +227,7 @@ describe("TabBar", () => {
     expect(svgs()).toHaveLength(5);
     await renderBar("home", "light", 2);
     expect(svgs()).toHaveLength(0);
-    expect(screen.getAllByRole("tab").map((tab) => tab.props.testID)).toHaveLength(5);
+    expect(screen.getAllByRole("tab").map((tab) => stringProp(tab, "testID"))).toHaveLength(5);
   });
 
   it("follows the phone's own text size: at 200% the icons go", async () => {

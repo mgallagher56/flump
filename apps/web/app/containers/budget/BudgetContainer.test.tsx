@@ -70,10 +70,10 @@ vi.mock("~/utils/utils", () => ({
 }));
 
 vi.mock("recharts", async () => {
-  const actual: any = await vi.importActual("recharts");
+  const actual = await vi.importActual<typeof import("recharts")>("recharts");
   return {
     ...actual,
-    ResponsiveContainer: ({ children }: any) => (
+    ResponsiveContainer: ({ children }: { children?: ReactNode }) => (
       <div style={{ width: 500, height: 300 }}>{children}</div>
     ),
   };
@@ -82,11 +82,18 @@ vi.mock("recharts", async () => {
 import { ToastProvider } from "@repo/ui";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError, kindFromStatus } from "~/services/backend-error";
+import type { BudgetEntry } from "~/types/budget";
 import BudgetContainer from "./BudgetContainer";
 
 const baseLoaderData = mockLoaderData;
 
-const row = (overrides: Record<string, unknown>) => ({
+/** The `name` of a sent body, when it has one. */
+const nameOf = (body: unknown): string | undefined =>
+  typeof body === "object" && body !== null && "name" in body && typeof body.name === "string"
+    ? body.name
+    : undefined;
+
+const row = (overrides: Partial<BudgetEntry>) => ({
   id: "b-1",
   userId: "u1",
   name: "Mortgage",
@@ -177,7 +184,7 @@ describe("BudgetContainer", () => {
     mockLoaderData = baseLoaderData;
     mockSearchParams = new URLSearchParams();
     vi.stubGlobal("ENV", { VITE_API_URL: "https://api.example.test" });
-    global.fetch = vi.fn().mockImplementation(
+    global.fetch = vi.fn<typeof fetch>().mockImplementation(
       async () =>
         new Response(
           JSON.stringify([
@@ -192,7 +199,7 @@ describe("BudgetContainer", () => {
           ]),
           { status: 200 },
         ),
-    ) as any;
+    );
   });
 
   it("with no budget: one Add common budget items button, one prompt, no hero and no notice", () => {
@@ -410,8 +417,8 @@ describe("BudgetContainer", () => {
       fireEvent.click(screen.getByRole("button", { name: "Add these items" }));
       await screen.findByText("Monthly Take-Home Income");
       const calls = vi.mocked(apiFetch).mock.calls;
-      expect(calls.every(([, init]) => (init as any)?.method === "POST")).toBe(true);
-      expect(calls.map(([, init]) => (init as any)?.body?.name)).toEqual([
+      expect(calls.every(([, init]) => init?.method === "POST")).toBe(true);
+      expect(calls.map(([, init]) => nameOf(init?.body))).toEqual([
         "Council Tax",
         "Gas & Electricity",
         "Water",
@@ -530,7 +537,7 @@ describe("BudgetContainer", () => {
     const { unmount } = render(<BudgetContainer />);
     const savedHero = saved();
     const savedStrip = strip();
-    const requestsBefore = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.length;
+    const requestsBefore = vi.mocked(global.fetch).mock.calls.length;
 
     fireEvent.click(
       screen.getByRole("button", { name: "Show what-if: redundancy pay, a spending cut" }),
@@ -541,7 +548,7 @@ describe("BudgetContainer", () => {
     expect(saved()).toBe(savedHero);
     expect(strip()).toBe(savedStrip);
     expect(localStorage.getItem("flump_runway_calculator_settings")).toBeNull();
-    expect((global.fetch as ReturnType<typeof vi.fn>).mock.calls.length).toBe(requestsBefore);
+    expect(vi.mocked(global.fetch).mock.calls.length).toBe(requestsBefore);
     expect(mockMarkChecklistStep).toHaveBeenCalledWith("runway", true);
 
     // ...and is gone after a reload (a fresh mount).
@@ -587,7 +594,7 @@ describe("BudgetContainer", () => {
 
   it("keeps the row and shows an error when deleting an entry fails", async () => {
     mockLoaderData = { ...baseLoaderData, budgetEntries: [row({})] };
-    global.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 500 })) as any;
+    global.fetch = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 500 }));
 
     render(<BudgetContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
@@ -1182,7 +1189,7 @@ describe("BudgetContainer behaviour around saved data", () => {
     mockLoaderData = baseLoaderData;
     mockSearchParams = new URLSearchParams();
     vi.stubGlobal("ENV", { VITE_API_URL: "https://api.example.test" });
-    global.fetch = vi.fn().mockResolvedValue(new Response("[]", { status: 200 })) as any;
+    global.fetch = vi.fn<typeof fetch>().mockResolvedValue(new Response("[]", { status: 200 }));
   });
 
   const salaryProfile = {
@@ -1244,9 +1251,9 @@ describe("BudgetContainer behaviour around saved data", () => {
     };
     // The first delete fails; the second answers 204 with no body.
     global.fetch = vi
-      .fn()
+      .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 500 }))
-      .mockResolvedValue(new Response(null, { status: 204 })) as any;
+      .mockResolvedValue(new Response(null, { status: 204 }));
     render(
       <ToastProvider>
         <BudgetContainer />

@@ -1,7 +1,6 @@
 import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { TextStyle, ViewStyle } from "react-native";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { PercentInput, parsePercentInput } from "./PercentInput";
@@ -28,7 +27,7 @@ function renderInput(props: Partial<PercentInputProps> = {}, scheme: "light" | "
 }
 
 const input = () => screen.getByTestId("input");
-const boxOf = () => StyleSheet.flatten(input().parent?.props.style) as ViewStyle;
+const boxOf = () => viewStyle(input().parent?.props.style);
 
 describe("parsePercentInput", () => {
   it.each([
@@ -167,7 +166,7 @@ describe("PercentInput", () => {
   it("types with tabular numerals in body.md", async () => {
     const { ui } = renderInput();
     await render(ui());
-    const style = StyleSheet.flatten(input().props.style) as TextStyle;
+    const style = textStyle(input().props.style);
     expect(style.fontSize).toBe(textStyles["body.md"].fontSize);
     expect(style.fontVariant).toEqual(["tabular-nums"]);
   });
@@ -202,7 +201,7 @@ describe("PercentInput depth", () => {
     // Device check (M1 step 5): the input was 45 dp inside a 48 dp box, so Android's touch target
     // was 45. Over the edge, the input fills the whole box: 48 - 2 x 1.5 + 2 x 1.5.
     await render(renderInput().ui());
-    const style = StyleSheet.flatten(screen.getByTestId("input").props.style) as ViewStyle;
+    const style = viewStyle(screen.getByTestId("input").props.style);
     expect(style.minHeight).toBe(48);
     expect(style.marginVertical).toBe(-1.5);
   });

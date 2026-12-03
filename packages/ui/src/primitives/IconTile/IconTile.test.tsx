@@ -1,14 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import { Landmark, PiggyBank } from "lucide-react";
 import { describe, expect, it } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { APP_LOOK_CSS, appLookRule } from "../../testing/appLookRules";
 import { materialGradients, stampShadows } from "../../tokens";
 import { ICON_TILE_DOMAIN_TONE, ICON_TILE_SIZES, IconTile, stampGlyphPx } from "./IconTile";
 import { AREA_INK, areaInkGlobalCss } from "./IconTile.areaInk";
 import { iconTile } from "./IconTile.styles";
 
-const tileOf = (container: HTMLElement) => container.firstElementChild as HTMLElement;
-const glyphOf = (container: HTMLElement) => container.querySelector("svg") as SVGSVGElement;
+const tileOf = (container: HTMLElement) => domAs(container.firstElementChild, HTMLElement);
+const glyphOf = (container: HTMLElement) => domAs(container.querySelector("svg"), SVGSVGElement);
 /** The web app's stamp (app-look.css), keyed on the tile's data attributes. */
 const STAMP = ':where([data-look="app"]) span[data-tile-tone] {';
 const ink = (tone: string) => appLookRule(`[data-tile-tone="${tone}"] {`)["--stamp-ink"];
@@ -79,14 +80,12 @@ describe("IconTile", () => {
   });
 
   it("keeps the marketing tile outside the web app: 40px, rounded, on the tint", () => {
-    const style = iconTile.raw({ tone: "sage" }) as Record<string, unknown>;
+    const style = iconTile.raw({ tone: "sage" });
     expect(style.borderRadius).toBe("lg");
     expect(style.color).toBe("text.primary");
     expect(style.backgroundColor).toBe("surface.tint.sage");
     expect(style.width).toBe("40px");
-    expect((iconTile.raw({ tone: "rose", colouredIcon: true }) as { color: string }).color).toBe(
-      "chart.series5",
-    );
+    expect(iconTile.raw({ tone: "rose", colouredIcon: true }).color).toBe("chart.series5");
   });
 
   it("is 40px by default with the 20px glyph at stroke 2.1 in the web app", () => {

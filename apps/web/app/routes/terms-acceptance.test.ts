@@ -1,15 +1,26 @@
 // @vitest-environment node
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
-const getAuthSession = vi.fn();
+const getAuthSession =
+  vi.fn<
+    (...a: Array<unknown>) => Promise<{ accessToken: string | null; user: { id: string } | null }>
+  >();
 vi.mock("~/utils/auth.server", async (orig) => ({
   ...(await orig<typeof import("~/utils/auth.server")>()),
   getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
 }));
-const backendFetch = vi.fn();
+const backendFetch =
+  vi.fn<
+    (
+      endpoint: string,
+      opts?: { accessToken?: string | null; method?: string; body?: object },
+    ) => Promise<object>
+  >();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
+  backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
 }));
 
 import { BackendError } from "~/services/backend-error";
@@ -30,20 +41,33 @@ const required = {
   privacyNotice: page("0.2", "/privacy"),
 };
 
-const load = (url: string) =>
-  loader({ request: new Request(url), params: {}, context: {} } as never) as unknown as Promise<{
-    data: { status: unknown; next: string };
-  }>;
+const routeArgs = (request: Request): LoaderFunctionArgs => ({
+  request,
+  url: new URL(request.url),
+  pattern: "/",
+  params: {},
+  context: new RouterContextProvider(),
+});
+
+const load = (url: string) => loader(routeArgs(new Request(url)));
 
 const post = (fields: Record<string, string>) =>
-  action({
-    request: new Request("http://localhost/terms-acceptance", {
-      method: "POST",
-      body: new URLSearchParams(fields),
-    }),
-    params: {},
-    context: {},
-  } as never);
+  action(
+    routeArgs(
+      new Request("http://localhost/terms-acceptance", {
+        method: "POST",
+        body: new URLSearchParams(fields),
+      }),
+    ),
+  );
+
+/** The Response a call answered or rejected with; throws for anything else. */
+const responseOf = (answer: unknown): Response => {
+  if (answer instanceof Response) {
+    return answer;
+  }
+  throw new Error("expected a Response");
+};
 
 const refusal = (status: number) =>
   new BackendError("client", "/user-profile/terms-acceptance", status);
@@ -96,18 +120,18 @@ describe("terms-acceptance loader", () => {
       agreed: true,
       firstTime: false,
     });
-    const thrown = (await load("http://localhost/terms-acceptance?next=%2Fapp").catch(
-      (error: unknown) => error,
-    )) as Response;
+    const thrown = responseOf(
+      await load("http://localhost/terms-acceptance?next=%2Fapp").catch((error: unknown) => error),
+    );
     expect(thrown.status).toBe(302);
     expect(thrown.headers.get("Location")).toBe("/app");
   });
 
   it("sends a signed-out visitor to sign in", async () => {
     getAuthSession.mockResolvedValue({ accessToken: null, user: null });
-    const thrown = (await load("http://localhost/terms-acceptance").catch(
-      (error: unknown) => error,
-    )) as Response;
+    const thrown = responseOf(
+      await load("http://localhost/terms-acceptance").catch((error: unknown) => error),
+    );
     expect(thrown.headers.get("Location")).toBe("/login");
     expect(backendFetch).not.toHaveBeenCalled();
   });
@@ -129,11 +153,13 @@ describe("terms-acceptance action", () => {
       privacyNoticeVersion: "0.2",
       recorded: true,
     });
-    const thrown = (await post({
-      termsVersion: "0.1",
-      privacyNoticeVersion: "0.2",
-      next: "/app/onboarding",
-    }).catch((error: unknown) => error)) as Response;
+    const thrown = responseOf(
+      await post({
+        termsVersion: "0.1",
+        privacyNoticeVersion: "0.2",
+        next: "/app/onboarding",
+      }).catch((error: unknown) => error),
+    );
     expect(backendFetch).toHaveBeenCalledWith(
       "/user-profile/terms-acceptance",
       expect.objectContaining({
@@ -147,35 +173,32 @@ describe("terms-acceptance action", () => {
 
   it("says the pages changed when the versions are no longer the newest", async () => {
     backendFetch.mockRejectedValue(refusal(409));
-    const res = (await post({
+    const res = await post({
       termsVersion: "0.1",
       privacyNoticeVersion: "0.1",
       next: "/app",
-    })) as {
-      data: unknown;
-      init: ResponseInit;
-    };
+    });
     expect(res.data).toEqual({ error: "changed" });
-    expect(res.init.status).toBe(409);
+    expect(res.init?.status).toBe(409);
   });
 
   it("reports any other failure without leaving the page", async () => {
     backendFetch.mockRejectedValue(refusal(500));
-    const res = (await post({
+    const res = await post({
       termsVersion: "0.1",
       privacyNoticeVersion: "0.2",
       next: "/app",
-    })) as {
-      data: unknown;
-    };
+    });
     expect(res.data).toEqual({ error: "failed" });
   });
 
   it("finishes an erased account's deletion instead", async () => {
     backendFetch.mockRejectedValue(new BackendError("client", "/x", 410));
-    const thrown = (await post({ termsVersion: "0.1", privacyNoticeVersion: "0.2" }).catch(
-      (error: unknown) => error,
-    )) as Response;
+    const thrown = responseOf(
+      await post({ termsVersion: "0.1", privacyNoticeVersion: "0.2" }).catch(
+        (error: unknown) => error,
+      ),
+    );
     expect(thrown.headers.get("Location")).toBe("/account-deleted?state=pending");
   });
 });

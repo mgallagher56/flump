@@ -19,6 +19,7 @@ vi.mock("react-router", () => ({
   }),
 }));
 
+import type { Account } from "~/containers/accounts/types";
 import { PensionAccountsList } from "./PensionAccountsList";
 
 describe("PensionAccountsList", () => {
@@ -28,7 +29,7 @@ describe("PensionAccountsList", () => {
   });
 
   it("lists each pot with one figure per row: the balance", () => {
-    const mockAccounts = [
+    const mockAccounts: Array<Account> = [
       {
         id: "p1",
         name: "Workplace pot",
@@ -46,7 +47,7 @@ describe("PensionAccountsList", () => {
         isCurrent: false,
       },
     ];
-    const { container } = render(<PensionAccountsList accounts={mockAccounts as any} />);
+    const { container } = render(<PensionAccountsList accounts={mockAccounts} />);
     const rows = container.querySelectorAll("[data-list-row]");
     expect(rows).toHaveLength(2);
     expect(rows[0]?.textContent).toContain("Workplace pot");
@@ -61,9 +62,7 @@ describe("PensionAccountsList", () => {
   it("leaves the balance off a single pot (the hero shows it), with one edit button and no delete", () => {
     const { container } = render(
       <PensionAccountsList
-        accounts={
-          [{ id: "p1", name: "Workplace pension", type: "Pension", balance: 96_000 }] as any
-        }
+        accounts={[{ id: "p1", name: "Workplace pension", type: "Pension", balance: 96_000 }]}
       />,
     );
     expect(container.querySelector("[data-list-row]")?.textContent).not.toContain("£96,000");
@@ -72,14 +71,14 @@ describe("PensionAccountsList", () => {
   });
 
   it("keeps pots after the eighth behind a drawer", () => {
-    const many = Array.from({ length: 10 }, (_, i) => ({
+    const many = Array.from({ length: 10 }, (_, i): Account => ({
       id: `p${i}`,
       name: `Pot ${i}`,
       type: "Pension",
       balance: 1000 + i,
       isCurrent: true,
     }));
-    const { container } = render(<PensionAccountsList accounts={many as any} />);
+    const { container } = render(<PensionAccountsList accounts={many} />);
     expect(container.querySelectorAll("[data-list-row]")).toHaveLength(8);
     fireEvent.click(screen.getByRole("button", { name: /Show all pots/ }));
     expect(container.querySelectorAll("[data-list-row]")).toHaveLength(10);
@@ -92,7 +91,7 @@ describe("PensionAccountsList", () => {
       fireEvent.click(screen.getByRole("button", { name: "Delete pot" }));
     };
 
-    const pots = [
+    const pots: Array<Account> = [
       {
         id: "p1",
         name: "Nest Workplace Pension",
@@ -108,7 +107,7 @@ describe("PensionAccountsList", () => {
       mockSubmit.mockClear();
       const confirmSpy = vi.fn();
       vi.stubGlobal("confirm", confirmSpy);
-      render(<PensionAccountsList accounts={pots as any} />);
+      render(<PensionAccountsList accounts={pots} />);
       openDelete();
       expect(
         screen.getByRole("alertdialog", { name: "Delete Nest Workplace Pension?" }),
@@ -151,7 +150,7 @@ describe("PensionAccountsList", () => {
 
     it("cancel does nothing", () => {
       mockSubmit.mockClear();
-      render(<PensionAccountsList accounts={pots as any} />);
+      render(<PensionAccountsList accounts={pots} />);
       openDelete();
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
       expect(mockSubmit).not.toHaveBeenCalled();

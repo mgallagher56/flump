@@ -248,7 +248,7 @@ describe("TaxTrapCalculator", () => {
     render(<TaxTrapCalculator ctaText="Continue" persistSeed={false} onSaveAndContinue={onSave} />);
     fireEvent.click(screen.getByRole("button", { name: /Continue/ }));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ annualIncome: 115_000 }));
-    const payload = onSave.mock.calls[0]?.[0] as Record<string, unknown>;
+    const payload: unknown = onSave.mock.calls[0]?.[0];
     expect(payload).not.toHaveProperty("mortgageBalance");
     expect(payload).not.toHaveProperty("initialCashSavings");
   });

@@ -16,7 +16,9 @@ describe("createAppLogger", () => {
   it("emits JSON when LOG_FORMAT is json", () => {
     const spy = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     createAppLogger({ LOG_FORMAT: "json" }).log("hi");
-    expect(() => JSON.parse(String(spy.mock.calls[0]?.[0]))).not.toThrow();
+    expect(() => {
+      JSON.parse(String(spy.mock.calls[0]?.[0]));
+    }).not.toThrow();
   });
 
   it("is case-insensitive and trimmed", () => {
@@ -25,14 +27,18 @@ describe("createAppLogger", () => {
     createAppLogger({ LOG_FORMAT: " JSON" }).log("b");
     expect(spy.mock.calls).toHaveLength(2);
     for (const call of spy.mock.calls) {
-      expect(() => JSON.parse(String(call[0]))).not.toThrow();
+      expect(() => {
+        JSON.parse(String(call[0]));
+      }).not.toThrow();
     }
   });
 
   it("LOG_FORMAT=text overrides production", () => {
     const spy = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     createAppLogger({ NODE_ENV: "production", LOG_FORMAT: "text" }).log("hi");
-    expect(() => JSON.parse(String(spy.mock.calls[0]?.[0]))).toThrow();
+    expect(() => {
+      JSON.parse(String(spy.mock.calls[0]?.[0]));
+    }).toThrow();
   });
 
   it("logs an object with its fields nested under message", () => {
@@ -49,6 +55,8 @@ describe("createAppLogger", () => {
     const logger = createAppLogger({ NODE_ENV: "development" });
     expect(logger).toBeInstanceOf(ConsoleLogger);
     logger.log("hi");
-    expect(() => JSON.parse(String(spy.mock.calls[0]?.[0]))).toThrow();
+    expect(() => {
+      JSON.parse(String(spy.mock.calls[0]?.[0]));
+    }).toThrow();
   });
 });

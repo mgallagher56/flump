@@ -4,6 +4,14 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vite-plus/test";
 import { Footer } from "./Footer";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 const renderFooter = () =>
   render(
     <MemoryRouter>
@@ -14,7 +22,7 @@ const renderFooter = () =>
 describe("Footer", () => {
   it("is the dark contrast band with text.onContrast text (Midnight and Mint)", () => {
     const { container } = renderFooter();
-    const footer = container.querySelector("footer") as HTMLElement;
+    const footer = htmlElement(container.querySelector("footer"));
     expect(footer.className).toContain("bg-c_surface.contrast");
     expect(footer.className).toMatch(/c_text\.onContrast/);
   });

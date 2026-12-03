@@ -11,6 +11,14 @@ import {
   STOP_HOLD_TICK_MS,
 } from "./HomeStopControl";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 const NAMES = ["One picture", "Five areas", "Accounts"] as const;
 
 /** Three stops, each labelled by its heading, with tops that the test sets. */
@@ -141,7 +149,7 @@ describe("HomeStopControl", () => {
     const scrollTo = vi.fn();
     vi.stubGlobal("scrollTo", scrollTo);
     renderPage([0, 500, 1400]);
-    const header = document.querySelector("header") as HTMLElement;
+    const header = htmlElement(document.querySelector("header"));
     Object.defineProperty(header, "offsetHeight", { value: 64, configurable: true });
     act(() => fireEvent.click(screen.getByRole("button", { name: "Next section: Five areas" })));
     // scrollY is 0, so the target is the stop's top (500) less the header (64).
@@ -156,8 +164,8 @@ describe("HomeStopControl", () => {
     stubMotion(false);
     vi.stubGlobal("scrollTo", vi.fn());
     renderPage([0, 500, 1400]);
-    const stop = document.getElementById("section-1") as HTMLElement;
-    const heading = document.getElementById("stop-1") as HTMLElement;
+    const stop = htmlElement(document.getElementById("section-1"));
+    const heading = htmlElement(document.getElementById("stop-1"));
     // A stop still waiting to arrive: its heading takes no focus until the stop is shown.
     heading.style.visibility = "hidden";
     const realFocus = HTMLElement.prototype.focus;
@@ -208,7 +216,7 @@ describe("HomeStopControl", () => {
       const arrived = vi.fn();
       // The page renders inside `moveToSecond`, so listen on the document for the second stop.
       const onArrive = (event: Event) => {
-        if ((event.target as HTMLElement).id === "section-1") {
+        if (event.target instanceof HTMLElement && event.target.id === "section-1") {
           arrived();
         }
       };

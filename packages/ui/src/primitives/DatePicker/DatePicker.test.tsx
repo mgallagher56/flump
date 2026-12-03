@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { controlProps, FormField } from "../FormField";
 import { DatePicker } from "./DatePicker";
 
@@ -18,10 +19,10 @@ const tabStops = () => screen.getByRole("table").querySelectorAll("button[tabind
 
 const headingText = () => {
   const grid = screen.getByRole("table");
-  return document.getElementById(grid.getAttribute("aria-labelledby") as string)?.textContent;
+  return document.getElementById(grid.getAttribute("aria-labelledby") ?? "")?.textContent;
 };
 
-const focused = () => document.activeElement as HTMLElement;
+const focused = () => domAs(document.activeElement, HTMLElement);
 
 describe("DatePicker", () => {
   it("formats a selected ISO date in UK format and shows placeholder when empty", () => {
@@ -119,7 +120,7 @@ describe("DatePicker", () => {
 
   it("moves focus with arrows, Home, End, PageUp and PageDown and announces the month", () => {
     const { grid } = openPicker();
-    const heading = document.getElementById(grid.getAttribute("aria-labelledby") as string);
+    const heading = document.getElementById(grid.getAttribute("aria-labelledby") ?? "");
     expect(heading?.getAttribute("aria-live")).toBe("polite");
     expect(heading?.textContent).toBe("November 2026");
 
@@ -197,7 +198,7 @@ describe("DatePicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "2025" }));
     expect(headingText()).toBe("March 2025");
     expect(focused().getAttribute("aria-label")).toBe("10 Mar 2025");
-    expect((focused() as HTMLButtonElement).disabled).toBe(false);
+    expect(domAs(focused(), HTMLButtonElement).disabled).toBe(false);
     expect(tabStops()).toHaveLength(1);
     expect(tabStops()[0]).toBe(focused());
   });
@@ -210,7 +211,7 @@ describe("DatePicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "2027" }));
     expect(headingText()).toBe("June 2027");
     expect(focused().getAttribute("aria-label")).toBe("1 Jun 2027");
-    expect((focused() as HTMLButtonElement).disabled).toBe(false);
+    expect(domAs(focused(), HTMLButtonElement).disabled).toBe(false);
     expect(tabStops()).toHaveLength(1);
     expect(tabStops()[0]).toBe(focused());
   });
@@ -538,7 +539,7 @@ describe("DatePicker calendar details", () => {
     fireEvent.keyDown(focused(), { key: "PageDown", shiftKey: true });
     expect(heading()).toBe("December 2027");
     fireEvent.click(button(/^Choose month/));
-    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+    fireEvent.keyDown(domAs(document.activeElement, HTMLElement), { key: "Escape" });
     expect(screen.queryByText("Calendar")).toBeNull();
     fireEvent.click(trigger);
     expect(screen.getByTestId("datepicker-days")).toBeDefined();
@@ -641,7 +642,7 @@ describe("DatePicker focus and year page after keyboard moves", () => {
 
   it("keeps focus on a header button clicked after moving with the arrow keys", () => {
     open();
-    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowRight" });
+    fireEvent.keyDown(domAs(document.activeElement, HTMLElement), { key: "ArrowRight" });
     const next = screen.getByRole("button", { name: "Next month" });
     next.focus();
     fireEvent.click(next);
@@ -652,8 +653,14 @@ describe("DatePicker focus and year page after keyboard moves", () => {
   it("opens the year view on the page of a year reached with the keyboard", () => {
     open();
     // Shift+PageDown twice: 16 Nov 2026 to 16 Nov 2028. 2028 / 12 = 169, so its page starts 2028.
-    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "PageDown", shiftKey: true });
-    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "PageDown", shiftKey: true });
+    fireEvent.keyDown(domAs(document.activeElement, HTMLElement), {
+      key: "PageDown",
+      shiftKey: true,
+    });
+    fireEvent.keyDown(domAs(document.activeElement, HTMLElement), {
+      key: "PageDown",
+      shiftKey: true,
+    });
     fireEvent.click(screen.getByRole("button", { name: /^Choose year/ }));
     expect(heading()).toBe("2028 to 2039");
   });

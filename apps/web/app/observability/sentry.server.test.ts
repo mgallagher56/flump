@@ -53,7 +53,10 @@ describe("sentry.server", () => {
   it("passes options that satisfy assertSafeOptions", async () => {
     const { initSentry } = await load();
     expect(initSentry({ SENTRY_DSN: DSN, SENTRY_RELEASE: "abc1234" })).toBe(true);
-    const opts = vi.mocked(Sentry.init).mock.calls[0]?.[0] as unknown as Record<string, unknown>;
+    const opts = vi.mocked(Sentry.init).mock.calls[0]?.[0];
+    if (!opts) {
+      throw new Error("expected Sentry.init to have been called with options");
+    }
     expect(() => assertSafeOptions(opts)).not.toThrow();
     expect(opts).toMatchObject({
       dsn: DSN,
@@ -76,10 +79,11 @@ describe("sentry.server", () => {
   it("keeps only allow-listed integrations", async () => {
     const { initSentry } = await load();
     initSentry({ SENTRY_DSN: DSN });
-    const opts = vi.mocked(Sentry.init).mock.calls[0]?.[0] as unknown as {
-      integrations: Array<{ name: string }>;
-    };
-    const names = opts.integrations.map((i) => i.name);
+    const integrations = vi.mocked(Sentry.init).mock.calls[0]?.[0]?.integrations;
+    if (!Array.isArray(integrations)) {
+      throw new Error("expected a fixed list of integrations");
+    }
+    const names = integrations.map((i) => i.name);
     expect([...names].sort()).toEqual(
       [
         "Dedupe",

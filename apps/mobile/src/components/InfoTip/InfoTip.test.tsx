@@ -1,7 +1,8 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
-import type { TextStyle, ViewStyle } from "react-native";
+import { asElement, stringProp } from "../../testing/hostTree";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
@@ -56,7 +57,7 @@ describe("InfoTip", () => {
       </ThemeProvider>,
     );
     const trigger = screen.getByRole("button", { name: "Explain left over each month" });
-    const style = StyleSheet.flatten(trigger.props.style) as ViewStyle;
+    const style = viewStyle(trigger.props.style);
     expect(style.minWidth).toBeGreaterThanOrEqual(48);
     expect(style.minHeight).toBeGreaterThanOrEqual(48);
   });
@@ -72,10 +73,8 @@ describe("InfoTip", () => {
           <InfoTip {...infoTipStates.open} testID="tip" />
         </ThemeProvider>,
       );
-      const panel = StyleSheet.flatten(screen.getByTestId("tip-body").props.style) as ViewStyle;
-      const text = StyleSheet.flatten(
-        screen.getByText(infoTipStates.open.body).props.style,
-      ) as TextStyle;
+      const panel = viewStyle(screen.getByTestId("tip-body").props.style);
+      const text = textStyle(screen.getByText(infoTipStates.open.body).props.style);
       expect(panel.backgroundColor).toBe(tokens.colors["surface.subtle"]);
       expect(panel.borderColor).toBe(tokens.colors.border);
       expect(text.color).toBe(tokens.colors["text.secondary"]);
@@ -91,15 +90,16 @@ describe("InfoTip", () => {
       </ThemeProvider>,
     );
     const row = screen.getByTestId("tip-row");
-    expect((StyleSheet.flatten(row.props.style) as ViewStyle).flexDirection).toBe("row");
+    expect(viewStyle(row.props.style).flexDirection).toBe("row");
     expect(screen.getByText("Left over each month")).toBeOnTheScreen();
     await userEvent
       .setup()
       .press(screen.getByRole("button", { name: "About Left over each month" }));
     const tip = screen.getByTestId("tip");
-    expect(
-      tip.children.map((child) => (child as { props: { testID?: string } }).props.testID),
-    ).toEqual(["tip-row", "tip-body"]);
+    expect(tip.children.map((child) => stringProp(asElement(child), "testID"))).toEqual([
+      "tip-row",
+      "tip-body",
+    ]);
   });
 
   it("open holds at 200% text", async () => {
@@ -123,9 +123,9 @@ describe("InfoTip", () => {
           </InfoTip>
         </ThemeProvider>,
       );
-      const trigger = StyleSheet.flatten(
+      const trigger = viewStyle(
         screen.getByRole("button", { name: "About Loan to value" }).props.style,
-      ) as ViewStyle;
+      );
       expect(trigger).toMatchObject({ marginVertical: spare / 2, minHeight: 48 });
     },
   );
@@ -147,9 +147,9 @@ describe("InfoTip", () => {
           </InfoTip>
         </ThemeProvider>,
       );
-      const trigger = StyleSheet.flatten(
+      const trigger = viewStyle(
         screen.getByRole("button", { name: "About Loan to value" }).props.style,
-      ) as ViewStyle;
+      );
       expect(trigger).toMatchObject({
         marginLeft,
         alignItems: "flex-end",
@@ -168,9 +168,7 @@ describe("InfoTip", () => {
       </ThemeProvider>,
     );
     const row = screen.getByTestId("tip-row");
-    const slot = StyleSheet.flatten(
-      (row.children[0] as unknown as { props: { style: ViewStyle } }).props.style,
-    );
+    const slot = StyleSheet.flatten(asElement(row.children[0])?.props.style);
     expect(slot?.flex).toBeUndefined();
     expect(slot?.flexShrink).toBe(1);
   });

@@ -99,7 +99,7 @@ describe("app lock on a cold start", () => {
 
   it("fails closed when the flag cannot be read", async () => {
     const h = harness();
-    (h.store.getItemAsync as jest.Mock).mockRejectedValueOnce(new Error("locked keychain"));
+    jest.mocked(h.store.getItemAsync).mockRejectedValueOnce(new Error("locked keychain"));
     await h.lock.start();
     expect(h.lock.getPhase()).toBe("locked");
   });
@@ -155,7 +155,7 @@ describe("unlock", () => {
   it("a screen lock that cannot be checked stays locked", async () => {
     const h = harness({ flag: "on" });
     await h.lock.start();
-    (h.auth.getEnrolledLevelAsync as jest.Mock).mockRejectedValueOnce(new Error("no module"));
+    jest.mocked(h.auth.getEnrolledLevelAsync).mockRejectedValueOnce(new Error("no module"));
     await h.lock.unlock();
     expect(h.lock.getPhase()).toBe("locked");
     expect(h.auth.authenticateAsync).not.toHaveBeenCalled();
@@ -282,7 +282,7 @@ describe("turning it on and off", () => {
   it("a store that refuses the flag leaves it off", async () => {
     const h = harness();
     await h.lock.start();
-    (h.store.setItemAsync as jest.Mock).mockRejectedValueOnce(new Error("full"));
+    jest.mocked(h.store.setItemAsync).mockRejectedValueOnce(new Error("full"));
     expect(await h.lock.turnOn()).toBe("failed");
     expect(h.lock.getPhase()).toBe("off");
   });
@@ -308,7 +308,7 @@ describe("clear (sign-out, session end, deletion)", () => {
 
   it("empties the flag when the delete fails, so it reads as off", async () => {
     const h = harness({ flag: "on" });
-    (h.store.deleteItemAsync as jest.Mock).mockRejectedValueOnce(new Error("busy"));
+    jest.mocked(h.store.deleteItemAsync).mockRejectedValueOnce(new Error("busy"));
     await h.lock.clear();
     // An emptied flag reads as off on the next start ("only the exact value on counts").
     expect(h.store.values.get(DEVICE_LOCK_KEY)).toBe("");
@@ -339,7 +339,7 @@ describe("clear during a cold start", () => {
   it("a flag read still pending when clear runs never locks afterwards", async () => {
     const h = harness({ flag: "on" });
     const read = deferred<string | null>();
-    (h.store.getItemAsync as jest.Mock).mockReturnValueOnce(read.promise);
+    jest.mocked(h.store.getItemAsync).mockReturnValueOnce(read.promise);
     const starting = h.lock.start();
     await h.lock.clear();
     read.resolve("on");
@@ -352,7 +352,7 @@ describe("clear during a cold start", () => {
   it("a screen lock check still pending when clear runs never locks afterwards", async () => {
     const h = harness({ flag: "on" });
     const level = deferred<number>();
-    (h.auth.getEnrolledLevelAsync as jest.Mock).mockReturnValueOnce(level.promise);
+    jest.mocked(h.auth.getEnrolledLevelAsync).mockReturnValueOnce(level.promise);
     const starting = h.lock.start();
     // Let the flag read answer, so start is waiting on the screen lock check.
     await Promise.resolve();
@@ -394,7 +394,7 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
   ])("a cold start where %s blocks them too", async (_name, over, unreadable) => {
     const h = harness(over);
     if (unreadable) {
-      (h.store.getItemAsync as jest.Mock).mockRejectedValueOnce(new Error("busy"));
+      jest.mocked(h.store.getItemAsync).mockRejectedValueOnce(new Error("busy"));
     }
     await h.lock.start();
     expect(calls(h)).toEqual(["prevent"]);

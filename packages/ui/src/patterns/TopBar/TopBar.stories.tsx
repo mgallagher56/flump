@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
+import { domAs } from "../../testing";
 import { sampleNavItems } from "../AppShell/AppShell.fixtures";
 import { TopBar } from "./TopBar";
 
@@ -77,7 +78,7 @@ export const TabletMenuOnly: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const wide = window.matchMedia("(min-width: 64rem)").matches;
-    const nav = canvasElement.querySelector('nav[aria-label="Primary"]') as HTMLElement;
+    const nav = domAs(canvasElement.querySelector('nav[aria-label="Primary"]'), HTMLElement);
     await expect(getComputedStyle(nav).display === "none").toBe(!wide);
     if (!wide) {
       await expect(canvas.getByRole("button", { name: "Open menu" })).toBeVisible();
@@ -92,7 +93,7 @@ const surfacePlay =
   (base: Story, theme: "light" | "dark"): Story["play"] =>
   async (ctx) => {
     await base.play?.(ctx);
-    const bar = ctx.canvasElement.querySelector("header") as HTMLElement;
+    const bar = domAs(ctx.canvasElement.querySelector("header"), HTMLElement);
     const style = getComputedStyle(bar);
     await expect(style.backgroundImage).toContain(`grain-standard-${theme}`);
     await expect(style.backdropFilter).toBe("blur(14px)");

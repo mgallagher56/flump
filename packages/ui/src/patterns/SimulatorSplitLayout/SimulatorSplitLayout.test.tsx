@@ -5,7 +5,7 @@ import { SimulatorSplitLayout } from "./SimulatorSplitLayout";
 
 const renderWithHeight = (height: number) => {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-    () => ({ height }) as DOMRect,
+    () => new DOMRect(0, 0, 0, height),
   );
   return render(<SimulatorSplitLayout content={<div>Chart</div>} controls={<div>Controls</div>} />);
 };
@@ -382,7 +382,7 @@ describe("SimulatorSplitLayout layout switching and measuring", () => {
       vi.stubGlobal("innerHeight", 700);
       let height = 1200;
       vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-        () => ({ height }) as DOMRect,
+        () => new DOMRect(0, 0, 0, height),
       );
       const { unmount } = render(
         <SimulatorSplitLayout content={<div>Chart</div>} controls={<div>Controls</div>} />,

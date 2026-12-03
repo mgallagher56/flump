@@ -309,8 +309,8 @@ describe("scrubEvent field checks", () => {
         ],
       },
     });
-    const values = out?.exception?.values as Array<{ stacktrace: { frames: Array<unknown> } }>;
-    expect(values[0]?.stacktrace.frames).toEqual([
+    const values = out?.exception?.values;
+    expect(values?.[0]?.stacktrace.frames).toEqual([
       { filename: "node_modules/@sentry/core/build/index.js" },
     ]);
   });
@@ -321,8 +321,8 @@ describe("scrubEvent field checks", () => {
         values: [{ stacktrace: { frames: [{ filename: "file:///app/dist/main.js" }] } }],
       },
     });
-    const values = out?.exception?.values as Array<{ stacktrace: { frames: Array<unknown> } }>;
-    expect(values[0]?.stacktrace.frames).toEqual([{ filename: "/app/dist/main.js" }]);
+    const values = out?.exception?.values;
+    expect(values?.[0]?.stacktrace.frames).toEqual([{ filename: "/app/dist/main.js" }]);
   });
 
   it("redacts a path segment holding a percent-encoded @", () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { z } from "zod";
 import {
   allRoutes,
   CONTRACT_GROUPS,
@@ -79,7 +80,13 @@ describe("route manifest", () => {
   });
 });
 
-const body = (id: string) => allRoutes.find((r) => r.id === id)?.body as never;
+const body = (id: string): z.ZodType => {
+  const schema = allRoutes.find((r) => r.id === id)?.body;
+  if (!schema) {
+    throw new Error(`no request body schema for ${id}`);
+  }
+  return schema;
+};
 
 describe("request schemas", () => {
   it("accepts a typical budget create and reports the deprecated alias as valid", () => {

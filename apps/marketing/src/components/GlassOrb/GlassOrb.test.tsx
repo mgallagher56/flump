@@ -2,10 +2,18 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { GlassOrb, ORB_TONES } from "./GlassOrb";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 describe("GlassOrb", () => {
   it.each(ORB_TONES)("draws a %s orb hidden from assistive technology", (tone) => {
     const { container } = render(<GlassOrb tone={tone} />);
-    const orb = container.firstElementChild as HTMLElement;
+    const orb = htmlElement(container.firstElementChild);
     expect(orb.tagName).toBe("SPAN");
     expect(orb.getAttribute("aria-hidden")).toBe("true");
     expect(orb.getAttribute("data-orb-tone")).toBe(tone);

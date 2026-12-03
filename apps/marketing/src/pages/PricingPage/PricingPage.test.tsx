@@ -10,6 +10,14 @@ import { PRICE_NOT_SET } from "../../utils/pricing";
 import { BETA_FEATURES, BETA_STATEMENT, PricingPage } from "./PricingPage";
 import { planBand } from "./PricingPage.styles";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 const renderPage = () =>
   render(
     <HelmetProvider>
@@ -47,12 +55,12 @@ describe("PricingPage (D10 b)", () => {
     const plans = Array.from(container.querySelectorAll("[data-plan]"));
     expect(plans.map((p) => p.getAttribute("data-plan"))).toEqual(["beta", "paid"]);
     expect(
-      within(plans[0] as HTMLElement).getByRole("heading", { name: "Free during the beta" }),
+      within(htmlElement(plans[0])).getByRole("heading", { name: "Free during the beta" }),
     ).toBeDefined();
-    expect(within(plans[0] as HTMLElement).queryByText("Beta")).toBeNull();
-    expect(within(plans[1] as HTMLElement).getByText(PRICE_NOT_SET)).toBeDefined();
-    expect(within(plans[1] as HTMLElement).queryByRole("button")).toBeNull();
-    expect(within(plans[1] as HTMLElement).queryByRole("link")).toBeNull();
+    expect(within(htmlElement(plans[0])).queryByText("Beta")).toBeNull();
+    expect(within(htmlElement(plans[1])).getByText(PRICE_NOT_SET)).toBeDefined();
+    expect(within(htmlElement(plans[1])).queryByRole("button")).toBeNull();
+    expect(within(htmlElement(plans[1])).queryByRole("link")).toBeNull();
   });
 
   it("has no billing toggle and no example price anywhere", () => {
@@ -68,7 +76,7 @@ describe("PricingPage (D10 b)", () => {
   it("offers the interactive preview as its one primary button, then the sign-in line, and no invite request", () => {
     renderPage();
     const main = screen.getByRole("main");
-    const plan = main.querySelector('[data-plan="beta"]') as HTMLElement;
+    const plan = htmlElement(main.querySelector('[data-plan="beta"]'));
     expect(
       within(plan)
         .getAllByRole("link")
@@ -88,7 +96,7 @@ describe("PricingPage (D10 b)", () => {
 
   it("lists the five areas by the app's names, claims only shipped features and promises no bank feed", () => {
     const { container } = renderPage();
-    const items = within(container.querySelector('[data-plan="beta"]') as HTMLElement).getAllByRole(
+    const items = within(htmlElement(container.querySelector('[data-plan="beta"]'))).getAllByRole(
       "listitem",
     );
     expect(items.map((li) => li.textContent)).toEqual([...BETA_FEATURES]);
@@ -128,7 +136,7 @@ describe("PricingPage (D10 b)", () => {
 
   it("puts no picture, tilt or counting figure near the price, and keeps the bubbles to the band's edges (the approved prototype)", () => {
     const { container } = renderPage();
-    const band = container.querySelector("#plans") as HTMLElement;
+    const band = htmlElement(container.querySelector("#plans"));
     expect(band.querySelector("svg[data-scene], img, figure")).toBeNull();
     expect(band.querySelector("[data-count]")).toBeNull();
     // The tilt's own transform class, which only a tilting card carries.

@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
+import { asElement } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { AccountGroup } from "./AccountGroup";
@@ -35,7 +36,7 @@ describe("AccountGroup", () => {
         <AccountGroup {...accountGroupStates.withTile} testID="g" />
       </ThemeProvider>,
     );
-    const header = StyleSheet.flatten(screen.getByTestId("g-header").props.style) as ViewStyle;
+    const header = viewStyle(screen.getByTestId("g-header").props.style);
     // border.section in light, copied from native.generated.ts.
     expect(header).toMatchObject({ borderBottomWidth: 2, borderBottomColor: "#0f2a2a" });
     expect(screen.getByTestId("g-header-tile", { includeHiddenElements: true })).toBeTruthy();
@@ -48,7 +49,7 @@ describe("AccountGroup", () => {
       </ThemeProvider>,
     );
     // The glass fill and border in Midnight (material.glass.*), not the figure card's overlay.
-    const style = StyleSheet.flatten(screen.getByTestId("g-card").props.style) as ViewStyle;
+    const style = viewStyle(screen.getByTestId("g-card").props.style);
     expect(style.backgroundColor).toBe("#1d2128");
     expect(style.borderColor).toBe("#303740");
   });
@@ -65,7 +66,7 @@ describe("AccountGroup", () => {
     // The Card's own children gap would part the rows; they and the total sit in one block inside it.
     expect(within(rows).getAllByRole("link")).toHaveLength(2);
     expect(within(rows).getByTestId("g-total")).toBeOnTheScreen();
-    const kids = rows.children as unknown as Array<{ props: { style: ViewStyle } }>;
+    const kids = rows.children.map(asElement);
     // border.subtle in light, copied from native.generated.ts.
     expect(StyleSheet.flatten(kids[0]?.props.style)?.borderTopWidth).toBeUndefined();
     expect(StyleSheet.flatten(kids[1]?.props.style)).toMatchObject({

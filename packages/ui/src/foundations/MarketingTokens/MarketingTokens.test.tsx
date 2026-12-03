@@ -3,11 +3,16 @@ import { describe, expect, it } from "vite-plus/test";
 import { marketingDurations, marketingEasings, semanticTokens } from "../../tokens";
 import { MarketingTokens } from "./MarketingTokens";
 
-type Tree = { [key: string]: unknown };
-const paths = (tree: Tree, trail: Array<string>): Array<string> =>
-  Object.entries(tree).flatMap(([k, v]) =>
-    "value" in (v as Tree) ? [[...trail, k].join(".")] : paths(v as Tree, [...trail, k]),
-  );
+/** The dotted path of every token (an object with a `value`) under a token group. */
+const paths = (tree: unknown, trail: Array<string>): Array<string> => {
+  if (typeof tree !== "object" || tree === null) {
+    throw new Error(`token ${trail.join(".")} is not a group or a token`);
+  }
+  if ("value" in tree) {
+    return [trail.join(".")];
+  }
+  return Object.entries(tree).flatMap(([k, v]: [string, unknown]) => paths(v, [...trail, k]));
+};
 
 describe("MarketingTokens Foundation", () => {
   it("lists every orb and material token, read from the authored tokens", () => {
@@ -15,8 +20,8 @@ describe("MarketingTokens Foundation", () => {
     const authored = [
       ...paths(semanticTokens.colors.orb, ["orb"]),
       // The marketing materials only: grain and stamp (app redesign W1) are the web app's.
-      ...paths((semanticTokens.colors.material as Tree).glass as Tree, ["material", "glass"]),
-      ...paths((semanticTokens.colors.material as Tree).paper as Tree, ["material", "paper"]),
+      ...paths(semanticTokens.colors.material.glass, ["material", "glass"]),
+      ...paths(semanticTokens.colors.material.paper, ["material", "paper"]),
     ];
     expect(authored).toHaveLength(17);
     expect(Object.keys(semanticTokens.colors.material).sort()).toEqual([

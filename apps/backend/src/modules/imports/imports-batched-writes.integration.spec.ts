@@ -25,7 +25,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     let ds: DataSource;
 
     beforeEach(async () => {
-      assertSafeTestDatabase(TEST_DATABASE_URL as string, process.env);
+      assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
       const options = typeOrmOptionsFromEnv({
         NODE_ENV: "test",
         DATABASE_URL: TEST_DATABASE_URL,

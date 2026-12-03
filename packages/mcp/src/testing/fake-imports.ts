@@ -105,7 +105,11 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
         if (input.batchId && input.batchId !== replay) {
           throw new FlumpToolError("CONFLICT", "idempotencyKey belongs to another import.");
         }
-        return structuredClone((batches.get(replay) as FakeBatch).view);
+        const replayed = batches.get(replay);
+        if (!replayed) {
+          throw new Error(`no batch ${replay} for a known idempotency key`);
+        }
+        return structuredClone(replayed.view);
       }
 
       let batch: FakeBatch;

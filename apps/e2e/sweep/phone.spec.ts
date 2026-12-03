@@ -124,7 +124,7 @@ async function measurePage(run: Run, entry: PhonePage) {
 
   const tabs = await run.page.getByRole("tab").evaluateAll((els) =>
     els
-      .filter((el) => (el as HTMLElement).checkVisibility?.())
+      .filter((el) => el.checkVisibility?.())
       .map((el) => ({
         name: (el.textContent ?? "").replaceAll(/\s+/g, " ").trim(),
         selected: el.getAttribute("aria-selected") === "true",
@@ -149,7 +149,7 @@ async function walkFields(page: Page) {
   return page.evaluate(async () => {
     const panels = [
       ...document.querySelectorAll('[role="dialog"], [role="alertdialog"], main'),
-    ].filter((el) => (el as HTMLElement).checkVisibility?.());
+    ].filter((el) => el.checkVisibility?.());
     const panel = panels.find((el) => el.tagName !== "MAIN") ?? panels[0];
     if (!panel) {
       return [];
@@ -165,8 +165,7 @@ async function walkFields(page: Page) {
     };
     const fields = [...panel.querySelectorAll("input, select, textarea")].filter(
       (el) =>
-        (el as HTMLElement).checkVisibility?.() &&
-        !["hidden", "range"].includes((el as HTMLInputElement).type),
+        el.checkVisibility?.() && !["hidden", "range"].includes((el as HTMLInputElement).type),
     ) as Array<HTMLElement>;
     const jumps: Array<string> = [];
     for (const field of fields.slice(0, 12)) {
@@ -236,7 +235,7 @@ async function measureOverlay(run: Run, overlay: PhoneOverlay) {
         (start) => ({
           stillOpen: [
             ...document.querySelectorAll('[role="dialog"], [role="alertdialog"], [role="menu"]'),
-          ].some((el) => (el as HTMLElement).checkVisibility?.()),
+          ].some((el) => el.checkVisibility?.()),
           scrollOpen: start,
           scrollAfter: Math.round(window.scrollY),
           focusAfter: (() => {

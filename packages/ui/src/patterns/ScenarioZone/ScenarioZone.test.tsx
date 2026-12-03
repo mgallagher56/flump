@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import {
   SCENARIO_BADGE_TEXT,
   SCENARIO_HIDE_LABEL,
@@ -101,7 +102,10 @@ describe("ScenarioZone", () => {
         x
       </ScenarioZone>,
     );
-    const actions = screen.getByRole("button", { name: "Update" }).parentElement as HTMLElement;
+    const actions = domAs(
+      screen.getByRole("button", { name: "Update" }).parentElement,
+      HTMLElement,
+    );
     expect(actions.className).toContain("[&_>_[data-variant='ghost']:first-child]:ms_-4");
   });
 
@@ -118,8 +122,10 @@ describe("ScenarioZone", () => {
         x
       </ScenarioZone>,
     );
-    const actions = screen.getByRole("button", { name: "Update your details" })
-      .parentElement as HTMLElement;
+    const actions = domAs(
+      screen.getByRole("button", { name: "Update your details" }).parentElement,
+      HTMLElement,
+    );
     // B5 standalone link: primary (teal), weight 600, no underline.
     expect(actions.className).toMatch(/\]:c_primary\b/);
     expect(actions.className).toMatch(/\]:fw_semibold\b/);

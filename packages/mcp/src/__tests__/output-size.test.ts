@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
 import { connectTestClient } from "../testing/client.js";
 import type { TestHarness } from "../testing/client.js";
 import { renterWithUnknownAprCard } from "../testing/personas.js";
@@ -30,7 +31,11 @@ describe("MCP output size and registration (E17-N3)", () => {
     const { resources } = await h.client.listResources();
     for (const r of resources) {
       const res = await h.client.readResource({ uri: r.uri });
-      expect((res.contents[0] as { text: string }).text, r.uri).not.toContain("\n");
+      const first = res.contents[0];
+      if (!first || !("text" in first)) {
+        throw new Error(`${r.uri} returned no text`);
+      }
+      expect(first.text, r.uri).not.toContain("\n");
     }
     const { tools } = await h.client.listTools();
     for (const tool of tools) {
@@ -60,9 +65,9 @@ describe("MCP output size and registration (E17-N3)", () => {
   });
 
   it("reports the package.json version as the server version", () => {
-    const pkg = JSON.parse(
-      readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
-    ) as { version: string };
+    const pkg = z
+      .object({ version: z.string() })
+      .parse(JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")));
     expect(h.client.getServerVersion()?.version).toBe(pkg.version);
   });
 });

@@ -1,14 +1,12 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { NetWorthTrendBars } from "./NetWorthTrendBars";
 import { netWorthTrendBarsStates } from "./NetWorthTrendBars.states";
 
 const hidden = { includeHiddenElements: true } as const;
-const styleOf = (testID: string) =>
-  StyleSheet.flatten(screen.getByTestId(testID, hidden).props.style) as ViewStyle;
+const styleOf = (testID: string) => viewStyle(screen.getByTestId(testID, hidden).props.style);
 
 async function draw(
   name: keyof typeof netWorthTrendBarsStates,

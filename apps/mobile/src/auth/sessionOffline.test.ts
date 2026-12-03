@@ -377,7 +377,7 @@ describe("the connection drops while signed in (E12 S7 follow-up)", () => {
   it("keeps the refresh token and the saved figures: the cache rules are unchanged", async () => {
     const h = harness("r_stored");
     const session = await onlineSession(h);
-    const saved = (h.tokens.save as jest.Mock).mock.calls.at(-1)?.[0];
+    const saved = jest.mocked(h.tokens.save).mock.calls.at(-1)?.[0];
     session.connectionLost();
     await Promise.resolve();
     expect(h.tokens.clear).not.toHaveBeenCalled();

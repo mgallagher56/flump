@@ -1,12 +1,12 @@
 import { light } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, StyleSheet } from "react-native";
-import type { TextStyle } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { household, MONTH, NOW, routes } from "../../features/check-in/checkInTestData";
 import type { BudgetSeed } from "../../features/check-in/checkInTestData";
 import { ShellContext } from "../../navigation/shell";
 import { refreshControl } from "../../testing/refresh";
+import { textStyle } from "../../testing/styles";
 import { Home } from "./Home";
 import type { HomeWebLinks } from "./Home";
 
@@ -69,8 +69,7 @@ async function home(
 /** Lets every read answer and the screen hear of it, inside act. */
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
-const textColour = (words: string) =>
-  (StyleSheet.flatten(screen.getByText(words).props.style) as TextStyle).color;
+const textColour = (words: string) => textStyle(screen.getByText(words).props.style).color;
 
 // The first render in a file loads and transforms React Native's components and the engine, which
 // on a cold CI cache took more than the first test's 5 s (as CheckIn, run 45850948864). Rendered
@@ -454,7 +453,10 @@ describe("Home", () => {
         void refreshControl()?.onRefresh();
       });
       expect(api.request).toHaveBeenCalledTimes(10);
-      const paths = (api.request as jest.Mock).mock.calls.slice(5).map((call) => call[0]);
+      const paths = jest
+        .mocked(api.request)
+        .mock.calls.slice(5)
+        .map((call) => call[0]);
       expect(paths).toContain("/budget-entries");
       expect(refreshControl()?.refreshing).toBe(true);
       // Long after the skeleton's 200 ms the figures are still there, and no blocks.

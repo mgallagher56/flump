@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { useState } from "react";
+import { domAs } from "../../testing";
 import {
   getMarginalRateExplorerDefaults,
   MarginalRateExplorer,
@@ -119,7 +120,7 @@ export const InScenarioZone: Story = {
   render: () => <InZone />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const outcome = canvas.getAllByTestId("explorer-outcomes")[0] as HTMLElement;
+    const outcome = domAs(canvas.getAllByTestId("explorer-outcomes")[0], HTMLElement);
     await expect(outcome.querySelector("[data-kpi-value]")).toBeNull();
     await expect(
       canvas.getAllByText("Estimated take-home from the next £1,000")[0],

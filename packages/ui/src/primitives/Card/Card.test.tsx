@@ -110,17 +110,14 @@ describe("Card material", () => {
   });
 
   it("gives interactive glass a still hover light and the whole-border hover cue", () => {
-    const style = cardRecipe.raw({ material: "glass", elevation: "interactive" }) as Record<
-      string,
-      any
-    >;
+    const style = cardRecipe.raw({ material: "glass", elevation: "interactive" });
     expect(style._hover).toEqual({ borderColor: "border.strong", boxShadow: "cardHover" });
-    expect(style._before.opacity).toBe("0");
-    expect(style._before.backgroundImage).toContain("token(colors.material.glass.light)");
-    expect(style["@media (hover: hover)"]._hover._before).toEqual({ opacity: "1" });
+    expect(style._before?.opacity).toBe("0");
+    expect(style._before?.backgroundImage).toContain("token(colors.material.glass.light)");
+    expect(style["@media (hover: hover)"]?._hover?._before).toEqual({ opacity: "1" });
     // The light's transition runs only when motion is allowed, from the motion tokens.
-    expect(style._before.transitionProperty).toBeUndefined();
-    expect(style._before._motionSafe).toEqual({
+    expect(style._before?.transitionProperty).toBeUndefined();
+    expect(style._before?._motionSafe).toEqual({
       transitionProperty: "opacity",
       transitionDuration: "base",
       transitionTimingFunction: "standard",
@@ -131,24 +128,18 @@ describe("Card material", () => {
     ["glass", cardRecipe.raw({ material: "glass", elevation: "interactive" })],
     ["paper", cardRecipe.raw({ material: "paper", elevation: "interactive" })],
   ] as const)("never adds a top-only border or a transform on %s hover", (_m, raw) => {
-    const style = raw as Record<string, any>;
+    const style = raw;
     const hoverRules = JSON.stringify([style._hover, style["@media (hover: hover)"] ?? {}]);
     expect(hoverRules).not.toMatch(/borderTop|borderBlockStart|transform|rotate|translate/);
   });
 
   it("keeps paper's border on hover", () => {
-    const style = cardRecipe.raw({ material: "paper", elevation: "interactive" }) as Record<
-      string,
-      any
-    >;
-    expect(style._hover.borderColor).toBe(style.borderColor);
+    const style = cardRecipe.raw({ material: "paper", elevation: "interactive" });
+    expect(style._hover?.borderColor).toBe(style.borderColor);
   });
 
   it("gives paper no hover light", () => {
-    const style = cardRecipe.raw({ material: "paper", elevation: "interactive" }) as Record<
-      string,
-      any
-    >;
+    const style = cardRecipe.raw({ material: "paper", elevation: "interactive" });
     expect(style._before).toBeUndefined();
     expect(style._hover).toEqual({ borderColor: "material.paper.edge", boxShadow: "paper" });
   });

@@ -42,7 +42,10 @@ describe("monthly-check-in month argument", () => {
     h = undefined;
   });
   const get = async (month: string) => {
-    const { messages } = await (h as TestHarness).client.getPrompt({
+    if (!h) {
+      throw new Error("the harness is not connected");
+    }
+    const { messages } = await h.client.getPrompt({
       name: "monthly-check-in",
       arguments: { month },
     });

@@ -9,6 +9,14 @@ import { AI_STAGING_SENTENCE } from "../../utils/aiConnection";
 import { AiConnectionPage, EXAMPLE_QUESTIONS } from "./AiConnectionPage";
 import { MCP_TOOLS } from "./mcpTools";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 const renderPage = (path = "/features/ai-connection") =>
   render(
     <HelmetProvider>
@@ -31,8 +39,10 @@ const registeredToolNames = (): Array<string> => {
       if (!source.includes("defineFlumpTool")) {
         continue;
       }
-      for (const m of source.matchAll(/^\s{2}name: "([a-z_]+)",$/gm)) {
-        names.push(m[1] as string);
+      for (const [, name] of source.matchAll(/^\s{2}name: "([a-z_]+)",$/gm)) {
+        if (name !== undefined) {
+          names.push(name);
+        }
       }
     }
   }
@@ -180,7 +190,7 @@ describe("Marketing AI connection page (E42 S2b)", () => {
   it("uses monospace only on code samples and no all-caps text", () => {
     const { container } = renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Show technical details" }));
-    const main = container.querySelector("main") as HTMLElement;
+    const main = htmlElement(container.querySelector("main"));
     for (const el of Array.from(main.querySelectorAll("*"))) {
       if (el.className && /mono/.test(String(el.className))) {
         expect(el.tagName).toBe("CODE");
@@ -194,7 +204,7 @@ describe("Marketing AI connection page: setup and code stay still (MK15)", () =>
   it("puts no orb or bubble field in the setup or technical details bands", () => {
     renderPage();
     for (const id of ["setup", "more-detail"]) {
-      const band = document.getElementById(id) as HTMLElement;
+      const band = htmlElement(document.getElementById(id));
       expect(band.querySelectorAll("[data-glass-orb], [data-bubble-field]"), id).toHaveLength(0);
     }
   });

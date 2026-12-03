@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { describe, expect, it } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { APP_LOOK_CSS, appLookRule } from "../../testing/appLookRules";
 import { Icon } from "./Icon";
 import { ICON_STROKE_WIDTH, STAMP_STROKE_WIDTH } from "./Icon.styles";
@@ -116,7 +117,7 @@ describe("Icon", () => {
     ["Minus", Minus],
   ] as const)("never stamps the direction glyph %s", (_name, glyph) => {
     const { container } = render(<Icon icon={glyph} stamp="small" />);
-    const svg = container.querySelector("svg") as SVGSVGElement;
+    const svg = domAs(container.querySelector("svg"), SVGSVGElement);
     // The stamp's rules skip the glyph by its Lucide class, so it stays a plain line.
     const glyphClass = [...svg.classList].find((name) => name.startsWith("lucide-")) ?? "";
     expect(DIRECTION_CLASSES).toContain(glyphClass);

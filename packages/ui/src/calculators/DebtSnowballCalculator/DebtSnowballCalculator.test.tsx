@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compareAvalancheAndSnowball } from "@flump/finance-engine";
+import type { PayoffResult } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import {
   DEBT_SNOWBALL_COPY,
   DebtSnowballCalculator,
@@ -41,6 +43,15 @@ const engineStart = () =>
   );
 
 const toggle = () => screen.getByRole("button", { name: "Change the debt details" });
+
+/** The required fields of a payoff result that the announcement does not read. */
+const payoffResult: PayoffResult = {
+  months: 0,
+  debtFreeDate: "",
+  totalInterest: 0,
+  totalPaid: 0,
+  monthlySchedule: [],
+};
 
 describe("DebtSnowballCalculator", () => {
   it("starts from examples where the two methods give different answers (engine check)", () => {
@@ -313,8 +324,12 @@ describe("DebtSnowballCalculator", () => {
   });
 
   it("announces both methods with the same fields", () => {
-    const result = (date: string, interest: number) =>
-      ({ debtFreeDate: date, totalInterest: interest, payoffAchievable: true }) as never;
+    const result = (date: string, interest: number): PayoffResult => ({
+      ...payoffResult,
+      debtFreeDate: date,
+      totalInterest: interest,
+      payoffAchievable: true,
+    });
     expect(
       debtSnowballAnnouncement({
         avalanche: result("May 2028", 1200.4),
@@ -326,8 +341,12 @@ describe("DebtSnowballCalculator", () => {
   });
 
   it("announces no balance, and says when either method does not pay the debts off", () => {
-    const result = (payoffAchievable: boolean) =>
-      ({ debtFreeDate: "May 2028", totalInterest: 100, payoffAchievable }) as never;
+    const result = (payoffAchievable: boolean): PayoffResult => ({
+      ...payoffResult,
+      debtFreeDate: "May 2028",
+      totalInterest: 100,
+      payoffAchievable,
+    });
     expect(
       debtSnowballAnnouncement({ avalanche: result(true), snowball: result(true) }, true),
     ).toBe("Illustration: there is no debt balance to pay off");
@@ -427,7 +446,7 @@ describe("DebtSnowballCalculator", () => {
       expect(screen.queryByRole("button", { name: /Continue to sign up/ })).toBeNull();
       expect(screen.queryByRole("button", { name: "Show details" })).toBeNull();
       fireEvent.click(toggle());
-      enter(screen.getAllByLabelText("Balance")[0] as HTMLElement, "5000");
+      enter(domAs(screen.getAllByLabelText("Balance")[0], HTMLElement), "5000");
       expect(window.localStorage.length).toBe(0);
       // The explainer drawer and the projection notice stay.
       expect(screen.getByRole("button", { name: "How the two methods differ" })).toBeDefined();

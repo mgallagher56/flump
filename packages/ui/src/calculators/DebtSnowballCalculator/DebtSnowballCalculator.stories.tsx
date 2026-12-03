@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
+import { domAs } from "../../testing";
 import { DEBT_SNOWBALL_COPY, DebtSnowballCalculator } from "./DebtSnowballCalculator";
 
 const meta: Meta<typeof DebtSnowballCalculator> = {
@@ -64,7 +65,7 @@ export const Mobile: Story = {
     await expect(tool.scrollWidth).toBeLessThanOrEqual(tool.clientWidth);
     // Below sm (40em) Edit and Remove sit under the debt name, which keeps the row's width (P75).
     if (window.matchMedia("(max-width: 39.99em)").matches) {
-      const legend = canvasElement.querySelector("fieldset legend") as HTMLElement;
+      const legend = domAs(canvasElement.querySelector("fieldset legend"), HTMLElement);
       const edit = within(canvasElement).getAllByRole("button", { name: /^Edit debt/ })[0];
       await expect(edit?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
         legend.getBoundingClientRect().bottom - 1,

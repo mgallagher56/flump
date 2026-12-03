@@ -73,7 +73,7 @@ describe("coverage configuration", () => {
         .map((name) => resolve(repoRoot, ws, name))
         .find((path) => existsSync(path));
       expect(file).toBeDefined();
-      const source = readFileSync(file as string, "utf8");
+      const source = readFileSync(file ?? "", "utf8");
       expect(source).toMatch(/provider:\s*"v8"/);
       expect(source).toMatch(/coverage:\s*\{[\s\S]*include:/);
       expect(source).toMatch(/json-summary/);
@@ -290,8 +290,8 @@ describe("merge gate (BE-01)", () => {
   test("every story the Storybook tasks run is in their Turbo hash", () => {
     const webDir = resolve(repoRoot, "apps/web");
     const main = readFileSync(resolve(webDir, ".storybook/main.ts"), "utf8");
-    const storyGlobs = [...main.matchAll(/"(\.\.\/[^"]*\.stories\.[^"]*)"/g)].map((m) =>
-      relative(repoRoot, resolve(webDir, ".storybook", m[1] as string)),
+    const storyGlobs = [...main.matchAll(/"(\.\.\/[^"]*\.stories\.[^"]*)"/g)].map(([, glob = ""]) =>
+      relative(repoRoot, resolve(webDir, ".storybook", glob)),
     );
     expect(storyGlobs.some((glob) => glob.startsWith("apps/marketing/"))).toBe(true);
 

@@ -4,6 +4,7 @@ import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { stringProp } from "../../testing/hostTree";
 import { Home } from "../Home";
 import { SettingsProfile } from "./SettingsProfile";
 import type { SettingsProfileProps } from "./SettingsProfile";
@@ -69,7 +70,7 @@ describe("SettingsProfile", () => {
   it("shows web's groups in order, in web's words, then the website for the rest", async () => {
     await profilePage(fakeApi(routes(household(OWNER))));
     await settle();
-    expect(screen.getAllByRole("header").map((h) => h.props.children)).toEqual([
+    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
       "Your details",
       "What counts in your net worth",
       "Monthly check-in",
@@ -152,7 +153,7 @@ describe("SettingsProfile", () => {
     const h = household(OWNER);
     await profilePage(fakeApi(routes(h, { "GET /accounts": () => fail("server", 503) })));
     await settle();
-    expect(screen.getAllByRole("switch").map((s) => s.props.accessibilityLabel)).toEqual([
+    expect(screen.getAllByRole("switch").map((s) => stringProp(s, "accessibilityLabel"))).toEqual([
       "Count property you own, less the mortgage on it",
       "Count your student loan as a debt",
       "Self Assessment",
@@ -522,8 +523,8 @@ describe("SettingsProfile", () => {
     const radios = within(screen.getByTestId("settings-check-in-day")).getAllByRole("radio");
     expect(radios).toHaveLength(31);
     expect(
-      [radios[0], radios[1], radios[2], radios[10], radios[21], radios[30]].map(
-        (r) => r?.props.accessibilityLabel,
+      [radios[0], radios[1], radios[2], radios[10], radios[21], radios[30]].map((r) =>
+        stringProp(r, "accessibilityLabel"),
       ),
     ).toEqual(["1st", "2nd", "3rd", "11th", "22nd", "31st"]);
     // No day chosen reads as the 1st.

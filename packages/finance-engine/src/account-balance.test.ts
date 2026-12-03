@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { AccountBalanceAccount, AccountMonthRow } from "./account-balance.js";
 import {
   ACCOUNT_TYPE_ORDER,
   isLeftOutOfNetWorth,
@@ -376,8 +377,12 @@ describe("selectAccountBalance: joint accounts", () => {
 });
 
 describe("selectAccountBalance: the account page's hero", () => {
-  const hero = (account: Record<string, unknown>, details: Array<unknown>, month = NOV) =>
-    selectAccountBalance({ id: "a1", ...account }, details as Array<never>, month, {
+  const hero = (
+    account: AccountBalanceAccount,
+    details: ReadonlyArray<AccountMonthRow>,
+    month = NOV,
+  ) =>
+    selectAccountBalance({ id: "a1", ...account }, details, month, {
       detailsAreThisAccounts: true,
     }).hero;
 

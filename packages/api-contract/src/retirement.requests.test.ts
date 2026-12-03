@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { UpsertRetirementPlanRequest } from "./domains/retirement.js";
 
-const ok = (body: Record<string, unknown>) => UpsertRetirementPlanRequest.safeParse(body).success;
+const ok = (body: unknown) => UpsertRetirementPlanRequest.safeParse(body).success;
 
 describe("UpsertRetirementPlanRequest ages", () => {
   it("needs the plan-to age to be after the retirement age", () => {

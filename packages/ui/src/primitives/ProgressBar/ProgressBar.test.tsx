@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { ProgressBar } from "./ProgressBar";
 
 describe("ProgressBar Primitive", () => {
@@ -47,7 +48,7 @@ describe("ProgressBar Primitive", () => {
     const { container } = render(<ProgressBar max={100} value={250} />);
     const bar = screen.getByRole("progressbar");
     expect(bar.getAttribute("aria-valuenow")).toBe("100");
-    const fill = bar.firstElementChild as HTMLElement;
+    const fill = domAs(bar.firstElementChild, HTMLElement);
     expect(fill.getAttribute("style")).toContain("--progress-value: 100%");
     expect(container.querySelectorAll("[style]")).toHaveLength(1);
   });
@@ -61,7 +62,7 @@ describe("ProgressBar Primitive", () => {
 
   it("sets the fill width through --progress-value", () => {
     render(<ProgressBar max={200} value={50} />);
-    const fill = screen.getByRole("progressbar").firstElementChild as HTMLElement;
+    const fill = domAs(screen.getByRole("progressbar").firstElementChild, HTMLElement);
     expect(fill.style.getPropertyValue("--progress-value")).toBe("25%");
   });
 

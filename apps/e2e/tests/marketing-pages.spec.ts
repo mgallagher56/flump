@@ -4,6 +4,13 @@ import { MARKETING_URL } from "../support/env";
 import { holdIdle, motionRangeEntered, releaseIdle } from "../support/idleHold";
 import { axeViolations, scrollToFoot, untilStill, withoutWebgl } from "../support/marketingMotion";
 
+declare global {
+  interface Window {
+    /** The data-motion attribute as the body first appeared, recorded by an init script. */
+    motionAtBody?: string | null;
+  }
+}
+
 /*
  * The marketing pages built to the approved prototypes after the home page (OTHER-PAGES-PLAN
  * section 5, slices P0 to P3), one row per page, by scene level:
@@ -558,8 +565,7 @@ async function openRecorded(browser: Browser) {
       if (!document.body) {
         return;
       }
-      (window as unknown as { motionAtBody: string | null }).motionAtBody =
-        document.documentElement.getAttribute("data-motion");
+      window.motionAtBody = document.documentElement.getAttribute("data-motion");
       record.disconnect();
     });
     record.observe(document, { childList: true, subtree: true });
@@ -570,8 +576,7 @@ async function openRecorded(browser: Browser) {
     context,
     page,
     reduce,
-    atBody: () =>
-      page.evaluate(() => (window as unknown as { motionAtBody: string | null }).motionAtBody),
+    atBody: () => page.evaluate(() => window.motionAtBody),
     press: async (pressed: "true" | "false") => {
       await reduce.focus();
       await page.keyboard.press("Enter");

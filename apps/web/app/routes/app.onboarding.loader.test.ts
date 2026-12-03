@@ -1,3 +1,5 @@
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; the loader needs the real `data`.
@@ -6,16 +8,29 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 // Built at runtime so no secret-looking literal sits in the source.
 const SESSION_TOKEN = ["sentinel", "session", "token", String(Date.now())].join("-");
 
-const getAuthSession = vi.fn();
+const getAuthSession =
+  vi.fn<(args: LoaderFunctionArgs) => Promise<{ user: { id: string }; accessToken: string }>>();
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
+  getAuthSession: (...a: Parameters<typeof getAuthSession>) => getAuthSession(...a),
   requireAccessToken: ({ accessToken }: { accessToken?: string | null }) => accessToken,
 }));
 
-const backendFetch = vi.fn();
+const backendFetch =
+  vi.fn<(endpoint: string, opts?: { accessToken?: string | null }) => Promise<object>>();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
+  backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
 }));
+
+const routeArgs = (): LoaderFunctionArgs => {
+  const request = new Request("http://localhost/app/onboarding");
+  return {
+    request,
+    url: new URL(request.url),
+    pattern: "/",
+    params: {},
+    context: new RouterContextProvider(),
+  };
+};
 
 import { loader } from "./app.onboarding";
 
@@ -27,12 +42,10 @@ describe("app.onboarding loader", () => {
   });
 
   it("returns the profile and user without any access token", async () => {
-    const args = {
-      request: new Request("http://localhost/app/onboarding"),
-      params: {},
-      context: {},
-    };
-    const result = (await loader(args as never)) as unknown as { data: Record<string, unknown> };
+    const result = await loader(routeArgs());
+    if (result instanceof Response) {
+      throw new Error("expected the profile, got a redirect");
+    }
 
     // Positive control: the server really used the token to load the profile.
     expect(backendFetch).toHaveBeenCalledWith(
@@ -46,13 +59,11 @@ describe("app.onboarding loader", () => {
 
   it("sends someone who has finished setup to the dashboard", async () => {
     backendFetch.mockResolvedValueOnce({ id: "p1", onboardingCompleted: true });
-    const args = {
-      request: new Request("http://localhost/app/onboarding"),
-      params: {},
-      context: {},
-    };
-    const result = (await loader(args as never)) as unknown as Response;
+    const result = await loader(routeArgs());
     expect(result).toBeInstanceOf(Response);
+    if (!(result instanceof Response)) {
+      throw new Error("expected a redirect");
+    }
     expect(result.status).toBe(302);
     expect(result.headers.get("Location")).toBe("/");
   });

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { DataList } from "./DataList";
 import type { DataListItem } from "./DataList";
 
@@ -43,7 +44,7 @@ describe("DataList", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(12);
     expect(screen.queryByRole("button")).toBeNull();
     expect(document.activeElement).toBe(screen.getByText("Account 9").closest("li"));
-    const row = screen.getByText("Account 9").closest("li") as HTMLElement;
+    const row = domAs(screen.getByText("Account 9").closest("li"), HTMLElement);
     expect(row.getAttribute("tabindex")).toBe("-1");
     fireEvent.blur(row);
     expect(row.hasAttribute("tabindex")).toBe(false);

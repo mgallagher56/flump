@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import type { TextStyle, ViewStyle } from "react-native";
+import { hostElements } from "../../testing/hostTree";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { SectionHeader } from "./SectionHeader";
@@ -8,26 +9,18 @@ import { sectionHeaderStates } from "./SectionHeader.states";
 
 const HIDDEN = { includeHiddenElements: true } as const;
 
-interface HostNode {
-  type: string;
-  props: Record<string, unknown>;
-  children: Array<HostNode> | null;
-}
 /** The stamp's glyph group: the one react-native-svg group with a stroke width (IconTile's test). */
 function glyphStroke(): unknown {
-  const walk = (node: HostNode): HostNode | undefined =>
-    node.type === "RNSVGGroup" && node.props.strokeWidth !== undefined
-      ? node
-      : (node.children ?? []).map(walk).find(Boolean);
-  return walk(screen.toJSON() as unknown as HostNode)?.props.stroke;
+  return hostElements().find(
+    (node) => node.type === "RNSVGGroup" && node.props.strokeWidth !== undefined,
+  )?.props.stroke;
 }
 /** react-native-svg hands a solid colour to native as an unsigned ARGB integer. */
 const brush = (hex: string) => ({
   type: 0,
   payload: (0xff_00_00_00 | Number.parseInt(hex.slice(1), 16)) >>> 0,
 });
-const boxOf = (testID: string) =>
-  StyleSheet.flatten(screen.getByTestId(testID, HIDDEN).props.style) as ViewStyle;
+const boxOf = (testID: string) => viewStyle(screen.getByTestId(testID, HIDDEN).props.style);
 
 describe("SectionHeader", () => {
   it("the title is a heading, with its one line under it", async () => {
@@ -111,9 +104,9 @@ describe("SectionHeader", () => {
         <SectionHeader {...sectionHeaderStates.accounts} />
       </ThemeProvider>,
     );
-    const words = StyleSheet.flatten(
+    const words = textStyle(
       screen.getByText("Money and property you own, from your saved balances.").props.style,
-    ) as TextStyle;
+    );
     expect(words.color).toBe("#cdd1d7");
   });
 

@@ -3,6 +3,7 @@ import { dark, durations, light } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Switch } from "./Switch";
@@ -301,8 +302,8 @@ describe("Switch", () => {
         </ThemeProvider>,
       );
       const enabledGeo = switchGeometry(
-        StyleSheet.flatten(track().props.style) as ViewStyle,
-        StyleSheet.flatten(thumb().props.style) as ViewStyle,
+        viewStyle(track().props.style),
+        viewStyle(thumb().props.style),
       );
 
       await view.rerender(
@@ -311,8 +312,8 @@ describe("Switch", () => {
         </ThemeProvider>,
       );
       const disabledGeo = switchGeometry(
-        StyleSheet.flatten(track().props.style) as ViewStyle,
-        StyleSheet.flatten(thumb().props.style) as ViewStyle,
+        viewStyle(track().props.style),
+        viewStyle(thumb().props.style),
       );
       expect(disabledGeo).toEqual(enabledGeo);
     },
@@ -334,8 +335,8 @@ describe("Switch", () => {
         </ThemeProvider>,
       );
 
-      const onTrack = StyleSheet.flatten(track().props.style) as ViewStyle;
-      const onThumb = StyleSheet.flatten(thumb().props.style) as ViewStyle;
+      const onTrack = viewStyle(track().props.style);
+      const onThumb = viewStyle(thumb().props.style);
       const onTrackOpacity = typeof onTrack.opacity === "number" ? onTrack.opacity : 1;
       const onThumbOpacity =
         onTrackOpacity * (typeof onThumb.opacity === "number" ? onThumb.opacity : 1);
@@ -347,8 +348,8 @@ describe("Switch", () => {
         </ThemeProvider>,
       );
 
-      const offTrack = StyleSheet.flatten(track().props.style) as ViewStyle;
-      const offThumb = StyleSheet.flatten(thumb().props.style) as ViewStyle;
+      const offTrack = viewStyle(track().props.style);
+      const offThumb = viewStyle(thumb().props.style);
       const offTrackOpacity = typeof offTrack.opacity === "number" ? offTrack.opacity : 1;
       const offThumbOpacity =
         offTrackOpacity * (typeof offThumb.opacity === "number" ? offThumb.opacity : 1);
@@ -415,8 +416,8 @@ describe("Switch", () => {
           <Switch label={label} value={value} onValueChange={onValueChange} />
         </ThemeProvider>,
       );
-      const enabledTrack = StyleSheet.flatten(track().props.style) as ViewStyle;
-      const enabledThumb = StyleSheet.flatten(thumb().props.style) as ViewStyle;
+      const enabledTrack = viewStyle(track().props.style);
+      const enabledThumb = viewStyle(thumb().props.style);
 
       await view.rerender(
         <ThemeProvider scheme={scheme}>
@@ -577,8 +578,8 @@ describe("Switch", () => {
         const rendered = view ? (await view.rerender(node), view) : await render(node);
         return {
           view: rendered,
-          track: StyleSheet.flatten(track().props.style) as ViewStyle,
-          thumb: StyleSheet.flatten(thumb().props.style) as ViewStyle,
+          track: viewStyle(track().props.style),
+          thumb: viewStyle(thumb().props.style),
         };
       };
 
@@ -647,8 +648,8 @@ describe("Switch", () => {
         </ThemeProvider>,
       );
 
-      const onTrack = StyleSheet.flatten(track().props.style) as ViewStyle;
-      const onThumb = StyleSheet.flatten(thumb().props.style) as ViewStyle;
+      const onTrack = viewStyle(track().props.style);
+      const onThumb = viewStyle(thumb().props.style);
 
       expect(typeof onThumb.borderWidth).toBe("number");
       expect(onThumb.borderWidth).toBeGreaterThanOrEqual(1);

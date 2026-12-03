@@ -4,6 +4,14 @@ import { StillMotionProvider } from "../../context/StillMotionContext";
 import { ALL_FEATURE_LINES, FEATURE_GROUPS } from "../../utils/featureIndex";
 import { FeatureIndex, openFeatureLine, toggleLine } from "./FeatureIndex";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 const detailsOf = (id: string) => {
   const element = document.getElementById(id);
   if (!(element instanceof HTMLDetailsElement)) {
@@ -47,7 +55,7 @@ describe("FeatureIndex", () => {
     (HTMLElement.prototype as { animate?: unknown }).animate = undefined;
     render(<FeatureIndex />);
     const details = detailsOf("net-worth");
-    const summary = details.querySelector("summary") as HTMLElement;
+    const summary = htmlElement(details.querySelector("summary"));
     fireEvent.click(summary);
     expect(details.open).toBe(true);
     fireEvent.click(summary);
@@ -58,7 +66,7 @@ describe("FeatureIndex", () => {
   it("opens a line to its height on time and closes it only when the closing has finished", () => {
     render(<FeatureIndex />);
     const details = detailsOf("net-worth");
-    const panel = details.querySelector<HTMLElement>("[data-line-panel]") as HTMLElement;
+    const panel = htmlElement(details.querySelector("[data-line-panel]"));
     const runs: Array<{ frames: Array<Keyframe>; finish: () => void }> = [];
     panel.animate = (frames: Array<Keyframe>) => {
       const run = { frames, finish: () => {}, onfinish: null as null | (() => void) };
@@ -88,13 +96,13 @@ describe("FeatureIndex", () => {
       </StillMotionProvider>,
     );
     const details = detailsOf("net-worth");
-    const panel = details.querySelector<HTMLElement>("[data-line-panel]") as HTMLElement;
+    const panel = htmlElement(details.querySelector("[data-line-panel]"));
     let animated = 0;
     panel.animate = () => {
       animated += 1;
       return { onfinish: null } as unknown as Animation;
     };
-    const summary = details.querySelector("summary") as HTMLElement;
+    const summary = htmlElement(details.querySelector("summary"));
     fireEvent.click(summary);
     expect(details.open).toBe(true);
     fireEvent.click(summary);
@@ -105,7 +113,7 @@ describe("FeatureIndex", () => {
   it("opens a line again when it is clicked while closing", () => {
     render(<FeatureIndex />);
     const details = detailsOf("net-worth");
-    const panel = details.querySelector<HTMLElement>("[data-line-panel]") as HTMLElement;
+    const panel = htmlElement(details.querySelector("[data-line-panel]"));
     const runs: Array<Array<Keyframe>> = [];
     panel.animate = (frames: Array<Keyframe>) => {
       runs.push(frames);

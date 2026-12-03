@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
+import { domAs } from "../../testing";
 import { ProjectionNotice } from "../ProjectionNotice/ProjectionNotice";
 import { MarginalRateChart } from "./MarginalRateChart";
 import {
@@ -40,7 +41,7 @@ export const Default: Story = {
       "Share deducted",
     );
     // The threshold tooltip appears on hover and goes on leave.
-    const hit = canvas.getAllByTestId("marginal-rate-threshold-hit")[1] as Element;
+    const hit = domAs(canvas.getAllByTestId("marginal-rate-threshold-hit")[1], Element);
     await userEvent.hover(hit);
     await waitFor(() =>
       expect(canvas.getByTestId("marginal-rate-tooltip")).toHaveTextContent(
@@ -88,7 +89,10 @@ export const ZoneDark: Story = { ...Zone, globals: { theme: "dark" } };
  * matches the drawn height once measured and nothing below the chart moves (phone audit P61).
  */
 const reservedHeightPlay: Story["play"] = async ({ canvasElement }) => {
-  const svg = canvasElement.querySelector("[data-testid='marginal-rate-chart'] svg") as SVGElement;
+  const svg = domAs(
+    canvasElement.querySelector("[data-testid='marginal-rate-chart'] svg"),
+    SVGElement,
+  );
   const box = svg.getBoundingClientRect();
   const reserved = box.width < 300 ? (box.width * 2) / 3 : box.width < 480 ? 200 : 280;
   // The box height is set by CSS from the width alone, before and after the script measures.

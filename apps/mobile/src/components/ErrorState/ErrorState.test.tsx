@@ -1,7 +1,6 @@
 import { light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { TextStyle } from "react-native";
+import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { ErrorState } from "./ErrorState";
@@ -40,9 +39,7 @@ describe("ErrorState", () => {
         <ErrorState {...errorStateStates.loadFailed} />
       </ThemeProvider>,
     );
-    const body = StyleSheet.flatten(
-      screen.getByText(errorStateStates.loadFailed.body).props.style,
-    ) as TextStyle;
+    const body = textStyle(screen.getByText(errorStateStates.loadFailed.body).props.style);
     expect(body.color).toBe(light.colors["text.secondary"]);
   });
 

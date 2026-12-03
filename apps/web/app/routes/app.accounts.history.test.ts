@@ -1,17 +1,38 @@
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { WorkspaceSnapshot } from "~/services/backend-client.server";
 
-const loadWorkspaceSnapshot = vi.fn();
+const loadWorkspaceSnapshot =
+  vi.fn<
+    (
+      args: LoaderFunctionArgs,
+      options?: { includeBudget?: boolean; includeCheckIns?: boolean },
+    ) => Promise<Partial<WorkspaceSnapshot>>
+  >();
 vi.mock("~/services/backend-client.server", () => ({
-  loadWorkspaceSnapshot: (...a: Array<unknown>) => loadWorkspaceSnapshot(...a),
+  loadWorkspaceSnapshot: (...a: Parameters<typeof loadWorkspaceSnapshot>) =>
+    loadWorkspaceSnapshot(...a),
 }));
+
+const routeArgs = (url: string): LoaderFunctionArgs => {
+  const request = new Request(url);
+  return {
+    request,
+    url: new URL(request.url),
+    pattern: "/",
+    params: {},
+    context: new RouterContextProvider(),
+  };
+};
 
 const { loader } = await import("./app.accounts.history");
 
-const args = { request: new Request("http://app.test/app/accounts/history"), params: {} } as never;
+const args = routeArgs("http://app.test/app/accounts/history");
 const accounts = [{ id: "a1", name: "Easy access", type: "Saving", balance: 3000 }];
 
 async function run() {
-  const res = (await loader(args)) as unknown as { data: Record<string, unknown> };
+  const res = await loader(args);
   return res.data;
 }
 

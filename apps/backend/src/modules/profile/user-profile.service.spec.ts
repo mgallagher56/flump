@@ -9,6 +9,9 @@ import { EMAIL_LOOKUP_TIMEOUT_MS, UserProfileService } from "./user-profile.serv
 
 type DeleteRepo = { delete: Mock };
 
+/** The transaction manager double the reset runs against. */
+type FakeManager = { query: Mock; getRepository: (entityClass: { name: string }) => object };
+
 const wrappedViolation = () => {
   return Object.assign(new Error("duplicate key value violates unique constraint"), {
     name: "QueryFailedError",
@@ -27,7 +30,12 @@ const stored = () => ({
 
 describe("UserProfileService (Deep Module)", () => {
   let service: UserProfileService;
-  let mockUserProfileRepo: { findOne: Mock; save: Mock; create: Mock; query: Mock };
+  let mockUserProfileRepo: {
+    findOne: Mock;
+    save: Mock;
+    create: Mock;
+    query: Mock<(sql: string, params?: Array<unknown>) => Promise<Array<{ t: string | null }>>>;
+  };
   let mockAccountRepo: { find: Mock; delete: Mock };
   let mockTransactionRepo: DeleteRepo;
   let mockAccountDetailRepo: DeleteRepo;
@@ -71,7 +79,7 @@ describe("UserProfileService (Deep Module)", () => {
     mockUserProfileRepo = {
       findOne: vi.fn(),
       save: vi.fn((entity) => Promise.resolve({ id: "profile-1", ...entity })),
-      create: vi.fn((entity) => ({ ...entity })),
+      create: vi.fn(<T extends object>(entity: T) => ({ ...entity })),
       // Raw queries clear the profile's migration before-images on reset (every table exists here).
       query: vi.fn().mockResolvedValue([{ t: "exists" }]),
     };
@@ -127,10 +135,10 @@ describe("UserProfileService (Deep Module)", () => {
     identityAdapter = new InMemoryIdentityAdapter();
     mockManagerQuery = vi.fn().mockResolvedValue([]);
     mockDataSource = {
-      transaction: vi.fn(async (cb) => {
+      transaction: vi.fn(async <R>(cb: (manager: FakeManager) => Promise<R>): Promise<R> => {
         const fakeManager = {
           query: mockManagerQuery,
-          getRepository: (entityClass: { name: string }): unknown => {
+          getRepository: (entityClass: { name: string }): object => {
             if (entityClass.name === "UserProfile") {
               return mockUserProfileRepo;
             }
@@ -717,8 +725,14 @@ describe("UserProfileService (Deep Module)", () => {
       Object.assign(new Error("secret@pii.com not found"), { code: "entity_not_found" }),
     );
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-    const err = await service.sendPasswordReset("user-123").catch((error) => error);
+    const err: unknown = await service
+      .sendPasswordReset("user-123")
+      .catch((error: unknown) => error);
     expect(err).toBeInstanceOf(ServiceUnavailableException);
+    if (!(err instanceof ServiceUnavailableException)) {
+      throw new Error("expected a ServiceUnavailableException");
+    }
+
     expect(JSON.stringify(err.getResponse())).not.toContain("pii.com");
     const logged = warn.mock.calls.flat().join(" ");
     expect(logged).toContain("entity_not_found");

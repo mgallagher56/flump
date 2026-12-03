@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect } from "@storybook/test";
 import { css } from "../../../styled-system/css";
+import { domAs } from "../../testing";
 import { OrbImage } from "./OrbImage";
 import type { OrbTone } from "./OrbImage";
 
@@ -44,9 +45,15 @@ const decorativePlay: Story["play"] = async ({ canvasElement }) => {
     await expect(Math.round(box.width)).toBe(Math.round(box.height));
     await expect(getComputedStyle(orb).animationName).toBe("none");
   }
-  const quiet = orbs.find((o) => o.dataset.orbEmphasis === "quiet") as HTMLElement;
+  const quiet = domAs(
+    orbs.find((o) => o.dataset.orbEmphasis === "quiet"),
+    HTMLElement,
+  );
   await expect(getComputedStyle(quiet).opacity).toBe("0.6");
-  const still = orbs.find((o) => o.dataset.orbEmphasis === "still") as HTMLElement;
+  const still = domAs(
+    orbs.find((o) => o.dataset.orbEmphasis === "still"),
+    HTMLElement,
+  );
   await expect(getComputedStyle(still).opacity).toBe("0.85");
 };
 

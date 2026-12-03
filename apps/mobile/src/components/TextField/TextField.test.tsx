@@ -1,8 +1,8 @@
 import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { TextField } from "./TextField";
 import { textFieldStates } from "./TextField.states";
@@ -22,7 +22,7 @@ const ui = (
   </ThemeProvider>
 );
 
-const box = () => StyleSheet.flatten(screen.getByTestId("field-box").props.style) as ViewStyle;
+const box = () => viewStyle(screen.getByTestId("field-box").props.style);
 
 describe("TextField", () => {
   it("is a text input named by its label, at least 48 high, reporting each change", async () => {
@@ -115,7 +115,7 @@ describe("TextField depth", () => {
     // Device check (M1 step 5): the input was 45 dp inside a 48 dp box, so Android's touch target
     // was 45. Over the edge, the input fills the whole box: 48 - 2 x 1.5 + 2 x 1.5.
     await render(ui());
-    const style = StyleSheet.flatten(screen.getByTestId("field").props.style) as ViewStyle;
+    const style = viewStyle(screen.getByTestId("field").props.style);
     expect(style.minHeight).toBe(48);
     expect(style.marginVertical).toBe(-1.5);
   });

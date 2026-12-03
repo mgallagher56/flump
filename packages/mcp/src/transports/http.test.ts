@@ -3,7 +3,9 @@ import { Socket } from "node:net";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { FailedAuthLimiter } from "../auth/failed-auth-limiter.js";
-import { AuthenticationError, hashPatToken } from "../auth/token-verifier.js";
+import { McpRateLimiter } from "../auth/rate-limiter.js";
+import type { RateLimitResult } from "../auth/rate-limiter.js";
+import { AuthenticationError, hashPatToken, TokenVerifier } from "../auth/token-verifier.js";
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { createFakeImports, SEEDED_BATCH_ID } from "../testing/fake-imports.js";
 import type { McpUserDataProvider } from "../types.js";
@@ -18,7 +20,39 @@ function nodeReq(init: {
   return Object.assign(new IncomingMessage(new Socket()), init);
 }
 
-const newHandler = () => new HttpMcpHandler({ dataProvider: {} as McpUserDataProvider });
+/** A real rate limiter whose `checkLimit` answers with the given function. */
+function stubRateLimiter(checkLimit: (key: string) => Promise<RateLimitResult>): McpRateLimiter {
+  const limiter = new McpRateLimiter();
+  vi.spyOn(limiter, "checkLimit").mockImplementation(checkLimit);
+  return limiter;
+}
+
+const refusingRateLimiter = () =>
+  stubRateLimiter(async () => ({
+    allowed: false,
+    limit: 60,
+    remaining: 0,
+    resetSeconds: 12,
+    message: "slow",
+  }));
+const throwingRateLimiter = () =>
+  stubRateLimiter(async () => {
+    throw new Error("limiter broke");
+  });
+
+/** These tests stop at auth or the transport, so the data provider is never read. */
+const notUsed = () => Promise.reject(new Error("the data provider is not used by this test"));
+const noDataProvider: McpUserDataProvider = {
+  getUserFinancialData: notUsed,
+  getAccounts: notUsed,
+  getProfileFacts: notUsed,
+  getNetWorthBasis: notUsed,
+  getAccountSnapshots: notUsed,
+  getDataCoverage: notUsed,
+  getTaxRecords: notUsed,
+};
+
+const newHandler = () => new HttpMcpHandler({ dataProvider: noDataProvider });
 const PAT = "flump_pat_0123456789abcdef0123456789abcdef";
 const unsignedJwt = `eyJhbGciOiJub25lIn0.${Buffer.from('{"sub":"x"}').toString("base64")}.sig`;
 
@@ -83,7 +117,7 @@ describe("HttpMcpHandler hardening", () => {
 
   it("returns 429 with Retry-After on the 11th failed attempt from one IP", async () => {
     const h = new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       failedAuthLimiter: new FailedAuthLimiter(10, 60_000),
     });
     for (let i = 0; i < 10; i++) {
@@ -97,7 +131,7 @@ describe("HttpMcpHandler hardening", () => {
   });
 
   it("express: 11th failure is 429 with Retry-After", async () => {
-    const h = new HttpMcpHandler({ dataProvider: {} as McpUserDataProvider });
+    const h = new HttpMcpHandler({ dataProvider: noDataProvider });
     const call = async () => {
       const out: { status: number; headers: Record<string, string> } = { status: 0, headers: {} };
       const res: any = {
@@ -128,12 +162,10 @@ describe("HttpMcpHandler hardening", () => {
   });
 
   it("non-auth errors return a generic 400 with no err.message", async () => {
-    const h = new HttpMcpHandler({ dataProvider: {} as McpUserDataProvider });
-    (h as any).verifier = {
-      verifyAuthorizationHeader: async () => {
-        throw new Error("internal db password=hunter2");
-      },
-    };
+    const h = new HttpMcpHandler({ dataProvider: noDataProvider });
+    vi.spyOn(TokenVerifier.prototype, "verifyAuthorizationHeader").mockImplementation(async () => {
+      throw new Error("internal db password=hunter2");
+    });
     const res = await h.handleWebRequest(webReq(`Bearer ${PAT}`));
     expect(res.status).toBe(400);
     expect(await res.text()).not.toContain("hunter2");
@@ -153,6 +185,7 @@ describe("HttpMcpHandler hardening", () => {
     };
     await h.handleExpressRequest(nodeReq({ headers: {} }), eres);
     expect(JSON.stringify(sent)).not.toContain("hunter2");
+    vi.restoreAllMocks();
   });
 
   it("counts concurrent attempts atomically: a burst cannot overshoot the limit", async () => {
@@ -162,17 +195,15 @@ describe("HttpMcpHandler hardening", () => {
       release = r;
     });
     const h = new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       failedAuthLimiter: limiter,
     });
     // Every verification waits until the whole burst is in flight, the case a check-then-record
     // limiter got wrong.
-    (h as any).verifier = {
-      verifyAuthorizationHeader: async () => {
-        await gate;
-        throw new AuthenticationError("bad token");
-      },
-    };
+    vi.spyOn(TokenVerifier.prototype, "verifyAuthorizationHeader").mockImplementation(async () => {
+      await gate;
+      throw new AuthenticationError("bad token");
+    });
     const burst = Array.from({ length: 20 }, () =>
       h.handleWebRequest(webReq(`Bearer ${PAT}`, "8.8.8.8")),
     );
@@ -183,20 +214,19 @@ describe("HttpMcpHandler hardening", () => {
     const statuses = (await Promise.all(burst)).map((r) => r.status);
     expect(statuses.filter((s) => s === 401)).toHaveLength(3);
     expect(statuses.filter((s) => s === 429)).toHaveLength(17);
+    vi.restoreAllMocks();
   });
 
   it("gives back the attempt when verification fails for a non-auth reason", async () => {
     const limiter = new FailedAuthLimiter(1, 60_000);
     const h = new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       failedAuthLimiter: limiter,
     });
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    (h as any).verifier = {
-      verifyAuthorizationHeader: async () => {
-        throw new Error("db down");
-      },
-    };
+    vi.spyOn(TokenVerifier.prototype, "verifyAuthorizationHeader").mockImplementation(async () => {
+      throw new Error("db down");
+    });
     for (let i = 0; i < 3; i++) {
       expect((await h.handleWebRequest(webReq(`Bearer ${PAT}`, "9.9.9.9"))).status).toBe(400);
     }
@@ -206,28 +236,31 @@ describe("HttpMcpHandler hardening", () => {
   it("logs through the injected logger by error name only, never the console (L6)", async () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const logger = { warn: vi.fn(), error: vi.fn() };
-    const h = new HttpMcpHandler({ dataProvider: {} as McpUserDataProvider, logger });
-    (h as any).verifier = {
-      verifyAuthorizationHeader: async () => {
-        throw new Error(`db down for ${PAT}`);
-      },
-    };
+    const h = new HttpMcpHandler({ dataProvider: noDataProvider, logger });
+    vi.spyOn(TokenVerifier.prototype, "verifyAuthorizationHeader").mockImplementation(async () => {
+      throw new Error(`db down for ${PAT}`);
+    });
     expect((await h.handleWebRequest(webReq(`Bearer ${PAT}`))).status).toBe(400);
     expect(consoleSpy).not.toHaveBeenCalled();
     consoleSpy.mockRestore();
     expect(logger.error).toHaveBeenCalledWith("MCP request failed: Error");
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain(PAT);
+    vi.restoreAllMocks();
   });
 
   it("clears the IP's failure count after a successful authentication (web)", async () => {
     const limiter = new FailedAuthLimiter(2, 60_000);
     const handler = new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       devToken: "dev-secret",
       failedAuthLimiter: limiter,
-      rateLimiter: {
-        checkLimit: () => ({ allowed: false, resetSeconds: 1, message: "x" }),
-      } as never,
+      rateLimiter: stubRateLimiter(async () => ({
+        allowed: false,
+        limit: 60,
+        remaining: 0,
+        resetSeconds: 1,
+        message: "x",
+      })),
     });
     await limiter.attempt("7.7.7.7"); // a failed guess: counted, never given back
     const res = await handler.handleWebRequest(webReq("Bearer dev-secret", "7.7.7.7"));
@@ -239,12 +272,16 @@ describe("HttpMcpHandler hardening", () => {
   it("clears the IP's failure count after a successful authentication (express)", async () => {
     const limiter = new FailedAuthLimiter(2, 60_000);
     const handler = new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       devToken: "dev-secret",
       failedAuthLimiter: limiter,
-      rateLimiter: {
-        checkLimit: () => ({ allowed: false, resetSeconds: 1, message: "x" }),
-      } as never,
+      rateLimiter: stubRateLimiter(async () => ({
+        allowed: false,
+        limit: 60,
+        remaining: 0,
+        resetSeconds: 1,
+        message: "x",
+      })),
     });
     await limiter.attempt("7.7.7.8"); // a failed guess: counted, never given back
     const res: any = { status: () => res, setHeader: () => res, json: () => res };
@@ -276,7 +313,7 @@ describe("usage counted per tools/call", () => {
     const calls: Array<[string, number]> = [];
     const keys: Array<string> = [];
     const handler = new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       devToken: "dev-secret",
       tokenStore: {
         findTokenByHash: async () => record("tok-1"),
@@ -284,12 +321,10 @@ describe("usage counted per tools/call", () => {
           calls.push([id, n]);
         },
       },
-      rateLimiter: {
-        checkLimit: (key: string) => {
-          keys.push(key);
-          return { allowed, resetSeconds: 1, message: "x" };
-        },
-      } as never,
+      rateLimiter: stubRateLimiter(async (key) => {
+        keys.push(key);
+        return { allowed, limit: 60, remaining: allowed ? 59 : 0, resetSeconds: 1, message: "x" };
+      }),
     });
     return { handler, calls, keys };
   };
@@ -445,13 +480,12 @@ describe("usage counted per tools/call", () => {
   it("a failing usage write is logged and does not fail the request", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const { handler } = setup(true);
-    (handler as any).verifier.recordRequest = async () => {
-      throw new Error("db down");
-    };
+    vi.spyOn(TokenVerifier.prototype, "recordRequest").mockRejectedValue(new Error("db down"));
     const res = await handler.handleWebRequest(webReq(init));
     expect(res.status).toBe(200);
     expect(errors).toHaveBeenCalled();
     errors.mockRestore();
+    vi.restoreAllMocks();
   });
 
   it("does not record usage for failed authentication", async () => {
@@ -467,7 +501,7 @@ describe("usage counted per tools/call", () => {
 });
 
 describe("HttpMcpHandler kill switch and Origin validation (E20-N18)", () => {
-  const dp = {} as McpUserDataProvider;
+  const dp = noDataProvider;
   const webReq = (origin?: string, auth?: string) =>
     new Request("http://localhost/mcp", {
       method: "POST",
@@ -635,7 +669,7 @@ describe("audit and staging wiring (re-plan PR D)", () => {
     const events: Array<{ tokenId?: string; clientName?: string; tool: string; outcome: string }> =
       [];
     const handler = new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       tokenStore: {
         findTokenByHash: async () => ({
           id: "tok-9",
@@ -701,7 +735,7 @@ describe("authenticateExpress (the checks every PAT route shares)", () => {
   const handlerWith = (overrides: object = {}) => {
     const recordRequest = vi.fn().mockResolvedValue(undefined);
     const handler = new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       tokenStore: {
         findTokenByHash: async (hash: string) => (hash === record.tokenHash ? record : null),
         recordRequest,
@@ -710,11 +744,11 @@ describe("authenticateExpress (the checks every PAT route shares)", () => {
     });
     return { handler, recordRequest };
   };
-  const req = (authorization?: string, extra: object = {}) =>
-    ({
+  const req = (authorization?: string, extra: Record<string, string> = {}) =>
+    nodeReq({
       ip: "5.5.5.5",
       headers: authorization ? { authorization, ...extra } : { ...extra },
-    }) as never;
+    });
 
   it("returns the verified token and records the use, with no tool call counted", async () => {
     const { handler, recordRequest } = handlerWith();
@@ -799,7 +833,7 @@ describe("isToolAvailable per verified caller", () => {
     isToolAvailable?: (name: string, v: VerifiedToken) => boolean,
   ) =>
     new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       tokenStore: { findTokenByHash: async () => record(userId), recordRequest: async () => {} },
       ...(isToolAvailable && { isToolAvailable }),
     });
@@ -849,11 +883,18 @@ describe("isToolAvailable per verified caller", () => {
   });
 });
 
-const spyLimiter = (blocked = false) => ({
-  attempt: vi.fn(async () => ({ blocked, retryAfterSeconds: blocked ? 30 : 0 })),
-  forgive: vi.fn(async () => undefined),
-  recordSuccess: vi.fn(async () => undefined),
-});
+/** A real failed-attempt limiter with its three methods spied and answered. */
+const spyLimiter = (blocked = false) => {
+  const limiter = new FailedAuthLimiter();
+  return {
+    limiter,
+    attempt: vi
+      .spyOn(limiter, "attempt")
+      .mockResolvedValue({ blocked, retryAfterSeconds: blocked ? 30 : 0 }),
+    forgive: vi.spyOn(limiter, "forgive").mockResolvedValue(undefined),
+    recordSuccess: vi.spyOn(limiter, "recordSuccess").mockResolvedValue(undefined),
+  };
+};
 
 const quietLogger = () => ({ warn: vi.fn(), error: vi.fn() });
 
@@ -877,20 +918,6 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
     expiresAt: new Date(Date.now() + 86_400_000),
     revokedAt: null,
   });
-  const refusingRateLimiter = {
-    checkLimit: async () => ({
-      allowed: false,
-      limit: 60,
-      remaining: 0,
-      resetSeconds: 12,
-      message: "slow",
-    }),
-  };
-  const throwingRateLimiter = {
-    checkLimit: async () => {
-      throw new Error("limiter broke");
-    },
-  };
   const post = (headers: Record<string, string> = {}, body?: BodyInit) =>
     new Request("http://localhost/mcp", {
       method: "POST",
@@ -905,14 +932,14 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
 
   it("serves the protected resource metadata of its verifier", () => {
     const h = new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       expectedAudience: "https://mcp.example.test",
     });
     expect(h.getOAuthMetadata()).toMatchObject({ resource: "https://mcp.example.test" });
   });
 
   it("web: every refusal is JSON with a machine-readable error code", async () => {
-    const dp = {} as McpUserDataProvider;
+    const dp = noDataProvider;
     await expectJson(
       await new HttpMcpHandler({ dataProvider: dp, isEnabled: () => false }).handleWebRequest(
         post(),
@@ -930,7 +957,7 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
     const blocked = await expectJson(
       await new HttpMcpHandler({
         dataProvider: dp,
-        failedAuthLimiter: spyLimiter(true) as never,
+        failedAuthLimiter: spyLimiter(true).limiter,
       }).handleWebRequest(post()),
       429,
       "rate_limit_exceeded",
@@ -946,7 +973,7 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       await new HttpMcpHandler({
         dataProvider: dp,
         tokenStore: { findTokenByHash: async () => tokenRecord() },
-        rateLimiter: refusingRateLimiter as never,
+        rateLimiter: refusingRateLimiter(),
       }).handleWebRequest(post()),
       429,
       "rate_limit_exceeded",
@@ -978,19 +1005,19 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
   it("web: keys the failed-attempt limiter on the trimmed rightmost forwarded address", async () => {
     const limiter = spyLimiter();
     await new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
-      failedAuthLimiter: limiter as never,
+      dataProvider: noDataProvider,
+      failedAuthLimiter: limiter.limiter,
     }).handleWebRequest(post({ "x-forwarded-for": "1.1.1.1,  2.2.2.2 " }));
     expect(limiter.attempt).toHaveBeenCalledWith("2.2.2.2");
   });
 
   it("web: forgives the attempt when the verifier fails for another reason, but not after a verified token", async () => {
-    const dp = {} as McpUserDataProvider;
+    const dp = noDataProvider;
     const beforeVerify = spyLimiter();
     await new HttpMcpHandler({
       dataProvider: dp,
       logger: quietLogger(),
-      failedAuthLimiter: beforeVerify as never,
+      failedAuthLimiter: beforeVerify.limiter,
       tokenStore: {
         findTokenByHash: async () => {
           throw new Error("db down");
@@ -1005,8 +1032,8 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
     const res = await new HttpMcpHandler({
       dataProvider: dp,
       logger: quietLogger(),
-      failedAuthLimiter: afterVerify as never,
-      rateLimiter: throwingRateLimiter as never,
+      failedAuthLimiter: afterVerify.limiter,
+      rateLimiter: throwingRateLimiter(),
       tokenStore: { findTokenByHash: async () => tokenRecord() },
     }).handleWebRequest(post());
     expect(res.status).toBe(400);
@@ -1017,7 +1044,7 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
   it("web: a body-less request still records one use, with no tool calls", async () => {
     const recordRequest = vi.fn(async () => undefined);
     await new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       tokenStore: { findTokenByHash: async () => tokenRecord(), recordRequest },
     }).handleWebRequest(post({ accept: "application/json, text/event-stream" }));
     expect(recordRequest).toHaveBeenCalledWith("tok-1", 0);
@@ -1032,7 +1059,7 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
     const body = head + "x".repeat(MAX_BODY_BYTES - head.length - tail.length) + tail;
     expect(Buffer.byteLength(body)).toBe(MAX_BODY_BYTES);
     const res = await new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       logger: quietLogger(),
       tokenStore: { findTokenByHash: async () => tokenRecord(), recordRequest },
     }).handleWebRequest(
@@ -1052,7 +1079,7 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
   it("web: hands the staging provider and the argument fingerprint to tool calls, and no client name without a User-Agent", async () => {
     const events: Array<{ caller: object; tool: string; outcome: string; fp?: string }> = [];
     const res = await new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       tokenStore: {
         findTokenByHash: async () =>
           tokenRecord(["mcp:read:anonymized", "write:stage"], "user_test"),
@@ -1089,14 +1116,13 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
   });
 
   describe("express", () => {
-    const req = (extra: object = {}) =>
-      ({ ip: "5.5.5.5", headers: { authorization: `Bearer ${pat}` }, ...extra }) as never;
+    const req = () => nodeReq({ ip: "5.5.5.5", headers: { authorization: `Bearer ${pat}` } });
 
     it("refusals carry machine-readable error codes", async () => {
-      const dp = {} as McpUserDataProvider;
+      const dp = noDataProvider;
       const blocked = await new HttpMcpHandler({
         dataProvider: dp,
-        failedAuthLimiter: spyLimiter(true) as never,
+        failedAuthLimiter: spyLimiter(true).limiter,
       }).authenticateExpress(req());
       expect(blocked).toMatchObject({
         ok: false,
@@ -1106,7 +1132,7 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       const limited = await new HttpMcpHandler({
         dataProvider: dp,
         tokenStore: { findTokenByHash: async () => tokenRecord() },
-        rateLimiter: refusingRateLimiter as never,
+        rateLimiter: refusingRateLimiter(),
       }).authenticateExpress(req());
       expect(limited).toMatchObject({
         ok: false,
@@ -1121,18 +1147,18 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
         status: 401,
         body: { error: "mcp_auth_error" },
       });
-      expect((unauthorised as { body: { message: string } }).body.message).toMatch(
-        /not recognised/,
-      );
+      expect(unauthorised).toMatchObject({
+        body: { message: expect.stringMatching(/not recognised/) },
+      });
     });
 
     it("forgives the attempt when the verifier fails for another reason, but not after a verified token", async () => {
-      const dp = {} as McpUserDataProvider;
+      const dp = noDataProvider;
       const beforeVerify = spyLimiter();
       const failed = await new HttpMcpHandler({
         dataProvider: dp,
         logger: quietLogger(),
-        failedAuthLimiter: beforeVerify as never,
+        failedAuthLimiter: beforeVerify.limiter,
         tokenStore: {
           findTokenByHash: async () => {
             throw new Error("db down");
@@ -1150,8 +1176,8 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       const later = await new HttpMcpHandler({
         dataProvider: dp,
         logger: quietLogger(),
-        failedAuthLimiter: afterVerify as never,
-        rateLimiter: throwingRateLimiter as never,
+        failedAuthLimiter: afterVerify.limiter,
+        rateLimiter: throwingRateLimiter(),
         tokenStore: { findTokenByHash: async () => tokenRecord() },
       }).authenticateExpress(req());
       expect(later).toMatchObject({ ok: false, status: 400 });
@@ -1175,7 +1201,7 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
         },
       };
       await new HttpMcpHandler({
-        dataProvider: {} as McpUserDataProvider,
+        dataProvider: noDataProvider,
         logger: quietLogger(),
         tokenStore: { findTokenByHash: async () => tokenRecord(), recordRequest: async () => {} },
         isToolAvailable: () => {
@@ -1197,7 +1223,7 @@ describe("express: the client name reaches the audit sink", () => {
     const pat = ["flump", "pat", "c".repeat(32)].join("_");
     const callers: Array<{ clientName?: string }> = [];
     const handler = new HttpMcpHandler({
-      dataProvider: {} as McpUserDataProvider,
+      dataProvider: noDataProvider,
       tokenStore: {
         findTokenByHash: async () => ({
           id: "tok-1",
@@ -1225,7 +1251,11 @@ describe("express: the client name reaches the audit sink", () => {
     await new Promise<void>((resolve) => {
       server.listen(0, "127.0.0.1", resolve);
     });
-    const { port } = server.address() as { port: number };
+    const address = server.address();
+    if (address === null || typeof address === "string") {
+      throw new Error("expected the test server to listen on a TCP port");
+    }
+    const { port } = address;
     try {
       const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
         method: "POST",

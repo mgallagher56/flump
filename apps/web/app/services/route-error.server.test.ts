@@ -4,13 +4,47 @@ import { BackendError } from "./backend-error";
 import type { BackendErrorKind, RouteErrorPayload } from "./backend-error";
 import { actionErrorResponse, throwRouteError } from "./route-error.server";
 
-function caught(err: unknown): { data: RouteErrorPayload; init: { status: number } } {
+type ThrownRouteError = { data: RouteErrorPayload; init: { status: number } };
+
+/** The shape `throwRouteError` throws for a BackendError: `data(payload, { status })`. */
+const isThrownRouteError = (value: unknown): value is ThrownRouteError =>
+  typeof value === "object" &&
+  value !== null &&
+  "init" in value &&
+  typeof value.init === "object" &&
+  value.init !== null &&
+  "status" in value.init &&
+  typeof value.init.status === "number" &&
+  "data" in value &&
+  typeof value.data === "object" &&
+  value.data !== null &&
+  "kind" in value.data &&
+  typeof value.data.kind === "string";
+
+/** The route error thrown for `err`, as thrown; anything else thrown is rethrown. */
+function caught(err: unknown): ThrownRouteError {
   try {
     throwRouteError(err);
-  } catch (error) {
-    return error as never;
+  } catch (error: unknown) {
+    if (isThrownRouteError(error)) {
+      return error;
+    }
+    throw error;
   }
   throw new Error("throwRouteError did not throw");
+}
+
+/** What `run` threw, as a Response; anything else thrown is rethrown. */
+function thrownResponse(run: () => void): Response {
+  try {
+    run();
+  } catch (error: unknown) {
+    if (error instanceof Response) {
+      return error;
+    }
+    throw error;
+  }
+  throw new Error("expected a thrown Response");
 }
 
 describe("throwRouteError", () => {
@@ -33,15 +67,12 @@ describe("throwRouteError", () => {
   });
 
   it("redirects an erased account (410) to the page that finishes the deletion", () => {
-    let thrown: unknown;
-    try {
-      throwRouteError(new BackendError("client", "/accounts", 410));
-    } catch (error) {
-      thrown = error;
-    }
+    const thrown = thrownResponse(() =>
+      throwRouteError(new BackendError("client", "/accounts", 410)),
+    );
     expect(thrown).toBeInstanceOf(Response);
-    expect((thrown as Response).status).toBe(302);
-    expect((thrown as Response).headers.get("Location")).toBe("/account-deleted?state=pending");
+    expect(thrown.status).toBe(302);
+    expect(thrown.headers.get("Location")).toBe("/account-deleted?state=pending");
   });
 
   it("never redirects on unauthorised", () => {
@@ -80,23 +111,23 @@ describe("throwRouteError", () => {
 
 describe("actionErrorResponse", () => {
   it("keeps the backend status and returns a generic message", () => {
-    const res: any = actionErrorResponse(
+    const res = actionErrorResponse(
       new BackendError("server", "/accounts?token=secret", 503, { cause: "secret body" }),
     );
-    expect(res.init.status).toBe(503);
+    expect(res.init?.status).toBe(503);
     expect(res.data.success).toBe(false);
     expect(res.data.error).toMatch(/try again/i);
     expect(JSON.stringify(res.data)).not.toMatch(/secret|accounts/);
   });
 
   it("uses the exact 401 copy", () => {
-    const res: any = actionErrorResponse(new BackendError("unauthorised", "/x", 401));
+    const res = actionErrorResponse(new BackendError("unauthorised", "/x", 401));
     expect(res.data.error).toBe("Your session has ended. Sign in again.");
   });
 
   it("falls back to the kind's status when the backend never answered", () => {
-    const res: any = actionErrorResponse(new BackendError("unavailable", "/accounts"));
-    expect(res.init.status).toBe(503);
+    const res = actionErrorResponse(new BackendError("unavailable", "/accounts"));
+    expect(res.init?.status).toBe(503);
   });
 
   it("rethrows non-BackendErrors by identity", () => {
@@ -113,25 +144,14 @@ const refusal = () => {
 
 describe("terms not accepted (terms acceptance)", () => {
   it("sends a loader's refusal to the terms page, not an error page", () => {
-    const thrown = (() => {
-      try {
-        throwRouteError(refusal());
-      } catch (error) {
-        return error as Response;
-      }
-    })();
-    expect(thrown?.status).toBe(302);
-    expect(thrown?.headers.get("Location")).toBe("/terms-acceptance");
+    const thrown = thrownResponse(() => throwRouteError(refusal()));
+    expect(thrown.status).toBe(302);
+    expect(thrown.headers.get("Location")).toBe("/terms-acceptance");
   });
 
   it("sends an action's refusal to the terms page, not 'no permission'", () => {
-    let thrown: unknown;
-    try {
-      actionErrorResponse(refusal());
-    } catch (error) {
-      thrown = error;
-    }
-    expect((thrown as Response).headers.get("Location")).toBe("/terms-acceptance");
+    const thrown = thrownResponse(() => actionErrorResponse(refusal()));
+    expect(thrown.headers.get("Location")).toBe("/terms-acceptance");
   });
 
   it("keeps any other 403 an error", () => {

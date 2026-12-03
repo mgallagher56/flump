@@ -2,7 +2,10 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { selectBudgetPage, selectBudgetPageFromRows } from "./budget-page.js";
 import { PERSONAS } from "./picture/__fixtures__/index.js";
+import type { BudgetRowLike } from "./picture/budget-rows.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/build.js";
+import type { RawAccount, RawAccountDetail } from "./portfolio.js";
+import type { UserProfileData } from "./profile.js";
 
 /**
  * Phone equals web (E12 S10 acceptance 1): the mobile app's one call from the API rows gives the
@@ -11,10 +14,10 @@ import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/
  */
 
 interface Rows {
-  profile: Record<string, unknown> | null;
-  accounts: Array<Record<string, unknown>>;
-  details: Array<Record<string, unknown>>;
-  budgetEntries: Array<Record<string, unknown>>;
+  profile: Partial<UserProfileData> | null;
+  accounts: Array<RawAccount>;
+  details: Array<RawAccountDetail>;
+  budgetEntries: Array<BudgetRowLike>;
 }
 
 afterEach(() => {
@@ -28,7 +31,7 @@ function bothPaths(rows: Rows, today: string) {
     financialPictureInputFromRows({
       profile: rows.profile,
       accounts: rows.accounts,
-      accountDetails: rows.details as never,
+      accountDetails: rows.details,
       budgetEntries: rows.budgetEntries,
     }),
     { asOf: new Date(today) },
@@ -36,7 +39,7 @@ function bothPaths(rows: Rows, today: string) {
   const phone = selectBudgetPageFromRows({
     profile: rows.profile,
     accounts: rows.accounts,
-    details: rows.details as never,
+    details: rows.details,
     budgetEntries: rows.budgetEntries,
     today: new Date(today),
   });
@@ -61,7 +64,7 @@ function expectSameFigures(rows: Rows, today: string) {
       name: typeof a.name === "string" ? a.name : "",
       type: typeof a.type === "string" ? a.type : "",
     })),
-    details: rows.details as never,
+    details: rows.details,
     customCategories: [],
   });
   const {
@@ -81,7 +84,7 @@ describe("phone equals web: the engine's persona fixtures", () => {
         profile: persona.profile as unknown as Record<string, unknown>,
         accounts: persona.accounts,
         details: persona.details,
-        budgetEntries: persona.budget as unknown as Array<Record<string, unknown>>,
+        budgetEntries: persona.budget,
       },
       "2026-11-27T12:00:00Z",
     );

@@ -104,7 +104,7 @@ async function sweepPage(shot: Shot, entry: SweepPage, unreachable: Array<string
 
   const tabs = await shot.page.getByRole("tab").evaluateAll((els) =>
     els
-      .filter((el) => (el as HTMLElement).checkVisibility?.())
+      .filter((el) => el.checkVisibility?.())
       .map((el) => ({
         name: (el.textContent ?? "").replaceAll(/\s+/g, " ").trim(),
         selected: el.getAttribute("aria-selected") === "true",

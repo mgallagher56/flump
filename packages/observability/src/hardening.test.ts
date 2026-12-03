@@ -21,16 +21,21 @@ const ALLOWED_TOP_LEVEL = new Set([
   "breadcrumbs",
 ]);
 
+/** A node whose every key points back into the graph. */
+interface SelfGraph {
+  [key: string]: SelfGraph;
+}
+
 describe("redactDeep graph safety", () => {
   it("terminates on a densely self-referencing graph", () => {
-    const node: Record<string, unknown> = {};
+    const node: SelfGraph = {};
     for (let i = 0; i < 8; i++) {
       node[`k${i}`] = node;
     }
     const start = Date.now();
-    const out = redactDeep({ contexts: node }) as { contexts: Record<string, unknown> };
+    const out = redactDeep({ contexts: node });
     expect(Date.now() - start).toBeLessThan(1000);
-    expect(out.contexts.k0).toBe("[circular]");
+    expect(out).toMatchObject({ contexts: { k0: "[circular]" } });
   });
 
   it("marks shared references as circular rather than re-walking them", () => {
@@ -40,7 +45,11 @@ describe("redactDeep graph safety", () => {
 
   it("caps the total node count", () => {
     const wide = Array.from({ length: 6000 }, () => ({}));
-    const out = redactDeep(wide) as Array<unknown>;
+    const redacted = redactDeep(wide);
+    if (!Array.isArray(redacted)) {
+      throw new Error("expected redactDeep to keep the array");
+    }
+    const out: ReadonlyArray<unknown> = redacted;
     expect(out[0]).toEqual({});
     expect(out[5999]).toBe("[redacted]");
   });
@@ -176,7 +185,7 @@ describe("scrubEvent allow-list", () => {
     const out = scrubEvent(structuredClone(dirty));
     expect(out?.request?.url).toBe("https://x.test/users/[redacted]/acct/[redacted]");
     expect(out?.transaction).toBe("GET /users/[redacted]");
-    const [first, second] = (out?.exception?.values ?? []) as Array<Record<string, unknown>>;
+    const [first, second] = out?.exception?.values ?? [];
     expect(first).toEqual({
       type: "Error",
       value: "v",
@@ -355,11 +364,7 @@ describe("scrubEvent contexts and tags", () => {
       { filename: "dist/main.js", module: "m", in_app: true },
     ];
     const out = scrubEvent({ exception: { values: [{ stacktrace: { frames } }] } });
-    const got = (
-      (out?.exception?.values ?? []) as Array<{
-        stacktrace: { frames: Array<{ filename: string }> };
-      }>
-    )[0]?.stacktrace.frames;
+    const got = out?.exception?.values[0]?.stacktrace.frames;
     expect(got?.map((f) => f.filename)).toEqual([
       "work/flump/apps/backend/dist/main.js",
       "app/dist/x.js",

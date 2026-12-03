@@ -17,6 +17,7 @@ import { requestContextMiddleware } from "../../src/observability/request-contex
 import { RateLimitStore } from "../../src/security/rate-limit.store";
 import { assertSafeTestDatabase } from "../../src/testing/assertSafeTestDatabase";
 import { emptyEntityTables } from "../../src/testing/emptyTables";
+import { must } from "../../src/testing/must";
 import { seedTermsAcceptance } from "../../src/testing/seedTermsAcceptance";
 
 /**
@@ -85,7 +86,7 @@ export interface AuthzHarness {
    * A fresh signed token for any user id (a third person, say), signed in now. `extraClaims` adds
    * claims such as a WorkOS session id (`sid`).
    */
-  signIn(userId: string, extraClaims?: Record<string, unknown>): Promise<string>;
+  signIn(userId: string, extraClaims?: { sid?: string }): Promise<string>;
   /** Per-user and per-IP limits (tokenMint 5/h, destructive 10/h) would otherwise 429 the matrix. */
   resetRateLimits(): Promise<void>;
   close(): Promise<void>;
@@ -105,7 +106,7 @@ interface HarnessOptions {
 }
 
 export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<AuthzHarness> {
-  const databaseUrl = process.env.TEST_DATABASE_URL as string;
+  const databaseUrl = must(process.env.TEST_DATABASE_URL, "TEST_DATABASE_URL");
   // Before any connection or schema drop.
   assertSafeTestDatabase(databaseUrl, process.env);
 
@@ -265,13 +266,37 @@ export function parseResponseViolation(message: unknown): Array<string> {
     return [String(message)];
   }
   try {
-    const entry = JSON.parse(String(message));
-    if (entry?.event !== "contract_response_violation") {
+    const entry: unknown = JSON.parse(String(message));
+    if (
+      typeof entry !== "object" ||
+      entry === null ||
+      !("event" in entry) ||
+      entry.event !== "contract_response_violation"
+    ) {
       return [];
     }
-    return (entry.issues as Array<{ path: string; code: string }>).map(
-      (issue) => `${entry.routeId} ${issue.path} ${issue.code}`,
-    );
+    const routeId: unknown = "routeId" in entry ? entry.routeId : undefined;
+    // A missing or malformed issue list made the old `.map` throw into the catch below: none.
+    if (!("issues" in entry) || !Array.isArray(entry.issues)) {
+      return [];
+    }
+    const issues: Array<unknown> = entry.issues;
+    const lines: Array<string> = [];
+    for (const issue of issues) {
+      // The old `issue.path` threw on null (none for the whole list) and read undefined off
+      // any other primitive.
+      if (issue === null) {
+        return [];
+      }
+      if (typeof issue !== "object") {
+        lines.push(`${String(routeId)} undefined undefined`);
+        continue;
+      }
+      const path: unknown = "path" in issue ? issue.path : undefined;
+      const code: unknown = "code" in issue ? issue.code : undefined;
+      lines.push(`${String(routeId)} ${String(path)} ${String(code)}`);
+    }
+    return lines;
   } catch {
     return [];
   }
@@ -299,11 +324,11 @@ export function sansRequestId(body: unknown): unknown {
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
     return body;
   }
-  const { requestId, ...rest } = body as Record<string, unknown>;
+  const requestId: unknown = "requestId" in body ? body.requestId : undefined;
   if (typeof requestId !== "string" || requestId.length === 0) {
     throw new Error(`error body has no requestId: ${JSON.stringify(body)}`);
   }
-  return rest;
+  return Object.fromEntries(Object.entries(body).filter(([key]) => key !== "requestId"));
 }
 
 /**
@@ -311,13 +336,26 @@ export function sansRequestId(body: unknown): unknown {
  * `validation_failed` naming both keys, before any handler or database work.
  */
 export function expectProbeRejected(res: { status: number; body: unknown }, prefix = "body"): void {
-  const body = res.body as { code?: string; issues?: Array<{ path: string; code: string }> };
-  if (res.status !== 400 || body.code !== "validation_failed") {
+  const body = res.body;
+  const fields = typeof body === "object" && body !== null ? body : {};
+  const code: unknown = "code" in fields ? fields.code : undefined;
+  const issues: Array<unknown> =
+    "issues" in fields && Array.isArray(fields.issues) ? fields.issues : [];
+  if (res.status !== 400 || code !== "validation_failed") {
     throw new Error(`expected a 400 validation_failed, got ${res.status} ${JSON.stringify(body)}`);
   }
   for (const key of ["id", "userId"]) {
     const path = `${prefix}.${key}`;
-    if (!body.issues?.some((i) => i.path === path && i.code === "unrecognized_keys")) {
+    const named = issues.some(
+      (i) =>
+        typeof i === "object" &&
+        i !== null &&
+        "path" in i &&
+        i.path === path &&
+        "code" in i &&
+        i.code === "unrecognized_keys",
+    );
+    if (!named) {
       throw new Error(`expected an unrecognized_keys issue at ${path}: ${JSON.stringify(body)}`);
     }
   }

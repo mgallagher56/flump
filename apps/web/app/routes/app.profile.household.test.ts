@@ -1,9 +1,13 @@
 // @vitest-environment node
+import { RouterContextProvider } from "react-router";
+import type { ActionFunctionArgs } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const backendFetch = vi.fn();
+// The settings route sends a method and a JSON body; every answer here is an object.
+const backendFetch =
+  vi.fn<(endpoint: string, opts?: { method?: string; body?: object }) => Promise<object>>();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
+  backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
   backendFetchAll: async () => [],
 }));
 vi.mock("~/utils/auth.server", () => ({
@@ -12,6 +16,15 @@ vi.mock("~/utils/auth.server", () => ({
 
 import { BackendError } from "~/services/backend-error";
 import { action, loader } from "./app.profile";
+
+/** Route arguments for a request; the settings loader and action read only `request`. */
+const argsFor = (request: Request): ActionFunctionArgs => ({
+  request,
+  url: new URL(request.url),
+  pattern: "/app/profile",
+  params: {},
+  context: new RouterContextProvider(),
+});
 
 const PROFILE = { id: "u1", email: "a@example.com" };
 const IN_HOUSEHOLD = {
@@ -22,7 +35,7 @@ const NOT_IN_ONE = { household: null, invitation: null };
 const ITEMS = [{ name: "Bills", type: "Current", wholeBalance: 1200, addedBy: "you" }];
 
 /** Answers by endpoint; a value that is an Error is thrown. */
-const answer = (byEndpoint: Record<string, unknown>) =>
+const answer = (byEndpoint: Record<string, object>) =>
   backendFetch.mockImplementation(async (endpoint: string) => {
     if (endpoint === "/user-profile") {
       return PROFILE;
@@ -43,11 +56,7 @@ const answer = (byEndpoint: Record<string, unknown>) =>
 const calledEndpoints = () => backendFetch.mock.calls.map((c) => c[0]);
 
 const runLoader = async () => {
-  const result = (await loader({
-    request: new Request("https://app.example/app/profile"),
-    params: {},
-    context: {},
-  } as never)) as unknown as { data: { household: unknown } };
+  const result = await loader(argsFor(new Request("https://app.example/app/profile")));
   return result.data.household;
 };
 
@@ -92,11 +101,7 @@ describe("settings loader: the household probe (fail closed)", () => {
 });
 
 const startingTab = async (search: string) => {
-  const result = (await loader({
-    request: new Request(`https://app.example/app/profile${search}`),
-    params: {},
-    context: {},
-  } as never)) as unknown as { data: { initialTab: string } };
+  const result = await loader(argsFor(new Request(`https://app.example/app/profile${search}`)));
   return result.data.initialTab;
 };
 
@@ -126,14 +131,12 @@ describe("settings loader: the starting tab is chosen on the server", () => {
 
 const runAction = async (fields: Record<string, string>) => {
   const body = new URLSearchParams(fields);
-  const result = (await action({
-    request: new Request("https://app.example/app/profile", { method: "POST", body }),
-    params: {},
-    context: {},
-  } as never)) as unknown as {
-    data: Record<string, unknown>;
-    init?: { status?: number; headers?: Record<string, string> };
-  };
+  const result = await action(
+    argsFor(new Request("https://app.example/app/profile", { method: "POST", body })),
+  );
+  if (result instanceof Response) {
+    throw new Error("expected the action to answer with data, not a Response");
+  }
   return result;
 };
 
@@ -153,26 +156,26 @@ describe("settings action: household intents", () => {
     });
     expect(result.init?.headers?.["Cache-Control"]).toBe("no-store");
     expect(backendFetch).toHaveBeenCalledTimes(1);
-    const [endpoint, opts] = backendFetch.mock.calls[0] as [string, Record<string, unknown>];
+    const [endpoint, opts] = backendFetch.mock.calls[0];
     expect(endpoint).toBe("/household/invitations");
-    expect(opts.method).toBe("POST");
-    expect(opts.body).toEqual({});
+    expect(opts?.method).toBe("POST");
+    expect(opts?.body).toEqual({});
   });
 
   it("cancels the person's own link", async () => {
     backendFetch.mockResolvedValue({ success: true });
     const result = await runAction({ intent: "household-cancel-link" });
     expect(result.data).toEqual({ intent: "household-cancel-link", success: true });
-    const [endpoint, opts] = backendFetch.mock.calls[0] as [string, Record<string, unknown>];
-    expect([endpoint, opts.method]).toEqual(["/household/invitations", "DELETE"]);
+    const [endpoint, opts] = backendFetch.mock.calls[0];
+    expect([endpoint, opts?.method]).toEqual(["/household/invitations", "DELETE"]);
   });
 
   it("leaves with an empty body", async () => {
     backendFetch.mockResolvedValue({ success: true });
     const result = await runAction({ intent: "household-leave" });
     expect(result.data).toEqual({ intent: "household-leave", success: true });
-    const [endpoint, opts] = backendFetch.mock.calls[0] as [string, Record<string, unknown>];
-    expect([endpoint, opts.method, opts.body]).toEqual(["/household/leave", "POST", {}]);
+    const [endpoint, opts] = backendFetch.mock.calls[0];
+    expect([endpoint, opts?.method, opts?.body]).toEqual(["/household/leave", "POST", {}]);
   });
 
   it.each([
@@ -182,8 +185,11 @@ describe("settings action: household intents", () => {
     backendFetch.mockResolvedValue({ sharesJointSummary: expected });
     const result = await runAction({ intent: "household-sharing", sharesJointSummary: sent });
     expect(result.data).toEqual({ intent: "household-sharing", sharesJointSummary: expected });
-    const [endpoint, opts] = backendFetch.mock.calls[0] as [string, Record<string, unknown>];
-    expect([endpoint, opts.body]).toEqual(["/household/sharing", { sharesJointSummary: expected }]);
+    const [endpoint, opts] = backendFetch.mock.calls[0];
+    expect([endpoint, opts?.body]).toEqual([
+      "/household/sharing",
+      { sharesJointSummary: expected },
+    ]);
   });
 
   it("gives 409 already_in_household its own message", async () => {

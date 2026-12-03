@@ -1,7 +1,8 @@
 import { light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
-import type { TextStyle } from "react-native";
+import { asElement, stringProp } from "../../testing/hostTree";
+import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -36,7 +37,7 @@ describe("AccountRow", () => {
   it("a debt and an overdrawn account are positive figures in the ordinary text colour", async () => {
     await render(ui({ ...accountRowStates.overdrawn, testID: "r" }));
     expect(screen.getByText("£350")).toBeOnTheScreen();
-    const style = StyleSheet.flatten(screen.getByText("£350").props.style) as TextStyle;
+    const style = textStyle(screen.getByText("£350").props.style);
     expect(style.color).toBe(light.colors["text.primary"]);
     expect(style.fontVariant).toEqual(["tabular-nums"]);
   });
@@ -89,9 +90,7 @@ describe("AccountRow", () => {
       </ThemeProvider>,
     );
     // text.onCard.secondary, copied from native.generated.ts.
-    expect((StyleSheet.flatten(screen.getByText("Savings").props.style) as TextStyle).color).toBe(
-      "#dddedf",
-    );
+    expect(textStyle(screen.getByText("Savings").props.style).color).toBe("#dddedf");
   });
 
   it("is at least 48 points high", async () => {
@@ -127,8 +126,8 @@ describe("AccountRow", () => {
       const words = screen.getByTestId("r-words");
       expect(within(words).getByTestId("r-balance")).toBeOnTheScreen();
       // Last in the words column: name, type line, then the figure.
-      const kids = words.children as Array<{ props: { testID?: string } }>;
-      expect(kids.at(-1)?.props.testID).toBe("r-balance");
+      const kids = words.children.map(asElement);
+      expect(stringProp(kids.at(-1), "testID")).toBe("r-balance");
       expect(StyleSheet.flatten(screen.getByTestId("r").props.style)).toMatchObject({
         flexDirection: "row",
         alignItems: "flex-start",

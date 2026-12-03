@@ -1,5 +1,6 @@
 import type { BuildContextPackInput, TaxRecord } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
+import type { VerifiedToken } from "../../auth/token-verifier.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 
@@ -183,9 +184,9 @@ describe("list_tax_records rows", () => {
   });
 
   it("with full read access shows an empty name for a record with no name", async () => {
-    const full = {
+    const full: VerifiedToken = {
       ...TEST_TOKEN,
-      scopes: ["mcp:read:full"] as never,
+      scopes: ["mcp:read:full"],
       anonymizeInstitutions: false,
     };
     const e = (await list([rec({ id: "n1", name: null as never })], {}, full)) as Env;

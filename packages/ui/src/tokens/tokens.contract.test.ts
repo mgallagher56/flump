@@ -31,7 +31,7 @@ interface SpecValue {
 interface Spec {
   tokens: Record<string, SpecToken>;
   values: Array<SpecValue>;
-  textStyles: Record<string, unknown>;
+  textStyles: object;
 }
 
 const UI_ROOT = path.resolve(__dirname, "../..");
@@ -138,12 +138,13 @@ describe("Panda spec and the native theme agree", () => {
 
   it("resolve every semantic colour to the same value in light and dark", () => {
     const mismatches: Array<string> = [];
-    for (const key of Object.keys(native.light.colors) as Array<native.ColorKey>) {
+    const darkColours = new Map(Object.entries(native.dark.colors));
+    for (const [key, lightColour] of Object.entries(native.light.colors)) {
       const { light, dark } = specValues(`colors.${key}`);
-      if (!light.length || light.some((v) => v !== native.light.colors[key])) {
+      if (!light.length || light.some((v) => v !== lightColour)) {
         mismatches.push(`${key} light`);
       }
-      if (dark !== native.dark.colors[key]) {
+      if (dark !== darkColours.get(key)) {
         mismatches.push(`${key} dark`);
       }
     }
@@ -172,7 +173,9 @@ describe("Panda spec and the native theme agree", () => {
   });
 
   it("agree on elevation shadows (dark only where no semantic colour is embedded)", () => {
-    const keys = sortedKeys(native.light.shadows) as Array<native.ShadowKey>;
+    const keys = sortedKeys(native.light.shadows);
+    const lightShadows = new Map(Object.entries(native.light.shadows));
+    const darkShadows = new Map(Object.entries(native.dark.shadows));
     // `xs` overrides a preset-panda shadow, so the spec credits it to Panda: compare both ways
     // as subsets instead of by source.
     for (const k of flumpKeys("shadows")) {
@@ -185,10 +188,10 @@ describe("Panda spec and the native theme agree", () => {
       const rows = spec.values.filter((v) => v.token === `shadows.${key}`);
       const { light, dark } = specValues(`shadows.${key}`);
       // The semantic value is declared after preset-panda's, so the last one wins in the CSS.
-      expect(asNative(light.at(-1) ?? ""), key).toBe(native.light.shadows[key]);
+      expect(asNative(light.at(-1) ?? ""), key).toBe(lightShadows.get(key));
       const embedsColour = rows.some((r) => r.refs?.some((ref) => ref.startsWith("colors.")));
       if (!embedsColour) {
-        expect(asNative(dark), key).toBe(native.dark.shadows[key]);
+        expect(asNative(dark), key).toBe(darkShadows.get(key));
       }
     }
   });

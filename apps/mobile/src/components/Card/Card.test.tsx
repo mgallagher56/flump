@@ -1,7 +1,8 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
+import { asElement } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
@@ -13,8 +14,7 @@ jest.mock("../../../assets/grain/grain-standard-light.webp", () => "standard-lig
 jest.mock("../../../assets/grain/grain-figure-light.webp", () => "figure-light");
 
 const HIDDEN = { includeHiddenElements: true } as const;
-const boxOf = (testID: string) =>
-  StyleSheet.flatten(screen.getByTestId(testID, HIDDEN).props.style) as ViewStyle;
+const boxOf = (testID: string) => viewStyle(screen.getByTestId(testID, HIDDEN).props.style);
 
 beforeEach(() => {
   jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
@@ -159,9 +159,7 @@ describe("Card", () => {
         });
       });
       expect(layer.children).toHaveLength(1);
-      expect((layer.children[0] as unknown as { props: { source: unknown } }).props.source).toBe(
-        `${strength}-light`,
-      );
+      expect(asElement(layer.children[0])?.props.source).toBe(`${strength}-light`);
     },
   );
 

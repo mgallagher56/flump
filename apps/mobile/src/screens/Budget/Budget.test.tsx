@@ -1,7 +1,6 @@
 import { etagFor } from "@flump/api-contract";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Alert, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
-import type { AlertButton } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import {
   RENTER_BUDGET,
@@ -10,6 +9,7 @@ import {
   withJoint,
 } from "../../features/budget/budgetTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { stringProp } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { Budget } from "./Budget";
 import type { BudgetWebLinks } from "./Budget";
@@ -71,9 +71,14 @@ function testIdsInOrder(): Array<string> {
 }
 
 /** Presses the confirm button of the platform alert the last Alert.alert call opened. */
-async function confirmAlert(alert: jest.SpyInstance, label: string) {
-  const buttons = (alert.mock.calls.at(-1)?.[2] ?? []) as Array<AlertButton>;
-  await act(async () => buttons.find((b) => b.text === label)?.onPress?.());
+async function confirmAlert(
+  alert: jest.SpyInstance<void, Parameters<typeof Alert.alert>>,
+  label: string,
+) {
+  const buttons = alert.mock.calls.at(-1)?.[2] ?? [];
+  await act(async () => {
+    await buttons.find((b) => b.text === label)?.onPress?.();
+  });
 }
 
 /** Opens the editor and the edit sheet for one entry. */
@@ -147,7 +152,7 @@ describe("Budget", () => {
       expect(
         screen
           .getAllByRole("button")
-          .map((b) => b.props.accessibilityLabel)
+          .map((b) => stringProp(b, "accessibilityLabel"))
           .filter(
             (l: string | undefined) => l && /^(Housing|Expenses|Bills|Savings|Income)/.test(l),
           ),
@@ -973,11 +978,11 @@ describe("Budget", () => {
     const owner = { ...h, profile: { ...h.profile, housingStatus: "mortgage" as const } };
     const { onOpenMortgage } = await budget(fakeApi(routes(owner)));
     await screen.findByLabelText(HERO);
-    const opened = (Linking.openURL as jest.Mock).mock.calls.length;
+    const opened = jest.mocked(Linking.openURL).mock.calls.length;
     await user().press(screen.getByTestId("budget-categories-housing"));
     expect(onOpenMortgage).toHaveBeenCalledTimes(1);
     // No website opened by the press (the spy keeps earlier tests' calls).
-    expect((Linking.openURL as jest.Mock).mock.calls.slice(opened)).toEqual([]);
+    expect(jest.mocked(Linking.openURL).mock.calls.slice(opened)).toEqual([]);
   });
 
   it("View your savings accounts opens the Accounts tab", async () => {

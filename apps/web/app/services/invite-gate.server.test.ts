@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { RouterContextProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("~/utils/auth.server", () => ({ getAuthSession: vi.fn() }));
@@ -28,19 +29,16 @@ function runGate(path: string, method = "GET", cookie?: string) {
     loaderRan();
     return new Response(JSON.stringify(OTHER_ROUTE_DATA));
   });
-  const context = {};
-  const result = (
-    inviteGateMiddleware as unknown as (args: unknown, next: unknown) => Promise<Response>
-  )(
-    {
-      request: new Request(`https://localhost${path}`, {
-        method,
-        headers: cookie ? { Cookie: cookie } : {},
-      }),
-      params: {},
-      context,
-    },
-    next,
+  const context = new RouterContextProvider();
+  const request = new Request(`https://localhost${path}`, {
+    method,
+    headers: cookie ? { Cookie: cookie } : {},
+  });
+  const result = Promise.resolve(
+    inviteGateMiddleware(
+      { request, url: new URL(request.url), pattern: "/*", params: {}, context },
+      next,
+    ),
   );
   return { result, next, loaderRan, context };
 }
@@ -48,7 +46,7 @@ function runGate(path: string, method = "GET", cookie?: string) {
 /** First call (the profile) answers not invited, the second (the redeem) as given. */
 const answers = (redeemStatus: number, redeemBody: unknown) => {
   globalThis.fetch = vi
-    .fn()
+    .fn<typeof fetch>()
     .mockResolvedValueOnce(
       new Response(JSON.stringify({ error: "not_invited" }), {
         status: 403,
@@ -60,12 +58,48 @@ const answers = (redeemStatus: number, redeemBody: unknown) => {
         status: redeemStatus,
         headers: { "Content-Type": "application/json" },
       }),
-    ) as unknown as typeof fetch;
+    );
+};
+
+/** What the gate puts in the `data(...)` it throws. */
+type ThrownPayload = { kind: string; offerDataDownload?: boolean };
+
+/** The thrown `data(...)` payload's kind and download offer, when the error has that shape. */
+const notInvitedPayload = (error: unknown): ThrownPayload => {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "data" in error &&
+    typeof error.data === "object" &&
+    error.data !== null &&
+    "kind" in error.data &&
+    typeof error.data.kind === "string"
+  ) {
+    const offer = "offerDataDownload" in error.data ? error.data.offerDataDownload : undefined;
+    return {
+      kind: error.data.kind,
+      offerDataDownload: typeof offer === "boolean" ? offer : undefined,
+    };
+  }
+  throw new Error("expected the gate to throw data(...) with a kind");
+};
+
+/** The Response the gate throws; throws when it resolves or throws anything else. */
+const thrownResponse = async (pending: Promise<unknown>): Promise<Response> => {
+  try {
+    await pending;
+  } catch (error: unknown) {
+    if (error instanceof Response) {
+      return error;
+    }
+    throw error;
+  }
+  throw new Error("expected the gate to throw a Response");
 };
 
 const offered = async () => {
-  const thrown = (await runGate("/app").result.catch((error: unknown) => error)) as {
-    data: { kind: string; offerDataDownload?: boolean };
+  const thrown = {
+    data: notInvitedPayload(await runGate("/app").result.catch((error: unknown) => error)),
   };
   expect(thrown.data.kind).toBe("not-invited");
   return thrown.data.offerDataDownload;
@@ -77,7 +111,7 @@ const json = (body: unknown) =>
 /** The profile read answers not invited; the summary read answers as given. */
 const notInvitedThen = (summary: Response | Error) => {
   globalThis.fetch = vi
-    .fn()
+    .fn<typeof fetch>()
     .mockResolvedValueOnce(
       new Response(JSON.stringify({ error: "not_invited" }), {
         status: 403,
@@ -89,7 +123,7 @@ const notInvitedThen = (summary: Response | Error) => {
         throw summary;
       }
       return summary;
-    }) as unknown as typeof fetch;
+    });
 };
 
 describe("inviteGateMiddleware", () => {
@@ -98,7 +132,7 @@ describe("inviteGateMiddleware", () => {
       user: { id: "user_uninvited" },
       accessToken: "tok",
       headers: undefined,
-    } as never);
+    });
     vi.mocked(isInviteOnly).mockResolvedValue(true);
   });
   afterEach(() => {
@@ -121,7 +155,7 @@ describe("inviteGateMiddleware", () => {
     it("not when the account has nothing to export (never invited)", async () => {
       notInvitedThen(json({ hasData: false }));
       expect(await offered()).toBe(false);
-      const [url] = vi.mocked(globalThis.fetch).mock.calls[1] as [string];
+      const [url] = vi.mocked(globalThis.fetch).mock.calls[1];
       expect(String(url)).toMatch(/\/v1\/user-profile\/export\/summary$/);
     });
 
@@ -157,7 +191,11 @@ describe("inviteGateMiddleware", () => {
   });
 
   it("lets a signed-out visitor through without a profile read", async () => {
-    vi.mocked(getAuthSession).mockResolvedValue({ user: null, accessToken: null } as never);
+    vi.mocked(getAuthSession).mockResolvedValue({
+      user: null,
+      accessToken: null,
+      headers: undefined,
+    });
     backendAnswers(403, { error: "not_invited" });
     const { result, loaderRan } = runGate("/app");
     await result;
@@ -250,10 +288,10 @@ describe("inviteGateMiddleware", () => {
   it("needs both a user and an access token before it reads the profile", async () => {
     backendAnswers(403, { error: "not_invited" });
     for (const partial of [
-      { user: null, accessToken: "tok" },
-      { user: { id: "user_uninvited" }, accessToken: null },
+      { user: null, accessToken: "tok", headers: undefined },
+      { user: { id: "user_uninvited" }, accessToken: null, headers: undefined },
     ]) {
-      vi.mocked(getAuthSession).mockResolvedValue(partial as never);
+      vi.mocked(getAuthSession).mockResolvedValue(partial);
       const { result, loaderRan } = runGate("/app");
       await result;
       expect(loaderRan).toHaveBeenCalledOnce();
@@ -275,20 +313,20 @@ describe("inviteGateMiddleware", () => {
     it("redeems it wherever the person lands, clears it and opens the app", async () => {
       answers(200, { status: "joined" });
       const { result, loaderRan } = runGate("/app/budget", "GET", cookie);
-      const thrown = (await result.catch((error: unknown) => error)) as Response;
+      const thrown = await thrownResponse(result);
       expect(thrown.status).toBe(302);
       expect(thrown.headers.get("Location")).toBe("/app");
       expect(thrown.headers.get("Set-Cookie")).toMatch(/flump_invite=;.*Max-Age=0/);
       expect(loaderRan).not.toHaveBeenCalled();
-      const [url, init] = vi.mocked(globalThis.fetch).mock.calls[1] as [string, RequestInit];
+      const [url, init] = vi.mocked(globalThis.fetch).mock.calls[1];
       expect(String(url)).toMatch(/\/v1\/beta\/invites\/redeem$/);
-      expect(JSON.parse(String(init.body))).toEqual({ token });
+      expect(JSON.parse(String(init?.body))).toEqual({ token });
     });
 
     it("opens the app when the backend says the person already had access", async () => {
       answers(200, { status: "already-member" });
       const { result } = runGate("/app/budget", "GET", cookie);
-      const thrown = (await result.catch((error: unknown) => error)) as Response;
+      const thrown = await thrownResponse(result);
       expect(thrown.headers.get("Location")).toBe("/app");
       expect(thrown.headers.get("Set-Cookie")).toContain("Max-Age=0");
     });
@@ -296,7 +334,7 @@ describe("inviteGateMiddleware", () => {
     it("drops an unusable one and loads the page again, which then shows not invited", async () => {
       answers(410, { code: "invite_unusable", message: "This invite link cannot be used." });
       const { result } = runGate("/app?x=1", "GET", cookie);
-      const thrown = (await result.catch((error: unknown) => error)) as Response;
+      const thrown = await thrownResponse(result);
       expect(thrown.headers.get("Location")).toBe("/app?x=1");
       expect(thrown.headers.get("Set-Cookie")).toContain("Max-Age=0");
     });
@@ -304,7 +342,7 @@ describe("inviteGateMiddleware", () => {
     it("drops it when rate limited, so it is not spent again on every page", async () => {
       answers(429, {});
       const { result } = runGate("/app", "GET", cookie);
-      const thrown = (await result.catch((error: unknown) => error)) as Response;
+      const thrown = await thrownResponse(result);
       expect(thrown.headers.get("Location")).toBe("/app");
       expect(thrown.headers.get("Set-Cookie")).toContain("Max-Age=0");
     });
@@ -312,7 +350,7 @@ describe("inviteGateMiddleware", () => {
     it("never redirects off the site from a path with leading slashes", async () => {
       answers(410, { code: "invite_unusable", message: "This invite link cannot be used." });
       const { result } = runGate("//evil.example/x", "GET", cookie);
-      const thrown = (await result.catch((error: unknown) => error)) as Response;
+      const thrown = await thrownResponse(result);
       expect(thrown.headers.get("Location")).toBe("/evil.example/x");
     });
   });

@@ -4,6 +4,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { DELTA_PANEL_COPY } from "../../patterns/TakeHomeDeltaPanel/copy";
 import { drawerQuietButton } from "../../primitives/CollapsibleDrawer/CollapsibleDrawer.styles";
+import { domAs } from "../../testing";
 import {
   SECTION24_COPY,
   Section24Calculator,
@@ -170,7 +171,7 @@ describe("Section24Calculator", () => {
     fireEvent.change(pill(SECTION24_COPY.rentalIncome), { target: { value: "-100" } });
     fireEvent.blur(pill(SECTION24_COPY.rentalIncome));
     // Rent clamped to £0: no tax, and the £2,000 of costs is a cash loss (not -£100 of rent).
-    expect((pill(SECTION24_COPY.rentalIncome) as HTMLInputElement).value).not.toContain("-");
+    expect(domAs(pill(SECTION24_COPY.rentalIncome), HTMLInputElement).value).not.toContain("-");
     expect(outcomes().getAllByText("£0").length).toBeGreaterThan(0);
     expect(outcomes().getByText("-£2,000")).toBeDefined();
   });

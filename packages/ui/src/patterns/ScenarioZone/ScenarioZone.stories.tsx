@@ -5,6 +5,7 @@ import { css } from "../../../styled-system/css";
 import { Button } from "../../primitives/Button/Button";
 import { SliderField } from "../../primitives/SliderField";
 import { Tabs } from "../../primitives/Tabs";
+import { domAs } from "../../testing";
 import { ResultBlock } from "../ResultBlock/ResultBlock";
 import { SCENARIO_HIDE_LABEL, SCENARIO_RESET_LABEL, ScenarioZone } from "./ScenarioZone";
 
@@ -268,7 +269,7 @@ const leadingEdgePlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const zone = canvas.getByTestId("scenario-zone");
   const button = canvas.getByRole("button", { name: "Update your details" });
-  const label = button.firstChild as Node;
+  const label = domAs(button.firstChild, Node);
   const range = document.createRange();
   range.selectNodeContents(label);
   const textLeft = range.getBoundingClientRect().left;

@@ -1,6 +1,7 @@
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { createFlumpMcpServer } from "../server.js";
 import type { McpAuditEvent } from "../types.js";
@@ -16,6 +17,9 @@ export const TEST_TOKEN: VerifiedToken = {
   type: "pat",
 };
 
+/** The arguments a client passes to `callTool`. */
+export type ToolArguments = NonNullable<Parameters<Client["callTool"]>[0]["arguments"]>;
+
 export interface TestHarness {
   client: Client;
   provider: FakeProvider;
@@ -24,9 +28,9 @@ export interface TestHarness {
   /** Every audit event the server emitted. */
   auditEvents: Array<McpAuditEvent>;
   /** Calls a tool and returns the parsed JSON of its first text block. */
-  callJson(name: string, args?: Record<string, unknown>): Promise<unknown>;
+  callJson(name: string, args?: ToolArguments): Promise<unknown>;
   /** Calls a tool and returns the raw text of its first text block. */
-  callText(name: string, args?: Record<string, unknown>): Promise<string>;
+  callText(name: string, args?: ToolArguments): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -56,10 +60,10 @@ export async function connectTestClient(
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
 
-  const callText = async (name: string, args: Record<string, unknown> = {}) => {
+  const callText = async (name: string, args: ToolArguments = {}) => {
     const res = await client.callTool({ name, arguments: args });
-    const content = res.content as Array<{ type: string; text?: string }>;
-    return content[0]?.text ?? "";
+    const first = CallToolResultSchema.parse(res).content[0];
+    return first?.type === "text" ? first.text : "";
   };
 
   return {
@@ -69,7 +73,8 @@ export async function connectTestClient(
     auditEvents,
     callText,
     async callJson(name, args) {
-      return JSON.parse(await callText(name, args));
+      const parsed: unknown = JSON.parse(await callText(name, args));
+      return parsed;
     },
     async close() {
       await client.close();

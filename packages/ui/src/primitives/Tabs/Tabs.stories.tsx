@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { useState } from "react";
 import { css } from "../../../styled-system/css";
+import { domAs } from "../../testing";
 import { Tabs } from "./Tabs";
 import type { TabItem, TabsSize } from "./Tabs";
 
@@ -136,7 +137,7 @@ const itemCountsPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(getComputedStyle(last).outlineStyle).toBe("solid");
 
   const scrollerOf = (name: string) =>
-    canvas.getByRole("tablist", { name }).parentElement as HTMLElement;
+    domAs(canvas.getByRole("tablist", { name }).parentElement, HTMLElement);
   await expect(scrollerOf("Two views")).not.toHaveAttribute("data-overflow-end");
   await expect(scrollerOf("Two views")).not.toHaveAttribute("data-overflow-start");
   if (window.innerWidth < 400) {
@@ -169,15 +170,15 @@ const itemCountsPlay: Story["play"] = async ({ canvasElement }) => {
   // No tab list widens the page on a small phone (mobile1, 320px): the track wraps below 400px,
   // and wider screens scroll it inside its scroller, which stays on screen.
   for (const list of canvas.getAllByRole("tablist")) {
-    const scroller = list.parentElement as HTMLElement;
+    const scroller = domAs(list.parentElement, HTMLElement);
     await expect(scroller).toHaveAttribute("data-tabs-scroller");
     await expect(scroller.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
   }
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   // Each Tabs root stays within its parent's width, however long its list.
   for (const list of canvas.getAllByRole("tablist")) {
-    const root = list.parentElement?.parentElement as HTMLElement;
-    const parent = root.parentElement as HTMLElement;
+    const root = domAs(list.parentElement?.parentElement, HTMLElement);
+    const parent = domAs(root.parentElement, HTMLElement);
     await expect(root.getBoundingClientRect().width).toBeLessThanOrEqual(
       parent.getBoundingClientRect().width + 0.5,
     );
@@ -321,7 +322,7 @@ const depthPlay =
     const current = canvas
       .getAllByRole("tab")
       .find((t) => t.getAttribute("aria-selected") === "true");
-    await expect(getComputedStyle(current as HTMLElement).backgroundImage).toContain(
+    await expect(getComputedStyle(domAs(current, HTMLElement)).backgroundImage).toContain(
       "linear-gradient",
     );
   };

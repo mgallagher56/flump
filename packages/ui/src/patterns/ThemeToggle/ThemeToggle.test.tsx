@@ -34,13 +34,10 @@ describe("<ThemeToggle />", () => {
 
 describe("ThemeToggle touch targets", () => {
   test("options are at least 44px on small screens and compact from md up", () => {
-    const raw = themeToggleOption.raw() as {
-      width: { base: string; md: string };
-      height: { base: string; md: string };
-    };
-    expect(raw.width.base).toBe("44px");
-    expect(raw.height.base).toBe("44px");
-    expect(raw.width.md).toBe("32px");
+    const raw = themeToggleOption.raw();
+    expect(raw.width).toMatchObject({ base: "44px" });
+    expect(raw.height).toMatchObject({ base: "44px" });
+    expect(raw.width).toMatchObject({ md: "32px" });
   });
 });
 
@@ -59,7 +56,7 @@ describe("ThemeToggle cycle variant", () => {
   });
 
   test("is a 44px touch target at every width", () => {
-    const raw = themeToggleCycle.raw() as { width: string; height: string };
+    const raw = themeToggleCycle.raw();
     expect(raw.width).toBe("44px");
     expect(raw.height).toBe("44px");
   });

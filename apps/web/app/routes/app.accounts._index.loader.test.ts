@@ -1,13 +1,18 @@
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; the loader needs the real `data`.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-const loadWorkspacePicture = vi.fn();
-const backendFetch = vi.fn();
+const loadWorkspacePicture =
+  vi.fn<(args: LoaderFunctionArgs) => Promise<ReturnType<typeof snapshot>>>();
+const backendFetch =
+  vi.fn<(endpoint: string, opts?: { accessToken?: string | null }) => Promise<object>>();
 vi.mock("~/services/backend-client.server", () => ({
-  loadWorkspacePicture: (...a: Array<unknown>) => loadWorkspacePicture(...a),
-  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
+  loadWorkspacePicture: (...a: Parameters<typeof loadWorkspacePicture>) =>
+    loadWorkspacePicture(...a),
+  backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
 }));
 vi.mock("~/utils/auth.server", () => ({
   getAuthSession: vi.fn(),
@@ -26,12 +31,15 @@ const snapshot = (accessToken?: string) => ({
   picture: null,
 });
 
-const load = async (): Promise<Record<string, unknown>> => {
-  const result = (await loader({
-    request: new Request("http://localhost/accounts"),
+const load = async () => {
+  const request = new Request("http://localhost/accounts");
+  const result = await loader({
+    request,
+    url: new URL(request.url),
+    pattern: "/",
     params: {},
-    context: {},
-  } as never)) as unknown as { data: Record<string, unknown> };
+    context: new RouterContextProvider(),
+  });
   return result.data;
 };
 

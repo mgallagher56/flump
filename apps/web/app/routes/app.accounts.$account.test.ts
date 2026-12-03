@@ -1,32 +1,86 @@
+import { RouterContextProvider } from "react-router";
+import type { ActionFunctionArgs, Params } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const backendFetch = vi.fn();
-const backendFetchAll = vi.fn();
+/** The options the route passes to the backend client. */
+type FetchOptions = { method?: string; accessToken?: string; ifMatch?: string; body?: unknown };
+// Every backend answer in these tests is an object (or a list of them).
+const backendFetch = vi.fn<(endpoint: string, opts?: FetchOptions) => Promise<object>>();
+const backendFetchAll = vi.fn<(endpoint: string, opts?: FetchOptions) => Promise<Array<object>>>();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
-  backendFetchAll: (...a: Array<unknown>) => backendFetchAll(...a),
+  backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
+  backendFetchAll: (...a: Parameters<typeof backendFetchAll>) => backendFetchAll(...a),
 }));
 vi.mock("~/utils/auth.server", () => ({
   getAuthSession: async () => ({ user: { id: "u1" }, accessToken: "token" }),
   requireAccessToken: ({ accessToken }: { accessToken: string }) => accessToken,
 }));
 
+import type { UserProfile } from "~/hooks/useUserProfile";
+
 const { action, loader } = await import("./app.accounts.$account");
 const { BackendError } = await import("~/services/backend-error");
 
-const args = {
-  request: new Request("http://app.test/app/accounts/a1"),
-  params: { account: "a1" },
-} as never;
+/** Route arguments for a request; the loader and action read only `request` and `params`. */
+const argsFor = (request: Request, params: Params): ActionFunctionArgs => ({
+  request,
+  url: new URL(request.url),
+  pattern: "/app/accounts/:account",
+  params,
+  context: new RouterContextProvider(),
+});
+
+const args = argsFor(new Request("http://app.test/app/accounts/a1"), { account: "a1" });
+
+const isRouteErrorPayload = (value: unknown): value is { kind: string; endpoint?: string } =>
+  typeof value === "object" && value !== null && "kind" in value && typeof value.kind === "string";
+
+/** The route error a load rejects with; throws when it resolves or rejects with anything else. */
+const routeErrorOf = async (
+  pending: Promise<unknown>,
+): Promise<{ init: ResponseInit | null; data: { kind: string; endpoint?: string } }> => {
+  try {
+    await pending;
+  } catch (error: unknown) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "init" in error &&
+      (error.init === null || typeof error.init === "object") &&
+      "data" in error &&
+      isRouteErrorPayload(error.data)
+    ) {
+      return { init: error.init, data: error.data };
+    }
+    throw error;
+  }
+  throw new Error("expected the load to reject with a route error");
+};
+
+/** The action's answer when it is data; throws when it is a Response (a redirect). */
+const dataAnswer = <T>(answer: T | Response): T => {
+  if (answer instanceof Response) {
+    throw new Error("expected the action to answer with data, not a Response");
+  }
+  return answer;
+};
+
+/** The action's answer when it is a Response; throws when it is data. */
+const responseAnswer = (answer: unknown): Response => {
+  if (answer instanceof Response) {
+    return answer;
+  }
+  throw new Error("expected the action to answer with a Response");
+};
 const account = { id: "a1", name: "Plan 2", type: "Student Loan", balance: -25_000, details: [] };
 
 async function run() {
-  const res = (await loader(args)) as unknown as { data: Record<string, unknown> };
+  const res = await loader(args);
   return res.data;
 }
 
 /** Answers the account, goal and the profile; `profile` is a value or an Error to reject with. */
-const respond = (profile: unknown, goal: unknown = { goal: null }) =>
+const respond = (profile: Partial<UserProfile> | Error, goal: { goal: null } = { goal: null }) =>
   backendFetch.mockImplementation(async (endpoint: unknown) => {
     if (endpoint === "/user-profile") {
       if (profile instanceof Error) {
@@ -59,12 +113,9 @@ describe("app.accounts.$account loader", () => {
         .mockRejectedValueOnce(new BackendError(kind, "/accounts/a1", status))
         .mockResolvedValueOnce({})
         .mockResolvedValueOnce({ goal: null });
-      const thrown = await loader(args).then(
-        () => null,
-        (error: unknown) => error as { init: { status: number }; data: { kind: string } },
-      );
-      expect(thrown?.init.status).toBe(404);
-      expect(thrown?.data.kind).toBe("not-found");
+      const thrown = await routeErrorOf(loader(args));
+      expect(thrown.init?.status).toBe(404);
+      expect(thrown.data.kind).toBe("not-found");
     },
   );
 
@@ -75,14 +126,10 @@ describe("app.accounts.$account loader", () => {
         .mockRejectedValueOnce(new BackendError("client", "/accounts/a1", status))
         .mockResolvedValueOnce({})
         .mockResolvedValueOnce({ goal: null });
-      const thrown = await loader(args).then(
-        () => null,
-        (error: unknown) =>
-          error as { init: { status: number }; data: { kind: string; endpoint: string } },
-      );
+      const thrown = await routeErrorOf(loader(args));
       // The kind's own route status (client: 400), not the 404 not-found page.
-      expect(thrown?.init.status).toBe(400);
-      expect(thrown?.data).toEqual({ kind: "client", endpoint: "/accounts/a1" });
+      expect(thrown.init?.status).toBe(400);
+      expect(thrown.data).toEqual({ kind: "client", endpoint: "/accounts/a1" });
     },
   );
 
@@ -135,10 +182,11 @@ describe("app.accounts.$account loader", () => {
 const post = (fields: Record<string, string>) => {
   // URL-encoded, as useFetcher().submit sends a plain object.
   const body = new URLSearchParams(fields);
-  return action({
-    request: new Request("http://app.test/app/accounts/a1", { method: "POST", body }),
-    params: { account: "a1" },
-  } as never);
+  return action(
+    argsFor(new Request("http://app.test/app/accounts/a1", { method: "POST", body }), {
+      account: "a1",
+    }),
+  );
 };
 
 describe("app.accounts.$account action", () => {
@@ -148,18 +196,20 @@ describe("app.accounts.$account action", () => {
   });
 
   it("updates the account with its joint share, kind, limit and 0% date", async () => {
-    const res = (await post({
-      intent: "update",
-      accountId: "a1",
-      name: "Card",
-      type: "Credit Card",
-      balance: "-250",
-      ownership: "joint",
-      sharePercent: "40",
-      creditLimit: "3000",
-      promoZeroPercentUntil: "2027-06-30",
-      accountSubtype: "",
-    })) as unknown as { data: unknown };
+    const res = dataAnswer(
+      await post({
+        intent: "update",
+        accountId: "a1",
+        name: "Card",
+        type: "Credit Card",
+        balance: "-250",
+        ownership: "joint",
+        sharePercent: "40",
+        creditLimit: "3000",
+        promoZeroPercentUntil: "2027-06-30",
+        accountSubtype: "",
+      }),
+    );
     expect(res.data).toEqual({ success: true });
     expect(backendFetch).toHaveBeenCalledWith(
       "/accounts/a1",
@@ -197,7 +247,7 @@ describe("app.accounts.$account action", () => {
   });
 
   it("deletes the account, then sends the user back to the accounts list", async () => {
-    const res = (await post({ intent: "delete", accountId: "a1" })) as Response;
+    const res = responseAnswer(await post({ intent: "delete", accountId: "a1" }));
     expect(backendFetch).toHaveBeenCalledWith(
       "/accounts/a1",
       expect.objectContaining({ method: "DELETE", accessToken: "token" }),
@@ -207,34 +257,30 @@ describe("app.accounts.$account action", () => {
   });
 
   it("refuses an unknown intent with 400 and calls nothing", async () => {
-    const res = (await post({ intent: "archive" })) as unknown as {
-      data: unknown;
-      init: { status: number };
-    };
+    const res = dataAnswer(await post({ intent: "archive" }));
     expect(res.init.status).toBe(400);
     expect(backendFetch).not.toHaveBeenCalled();
   });
 
   it("stays on the page with the error when the delete fails", async () => {
     backendFetch.mockRejectedValue(new BackendError("server", "/accounts/a1", 500));
-    const res = (await post({ intent: "delete", accountId: "a1" })) as unknown as {
-      data: { success: boolean };
-      init: { status: number };
-    };
+    const res = dataAnswer(await post({ intent: "delete", accountId: "a1" }));
     expect(res).not.toBeInstanceOf(Response);
     expect(res.data.success).toBe(false);
     expect(res.init.status).toBe(500);
   });
 
   it("upserts an account goal with If-Match", async () => {
-    const res = (await post({
-      intent: "upsert-goal",
-      accountId: "a1",
-      targetAmount: "500",
-      targetDate: "2027-06-01",
-      label: "Buffer",
-      version: "2026-11-01T00:00:00.000Z",
-    })) as unknown as { data: unknown };
+    const res = dataAnswer(
+      await post({
+        intent: "upsert-goal",
+        accountId: "a1",
+        targetAmount: "500",
+        targetDate: "2027-06-01",
+        label: "Buffer",
+        version: "2026-11-01T00:00:00.000Z",
+      }),
+    );
     expect(res.data).toEqual({ success: true });
     expect(backendFetch).toHaveBeenCalledWith(
       "/accounts/a1/goal",
@@ -248,9 +294,7 @@ describe("app.accounts.$account action", () => {
   });
 
   it("deletes an account goal", async () => {
-    const res = (await post({ intent: "delete-goal", accountId: "a1" })) as unknown as {
-      data: unknown;
-    };
+    const res = dataAnswer(await post({ intent: "delete-goal", accountId: "a1" }));
     expect(res.data).toEqual({ success: true });
     expect(backendFetch).toHaveBeenCalledWith(
       "/accounts/a1/goal",

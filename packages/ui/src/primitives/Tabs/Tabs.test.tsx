@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { materialGradients } from "../../tokens";
 import {
   hasFocusableContent,
@@ -10,7 +11,7 @@ import {
 } from "./Tabs";
 import { tabsList, tabTrigger } from "./Tabs.styles";
 
-const rect = (left: number, right: number) => ({ left, right }) as DOMRect;
+const rect = (left: number, right: number) => new DOMRect(left, 0, right - left, 0);
 
 describe("Tabs Primitive", () => {
   const items = [
@@ -59,7 +60,7 @@ describe("Tabs Primitive", () => {
 
   it("wraps the list in a scroller that cannot widen its parent", () => {
     render(<Tabs items={items} value="avalanche" onValueChange={() => {}} />);
-    const scroller = screen.getByRole("tablist").parentElement as HTMLElement;
+    const scroller = domAs(screen.getByRole("tablist").parentElement, HTMLElement);
     expect(scroller.hasAttribute("data-tabs-scroller")).toBe(true);
     expect(scroller.className).toContain("ov-x_auto");
     expect(scroller.className).toContain("contain_inline-size");
@@ -70,7 +71,7 @@ describe("Tabs Primitive", () => {
     const scroller = document.createElement("div");
     scroller.innerHTML =
       '<button role="tab" data-state="inactive"></button><button role="tab" data-state="active"></button>';
-    const active = scroller.lastElementChild as HTMLElement;
+    const active = domAs(scroller.lastElementChild, HTMLElement);
     scroller.getBoundingClientRect = () => rect(0, 300);
     active.getBoundingClientRect = () => rect(280, 400);
     scrollSelectedTabIntoView(scroller);
@@ -416,23 +417,21 @@ describe("Tabs edges and panels", () => {
 });
 
 describe("Tabs track and current tab (app redesign 2.6)", () => {
-  type Style = Record<string, any>;
-
   it("sinks the track", () => {
-    expect((tabsList.raw({}) as Style).boxShadow).toBe("tabTrack");
+    expect(tabsList.raw({}).boxShadow).toBe("tabTrack");
   });
 
   it("raises the current tab with a lit top: 32% in light, 4% in Midnight", () => {
-    const active = (tabTrigger.raw({}) as Style)["&[data-state='active']"];
-    expect(active.boxShadow).toBe("tabCurrent");
-    expect(active.backgroundColor).toBe("surface.card");
+    const active = tabTrigger.raw({})["&[data-state='active']"];
+    expect(active?.boxShadow).toBe("tabCurrent");
+    expect(active?.backgroundColor).toBe("surface.card");
     // A token that switches with the theme.
-    expect(active.backgroundImage).toBe("token(gradients.tabCurrent)");
+    expect(active?.backgroundImage).toBe("token(gradients.tabCurrent)");
     expect(materialGradients.tabCurrent.value).toEqual({
       base: "linear-gradient(180deg, color-mix(in oklab, {colors.text.onContrast} 32%, transparent), transparent)",
       _dark:
         "linear-gradient(180deg, color-mix(in oklab, {colors.text.onContrast} 4%, transparent), transparent)",
     });
-    expect((tabTrigger.raw({}) as Style)._highContrast).toEqual({ backgroundImage: "none" });
+    expect(tabTrigger.raw({})._highContrast).toEqual({ backgroundImage: "none" });
   });
 });

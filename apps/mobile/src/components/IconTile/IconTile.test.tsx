@@ -1,13 +1,14 @@
 import { render, screen } from "@testing-library/react-native";
-import { Dimensions, StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
+import { Dimensions } from "react-native";
+import { hostElements } from "../../testing/hostTree";
+import type { HostElement } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { IconTile } from "./IconTile";
 import { iconTileStates } from "./IconTile.states";
 
 const HIDDEN = { includeHiddenElements: true } as const;
-const boxOf = (testID: string) =>
-  StyleSheet.flatten(screen.getByTestId(testID, HIDDEN).props.style) as ViewStyle;
+const boxOf = (testID: string) => viewStyle(screen.getByTestId(testID, HIDDEN).props.style);
 
 /** React Native's Jest window has a font scale of 2; set the phone's text size for one test. */
 const textSize = (fontScale: number) =>
@@ -15,23 +16,8 @@ const textSize = (fontScale: number) =>
 
 afterEach(() => jest.restoreAllMocks());
 
-interface HostNode {
-  type: string;
-  props: Record<string, unknown>;
-  children: Array<HostNode> | null;
-}
-function hostsOfType(type: string): Array<HostNode> {
-  const found: Array<HostNode> = [];
-  const walk = (node: HostNode) => {
-    if (node.type === type) {
-      found.push(node);
-    }
-    for (const child of node.children ?? []) {
-      walk(child);
-    }
-  };
-  walk(screen.toJSON() as unknown as HostNode);
-  return found;
+function hostsOfType(type: string): Array<HostElement> {
+  return hostElements().filter((node) => node.type === type);
 }
 /** react-native-svg hands a solid colour to native as an unsigned ARGB integer. */
 const brush = (hex: string) => ({

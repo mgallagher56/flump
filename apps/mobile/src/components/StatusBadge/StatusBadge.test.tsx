@@ -1,15 +1,13 @@
 import { dark, light, radii } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { TextStyle, ViewStyle } from "react-native";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { StatusBadge } from "./StatusBadge";
 import { statusBadgeStates } from "./StatusBadge.states";
 
-const boxOf = () => StyleSheet.flatten(screen.getByTestId("b").props.style) as ViewStyle;
-const textOf = (label: string) =>
-  StyleSheet.flatten(screen.getByText(label).props.style) as TextStyle;
+const boxOf = () => viewStyle(screen.getByTestId("b").props.style);
+const textOf = (label: string) => textStyle(screen.getByText(label).props.style);
 
 describe("StatusBadge", () => {
   it.each([
