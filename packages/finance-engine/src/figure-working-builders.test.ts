@@ -1267,6 +1267,61 @@ describe("all FigureWorking builders beside real engine functions", () => {
     expect(pic.isaAllowanceWorking).toBeDefined();
   });
 
+  it("F4 and F5: safe to spend at its floor and breathing room with no savings state no sum", () => {
+    const row = (id: string, amount: number, over: Record<string, unknown> = {}) => ({
+      id,
+      name: id,
+      amount,
+      frequency: "monthly",
+      isIncome: false,
+      isEssential: true,
+      category: "bills",
+      ...over,
+    });
+    const rows = [
+      row("Pay", 1800, { isIncome: true, isEssential: false, category: "income" }),
+      row("Rent", 1350, { category: "housing" }),
+      row("Energy", 210),
+      row("Saver", 300, { isEssential: false, category: "savings" }),
+    ];
+    // F4: 1,350 + 210 + 300 = 1,860 is more than the 1,800 coming in. The engine floors safe to
+    // spend at £0; the sentence says so and writes no "1,800 − 1,860" it did not show.
+    const sts = selectSafeToSpend(
+      { status: "unknown", missing: ["annualSalary"] },
+      rows,
+      new PortfolioSnapshot([], []),
+    );
+    if (!isFigureKnown(sts)) throw new Error("expected safe to spend");
+    expect(sts.value.monthly).toBe(0);
+    expect(formatFigureWorking(sts.value.working).text).toBe(
+      "Essential bills, debt and savings of £1,860 are more than money in of £1,800, so safe to spend stops at £0 a month before flexible spending.",
+    );
+    // Whole pounds that would read the same are shown in pence: 1,800.40 against 1,800.45.
+    const close = selectSafeToSpend(
+      { status: "unknown", missing: ["annualSalary"] },
+      [
+        row("Pay", 1800.4, { isIncome: true, isEssential: false, category: "income" }),
+        row("Rent", 1800.45, { category: "housing" }),
+      ],
+      new PortfolioSnapshot([], []),
+    );
+    if (!isFigureKnown(close)) throw new Error("expected safe to spend");
+    expect(formatFigureWorking(close.value.working).text).toBe(
+      "Essential bills, debt and savings of £1,800.45 are more than money in of £1,800.40, so safe to spend stops at £0 a month before flexible spending.",
+    );
+
+    // F5: no savings to draw on (the current account is overdrawn). The figure reads "0 months".
+    const moc = selectMonthsOfCover(
+      rows,
+      new PortfolioSnapshot([{ id: "c", name: "Current", type: "Current", balance: -120 }], []),
+    );
+    if (!isFigureKnown(moc)) throw new Error("expected breathing room");
+    expect(moc.value.months).toBe(0);
+    expect(formatFigureWorking(moc.value.workings.months).text).toBe(
+      "With no savings to draw on, 0 months of £1,560 essential spending a month are covered. Current and savings accounts count at your share. Investments, pensions and overdrawn accounts are left out.",
+    );
+  });
+
   it("property: budget workings add up exactly with weekly, yearly, joint and pence rows", () => {
     // Round 2 blocker: each row is rounded to the penny but left over and spending are rounded
     // once, so the parts could miss the total by 1p and opening the working threw. Every budget
