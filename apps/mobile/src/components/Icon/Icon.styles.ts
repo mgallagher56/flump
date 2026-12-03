@@ -64,22 +64,6 @@ export function stampFor(name: IconName, stamp: IconStamp): IconStamp {
 export const SMALL_STAMP_PAD = 3 / 16;
 
 /**
- * The stamp's paper (web's `gradients.stampPaper`, packages/tokens/src/gradients.ts): lit at 40%
- * across and 30% down, `material.stamp.highlight` there fading to `material.stamp.paper` at `stop`
- * of the way to the farthest corner, as CSS's `radial-gradient(circle at 40% 30%, ...)`.
- */
-export const STAMP_PAPER = {
-  cx: 0.4,
-  cy: 0.3,
-  /** CSS's farthest-corner radius from (0.4, 0.3) of the box. */
-  r: Math.hypot(1 - 0.4, 1 - 0.3),
-  /** The small stamp's disc (`gradients.stampDisc`). */
-  discStop: 0.72,
-  /** The full stamp's paper (`gradients.stampSeal`). */
-  sealStop: 0.7,
-} as const;
-
-/**
  * A react-native-svg gradient id from React's `useId`, which may hold characters a `url(#...)`
  * reference cannot.
  */
@@ -100,18 +84,7 @@ export const createStyles = (theme: Theme) => ({
     /** The hero card's ink (`text.onHero`), for the change arrow beside its words. */
     onHero: theme.colors["text.onHero"],
   } satisfies Record<IconColor, string>,
-  paper: {
-    highlight: theme.colors["material.stamp.highlight"],
-    paper: theme.colors["material.stamp.paper"],
-  },
-  /**
-   * The small stamp's rim, press and drop: web's `shadows.stampSmall` (packages/tokens
-   * gradients.ts), composed here from the same material.stamp colours because the native token set
-   * has no stamp shadows.
-   */
-  smallStampShadow: [
-    `inset 0 1px 0 0 ${theme.colors["material.stamp.glint"]}`,
-    `inset 0 -1px 2px 0 ${theme.colors["material.stamp.shade"]}`,
-    `0 1px 1px 0 ${theme.colors["material.stamp.shade"]}`,
-  ].join(", "),
+  /** The small stamp's paper and its rim, press and drop (`gradients.stampDisc`, `shadows.stampSmall`). */
+  paper: theme.gradients.stampDisc,
+  smallStampShadow: theme.shadows.stampSmall,
 });

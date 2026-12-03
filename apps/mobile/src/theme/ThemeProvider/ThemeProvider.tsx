@@ -32,6 +32,8 @@ export interface Theme {
   readonly scheme: ColorScheme;
   readonly colors: NativeTheme["colors"];
   readonly shadows: NativeTheme["shadows"];
+  /** The material gradients mobile draws, as data (`TokenGradient` and `GradientDef` draw them). */
+  readonly gradients: NativeTheme["gradients"];
   readonly spacing: typeof spacing;
   readonly radii: typeof radii;
   readonly sizes: typeof sizes;
@@ -52,6 +54,7 @@ function buildTheme(scheme: ColorScheme, textScale: number): Theme {
     scheme,
     colors: SETS[scheme].colors,
     shadows: SETS[scheme].shadows,
+    gradients: SETS[scheme].gradients,
     spacing,
     radii,
     sizes,

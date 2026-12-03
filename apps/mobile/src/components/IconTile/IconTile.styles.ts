@@ -1,4 +1,4 @@
-import type { ColorKey } from "@flump/tokens/native";
+import type { ColorKey, NativeGradient } from "@flump/tokens/native";
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
 
@@ -47,6 +47,23 @@ export const RING_OPACITY = { light: 0.4, dark: 0.5 } as const satisfies Record<
   number
 >;
 export const STAMP_GLYPH_SCALE = 0.84;
+
+/**
+ * Where the full stamp's paper reaches `material.stamp.paper`: web's `gradients.stampSeal` paper
+ * layer is `gradients.stampDisc` with this stop in place of 0.72. The seal itself is not in the
+ * native theme (its ring is the glyph's ink, `currentColor`, which no token can hold), so the seal
+ * takes the disc's generated centre, radius and colours and only this stop is written here.
+ */
+const SEAL_PAPER_STOP = 0.7;
+
+/** `gradients.stampDisc` with the seal's paper stop: the full stamp's paper. */
+export function sealPaper(disc: NativeGradient): NativeGradient {
+  const last = disc.stops.length - 1;
+  return {
+    ...disc,
+    stops: disc.stops.map((stop, i) => (i === last ? { ...stop, offset: SEAL_PAPER_STOP } : stop)),
+  };
+}
 export const STAMP_GLYPH_STROKE = 2.1;
 
 /**
@@ -60,17 +77,6 @@ export const stampGlyphSize = (size: IconTileSize): number => {
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    /**
-     * The round seal with its rim, press and drop: web's `shadows.stamp` (packages/tokens
-     * gradients.ts), composed from the same material.stamp colours because the native token set has
-     * no stamp shadows.
-     */
-    seal: {
-      borderRadius: theme.radii.full,
-      boxShadow: [
-        `inset 0 1px 0 0 ${theme.colors["material.stamp.edge"]}`,
-        `inset 0 -2px 3px 0 ${theme.colors["material.stamp.press"]}`,
-        `0 1px 2px 0 ${theme.colors["material.stamp.shade"]}`,
-      ].join(", "),
-    },
+    /** The round seal with its rim, press and drop (`shadows.stamp`). */
+    seal: { borderRadius: theme.radii.full, boxShadow: theme.shadows.stamp },
   });
