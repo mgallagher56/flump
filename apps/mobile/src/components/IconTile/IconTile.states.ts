@@ -5,11 +5,13 @@ export const iconTileStates = {
   debt: { name: "trending-down", tone: "apricot" },
   mortgage: { name: "building-2", tone: "teal" },
   savings: { name: "piggy-bank", tone: "sage" },
-  pension: { name: "coins", tone: "violet" },
+  /** Violet and rose draw in the neutral ink until the orb colour check allows them here. */
+  violet: { name: "coins", tone: "violet" },
   rose: { name: "briefcase", tone: "rose" },
   sky: { name: "wallet", tone: "sky" },
   accent: { name: "scale", tone: "accent" },
   neutral: { name: "file-text", tone: "neutral" },
   small: { name: "trending-down", tone: "apricot", size: 24 },
+  seal: { name: "house", tone: "neutral", size: 32 },
   smallest: { name: "building-2", tone: "teal", size: 16 },
 } satisfies Record<string, IconTileProps>;
