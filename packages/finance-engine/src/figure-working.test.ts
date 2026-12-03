@@ -246,10 +246,9 @@ describe("figure-working core model and sentence formatter", () => {
       signDisplay: "always",
     };
     const negFmt = formatFigureWorking(negativeParts);
-    expect(negFmt.text).toBe("\u2212£6,000 in Oct 2026 \u2212 \u2212£8,000 in Sep 2026 = +£2,000.");
-    expect(negFmt.spoken).toBe(
-      "minus £6,000 in Oct 2026 minus minus £8,000 in Sep 2026 equals +£2,000.",
-    );
+    // Taking away a negative part is written as adding it, never "− −£8,000" (round 5).
+    expect(negFmt.text).toBe("\u2212£6,000 in Oct 2026 + £8,000 in Sep 2026 = +£2,000.");
+    expect(negFmt.spoken).toBe("minus £6,000 in Oct 2026 plus £8,000 in Sep 2026 equals +£2,000.");
 
     // Positive latest month less negative earlier month:
     // 1000 - (-500) = +1500
@@ -264,11 +263,9 @@ describe("figure-working core model and sentence formatter", () => {
       signDisplay: "always",
     };
     const octNovFmt = formatFigureWorking(octNov);
-    expect(octNovFmt.text).toBe(
-      "£1,000 in November 2026 \u2212 \u2212£500 in October 2026 = +£1,500.",
-    );
+    expect(octNovFmt.text).toBe("£1,000 in November 2026 + £500 in October 2026 = +£1,500.");
     expect(octNovFmt.spoken).toBe(
-      "£1,000 in November 2026 minus minus £500 in October 2026 equals +£1,500.",
+      "£1,000 in November 2026 plus £500 in October 2026 equals +£1,500.",
     );
   });
 

@@ -150,12 +150,21 @@ export function selectRecordedMonthComparison(
             sign: "+",
             amount: netWorth,
           },
-          {
-            labelKey: "previous",
-            label: `in ${previousMonth.name} ${previousMonth.year}`,
-            sign: "-",
-            amount: previousNetWorth,
-          },
+          // A month below zero is added back as the amount it was below zero: the same sum as
+          // taking away a negative, written without a double minus.
+          previousNetWorth < 0
+            ? {
+                labelKey: "previous",
+                label: `below zero in ${previousMonth.name} ${previousMonth.year}`,
+                sign: "+",
+                amount: -previousNetWorth,
+              }
+            : {
+                labelKey: "previous",
+                label: `in ${previousMonth.name} ${previousMonth.year}`,
+                sign: "-",
+                amount: previousNetWorth,
+              },
         ],
         total: netWorthChange,
         signDisplay: "always",
