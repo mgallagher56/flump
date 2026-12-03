@@ -45,10 +45,38 @@ export const SignedOutInviteOnly: Story = {
   },
 };
 
+/**
+ * The redesigned menu (app redesign W4): groups as labelled sections, the footer set as a
+ * two-column grid of tiles with Sign out apart below it.
+ */
+const menuPlay: Story["play"] = async ({ canvasElement }) => {
+  const body = within(canvasElement.ownerDocument.body);
+  const dialog = body.getByRole("dialog");
+  await expect(within(dialog).getAllByRole("region").length).toBeGreaterThan(0);
+  const grid = within(dialog).getByTestId("mobile-drawer-footer-grid");
+  await expect(getComputedStyle(grid).display).toBe("grid");
+  await expect(getComputedStyle(grid).gridTemplateColumns.split(" ").length).toBe(2);
+  const signOut = within(dialog).getByRole("button", { name: /sign out|logOut/i });
+  await expect(grid.contains(signOut)).toBe(false);
+  // Every footer tile keeps a 44px target.
+  for (const link of within(grid).getAllByRole("link")) {
+    await expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  }
+};
+
+export const Menu: Story = { globals: { theme: "light" }, play: menuPlay };
+
+export const MenuDark: Story = { globals: { theme: "dark" }, play: menuPlay };
+
 export const Dark: Story = {
   globals: { theme: "dark" },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     await expect(body.getByRole("dialog")).toBeInTheDocument();
   },
+};
+
+export const ForcedColours: Story = {
+  parameters: { chromatic: { forcedColors: "active" } },
+  play: menuPlay,
 };

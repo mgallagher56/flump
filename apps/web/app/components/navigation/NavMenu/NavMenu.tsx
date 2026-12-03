@@ -1,4 +1,4 @@
-import { buttonVariants, Icon } from "@repo/ui";
+import { buttonVariants, Icon, IconTile } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -11,6 +11,7 @@ import type { NavRouteItem } from "../navConfig";
 import {
   activeChildDot,
   desktopGroup,
+  desktopLink,
   dropdownContainer,
   flyoutDescription,
   flyoutIconBox,
@@ -121,7 +122,10 @@ const DesktopDropdownGroup: FC<{
       <button
         aria-controls={menuId}
         aria-expanded={isOpen}
-        className={buttonVariants({ variant: hasActiveChild || isOpen ? "secondary" : "ghost" })}
+        className={cx(
+          buttonVariants({ variant: hasActiveChild || isOpen ? "secondary" : "ghost" }),
+          desktopLink(),
+        )}
         data-testid={`nav-dropdown-trigger-${item.key}`}
         id={triggerId}
         type="button"
@@ -182,7 +186,9 @@ const NavMenuLink: FC<{
 }> = ({ to, text, icon, mobile = false, onClick }) => (
   <RouterNavLink
     className={({ isActive }) =>
-      cx(buttonVariants({ variant: isActive ? "secondary" : "ghost" }), mobile && mobileLink())
+      mobile
+        ? mobileLink({ active: isActive })
+        : cx(buttonVariants({ variant: isActive ? "secondary" : "ghost" }), desktopLink())
     }
     end={to === "/app/accounts" || to === "/"}
     to={to}
@@ -197,7 +203,7 @@ const DisabledMobileItem: FC<{ item: NavRouteItem }> = ({ item }) => {
   const { t } = useTranslation();
   return (
     <DisabledNavItem
-      icon={item.icon && <Icon icon={item.icon} size="sm" />}
+      icon={item.icon && <IconTile icon={item.icon} size={24} tone="teal" />}
       id={`nav-disabled-${item.key}`}
       label={navLabel(t, item.label ?? item.key)}
     />
@@ -222,13 +228,14 @@ const NavMenu: FC<NavMenuProps> = ({
         {routes?.map((route) => {
           if (route.children && route.children.length > 0) {
             return (
-              <div
+              <section
                 key={route.key}
+                aria-labelledby={`nav-group-${route.key}`}
                 className={mobileSection({
                   hideFromNavInline: Boolean(isGroupInlineFromNavInline?.(route)),
                 })}
               >
-                <div className={mobileSectionHeading()}>
+                <div className={mobileSectionHeading()} id={`nav-group-${route.key}`}>
                   {navLabel(t, route.label ?? route.key)}
                 </div>
                 {route.children.map((child) =>
@@ -236,7 +243,7 @@ const NavMenu: FC<NavMenuProps> = ({
                     <DisabledMobileItem key={child.key} item={child} />
                   ) : child.route ? (
                     <NavMenuLink
-                      icon={child.icon && <Icon icon={child.icon} size="sm" />}
+                      icon={child.icon && <IconTile icon={child.icon} size={24} tone="teal" />}
                       key={child.key}
                       mobile
                       text={navLabel(t, child.label ?? child.key)}
@@ -245,7 +252,7 @@ const NavMenu: FC<NavMenuProps> = ({
                     />
                   ) : null,
                 )}
-              </div>
+              </section>
             );
           }
 
@@ -259,7 +266,7 @@ const NavMenu: FC<NavMenuProps> = ({
 
           return (
             <NavMenuLink
-              icon={route.icon && <Icon icon={route.icon} size="sm" />}
+              icon={route.icon && <IconTile icon={route.icon} size={24} tone="teal" />}
               key={route.key}
               mobile
               text={navLabel(t, route.label ?? route.key)}

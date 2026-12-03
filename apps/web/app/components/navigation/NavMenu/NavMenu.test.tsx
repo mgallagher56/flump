@@ -1,8 +1,8 @@
-import { fireEvent, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { PiggyBank } from "lucide-react";
+import { describe, expect, it, vi } from "vitest";
 import customRender from "~/testUtils/customRender";
-import NavMenu from "./NavMenu";
-import type { NavRouteItem } from "./NavMenu";
+import NavMenu, { type NavRouteItem } from "./NavMenu";
 
 const mocks = vi.hoisted(() => ({
   pathname: "/app/pension",
@@ -28,7 +28,7 @@ vi.mock("react-router", async () => {
 });
 
 describe("<NavMenu />", () => {
-  const groupedRoutes: Array<NavRouteItem> = [
+  const groupedRoutes: NavRouteItem[] = [
     { key: "budget", route: "/app/budget" },
     {
       key: "wealth",
@@ -106,6 +106,47 @@ describe("<NavMenu />", () => {
     const section = (name: string) => screen.getByText(name).parentElement?.className ?? "";
     expect(section("wealth")).toContain("navInline:d_none");
     expect(section("planning")).not.toContain("navInline:d_none");
+  });
+
+  it("desktop: a page that is not current takes a lighter pill on hover, on a hover device only", () => {
+    customRender(<NavMenu routes={groupedRoutes} />);
+    const budget = screen.getByRole("link", { name: "budget" });
+    const trigger = screen.getByTestId("nav-dropdown-trigger-wealth");
+    for (const el of [budget, trigger]) {
+      const hover = el.className.split(" ").filter((c) => c.startsWith("[@media_(hover:_hover)]"));
+      // The fill, and the lit edge of the current pill at a lower strength.
+      expect(hover.some((c) => c.includes(":not([aria-current='page']):hover]:bg_"))).toBe(true);
+      expect(hover.some((c) => c.includes(":not([aria-current='page']):hover]:bx-sh_"))).toBe(true);
+    }
+  });
+
+  it("mobile: each group is a labelled section, its rows' icons as small stamps", () => {
+    const withIcons: NavRouteItem[] = [
+      {
+        key: "wealth",
+        children: [{ key: "savings", route: "/app/savings", icon: PiggyBank }],
+      },
+    ];
+    customRender(<NavMenu isMobile routes={withIcons} variant="mobile" />);
+    const group = screen.getByRole("region", { name: "wealth" });
+    const row = within(group).getByRole("link", { name: "savings" });
+    const stamp = row.querySelector("[data-tile-tone]");
+    expect(stamp?.getAttribute("data-size")).toBe("24");
+    expect(stamp?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("mobile: the current page is the raised mint pill; other rows take a lighter one on hover", () => {
+    mocks.pathname = "/app/savings";
+    customRender(<NavMenu isMobile routes={groupedRoutes} variant="mobile" />);
+    const current = screen.getByRole("link", { name: "savings" }).className;
+    expect(current).toContain("bg_primary.subtle");
+    expect(current).toContain("bg-i_token(gradients.navPill)");
+    expect(current).toContain("bx-sh_navPill");
+    const other = screen.getByRole("link", { name: "pension" }).className.split(" ");
+    expect(
+      other.some((c) => c.startsWith("[@media_(hover:_hover)]") && c.includes(":hover]:bg_")),
+    ).toBe(true);
+    mocks.pathname = "/app/pension";
   });
 
   it("renders the label key instead of the module key when a route sets one", () => {
