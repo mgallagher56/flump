@@ -106,9 +106,11 @@ export const actions = cva({
 /**
  * The check-in's choices (A10, prototype r4 section 8): teal outline buttons whose hover is a soft
  * mint fill, never black. Every rule sits under `&[data-variant='outline']` so it outranks
- * Button's own outline rules instead of racing them in stylesheet order. Hover inks are tokens
- * whose pairs the contrast matrix proves: primary on primary.subtle (no hand-mixed fills).
- * A disabled Update is dashed and grey and does not change on hover or focus.
+ * Button's own outline rules instead of racing them in stylesheet order. The hover fill is
+ * primary.subtleHover (the prototype's mix at 74/8 for AA; coordinator sign-off, 3 Dec 2026), whose
+ * primary ink the contrast matrix proves over the card and the overlay, and the border moves to
+ * primary too, so hover is never shown by fill alone. A disabled Update is dashed and grey and
+ * does not change on hover or focus.
  */
 export const checkInButton = cva({
   base: {
@@ -127,7 +129,7 @@ export const checkInButton = cva({
           color: "primary",
           _enabled: {
             _hover: {
-              bg: "primary.subtle",
+              bg: "primary.subtleHover",
               borderColor: "primary",
               color: "primary",
             },
@@ -167,6 +169,7 @@ export const checkInButton = cva({
           fontWeight: "bold",
           _enabled: {
             _hover: {
+              bg: "primary.subtleHover",
               borderColor: "primary",
             },
           },

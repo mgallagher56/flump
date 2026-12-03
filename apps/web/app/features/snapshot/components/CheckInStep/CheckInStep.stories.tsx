@@ -1,6 +1,7 @@
+import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import type { FC } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { CHECK_IN_ACCOUNTS, CHECK_IN_DETAILS } from "../../fixtures";
 import { useCheckIn } from "../../useCheckIn";
 import type { SaveSnapshot } from "../../useSaveSnapshot";
@@ -108,6 +109,16 @@ const hoverAndFocus = async (el: HTMLElement) => {
   el.setAttribute("data-focus-visible", "");
 };
 
+/** The colour a token paints, read from a probe in the story's own theme scope. */
+const fillOf = (scope: HTMLElement, className: string) => {
+  const probe = document.createElement("div");
+  probe.className = className;
+  scope.append(probe);
+  const value = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return value;
+};
+
 const leave = async (el: HTMLElement) => {
   await userEvent.unhover(el);
   el.blur();
@@ -116,7 +127,8 @@ const leave = async (el: HTMLElement) => {
 
 /**
  * A disabled Update is dashed and grey and looks the same on hover and focus, so it cannot pass
- * for an available button (A10). Once a figure is typed it is enabled, and its hover does change.
+ * for an available button (A10). Once a figure is typed it is enabled, and its hover does change:
+ * the border moves to primary and the fill to primary.subtleHover, as No change's does.
  */
 export const DisabledAndEnabled: Story = {
   play: async ({ canvasElement }) => {
@@ -137,8 +149,18 @@ export const DisabledAndEnabled: Story = {
     const enabled = look(update);
     await expect(enabled.borderStyle).toBe("solid");
     await hoverAndFocus(update);
+    const hoverFill = fillOf(canvasElement, css({ bg: "primary.subtleHover" }));
     await expect(look(update).border).not.toBe(enabled.border);
+    // The fill eases in (Button's background transition), so wait for it to settle.
+    await waitFor(() => expect(look(update).background).toBe(hoverFill));
     await leave(update);
+
+    const noChange = canvas.getByRole("button", { name: "No change" });
+    const noChangeRest = look(noChange);
+    await hoverAndFocus(noChange);
+    await waitFor(() => expect(look(noChange).background).toBe(hoverFill));
+    await waitFor(() => expect(look(noChange).border).not.toBe(noChangeRest.border));
+    await leave(noChange);
   },
 };
 
