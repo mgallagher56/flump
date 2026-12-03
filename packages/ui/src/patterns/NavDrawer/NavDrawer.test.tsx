@@ -270,7 +270,12 @@ describe("NavDrawer keyboard and mounting", () => {
       "background-color": "var(--colors-primary-subtle)",
       color: "var(--colors-primary)",
     });
-    expect(appLookRule(`${CLOSE}:hover {`)).toEqual({ "border-color": "var(--colors-primary)" });
+    // The hover edge on a device that hovers only, so it never sticks after a tap.
+    expect(appLookRule(`${CLOSE}:hover {`, "@media (hover: hover)")).toEqual({
+      "border-color": "var(--colors-primary)",
+    });
+    expect(APP_LOOK_CSS.split(`${CLOSE}:hover {`)).toHaveLength(2);
+    expect(APP_LOOK_CSS).toContain(`@media (hover: hover) { ${CLOSE}:hover {`);
     expect(appLookRule(`${FOOTER} {`)).toEqual({
       "padding-top": "12px",
       "border-top-color": "var(--colors-border)",
