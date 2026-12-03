@@ -205,11 +205,12 @@ describe("all FigureWorking builders beside real engine functions", () => {
     );
     expect(negPrev.comparison?.netWorthChange).toBe(1500);
     const negFmt = expectSumMatches(negPrev.comparison?.working, 1500);
+    // A month below zero is added back as an amount below zero, never "− −£500" (round 5).
     expect(negFmt.text).toBe(
-      "£1,000 in November 2026 \u2212 \u2212£500 in October 2026 = +£1,500.",
+      "£1,000 in November 2026 + £500 below zero in October 2026 = +£1,500.",
     );
     expect(negFmt.spoken).toBe(
-      "£1,000 in November 2026 minus minus £500 in October 2026 equals +£1,500.",
+      "£1,000 in November 2026 plus £500 below zero in October 2026 equals +£1,500.",
     );
 
     // Both negative: Oct -2,000, Nov -500 -> -500 - (-2,000) = +1,500
@@ -222,8 +223,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
     );
     const bothNegFmt = expectSumMatches(bothNeg.comparison?.working, 1500);
     expect(bothNegFmt.text).toBe(
-      "\u2212£500 in November 2026 \u2212 \u2212£2,000 in October 2026 = +£1,500.",
+      "\u2212£500 in November 2026 + £2,000 below zero in October 2026 = +£1,500.",
     );
+    expect(bothNegFmt.text).not.toMatch(/\u2212 \u2212/);
   });
 
   it("5-8. Budget: left over, short, safe to spend, money in, going out", () => {

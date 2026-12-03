@@ -298,8 +298,10 @@ function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): {
       const signed = part.sign === "-" ? -part.amount : part.amount;
       expression += `${formatWorkingPounds(signed, { showPence })}${labelText}`;
     } else {
-      const op = part.sign === "-" ? REAL_MINUS : "+";
-      expression += ` ${op} ${formatWorkingPounds(part.amount, { showPence })}${labelText}`;
+      // Taking away a negative amount is written as adding it (never "− −£2,000"): the same sum.
+      const signed = part.sign === "-" ? -part.amount : part.amount;
+      const op = signed < 0 ? REAL_MINUS : "+";
+      expression += ` ${op} ${formatWorkingPounds(Math.abs(signed), { showPence })}${labelText}`;
     }
   }
 
