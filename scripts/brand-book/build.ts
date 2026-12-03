@@ -182,9 +182,15 @@ ${renderTopBar(tokens, renderPageControls())}
   let printOpened = [];
   window.addEventListener("beforeprint", () => {
     printOpened = Array.from(document.querySelectorAll("main details:not([open])"));
-    printOpened.forEach((d) => (d.open = true));
+    printOpened.forEach((d) => {
+      d.open = true;
+    });
   });
-  window.addEventListener("afterprint", () => printOpened.forEach((d) => (d.open = false)));
+  window.addEventListener("afterprint", () => {
+    printOpened.forEach((d) => {
+      d.open = false;
+    });
+  });
 
   if (tocDrawer) {
     const links = tocDrawer.querySelectorAll("a");
