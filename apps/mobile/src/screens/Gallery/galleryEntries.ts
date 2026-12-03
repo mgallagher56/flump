@@ -122,6 +122,9 @@ import { ThemeCycleButton } from "../../components/ThemeCycleButton";
 import { themeCycleButtonStates } from "../../components/ThemeCycleButton/ThemeCycleButton.states";
 import { Toast } from "../../components/Toast";
 import { toastStates } from "../../components/Toast/Toast.states";
+import { TokenGradient } from "../../components/TokenGradient";
+import type { TokenGradientProps } from "../../components/TokenGradient/TokenGradient";
+import { tokenGradientStates } from "../../components/TokenGradient/TokenGradient.states";
 import { WholeNumberInput } from "../../components/WholeNumberInput";
 import { wholeNumberInputStates } from "../../components/WholeNumberInput/WholeNumberInput.states";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -191,6 +194,24 @@ function GrainLayerPreview(props: GrainLayerProps) {
   );
 }
 
+/** The gradient fills its parent, so the gallery gives it a pill-sized box on the primary fill. */
+function TokenGradientPreview(props: TokenGradientProps) {
+  const theme = useTheme();
+  return createElement(
+    View,
+    {
+      style: {
+        alignSelf: "flex-start",
+        width: theme.sizes["control.lg"] * 3,
+        height: theme.sizes["control.lg"],
+        borderRadius: props.borderRadius,
+        backgroundColor: theme.colors["primary.solid"],
+      },
+    },
+    createElement(TokenGradient, props),
+  );
+}
+
 /** The orbs sit absolutely in a box the size of web's phone group, so the gallery shows them. */
 function OrbGroupPreview(props: OrbGroupProps) {
   const theme = useTheme();
@@ -223,6 +244,7 @@ export const GALLERY: readonly GalleryEntry[] = [
   entry("StatusBadge", StatusBadge, statusBadgeStates),
   entry("Skeleton", Skeleton, skeletonStates),
   entry("GrainLayer", GrainLayerPreview, grainLayerStates),
+  entry("TokenGradient", TokenGradientPreview, tokenGradientStates),
   entry("HeroFigure", HeroFigure, heroFigureStates),
   entry("NetWorthTrendBars", NetWorthTrendBars, netWorthTrendBarsStates),
   entry("NetWorthBasisLine", NetWorthBasisLine, netWorthBasisLineStates),

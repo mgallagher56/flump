@@ -135,7 +135,8 @@ describe("Icon", () => {
       expect(hostOfType("RNSVGRadialGradient")?.props).toMatchObject({
         cx: 0.4,
         cy: 0.3,
-        rx: Math.hypot(0.6, 0.7),
+        // hypot(0.6, 0.7) to four places, as native.generated.ts writes it.
+        rx: 0.922,
         gradient: [0, argb(highlight), 0.72, argb(paper)],
       });
       expect(hostOfType("RNSVGCircle")?.props).toMatchObject({ cx: 11, cy: 11, r: 11 });

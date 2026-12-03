@@ -188,6 +188,9 @@ describe("TabBar", () => {
       expect(
         flat<ViewStyle>(screen.getByRole("tab", { name: "Home" }).props.style).boxShadow,
       ).toBeUndefined();
+      // Only the current tab is lit from the top (gradients.tabCurrent, TokenGradient).
+      expect(screen.getByTestId("tab-accounts-face", { includeHiddenElements: true })).toBeTruthy();
+      expect(screen.queryByTestId("tab-home-face", { includeHiddenElements: true })).toBeNull();
     },
   );
 

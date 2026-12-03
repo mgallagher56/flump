@@ -9,6 +9,7 @@ import { useTextScale } from "../../theme/useTextScale";
 import { IconTile } from "../IconTile";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
+import { TokenGradient } from "../TokenGradient";
 import {
   createStyles,
   LABEL_FIT_EPSILON,
@@ -217,6 +218,13 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
                 if (!selected) onSelect(item.key);
               }}
             >
+              {selected ? (
+                <TokenGradient
+                  name="tabCurrent"
+                  borderRadius={theme.radii.full}
+                  testID={`tab-${item.key}-face`}
+                />
+              ) : null}
               {layout.showIcons ? (
                 <IconTile
                   name={item.icon}

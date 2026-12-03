@@ -180,7 +180,8 @@ export const createStyles = (theme: Theme) =>
       borderRadius: theme.radii.full,
     },
     // The current tab: web's `primary.subtle` pill with `primary` text, a shape as well as a colour,
-    // raised with the nav pill's lit rim, primary edge and drop (spec 2.11, shared with the top bar).
+    // raised with the nav pill's lit rim, primary edge and drop (spec 2.11, shared with the top bar),
+    // and lit from the top by `gradients.tabCurrent` (TokenGradient, in TabBar.tsx).
     selected: { backgroundColor: theme.colors["primary.subtle"], boxShadow: theme.shadows.navPill },
     label: { color: theme.colors["text.secondary"], fontWeight: "600", textAlign: "center" },
     labelSelected: { color: theme.colors.primary },
