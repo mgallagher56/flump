@@ -57,8 +57,10 @@ import {
   useMortgageData,
 } from "../../features/mortgage/useMortgageData";
 import { ShellContext, type WebLink } from "../../navigation/shell";
+import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
+import { createStyles } from "./Mortgage.styles";
 
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
@@ -92,7 +94,7 @@ const open = (link: WebLink) => () => void Linking.openURL(link.url);
 
 /**
  * Your mortgage (E12 S11, plan 9.10c): web's Mortgage page for the same rows, in the approved
- * prototype's order: the title, "Mortgage estimates" on the website, the Residential and Buy to let
+ * prototype's order: the line under the header's title, "Mortgage estimates" on the website, the Residential and Buy to let
  * tabs (only with both), a picker above the hero (only with two or more of a kind), then the empty,
  * partial or complete state. Complete: the hero, the strip of three, the fixed rate line, "Your
  * details", the what-if closed under them and "Show cost details". Edits go through S8's account
@@ -112,6 +114,8 @@ export function Mortgage({
   const data = useMortgageData(choice, now);
   const { refreshAll } = useCheckInQueries();
   const skeleton = useDelayedLoading(data.status === "loading");
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   if (data.status === "error" && data.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -126,18 +130,15 @@ export function Mortgage({
   const page = data.status === "ready" ? data.page : null;
   return (
     <Screen edges={EDGES} testID="mortgage" onRefresh={refreshAll}>
-      <View>
-        <Text accessibilityRole="header" textStyle="heading.md">
-          {MORTGAGE.title}
-        </Text>
-        {/* With no mortgage the empty state carries the explanation, as web's. */}
-        {page && !page.noAccount ? <Text color="secondary">{MORTGAGE.description}</Text> : null}
-      </View>
+      {/* The title is the header's page title. With no mortgage the empty state explains, as web's. */}
+      {page && !page.noAccount ? <Text color="secondary">{MORTGAGE.description}</Text> : null}
+      {/* Web's header action on a phone: outlined, at its own width. */}
       <Button
         label={links.estimates.exact ? MORTGAGE.estimatesOnWebsite : OPEN_FLUMP_WEBSITE}
         accessibilityLabel={websiteButtonName(links.estimates, MORTGAGE.estimatesOnWebsite)}
-        variant="link"
+        variant="outline"
         size="sm"
+        style={styles.action}
         accessibilityRole="link"
         testID="mortgage-estimates"
         onPress={open(links.estimates)}
