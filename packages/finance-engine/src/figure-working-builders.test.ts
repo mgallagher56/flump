@@ -944,6 +944,20 @@ describe("all FigureWorking builders beside real engine functions", () => {
     expect(formatFigureWorking(fracRateShare?.working ?? rateShare).text).toBe(
       "2.25% your contribution + 1.25% employer contribution = 3.5% of your pay.",
     );
+    // The card shows the share to one decimal place (PensionWidget: whole, else 1dp). When the
+    // exact sum has more places, the working says what it is shown as, never a silent rounding.
+    const twoDp = selectPensionRateShare(5.5, 3.39);
+    expect(twoDp?.total).toBe(8.89);
+    expect(formatFigureWorking(twoDp?.working ?? rateShare).text).toBe(
+      "5.5% your contribution + 3.39% employer contribution = 8.89% of your pay, shown as 8.9%.",
+    );
+    expect(formatFigureWorking(buildPensionRateShareWorking(4.5, 3.25)).text).toBe(
+      "4.5% your contribution + 3.25% employer contribution = 7.75% of your pay, shown as 7.8%.",
+    );
+    // 4.5 + 3.5 = 8: whole, as the card shows it.
+    expect(formatFigureWorking(buildPensionRateShareWorking(4.5, 3.5)).text).toBe(
+      "4.5% your contribution + 3.5% employer contribution = 8% of your pay.",
+    );
     expect(selectPensionRateShare(null, 3)).toBeNull();
     expect(selectPensionRateShare(5, null)).toBeNull();
   });
@@ -1528,6 +1542,17 @@ describe("all FigureWorking builders beside real engine functions", () => {
           if (rateShare) {
             expect(rateShare.total).toBe(d.empPct + d.erPct);
             assertCleanCopy(formatFigureWorking(rateShare.working).text);
+          }
+          // Two-decimal rates: the sentence's last figure is the one the card shows.
+          const fracShare = selectPensionRateShare(d.empPct + d.isaRate / 100, d.erPct + 0.05);
+          if (fracShare) {
+            const text = formatFigureWorking(fracShare.working).text;
+            const shown = Number.isInteger(fracShare.total)
+              ? `${fracShare.total}%`
+              : `${(Math.round(fracShare.total * 10) / 10).toFixed(1)}%`;
+            expect(
+              text.endsWith(`${shown} of your pay.`) || text.endsWith(`shown as ${shown}.`),
+            ).toBe(true);
           }
 
           expectSumMatches(buildMortgageBalanceWorking(snap), d.mortgage);
