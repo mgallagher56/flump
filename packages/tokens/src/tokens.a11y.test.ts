@@ -16,6 +16,7 @@ import {
   SUBTLE_HOVER_PAIRS,
   pairContrast as sharedPairContrast,
   TEXTS,
+  TREND_MARK_PAIRS,
   toRgb,
 } from "./contrast.js";
 import type { Pair, Rgb, Theme } from "./contrast.js";
@@ -389,6 +390,39 @@ describe("Semantic token contrast matrix", () => {
       }
     },
   );
+});
+
+describe("Home trend marks on the hero (app redesign W2)", () => {
+  it("draws the fg at its opacity and alpha layers at theirs", () => {
+    const at = (path: string, alpha: number): Pair => ({
+      fg: path,
+      alpha,
+      bg: "surface.hero",
+      themes: ["light"],
+      min: 3,
+      role: "graphic",
+    });
+    // Fully transparent ink is the ground itself; fully opaque ink is the plain pair.
+    expect(pairContrast(at("text.onHero", 0), "light")).toBeCloseTo(1, 5);
+    expect(pairContrast(at("text.onHero", 1), "light")).toBe(
+      pairContrast({ ...at("text.onHero", 1), alpha: undefined }, "light"),
+    );
+  });
+
+  it("covers the plain hero, the grained hero and its worst corner in both themes", () => {
+    const ratios = TREND_MARK_PAIRS.flatMap((pair) =>
+      pair.themes.map((theme) => [theme, Number(pairContrast(pair, theme).toFixed(2))]),
+    );
+    // Working in contrast.ts (TREND_MARK_PAIRS).
+    expect(ratios).toEqual([
+      ["light", 3.26],
+      ["dark", 5.88],
+      ["light", 3.21],
+      ["dark", 5.42],
+      ["light", 3.07],
+      ["dark", 4.35],
+    ]);
+  });
 });
 
 // ---------------------------------------------------------------------------
