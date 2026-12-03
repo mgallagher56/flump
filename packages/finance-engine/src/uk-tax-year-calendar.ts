@@ -89,12 +89,10 @@ export function addUkCalendarMonths(start: Date, months: number): Date {
     number,
     number,
   ];
-  const monthIndex = month - 1 + months;
-  const targetYear = year + Math.floor(monthIndex / 12);
-  const targetMonth = ((monthIndex % 12) + 12) % 12;
-  // Day 0 of the next month is the last day of the target month.
-  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(targetYear, targetMonth, Math.min(day, lastDay), 12));
+  // Date.UTC rolls a month index past 11 or below 0 into the next or previous year. Day 0 of the
+  // month after the target is the target month's last day.
+  const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay), 12));
 }
 
 export function isSupportedUkTaxYear(year: string): year is UkTaxYear {
