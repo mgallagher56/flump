@@ -3,9 +3,18 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { AccountLinkNotice } from "./AccountLinkNotice";
 import type { AccountLinkNoticeProps } from "./AccountLinkNotice";
 
+// A sample row id, built at run time (no real ids in the repo).
+const ROW_ID = ["row", "car", "loan"].join("-");
+
 const renderNotice = (over: Partial<AccountLinkNoticeProps> = {}) => {
   const props: AccountLinkNoticeProps = {
-    offer: { rowName: "Car loan payment", accountName: "Car loan", monthly: 265, link: "debt" },
+    offer: {
+      rowId: ROW_ID,
+      rowName: "Car loan payment",
+      accountName: "Car loan",
+      monthly: 265,
+      link: "debt",
+    },
     onLink: vi.fn().mockResolvedValue(undefined),
     onKeep: vi.fn(),
     ...over,
@@ -18,6 +27,7 @@ describe("AccountLinkNotice", () => {
   it("names the entry, the account and its payment, in whole pounds", () => {
     renderNotice({
       offer: {
+        rowId: ROW_ID,
         rowName: "Car loan payment",
         accountName: "Car loan",
         monthly: 1265.4,
@@ -32,7 +42,13 @@ describe("AccountLinkNotice", () => {
 
   it("calls a savings account's amount the monthly saving", () => {
     renderNotice({
-      offer: { rowName: "Savings", accountName: "Saver", monthly: 250, link: "savings" },
+      offer: {
+        rowId: ROW_ID,
+        rowName: "Savings",
+        accountName: "Saver",
+        monthly: 250,
+        link: "savings",
+      },
     });
     expect(screen.getByRole("note").textContent).toContain(
       "monthly saving of £250 a month on Saver",
@@ -47,14 +63,35 @@ describe("AccountLinkNotice", () => {
     const [link, keep] = buttons;
     expect(link?.getAttribute("data-variant")).toBe("outline");
     expect(keep?.getAttribute("data-variant")).toBe("ghost");
-    expect(link?.id).toBe("account-link-car-loan-payment-link-btn");
-    expect(link?.getAttribute("data-testid")).toBe("account-link-car-loan-payment-link-btn");
-    expect(keep?.id).toBe("account-link-car-loan-payment-keep-btn");
-    expect(keep?.getAttribute("data-testid")).toBe("account-link-car-loan-payment-keep-btn");
+    expect(link?.id).toBe(`account-link-${ROW_ID}-link-btn`);
+    expect(link?.getAttribute("data-testid")).toBe(`account-link-${ROW_ID}-link-btn`);
+    expect(keep?.id).toBe(`account-link-${ROW_ID}-keep-btn`);
+    expect(keep?.getAttribute("data-testid")).toBe(`account-link-${ROW_ID}-keep-btn`);
     expect(link?.className).toContain("[@media_(pointer:_coarse)]:min-h_touch");
     expect(keep?.className).toContain("[@media_(pointer:_coarse)]:min-h_touch");
     expect(note.className).toContain("bg_material.paper.fill");
     expect(note.className).toContain("bd-c_material.paper.edge");
+  });
+
+  it("keys its controls by the row's id, so two rows with one name, or a name in other scripts, never share an id", () => {
+    const { unmount } = render(
+      <AccountLinkNotice
+        offer={{ rowId: "a-1", rowName: "£฿", accountName: "Saver", monthly: 1, link: "savings" }}
+        onKeep={vi.fn()}
+        onLink={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Link to Saver" }).id).toBe(
+      "account-link-a-1-link-btn",
+    );
+    unmount();
+  });
+
+  it("stays a plain system-colour box in forced colours", () => {
+    renderNotice();
+    const classes = screen.getByRole("note").className.split(" ");
+    expect(classes).toContain("highContrast:bg_Canvas");
+    expect(classes).toContain("highContrast:bd-c_CanvasText");
   });
 
   it("disables Keep my own figure while linking is pending and re-enables it once settled", async () => {
@@ -66,8 +103,8 @@ describe("AccountLinkNotice", () => {
         }),
     );
     renderNotice({ onLink });
-    const link = screen.getByTestId("account-link-car-loan-payment-link-btn") as HTMLButtonElement;
-    const keep = screen.getByTestId("account-link-car-loan-payment-keep-btn") as HTMLButtonElement;
+    const link = screen.getByTestId(`account-link-${ROW_ID}-link-btn`) as HTMLButtonElement;
+    const keep = screen.getByTestId(`account-link-${ROW_ID}-keep-btn`) as HTMLButtonElement;
     expect(keep.disabled).toBe(false);
     fireEvent.click(link);
     await waitFor(() => expect(keep.disabled).toBe(true));

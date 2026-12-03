@@ -7,7 +7,13 @@ const meta: Meta<typeof AccountLinkNotice> = {
   component: AccountLinkNotice,
   parameters: { layout: "padded" },
   args: {
-    offer: { rowName: "Car loan payment", accountName: "Car loan", monthly: 265, link: "debt" },
+    offer: {
+      rowId: ["row", "car", "loan"].join("-"),
+      rowName: "Car loan payment",
+      accountName: "Car loan",
+      monthly: 265,
+      link: "debt",
+    },
     onLink: fn(async () => undefined),
     onKeep: fn(),
   },
@@ -38,10 +44,18 @@ export const Default: Story = {
   },
 };
 
+export const DefaultDark: Story = { ...Default, globals: { theme: "dark" } };
+
 /** A savings entry. */
 export const Savings: Story = {
   args: {
-    offer: { rowName: "Savings", accountName: "Easy access saver", monthly: 250, link: "savings" },
+    offer: {
+      rowId: ["row", "savings"].join("-"),
+      rowName: "Savings",
+      accountName: "Easy access saver",
+      monthly: 250,
+      link: "savings",
+    },
   },
   play: async ({ canvasElement }) => {
     const note = within(canvasElement).getAllByRole("note")[0];
@@ -54,10 +68,15 @@ export const Savings: Story = {
   },
 };
 
-/** A long account name wraps inside the note while actions stay on one line at desktop width. */
+/**
+ * A long account name wraps inside the note while the actions stay on one line from md. The story
+ * runs at the tablet viewport (834px), so the one-line check always runs.
+ */
 export const LongName: Story = {
+  parameters: { viewport: { defaultViewport: "tablet" } },
   args: {
     offer: {
+      rowId: ["row", "card"].join("-"),
       rowName: "Barclaycard Platinum balance transfer card direct debit",
       accountName: "Barclaycard Platinum balance transfer card",
       monthly: 1250,
@@ -73,14 +92,10 @@ export const LongName: Story = {
       "Keep my own figure",
     ]);
     const [link, keep] = buttons;
-    if (link && keep && window.innerWidth >= 768) {
-      await expect(
-        Math.abs(link.getBoundingClientRect().top - keep.getBoundingClientRect().top),
-      ).toBeLessThan(8);
-    }
+    if (!link || !keep) throw new Error("Actions missing");
+    await expect(window.innerWidth).toBeGreaterThanOrEqual(768);
+    await expect(
+      Math.abs(link.getBoundingClientRect().top - keep.getBoundingClientRect().top),
+    ).toBeLessThan(8);
   },
-};
-
-export const ForcedColours: Story = {
-  parameters: { chromatic: { forcedColors: "active" } },
 };

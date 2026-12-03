@@ -91,6 +91,7 @@ export const WithSuggestion: Story = {
       cat === "savings" ? (
         <AccountLinkNotice
           offer={{
+            rowId: ["row", "cash", "isa"].join("-"),
             rowName: "Cash ISA",
             accountName: "Cash ISA",
             monthly: 300,
@@ -117,9 +118,10 @@ export const WithSuggestion: Story = {
     const row = canvas.getAllByTestId("budget-category-savings")[0];
     if (!row) throw new Error("Savings row missing");
     // The amount sits in its own right-aligned column: a whole-pound figure, tabular and bold.
-    const figure = row.querySelector("[class*='ta_right']");
-    await expect(figure?.textContent ?? "").toMatch(/^£[\d,]+$/);
-    await expect(figure?.className).toContain("fv-num_tabular-nums");
+    const figure = within(row).getByTestId("budget-amount-savings");
+    await expect(figure.textContent ?? "").toMatch(/^£[\d,]+$/);
+    await expect(getComputedStyle(figure).textAlign).toBe("right");
+    await expect(getComputedStyle(figure).fontVariantNumeric).toContain("tabular-nums");
   },
 };
 
