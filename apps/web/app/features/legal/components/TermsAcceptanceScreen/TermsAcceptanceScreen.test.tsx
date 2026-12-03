@@ -227,19 +227,30 @@ describe("<TermsAcceptanceScreen />", () => {
     expect(form?.getAttribute("method")).toBe("post");
   });
 
-  it("renders a hidden decorative welcome panel without changing the terms card accessibility tree", async () => {
+  it("renders a welcome panel for first-time users with decorative art hidden and the terms card tree unchanged", async () => {
     setup({ next: "/app/budget" });
-    const welcome = await screen.findByTestId("terms-welcome-panel");
-    expect(welcome.getAttribute("aria-hidden")).toBe("true");
+    const root = await screen.findByTestId("terms-acceptance");
+    expect(root.getAttribute("data-testid")).toBe("terms-acceptance");
+    const welcome = screen.getByTestId("terms-welcome-panel");
+    expect(welcome.getAttribute("data-testid")).toBe("terms-welcome-panel");
+    expect(welcome.getAttribute("aria-hidden")).toBeNull();
+    expect(
+      within(welcome).getByText("Welcome to Flump").closest('[aria-hidden="true"]'),
+    ).toBeNull();
+    expect(
+      within(welcome)
+        .getByText("Your money, in one clear picture. First the agreement, then four short steps.")
+        .closest('[aria-hidden="true"]'),
+    ).toBeNull();
     expect(
       welcome.querySelectorAll(
         'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
       ),
     ).toHaveLength(0);
     expect(welcome.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0);
-    expect(
-      welcome.querySelector('svg[data-variant="document"][data-scene="onboarding"]'),
-    ).not.toBeNull();
+    const svg = welcome.querySelector('svg[data-variant="document"][data-scene="onboarding"]');
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    expect(svg?.closest('[aria-hidden="true"]')).not.toBeNull();
     const orbs = [...welcome.querySelectorAll("[data-orb-tone]")];
     expect(orbs.map((el) => el.getAttribute("data-orb-tone"))).toEqual([
       "sky",
@@ -247,25 +258,99 @@ describe("<TermsAcceptanceScreen />", () => {
       "teal",
       "rose",
     ]);
+    for (const orb of orbs) {
+      expect(orb.getAttribute("aria-hidden")).toBe("true");
+      expect(orb.closest('[aria-hidden="true"]')).not.toBeNull();
+    }
     expect(welcome.querySelector("[data-orb-group]")).toBeNull();
 
-    const termsCard = document.querySelector('section[aria-labelledby="terms-acceptance-heading"]');
+    const termsCard = document.querySelector(
+      'section[aria-labelledby="terms-acceptance-heading"]',
+    ) as HTMLElement;
     expect(termsCard).not.toBeNull();
-    expect(within(termsCard as HTMLElement).getByRole("heading", { level: 1 })).toHaveProperty(
-      "textContent",
+    expect([...termsCard.children].map((el) => el.tagName)).toEqual(["H1", "P", "P", "FORM", "P"]);
+    expect(within(termsCard).getByRole("heading", { level: 1 }).textContent).toBe(
       "Please read and agree to our terms",
     );
     expect(
-      (termsCard?.querySelector('input[name="termsVersion"]') as HTMLInputElement)?.value,
-    ).toBe("0.1");
+      within(termsCard)
+        .getAllByRole("link")
+        .map((link) => ({
+          name: link.textContent,
+          href: link.getAttribute("href"),
+          target: link.getAttribute("target"),
+          rel: link.getAttribute("rel"),
+        })),
+    ).toEqual([
+      {
+        name: "terms of use (opens in a new tab)",
+        href: "https://flump.example/terms",
+        target: "_blank",
+        rel: "noopener noreferrer",
+      },
+      {
+        name: "privacy notice (opens in a new tab)",
+        href: "https://flump.example/privacy",
+        target: "_blank",
+        rel: "noopener noreferrer",
+      },
+      {
+        name: "terms of use (opens in a new tab)",
+        href: "https://flump.example/terms",
+        target: "_blank",
+        rel: "noopener noreferrer",
+      },
+    ]);
+    expect([...termsCard.querySelectorAll("p")].map((p) => p.textContent)).toEqual([
+      "Read our terms of use (opens in a new tab) (version 0.1, 25 November 2026). They are the agreement between you and Flump.",
+      "Please also read our privacy notice (opens in a new tab) (version 0.2). It explains what we hold about you and why. You do not need to agree to it.",
+      "By selecting Agree and continue, you agree to the terms of use (opens in a new tab).",
+      "If you do not agree, you cannot use Flump. You can still download your data or delete your account.",
+    ]);
+    const form = termsCard.querySelector("form") as HTMLFormElement;
+    expect(form.getAttribute("method")?.toLowerCase()).toBe("post");
+    expect(form.getAttribute("action")).toBe("/terms-acceptance");
     expect(
-      (termsCard?.querySelector('input[name="privacyNoticeVersion"]') as HTMLInputElement)?.value,
-    ).toBe("0.2");
-    expect((termsCard?.querySelector('input[name="next"]') as HTMLInputElement)?.value).toBe(
-      "/app/budget",
-    );
+      [...form.querySelectorAll("input")].map((input) => ({
+        type: input.type,
+        name: input.name,
+        value: input.value,
+      })),
+    ).toEqual([
+      { type: "hidden", name: "termsVersion", value: "0.1" },
+      { type: "hidden", name: "privacyNoticeVersion", value: "0.2" },
+      { type: "hidden", name: "next", value: "/app/budget" },
+    ]);
     expect(
-      within(termsCard as HTMLElement).getByRole("button", { name: "Agree and continue" }),
-    ).toBeTruthy();
+      within(termsCard)
+        .getAllByRole("button")
+        .map((btn) => ({
+          type: (btn as HTMLButtonElement).type,
+          name: btn.textContent,
+        })),
+    ).toEqual([{ type: "submit", name: "Agree and continue" }]);
+    expect(within(termsCard).queryByRole("checkbox")).toBeNull();
+  });
+
+  it.each([
+    ["terms changed", { ...firstTime, firstTime: false, terms: page("0.2", "/terms", true) }],
+    [
+      "privacy notice changed",
+      { ...firstTime, firstTime: false, privacyNotice: page("0.3", "/privacy", true) },
+    ],
+    [
+      "upcoming change",
+      {
+        ...firstTime,
+        required: false,
+        firstTime: false,
+        terms: { ...page("0.2", "/terms", true), effectiveFrom: "2026-12-09" },
+      },
+    ],
+  ])("omits the welcome panel for returning users (%s)", async (_label, status) => {
+    setup({ status });
+    expect(await screen.findByTestId("terms-acceptance")).toBeTruthy();
+    expect(screen.queryByTestId("terms-welcome-panel")).toBeNull();
+    expect(screen.queryByText("Welcome to Flump")).toBeNull();
   });
 });
