@@ -1202,6 +1202,147 @@ describe("all FigureWorking builders beside real engine functions", () => {
     expect(pic.isaAllowanceWorking).toBeDefined();
   });
 
+  it("property: budget workings add up exactly with weekly, yearly, joint and pence rows", () => {
+    // Round 2 blocker: each row is rounded to the penny but left over and spending are rounded
+    // once, so the parts could miss the total by 1p and opening the working threw. Every budget
+    // working must now carry its own stated rounding part, add up as shown, and never throw.
+    const rowArb = fc.record({
+      pence: fc.integer({ min: 1, max: 500_000 }),
+      frequency: fc.constantFrom("monthly", "weekly", "annual"),
+      joint: fc.boolean(),
+      share: fc.constantFrom(null, 25, 33, 40, 50, 60, 70),
+      kind: fc.constantFrom("essential", "debt", "other", "savings"),
+    });
+    const snap = new PortfolioSnapshot(
+      [
+        { id: "c", name: "Current", type: "Current", balance: 1500.37 },
+        { id: "card", name: "Card", type: "Credit Card", balance: -900, monthlyContribution: 27.5 },
+      ],
+      [],
+    );
+    fc.assert(
+      fc.property(
+        fc.array(rowArb, { minLength: 1, maxLength: 3 }),
+        fc.array(rowArb, { minLength: 1, maxLength: 8 }),
+        (incomeRows, spendRows) => {
+          const toRow = (r: (typeof incomeRows)[number], i: number, isIncome: boolean) => ({
+            id: `${isIncome ? "in" : "out"}${i}`,
+            name: `${isIncome ? "Income" : "Row"} ${i}`,
+            amount: r.pence / 100,
+            frequency: r.frequency,
+            isIncome,
+            isEssential: !isIncome && (r.kind === "essential" || r.kind === "debt"),
+            category: isIncome
+              ? "income"
+              : r.kind === "savings"
+                ? "savings"
+                : r.kind === "debt"
+                  ? "debt"
+                  : r.kind === "essential"
+                    ? "bills"
+                    : "expenses",
+            ownership: r.joint ? "joint" : "sole",
+            sharePercent: r.joint ? r.share : null,
+          });
+          const rows = [
+            ...incomeRows.map((r, i) => toRow(r, i, true)),
+            ...spendRows.map((r, i) => toRow(r, i, false)),
+          ];
+          const bt = selectBudgetTotals(rows);
+          if (!isFigureKnown(bt)) return;
+          const w = bt.value.workings;
+          // A joint 1p yearly row is under half a penny a month, so it can leave no income.
+          if (bt.value.hasIncome) {
+            expectSumMatches(w.surplus, bt.value.surplus);
+            expectSumMatches(w.income, bt.value.income);
+          }
+          if (w.shortfall) expectSumMatches(w.shortfall, Math.abs(bt.value.surplus));
+          expectSumMatches(w.goingOut);
+          expectSumMatches(w.outgoings, bt.value.outgoings);
+
+          const moc = selectMonthsOfCover(rows, snap);
+          if (isFigureKnown(moc)) {
+            expectSumMatches(moc.value.workings.liquidCash, moc.value.liquidCash);
+            expectSumMatches(moc.value.workings.monthlyEssentials, moc.value.monthlyEssentials);
+          }
+          const sts = selectSafeToSpend(
+            { status: "unknown", missing: ["annualSalary"] },
+            rows,
+            snap,
+          );
+          if (isFigureKnown(sts) && sts.value.working.kind === "sum") {
+            expectSumMatches(sts.value.working, sts.value.monthly);
+          }
+        },
+      ),
+      { seed: 20261203, numRuns: 3000 },
+    );
+  });
+
+  it("the reported budget (rent £950, groceries £65 a week, coffee £20 a week) opens every working", () => {
+    const rows = [
+      {
+        id: "pay",
+        name: "Pay",
+        amount: 2400,
+        frequency: "monthly",
+        isIncome: true,
+        isEssential: false,
+        category: "income",
+      },
+      {
+        id: "rent",
+        name: "Rent",
+        amount: 950,
+        frequency: "monthly",
+        isIncome: false,
+        isEssential: true,
+        category: "housing",
+      },
+      {
+        id: "groc",
+        name: "Groceries",
+        amount: 65,
+        frequency: "weekly",
+        isIncome: false,
+        isEssential: true,
+        category: "expenses",
+      },
+      {
+        id: "cof",
+        name: "Coffee",
+        amount: 20,
+        frequency: "weekly",
+        isIncome: false,
+        isEssential: false,
+        category: "expenses",
+      },
+      {
+        id: "sav",
+        name: "Saver",
+        amount: 100,
+        frequency: "monthly",
+        isIncome: false,
+        isEssential: false,
+        category: "savings",
+      },
+    ];
+    const bt = selectBudgetTotals(rows);
+    if (!isFigureKnown(bt)) throw new Error("expected a known budget");
+    // Groceries 65 x 52 / 12 = 281.6667 and coffee 20 x 52 / 12 = 86.6667. Rounded one by one they
+    // are 281.67 and 86.67, so essentials 1,231.67 and other spending 86.67 add to 1,318.34; the
+    // engine's spending figure is 1,318.33 (rounded once). Left over: 2,400 - 1,418.34 = 981.66
+    // against the engine's 981.67. The working states the 1p.
+    expect(bt.value.surplus).toBe(981.67);
+    expect(bt.value.outgoings).toBe(1318.33);
+    expect(expectSumMatches(bt.value.workings.surplus, 981.67).text).toBe(
+      "£2,400.00 money in \u2212 £1,418.34 going out + £0.01 rounding = £981.67 left over each month. Money in is your income after tax. Going out is the bills, spending and savings in your budget. Each amount is rounded to the penny, so £0.01 of rounding makes the parts add up.",
+    );
+    expect(expectSumMatches(bt.value.workings.outgoings, 1318.33).text).toBe(
+      "£1,231.67 essential bills and debt + £86.67 other spending \u2212 £0.01 rounding = £1,318.33 spending each month. Planned savings in your budget are not counted here. Each amount is rounded to the penny, so £0.01 of rounding makes the parts add up.",
+    );
+  });
+
   it("property: all sum and formula builders obey their displayed arithmetic", () => {
     fc.assert(
       fc.property(

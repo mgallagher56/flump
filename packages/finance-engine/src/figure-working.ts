@@ -174,26 +174,86 @@ function tokensToSpoken(tokens: readonly FigureWorkingToken[]): string {
   return out;
 }
 
+function isWholePence(value: number): boolean {
+  return Math.abs(Math.round(value * 100) - value * 100) <= 1e-6;
+}
+
+/**
+ * Why a sum working does not add up to its total, or null when it does. Parts and total in whole
+ * pence must agree to the penny; a part with sub-penny precision may miss by up to 1.5p, which the
+ * formatter states as its own "rounding" term. Never widen this to hide a builder that does not
+ * add up: build the parts so they reach the total (see `withPenceRounding`).
+ */
+export function figureWorkingMismatch(working: FigureWorking): string | null {
+  if (working.kind !== "sum" || working.parts.length === 0) return null;
+  const { parts, total } = working;
+  const subPenny = !parts.every((part) => isWholePence(part.amount)) || !isWholePence(total);
+  const tolerance = subPenny ? 0.015 : 1e-6;
+  const sum = sumWorkingParts(parts);
+  if (Math.abs(sum - total) <= tolerance) return null;
+  return `FigureWorking sum mismatch for "${working.figureLabel}": parts sum to ${sum}, total is ${total}`;
+}
+
+/** Thrown by `formatFigureWorking` when a sum working does not add up (a builder bug). */
+export class FigureWorkingMismatchError extends RangeError {
+  constructor(message: string) {
+    super(message);
+    this.name = "FigureWorkingMismatchError";
+  }
+}
+
+/**
+ * Sum parts rounded to the penny, plus a stated "rounding" part when they miss the engine's total
+ * (rounded once) by a penny or two, so the parts add up exactly to the figure shown. The note says
+ * why the rounding part is there. Use when each part is rounded on its own but the total is not
+ * the sum of those rounded parts (weekly, yearly and joint budget rows).
+ */
+export function withPenceRounding(
+  parts: readonly FigureWorkingPart[],
+  total: number,
+): { parts: FigureWorkingPart[]; note: string | null } {
+  const rounded = parts.map((part) => ({ ...part, amount: roundDisplay(part.amount, 2) }));
+  const partsPence = rounded.reduce(
+    (sum, part) => sum + Math.round((part.sign === "-" ? -part.amount : part.amount) * 100),
+    0,
+  );
+  const deltaPence = Math.round(roundDisplay(total, 2) * 100) - partsPence;
+  if (rounded.length === 0 || deltaPence === 0) return { parts: rounded, note: null };
+  const amount = Math.abs(deltaPence) / 100;
+  rounded.push({
+    labelKey: "rounding",
+    label: "rounding",
+    sign: deltaPence > 0 ? "+" : "-",
+    amount,
+  });
+  return {
+    parts: rounded,
+    note: `Each amount is rounded to the penny, so ${formatWorkingPounds(amount, { showPence: true })} of rounding makes the parts add up.`,
+  };
+}
+
+/**
+ * Whether a sum working is written in pence: when its whole-pound parts would not add up to the
+ * whole-pound total, or when a part that is not zero would read as £0 (a 20p interest part, a 1p
+ * rounding part).
+ */
+export function sumWorkingShowsPence(parts: readonly FigureWorkingPart[], total: number): boolean {
+  const wholePartsSum = parts.reduce(
+    (sum, part) => sum + roundDisplay(part.sign === "-" ? -part.amount : part.amount, 0),
+    0,
+  );
+  if (wholePartsSum !== roundDisplay(total, 0)) return true;
+  return parts.some((part) => part.amount !== 0 && roundDisplay(part.amount, 0) === 0);
+}
+
 function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): {
   text: string;
   showPence: boolean;
 } {
   const { parts, total, resultLabel, signDisplay = "auto", notes } = working;
-  const hasSubPenny =
-    parts.some((part) => Math.abs(Math.round(part.amount * 100) - part.amount * 100) > 1e-6) ||
-    Math.abs(Math.round(total * 100) - total * 100) > 1e-6;
-  const mismatchTolerance = hasSubPenny ? 0.015 : 1e-6;
-  if (parts.length > 0 && Math.abs(sumWorkingParts(parts) - total) > mismatchTolerance) {
-    throw new RangeError(
-      `FigureWorking sum mismatch for "${working.figureLabel}": parts sum to ${sumWorkingParts(parts)}, total is ${total}`,
-    );
-  }
-  const wholePartsSum = parts.reduce(
-    (sum, part) => sum + roundDisplay(part.sign === "-" ? -part.amount : part.amount, 0),
-    0,
-  );
-  const wholeTotal = roundDisplay(total, 0);
-  const showPence = wholePartsSum !== wholeTotal;
+  const mismatch = figureWorkingMismatch(working);
+  if (mismatch) throw new FigureWorkingMismatchError(mismatch);
+  const showPence = sumWorkingShowsPence(parts, total);
 
   if (parts.length === 0) {
     const base = `${formatWorkingPounds(total, { showPence, signDisplay })}${resultLabel ? ` ${resultLabel}` : ""}.`;
