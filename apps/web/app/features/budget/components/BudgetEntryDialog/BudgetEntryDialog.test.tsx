@@ -1,4 +1,6 @@
+import { BUDGET_FREQUENCIES } from "@flump/api-contract";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { BudgetEntryDialog, EMPTY_ENTRY_VALUES } from "./BudgetEntryDialog";
 import type { BudgetEntryDialogProps } from "./BudgetEntryDialog";
@@ -46,5 +48,31 @@ describe("<BudgetEntryDialog />", () => {
     });
     expect(screen.getByText("Edit entry")).toBeDefined();
     expect((screen.getByLabelText(/Name/) as HTMLInputElement).value).toBe("Broadband");
+  });
+
+  it("renders one How often option per budget frequency", () => {
+    setup();
+    const frequency = screen.getByLabelText("How often");
+    const options = Array.from(frequency.querySelectorAll("option"), (o) => o.value);
+    expect(options).toHaveLength(BUDGET_FREQUENCIES.length);
+  });
+
+  it("applies and saves every How often option the select renders", async () => {
+    const user = userEvent.setup();
+    const { onSave } = setup({
+      mode: "edit",
+      initial: { ...EMPTY_ENTRY_VALUES, name: "Gym", amount: 20 },
+    });
+    const frequency = screen.getByLabelText<HTMLSelectElement>("How often");
+    const options = Array.from(frequency.querySelectorAll("option"), (o) => o.value);
+    // Starts on the first option, so each pick below is a change the handler sees.
+    expect(frequency.value).toBe(options[0]);
+    for (const value of [...options.slice(1), ...options.slice(0, 1)]) {
+      await user.selectOptions(frequency, value);
+      expect(frequency.value).toBe(value);
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ frequency: value }));
+    }
+    expect(onSave).toHaveBeenCalledTimes(options.length);
   });
 });

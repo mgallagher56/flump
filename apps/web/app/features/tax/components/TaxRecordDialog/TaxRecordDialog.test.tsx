@@ -237,6 +237,44 @@ describe("TaxRecordDialog", () => {
   });
 });
 
+describe("TaxRecordDialog select options", () => {
+  const filled: TaxRecordDraft = { ...draft, name: "Rent", amount: 900 };
+
+  it("applies and saves every How often option the select renders", async () => {
+    const user = userEvent.setup();
+    const { dialog, onSave } = setup(filled);
+    const frequency = within(dialog).getByLabelText<HTMLSelectElement>("How often");
+    const options = Array.from(frequency.querySelectorAll("option"), (o) => o.value);
+    expect(options).toEqual(["one-off", "monthly", "annual"]);
+    // Starts on monthly; picking one-off first makes each pick below a change the handler sees.
+    expect(frequency.value).toBe("monthly");
+    for (const value of options) {
+      await user.selectOptions(frequency, value);
+      expect(frequency.value).toBe(value);
+      await user.click(within(dialog).getByRole("button", { name: "Add record" }));
+      expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ frequency: value }));
+    }
+    expect(onSave).toHaveBeenCalledTimes(options.length);
+  });
+
+  it("applies and saves every Type option the select renders", async () => {
+    const user = userEvent.setup();
+    const { dialog, onSave } = setup(filled);
+    const type = within(dialog).getByLabelText<HTMLSelectElement>("Type");
+    const options = Array.from(type.querySelectorAll("option"), (o) => o.value);
+    expect(options).toEqual(["income", "expense"]);
+    // Starts on income, so each pick below is a change the handler sees.
+    expect(type.value).toBe("income");
+    for (const value of [...options.slice(1), ...options.slice(0, 1)]) {
+      await user.selectOptions(type, value);
+      expect(type.value).toBe(value);
+      await user.click(within(dialog).getByRole("button", { name: "Add record" }));
+      expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ type: value }));
+    }
+    expect(onSave).toHaveBeenCalledTimes(options.length);
+  });
+});
+
 describe("TaxRecordDialog with a category no list holds", () => {
   // A row saved before the contract checked categories, for example "Rent".
   const legacy: TaxRecordDraft = { ...draft, name: "Flat rent", amount: 1150, category: "Rent" };

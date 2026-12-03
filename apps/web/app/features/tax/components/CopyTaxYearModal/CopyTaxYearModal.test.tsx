@@ -1,5 +1,6 @@
 import type { TaxRecord } from "@flump/finance-engine";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { jsonArray, stringField } from "~/test/parse-body";
@@ -183,5 +184,55 @@ describe("<CopyTaxYearModal />", () => {
   test("says nothing about salary records when there are none", () => {
     customRender(<CopyTaxYearModal {...defaultProps} />);
     expect(screen.queryByTestId("copy-salary-skipped")).toBeNull();
+  });
+
+  test("applies every income source filter option the select renders", async () => {
+    const user = userEvent.setup();
+    const oneOfEach: Array<TaxRecord> = [
+      mockRecords[0],
+      {
+        ...mockRecords[0],
+        id: "rec-se",
+        name: "Design work",
+        source: "self-employed",
+        category: "self_employed_income",
+      },
+      {
+        ...mockRecords[0],
+        id: "rec-paye",
+        name: "Annual bonus",
+        source: "paye",
+        category: "paye_bonus",
+      },
+      {
+        ...mockRecords[0],
+        id: "rec-savings",
+        name: "Bank interest",
+        source: "savings",
+        category: "savings_interest",
+      },
+    ];
+    // Records each filter leaves, by name.
+    const expectedNames = new Map([
+      ["all", ["Annual bonus", "Bank interest", "Design work", "Property Flat A Rent"]],
+      ["rental", ["Property Flat A Rent"]],
+      ["self-employed", ["Design work"]],
+      ["paye", ["Annual bonus"]],
+      ["savings", ["Bank interest"]],
+    ]);
+    customRender(<CopyTaxYearModal {...defaultProps} records={oneOfEach} />);
+    const filter = screen.getByLabelText<HTMLSelectElement>("Income source");
+    const options = Array.from(filter.querySelectorAll("option"), (o) => o.value);
+    expect(options).toHaveLength(expectedNames.size);
+    // Starts on the first option, so each pick below is a change the handler sees.
+    expect(filter.value).toBe(options[0]);
+    for (const value of [...options.slice(1), ...options.slice(0, 1)]) {
+      await user.selectOptions(filter, value);
+      expect(filter.value).toBe(value);
+      const shown = oneOfEach
+        .flatMap((r) => (screen.queryByDisplayValue(r.name) === null ? [] : [r.name]))
+        .toSorted();
+      expect(shown).toEqual(expectedNames.get(value));
+    }
   });
 });
