@@ -75,12 +75,16 @@ await journey("self-assessment", async ({ page, step, save }) => {
     await expect(summary).toContainText("£40,000");
     before = pounds((await bill.textContent()) ?? "");
     expect(before).toBeGreaterThan(0);
-    if (in2026to27) expect(before).toBe(BILL_2026_27);
+    if (in2026to27) {
+      expect(before).toBe(BILL_2026_27);
+    }
   });
 
   await step("the Making Tax Digital line states the figure and the date", async () => {
     await expect(mtdNotice).toHaveAttribute("data-kind", "over");
-    if (in2026to27) await expect(mtdNotice).toContainText(MTD_OVER_2026_27);
+    if (in2026to27) {
+      await expect(mtdNotice).toContainText(MTD_OVER_2026_27);
+    }
     // The detail is closed until opened, and says HMRC decides and Flump sends nothing.
     await expect(mtdNotice).not.toContainText("HMRC works this out");
     await mtdNotice.getByRole("button", { name: "Show details" }).click();

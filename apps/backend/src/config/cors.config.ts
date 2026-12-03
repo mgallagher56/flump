@@ -1,4 +1,4 @@
-export const DEV_CORS_ORIGINS: readonly string[] = [
+export const DEV_CORS_ORIGINS: ReadonlyArray<string> = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "http://localhost:3000",
@@ -30,7 +30,7 @@ function assertHttpOrigin(value: string): void {
  * Resolve the CORS allow-list. In production a missing list allows no cross-origin
  * origins (logged loudly, never a boot failure) and has no localhost fallback; elsewhere the dev defaults apply when unset.
  */
-export function resolveCorsOrigins(env: Record<string, string | undefined>): string[] {
+export function resolveCorsOrigins(env: Record<string, string | undefined>): Array<string> {
   const origins = (env.CORS_ALLOWED_ORIGINS ?? "")
     .split(",")
     .map((o) => o.trim())
@@ -38,6 +38,7 @@ export function resolveCorsOrigins(env: Record<string, string | undefined>): str
 
   if (origins.length === 0) {
     if (env.NODE_ENV === "production") {
+      // oxlint-disable-next-line eslint/no-console -- boot-time warning before the Nest logger exists; the spec spies on console.error.
       console.error(
         "CORS_ALLOWED_ORIGINS is not set in production: NO cross-origin browser requests will be allowed. Set it to a comma-separated list of exact origins.",
       );
@@ -46,6 +47,8 @@ export function resolveCorsOrigins(env: Record<string, string | undefined>): str
     return [...DEV_CORS_ORIGINS];
   }
 
-  for (const origin of origins) assertHttpOrigin(origin);
+  for (const origin of origins) {
+    assertHttpOrigin(origin);
+  }
   return origins;
 }

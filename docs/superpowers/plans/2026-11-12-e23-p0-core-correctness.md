@@ -29,6 +29,7 @@ Files: `apps/web/app/routes/_index.tsx`, `components/dashboard/widgets/TaxWidget
 
 - [ ] Failing test: TaxWidget with `estimatedTaxDue: null` shows "Not calculated yet" (tabular-nums); loader returns `estimatedTaxDue: null`.
 - [ ] Type `estimatedTaxDue: number | null`; remove 0.29; `grep -rn '0\.29' apps/web/app` empty.
+
 ### Task W2 (P0-4): no gross-as-take-home, no £45k
 
 Files per plan P0-4. Null/other employment type => take-home unknown ("Not set"); missing salary => "Not set" on Home, Tax, calculator; SSR never 45,000 (store default must not carry a salary). Skip sub-items already fixed. Depends on W1 (`_index.tsx`).

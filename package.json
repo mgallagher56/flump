@@ -2,26 +2,20 @@
   "name": "flump",
   "version": "1.18.0",
   "private": true,
-  "packageManager": "bun@1.4.5",
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
-  "overrides": {
-    "@nestjs/core": "12.6.0",
-    "@nestjs/common": "12.6.0",
-    "@nestjs/platform-express": "12.6.0",
-    "cross-spawn": "7.1.2"
-  },
   "scripts": {
     "build": "turbo run build",
     "brand-book": "bun scripts/brand-book/build.ts",
     "brand-book:pdf": "bun apps/e2e/scripts/brand-book-pdf.ts",
     "dev": "turbo run dev",
-    "lint": "biome ci .",
+    "lint": "vp check",
     "knip": "knip --no-progress",
-    "lint:fix": "biome check --write .",
-    "format": "biome check --write .",
+    "lint:fix": "bun scripts/lint-fix.ts",
+    "format": "vp fmt",
+    "migrate:vite-plus-imports": "bun scripts/vite-plus-imports.ts",
     "test": "turbo run test && bun test ./scripts",
     "test:e2e": "bun run --cwd apps/e2e e2e",
     "test:visual": "bun run --cwd apps/e2e e2e:visual",
@@ -43,29 +37,47 @@
     "tax:signoff": "bun scripts/tax-signoff.ts",
     "value-map": "bun scripts/generate-value-map.ts",
     "functionality-map": "bun scripts/generate-functionality-map.ts",
-    "check:laws": "tsc -p .claude/skills/verify-flump/tsconfig.json && bun scripts/check-design-tokens.ts &&bun scripts/check-tabular-nums.ts && bun scripts/check-react-icons.ts && bun scripts/check-style-literals.ts && bun scripts/check-input-types.ts && bun scripts/check-judgement-tokens.ts && bun scripts/check-orb-colours.ts && bun scripts/check-motion-imports.ts && bun scripts/check-dependency-versions.ts && bun scripts/check-workspace-deps.ts && bun scripts/check-copy.ts && bun scripts/check-tax-signoff.ts && bun scripts/check-one-tax-engine.ts && bun scripts/check-value-map.ts && bun scripts/check-functionality-map.ts && bun scripts/check-backend-laws.ts && bun scripts/check-skill-sync-commits.ts && bun scripts/check-london-dates.ts && bun scripts/check-doc-dashes.ts && bun scripts/check-fake-bin-path.ts && bun scripts/check-household-gate.ts",
+    "check:laws": "tsc -p .claude/skills/verify-flump/tsconfig.json && bun scripts/check-design-tokens.ts &&bun scripts/check-tabular-nums.ts && bun scripts/check-react-icons.ts && bun scripts/check-style-literals.ts && bun scripts/check-input-types.ts && bun scripts/check-judgement-tokens.ts && bun scripts/check-orb-colours.ts && bun scripts/check-motion-imports.ts && bun scripts/check-dependency-versions.ts && bun scripts/check-workspace-deps.ts && bun scripts/check-copy.ts && bun scripts/check-tax-signoff.ts && bun scripts/check-one-tax-engine.ts && bun scripts/check-value-map.ts && bun scripts/check-functionality-map.ts && bun scripts/check-backend-laws.ts && bun scripts/check-skill-sync-commits.ts && bun scripts/check-london-dates.ts && bun scripts/check-doc-dashes.ts && bun scripts/check-fake-bin-path.ts && bun scripts/check-household-gate.ts && bun scripts/check-lint-ratchet.ts && bun scripts/check-json-duplicate-keys.ts",
     "verify": "turbo run verify",
     "prepare": "husky"
   },
   "devDependencies": {
     "@babel/parser": "8.1.3",
-    "@biomejs/biome": "2.6.9",
+    "@cloudflare/oxlint-config": "0.2.0",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "26.6.7",
     "@typescript/typescript6": "6.0.2",
-    "@vitest/coverage-v8": "5.1.1",
+    "@vitest/coverage-v8": "catalog:",
     "happy-dom": "21.0.4",
     "husky": "9.1.7",
     "knip": "6.48.0",
     "lint-staged": "17.6.2",
     "turbo": "2.11.13",
     "typescript": "7.0.2",
-    "vitest": "5.1.1"
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
+  },
+  "overrides": {
+    "@nestjs/common": "12.6.0",
+    "@nestjs/core": "12.6.0",
+    "@nestjs/platform-express": "12.6.0",
+    "cross-spawn": "7.1.2",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,json,md}": [
-      "biome check --write --no-errors-on-unmatched"
+      "bun scripts/lint-fix.ts"
     ]
+  },
+  "packageManager": "bun@1.4.5",
+  "catalog": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vitest": "5.1.1",
+    "vite-plus": "1.8.0",
+    "@vitest/coverage-v8": "5.1.1",
+    "@vitest/browser-playwright": "5.1.1"
   }
 }

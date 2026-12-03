@@ -5,7 +5,8 @@
     ":semanticCommits",
     ":pinAllExceptPeerDependencies",
     "security:minimumReleaseAgeNpm",
-    "schedule:earlyMondays"
+    "schedule:earlyMondays",
+    "group:vitePlus"
   ],
   "ignoreDeps": ["typescript-coverage-report"],
   "baseBranchPatterns": ["main"],

@@ -14,6 +14,7 @@ Details of the scripts are in [backup-restore.md](backup-restore.md).
    ```bash
    psql "$PGURL" -X -c "DO \$\$ BEGIN EXECUTE format('COMMENT ON DATABASE %I IS %L', current_database(), 'flump-production'); END \$\$"
    ```
+
 3. [ ] **Dump:** `bash scripts/ops/backup-dump.sh --owner '<id>' --age-recipient <key>`. Copy the encrypted file offsite.
 4. [ ] **Staging in EU West:** create staging per `staging.md` in EU West. Set `COMMENT ON DATABASE <staging db> IS 'flump-staging';`.
 5. [ ] **Restore drill into staging:** `restore-to-staging.sh` (pass criteria in backup-restore.md), then `smoke.sh staging`, then sign in. Log it in `drill-log.md`. **Do not continue until this passes.**
@@ -27,6 +28,7 @@ Details of the scripts are in [backup-restore.md](backup-restore.md).
    psql "$NEW_PGURL" -X -v owner='<id>' -f scripts/ops/prod-counts.sql > new-counts.txt
    diff <final>.counts.txt new-counts.txt                                                 # expect no output
    ```
+
 8. [ ] **Repoint:** set the backend `DATABASE_URL` reference to the new Postgres service (`--skip-deploys`, then commit).
 9. [ ] **Move backend, web and marketing** to EU West (service settings, region). Redeploy backend.
 10. [ ] **Re-test:** `bash scripts/ops/smoke.sh production`, re-run `prod-counts.sql` and diff against the final dump counts, sign in, load the dashboard.

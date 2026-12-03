@@ -5,13 +5,13 @@
   "scripts": {
     "dev": "NODE_ENV=development bun --watch src/main.ts",
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
-    "format": "biome check --write .",
+    "format": "vp fmt .",
     "start": "node dist/main",
     "start:dev": "NODE_ENV=development bun --watch src/main.ts",
     "start:prod": "node dist/main",
-    "lint": "biome check .",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
+    "lint": "vp check .",
+    "test": "vp test run",
+    "test:coverage": "vp test run --coverage",
     "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "migration:run": "bun ./node_modules/typeorm/cli.js -d src/data-source.ts migration:run",
     "migration:revert": "bun ./node_modules/typeorm/cli.js -d src/data-source.ts migration:revert",
@@ -51,6 +51,6 @@
     "@typescript/typescript6": "6.0.2",
     "supertest": "7.3.2",
     "typescript": "7.0.2",
-    "vitest": "5.1.1"
+    "vite-plus": "catalog:"
   }
 }

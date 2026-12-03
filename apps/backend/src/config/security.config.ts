@@ -12,7 +12,9 @@ const TAX_ROUTE_PREFIX = "/tax-records";
 
 export function parseTrustProxyHops(raw: string | undefined): number | undefined {
   const value = raw?.trim();
-  if (!value) return undefined;
+  if (!value) {
+    return undefined;
+  }
   if (!/^\d+$/.test(value)) {
     throw new Error(`TRUST_PROXY_HOPS must be a non-negative integer, got "${value}"`);
   }
@@ -28,11 +30,13 @@ export function parseTrustProxyHops(raw: string | undefined): number | undefined
  */
 export function resolveTrustProxyHops(env: Record<string, string | undefined>): number | undefined {
   const explicit = parseTrustProxyHops(env.TRUST_PROXY_HOPS);
-  if (explicit !== undefined) return explicit;
+  if (explicit !== undefined) {
+    return explicit;
+  }
   return env.RAILWAY_ENVIRONMENT || env.NODE_ENV === "production" ? 1 : undefined;
 }
 
-const CORS_EXPOSED_HEADERS: readonly string[] = [
+const CORS_EXPOSED_HEADERS: ReadonlyArray<string> = [
   NEXT_CURSOR_HEADER,
   ETAG_HEADER,
   IDEMPOTENT_REPLAYED_HEADER,
@@ -57,7 +61,9 @@ export function applySecurity(
 
   const instance = app.getHttpAdapter().getInstance();
   instance.disable("x-powered-by");
-  if (trustProxyHops !== undefined) instance.set("trust proxy", trustProxyHops);
+  if (trustProxyHops !== undefined) {
+    instance.set("trust proxy", trustProxyHops);
+  }
 
   // First, so every later middleware and route sees the canonical (unversioned) path.
   app.use(v1AliasMiddleware);
@@ -70,7 +76,7 @@ export function applySecurity(
         useDefaults: false,
         directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
       },
-      strictTransportSecurity: { maxAge: 15552000, includeSubDomains: true },
+      strictTransportSecurity: { maxAge: 15_552_000, includeSubDomains: true },
       xContentTypeOptions: true,
       referrerPolicy: { policy: "no-referrer" },
       xPoweredBy: false,

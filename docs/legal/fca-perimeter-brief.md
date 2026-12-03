@@ -36,6 +36,7 @@ How to read the references: `path:line` was checked on 2026-11-12. **[V-code]** 
 - **Mortgage overpay versus ISA.** The old "Invest 100%" recommendation string is gone. The v0.1 MCP tool `compare_mortgage_overpay_vs_isa` returned verdict-shaped keys (`recommendation`, `guaranteedInterestSavedGbp`, `favorsOption`). It was rebuilt as `compare_mortgage_overpay_vs_invest` (E17-N11), which returns none of them (checked 2026-11-14); it is deprecated and first to cut.
 
   The web comparison shows "Verdict: Overpay mortgage" or "Save in account / ISA" (`apps/web/app/features/mortgage/components/OverpayVsSaveCompare/OverpayVsSaveCompare.tsx:342`). Removal is planned in E17-N11 for the MCP keys and handed to E15 for the web verdict **[Planned]**.
+
 - **Pension contribution and £100,000 taper.**
   - Web: a statement and a button "Reclaim Allowance (SIPP £X) →" (`apps/web/app/containers/pension/PensionContainer.tsx:446-458`). Its handler `handleOptimizeTaxTrap` **saves a new contribution percentage** through `handleSyncContributions` (`:366-376`). This is the highest-risk item and is planned to become a pre-fill only (E29-T4, rule R5) **[Planned]**.
   - Web: a second prompt "Apply X%" sets local state only (`apps/web/app/components/pension/PensionForecasterCard.tsx:796-825`).

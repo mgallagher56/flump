@@ -15,4 +15,4 @@ Scaffold `$ARGUMENTS` (ComponentName, then the parent directory, e.g. `packages/
 4. Use only semantic tokens (surface/text/border/primary/status/chart), `tabular-nums` for financial values, and en-GB copy in sentence case.
 5. Pair `id` and `data-testid` on tested elements.
 6. For `packages/ui`, register the directory in `packages/ui/src/tokens/architecture.laws.test.ts`.
-7. Run `bunx biome check --write <dir>` and the component's vitest test, and report results.
+7. Run `bun scripts/lint-fix.ts <files>` and the component's vitest test, and report results.

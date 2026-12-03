@@ -2,38 +2,41 @@ import { describe, expect, test } from "bun:test";
 import { listLaws } from "../check-backend-laws";
 import { compareAnyCounts, countExplicitAny, isCountedFile } from "../lib/explicit-any";
 
-const diag = (path: string, category = "lint/suspicious/noExplicitAny") => ({
-  category,
-  location: { path },
-});
+const diag = (filename: string, code = "typescript(no-explicit-any)") => ({ code, filename });
 
 describe("explicit any ratchet (BE-01, M21)", () => {
-  test("counts the backend and its packages, tests included (BE-14)", () => {
+  test("counts every workspace, tests included (BE-14, extended in the Vite+ migration)", () => {
     expect(isCountedFile("apps/backend/src/modules/finance/finance.service.ts")).toBe(true);
     expect(isCountedFile("apps/backend/src/modules/finance/finance.service.spec.ts")).toBe(true);
     expect(isCountedFile("apps/backend/src/testing/db.ts")).toBe(true);
     expect(isCountedFile("apps/backend/test/authz/rate-limit.spec.ts")).toBe(true);
     expect(isCountedFile("packages/mcp/src/transports/http.ts")).toBe(true);
     expect(isCountedFile("packages/finance-engine/src/profile.test.ts")).toBe(true);
-    expect(isCountedFile("apps/web/app/root.tsx")).toBe(false);
-    expect(isCountedFile("packages/ui/src/index.ts")).toBe(false);
+    expect(isCountedFile("apps/web/app/root.tsx")).toBe(true);
+    expect(isCountedFile("apps/marketing/server.ts")).toBe(true);
+    expect(isCountedFile("apps/mobile/src/auth/session.ts")).toBe(true);
+    expect(isCountedFile("packages/ui/src/index.ts")).toBe(true);
+    expect(isCountedFile("scripts/check-copy.ts")).toBe(false);
+    expect(isCountedFile("apps/web/app/index.css")).toBe(false);
   });
 
-  test("counts noExplicitAny diagnostics per file and ignores other rules", () => {
+  test("counts no-explicit-any diagnostics per file and ignores other rules", () => {
     const counts = countExplicitAny({
       diagnostics: [
         diag("apps/backend/src/b.ts"),
         diag("apps/backend/src/a.ts"),
         diag("apps/backend/src/a.ts"),
-        diag("apps/backend/src/a.ts", "lint/style/useConst"),
+        diag("apps/backend/src/a.ts", "eslint(prefer-const)"),
         diag("apps/backend/src/a.spec.ts"),
         diag("apps/web/app/root.tsx"),
+        diag("scripts/check-copy.ts"),
       ],
     });
     expect(counts).toEqual({
       "apps/backend/src/a.spec.ts": 1,
       "apps/backend/src/a.ts": 2,
       "apps/backend/src/b.ts": 1,
+      "apps/web/app/root.tsx": 1,
     });
   });
 

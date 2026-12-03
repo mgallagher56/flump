@@ -14,12 +14,12 @@
   },
   "scripts": {
     "build": "tsc",
-    "lint": "biome check .",
+    "lint": "vp check .",
     "check-types": "tsc --noEmit",
     "openapi": "bun run openapi:write",
-    "openapi:write": "bun scripts/write-openapi.ts && biome format --write openapi.json",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "openapi:write": "bun scripts/write-openapi.ts && vp fmt openapi.json",
+    "test": "vp test run",
+    "test:coverage": "vp test run --coverage"
   },
   "dependencies": {
     "zod": "4.6.7"
@@ -29,6 +29,6 @@
     "@repo/typescript-config": "workspace:*",
     "@types/node": "26.6.7",
     "typescript": "7.0.2",
-    "vitest": "5.1.1"
+    "vite-plus": "catalog:"
   }
 }

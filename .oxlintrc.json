@@ -1,0 +1,607 @@
+{
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    "react",
+    "jsx-a11y",
+    "import",
+    "nextjs",
+    "jest"
+  ],
+  "categories": {
+    "correctness": "off",
+    "suspicious": "off",
+    "pedantic": "off",
+    "perf": "off",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+  "rules": {
+    "eslint/array-callback-return": [
+      "error",
+      {
+        "checkForEach": true,
+        "allowImplicit": false
+      }
+    ],
+    "eslint/constructor-super": "error",
+    "eslint/default-case-last": "warn",
+    "eslint/eqeqeq": [
+      "error",
+      "always",
+      {
+        "null": "ignore"
+      }
+    ],
+    "eslint/for-direction": "error",
+    "eslint/getter-return": "error",
+    "eslint/no-alert": "error",
+    "eslint/no-array-constructor": "warn",
+    "eslint/no-async-promise-executor": "error",
+    "eslint/no-case-declarations": "error",
+    "eslint/no-class-assign": "error",
+    "eslint/no-compare-neg-zero": "error",
+    "eslint/no-cond-assign": ["error", "always"],
+    "eslint/no-const-assign": "error",
+    "eslint/no-constant-condition": "error",
+    "eslint/no-constructor-return": "error",
+    "eslint/no-control-regex": "error",
+    "eslint/no-debugger": "error",
+    "eslint/no-dupe-class-members": "error",
+    "eslint/no-dupe-else-if": "error",
+    "eslint/no-dupe-keys": "error",
+    "eslint/no-duplicate-case": "error",
+    "eslint/no-empty-character-class": "error",
+    "eslint/no-empty-pattern": "error",
+    "eslint/no-eval": "error",
+    "eslint/no-ex-assign": "warn",
+    "eslint/no-extra-boolean-cast": "warn",
+    "eslint/no-extra-label": "warn",
+    "eslint/no-fallthrough": "error",
+    "eslint/no-func-assign": "error",
+    "eslint/no-global-assign": "error",
+    "eslint/no-import-assign": "error",
+    "eslint/no-inner-declarations": [
+      "error",
+      "both",
+      {
+        "blockScopedFunctions": "allow"
+      }
+    ],
+    "eslint/no-irregular-whitespace": "warn",
+    "eslint/no-label-var": "error",
+    "eslint/no-labels": [
+      "warn",
+      {
+        "allowLoop": true,
+        "allowSwitch": false
+      }
+    ],
+    "eslint/no-lone-blocks": "warn",
+    "eslint/no-loss-of-precision": "error",
+    "eslint/no-misleading-character-class": "error",
+    "eslint/no-new-native-nonconstructor": "error",
+    "eslint/no-nonoctal-decimal-escape": "error",
+    "eslint/no-obj-calls": "error",
+    "eslint/no-proto": "warn",
+    "eslint/no-prototype-builtins": "warn",
+    "eslint/no-regex-spaces": "warn",
+    "eslint/no-self-assign": "error",
+    "eslint/no-self-compare": "error",
+    "eslint/no-sequences": "warn",
+    "eslint/no-setter-return": "error",
+    "eslint/no-shadow-restricted-names": "error",
+    "eslint/no-sparse-arrays": "error",
+    "eslint/no-template-curly-in-string": "warn",
+    "eslint/no-this-before-super": "error",
+    "eslint/no-unneeded-ternary": "warn",
+    "eslint/no-unreachable": "error",
+    "eslint/no-unsafe-finally": "error",
+    "eslint/no-unsafe-negation": "error",
+    "eslint/no-unsafe-optional-chaining": "error",
+    "eslint/no-unused-labels": "warn",
+    "eslint/no-unused-private-class-members": "warn",
+    "eslint/no-unused-vars": [
+      "warn",
+      {
+        "args": "all",
+        "argsIgnorePattern": "^_",
+        "vars": "all",
+        "varsIgnorePattern": "^_",
+        "caughtErrors": "all",
+        "caughtErrorsIgnorePattern": "^_",
+        "destructuredArrayIgnorePattern": "^_",
+        "ignoreRestSiblings": true
+      }
+    ],
+    "eslint/no-use-before-define": [
+      "error",
+      {
+        "functions": false,
+        "classes": false,
+        "variables": false,
+        "enums": true,
+        "typedefs": false,
+        "ignoreTypeReferences": true,
+        "allowNamedExports": false
+      }
+    ],
+    "eslint/no-useless-backreference": "warn",
+    "eslint/no-useless-catch": "warn",
+    "eslint/no-useless-computed-key": "warn",
+    "eslint/no-useless-constructor": "warn",
+    "eslint/no-useless-escape": "warn",
+    "eslint/no-useless-rename": "warn",
+    "eslint/no-with": "error",
+    "eslint/prefer-arrow-callback": ["warn", { "allowNamedFunctions": true }],
+    "eslint/prefer-const": "warn",
+    "eslint/prefer-exponentiation-operator": "warn",
+    "eslint/prefer-numeric-literals": "warn",
+    "eslint/prefer-object-has-own": "warn",
+    "eslint/prefer-regex-literals": "warn",
+    "eslint/prefer-rest-params": "warn",
+    "eslint/prefer-template": "warn",
+    "eslint/radix": "warn",
+    "eslint/require-yield": "error",
+    "eslint/use-isnan": "error",
+    "eslint/valid-typeof": "error",
+    "import/namespace": "warn",
+    "jsx-a11y/alt-text": "error",
+    "jsx-a11y/anchor-ambiguous-text": "error",
+    "jsx-a11y/anchor-has-content": "error",
+    "jsx-a11y/anchor-is-valid": "error",
+    "jsx-a11y/aria-activedescendant-has-tabindex": "error",
+    "jsx-a11y/aria-props": "error",
+    "jsx-a11y/aria-proptypes": "error",
+    "jsx-a11y/aria-role": "error",
+    "jsx-a11y/aria-unsupported-elements": "error",
+    "jsx-a11y/autocomplete-valid": "error",
+    "jsx-a11y/click-events-have-key-events": "error",
+    "jsx-a11y/heading-has-content": "error",
+    "jsx-a11y/html-has-lang": "error",
+    "jsx-a11y/iframe-has-title": "error",
+    "jsx-a11y/img-redundant-alt": "error",
+    "jsx-a11y/interactive-supports-focus": "error",
+    "jsx-a11y/label-has-associated-control": "error",
+    "jsx-a11y/lang": "error",
+    "jsx-a11y/media-has-caption": "error",
+    "jsx-a11y/mouse-events-have-key-events": "error",
+    "jsx-a11y/no-access-key": "error",
+    "jsx-a11y/no-aria-hidden-on-focusable": "error",
+    "jsx-a11y/no-autofocus": "error",
+    "jsx-a11y/no-distracting-elements": "error",
+    "jsx-a11y/no-interactive-element-to-noninteractive-role": "error",
+    "jsx-a11y/no-noninteractive-element-to-interactive-role": "error",
+    "jsx-a11y/no-noninteractive-tabindex": "error",
+    "jsx-a11y/no-redundant-roles": "error",
+    "jsx-a11y/no-static-element-interactions": "error",
+    "jsx-a11y/prefer-tag-over-role": "error",
+    "jsx-a11y/role-has-required-aria-props": "error",
+    "jsx-a11y/role-supports-aria-props": "error",
+    "jsx-a11y/scope": "error",
+    "jsx-a11y/tabindex-no-positive": "error",
+    "nextjs/google-font-display": "warn",
+    "oxc/approx-constant": "warn",
+    "oxc/bad-min-max-func": "error",
+    "oxc/misrefactored-assign-op": "error",
+    "oxc/no-accumulating-spread": "warn",
+    "oxc/no-const-enum": "warn",
+    "react/button-has-type": "error",
+    "react/jsx-no-comment-textnodes": "error",
+    "react/jsx-no-duplicate-props": "error",
+    "react/jsx-no-script-url": "error",
+    "react/jsx-no-target-blank": "error",
+    "react/jsx-no-useless-fragment": "warn",
+    "react/void-dom-elements-no-children": "error",
+    "typescript/adjacent-overload-signatures": "warn",
+    "typescript/ban-ts-comment": [
+      "warn",
+      {
+        "ts-ignore": true,
+        "ts-expect-error": false,
+        "ts-nocheck": false,
+        "ts-check": false
+      }
+    ],
+    "typescript/ban-types": "warn",
+    "typescript/consistent-type-exports": "warn",
+    "typescript/consistent-type-imports": [
+      "warn",
+      {
+        "prefer": "type-imports",
+        "fixStyle": "separate-type-imports",
+        "disallowTypeAnnotations": false
+      }
+    ],
+    "typescript/dot-notation": "warn",
+    "typescript/no-duplicate-enum-values": "warn",
+    "typescript/no-empty-interface": [
+      "error",
+      {
+        "allowSingleExtends": true
+      }
+    ],
+    "typescript/no-extra-non-null-assertion": "warn",
+    "typescript/no-invalid-void-type": "warn",
+    "typescript/no-misused-new": "error",
+    "typescript/no-non-null-asserted-optional-chain": "error",
+    "typescript/no-non-null-assertion": "warn",
+    "typescript/no-this-alias": "warn",
+    "typescript/no-unnecessary-type-constraint": "warn",
+    "typescript/no-unsafe-declaration-merging": "error",
+    "typescript/no-useless-empty-export": "warn",
+    "typescript/prefer-function-type": "warn",
+    "typescript/prefer-literal-enum-member": [
+      "warn",
+      {
+        "allowBitwiseExpressions": true
+      }
+    ],
+    "typescript/prefer-namespace-keyword": "error",
+    "typescript/prefer-optional-chain": "warn",
+    "unicorn/no-document-cookie": "warn",
+    "unicorn/no-instanceof-array": "warn",
+    "unicorn/no-static-only-class": "warn",
+    "unicorn/no-thenable": "error",
+    "unicorn/no-useless-switch-case": "warn",
+    "unicorn/no-useless-undefined": [
+      "warn",
+      {
+        "checkArguments": false,
+        "checkArrowFunctionBody": false
+      }
+    ],
+    "unicorn/prefer-array-flat-map": "warn",
+    "unicorn/prefer-array-index-of": "warn",
+    "unicorn/prefer-date-now": "warn",
+    "unicorn/prefer-dom-node-text-content": "warn",
+    "unicorn/prefer-math-min-max": "warn",
+    "unicorn/prefer-node-protocol": "warn",
+    "unicorn/prefer-number-properties": "warn",
+    "vite-plus/prefer-vite-plus-imports": "error",
+    "@nkzw/no-instanceof": "off",
+    "typescript/no-explicit-any": "off",
+    "flump/no-svg-without-title": "error",
+    "flump/no-string-case-mismatch": "error",
+    "flump/no-assign-in-expressions": "error",
+    "flump/no-script-url": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
+      "rules": {
+        "eslint/constructor-super": "error",
+        "eslint/getter-return": "error",
+        "eslint/no-class-assign": "error",
+        "eslint/no-const-assign": "error",
+        "eslint/no-dupe-class-members": "error",
+        "eslint/no-dupe-keys": "error",
+        "eslint/no-func-assign": "error",
+        "eslint/no-import-assign": "error",
+        "eslint/no-new-native-nonconstructor": "error",
+        "eslint/no-obj-calls": "error",
+        "eslint/no-setter-return": "error",
+        "eslint/no-this-before-super": "error",
+        "eslint/no-unreachable": "error",
+        "eslint/no-unsafe-negation": "error",
+        "eslint/no-with": "error"
+      }
+    },
+    {
+      "files": [
+        "**/*.{test,spec,integration,e2e}.{ts,tsx,mts,cts}",
+        "**/__tests__/**/*.{ts,tsx,mts,cts}"
+      ],
+      "rules": {
+        "typescript/no-non-null-assertion": "warn"
+      }
+    },
+    {
+      "files": ["apps/backend/**"],
+      "rules": {
+        "typescript/consistent-type-imports": "off",
+        "typescript/no-explicit-any": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/backend/**",
+        "packages/api-contract/**",
+        "packages/banking/**",
+        "packages/finance-engine/**",
+        "packages/mcp/**",
+        "packages/observability/**"
+      ],
+      "rules": {
+        "eslint/no-unused-vars": [
+          "error",
+          {
+            "args": "all",
+            "argsIgnorePattern": "^_",
+            "vars": "all",
+            "varsIgnorePattern": "^_",
+            "caughtErrors": "all",
+            "caughtErrorsIgnorePattern": "^_",
+            "destructuredArrayIgnorePattern": "^_",
+            "ignoreRestSiblings": true
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/**", "apps/marketing/**", "apps/mobile/**", "packages/ui/**"],
+      "rules": {
+        "react/no-children-prop": "error",
+        "react/no-namespace": "error",
+        "react/no-render-return-value": "error",
+        "react/rules-of-hooks": "error",
+        "react/jsx-key": "error",
+        "react/no-danger-with-children": "error",
+        "react/no-string-refs": "warn",
+        "flump/no-component-hook-factories": "error"
+      }
+    },
+    {
+      "files": ["apps/mobile/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["react-native/**"],
+                "message": "Deep imports from react-native are not allowed (was Biome noReactNativeDeepImports)."
+              }
+            ]
+          }
+        ],
+        "jest/no-duplicate-hooks": "error",
+        "jest/no-export": "error",
+        "jest/no-focused-tests": "warn",
+        "jest/no-identical-title": "warn",
+        "flump/no-react-native-raw-text": "error",
+        "flump/react-native-platform-components": "error"
+      }
+    },
+    {
+      "files": ["apps/mobile/app/**", "apps/mobile/src/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react-native",
+                "importNames": [
+                  "Text",
+                  "Pressable",
+                  "TextInput",
+                  "Button",
+                  "TouchableOpacity",
+                  "TouchableHighlight",
+                  "TouchableWithoutFeedback",
+                  "TouchableNativeFeedback"
+                ],
+                "message": "Use Text, Pressable or Button from src/components (an input wrapper joins them when a form needs one): they keep text scalable, targets at least 48pt and every control named (E12 S1b)."
+              },
+              {
+                "name": "@flump/api-client",
+                "message": "Use the API client exported by src/data (added in S2b): only src/data talks to the API (O5 seam 2, plan section 4.6)."
+              },
+              {
+                "name": "expo-file-system",
+                "message": "Only src/data writes files or opens the share sheet (E12 S9): the export keeps its file in the cache folder and deletes it when the sheet closes. Use the export exported by src/data."
+              },
+              {
+                "name": "expo-file-system/legacy",
+                "message": "Only src/data writes files or opens the share sheet (E12 S9): the export keeps its file in the cache folder and deletes it when the sheet closes. Use the export exported by src/data."
+              },
+              {
+                "name": "expo-file-system/next",
+                "message": "Only src/data writes files or opens the share sheet (E12 S9): the export keeps its file in the cache folder and deletes it when the sheet closes. Use the export exported by src/data."
+              },
+              {
+                "name": "expo-sharing",
+                "message": "Only src/data writes files or opens the share sheet (E12 S9): the export keeps its file in the cache folder and deletes it when the sheet closes. Use the export exported by src/data."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["**/e2e/**"],
+                "message": "The e2e fixture server is test tooling and never part of the app: nothing in app/ or src/ imports from e2e/ (E12 S2c)."
+              },
+              {
+                "group": ["react-native/**"],
+                "message": "Deep imports from react-native are not allowed (was Biome noReactNativeDeepImports)."
+              }
+            ]
+          }
+        ],
+        "eslint/no-restricted-globals": [
+          "error",
+          {
+            "name": "fetch",
+            "message": "Use the API client exported by src/data (added in S2b): only src/data talks to the API (O5 seam 2, plan section 4.6)."
+          },
+          {
+            "name": "XMLHttpRequest",
+            "message": "Use the API client exported by src/data (added in S2b): only src/data talks to the API (O5 seam 2, plan section 4.6)."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/mobile/src/components/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@flump/api-client",
+                "message": "Use the API client exported by src/data (added in S2b): only src/data talks to the API (O5 seam 2, plan section 4.6)."
+              },
+              {
+                "name": "expo-file-system",
+                "message": "Only src/data writes files or opens the share sheet (E12 S9): the export keeps its file in the cache folder and deletes it when the sheet closes. Use the export exported by src/data."
+              },
+              {
+                "name": "expo-file-system/legacy",
+                "message": "Only src/data writes files or opens the share sheet (E12 S9): the export keeps its file in the cache folder and deletes it when the sheet closes. Use the export exported by src/data."
+              },
+              {
+                "name": "expo-file-system/next",
+                "message": "Only src/data writes files or opens the share sheet (E12 S9): the export keeps its file in the cache folder and deletes it when the sheet closes. Use the export exported by src/data."
+              },
+              {
+                "name": "expo-sharing",
+                "message": "Only src/data writes files or opens the share sheet (E12 S9): the export keeps its file in the cache folder and deletes it when the sheet closes. Use the export exported by src/data."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["**/e2e/**"],
+                "message": "The e2e fixture server is test tooling and never part of the app: nothing in app/ or src/ imports from e2e/ (E12 S2c)."
+              },
+              {
+                "group": ["react-native/**"],
+                "message": "Deep imports from react-native are not allowed (was Biome noReactNativeDeepImports)."
+              }
+            ]
+          }
+        ],
+        "eslint/no-restricted-globals": [
+          "error",
+          {
+            "name": "fetch",
+            "message": "Use the API client exported by src/data (added in S2b): only src/data talks to the API (O5 seam 2, plan section 4.6)."
+          },
+          {
+            "name": "XMLHttpRequest",
+            "message": "Use the API client exported by src/data (added in S2b): only src/data talks to the API (O5 seam 2, plan section 4.6)."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/mobile/src/data/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react-native",
+                "importNames": [
+                  "Text",
+                  "Pressable",
+                  "TextInput",
+                  "Button",
+                  "TouchableOpacity",
+                  "TouchableHighlight",
+                  "TouchableWithoutFeedback",
+                  "TouchableNativeFeedback"
+                ],
+                "message": "Use Text, Pressable or Button from src/components (an input wrapper joins them when a form needs one), even inside src/data (E12 S1b)."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["**/e2e/**"],
+                "message": "The e2e fixture server is test tooling and never part of the app: nothing in app/ or src/ imports from e2e/ (E12 S2c)."
+              },
+              {
+                "group": ["react-native/**"],
+                "message": "Deep imports from react-native are not allowed (was Biome noReactNativeDeepImports)."
+              }
+            ]
+          }
+        ],
+        "eslint/no-restricted-globals": "off"
+      }
+    },
+    {
+      "files": ["apps/web/app/**"],
+      "rules": {
+        "eslint/no-console": [
+          "error",
+          {
+            "allow": ["warn", "error"]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/web/app/**/*.stories.tsx",
+        "apps/web/app/**/*.stories.ts",
+        "apps/web/app/**/*.test.tsx",
+        "apps/web/app/**/*.test.ts"
+      ],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": ["apps/e2e/**"],
+      "rules": {
+        "typescript/no-floating-promises": "error",
+        "flump/playwright-valid-describe-callback": "error"
+      }
+    },
+    {
+      "files": [
+        "**/*.{test,spec}.{js,jsx,ts,tsx,mjs,mts,cjs,cts}",
+        "**/__tests__/**/*.{js,jsx,ts,tsx,mjs,mts,cjs,cts}"
+      ],
+      "rules": {
+        "jest/no-duplicate-hooks": "error",
+        "jest/no-export": "error",
+        "jest/no-identical-title": "warn",
+        "jest/no-focused-tests": "warn"
+      }
+    },
+    {
+      "files": ["scripts/**", "**/e2e/**", ".claude/skills/**"],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": ["apps/mobile/e2e/scripts/*.js"],
+      "rules": {
+        "eslint/no-undef": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/mobile/**/*.test.tsx",
+        "apps/mobile/src/testing/jestSetup.ts",
+        "apps/mobile/jest.config.js",
+        "apps/mobile/metro.config.js",
+        "apps/mobile/app/(dev)/*.tsx",
+        "apps/mobile/app/_layout.tsx",
+        "apps/mobile/src/auth/authDeps.ts",
+        "apps/mobile/src/data/deviceFiles.ts",
+        "apps/mobile/src/device/themePreference.ts",
+        "apps/mobile/src/screens/SignInCheck/SignInCheck.tsx"
+      ],
+      "rules": {
+        "typescript/no-require-imports": "off"
+      }
+    }
+  ],
+  "jsPlugins": [
+    {
+      "name": "vite-plus",
+      "specifier": "vite-plus/oxlint-plugin"
+    },
+    {
+      "name": "flump",
+      "specifier": "./scripts/oxlint-plugin/flump.mts"
+    }
+  ]
+}

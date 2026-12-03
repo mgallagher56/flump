@@ -1,7 +1,8 @@
 // Final reference set for the production plan. Usage: ref-final.ts <out> <screens|onboarding|drawer|motion|reduced|trend>
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
-import { type Browser, chromium, type Page } from "@playwright/test";
+import { chromium } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 const [OUT, GROUP] = process.argv.slice(2);
 const O: Record<string, string> = {
@@ -16,24 +17,28 @@ const HEIGHTS = [700, 900];
 const THEMES = ["light", "dark"] as const;
 const LOG = join(OUT, "_log.txt");
 const log = (s: string) => {
+  // oxlint-disable-next-line eslint/no-console -- capture script: progress output.
   console.log(s);
   appendFileSync(LOG, `${s}\n`);
 };
 mkdirSync(OUT, { recursive: true });
 const b: Browser = await chromium.launch();
 const prep = async (p: Page) => {
-  await p.waitForSelector("html[data-hydrated]", { timeout: 30000 }).catch(() => {});
+  await p.waitForSelector("html[data-hydrated]", { timeout: 30_000 }).catch(() => {});
   await p.waitForLoadState("networkidle").catch(() => {});
   await p.waitForTimeout(1800);
   await p.evaluate(() => {
-    for (const e of document.querySelectorAll("*"))
-      if (e.tagName.toLowerCase().includes("checker")) e.remove();
+    for (const e of document.querySelectorAll("*")) {
+      if (e.tagName.toLowerCase().includes("checker")) {
+        e.remove();
+      }
+    }
   });
   await p.waitForTimeout(150);
 };
 const url = (o: string, path: string, theme: string, capture = true) =>
   `${o}${path}${path.includes("?") ? "&" : "?"}level=2&theme=${theme}${capture ? "&capture=1" : ""}`;
-const signIn = async (p: Page, stacks: string[]) => {
+const signIn = async (p: Page, stacks: Array<string>) => {
   for (const s of stacks) {
     await p.goto(`${O[s]}/login`).catch(() => {});
     await p.waitForLoadState("networkidle").catch(() => {});
@@ -43,7 +48,9 @@ const signIn = async (p: Page, stacks: string[]) => {
 const shoot = async (p: Page, dir: string, w: number, h: number, t: string) => {
   mkdirSync(join(OUT, dir), { recursive: true });
   await p.screenshot({ path: join(OUT, dir, `${w}x${h}-${t}.png`) });
-  if (h === 900) await p.screenshot({ path: join(OUT, dir, `${w}xfull-${t}.png`), fullPage: true });
+  if (h === 900) {
+    await p.screenshot({ path: join(OUT, dir, `${w}xfull-${t}.png`), fullPage: true });
+  }
 };
 let n = 0;
 
@@ -86,30 +93,36 @@ if (GROUP === "screens") {
     return (Array.isArray(l) ? l : l.accounts)[0].id;
   });
   for (const [id, path, stack] of SCREENS) {
-    for (const w of WIDTHS)
-      for (const h of HEIGHTS)
+    for (const w of WIDTHS) {
+      for (const h of HEIGHTS) {
         for (const t of THEMES) {
-          if (existsSync(join(OUT, id, `${w}x${h}-${t}.png`))) continue;
+          if (existsSync(join(OUT, id, `${w}x${h}-${t}.png`))) {
+            continue;
+          }
           try {
             await p.setViewportSize({ width: w, height: h });
             await p.goto(url(O[stack], path.replace(":first", first), t));
             await prep(p);
             await shoot(p, id, w, h, t);
             n++;
-          } catch (e) {
-            log(`FAIL ${id} ${w}x${h} ${t}: ${String(e).slice(0, 140)}`);
+          } catch (error) {
+            log(`FAIL ${id} ${w}x${h} ${t}: ${String(error).slice(0, 140)}`);
           }
         }
+      }
+    }
     log(`done ${id} (${p.url().replace(/\?.*/, "")})`);
   }
   await ctx.close();
 }
 
 if (GROUP === "onboarding") {
-  for (const w of WIDTHS)
-    for (const h of HEIGHTS)
+  for (const w of WIDTHS) {
+    for (const h of HEIGHTS) {
       for (const t of THEMES) {
-        if (existsSync(join(OUT, "onboarding-4-review", `${w}x${h}-${t}.png`))) continue;
+        if (existsSync(join(OUT, "onboarding-4-review", `${w}x${h}-${t}.png`))) {
+          continue;
+        }
         const c = await b.newContext({
           reducedMotion: "reduce",
           viewport: { width: w, height: h },
@@ -144,11 +157,13 @@ if (GROUP === "onboarding") {
           await p.evaluate(() => scrollTo(0, 0));
           await shoot(p, "onboarding-4-review", w, h, t);
           n += 4;
-        } catch (e) {
-          log(`FAIL onboarding ${w}x${h} ${t}: ${String(e).slice(0, 160)}`);
+        } catch (error) {
+          log(`FAIL onboarding ${w}x${h} ${t}: ${String(error).slice(0, 160)}`);
         }
         await c.close();
       }
+    }
+  }
   log("done onboarding");
 }
 
@@ -156,8 +171,8 @@ if (GROUP === "drawer") {
   const c = await b.newContext({ reducedMotion: "reduce" });
   const p = await c.newPage();
   await signIn(p, ["data"]);
-  for (const w of WIDTHS)
-    for (const h of HEIGHTS)
+  for (const w of WIDTHS) {
+    for (const h of HEIGHTS) {
       for (const t of THEMES) {
         await p.setViewportSize({ width: w, height: h });
         await p.goto(url(O.data, "/app/savings", t));
@@ -173,6 +188,8 @@ if (GROUP === "drawer") {
         await p.screenshot({ path: join(OUT, "menu-open", `${w}x${h}-${t}.png`) });
         n++;
       }
+    }
+  }
   await c.close();
   log("done drawer");
 }
@@ -184,12 +201,14 @@ const record = async (
   w: number,
   h: number,
   body: (p: Page) => Promise<void>,
-  stacks: string[],
+  stacks: Array<string>,
 ) => {
   const dir = join(OUT, "motion");
   mkdirSync(dir, { recursive: true });
   const target = join(dir, `${name}-${w}x${h}-${t}.webm`);
-  if (existsSync(target)) return;
+  if (existsSync(target)) {
+    return;
+  }
   // Sign in without recording, then record in a context sharing the cookies.
   const pre = await b.newContext({ viewport: { width: w, height: h } });
   const pp = await pre.newPage();
@@ -204,12 +223,14 @@ const record = async (
   const p = await c.newPage();
   try {
     await body(p);
-  } catch (e) {
-    log(`FAIL motion ${name} ${t}: ${String(e).slice(0, 160)}`);
+  } catch (error) {
+    log(`FAIL motion ${name} ${t}: ${String(error).slice(0, 160)}`);
   }
   const v = p.video();
   await c.close();
-  if (v) renameSync(await v.path(), target);
+  if (v) {
+    renameSync(await v.path(), target);
+  }
   n++;
 };
 
@@ -243,7 +264,7 @@ if (GROUP === "motion") {
       async (p) => {
         await p.goto(url(O.data, "/app/savings", t, false));
         await prep(p);
-        await p.waitForTimeout(10000);
+        await p.waitForTimeout(10_000);
       },
       ["data"],
     );
@@ -306,11 +327,12 @@ if (GROUP === "motion") {
         await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
         await p.waitForTimeout(500);
         const cb = await card.boundingBox();
-        if (cb)
+        if (cb) {
           for (let i = 0; i <= 20; i++) {
             await p.mouse.move(cb.x + (cb.width * i) / 20, cb.y + cb.height * 0.4);
             await p.waitForTimeout(80);
           }
+        }
         await p.mouse.move(5, 5);
         await p.waitForTimeout(800);
       },
@@ -425,7 +447,9 @@ if (GROUP === "reduced") {
         await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
         await p.waitForTimeout(300);
         const cb = await card.boundingBox();
-        if (cb) await p.mouse.move(cb.x + cb.width * 0.4, cb.y + cb.height * 0.4);
+        if (cb) {
+          await p.mouse.move(cb.x + cb.width * 0.4, cb.y + cb.height * 0.4);
+        }
         await p.waitForTimeout(30);
       },
       600,

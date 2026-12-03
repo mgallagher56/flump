@@ -1,6 +1,7 @@
 import path from "node:path";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, lazyPlugins } from "vite-plus";
+import type { Plugin } from "vite-plus";
 import { BUSINESS_DETAILS } from "../../packages/business-details/src/index";
 import { MOTION_INIT_SCRIPT } from "../../packages/ui/src/hooks/motionScript";
 import { THEME_INIT_SCRIPT } from "../../packages/ui/src/hooks/themeScript";
@@ -21,7 +22,7 @@ const themeInitScript = (): Plugin => ({
 });
 
 export default defineConfig({
-  plugins: [react(), themeInitScript()],
+  plugins: lazyPlugins(() => [react(), themeInitScript()]),
   define: {
     "import.meta.env.VITE_SHOW_PAID_PLAN": JSON.stringify(showPaidPlan ? "true" : "false"),
   },

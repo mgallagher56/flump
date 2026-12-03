@@ -12,7 +12,7 @@ const modulePaths = ["<rootDir>/node_modules"];
 const testPathIgnorePatterns = ["/node_modules/", "/dist/"];
 // jest-expo's own source transform (babel-jest with Expo's Babel preset), reused without its setup
 // files: those install Expo's runtime globals, which replace Node's fetch with a native shim.
-const expoSourceTransform = require("jest-expo/jest-preset").transform["\\.[jt]sx?$"];
+const expoSourceTransform = require("jest-expo/jest-preset").transform[String.raw`\.[jt]sx?$`];
 
 module.exports = {
   projects: [
@@ -23,7 +23,7 @@ module.exports = {
       // React Native and Expo packages ship untranspiled source, so they are transformed wherever they sit.
       // standard-navigation is Expo Router's ES module navigator core, reached by its route tests (S4).
       transformIgnorePatterns: [
-        "node_modules/(?!(\\.bun/[^/]+/node_modules/)?((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|expo-.*|react-navigation|@react-navigation/.*|standard-navigation))",
+        String.raw`node_modules/(?!(\.bun/[^/]+/node_modules/)?((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|expo-.*|react-navigation|@react-navigation/.*|standard-navigation))`,
       ],
       // expo-crypto's randomUUID answers a real UUID, as on the phone (src/testing/jestSetup.ts).
       setupFiles: ["<rootDir>/src/testing/jestSetup.ts"],
