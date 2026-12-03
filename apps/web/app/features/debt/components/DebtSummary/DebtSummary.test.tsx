@@ -52,10 +52,11 @@ describe("<DebtSummary />", () => {
     expect(container.textContent).not.toContain("August 2028");
   });
 
-  test("keeps ESTIMATE_EXPLAIN on Debt-free date when workings are absent and never adds dead explain text to Paying each month or Total you owe", () => {
+  test("with no workings, both strip cards keep the explain mobile shows; the hero has none", () => {
     const { getByRole, queryByRole } = customRender(<DebtSummary {...props} />);
     expect(getByRole("button", { name: "About Debt-free date" })).toBeDefined();
-    expect(queryByRole("button", { name: "About Paying each month" })).toBeNull();
+    // The monthly total is added up from the saved minimums (mobile's SUMMARY.payingExplain).
+    expect(getByRole("button", { name: "About Paying each month" })).toBeDefined();
     expect(queryByRole("button", { name: "About Total you owe" })).toBeNull();
   });
 

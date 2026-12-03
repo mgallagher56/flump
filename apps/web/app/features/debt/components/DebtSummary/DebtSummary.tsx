@@ -91,6 +91,15 @@ export const DebtSummary: FC<DebtSummaryProps> = ({
             working={!aprUnknown ? workings?.debtFreeDate : undefined}
           />,
           <KpiCard
+            // With no working, the card says how the total is made, in the words the mobile
+            // Debt screen uses (debtCopyParity). A working replaces it.
+            explain={
+              workings?.monthlyMinimumTotal
+                ? undefined
+                : minimumEstimated
+                  ? "The minimum payments saved on your debts, added up. Where none is saved, an estimate is used."
+                  : "The minimum payments saved on your debts, added up."
+            }
             id="debt-paying-monthly"
             key="monthly"
             label="Paying each month"
