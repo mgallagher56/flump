@@ -31,6 +31,8 @@ export const Default: Story = {
     const keep = canvas.getAllByRole("button", { name: "Keep my own figure" })[0];
     if (!keep) throw new Error("Keep button missing");
     await expect(keep).toHaveAttribute("data-variant", "ghost");
+    await expect(getComputedStyle(keep).color).not.toBe(getComputedStyle(note).color);
+    await expect(getComputedStyle(keep).color).toBe(getComputedStyle(link).color);
     await userEvent.click(keep);
     await expect(args.onKeep).toHaveBeenCalled();
   },
@@ -41,9 +43,18 @@ export const Savings: Story = {
   args: {
     offer: { rowName: "Savings", accountName: "Easy access saver", monthly: 250, link: "savings" },
   },
+  play: async ({ canvasElement }) => {
+    const note = within(canvasElement).getAllByRole("note")[0];
+    if (!note) throw new Error("Note missing");
+    const buttons = Array.from(note.querySelectorAll("button"));
+    await expect(buttons.map((b) => b.textContent)).toEqual([
+      "Link to Easy access saver",
+      "Keep my own figure",
+    ]);
+  },
 };
 
-/** A long account name wraps inside the note. */
+/** A long account name wraps inside the note while actions stay on one line at desktop width. */
 export const LongName: Story = {
   args: {
     offer: {
@@ -53,4 +64,23 @@ export const LongName: Story = {
       link: "debt",
     },
   },
+  play: async ({ canvasElement }) => {
+    const note = within(canvasElement).getAllByRole("note")[0];
+    if (!note) throw new Error("Note missing");
+    const buttons = Array.from(note.querySelectorAll("button"));
+    await expect(buttons.map((b) => b.textContent)).toEqual([
+      "Link to Barclaycard Platinum balance transfer card",
+      "Keep my own figure",
+    ]);
+    const [link, keep] = buttons;
+    if (link && keep && window.innerWidth >= 768) {
+      await expect(
+        Math.abs(link.getBoundingClientRect().top - keep.getBoundingClientRect().top),
+      ).toBeLessThan(8);
+    }
+  },
+};
+
+export const ForcedColours: Story = {
+  parameters: { chromatic: { forcedColors: "active" } },
 };

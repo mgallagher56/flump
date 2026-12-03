@@ -14,6 +14,16 @@ export interface AccountLinkNoticeProps {
   onKeep: () => void;
 }
 
+/** A safe id fragment from an offer's row name. */
+function offerSlug(text: string): string {
+  return (
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "offer"
+  );
+}
+
 /** What the account's monthly amount is called, by kind of line. */
 const AMOUNT_NAME: Record<BudgetAccountLinkOffer["link"], string> = {
   savings: "monthly saving",
@@ -29,6 +39,7 @@ export const AccountLinkNotice: FC<AccountLinkNoticeProps> = ({ offer, onLink, o
   const slots = accountLinkNotice();
   const { formatCurrency } = useFormatCurrency();
   const [linking, setLinking] = useState(false);
+  const slug = offerSlug(offer.rowName);
 
   const link = async () => {
     setLinking(true);
@@ -54,12 +65,21 @@ export const AccountLinkNotice: FC<AccountLinkNoticeProps> = ({ offer, onLink, o
         </p>
       </div>
       <div className={slots.actions}>
-        <Button pending={linking} size="sm" variant="outline" onClick={() => void link()}>
+        <Button
+          data-testid={`account-link-${slug}-link-btn`}
+          id={`account-link-${slug}-link-btn`}
+          pending={linking}
+          size="sm"
+          variant="outline"
+          onClick={() => void link()}
+        >
           Link to {offer.accountName}
         </Button>
         <Button
           className={slots.keepButton}
+          data-testid={`account-link-${slug}-keep-btn`}
           disabled={linking}
+          id={`account-link-${slug}-keep-btn`}
           size="sm"
           variant="ghost"
           onClick={onKeep}

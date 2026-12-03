@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { sampleBudgetEntries } from "../../sampleBudgetEntries";
-import { BudgetCategoryList } from "./BudgetCategoryList";
-import type { BudgetCategoryListProps } from "./BudgetCategoryList";
+import { AccountLinkNotice } from "../AccountLinkNotice";
+import { BudgetCategoryList, type BudgetCategoryListProps } from "./BudgetCategoryList";
 
 const Stateful = (args: BudgetCategoryListProps) => {
   const [open, setOpen] = useState<string | null>(null);
@@ -38,9 +38,7 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const housing = canvas.getAllByTestId("budget-category-housing")[0];
-    if (!housing) {
-      throw new Error("Housing row missing");
-    }
+    if (!housing) throw new Error("Housing row missing");
     await userEvent.click(housing);
     await expect(housing).toHaveAttribute("aria-expanded", "true");
     await expect(canvas.getAllByText("Entries for housing")[0]).toBeDefined();
@@ -54,9 +52,7 @@ export const WithHousingMeta: Story = {
   args: { metaFor: (cat: string) => (cat === "housing" ? "Renting" : undefined) },
   play: async ({ canvasElement }) => {
     const housing = within(canvasElement).getAllByTestId("budget-category-housing")[0];
-    if (!housing) {
-      throw new Error("Housing row missing");
-    }
+    if (!housing) throw new Error("Housing row missing");
     await expect(within(housing).getByText("Renting")).toBeDefined();
   },
 };
@@ -86,4 +82,46 @@ export const WithEditBudget: Story = {
     await userEvent.click(canvas.getAllByRole("button", { name: "Edit budget" })[0]);
     await expect(args.onEditBudget).toHaveBeenCalled();
   },
+};
+
+/** Layout A ledger with an inset paper suggestion slip under its category row. */
+export const WithSuggestion: Story = {
+  args: {
+    noticeFor: (cat: string) =>
+      cat === "savings" ? (
+        <AccountLinkNotice
+          offer={{
+            rowName: "Cash ISA",
+            accountName: "Cash ISA",
+            monthly: 300,
+            link: "savings",
+          }}
+          onKeep={fn()}
+          onLink={fn(async () => undefined)}
+        />
+      ) : null,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const tile = canvasElement.querySelector(
+      '[data-list-row] [data-domain="budget"][data-size="32"]',
+    );
+    await expect(tile).not.toBeNull();
+    const note = canvas.getAllByRole("note")[0];
+    if (!note) throw new Error("Suggestion slip missing");
+    const buttons = Array.from(note.querySelectorAll("button"));
+    await expect(buttons.map((b) => b.textContent)).toEqual([
+      "Link to Cash ISA",
+      "Keep my own figure",
+    ]);
+    const row = canvas.getAllByTestId("budget-category-savings")[0];
+    if (!row) throw new Error("Savings row missing");
+    const figure = within(row).getByText("£300").closest("[class]");
+    await expect(figure?.className).toContain("ta_right");
+  },
+};
+
+export const WithSuggestionDark: Story = {
+  ...WithSuggestion,
+  globals: { theme: "dark" },
 };
