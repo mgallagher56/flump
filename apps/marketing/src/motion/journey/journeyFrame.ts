@@ -68,11 +68,11 @@ export function stopTonesAt(
   return stopTones[Math.max(0, Math.min(stopCount - 1, k))] ?? ["sky", "violet"];
 }
 
-/** The orb's colour at progress `s`: a mix from one stop colour to another, `t` of the way. */
 type OrbToneMix = { from: OrbTone; to: OrbTone; t: number };
 type BeadLook = { radius: number; glow: number; whiten: number };
 type BubbleRise = { lift: number; scale: number };
 
+/** The orb's colour at progress `s`: a mix from one stop colour to another, `t` of the way. */
 export function orbToneAt(
   s: number,
   restShares: ReadonlyArray<number>,

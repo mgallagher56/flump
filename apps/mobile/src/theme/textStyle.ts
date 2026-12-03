@@ -23,11 +23,6 @@ export type TextStyleKey = FixedTextStyleKey | FluidTextStyleKey;
  */
 type FluidTextStyleKey = "pageTitle" | "numeric.hero";
 
-/**
- * A token text style as a React Native style. The token's `fontFamily` is a role name ("body",
- * "heading"), not an installed font, so it is left out and the system font is used until the brand
- * fonts are bundled. Sizes follow the system text size because React Native scales them by default.
- */
 /** A text style whose size, line height and letter spacing are set, as every token style's are. */
 export type SizedTextStyle = TextStyle & {
   fontSize: number;
@@ -35,6 +30,11 @@ export type SizedTextStyle = TextStyle & {
   letterSpacing: number;
 };
 
+/**
+ * A token text style as a React Native style. The token's `fontFamily` is a role name ("body",
+ * "heading"), not an installed font, so it is left out and the system font is used until the brand
+ * fonts are bundled. Sizes follow the system text size because React Native scales them by default.
+ */
 export function textStyle(key: TextStyleKey): SizedTextStyle {
   if (key === "pageTitle" || key === "numeric.hero") {
     const { fontFamily: _role, fontSize, lineHeight, letterSpacing, ...rest } = textStyles[key];
