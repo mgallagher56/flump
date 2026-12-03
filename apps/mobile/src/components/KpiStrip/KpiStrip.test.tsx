@@ -261,6 +261,15 @@ describe("KpiStrip", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
+  it("a figure in words shrinks no further than 14 points at the person's text size (review S6)", async () => {
+    // Drawn at fontSizes.2xl (24), so the floor is 14 / 24; 14 / 32 (numeric.kpi) let it reach 10.5.
+    await strip(kpiStripStates.debtFigures);
+    expect(screen.getByTestId("kpi-strip-debt-free-figure").props.minimumFontScale).toBeCloseTo(
+      14 / 24,
+      10,
+    );
+  });
+
   it("a figure in words is shown and read in place of pounds, with its info tip", async () => {
     await strip(kpiStripStates.debtFigures);
     expect(screen.getByText("January 2030")).toBeOnTheScreen();
