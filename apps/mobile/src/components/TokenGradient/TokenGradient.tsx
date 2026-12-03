@@ -1,10 +1,15 @@
 import type { NativeGradient } from "@flump/tokens/native";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider";
 import { svgId } from "../Icon/Icon.styles";
-import { linearPoints, stopPaint, styles, type TokenGradientName } from "./TokenGradient.styles";
+import {
+  createStyles,
+  linearPoints,
+  stopPaint,
+  type TokenGradientName,
+} from "./TokenGradient.styles";
 
 export interface GradientDefProps {
   /** The id a fill refers to as `url(#id)`. */
@@ -58,6 +63,7 @@ export interface TokenGradientProps {
  */
 export function TokenGradient({ name, borderRadius = 0, testID }: TokenGradientProps) {
   const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const id = svgId(useId(), `gradient-${name}`);
   return (
     <View
