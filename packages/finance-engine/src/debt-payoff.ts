@@ -28,6 +28,7 @@ import {
   studentLoanThresholdRefusal,
   type UkRefusal,
 } from "./uk-tax-year.js";
+import { addUkCalendarMonths } from "./uk-tax-year-calendar.js";
 
 /**
  * The APR assumed once a 0% deal ends when no rate for after the deal is saved. An assumption,
@@ -142,11 +143,6 @@ export function sortDebtsByStrategy(
   });
 }
 
-// Anchor to 12:00 UTC on the London date so setUTCMonth never skips a month.
-function toLondonNoonUtc(date: Date): Date {
-  return new Date(`${getUkCalendarDate(date)}T12:00:00Z`);
-}
-
 function formatMonthYear(date: Date): string {
   return new Date(`${getUkCalendarDate(date).slice(0, 7)}-01T00:00:00Z`).toLocaleDateString(
     "en-GB",
@@ -183,8 +179,7 @@ export function analyzePromoCliff(
   const minimumMonthly = Math.max(5, debt.minimumPaymentGbp);
   const projectedBalanceAtExpiry = Math.max(0, debt.balanceGbp - minimumMonthly * monthsUntilCliff);
 
-  const projectedPayoffDate = toLondonNoonUtc(referenceDate);
-  projectedPayoffDate.setUTCMonth(projectedPayoffDate.getUTCMonth() + projectedPayoffMonthIndex);
+  const projectedPayoffDate = addUkCalendarMonths(referenceDate, projectedPayoffMonthIndex);
   const revert = resolvePromoRevertApr(debt.revertApr);
 
   return {
@@ -214,10 +209,8 @@ export function projectCrossoverWealth(
   let accumulatedWealth = 0;
   let totalContributed = 0;
 
-  const curDate = toLondonNoonUtc(debtFreeDate);
-
   for (let m = 1; m <= 60; m++) {
-    curDate.setUTCMonth(curDate.getUTCMonth() + 1);
+    const curDate = addUkCalendarMonths(debtFreeDate, m);
     totalContributed += totalMonthlyPaymentGbp;
     // Compound previous balance + new contribution
     accumulatedWealth = (accumulatedWealth + totalMonthlyPaymentGbp) * (1 + monthlyRate);
@@ -294,14 +287,15 @@ function simulateSchedule(
   let firstQuickWinDebtName: string | undefined;
   let firstQuickWinMonth: number | undefined;
 
-  const simDate = new Date(referenceDate);
-  const displayDate = toLondonNoonUtc(referenceDate);
+  // Month n falls on the UK start date plus n calendar months, stepped from the start each
+  // time with the day clamped (31 January, 28 February, 31 March), so no month is skipped.
+  let displayDate = addUkCalendarMonths(referenceDate, 0);
 
   let month = 0;
   while (month < maxMonths) {
     month++;
-    simDate.setUTCMonth(simDate.getUTCMonth() + 1);
-    displayDate.setUTCMonth(displayDate.getUTCMonth() + 1);
+    displayDate = addUkCalendarMonths(referenceDate, month);
+    const monthUkDate = getUkCalendarDate(displayDate);
 
     const remainingDebts = activeDebts.filter((d) => d.balance > 0.01);
     if (remainingDebts.length === 0) {
@@ -330,9 +324,10 @@ function simulateSchedule(
       // Before a 0% deal ends the stored APR applies. From the end date on, the saved revert
       // APR applies, or the assumed rate when none is saved (0 is a saved rate).
       let currentApr = d.apr;
-      if (d.promoExpiryDate) {
-        const expiry = new Date(d.promoExpiryDate);
-        if (simDate.getTime() >= expiry.getTime()) {
+      // The deal has ended in a month that falls on or after its end date (UK dates).
+      const expiry = d.promoExpiryDate ? new Date(d.promoExpiryDate) : undefined;
+      if (expiry && !Number.isNaN(expiry.getTime())) {
+        if (monthUkDate >= getUkCalendarDate(expiry)) {
           const revert = resolvePromoRevertApr(d.revertApr);
           currentApr = Math.max(0, revert.aprPct);
           if (revert.assumed) d.revertAssumedApplied = true;

@@ -77,6 +77,26 @@ export function getUkCalendarDate(now: Date): string {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+/**
+ * 12:00 UTC on the UK calendar date `months` calendar months after the UK date of `start`.
+ * Always stepped from `start` itself, with the day clamped to the end of a shorter month, so
+ * 31 January plus 1 is 28 (or 29) February and plus 2 is 31 March: no month is skipped. Noon
+ * UTC falls on the same UK date in GMT and BST. `months` is a whole number (it may be negative).
+ */
+export function addUkCalendarMonths(start: Date, months: number): Date {
+  const [year, month, day] = getUkCalendarDate(start).split("-").map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const monthIndex = month - 1 + months;
+  const targetYear = year + Math.floor(monthIndex / 12);
+  const targetMonth = ((monthIndex % 12) + 12) % 12;
+  // Day 0 of the next month is the last day of the target month.
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(targetYear, targetMonth, Math.min(day, lastDay), 12));
+}
+
 export function isSupportedUkTaxYear(year: string): year is UkTaxYear {
   return (SUPPORTED_UK_TAX_YEARS as readonly string[]).includes(year);
 }
