@@ -617,7 +617,7 @@ jobs:
 
       - name: 🔬 Lint
         if: steps.changed.outputs.run == 'true'
-        run: bunx vp check apps/mobile
+        run: bun scripts/lint.ts apps/mobile
 
       - name: 🔎 Type check
         if: steps.changed.outputs.run == 'true'

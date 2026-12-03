@@ -42,7 +42,7 @@ describe("lint configuration", () => {
   test("root lint script never writes", () => {
     const { scripts } = readJson("package.json");
     expect(scripts.lint).not.toMatch(/--write|--apply/);
-    expect(scripts.lint).toBe("vp check");
+    expect(scripts.lint).toBe("bun scripts/lint.ts");
   });
 
   test("a local fixing script is available", () => {
