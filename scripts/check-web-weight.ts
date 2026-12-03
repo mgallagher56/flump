@@ -168,12 +168,12 @@ export function namedStylesheets(text: string): Array<string> {
   return [...text.matchAll(/["'`](\/assets\/[\w./-]+\.css)["'`]/g)].map((m) => m[1] ?? "");
 }
 
+type RouteAssets = { scripts: Array<string>; styles: Array<string> };
+
 /**
  * The script and stylesheet files a direct load of `id` brings in, as paths relative to the client
  * build. `readModule` returns a route module's text, to find the stylesheets it links itself.
  */
-type RouteAssets = { scripts: Array<string>; styles: Array<string> };
-
 export function routeAssets(
   manifest: RouteManifest,
   id: string,

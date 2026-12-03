@@ -16,12 +16,12 @@ export function plotPath(values: ReadonlyArray<number>, max: number, min = 0): s
     .join(" ");
 }
 
+type ChartPoint = { x: number; y: number; index: number };
+
 /**
  * Where the line has reached at progress `p` (0 to 1): its share across, its share from the top
  * and the nearest point's index, for the marker and its readout.
  */
-type ChartPoint = { x: number; y: number; index: number };
-
 export function pointAt(
   values: ReadonlyArray<number>,
   p: number,

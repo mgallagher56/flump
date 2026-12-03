@@ -26,11 +26,6 @@ const storedLiabilityBalance = (value: FormDataEntryValue | null): number => {
   return amount === 0 ? 0 : -amount;
 };
 
-/**
- * The loan kind, ownership and share, read as every account form reads them; absent stays unsent.
- * An edit posts the loan kind only when it changed, so an empty one there clears it back to "Not
- * set" (null). A new debt never sends an empty kind.
- */
 /** The fields an update-debt request sends; each only when the form carried it. */
 type DebtAccountUpdate = Partial<ReturnType<typeof loanKindAndOwnership>> & {
   name?: FormDataEntryValue;
@@ -42,6 +37,11 @@ type DebtAccountUpdate = Partial<ReturnType<typeof loanKindAndOwnership>> & {
   promoZeroPercentUntil?: string | null;
 };
 
+/**
+ * The loan kind, ownership and share, read as every account form reads them; absent stays unsent.
+ * An edit posts the loan kind only when it changed, so an empty one there clears it back to "Not
+ * set" (null). A new debt never sends an empty kind.
+ */
 const loanKindAndOwnership = (formData: FormData, { clearable }: { clearable: boolean }) => {
   const { accountSubtype, ownership, sharePercent } = accountFieldsFromForm(formData);
   return {

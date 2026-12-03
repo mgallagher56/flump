@@ -8,16 +8,16 @@ interface AccountLike {
   linkedAccountId?: string | null;
 }
 
+/** A list check that keeps the element type (`Array.isArray` narrows a readonly list to any[]). */
+const isList = <T>(value: ReadonlyArray<T> | null | undefined): value is ReadonlyArray<T> =>
+  Array.isArray(value);
+
 /**
  * The residential mortgage among a user's accounts: a Mortgage that is not buy to let (by its saved
  * kind first, `isBuyToLetAccount`), preferring the one linked to the home (`pickHomeProperty`).
  * With no link to the home, the first residential mortgage. Null when there is none, so a
  * buy-to-let mortgage's figures are never taken for the home's.
  */
-/** A list check that keeps the element type (`Array.isArray` narrows a readonly list to any[]). */
-const isList = <T>(value: ReadonlyArray<T> | null | undefined): value is ReadonlyArray<T> =>
-  Array.isArray(value);
-
 export function pickResidentialMortgage<T extends AccountLike>(
   accounts: ReadonlyArray<T> | null | undefined,
 ): T | null {
