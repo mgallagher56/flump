@@ -110,4 +110,12 @@ describe("TextField depth", () => {
       expect(box().boxShadow).toBe(INPUT_INSET[scheme]);
     },
   );
+  it("the text input itself is the 48 point touch target, running over the box's 1.5 point edge", async () => {
+    // Device check (M1 step 5): the input was 45 dp inside a 48 dp box, so Android's touch target
+    // was 45. Over the edge, the input fills the whole box: 48 - 2 x 1.5 + 2 x 1.5.
+    await render(ui());
+    const style = StyleSheet.flatten(screen.getByTestId("field").props.style) as ViewStyle;
+    expect(style.minHeight).toBe(48);
+    expect(style.marginVertical).toBe(-1.5);
+  });
 });
