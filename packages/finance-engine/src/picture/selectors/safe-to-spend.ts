@@ -3,6 +3,7 @@ import {
   type FigureWorking,
   type FigureWorkingPart,
   formatWorkingPounds,
+  withPenceRounding,
 } from "../../figure-working.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 import { calculateSafeToSpend } from "../../safe-to-spend-allowance.js";
@@ -136,13 +137,15 @@ export function selectSafeToSpend(
         amount: plannedSavings,
       });
     }
+    const sum = withPenceRounding(parts, result.monthlyDiscretionary);
+    const sumNotes = sum.note ? [...deductionNotes, sum.note] : deductionNotes;
     working = {
       kind: "sum",
       figureLabel: "safe to spend",
-      parts,
+      parts: sum.parts,
       total: result.monthlyDiscretionary,
       resultLabel: "safe to spend a month",
-      notes: deductionNotes.length > 0 ? deductionNotes : undefined,
+      notes: sumNotes.length > 0 ? sumNotes : undefined,
     };
   } else {
     const totalCommitments = round2(commitments.total + plannedSavings);

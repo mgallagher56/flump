@@ -1,6 +1,10 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { applyBudgetEntryShare } from "../../budget-entry-share.js";
-import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
+import {
+  type FigureWorking,
+  type FigureWorkingPart,
+  withPenceRounding,
+} from "../../figure-working.js";
 import { type Figure, figureKnown, figureUnknown } from "../figure.js";
 import type { MissingKey } from "../input.js";
 
@@ -182,37 +186,52 @@ export function selectBudgetTotals(
   const outgoingsParts: FigureWorkingPart[] = goingOutParts.filter((p) => p.labelKey !== "savings");
 
   const isShort = hasIncome && surplus < 0;
+  // Each part is rounded to the penny on its own, but left over and spending are rounded once
+  // from the rows, so the parts can miss by a penny: that penny is its own stated part.
+  const withNote = (notes: readonly string[], note: string | null): string[] =>
+    note ? [...notes, note] : [...notes];
+  const surplusSum = withPenceRounding(
+    [
+      { labelKey: "moneyIn", label: "money in", sign: "+", amount: roundedIncome },
+      { labelKey: "goingOut", label: "going out", sign: "-", amount: goingOutTotal },
+    ],
+    surplus,
+  );
   const surplusWorking: FigureWorking | null = hasIncome
     ? {
         kind: "sum",
         figureLabel: isShort ? "short each month" : "left over each month",
-        parts: [
-          { labelKey: "moneyIn", label: "money in", sign: "+", amount: roundedIncome },
-          { labelKey: "goingOut", label: "going out", sign: "-", amount: goingOutTotal },
-        ],
+        parts: surplusSum.parts,
         total: surplus,
         resultLabel: isShort ? "each month" : "left over each month",
-        notes: [BUDGET_SURPLUS_NOTE, ...assumptionNotes],
+        notes: withNote([BUDGET_SURPLUS_NOTE, ...assumptionNotes], surplusSum.note),
       }
     : null;
+  const shortfallSum = withPenceRounding(
+    [
+      { labelKey: "goingOut", label: "going out", sign: "+", amount: goingOutTotal },
+      { labelKey: "moneyIn", label: "money in", sign: "-", amount: roundedIncome },
+    ],
+    Math.abs(surplus),
+  );
   const shortfallWorking: FigureWorking | null = isShort
     ? {
         kind: "sum",
         figureLabel: "short each month",
-        parts: [
-          { labelKey: "goingOut", label: "going out", sign: "+", amount: goingOutTotal },
-          { labelKey: "moneyIn", label: "money in", sign: "-", amount: roundedIncome },
-        ],
+        parts: shortfallSum.parts,
         total: Math.abs(surplus),
         resultLabel: "short each month",
-        notes: [BUDGET_SURPLUS_NOTE, ...assumptionNotes],
+        notes: withNote([BUDGET_SURPLUS_NOTE, ...assumptionNotes], shortfallSum.note),
       }
     : null;
+  const outgoingsSum = withPenceRounding(outgoingsParts, outgoings);
+  const incomeSum = withPenceRounding(incomeParts, roundedIncome);
 
   const incomeNotes: string[] = [];
   if (incomeConverted) incomeNotes.push("Weekly and yearly entries are shown as a monthly amount.");
   if (incomeHasJoint) incomeNotes.push("Joint income counts your share only.");
   incomeNotes.push(...assumptionNotes);
+  if (incomeSum.note) incomeNotes.push(incomeSum.note);
 
   const totals: BudgetTotals = {
     income: roundedIncome,
@@ -231,7 +250,7 @@ export function selectBudgetTotals(
         ? {
             kind: "sum",
             figureLabel: "money in each month",
-            parts: incomeParts,
+            parts: incomeSum.parts,
             total: roundedIncome,
             resultLabel: "money in each month",
             notes: incomeNotes.length > 0 ? incomeNotes : undefined,
@@ -247,10 +266,13 @@ export function selectBudgetTotals(
       outgoings: {
         kind: "sum",
         figureLabel: "spending each month",
-        parts: outgoingsParts,
+        parts: outgoingsSum.parts,
         total: outgoings,
         resultLabel: "spending each month",
-        notes: ["Planned savings in your budget are not counted here."],
+        notes: withNote(
+          ["Planned savings in your budget are not counted here."],
+          outgoingsSum.note,
+        ),
       },
     },
   };
