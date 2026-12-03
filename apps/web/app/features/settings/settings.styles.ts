@@ -36,7 +36,8 @@ export const compactSection = cva({
   base: {
     '& > [id$="-header"]': { borderBottomWidth: "0", paddingBottom: "1.5", marginBottom: "0" },
     "& [data-tile-tone]": { display: "none" },
-    "& h2": { textStyle: "heading.sm" },
+    // Match SectionHeader's own selector weight so the prototype's compact 16px heading wins across widths.
+    '& > [id$="-header"] h2': { fontSize: "md", lineHeight: "subheading" },
   },
 });
 

@@ -186,16 +186,19 @@ describe("<DataTab />", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
-  it("lays out safe choices before destructive ones in a 2x2 grid and preserves W3 hooks", () => {
+  it("orders Download, Delete financial data, Delete account, then Privacy without CSS order tricks and keeps the D3 2x2 grid", () => {
     render(<DataTab />);
     const tab = screen.getByTestId("settings-data-tab");
     const sections = Array.from(tab.children).filter((el) => el.tagName === "SECTION");
     expect(sections.map((el) => el.id)).toEqual([
       "export-data-section",
-      "settings-privacy-choices",
       "settings-reset-data",
       "delete-account-section",
+      "settings-privacy-choices",
     ]);
+    for (const section of sections) {
+      expect(section.className.split(" ").some((c) => c.startsWith("ord_"))).toBe(false);
+    }
     expect(tab.className).toContain("grid-tc_repeat(2,_minmax(0,_1fr))");
     expect(tab.className).toContain('grid-template-areas_"export_privacy"_"reset_delete"');
     expect(tab.className).toContain("bd-t-c_border.strong");
@@ -231,6 +234,9 @@ describe("<DataTab />", () => {
       expect(classes.some((c) => c.includes("[data-tile-tone]") && c.endsWith("d_none"))).toBe(
         true,
       );
+      expect(
+        classes.some((c) => c.includes("-header") && c.includes("h2") && c.endsWith("fs_md")),
+      ).toBe(true);
       const card = section.querySelector("[data-card]") as HTMLElement;
       expect(card.className).toContain("py_3.5");
       expect(card.className).toContain("px_4");
