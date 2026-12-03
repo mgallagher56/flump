@@ -1,10 +1,11 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
-import { render, screen } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import { StyleSheet, type TextStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text, type TextProps } from "./Text";
 import { textStates } from "./Text.states";
+import { breaksInsideWord, wholeWordsFloor } from "./Text.styles";
 
 const styleOf = (testID: string) =>
   StyleSheet.flatten(screen.getByTestId(testID).props.style) as TextStyle;
@@ -69,51 +70,50 @@ describe("Text", () => {
     expect(screen.getByTestId("free").props.numberOfLines).toBeUndefined();
   });
 
-  it("wholeWords allows one line per word and shrinks a word too wide for the line, down to 14 points' share", async () => {
-    // Device check (M1 step 5, iOS at the largest text size): "Your accou / nts". At most one line
-    // per word, a break can only fall between words; past that the text shrinks instead.
+  it("wholeWords steps smaller when a line breaks inside a word, down to its floor, with no line limit", async () => {
+    // Device check (M1 r3, iOS at the largest text size): "Persona / l current account". One line
+    // per word still fitted, so nothing shrank; the laid-out lines show the break instead.
     await render(
       <ThemeProvider scheme="light">
         <Text testID="title" textStyle="pageTitle" wholeWords>
-          Your accounts
+          Personal current account
         </Text>
-        <Text testID="name" wholeWords>
-          Business account here
-        </Text>
-        <Text testID="plain">Your accounts</Text>
       </ThemeProvider>,
     );
-    const title = screen.getByTestId("title").props;
-    expect(title.numberOfLines).toBe(2);
-    expect(title.adjustsFontSizeToFit).toBe(true);
-    // fontSizes.sm (14) over pageTitle's 32 on a phone.
-    expect(title.minimumFontScale).toBe(0.5);
-    expect(title.maxFontSizeMultiplier).toBeUndefined();
-    const name = screen.getByTestId("name").props;
-    expect(name.numberOfLines).toBe(3);
-    // 14 over body.md's 16.
-    expect(name.minimumFontScale).toBe(0.875);
-    expect(screen.getByTestId("plain").props.adjustsFontSizeToFit).toBeUndefined();
+    const title = () => screen.getByTestId("title");
+    const size = () => (StyleSheet.flatten(title().props.style) as TextStyle).fontSize;
+    expect(title().props.numberOfLines).toBeUndefined();
+    expect(title().props.adjustsFontSizeToFit).toBeUndefined();
+    expect(size()).toBe(32);
+    const layout = (lines: string[]) =>
+      act(() => {
+        title().props.onTextLayout({ nativeEvent: { lines: lines.map((text) => ({ text })) } });
+      });
+    // Between words: nothing changes.
+    await layout(["Personal ", "current ", "account"]);
+    expect(size()).toBe(32);
+    // Inside a word: one step (0.9).
+    await layout(["Persona", "l current ", "account"]);
+    expect(size()).toBeCloseTo(28.8, 6);
+    // Never below the floor: 14 over 32 is under 0.5, so 0.5, 16 points.
+    for (let i = 0; i < 20; i += 1) await layout(["Persona", "l current ", "account"]);
+    expect(size()).toBe(16);
   });
 
-  it("wholeWords takes its floor from the size a style draws it at, not the token's (review S6)", async () => {
-    // A KPI figure in words: numeric.kpi (32) drawn at fontSizes.2xl (24). 14 / 24, not 14 / 32,
-    // so it never shrinks below 14 points at the person's text size. Also under a preview scale.
-    for (const textScale of [1, 2]) {
-      await render(
-        <ThemeProvider scheme="light" textScale={textScale}>
-          <Text
-            testID="words"
-            textStyle="numeric.kpi"
-            wholeWords
-            style={{ fontSize: 24 * textScale }}
-          >
-            Not paid off
-          </Text>
-        </ThemeProvider>,
-      );
-      expect(screen.getByTestId("words").props.minimumFontScale).toBeCloseTo(14 / 24, 10);
-    }
+  it("wholeWords takes its floor from the size a style draws it at, not the token's (review S6)", () => {
+    // A KPI figure in words: numeric.kpi (32) drawn at fontSizes.2xl (24). 14 / 24, not 14 / 32.
+    const theme = { fontSizes: { sm: 14 } } as unknown as Parameters<typeof wholeWordsFloor>[1];
+    expect(wholeWordsFloor("numeric.kpi", theme, 24)).toBeCloseTo(14 / 24, 10);
+    expect(wholeWordsFloor("body.md", theme)).toBe(0.875);
+    expect(wholeWordsFloor("pageTitle", theme)).toBe(0.5);
+  });
+
+  it("breaksInsideWord tells a break inside a word from one between words", () => {
+    expect(breaksInsideWord(["Persona", "l current account"])).toBe(true);
+    expect(breaksInsideWord(["£641,70", "0"])).toBe(true);
+    expect(breaksInsideWord(["Personal ", "current account"])).toBe(false);
+    expect(breaksInsideWord(["Debt-", "free date"])).toBe(false);
+    expect(breaksInsideWord(["One line"])).toBe(false);
   });
 
   it("never turns off the system text size", async () => {

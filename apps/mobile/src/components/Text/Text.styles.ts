@@ -1,5 +1,4 @@
 import type { ColorKey } from "@flump/tokens/native";
-import type { ReactNode } from "react";
 import { StyleSheet, type TextStyle } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
 import { SHRINK_FLOOR, type TextStyleKey, textStyle } from "../../theme/textStyle";
@@ -54,26 +53,29 @@ export function scaledTextStyle(key: TextStyleKey, theme: Theme): TextStyle {
 }
 
 /**
- * `wholeWords`: one line per word at most, so a break can only fall between words, and a word too
- * wide for the line shrinks the text instead (React Native's `adjustsFontSizeToFit` shrinks until
- * the text fits that many lines). The floor is `fontSizes.sm` at the person's text size, as a
- * share of the size the text is drawn at: `drawnSize` where a style overrides the token's size (a
- * KPI figure in words at 24, not `numeric.kpi`'s 32), else the token's. A text at or under 14 never
- * shrinks. Null for anything but a string.
+ * `wholeWords`: the least the text may shrink, as a share of the size it is drawn at. The floor is
+ * `fontSizes.sm` at the person's text size, as a share of `drawnSize` where a style overrides the
+ * token's size (a KPI figure in words at 24, not `numeric.kpi`'s 32), else the token's, and never
+ * under SHRINK_FLOOR (at 200% text never smaller than at the default size). 1: never shrinks.
  */
-export function wholeWordsFit(
-  children: ReactNode,
-  key: TextStyleKey,
-  theme: Theme,
-  drawnSize?: number,
-): { numberOfLines: number; adjustsFontSizeToFit: true; minimumFontScale: number } | null {
-  if (typeof children !== "string") return null;
-  const words = children.trim().split(/\s+/).filter(Boolean).length;
-  if (words === 0) return null;
+export function wholeWordsFloor(key: TextStyleKey, theme: Theme, drawnSize?: number): number {
   const size = drawnSize ?? (textStyle(key).fontSize as number);
-  return {
-    numberOfLines: words,
-    adjustsFontSizeToFit: true,
-    minimumFontScale: Math.max(SHRINK_FLOOR, Math.min(1, theme.fontSizes.sm / size)),
-  };
+  return Math.max(SHRINK_FLOOR, Math.min(1, theme.fontSizes.sm / size));
+}
+
+/** How much smaller each step makes a `wholeWords` text that broke inside a word. */
+export const WHOLE_WORDS_STEP = 0.9;
+
+/**
+ * True when the laid-out lines break inside a word: a line ends on a letter or digit and the next
+ * starts on one. A break after a space or a hyphen ("Debt-" / "free") is between words. Both
+ * platforms keep the space that ended a line in that line's text.
+ */
+export function breaksInsideWord(lines: readonly string[]): boolean {
+  for (let i = 0; i < lines.length - 1; i += 1) {
+    const end = (lines[i] as string).slice(-1);
+    const start = (lines[i + 1] as string).slice(0, 1);
+    if (/[\p{L}\p{N}]/u.test(end) && /[\p{L}\p{N}]/u.test(start)) return true;
+  }
+  return false;
 }
