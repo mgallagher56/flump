@@ -312,6 +312,7 @@ export const DebtContainer: FC = () => {
             payoffAchievable={saved.payoffAchievable}
             promoRevertAssumed={saved.promoRevertAssumed.length > 0}
             totalDebt={totalDebt}
+            workings={saved.workings}
             onAddRate={() => setEditingId(missingAprIds[0] ?? null)}
           />
 

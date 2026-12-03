@@ -1,4 +1,4 @@
-import { ASSUMED_PROMO_REVERT_APR_PCT } from "@flump/finance-engine";
+import { ASSUMED_PROMO_REVERT_APR_PCT, type DebtPageFigures } from "@flump/finance-engine";
 import { Button, HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
@@ -23,6 +23,8 @@ export interface DebtSummaryProps {
   onAddRate?: () => void;
   /** True when a 0% deal ends inside the schedule with no rate saved for after it. */
   promoRevertAssumed?: boolean;
+  /** Engine-built workings for total debt, debt-free date and monthly minimum total (W5 / G15). */
+  workings?: DebtPageFigures["workings"];
 }
 
 /** How the debt-free date is worked out (UX extra C): its inputs and assumptions, no judgement. */
@@ -51,6 +53,7 @@ export const DebtSummary: FC<DebtSummaryProps> = ({
   payoffAchievable = true,
   onAddRate,
   promoRevertAssumed = false,
+  workings,
 }) => {
   const { formatCurrency } = useFormatCurrency();
   const aprUnknown = missingAprCount > 0;
@@ -62,6 +65,7 @@ export const DebtSummary: FC<DebtSummaryProps> = ({
         label="Total you owe"
         subline={`Across ${debtCount} ${debtCount === 1 ? "debt" : "debts"}`}
         value={<span data-figure="debt.total">{formatCurrency(Math.abs(totalDebt))}</span>}
+        working={workings?.totalDebt}
       />
       <KpiStrip
         emptyPrompt={{
@@ -77,25 +81,29 @@ export const DebtSummary: FC<DebtSummaryProps> = ({
         }}
         items={[
           <KpiCard
-            explain={ESTIMATE_EXPLAIN}
+            explain={workings ? undefined : ESTIMATE_EXPLAIN}
             key="date"
             label="Debt-free date"
             subtext="Estimate"
             unset={aprUnknown}
             value={aprUnknown ? null : payoffAchievable ? debtFreeDate : "Not paid off"}
+            working={!aprUnknown ? workings?.debtFreeDate : undefined}
           />,
           <KpiCard
             // The total is added up from the saved minimums. The explain also keeps this card's
             // label row the same height as its neighbour, which carries an info button.
             explain={
-              minimumEstimated
-                ? "The minimum payments saved on your debts, added up. Where none is saved, an estimate is used."
-                : "The minimum payments saved on your debts, added up."
+              workings
+                ? undefined
+                : minimumEstimated
+                  ? "The minimum payments saved on your debts, added up. Where none is saved, an estimate is used."
+                  : "The minimum payments saved on your debts, added up."
             }
             key="monthly"
             label="Paying each month"
             subtext={`Minimum payments${minimumEstimated ? ", some are estimates" : ""}`}
             value={monthlyMinimumTotal}
+            working={workings?.monthlyMinimumTotal}
           />,
         ]}
       />

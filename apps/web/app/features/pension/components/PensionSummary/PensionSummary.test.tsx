@@ -88,4 +88,31 @@ describe("<PensionSummary />", () => {
     expect(getByText("Add your salary to see what goes in each month")).toBeDefined();
     expect(queryByText("Going in each month")).toBeNull();
   });
+
+  test("wires FigureWorking on Total in your pots and Going in each month", () => {
+    const { getByRole } = customRender(
+      <PensionSummary
+        {...props}
+        workings={{
+          totalValue: {
+            kind: "sum",
+            figureLabel: "total in your pots",
+            parts: [{ labelKey: "p1", label: "Workplace", sign: "+", amount: 96000 }],
+            total: 96000,
+          },
+          monthlyTotal: {
+            kind: "sum",
+            figureLabel: "going in each month",
+            parts: [
+              { labelKey: "emp", label: "you (5%)", sign: "+", amount: 332 },
+              { labelKey: "empr", label: "your employer (3%)", sign: "+", amount: 200 },
+            ],
+            total: 532,
+          },
+        }}
+      />,
+    );
+    expect(getByRole("button", { name: "How total in your pots is worked out" })).toBeDefined();
+    expect(getByRole("button", { name: "How going in each month is worked out" })).toBeDefined();
+  });
 });

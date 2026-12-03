@@ -130,9 +130,11 @@ export const loader = async (args: LoaderFunctionArgs) => {
     budgetEntries,
     user,
     // The shared picture's savings figures (audit slice 3): the page shows these, not its own sums.
-    // Only these two leave the server, not the whole picture.
+    // Only these leave the server, not the whole picture.
     savingsBalance: picture?.savings.balance ?? 0,
+    savingsBalanceWorking: picture?.savings.working ?? null,
     isaAllowanceUsed: picture?.isaAllowanceUsed ?? null,
+    isaAllowanceWorking: picture?.isaAllowanceWorking ?? null,
   });
 };
 

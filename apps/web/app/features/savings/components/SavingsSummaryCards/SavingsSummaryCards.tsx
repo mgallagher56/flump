@@ -1,4 +1,4 @@
-import type { SavingsInterestEstimate } from "@flump/finance-engine";
+import type { FigureWorking, SavingsInterestEstimate } from "@flump/finance-engine";
 import { HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import type { FC, ReactElement } from "react";
 import { kpiFigure } from "./SavingsSummaryCards.styles";
@@ -17,6 +17,13 @@ export interface SavingsSummaryCardsProps {
   isaUsed: number | null;
   /** True when an account has ISA in its name. False hides the ISA card. */
   hasIsaAccount: boolean;
+  /** Engine-built workings for total savings, saved each month, interest and ISA paid in (W5 / G15). */
+  workings?: {
+    total?: FigureWorking;
+    monthly?: FigureWorking | null;
+    interest?: FigureWorking | null;
+    isa?: FigureWorking | null;
+  };
 }
 
 const isReal = (value: number | null): value is number =>
@@ -91,6 +98,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   interest,
   isaUsed,
   hasIsaAccount,
+  workings,
 }) => {
   const cards: Array<ReactElement> = [];
   const single = accountCount === 1;
@@ -102,6 +110,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
         subtext={single ? "Into your account" : "Across your accounts"}
         value={Math.round(monthlySaving)}
         valueFormat={{ fractionDigits: 0 }}
+        working={workings?.monthly ?? undefined}
       />,
     );
   }
@@ -111,12 +120,13 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   if (interest && isReal(interest.total) && Math.round(interest.total) > 0) {
     cards.push(
       <KpiCard
-        explain={interestExplain(interest)}
+        explain={workings?.interest ? undefined : interestExplain(interest)}
         key="interest"
         label={INTEREST_LABEL}
         subtext={interestSubtext(interest)}
         value={Math.round(interest.total)}
         valueFormat={{ fractionDigits: 0 }}
+        working={workings?.interest ?? undefined}
       />,
     );
   }
@@ -125,12 +135,13 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   if (cards.length > 0 && hasIsaAccount) {
     cards.push(
       <KpiCard
-        explain={ISA_EXPLAIN}
+        explain={workings?.isa ? undefined : ISA_EXPLAIN}
         key="isa"
         label="Paid into ISAs this tax year"
         subtext="From what you save each month, since 6 April"
         value={isReal(isaUsed) ? isaUsed : <span className={kpiFigure()}>{ISA_NONE}</span>}
         valueFormat={{ fractionDigits: 0 }}
+        working={workings?.isa ?? undefined}
       />,
     );
   }
@@ -142,6 +153,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
         subline={`Across ${accountCount === 1 ? "1 savings or investment account" : `${accountCount} savings and investment accounts`}`}
         value={totalSavingsBalance}
         valueFormat={{ fractionDigits: 0 }}
+        working={workings?.total}
       />
       {cards.length > 0 ? (
         <KpiStrip columns={cards.length as 1 | 2 | 3}>{cards}</KpiStrip>

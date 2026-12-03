@@ -257,7 +257,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     nationalInsurance: v.nationalInsurance,
     pension: v.pension,
     studentLoan: v.studentLoan,
-    takeHomeMonthly: v.monthly,
+    takeHome: v.annual,
   });
   const pensionAndLoan = parts.pension + parts.studentLoan;
 
@@ -270,11 +270,11 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   const takeHomeHero = (
     <HeroFigure
       estimateLabel={DELTA_PANEL_COPY.unverifiedBadge}
-      explain={`Your saved salary before tax, less Income Tax, National Insurance, pension and student loan, at ${taxYear} rates.`}
       label={heroLabel}
       subline={loanLeftOut ? loanLeftOutNotice : "After tax and deductions"}
       value={parts.takeHome}
       valueFormat={{ fractionDigits: 0 }}
+      working={v.workings.takeHome}
     />
   );
   const payBeforeTaxCard = (
@@ -284,6 +284,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       subtext="Your saved salary, a month"
       value={Math.round(salary / 12)}
       valueFormat={{ fractionDigits: 0 }}
+      working={v.workings.payBeforeTax}
     />
   );
   const secondCard =
@@ -293,6 +294,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         label="Tax and National Insurance"
         value={parts.incomeTax + parts.nationalInsurance}
         valueFormat={{ fractionDigits: 0 }}
+        working={v.workings.secondCard}
       />
     ) : (
       <KpiCard
@@ -301,6 +303,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         notSetLabel="None"
         value={parts.incomeTax > 0 ? parts.incomeTax : null}
         valueFormat={{ fractionDigits: 0 }}
+        working={v.workings.secondCard}
       />
     );
   const pensionLabel =
@@ -316,6 +319,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         label={pensionLabel}
         value={pensionAndLoan}
         valueFormat={{ fractionDigits: 0 }}
+        working={v.workings.thirdCard}
       />
     ) : (
       <KpiCard
@@ -324,6 +328,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         notSetLabel="None"
         value={parts.nationalInsurance > 0 ? parts.nationalInsurance : null}
         valueFormat={{ fractionDigits: 0 }}
+        working={v.workings.thirdCard}
       />
     );
 
@@ -374,7 +379,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         pension={v.pension}
         salary={salary}
         studentLoan={v.studentLoan}
-        takeHomeMonthly={v.monthly}
+        takeHome={v.annual}
       />
 
       <ScenarioZone
