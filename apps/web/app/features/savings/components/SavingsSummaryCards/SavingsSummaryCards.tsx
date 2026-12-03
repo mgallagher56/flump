@@ -19,7 +19,7 @@ export interface SavingsSummaryCardsProps {
   hasIsaAccount: boolean;
   /** Engine-built workings for total savings, saved each month, interest and ISA paid in (W5 / G15). */
   workings?: {
-    total?: FigureWorking;
+    total?: FigureWorking | null;
     monthly?: FigureWorking | null;
     interest?: FigureWorking | null;
     isa?: FigureWorking | null;
@@ -30,17 +30,8 @@ const isReal = (value: number | null): value is number =>
   value !== null && Number.isFinite(value) && value > 0;
 
 export const ISA_NONE = "None";
-export const ISA_EXPLAIN =
-  "Your saved monthly amount into accounts with ISA in their name, for each month since 6 April. The ISA allowance is £20,000 a year.";
 
 export const INTEREST_LABEL = "Interest over the next 12 months";
-
-const pounds = (value: number) =>
-  new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    maximumFractionDigits: 0,
-  }).format(Math.round(value));
 
 /**
  * The ISA and other parts as shown, in whole pounds: rounded so the two add up to the pounds on
@@ -65,24 +56,6 @@ export const interestSubtext = (interest: SavingsInterestEstimate): string => {
   return "An estimate, before tax.";
 };
 
-export const interestExplain = (interest: SavingsInterestEstimate): string => {
-  const parts = [
-    "An estimate from each savings account's balance, interest rate and monthly saving, if the rate stays the same.",
-    "It assumes each month's saving goes in at the end of the month.",
-  ];
-  const shown = shownParts(interest);
-  if (shown.isa > 0 && shown.other > 0) {
-    parts.push(`${pounds(shown.isa)} is from ISAs and ${pounds(shown.other)} from other savings.`);
-  }
-  parts.push(
-    "Interest in an ISA is tax-free. Whether you pay tax on other interest depends on your other income.",
-  );
-  if (interest.accountsWithoutRate > 0) {
-    parts.push("Accounts without an interest rate are not counted.");
-  }
-  return parts.join(" ");
-};
-
 export const KPI_PROMPT_TITLE =
   "Add what you save each month and your interest rates to see more here";
 
@@ -105,6 +78,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   if (isReal(monthlySaving)) {
     cards.push(
       <KpiCard
+        id="savings-monthly"
         key="monthly"
         label="Saved each month"
         subtext={single ? "Into your account" : "Across your accounts"}
@@ -120,7 +94,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   if (interest && isReal(interest.total) && Math.round(interest.total) > 0) {
     cards.push(
       <KpiCard
-        explain={workings?.interest ? undefined : interestExplain(interest)}
+        id="savings-interest"
         key="interest"
         label={INTEREST_LABEL}
         subtext={interestSubtext(interest)}
@@ -135,7 +109,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   if (cards.length > 0 && hasIsaAccount) {
     cards.push(
       <KpiCard
-        explain={workings?.isa ? undefined : ISA_EXPLAIN}
+        id="savings-isa-used"
         key="isa"
         label="Paid into ISAs this tax year"
         subtext="From what you save each month, since 6 April"
@@ -153,7 +127,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
         subline={`Across ${accountCount === 1 ? "1 savings or investment account" : `${accountCount} savings and investment accounts`}`}
         value={totalSavingsBalance}
         valueFormat={{ fractionDigits: 0 }}
-        working={workings?.total}
+        working={workings?.total ?? undefined}
       />
       {cards.length > 0 ? (
         <KpiStrip columns={cards.length as 1 | 2 | 3}>{cards}</KpiStrip>

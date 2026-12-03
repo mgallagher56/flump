@@ -7,7 +7,7 @@ import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { BudgetEntry } from "~/types/budget";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
-import { figure, inlineLink, overviewRoot } from "./BudgetOverview.styles";
+import { figure, heroWorkingButton, inlineLink, overviewRoot } from "./BudgetOverview.styles";
 
 export interface BudgetOverviewProps {
   entries: BudgetEntry[];
@@ -63,11 +63,17 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
           (owner ruling 2026-11-15). Named first, so it never reads as a second "left over" figure
           (phone audit P23). */}
         Safe to spend before flexible spending:{" "}
-        <span className={figure()} data-figure="safeToSpend.monthly">
+        <span className={figure()} data-figure="safeToSpend.monthly" id="budget-safe-to-spend">
           {formatCurrency(facts.safeToSpendMonthly ?? 0, { maximumFractionDigits: 0 })}
         </span>
-        {safeToSpendWorking ? <FigureWorking working={safeToSpendWorking} /> : null} a month, after
-        essential spending, debt payments and savings.
+        {safeToSpendWorking ? (
+          <FigureWorking
+            className={heroWorkingButton()}
+            id="budget-safe-to-spend-working"
+            working={safeToSpendWorking}
+          />
+        ) : null}{" "}
+        a month, after essential spending, debt payments and savings.
       </>
     ) : facts.subline === "addSalary" ? (
       <>
@@ -122,6 +128,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
         }
         items={[
           <KpiCard
+            id="budget-money-in"
             key="income"
             label="Money in each month"
             subtext="After tax"
@@ -130,6 +137,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
             working={budgetWorkings?.income ?? undefined}
           />,
           <KpiCard
+            id="budget-going-out"
             key="out"
             label="Going out each month"
             subtext="Bills, spending and savings"

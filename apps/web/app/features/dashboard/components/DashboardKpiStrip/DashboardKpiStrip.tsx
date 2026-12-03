@@ -32,7 +32,6 @@ export interface DashboardKpiStripProps {
 export const stripShowsDebt = (totalOwed: number | null): boolean =>
   totalOwed !== null && totalOwed > 0;
 
-/** How "left over each month" is worked out, for the card's explain tip (copy guide: plain, no judgement). */
 /** One plain caption on every card, so the cards read evenly (R2-4). */
 export const LEFT_OVER_CAPTION = "From your budget";
 export const OWED_CAPTION = "Cards, loans and overdrafts";
@@ -40,9 +39,6 @@ export const PENSION_CAPTION = "From your accounts";
 
 export const INCOME_ONLY_LABEL = "Income in your budget";
 export const ADD_SPENDING_PROMPT = "Add your spending to see what is left over each month";
-
-export const LEFT_OVER_EXPLAIN =
-  "The income in your budget, minus your bills, living costs and what you put aside for savings each month.";
 
 const addLink = (to: string, text: string) => (
   <Button asChild size="sm" variant="ghost">
@@ -74,6 +70,7 @@ export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
   const leftOver =
     incomeOnly !== null ? (
       <KpiCard
+        id="home-budget-income"
         key="income"
         label={INCOME_ONLY_LABEL}
         subtext={
@@ -99,7 +96,7 @@ export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
     ) : (
       <KpiCard
         emptyAction={monthlySurplus === null ? addLink("/app/budget", "Add your budget") : null}
-        explain={monthlySurplus === null || firstWorking ? undefined : LEFT_OVER_EXPLAIN}
+        id="home-left-over"
         key="left-over"
         label={short ? "Short each month" : "Left over each month"}
         subtext={monthlySurplus === null ? undefined : (leavesOut ?? LEFT_OVER_CAPTION)}
@@ -117,6 +114,7 @@ export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
 
   const second: ReactElement | null = showDebt ? (
     <KpiCard
+      id="home-what-you-owe"
       key="owed"
       label="What you owe"
       subtext={OWED_CAPTION}
@@ -130,6 +128,7 @@ export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
     />
   ) : pensionPot === null ? null : (
     <KpiCard
+      id="home-pension-pots"
       key="pension"
       label="Pension pots"
       subtext={PENSION_CAPTION}

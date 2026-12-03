@@ -2,6 +2,7 @@ import {
   compareAvalancheAndSnowball,
   debtPageDebts,
   debtScenarioOutcome,
+  type FigureWorking,
   selectDebtPage,
 } from "@flump/finance-engine";
 import type { DebtItem, DebtPageDebt } from "@flump/finance-engine";
@@ -73,6 +74,7 @@ export const DebtContainer: FC = () => {
         liquidSavings: number;
         monthlyEssentialExpenses: number | null;
         totalDebt?: number;
+        totalDebtWorking?: FigureWorking | null;
       }
     | undefined;
   const budgetLeftOver = debtInputs?.monthlySurplus ?? null;
@@ -106,8 +108,14 @@ export const DebtContainer: FC = () => {
   // figure, so an overdrawn current account counts here as it does on the dashboard (it is never
   // a payoff item, so the schedules leave it out).
   const saved = useMemo(
-    () => selectDebtPage({ debts, accounts, totalDebt: debtInputs?.totalDebt }),
-    [debts, accounts, debtInputs?.totalDebt],
+    () =>
+      selectDebtPage({
+        debts,
+        accounts,
+        totalDebt: debtInputs?.totalDebt,
+        totalDebtWorking: debtInputs?.totalDebtWorking,
+      }),
+    [debts, accounts, debtInputs?.totalDebt, debtInputs?.totalDebtWorking],
   );
   const activeResult =
     selectedStrategy === "avalanche" ? comparison.avalanche : comparison.snowball;

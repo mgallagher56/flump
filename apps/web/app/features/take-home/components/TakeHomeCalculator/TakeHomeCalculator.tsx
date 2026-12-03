@@ -1,6 +1,7 @@
 import {
   getUkTaxYearContext,
   isFigureKnown,
+  monthlyPayParts,
   profileFactsFromProfile,
   selectTakeHome,
   studentLoanThresholdNotPublishedNotice,
@@ -28,7 +29,7 @@ import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { NextPoundExplorer, useNextPoundScenario } from "../NextPoundExplorer";
 import { PayRiseTool } from "../PayRiseTool";
-import { monthlyPayParts, TakeHomeBreakdown } from "../TakeHomeBreakdown";
+import { TakeHomeBreakdown } from "../TakeHomeBreakdown";
 import {
   calculatorRoot,
   detailHint,
@@ -279,6 +280,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   );
   const payBeforeTaxCard = (
     <KpiCard
+      id="take-home-pay-before-tax"
       key="pay-before-tax"
       label="Monthly pay before tax"
       subtext="Your saved salary, a month"
@@ -290,6 +292,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   const secondCard =
     pensionAndLoan > 0 ? (
       <KpiCard
+        id="take-home-tax-and-ni"
         key="tax"
         label="Tax and National Insurance"
         value={parts.incomeTax + parts.nationalInsurance}
@@ -298,6 +301,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       />
     ) : (
       <KpiCard
+        id="take-home-income-tax"
         key="income-tax"
         label="Income Tax"
         notSetLabel="None"
@@ -315,6 +319,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   const thirdCard =
     pensionAndLoan > 0 ? (
       <KpiCard
+        id="take-home-pension-and-loan"
         key="pension"
         label={pensionLabel}
         value={pensionAndLoan}
@@ -323,6 +328,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       />
     ) : (
       <KpiCard
+        id="take-home-ni"
         key="ni"
         label="National Insurance"
         notSetLabel="None"

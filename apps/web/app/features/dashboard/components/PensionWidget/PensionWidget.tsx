@@ -1,4 +1,4 @@
-import { buildPensionRateShareWorking, type FigureWorking } from "@flump/finance-engine";
+import type { FigureWorking, PensionRateShare } from "@flump/finance-engine";
 import { formatNumber, Money } from "@repo/ui";
 import type { FC } from "react";
 import { WIDGET_ICONS } from "../../widgetIcons";
@@ -8,9 +8,10 @@ export interface PensionWidgetProps {
   data: {
     totalPensionBalance: number;
     potsCount: number;
-    employeePercent: number | null;
-    employerPercent: number | null;
+    employeePercent?: number | null;
+    employerPercent?: number | null;
     potsWorking?: FigureWorking | null;
+    rateShare?: PensionRateShare | null;
   };
   /**
    * The KPI strip already shows the pension pots (no debt to show there), so the card shows the
@@ -43,9 +44,9 @@ export const PensionWidget: FC<PensionWidgetProps> = ({ data, potInStrip = false
     );
   }
 
-  const { employeePercent, employerPercent } = data;
-  const ratesKnown = employeePercent != null && employerPercent != null;
-  const total = ratesKnown ? employeePercent + employerPercent : null;
+  const rateShare = data.rateShare ?? null;
+  const ratesKnown = rateShare !== null;
+  const total = rateShare?.total ?? null;
   return (
     <WidgetCard
       figure={
@@ -70,7 +71,8 @@ export const PensionWidget: FC<PensionWidgetProps> = ({ data, potInStrip = false
           : { to: "/app/pension#pension-details", label: "Add contribution rates" }
       }
       title="Pension"
-      working={ratesKnown ? buildPensionRateShareWorking(employeePercent, employerPercent) : null}
+      working={rateShare?.working ?? null}
+      workingId="widget-pension-rate-share-working"
     />
   );
 };

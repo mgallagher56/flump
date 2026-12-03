@@ -6,7 +6,6 @@ import {
   getCurrentUKTaxYear,
   isFigureKnown,
   isRecordActiveInTaxYear,
-  PortfolioSnapshot,
   profileFactsFromProfile,
   recordedTotalsForTaxYear,
   selectCheckInPartDone,
@@ -91,7 +90,6 @@ export const loader = async (args: LoaderFunctionArgs) => {
 
   // Every derived figure comes from the one financial picture, which the shared loader builds
   // from every saved row it needs (E23 section 2; audit slice 3, decision 10).
-  const portfolioSnapshot = new PortfolioSnapshot(accounts, accountDetails);
   const { totalAssets, totalLiabilities, netWorth, liquidCash, homeEstimate, basis, leftOut } =
     picture.netWorth;
   const budget = knownOrNull(picture.budget);
@@ -120,13 +118,13 @@ export const loader = async (args: LoaderFunctionArgs) => {
   const pensionAccounts = Array.isArray(accounts)
     ? accounts.filter((a: any) => a.type === "Pension")
     : [];
-  const totalPensionBalance = portfolioSnapshot.getTotalPensions();
+  const totalPensionBalance = picture.netWorth.pensions;
 
   // Mortgage data
   const mortgageAccounts = Array.isArray(accounts)
     ? accounts.filter((a: any) => a.type === "Mortgage")
     : [];
-  const mortgageBalance = portfolioSnapshot.getTotalMortgageBalance();
+  const mortgageBalance = picture.debt.mortgage;
   // The residential mortgage's rate (the one linked to the home first), never a buy-to-let one's.
   const storedMortgageRate = pickResidentialMortgage<any>(accounts)?.interestRate;
   const toKnownNumber = (value: unknown): number | null => {
@@ -301,6 +299,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       isSalarySacrifice: userProfile?.isSalarySacrifice ?? null,
       monthlyContributionEst,
       potsWorking: picture.pensionPotsWorking,
+      rateShare: picture.pensionRateShare,
     },
     mortgageData: {
       mortgageBalance,

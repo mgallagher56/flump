@@ -3,7 +3,6 @@ import {
   estimateSavingsInterestNext12Months,
   getUkTaxYearContext,
   PortfolioSnapshot,
-  selectSavingsTotals,
   totalMonthlySavingWithWorking,
 } from "@flump/finance-engine";
 import {
@@ -139,7 +138,7 @@ const SavingsContainer: FC = () => {
       totalMonthlySavingWithWorking(savingsAccounts);
     return {
       total,
-      totalWorking: loaderData?.savingsBalanceWorking ?? selectSavingsTotals(snapshot).working,
+      totalWorking: loaderData?.savingsBalanceWorking ?? null,
       monthly,
       monthlyWorking,
       // Seeds the what-if forecast only. The headline shows interest in pounds instead: one
@@ -155,7 +154,6 @@ const SavingsContainer: FC = () => {
     isaAllowanceUsed,
     loaderData?.savingsBalanceWorking,
     loaderData?.isaAllowanceWorking,
-    snapshot,
   ]);
 
   // What-if inputs, in memory only (useScenarioState): nothing here reaches saved data.

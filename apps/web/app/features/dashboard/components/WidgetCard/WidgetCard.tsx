@@ -46,6 +46,8 @@ export interface WidgetCardProps {
   link: WidgetCardLink;
   /** Engine-built working explaining how the card's figure is calculated (W5 / G15). */
   working?: FigureWorkingModel | null;
+  /** Optional explicit id for the FigureWorking trigger/popover pair (defaults to `${cardId}-working`). */
+  workingId?: string;
 }
 
 /**
@@ -62,6 +64,7 @@ export const WidgetCard: FC<WidgetCardProps> = ({
   line,
   link,
   working,
+  workingId,
 }) => {
   const sample = useSampleMode();
   const lightRef = usePointerLight<HTMLElement>({ enabled: !sample });
@@ -96,7 +99,7 @@ export const WidgetCard: FC<WidgetCardProps> = ({
         <p className={widgetLabel()}>{label}</p>
         {figure !== null && working ? (
           <span className={widgetWorkingWrap()}>
-            <FigureWorking working={working} />
+            <FigureWorking id={workingId ?? `${cardId}-working`} working={working} />
           </span>
         ) : null}
       </div>
@@ -105,7 +108,9 @@ export const WidgetCard: FC<WidgetCardProps> = ({
           Not set
         </p>
       ) : (
-        <p className={widgetFigure()}>{figure}</p>
+        <p className={widgetFigure()} data-widget-figure="">
+          {figure}
+        </p>
       )}
       <p className={widgetLine()}>{line}</p>
       <div className={widgetFooter()}>

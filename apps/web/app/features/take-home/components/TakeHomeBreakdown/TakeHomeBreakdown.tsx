@@ -1,14 +1,7 @@
-import {
-  type MonthlyPayParts,
-  monthlyPayParts,
-  type PayFigures,
-  type PayPartKey,
-} from "@flump/finance-engine";
+import { monthlyPayParts, type PayFigures, type PayPartKey } from "@flump/finance-engine";
 import { CollapsibleDrawer, Money, Table, TBody, Td, THead, Th, Tr, useTableSort } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { cardBody, drawerBody, takeHomeRow } from "./TakeHomeBreakdown.styles";
-
-export { type MonthlyPayParts, monthlyPayParts, type PayFigures, type PayPartKey };
 
 /** Row names. Each pay part is named once on the page, here. */
 export const PAY_PART_LABELS: Record<PayPartKey, string> = {

@@ -1,3 +1,4 @@
+import { selectPensionRateShare } from "@flump/finance-engine";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -11,6 +12,7 @@ const data: PensionWidgetProps["data"] = {
   potsCount: 2,
   employeePercent: 5,
   employerPercent: 3,
+  rateShare: selectPensionRateShare(5, 3),
 };
 
 const renderWidget = (props: PensionWidgetProps) =>
@@ -34,8 +36,32 @@ describe("PensionWidget", () => {
   });
 
   it('reads "Not set" when the rates are not saved', () => {
-    renderWidget({ data: { ...data, employeePercent: null }, potInStrip: true });
+    renderWidget({ data: { ...data, employeePercent: null, rateShare: null }, potInStrip: true });
     expect(screen.getByText("Not set")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Add contribution rates/ })).toBeTruthy();
+  });
+
+  it("uses engine-built rateShare without computing a sum or working in the browser", () => {
+    const rateShare = selectPensionRateShare(5, 3);
+    const { rerender } = render(
+      <MemoryRouter>
+        <PensionWidget data={{ ...data, rateShare: null }} potInStrip />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.queryByRole("button", { name: "How paid in as a share of pay is worked out" }),
+    ).toBeNull();
+    expect(screen.getByText("Not set")).toBeTruthy();
+
+    rerender(
+      <MemoryRouter>
+        <PensionWidget data={{ ...data, rateShare }} potInStrip />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("8%")).toBeTruthy();
+    const trigger = screen.getByRole("button", {
+      name: "How paid in as a share of pay is worked out",
+    });
+    expect(trigger.getAttribute("data-working-id")).toBe("widget-pension-rate-share-working");
   });
 });

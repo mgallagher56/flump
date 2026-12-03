@@ -1,5 +1,10 @@
-import { debtLeftOver } from "@flump/finance-engine";
-import type { FinancialPicture, RawAccount, RawAccountDetail } from "@flump/finance-engine";
+import {
+  debtLeftOver,
+  type FigureWorking,
+  type FinancialPicture,
+  type RawAccount,
+  type RawAccountDetail,
+} from "@flump/finance-engine";
 import type { BudgetEntry } from "~/types/budget";
 import { buildWorkspacePicture, knownOrNull } from "~/utils/financialPicture";
 
@@ -17,6 +22,8 @@ export interface DebtInputs {
   monthlyEssentialExpenses: number | null;
   /** Total debt: cards, loans and overdrawn current accounts (the dashboard's figure too). */
   totalDebt: number;
+  /** Explained-figure working from the calculation that produced `totalDebt` (Law 16). */
+  totalDebtWorking: FigureWorking | null;
 }
 
 /**
@@ -30,14 +37,15 @@ export function debtInputsFromPicture(picture: FinancialPicture): DebtInputs {
     liquidSavings: picture.netWorth.liquidCash,
     monthlyEssentialExpenses: budget?.essentials ?? null,
     totalDebt: picture.debt.consumerDebt,
+    totalDebtWorking: picture.debt.consumerDebtWorking,
   };
 }
 
 /** The same inputs from saved rows, for a caller that has no picture yet (tests, stories). */
 export function buildDebtInputs(
-  accounts: Array<RawAccount> | null | undefined,
-  accountDetails: Array<RawAccountDetail> | null | undefined,
-  budgetEntries: Array<BudgetEntry> | null | undefined,
+  accounts: RawAccount[] | null | undefined,
+  accountDetails: RawAccountDetail[] | null | undefined,
+  budgetEntries: BudgetEntry[] | null | undefined,
   // The profile, so the budget's linked take-home and housing rows count here as on every page.
   userProfile?: unknown,
 ): DebtInputs {

@@ -124,9 +124,17 @@ describe("BreathingRoom", () => {
     });
     render(<BreathingRoom figure={figureWithWorkings} />);
     expect(screen.getByRole("button", { name: "How breathing room is worked out" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "How your savings is worked out" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "How your savings are worked out" })).toBeDefined();
     expect(
       screen.getByRole("button", { name: "How essential spending each month is worked out" }),
     ).toBeDefined();
+    const source = screen.getByTestId("breathing-room-source");
+    expect(source.querySelectorAll("button")).toHaveLength(0);
+    expect(
+      document.querySelector('[data-working-id="breathing-room-savings-working"]'),
+    ).not.toBeNull();
+    expect(
+      document.querySelector('[data-working-id="breathing-room-essentials-working"]'),
+    ).not.toBeNull();
   });
 });

@@ -81,7 +81,8 @@ export const DebtSummary: FC<DebtSummaryProps> = ({
         }}
         items={[
           <KpiCard
-            explain={workings ? undefined : ESTIMATE_EXPLAIN}
+            explain={workings && !aprUnknown ? undefined : ESTIMATE_EXPLAIN}
+            id="debt-free-date"
             key="date"
             label="Debt-free date"
             subtext="Estimate"
@@ -90,15 +91,7 @@ export const DebtSummary: FC<DebtSummaryProps> = ({
             working={!aprUnknown ? workings?.debtFreeDate : undefined}
           />,
           <KpiCard
-            // The total is added up from the saved minimums. The explain also keeps this card's
-            // label row the same height as its neighbour, which carries an info button.
-            explain={
-              workings
-                ? undefined
-                : minimumEstimated
-                  ? "The minimum payments saved on your debts, added up. Where none is saved, an estimate is used."
-                  : "The minimum payments saved on your debts, added up."
-            }
+            id="debt-paying-monthly"
             key="monthly"
             label="Paying each month"
             subtext={`Minimum payments${minimumEstimated ? ", some are estimates" : ""}`}

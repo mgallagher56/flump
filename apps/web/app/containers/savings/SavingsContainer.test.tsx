@@ -51,7 +51,9 @@ vi.mock("react-router", async () => {
         budgetEntries: [],
         userProfile: { setupChecklistCompletedSteps: [] },
         savingsBalance: picture.savings.balance,
+        savingsBalanceWorking: picture.savings.working,
         isaAllowanceUsed: picture.isaAllowanceUsed,
+        isaAllowanceWorking: picture.isaAllowanceWorking,
         ...loader.overrides,
       };
     },
@@ -574,6 +576,18 @@ describe("SavingsContainer", () => {
       ).toBe("2027/28 rates are provisional: announced but not yet confirmed. Figures may change.");
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("does not fall back to recomputing total savings working in the browser when the loader omits it", () => {
+    loader.accounts = FILLED;
+    loader.overrides = { savingsBalanceWorking: null };
+    try {
+      render(<SavingsContainer />);
+      expect(screen.queryByRole("button", { name: "How total savings is worked out" })).toBeNull();
+    } finally {
+      loader.accounts = [];
+      loader.overrides = {};
     }
   });
 });
