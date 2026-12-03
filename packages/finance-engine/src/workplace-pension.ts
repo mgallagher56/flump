@@ -263,7 +263,11 @@ export function selectPensionMonthlyGoingIn(
 ): PensionMonthlyGoingIn {
   const hasSalary = input.annualSalary !== null && input.annualSalary > 0;
   const directMonthly = Math.max(0, Number(input.directMonthly) || 0);
-  const ratesNotSet = input.employeePercent === null || input.employerPercent === null;
+  // A negative or unreadable rate is invalid data: refused like an unset rate, so no figure is
+  // made up from it (the old page showed -100 for -5% and 3%; a clamp would show 150).
+  const validRate = (rate: number | null): boolean =>
+    rate !== null && Number.isFinite(rate) && rate >= 0;
+  const ratesNotSet = !validRate(input.employeePercent) || !validRate(input.employerPercent);
 
   if (!hasSalary) {
     if (!(directMonthly > 0)) {
