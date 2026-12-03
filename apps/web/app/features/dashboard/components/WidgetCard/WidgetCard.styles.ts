@@ -4,13 +4,10 @@ export const widgetCard = cva({
   base: {
     position: "relative",
     isolation: "isolate",
-    backgroundColor: "surface.card",
-    borderRadius: "card",
     borderWidth: "1px",
     borderTopWidth: "4px",
     borderStyle: "solid",
     borderColor: "border",
-    boxShadow: "card",
     p: { base: "16px", md: "20px" },
     display: "flex",
     flexDirection: "column",
