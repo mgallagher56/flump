@@ -54,10 +54,10 @@ export function isCoveredFile(path: string): boolean {
   return !/(^|\/)(__fixtures__|testing)\//.test(path);
 }
 
-/** The line with comments and string contents removed: a mention in prose is not a use. */
 /** A line's code outside comments, and whether a block comment is still open after it. */
 type LineCode = { code: string; inBlock: boolean };
 
+/** The line with comments and string contents removed: a mention in prose is not a use. */
 function codeOf(line: string, inBlock: boolean): LineCode {
   let code = "";
   let i = 0;

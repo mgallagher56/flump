@@ -70,11 +70,11 @@ export function laneFor(width: number, height: number): Lane | null {
   };
 }
 
-/** The floor lattice: points 1.1 apart from x -24 to 24, from `zNear` to 20 past `zFar`. */
 type Lattice = { positions: Array<number>; seeds: Array<number> };
 type MoteField = Lattice & { toneIds: Array<number> };
 type JourneyAnchors = { anchors: Array<number>; restShares: Array<number> };
 
+/** The floor lattice: points 1.1 apart from x -24 to 24, from `zNear` to 20 past `zFar`. */
 export function floorLattice(
   zNear: number,
   zFar: number,
