@@ -51,12 +51,15 @@ describe("<MotionSetting />", () => {
   it("is a compact card: the Motion heading beside the switch, sized to its content", () => {
     render(<MotionSetting />);
     const section = screen.getByRole("region", { name: "Motion" });
-    // No tile and no second line under the heading (prototype r4 section 10).
-    expect(section.querySelector("[data-tile-tone]")).toBeNull();
+    // The heading and the switch only: no second line under the heading (prototype r4 section 10).
+    expect(
+      section.querySelector("h2")?.nextElementSibling?.querySelector('[role="switch"]'),
+    ).not.toBeNull();
     const card = section.querySelector("[data-card]") as HTMLElement;
     expect(card.className).toContain("d_inline-grid");
     expect(card.className).toContain("grid-tc_auto_auto");
-    expect(card.className).toContain("max-w_640px");
+    // At most the sizes token nearest the prototype's 640px (2xl, 672px): no raw width.
+    expect(card.className).toContain("max-w_2xl");
   });
 
   it("notes the device setting when prefers-reduced-motion is already active", () => {

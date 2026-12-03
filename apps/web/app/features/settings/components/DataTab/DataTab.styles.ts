@@ -5,9 +5,8 @@ const DESKTOP = "@media (min-width: 62rem)";
 
 /**
  * The Data tab (prototype r4 section 10): download beside privacy, then the two delete actions
- * together on their own row below a strong divider (D3). The sections stay compact: no header
- * rule and no tile, a smaller heading, and the download and delete cards sized to their buttons.
- * The sections' markup is shared with the terms screen, whose own styles reach the same hooks.
+ * together on their own row below a strong divider (D3). The tab places its own sections only;
+ * each draws itself compact through its `compact` prop (`compactSection`, `compactCard`).
  */
 export const dataGrid = cva({
   base: {
@@ -23,17 +22,6 @@ export const dataGrid = cva({
       alignItems: "start",
     },
     "& > section": { margin: "0" },
-    '& > section > [id$="-header"]': {
-      borderBottomWidth: "0",
-      paddingBottom: "1.5",
-      marginBottom: "0",
-    },
-    "& > section [data-tile-tone]": { display: "none" },
-    "& > section h2": { textStyle: "heading.sm" },
-    "& > section [data-card]": { py: "3.5", px: "4" },
-    "& > :is(#export-data-section, #settings-reset-data, #delete-account-section) [data-card]": {
-      width: "fit-content",
-    },
     "& > :is(#settings-reset-data, #delete-account-section)": {
       borderTopWidth: "1px",
       borderTopStyle: "solid",

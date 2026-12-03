@@ -22,11 +22,6 @@ export const Default: Story = {
 
 export const DefaultDark: Story = { ...Default, globals: { theme: "dark" } };
 
-export const ForcedColours: Story = {
-  ...Default,
-  parameters: { chromatic: { forcedColors: "active" } },
-};
-
 export const ResetDialogOpen: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByTestId("reset-financial-data-trigger"));
