@@ -30,7 +30,7 @@
   "apps/web/app/features/savings/components/SavingsForecast/SavingsForecast.test.tsx": 2,
   "apps/web/app/features/tax/components/CopyTaxYearModal/CopyTaxYearModal.test.tsx": 1,
   "apps/web/app/features/tax/components/CopyTaxYearModal/CopyTaxYearModal.tsx": 1,
-  "apps/web/app/routes/_index.test.tsx": 48,
+  "apps/web/app/routes/_index.test.tsx": 46,
   "apps/web/app/routes/_index.tsx": 6,
   "apps/web/app/routes/actions.test.ts": 25,
   "apps/web/app/routes/app._index.test.tsx": 2,
