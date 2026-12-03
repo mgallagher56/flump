@@ -1,5 +1,5 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
-import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import {
   AccessibilityInfo,
   Dimensions,
@@ -11,6 +11,10 @@ import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { KpiStrip, type KpiStripProps } from "./KpiStrip";
 import { kpiStripStates } from "./KpiStrip.states";
+
+// Jest turns every image into the number 1, so each tile gets a name the tests can tell apart.
+jest.mock("../../../assets/grain/grain-standard-light.webp", () => "standard-light");
+jest.mock("../../../assets/grain/grain-figure-light.webp", () => "figure-light");
 
 /** The window the strip lays itself out in (useWindowDimensions reads Dimensions, as TabBar's test). */
 const windowSize = (width: number, fontScale: number) =>
@@ -67,11 +71,12 @@ describe("KpiStrip", () => {
   });
 
   it.each([
-    ["light", light],
-    ["dark", dark],
+    // The eyebrow's text.onCard.secondary, copied from native.generated.ts: lifted in Midnight.
+    ["light", light, "#2f4a4a"],
+    ["dark", dark, "#dddedf"],
   ] as const)(
     "short: the label says so, the figure keeps the ordinary colour, no icon (%s)",
-    async (scheme, tokens) => {
+    async (scheme, tokens, eyebrow) => {
       await strip(kpiStripStates.short, { scheme });
       expect(
         screen.getByText("Short each month", { includeHiddenElements: true }),
@@ -79,7 +84,7 @@ describe("KpiStrip", () => {
       expect(screen.queryByText("Left over each month")).toBeNull();
       expect(screen.getByText("-£240")).toBeOnTheScreen();
       expect(textOf("-£240").color).toBe(tokens.colors["text.primary"]);
-      expect(textOf("Short each month").color).toBe(tokens.colors["text.secondary"]);
+      expect(textOf("Short each month").color).toBe(eyebrow);
       expect(screen.getByLabelText("Short each month, minus £240, From your budget")).toBeTruthy();
       expect(screen.queryByTestId("icon")).toBeNull();
     },
@@ -486,6 +491,49 @@ describe("KpiStrip", () => {
     ] as const)("%s shows no info tip trigger", async (_name, props) => {
       await strip(props);
       expect(screen.queryByRole("button", { name: /^About / })).toBeNull();
+    });
+  });
+  describe("the KPI card look (W1 spec 2.2)", () => {
+    beforeEach(() => {
+      jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
+      jest.spyOn(AccessibilityInfo, "isHighTextContrastEnabled").mockResolvedValue(false);
+    });
+
+    const tileOf = async (testID: string) => {
+      const layer = screen.getByTestId(`${testID}-grain`, { includeHiddenElements: true });
+      await act(async () => {
+        fireEvent(layer, "layout", {
+          nativeEvent: { layout: { x: 0, y: 0, width: 100, height: 80 } },
+        });
+      });
+      return (layer.children[0] as unknown as { props: { source: unknown } }).props.source;
+    };
+
+    it("each figure card carries the fainter figure grain; the prompt keeps the standard one", async () => {
+      await strip(kpiStripStates.mortgageFigures);
+      const keys = kpiStripStates.mortgageFigures.items?.map((item) => item.key) ?? [];
+      for (const key of keys) {
+        expect(await tileOf(`kpi-strip-${key}`)).toBe("figure-light");
+      }
+      await strip(kpiStripStates.prompt);
+      expect(await tileOf("kpi-strip-prompt")).toBe("standard-light");
+    });
+
+    it("Home's two cards and the loading cells carry the figure grain too", async () => {
+      await strip(kpiStripStates.twoFigures);
+      expect(await tileOf("kpi-strip-first")).toBe("figure-light");
+      expect(await tileOf("kpi-strip-second")).toBe("figure-light");
+      await strip({ loading: true });
+      expect(await tileOf("kpi-strip-loading-first")).toBe("figure-light");
+    });
+
+    it("in Midnight a card steps up to the overlay and its caption lifts", async () => {
+      await strip(kpiStripStates.twoFigures, { scheme: "dark" });
+      const card = StyleSheet.flatten(
+        screen.getByTestId("kpi-strip-first", { includeHiddenElements: true }).props.style,
+      ) as ViewStyle;
+      expect(card.backgroundColor).toBe("#2a3039");
+      expect(textOf("From your budget").color).toBe("#dddedf");
     });
   });
 });
