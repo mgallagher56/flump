@@ -1,5 +1,5 @@
 import { dark, light, spacing } from "@flump/tokens/native";
-import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import {
   AccessibilityInfo,
   Dimensions,
@@ -10,8 +10,15 @@ import {
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
+import { Screen } from "../Screen";
+import { Text } from "../Text";
 import { AppHeader } from "./AppHeader";
 import { appHeaderStates } from "./AppHeader.states";
+
+// The page's route, as the navigator gives it: the header and the page share its key.
+jest.mock("expo-router/react-navigation", () => ({
+  NavigationRouteContext: require("react").createContext({ key: "accounts-1" }),
+}));
 
 describe("AppHeader", () => {
   it("names the screen as a header and has a named 48 point menu button that opens More", async () => {
@@ -227,6 +234,83 @@ describe("AppHeader", () => {
       expect(titleStyle("Settings").paddingRight).toBeUndefined();
       await draw({ title: "Budget", onOpenMenu: () => {} });
       expect(screen.queryByTestId("header-orbs", { includeHiddenElements: true })).toBeNull();
+    });
+  });
+  describe("the sticky part stays small at large text (M1 step 5 round 2, iOS AX5: 40%)", () => {
+    const phone = (fontScale: number) =>
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
+    afterEach(() => jest.restoreAllMocks());
+
+    // The header and its page, as the tab and stack navigators draw them.
+    const page = (textScale: number, routeKey?: string) => (
+      <ThemeProvider scheme="light" textScale={textScale}>
+        <AppHeader title="Net worth history" onBack={() => {}} routeKey={routeKey} />
+        <Screen edges={[]} testID="page">
+          <Text>First line of the page</Text>
+        </Screen>
+      </ThemeProvider>
+    );
+    const stickyTitle = () => within(screen.getByTestId("header-shell")).queryByRole("header");
+    const pageTitle = () => within(screen.getByTestId("page")).queryByRole("header");
+
+    it("from 150% the title leaves the header for the top of the page, still a header", async () => {
+      await render(page(1.5, "accounts-1"));
+      await act(async () => {});
+      expect(stickyTitle()).toBeNull();
+      const title = pageTitle();
+      expect(title).toHaveTextContent("Net worth history");
+      // First in the page's scroll content, so it scrolls away and is read before the page.
+      expect(within(screen.getByTestId("page")).getAllByText(/./)[0]).toHaveTextContent(
+        "Net worth history",
+      );
+      // The bar's buttons stay in the sticky part.
+      expect(
+        within(screen.getByTestId("header-shell")).getByRole("button", { name: "Back" }),
+      ).toBeTruthy();
+    });
+
+    it("below 150% it stays in the header while the header is at most a quarter of the screen", async () => {
+      phone(1);
+      await render(page(1.4, "accounts-1"));
+      await act(async () => {});
+      await fireEvent(screen.getByTestId("header-shell"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 211 } },
+      });
+      expect(stickyTitle()).toHaveTextContent("Net worth history");
+      expect(pageTitle()).toBeNull();
+    });
+
+    it("a header measured past a quarter of the screen hands its title to the page", async () => {
+      phone(1);
+      await render(page(1.4, "accounts-1"));
+      await fireEvent(screen.getByTestId("header-shell"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 212 } },
+      });
+      await act(async () => {});
+      expect(stickyTitle()).toBeNull();
+      expect(pageTitle()).toHaveTextContent("Net worth history");
+    });
+
+    it("gives the title back when the header goes, and keeps it with no route (gallery, tests)", async () => {
+      const view = await render(page(2, "accounts-1"));
+      await act(async () => {});
+      expect(pageTitle()).toHaveTextContent("Net worth history");
+      await view.rerender(
+        <ThemeProvider scheme="light" textScale={2}>
+          <Screen edges={[]} testID="page">
+            <Text>First line of the page</Text>
+          </Screen>
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+      expect(pageTitle()).toBeNull();
+      await view.unmount();
+      await render(page(2));
+      await act(async () => {});
+      expect(stickyTitle()).toHaveTextContent("Net worth history");
+      expect(pageTitle()).toBeNull();
     });
   });
 });
