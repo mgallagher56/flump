@@ -253,6 +253,10 @@ export const semanticTokens = {
       // The headline block, one per page. Light: solid mint with dark ink (text.onHero). Dark: a
       // card with an edge (border.hero) and a mint figure (text.heroFigure), as in Midnight.
       hero: { value: { base: "{colors.mint.400}", _dark: "{colors.dark.surface}" } },
+      // The check-in's net worth card (W4; coordinator sign-off, 3 Dec 2026): solid mint in light,
+      // the raised overlay step in Midnight. text.primary and text.secondary clear 4.5:1 on it in
+      // both themes (MINT_CARD_PAIRS in contrast.ts).
+      mintCard: { value: { base: "{colors.mint.400}", _dark: "{colors.dark.surfaceOverlay}" } },
       // Modal/drawer backdrop. A translucent backdrop, never a text surface: contrast is not
       // asserted, only that it visibly dims the page (see tokens.a11y.test.ts).
       scrim: { value: { base: "rgba(15, 42, 42, 0.4)", _dark: "rgba(5, 7, 9, 0.6)" } },
