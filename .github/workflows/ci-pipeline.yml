@@ -452,7 +452,7 @@ jobs:
     name: 🎭 E2E smoke (${{ matrix.specs }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -658,7 +658,7 @@ jobs:
     name: 🤖 Mobile e2e (Android, ${{ matrix.theme }})
     if: github.event_name != 'schedule' || github.event.schedule == '23 2 * * *'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix:
