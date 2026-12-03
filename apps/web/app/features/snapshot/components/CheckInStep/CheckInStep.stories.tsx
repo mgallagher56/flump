@@ -83,3 +83,24 @@ export const SaveFailed: Story = {
 };
 
 export const SaveFailedDark: Story = { ...SaveFailed, globals: { theme: "dark" } };
+
+export const DisabledAndEnabled: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const update = canvas.getByRole("button", { name: "Update" }) as HTMLButtonElement;
+    await expect(update.disabled).toBe(true);
+    await expect(update.getAttribute("data-variant")).toBe("outline");
+    await userEvent.type(canvas.getByRole("textbox", { name: /New balance/ }), "3400");
+    await expect(update.disabled).toBe(false);
+    await expect(update.getAttribute("data-variant")).toBe("outline");
+  },
+};
+
+export const DisabledAndEnabledDark: Story = {
+  ...DisabledAndEnabled,
+  globals: { theme: "dark" },
+};
+
+export const ForcedColours: Story = {
+  parameters: { chromatic: { forcedColors: "active" } },
+};

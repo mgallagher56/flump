@@ -5,7 +5,34 @@ export const checkInIntro = cva({
 });
 
 export const checkInScene = cva({
-  base: { display: "flex", justifyContent: "center" },
+  base: {
+    position: "relative",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    width: "100%",
+    maxWidth: "360px",
+    marginInline: "auto",
+    py: "2",
+  },
+});
+
+export const checkInOrbLeft = cva({
+  base: {
+    position: "absolute",
+    left: "2",
+    top: "2",
+    pointerEvents: "none",
+  },
+});
+
+export const checkInOrbRight = cva({
+  base: {
+    position: "absolute",
+    right: "3",
+    bottom: "2",
+    pointerEvents: "none",
+  },
 });
 
 export const monthPicker = cva({

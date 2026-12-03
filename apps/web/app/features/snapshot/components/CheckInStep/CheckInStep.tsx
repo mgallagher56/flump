@@ -10,6 +10,7 @@ import {
   calculatedBlock,
   calculatedFigure,
   calculatedValue,
+  checkInButton,
   controls,
   doneRow,
   doneStatus,
@@ -187,6 +188,7 @@ export const CheckInStep: FC<CheckInStepProps> = ({
 
         <div className={actions({ layout })}>
           <Button
+            className={checkInButton({ emphasis: "update", isDisabled: draft === null || saving })}
             data-testid={`checkin-update-${id}`}
             disabled={draft === null}
             id={`checkin-update-${id}`}
@@ -198,32 +200,37 @@ export const CheckInStep: FC<CheckInStepProps> = ({
             pending={saving}
             size="sm"
             type="button"
+            variant="outline"
           >
             {CHECK_IN_COPY.update}
           </Button>
           {/* A calculated step puts "Keep this figure" where No change sits: the same layout. */}
           {calc ? (
             <Button
+              className={checkInButton({ emphasis: "secondary", isDisabled: saving })}
               data-testid={checkInKeepId(id)}
               disabled={saving}
               id={checkInKeepId(id)}
               onClick={() => onAnswer(step, { kind: "keepCalculated" })}
               size="sm"
               type="button"
-              variant="secondary"
+              variant="outline"
             >
               {CHECK_IN_COPY.keep}
             </Button>
           ) : (
             <Button
+              className={checkInButton({
+                emphasis: "secondary",
+                isDisabled: !canRepeat || saving,
+              })}
               data-testid={`checkin-same-${id}`}
               disabled={!canRepeat || saving}
               id={`checkin-same-${id}`}
               onClick={() => onAnswer(step, { kind: "noChange" })}
               size="sm"
               type="button"
-              // One secondary style at both widths: Update is the primary, No change the quieter.
-              variant="secondary"
+              variant="outline"
             >
               {CHECK_IN_COPY.noChange}
             </Button>

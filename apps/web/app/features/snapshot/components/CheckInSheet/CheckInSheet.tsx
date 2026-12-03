@@ -6,6 +6,7 @@ import {
   Dialog,
   FormField,
   Illustration,
+  OrbImage,
   Select,
   Sheet,
   StatusBadge,
@@ -45,6 +46,8 @@ import {
   accountRow,
   accountStatus,
   checkInIntro,
+  checkInOrbLeft,
+  checkInOrbRight,
   checkInScene,
   connectedValue,
   footerRow,
@@ -236,7 +239,9 @@ const MonthlyCheckInSheet: FC<CheckInSheetProps> = ({
         ) : null}
         {showInstructions ? (
           <div className={checkInScene()}>
-            <Illustration id="checkin-start-scene" scene="check-in" settle={false} size="sm" />
+            <OrbImage className={checkInOrbLeft()} emphasis="quiet" size={40} tone="sky" />
+            <Illustration id="checkin-start-scene" scene="check-in" size="sm" variant="document" />
+            <OrbImage className={checkInOrbRight()} emphasis="quiet" size={24} tone="violet" />
           </div>
         ) : null}
       </>

@@ -99,14 +99,24 @@ describe("CheckInStep", () => {
     ).toBeDefined();
     const update = screen.getByRole("button", { name: "Update" }) as HTMLButtonElement;
     expect(update.disabled).toBe(true);
-    expect(screen.getByRole("button", { name: "No change" })).toBeDefined();
+    expect(update.getAttribute("data-variant")).toBe("outline");
+    expect(update.className).toContain("border-style_dashed");
+    expect(update.className).toContain("bd-c_border.strong");
+    expect(update.className).toContain("trf_none");
+    const noChange = screen.getByRole("button", { name: "No change" });
+    expect(noChange).toBeDefined();
+    expect(noChange.getAttribute("data-variant")).toBe("outline");
   });
 
-  it("enables Update once a figure is typed and sends it", async () => {
+  it("enables Update with a soft mint fill once a figure is typed and sends it", async () => {
     const onAnswer = vi.fn();
     render(<Harness accountId={everyday} onAnswer={onAnswer} />);
+    const update = screen.getByRole("button", { name: "Update" }) as HTMLButtonElement;
+    expect(update.disabled).toBe(true);
     await userEvent.type(screen.getByRole("textbox", { name: /New balance/ }), "3412.50");
-    await userEvent.click(screen.getByRole("button", { name: "Update" }));
+    expect(update.disabled).toBe(false);
+    expect(update.className).toContain("bg_primary.subtle");
+    await userEvent.click(update);
     expect(onAnswer.mock.calls[0]?.[1]).toEqual({ kind: "update", value: 3412.5 });
     await waitFor(() => expect(screen.getByText("Updated £3,412.50")).toBeDefined());
     expect(screen.getByRole("button", { name: "Change Everyday account" })).toBeDefined();
@@ -133,8 +143,9 @@ describe("CheckInStep", () => {
       ),
     ).toBeDefined();
     // The same layout as every step: the field, Update, then Keep this figure in No change's place.
-    const buttons = screen.getAllByRole("button").map((b) => b.textContent);
-    expect(buttons).toEqual(["Update", "Keep this figure"]);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Update", "Keep this figure"]);
+    expect(buttons[1]?.getAttribute("data-variant")).toBe("outline");
     expect(screen.getByRole("textbox", { name: /Amount owed now in pounds/ })).toBeDefined();
     // The calculated figure stands alone: no saved balance beside it, open or done.
     expect(screen.queryByText(/Current balance/)).toBeNull();

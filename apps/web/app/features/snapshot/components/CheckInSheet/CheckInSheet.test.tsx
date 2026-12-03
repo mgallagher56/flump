@@ -192,7 +192,22 @@ describe("CheckInSheet", () => {
     it("goes account by account in one list from md, skipping connected accounts", () => {
       setup();
       expect(screen.getByRole("dialog", { name: "Monthly check-in" })).toBeDefined();
-      expect(screen.getByTestId("checkin-start-scene").getAttribute("data-scene")).toBe("check-in");
+      const scene = screen.getByTestId("checkin-start-scene");
+      expect(scene.getAttribute("data-scene")).toBe("check-in");
+      expect(scene.getAttribute("data-variant")).toBe("document");
+      const sceneWrap = scene.parentElement as HTMLElement;
+      const orbs = Array.from(sceneWrap.querySelectorAll("[data-orb-emphasis]"));
+      expect(orbs).toHaveLength(2);
+      expect(
+        orbs.map((o) => [
+          o.getAttribute("data-orb-tone"),
+          o.getAttribute("data-orb-emphasis"),
+          o.getAttribute("aria-hidden"),
+        ]),
+      ).toEqual([
+        ["sky", "quiet", "true"],
+        ["violet", "quiet", "true"],
+      ]);
       expect(screen.getByTestId("checkin-list")).toBeDefined();
       expect(screen.getByText("Current balance: £1,500")).toBeDefined();
       expect(screen.getByRole("textbox", { name: /New balance.*Current account/ })).toBeDefined();

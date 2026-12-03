@@ -103,6 +103,81 @@ export const actions = cva({
   },
 });
 
+export const checkInButton = cva({
+  base: {
+    borderRadius: "lg",
+    minHeight: "9",
+    px: "3.5",
+    fontWeight: "semibold",
+    borderWidth: "1px",
+    _highContrast: {
+      borderColor: "ButtonText",
+      color: "ButtonText",
+    },
+  },
+  variants: {
+    emphasis: {
+      update: {},
+      secondary: {
+        "&[data-variant='outline']": {
+          bg: "surface.card",
+          borderColor: "primary.border",
+          color: "primary",
+          _enabled: {
+            _hover: {
+              bg: "primary.subtle",
+              borderColor: "primary",
+              color: "primary.emphasis",
+            },
+          },
+        },
+      },
+    },
+    isDisabled: {
+      true: {
+        bg: "transparent",
+        borderStyle: "dashed",
+        borderColor: "border.strong",
+        color: "text.secondary",
+        transform: "none",
+        "&[data-variant='outline']:disabled, &[data-variant='outline']:disabled:hover, &[data-variant='outline']:disabled:focus, &[data-variant='outline']:disabled:focus-visible, &[data-variant='outline']:disabled:active":
+          {
+            bg: "transparent",
+            borderStyle: "dashed",
+            borderColor: "border.strong",
+            color: "text.secondary",
+            opacity: "1",
+            transform: "none",
+            outline: "none",
+            boxShadow: "none",
+          },
+      },
+      false: {},
+    },
+  },
+  compoundVariants: [
+    {
+      emphasis: "update",
+      isDisabled: false,
+      css: {
+        bg: "primary.subtle",
+        "&[data-variant='outline']": {
+          bg: "primary.subtle",
+          borderColor: "primary.border",
+          color: "primary.emphasis",
+          _enabled: {
+            _hover: {
+              bg: "color-mix(in oklab, token(colors.primary.subtle) 85%, token(colors.primary.border) 15%)",
+              borderColor: "primary",
+              color: "primary.emphasis",
+            },
+          },
+        },
+      },
+    },
+  ],
+});
+
 /** The field and its buttons: stacked on a card, one line in a desktop row. */
 export const controls = cva({
   base: { display: "flex", gap: "8px", minWidth: 0 },
