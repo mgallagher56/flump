@@ -46,8 +46,9 @@ export function usePointerLight<T extends HTMLElement>({
     };
     const paint = () => {
       raf = 0;
-      const r = ev && el.getBoundingClientRect();
-      if (!r || r.width <= 0 || r.height <= 0) return;
+      if (!ev) return;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
       set(pct(ev.clientX - r.left, r.width), pct(ev.clientY - r.top, r.height));
       if (!el.dataset.pointerLit) el.dataset.pointerLit = "true";
     };
