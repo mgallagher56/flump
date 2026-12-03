@@ -20,6 +20,7 @@ import type {
 import { toStudentLoanPlanKey } from "./uk-tax.js";
 import {
   calculateStudentLoanRepayment,
+  getUkCalendarDate,
   getUkTaxYearRules,
   isStudentLoanRepayable,
   resolveUkTaxYear,
@@ -141,14 +142,38 @@ export function sortDebtsByStrategy(
   });
 }
 
+const monthYearFormatter = new Intl.DateTimeFormat("en-GB", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function getLondonCalendarParts(date: Date): { year: number; month: number; day: number } {
+  const [year, month, day] = getUkCalendarDate(date).split("-").map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  return { year, month, day };
+}
+
+/**
+ * Anchor a date to its Europe/London calendar day at 12:00 UTC so stepping
+ * months with setUTCMonth never repeats or skips a London month near midnight.
+ */
+function toLondonNoonUtc(date: Date): Date {
+  const { year, month, day } = getLondonCalendarParts(date);
+  return new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+}
+
 function formatMonthYear(date: Date): string {
-  return date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const { year, month } = getLondonCalendarParts(date);
+  return monthYearFormatter.format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
 function formatYearMonth(date: Date): string {
-  const y = date.getUTCFullYear();
-  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
-  return `${y}-${m}`;
+  const { year, month } = getLondonCalendarParts(date);
+  return `${year}-${String(month).padStart(2, "0")}`;
 }
 
 /**
@@ -176,7 +201,7 @@ export function analyzePromoCliff(
   const minimumMonthly = Math.max(5, debt.minimumPaymentGbp);
   const projectedBalanceAtExpiry = Math.max(0, debt.balanceGbp - minimumMonthly * monthsUntilCliff);
 
-  const projectedPayoffDate = new Date(referenceDate);
+  const projectedPayoffDate = toLondonNoonUtc(referenceDate);
   projectedPayoffDate.setUTCMonth(projectedPayoffDate.getUTCMonth() + projectedPayoffMonthIndex);
   const revert = resolvePromoRevertApr(debt.revertApr);
 
@@ -207,7 +232,7 @@ export function projectCrossoverWealth(
   let accumulatedWealth = 0;
   let totalContributed = 0;
 
-  const curDate = new Date(debtFreeDate);
+  const curDate = toLondonNoonUtc(debtFreeDate);
 
   for (let m = 1; m <= 60; m++) {
     curDate.setUTCMonth(curDate.getUTCMonth() + 1);
@@ -248,7 +273,7 @@ interface DebtSimulation {
   schedule: DebtScheduleMonth[];
   totalInterestPaid: number;
   month: number;
-  simDate: Date;
+  displayDate: Date;
   activeDebts: SimDebtState[];
   totalMonthlyCommitment: number;
   remainingGbp: number;
@@ -288,11 +313,13 @@ function simulateSchedule(
   let firstQuickWinMonth: number | undefined;
 
   const simDate = new Date(referenceDate);
+  const displayDate = toLondonNoonUtc(referenceDate);
 
   let month = 0;
   while (month < maxMonths) {
     month++;
     simDate.setUTCMonth(simDate.getUTCMonth() + 1);
+    displayDate.setUTCMonth(displayDate.getUTCMonth() + 1);
 
     const remainingDebts = activeDebts.filter((d) => d.balance > 0.01);
     if (remainingDebts.length === 0) {
@@ -360,7 +387,7 @@ function simulateSchedule(
       if (d.balance <= 0.01 && !d.monthPaidOff) {
         d.monthPaidOff = month;
         if (!firstQuickWinDate) {
-          firstQuickWinDate = formatMonthYear(simDate);
+          firstQuickWinDate = formatMonthYear(displayDate);
           firstQuickWinDebtName = d.name;
           firstQuickWinMonth = month;
         }
@@ -392,7 +419,7 @@ function simulateSchedule(
         if (debtObj.balance <= 0.01 && !debtObj.monthPaidOff) {
           debtObj.monthPaidOff = month;
           if (!firstQuickWinDate) {
-            firstQuickWinDate = formatMonthYear(simDate);
+            firstQuickWinDate = formatMonthYear(displayDate);
             firstQuickWinDebtName = debtObj.name;
             firstQuickWinMonth = month;
           }
@@ -406,7 +433,7 @@ function simulateSchedule(
 
     schedule.push({
       monthIndex: month,
-      calendarDate: formatYearMonth(simDate),
+      calendarDate: formatYearMonth(displayDate),
       totalPaymentsGbp: Math.round(monthTotalPaid * 100) / 100,
       totalInterestGbp: Math.round(monthTotalInterest * 100) / 100,
       totalPrincipalGbp: Math.round((monthTotalPaid - monthTotalInterest) * 100) / 100,
@@ -424,7 +451,7 @@ function simulateSchedule(
     schedule,
     totalInterestPaid,
     month,
-    simDate,
+    displayDate,
     activeDebts,
     totalMonthlyCommitment,
     remainingGbp,
@@ -482,7 +509,7 @@ export function calculateDebtSchedule(
     schedule,
     totalInterestPaid,
     month,
-    simDate,
+    displayDate,
     activeDebts,
     totalMonthlyCommitment,
     firstQuickWinDate,
@@ -490,7 +517,7 @@ export function calculateDebtSchedule(
     firstQuickWinMonth,
   } = main;
 
-  const debtFreeDateFormatted = formatMonthYear(simDate);
+  const debtFreeDateFormatted = formatMonthYear(displayDate);
 
   // Debts charged the assumed rate in at least one month of this schedule.
   const promoRevertAssumed = activeDebts
@@ -537,7 +564,7 @@ export function calculateDebtSchedule(
   // 5-Year Crossover projection starting at month M+1
   const crossoverProjection = projectCrossoverWealth(
     totalMonthlyCommitment,
-    simDate,
+    displayDate,
     expectedReturn,
   );
   const fiveYearPostDebtWealth =
