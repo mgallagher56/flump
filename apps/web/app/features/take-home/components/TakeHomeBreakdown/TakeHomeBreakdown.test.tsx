@@ -1,6 +1,7 @@
+import { monthlyPayParts } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { monthlyPayParts, TakeHomeBreakdown } from "./TakeHomeBreakdown";
+import { TakeHomeBreakdown } from "./TakeHomeBreakdown";
 
 const base = {
   salary: 45_000,
@@ -26,9 +27,9 @@ describe("monthlyPayParts", () => {
     expect(sum).toBe(Math.round(base.salary / 12));
   });
 
-  it("given the monthly take-home, moves the pound of rounding to the largest deduction", () => {
+  it("with the engine's take-home, shows it to the pound and keeps the sum to the monthly pay", () => {
     const annual = base.salary - base.incomeTax - base.nationalInsurance - base.pension; // 33,670
-    const parts = monthlyPayParts({ ...base, takeHomeMonthly: Math.round(annual / 12) });
+    const parts = monthlyPayParts({ ...base, takeHome: annual });
     expect(parts.takeHome).toBe(Math.round(annual / 12)); // 2,806, not the derived 2,805
     const sum = Object.values(parts).reduce((a, b) => a + b, 0);
     expect(sum).toBe(Math.round(base.salary / 12));
@@ -47,7 +48,7 @@ describe("monthlyPayParts", () => {
         studentLoan: salary > 30_000 ? (salary - 28_470) * 0.09 : 0,
       };
       const takeHome = salary - f.incomeTax - f.nationalInsurance - f.pension - f.studentLoan;
-      const parts = monthlyPayParts({ ...f, takeHomeMonthly: Math.round(takeHome / 12) });
+      const parts = monthlyPayParts({ ...f, takeHome });
       expect(parts.takeHome).toBe(Math.round(takeHome / 12));
       expect(Object.values(parts).reduce((a, b) => a + b, 0)).toBe(Math.round(salary / 12));
     }

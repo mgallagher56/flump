@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import {
   DashboardKpiStrip,
   LEFT_OVER_CAPTION,
-  LEFT_OVER_EXPLAIN,
   stripShowsDebt,
 } from "./DashboardKpiStrip";
 import type { DashboardKpiStripProps } from "./DashboardKpiStrip";
@@ -67,11 +66,6 @@ describe("DashboardKpiStrip", () => {
     expect(screen.queryByText("Not set")).toBeNull();
   });
 
-  it("explains how left over is worked out in plain words", () => {
-    expect(LEFT_OVER_EXPLAIN.split(/\s+/).length).toBeLessThanOrEqual(25);
-    expect(LEFT_OVER_EXPLAIN).not.toMatch(/only|just|should/i);
-  });
-
   it("shows the budget income and asks for spending when the budget has income only", () => {
     const { container } = renderStrip({ monthlySurplus: null, incomeOnly: 2085 });
     expect(screen.getByText("Income in your budget")).toBeTruthy();
@@ -130,8 +124,14 @@ describe("<DashboardKpiStrip /> leaves-out caption", () => {
       },
     });
     expect(
-      screen.getByRole("button", { name: "How left over each month is worked out" }),
-    ).toBeDefined();
-    expect(screen.getByRole("button", { name: "How pension pots is worked out" })).toBeDefined();
+      screen
+        .getByRole("button", { name: "How left over each month is worked out" })
+        .getAttribute("data-working-id"),
+    ).toBe("home-left-over-working");
+    expect(
+      screen
+        .getByRole("button", { name: "How pension pots is worked out" })
+        .getAttribute("data-working-id"),
+    ).toBe("home-pension-pots-working");
   });
 });

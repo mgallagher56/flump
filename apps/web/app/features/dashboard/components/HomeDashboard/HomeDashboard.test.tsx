@@ -794,10 +794,24 @@ describe("HomeDashboard", () => {
       screen.getByRole("button", { name: "How tax due this tax year is worked out" }),
     ).toBeDefined();
 
-    // Without debt, PensionWidget shows paid in, as a share of pay (via buildPensionRateShareWorking).
+    // Without debt, PensionWidget shows paid in, as a share of pay (from picture.pensionRateShare).
     const noDebtView = renderDashboard({
       ...noDebt,
-      pensionData: { ...noDebt.pensionData, potsWorking: w("pension pots", 30000) },
+      pensionData: {
+        ...noDebt.pensionData,
+        potsWorking: w("pension pots", 30000),
+        rateShare: {
+          employeePercent: 5,
+          employerPercent: 3,
+          total: 8,
+          working: {
+            kind: "formula",
+            figureLabel: "paid in as a share of pay",
+            sentence: "5% your contribution + 3% employer contribution = 8% of your pay.",
+            total: 8,
+          },
+        },
+      },
     });
     expect(
       within(noDebtView.container).getByRole("button", {

@@ -1,4 +1,4 @@
-import { selectNetWorthTrend } from "@flump/finance-engine";
+import { selectNetWorthTrend, selectPensionRateShare } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
@@ -40,6 +40,7 @@ const populated: HomeDashboardProps = {
     potsCount: 1,
     employeePercent: 5,
     employerPercent: 3,
+    rateShare: selectPensionRateShare(5, 3),
   },
   mortgageData: { mortgageBalance: 150_000, hasMortgageAccount: true },
   taxData: { estimatedTaxDue: null, recordsCount: 0 },

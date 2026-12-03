@@ -719,4 +719,39 @@ describe("_index route", () => {
     expect(result.status).toBe(302);
     expect(result.headers.get("Location")).toBe("http://localhost:3001");
   });
+
+  it("includes engine-built pension rateShare and matching pension and mortgage balances from the picture", async () => {
+    const data = await loadSignedIn({
+      userProfile: {
+        onboardingCompleted: true,
+        pensionPercent: 5,
+        pensionEmployerPercent: 3,
+      },
+      accounts: [
+        {
+          id: "pen-1",
+          name: "Workplace pension",
+          type: "Pension",
+          balance: 20000,
+          ownership: "joint",
+          sharePercent: 50,
+        },
+        {
+          id: "mtg-1",
+          name: "Home mortgage",
+          type: "Mortgage",
+          balance: -200000,
+          ownership: "joint",
+          sharePercent: 50,
+        },
+      ],
+    });
+    expect(data.pensionData.totalPensionBalance).toBe(20000);
+    expect(data.pensionData.potsWorking.total).toBe(data.pensionData.totalPensionBalance);
+    expect(data.mortgageData.mortgageBalance).toBe(100000);
+    expect(data.mortgageData.working.total).toBe(data.mortgageData.mortgageBalance);
+    expect(data.pensionData.rateShare).not.toBeNull();
+    expect(data.pensionData.rateShare.total).toBe(8);
+    expect(data.pensionData.rateShare.working.figureLabel).toBe("paid in as a share of pay");
+  });
 });

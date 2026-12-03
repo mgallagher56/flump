@@ -85,6 +85,7 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
                 ? promptTo("Add your rates", PENSION_DETAILS_PATH)
                 : promptTo("Add your salary", PROFILE_PATH)
             }
+            id="pension-monthly-going-in"
             key="monthly"
             label="Going in each month"
             subtext={

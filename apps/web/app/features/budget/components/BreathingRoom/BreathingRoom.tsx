@@ -16,6 +16,8 @@ import {
   breathingRoomSide,
   breathingRoomSource,
   breathingRoomSourceLink,
+  breathingRoomWorkingItem,
+  breathingRoomWorkingsRow,
 } from "./BreathingRoom.styles";
 
 export interface BreathingRoomProps {
@@ -49,7 +51,7 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis }) => {
       title={BREATHING_ROOM_LABEL}
       titleAddon={
         saved?.workings?.months ? (
-          <FigureWorking working={saved.workings.months} />
+          <FigureWorking id="breathing-room-result-working" working={saved.workings.months} />
         ) : (
           <InfoTip term={BREATHING_ROOM_LABEL}>{BREATHING_ROOM_DETAIL}</InfoTip>
         )
@@ -73,37 +75,55 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis }) => {
             leadIn={wording?.leadIn}
           />
           {saved ? (
-            <p
-              className={breathingRoomSource()}
-              data-testid="breathing-room-source"
-              id="breathing-room-source"
-            >
-              From your savings of{" "}
-              <span data-figure="monthsOfCover.liquidCash">
-                <Money size="sm" value={saved.liquidCash} />
-              </span>
-              {saved.workings?.liquidCash ? (
-                <FigureWorking working={saved.workings.liquidCash} />
-              ) : null}{" "}
-              and essentials of{" "}
-              <span data-figure="monthsOfCover.monthlyEssentials">
-                <Money size="sm" value={saved.monthlyEssentials} />
-              </span>
-              {saved.workings?.monthlyEssentials ? (
-                <FigureWorking working={saved.workings.monthlyEssentials} />
-              ) : null}{" "}
-              a month.{" "}
-              <SampleAwareLink
-                className={breathingRoomSourceLink()}
-                data-testid="breathing-room-savings-link"
-                id="breathing-room-savings-link"
-                sampleAriaLabel="Sign up to view your savings accounts"
-                sampleLabel="View your savings accounts"
-                to="/app/savings"
+            <>
+              <p
+                className={breathingRoomSource()}
+                data-testid="breathing-room-source"
+                id="breathing-room-source"
               >
-                View your savings accounts
-              </SampleAwareLink>
-            </p>
+                From your savings of{" "}
+                <span data-figure="monthsOfCover.liquidCash" id="breathing-room-savings">
+                  <Money size="sm" value={saved.liquidCash} />
+                </span>{" "}
+                and essentials of{" "}
+                <span data-figure="monthsOfCover.monthlyEssentials" id="breathing-room-essentials">
+                  <Money size="sm" value={saved.monthlyEssentials} />
+                </span>{" "}
+                a month.{" "}
+                <SampleAwareLink
+                  className={breathingRoomSourceLink()}
+                  data-testid="breathing-room-savings-link"
+                  id="breathing-room-savings-link"
+                  sampleAriaLabel="Sign up to view your savings accounts"
+                  sampleLabel="View your savings accounts"
+                  to="/app/savings"
+                >
+                  View your savings accounts
+                </SampleAwareLink>
+              </p>
+              {saved.workings?.liquidCash || saved.workings?.monthlyEssentials ? (
+                <div className={breathingRoomWorkingsRow()}>
+                  {saved.workings?.liquidCash ? (
+                    <span className={breathingRoomWorkingItem()}>
+                      <span>Your savings</span>
+                      <FigureWorking
+                        id="breathing-room-savings-working"
+                        working={saved.workings.liquidCash}
+                      />
+                    </span>
+                  ) : null}
+                  {saved.workings?.monthlyEssentials ? (
+                    <span className={breathingRoomWorkingItem()}>
+                      <span>Essential spending</span>
+                      <FigureWorking
+                        id="breathing-room-essentials-working"
+                        working={saved.workings.monthlyEssentials}
+                      />
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
           ) : null}
         </div>
         {basis}
