@@ -26,6 +26,9 @@ export const durations = {
   // (STYLE-GUIDE 11.1, UX-GUIDELINES AT1). Decorative only; still under reduced motion, under the
   // Pause motion choice, off screen and in a hidden tab (useAmbientMotion).
   drift: { value: "16000ms" },
+  // W3: a setup step's caption, picture and form sliding in (OnboardingFlow), a touch quicker than
+  // `slow` (320 x 0.875).
+  step: { value: "280ms" },
 } as const;
 
 export const easings = {
