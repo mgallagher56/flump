@@ -213,47 +213,78 @@ describe("NavDrawer keyboard and mounting", () => {
     expect(screen.getByText("Flump logo")).toBeDefined();
   });
 
-  it("draws the panel in the card material in the web app only, and plain in forced colours", () => {
+  // The panel, the close button and the footer as app-look.css finds them (the drawer carries no
+  // data attribute of its own: the marketing site's zero-budget pages have no room for one).
+  const PANEL = ':where([data-look="app"] #mobile-drawer-backdrop) + div[role="dialog"]';
+  const CLOSE =
+    ':where([data-look="app"] #mobile-drawer-backdrop + [role="dialog"] > div:first-child > div:first-child) > button:last-child';
+  const FOOTER =
+    ':where([data-look="app"] #mobile-drawer-backdrop + [role="dialog"]) > div:nth-child(2)';
+  /** The selector with its `:where()` unwrapped, which the DOM can match in jsdom. */
+  const unwrap = (selector: string) => selector.replace(/:where\((.*?)\)( |\+)/, "$1$2");
+
+  it("finds the panel, the close button and the footer by the drawer's own structure", () => {
+    document.body.dataset.look = "app";
+    try {
+      renderDrawer();
+      expect(document.querySelectorAll(unwrap(PANEL))).toEqual(
+        document.querySelectorAll('[data-testid="mobile-nav-drawer"]'),
+      );
+      expect([...document.querySelectorAll(unwrap(CLOSE))]).toEqual([
+        screen.getByRole("button", { name: "Close navigation menu" }),
+      ]);
+      expect([...document.querySelectorAll(unwrap(FOOTER))]).toEqual([
+        screen.getByRole("button", { name: "Footer action" }).parentElement,
+      ]);
+    } finally {
+      delete document.body.dataset.look;
+    }
+  });
+
+  it("draws the panel in the card material with 14px sides in the web app only, plain in forced colours", () => {
     renderDrawer();
-    const panel = screen.getByTestId("mobile-nav-drawer");
-    expect(panel.hasAttribute("data-nav-drawer")).toBe(true);
     // Rounded inner corners, the card's grain and sheen, scoped to the web app's look (G11).
-    expect(appLookRule(':where([data-look="app"]) div[data-nav-drawer] {')).toEqual({
+    expect(appLookRule(`${PANEL} {`)).toEqual({
+      "padding-left": "14px",
+      "padding-right": "max(14px, env(safe-area-inset-right))",
       "border-top-left-radius": "var(--radii-tray)",
       "border-bottom-left-radius": "var(--radii-tray)",
       "background-image": "var(--grain-standard, none), var(--gradients-sheen)",
     });
-    expect(
-      appLookRule(
-        ':where([data-look="app"]) div[data-nav-drawer],',
-        "@media (forced-colors: active)",
-      ),
-    ).toEqual({ "background-image": "none" });
-    expect(appLookRule(':where([data-look="app"]) div[data-nav-drawer],', "@media print")).toEqual({
+    expect(appLookRule(`${PANEL},`, "@media (forced-colors: active)")).toEqual({
       "background-image": "none",
     });
+    expect(appLookRule(`${PANEL},`, "@media print")).toEqual({ "background-image": "none" });
+    // The marketing site keeps the recipe's 16px sides.
+    const panel = screen.getByTestId("mobile-nav-drawer").className.split(" ");
+    expect(panel).toContain("p_20px_16px");
     // The rows' pill and hover are the web app's own recipes, not the shared stylesheet's.
-    expect(APP_LOOK_CSS).not.toContain("[data-nav-drawer]) :is(a, button)");
+    expect(APP_LOOK_CSS).not.toContain('[role="dialog"]) :is(a, button)');
   });
 
-  it("styles the close button with primary tint, border, and 44px target and shows the footer hairline", () => {
+  it("tints the close button and draws the footer rule at full strength in the web app only", () => {
     renderDrawer();
+    expect(appLookRule(`${CLOSE} {`)).toEqual({
+      "border-color": "var(--colors-primary-border)",
+      "background-color": "var(--colors-primary-subtle)",
+      color: "var(--colors-primary)",
+    });
+    expect(appLookRule(`${CLOSE}:hover {`)).toEqual({ "border-color": "var(--colors-primary)" });
+    expect(appLookRule(`${FOOTER} {`)).toEqual({
+      "padding-top": "12px",
+      "border-top-color": "var(--colors-border)",
+    });
+    // The shared recipe keeps the 44px target and the marketing site's quiet look.
     const close = screen
       .getByRole("button", { name: "Close navigation menu" })
       .className.split(" ");
-    expect(close).toContain("bg-c_primary.subtle");
-    expect(close).toContain("bd-c_primary.border");
-    expect(close).toContain("c_primary");
     expect(close).toContain("w_44px");
     expect(close).toContain("h_44px");
-
+    expect(close).toContain("bd-c_border.subtle");
     const footer = screen
       .getByRole("button", { name: "Footer action" })
       .parentElement?.className.split(" ");
-    expect(footer).toContain("bd-t-c_border");
-    expect(footer).toContain("pt_3");
-
-    const panel = screen.getByTestId("mobile-nav-drawer").className.split(" ");
-    expect(panel).toContain("p_20px_14px");
+    expect(footer).toContain("bd-t-c_border.subtle");
+    expect(footer).toContain("pt_4");
   });
 });

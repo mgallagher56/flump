@@ -141,7 +141,6 @@ export const NavDrawer: FC<NavDrawerProps> = ({
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a custom modal drawer with its own focus trap and motion; a native <dialog> would change focus and top-layer behaviour.
             role="dialog"
             className={navDrawerPanel()}
-            data-nav-drawer=""
             data-testid="mobile-nav-drawer"
             id={id}
           >
