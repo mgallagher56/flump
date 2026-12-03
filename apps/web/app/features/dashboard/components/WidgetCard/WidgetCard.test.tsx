@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import path from "node:path";
 import { appLookRule } from "@repo/ui/testing/app-look";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -175,7 +178,11 @@ describe("WidgetCard", () => {
       )["background-image"],
     ).toBe("none");
 
-    // Recipe has no raw --colors-text-secondary override and gates pointer/focus light off forced colours & print.
+    // Recipe drops card material classes supplied by app-look, has no raw --colors-text-secondary
+    // override, and gates pointer/focus light off forced colours & print.
+    expect(card.className).not.toContain("bg-c_surface.card");
+    expect(card.className).not.toContain("bdr_card");
+    expect(card.className).not.toContain("bx-sh_card");
     expect(card.className).not.toContain("--colors-text-secondary");
     expect(card.className).toMatch(/forced-colors:_none/);
     expect(card.className).toContain("highContrast:[&[data-card]]:bg-i_none");
@@ -220,9 +227,38 @@ describe("WidgetCard", () => {
       "[@media_screen_and_(forced-colors:_none)]:[&:has(:focus-visible)]:before:op_1",
     );
     expect(card.matches(":has(:focus)")).toBe(true);
-    if (link.matches(":focus-visible")) {
-      expect(card.matches(":has(:focus-visible)")).toBe(true);
+    expect(link.matches(":focus-visible")).toBe(true);
+    expect(card.matches(":has(:focus-visible)")).toBe(true);
+  });
+
+  it("emits forced-colours and print resets alongside forced-colors: none gating in generated CSS", () => {
+    const webRoot = path.resolve(__dirname, "../../../../..");
+    const outDir = path.join(webRoot, "node_modules/.cache/flump-css-test");
+    const outFile = path.join(outDir, "widget-card.css");
+    mkdirSync(outDir, { recursive: true });
+    let css = "";
+    try {
+      execFileSync(
+        path.join(webRoot, "node_modules/.bin/panda"),
+        [
+          "cssgen",
+          "--minimal",
+          "--include=app/features/dashboard/components/WidgetCard/WidgetCard.styles.ts",
+          `--outfile=${outFile}`,
+        ],
+        { cwd: webRoot, stdio: "pipe" },
+      );
+      css = readFileSync(outFile, "utf8").replace(/\s+/g, " ");
+    } finally {
+      rmSync(outFile, { force: true });
     }
+    expect(css).toContain("@media (forced-colors: active)");
+    expect(css).toContain("[data-card] { background-image: none; }");
+    expect(css).toContain("[data-card] { box-shadow: none; }");
+    expect(css).toContain("::before { background-image: none; }");
+    expect(css).toContain("::before { display: none; }");
+    expect(css).toContain("@media print");
+    expect(css).toContain("@media screen and (forced-colors: none)");
   });
 
   it("does not track pointer light in sandbox mode, on touch/coarse pointers, or under reduced motion", async () => {

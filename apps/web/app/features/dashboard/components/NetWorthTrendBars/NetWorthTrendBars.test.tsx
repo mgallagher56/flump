@@ -387,6 +387,17 @@ describe("NetWorthTrendBars", () => {
         ],
       },
       {
+        name: "all negative falling",
+        points: [rec("2026-09", -1000), rec("2026-10", -2000), rec("2026-11", -4000)],
+        expectedRectCount: 3,
+        expectedDots: 0,
+        expectedItems: [
+          "September 2026: minus £1,000",
+          "October 2026: minus £2,000",
+          "November 2026, the latest: minus £4,000",
+        ],
+      },
+      {
         name: "month at exactly zero",
         points: [rec("2026-09", 0), rec("2026-10", 1000), rec("2026-11", 2000)],
         expectedRectCount: 2,
@@ -448,10 +459,30 @@ describe("NetWorthTrendBars", () => {
             expect(lastBar.getAttribute("y")).toBe(prevBar.getAttribute("y"));
           } else if (!trend.level) {
             expect(delta.text).toMatch(/ since /);
-            const sameGeom =
-              lastBar.getAttribute("height") === prevBar.getAttribute("height") &&
-              lastBar.getAttribute("y") === prevBar.getAttribute("y");
-            expect(sameGeom).toBe(false);
+            const zero = Number(zeroY);
+            const tipY = (bar: SVGRectElement) => {
+              const y = Number(bar.getAttribute("y"));
+              const h = Number(bar.getAttribute("height"));
+              return y < zero ? y : y + h;
+            };
+            const prevTip = tipY(prevBar);
+            const lastTip = tipY(lastBar);
+            if (delta.direction === "up") {
+              expect(lastTip).toBeLessThan(prevTip);
+              if (prevTip < zero) {
+                expect(Number(lastBar.getAttribute("height"))).toBeGreaterThan(
+                  Number(prevBar.getAttribute("height")),
+                );
+              }
+            } else {
+              expect(delta.direction).toBe("down");
+              expect(lastTip).toBeGreaterThan(prevTip);
+              if (lastTip < zero) {
+                expect(Number(lastBar.getAttribute("height"))).toBeLessThan(
+                  Number(prevBar.getAttribute("height")),
+                );
+              }
+            }
           } else {
             // Under R7, level bars stay equal even when the sentence names a small change.
             expect(lastBar.getAttribute("height")).toBe(prevBar.getAttribute("height"));

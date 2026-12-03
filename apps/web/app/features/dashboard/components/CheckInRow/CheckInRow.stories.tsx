@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { CheckInRow } from "./CheckInRow";
 
 const meta: Meta<typeof CheckInRow> = {
@@ -40,10 +40,12 @@ export const PointerLit: Story = {
     );
     await expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
+      await expect(getComputedStyle(row, "::before").opacity).toBe("0");
       row.style.setProperty("--light-x", "68%");
       row.style.setProperty("--light-y", "30%");
       row.dataset.pointerLit = "true";
       await expect(row.dataset.pointerLit).toBe("true");
+      await waitFor(() => expect(getComputedStyle(row, "::before").opacity).toBe("1"));
     }
   },
 };
@@ -64,15 +66,15 @@ export const FocusLit: Story = {
 export const ForcedColours: Story = {
   parameters: { chromatic: { forcedColors: "active" } },
   play: async ({ canvasElement }) => {
-    const row = canvasElement.querySelector<HTMLElement>("[data-testid='monthly-check-in-card']");
-    await expect(row).toBeTruthy();
-    if (!row) return;
+    const row = canvasElement.querySelector<HTMLElement>(
+      "[data-testid='monthly-check-in-card']",
+    ) as HTMLElement;
+    await expect(row).not.toBeNull();
     row.dataset.pointerLit = "true";
     await userEvent.tab();
     await expect(row.getAttribute("class")).toContain("highContrast:[&[data-card]]:bg-i_none");
-    if (window.matchMedia("(forced-colors: active)").matches) {
-      await expect(getComputedStyle(row).backgroundImage).toBe("none");
-      await expect(getComputedStyle(row, "::before").display).toBe("none");
-    }
+    const forced = window.matchMedia("(forced-colors: active)").matches;
+    await expect(getComputedStyle(row).backgroundImage === "none").toBe(forced);
+    await expect(getComputedStyle(row, "::before").display === "none").toBe(forced);
   },
 };
