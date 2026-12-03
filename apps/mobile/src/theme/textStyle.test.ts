@@ -28,6 +28,18 @@ describe("textStyle", () => {
     });
   });
 
+  it("draws the hero figure at web's phone size: numeric.hero's minimum, tabular", () => {
+    // numeric.hero: clamp(2.25rem, 1.75rem + 2vw, 3rem); at 390 points 28 + 7.8 = 35.8, so 36;
+    // line 1.2 is 43.2; -0.02em is -0.72.
+    expect(textStyle("numeric.hero")).toEqual({
+      fontSize: 36,
+      fontWeight: "700",
+      lineHeight: 43.2,
+      letterSpacing: -0.72,
+      fontVariant: ["tabular-nums"],
+    });
+  });
+
   it("reads the tokens rather than a copy", () => {
     expect(textStyle("heading.lg").fontSize).toBe(textStyles["heading.lg"].fontSize);
   });
