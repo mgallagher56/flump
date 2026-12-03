@@ -28,7 +28,7 @@ const FRAME_QUERY = /[?#][^\s()]*?(?=:\d{1,7}:\d{1,7}\)?$)/;
 const LOCATION = /^(.{1,400}):(\d{1,7}):(\d{1,7})$/;
 const LOCATION_ROOT = /^(?:\/|~|file:\/\/|node:|\[eval\]|[A-Za-z]:[\\/])/;
 const SPECIAL_LOCATION = /^(?:native|<anonymous>|index \d{1,5})$/;
-// biome-ignore lint/suspicious/noControlCharactersInRegex: the point is to neutralise them
+// oxlint-disable-next-line eslint/no-control-regex -- the point is to neutralise them
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f\u0085\u2028\u2029]/g;
 
 const MAX_STACK_LENGTH = 16_384;

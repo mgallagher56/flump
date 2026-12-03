@@ -101,6 +101,7 @@ export class WorkOsJwtVerifier implements TokenVerifier {
         parts.push(`claim=${e.claim}`);
       }
       this.logger.warn(`token verification failed: ${parts.join(" ")}`);
+      // oxlint-disable-next-line eslint/preserve-caught-error -- the jose error is dropped on purpose, so no token detail travels with the 401.
       throw new Error("invalid token");
     }
   }

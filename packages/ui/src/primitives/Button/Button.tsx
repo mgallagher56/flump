@@ -78,6 +78,7 @@ export const Button = ({
       {children}
     </Slot>
   ) : (
+    // oxlint-disable-next-line react/button-has-type -- type comes through props; unset it stays the HTML default, submit, which forms rely on.
     <button
       className={classes}
       data-saved={isSaved ? "true" : undefined}

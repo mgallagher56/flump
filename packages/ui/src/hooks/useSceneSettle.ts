@@ -38,7 +38,7 @@ export function markSceneSettled(key: string): void {
 
 export function clearSceneSettled(): void {
   memorySettled.clear();
-  if (typeof window !== "undefined" && typeof window.sessionStorage !== "undefined") {
+  if (typeof window !== "undefined" && window.sessionStorage !== undefined) {
     try {
       const keysToRemove: Array<string> = [];
       for (let i = 0; i < window.sessionStorage.length; i++) {

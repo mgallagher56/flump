@@ -38,8 +38,8 @@ export default function Index() {
         type="button"
         disabled={message !== ""}
         onClick={() => {
-          setInterval(async () => {
-            setMessage(await pingServer());
+          setInterval(() => {
+            void pingServer().then(setMessage);
           }, 1000);
         }}
       >

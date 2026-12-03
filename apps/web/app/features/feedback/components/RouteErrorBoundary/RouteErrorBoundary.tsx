@@ -134,7 +134,7 @@ export function RouteErrorBoundary({
         kind={kind}
         status={statusFor(error, kind)}
         headingLevel={headingLevel}
-        onRetry={revalidator.revalidate}
+        onRetry={() => void revalidator.revalidate()}
         retrying={revalidator.state === "loading"}
         routeKey={routeKeyFor(pathname)}
         primaryHref={onAccountDetail ? "/app/accounts" : "/"}

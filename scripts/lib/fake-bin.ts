@@ -74,7 +74,9 @@ export function findOnPath(tool: string, path = process.env.PATH ?? ""): string 
       }
       accessSync(candidate, constants.X_OK);
       return candidate;
-    } catch {}
+    } catch {
+      // Not a runnable file here: try the next PATH entry.
+    }
   }
   return null;
 }

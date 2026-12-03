@@ -23,7 +23,7 @@ export interface ButtonProps extends Omit<
 > {
   /**
    * The words on the button, which are also its accessible name. A prop rather than children, so
-   * Biome's raw-text rule needs no exemption for Button.
+   * Oxlint's raw-text rule (flump/no-react-native-raw-text) needs no exemption for Button.
    */
   label: string;
   /** Defaults to `primary`. */

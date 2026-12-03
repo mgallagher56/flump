@@ -186,7 +186,7 @@ export function useCheckIn({
           new Set(Object.keys(answersRef.current)),
           { withSource: CHECK_IN_SENDS_SOURCE },
         );
-        let ok = false;
+        let ok: boolean;
         try {
           ok = await onSave({ month, payload, saved: values.length, skipped: 0, quiet: true });
         } catch {
@@ -346,7 +346,7 @@ export function useCheckIn({
     openedFinished,
     allAnswered: steps.length > 0 && steps.every((s) => hasFigure(s, false)),
     finish: async () => {
-      let ok = false;
+      let ok: boolean;
       try {
         ok = await onSave({
           month,

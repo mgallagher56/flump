@@ -229,7 +229,9 @@ export const JourneyStop: FC<JourneyStopProps> = ({
       });
       // The previous stop is shown: this pair, which comes after it in the page, hides at once.
       if (prev && prevIsStop) {
-        listen(prev, STOP_ARRIVE_EVENT, () => arrive.pause().progress(0));
+        listen(prev, STOP_ARRIVE_EVENT, () => {
+          arrive.pause().progress(0);
+        });
       }
 
       // Shown now (the stop control, or focus): finished, never half-faded (MK2).

@@ -712,7 +712,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
   }
 
   return (
-    <form className={addRow()} onSubmit={submit}>
+    <form className={addRow()} onSubmit={(event) => void submit(event)}>
       <TextInput
         ref={nameRef}
         aria-label={`New entry name in ${label}`}
@@ -1038,6 +1038,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
 
   // Runs after every render until the target is on the page, so it lands once the row has gone
   // and the dialog has let go of focus.
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- runs after every render until the target is on the page (see above).
   useEffect(() => {
     const id = pendingFocus.current;
     if (!id || toRemove) {
@@ -1056,7 +1057,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
     }
     const target = focusTargetAfterDelete(toRemove);
     setRemoving(true);
-    let removed = false;
+    let removed: boolean;
     try {
       removed = (await onDelete(toRemove.id)) !== false;
     } catch {

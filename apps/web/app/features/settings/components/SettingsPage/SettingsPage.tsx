@@ -72,7 +72,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   // tab; the first render uses the loader's choice, so the server and client markup match.
   let search = "";
   try {
-    // biome-ignore lint/correctness/useHookAtTopLevel: fallback when rendered outside Router in unit tests
+    // oxlint-disable-next-line react-hooks/rules-of-hooks -- fallback when rendered outside Router in unit tests
     search = useLocation().search;
   } catch {
     search = typeof window !== "undefined" ? window.location.search : "";

@@ -428,13 +428,13 @@ export class ImportsService {
           )
         : [];
       const createdAccountIds = createdAccounts.map((a) => a.id);
-      createdAccounts.forEach((created, i) => {
+      for (const [i, created] of createdAccounts.entries()) {
         const entry = toCreate[i];
         if (!entry) {
           throw new Error("saved accounts out of step with the accounts to create");
         }
         accountByRef.set(entry.ref, { id: created.id, type: created.type, connected: false });
-      });
+      }
 
       // Existing values for the mapped accounts, locked for the rest of the transaction. Rows
       // inserted after this read are protected by the conditional upsert instead.

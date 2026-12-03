@@ -74,6 +74,7 @@ export const MortgageSummary: FC<MortgageSummaryProps> = ({
       action={
         <div className={summaryActions()}>
           {savedText ? (
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
             <span className={saveMessage()} role="status">
               {savedText}
             </span>

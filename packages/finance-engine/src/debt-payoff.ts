@@ -903,7 +903,7 @@ export function calculateDebtToWealthBridge(
 
   for (let m = 0; m <= totalHorizonMonths; m++) {
     const isPost = m > payoffMonths;
-    let debtRemaining = 0;
+    let debtRemaining: number;
 
     if (m === 0) {
       debtRemaining = commercialDebts.reduce((sum, d) => sum + d.balanceGbp, 0);

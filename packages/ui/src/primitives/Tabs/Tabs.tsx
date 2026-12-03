@@ -285,6 +285,7 @@ const TabsRoot: FC<TabsProps> = ({
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" && items.length > TABS_MAX_ITEMS) {
+      // oxlint-disable-next-line eslint/no-console -- deliberate dev-only warning (E16 P5), skipped in production builds.
       console.warn(
         `Tabs: ${items.length} items given; show at most ${TABS_MAX_ITEMS} (E16 P5). Move the rest into a menu or a separate page.`,
       );

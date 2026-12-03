@@ -180,7 +180,7 @@ export async function paceReads(): Promise<void> {
   if (!retryEnabled()) {
     return;
   }
-  let title = "global setup";
+  let title: string;
   try {
     title = test.info().titlePath.join(" > ");
   } catch {

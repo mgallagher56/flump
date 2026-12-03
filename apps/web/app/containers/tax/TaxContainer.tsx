@@ -142,7 +142,7 @@ const SelfAssessmentOff: FC<{
       <EmptyState
         description="You can turn it off again in Settings."
         action={
-          <Button pending={saving} type="button" variant="primary" onClick={turnOn}>
+          <Button pending={saving} type="button" variant="primary" onClick={() => void turnOn()}>
             Turn on Self Assessment
           </Button>
         }
@@ -204,7 +204,7 @@ const TaxContainer: FC = () => {
         enabledPages={enabledPages}
         onEnabled={() => {
           setJustEnabled(true);
-          revalidator.revalidate();
+          void revalidator.revalidate();
         }}
       />
     );
@@ -319,7 +319,7 @@ const SelfAssessmentPage: FC<{
   const handleSaveProfile = useCallback(() => {
     setIsProfileSaving(true);
     saveOutcome.begin();
-    fetcher.submit(
+    void fetcher.submit(
       {
         intent: "update-profile",
         // Empty saves no salary (null); a typed 0 saves 0.
@@ -363,7 +363,7 @@ const SelfAssessmentPage: FC<{
       return;
     }
     deleteTaxYearOutcome.begin();
-    fetcher.submit(
+    void fetcher.submit(
       { intent: "delete-tax-year", recordIds: JSON.stringify(recordIds) },
       { method: "POST" },
     );

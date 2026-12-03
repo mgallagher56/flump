@@ -160,7 +160,7 @@ export const HousingDetails: FC<HousingDetailsProps> = ({
           title={copy.action ?? "Housing"}
           onOpenChange={setOpen}
         >
-          <form className={slots.form} onSubmit={submit}>
+          <form className={slots.form} onSubmit={(event) => void submit(event)}>
             <FormField error={error} hint={copy.hint} label={copy.field}>
               {(field) => (
                 <CurrencyInput

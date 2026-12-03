@@ -573,7 +573,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         onMove={handleMoveSection}
         onResetOrder={handleResetOrder}
         orderIsDefault={isDefaultSectionOrder(sectionOrder)}
-        onToggle={handleToggleWidget}
+        onToggle={(key) => void handleToggleWidget(key)}
       />
     </PageBody>
   );

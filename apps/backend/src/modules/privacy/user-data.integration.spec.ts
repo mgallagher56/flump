@@ -403,7 +403,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     );
     // Inside the registry, user_id is the only user link; a linked table's link is its one
     // declared user column.
-    const notLinks = Object.values(NOT_USER_LINK_COLUMNS).map((c) => c.column);
+    const notLinks = new Set(Object.values(NOT_USER_LINK_COLUMNS).map((c) => c.column));
     const linked = USER_LINKED_TABLES.map((t) => {
       const meta = ds.getMetadata(t.entity);
       const column = meta.findColumnWithPropertyName(t.userColumn)?.databaseName;
@@ -413,8 +413,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       linked.some((l) => l.table === c.table_name && l.column === c.column_name);
     expect(
       userLike.filter(
-        (c) =>
-          c.column_name !== "user_id" && !notLinks.includes(c.column_name) && !isLinkedColumn(c),
+        (c) => c.column_name !== "user_id" && !notLinks.has(c.column_name) && !isLinkedColumn(c),
       ),
     ).toEqual([]);
     expect([...new Set(userLike.map((c) => c.table_name))].sort()).toEqual(

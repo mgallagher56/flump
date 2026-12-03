@@ -2,7 +2,7 @@
  * E12 S1b acceptance 1: under apps/mobile, the law checks fail on a hex colour, an untabulated
  * figure, a tax threshold literal, a mock token, a raw React Native text or pressable, and an API
  * call outside src/data. The real tree passing is `bun run check:laws` and `bun run lint` in CI.
- * Fixtures are built at run time in temp folders (or piped to Biome), never committed.
+ * Fixtures are built at run time in temp folders and linted there by Oxlint, never committed.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -115,33 +115,62 @@ describe("each law fails on a mobile fixture", () => {
   });
 });
 
+interface LintConfig {
+  extends?: Array<unknown>;
+  jsPlugins?: Array<{ name: string; specifier: string }>;
+  options?: Record<string, unknown>;
+}
+
+/** The everyday lint config from vite.config.ts: the Cloudflare base, `.oxlintrc.json` and the ratchet's off switch. */
+const { default: viteConfig } = (await import("../vite.config")) as {
+  default: { lint: LintConfig };
+};
+
+/** Plugin specifiers relative to the repo root become absolute, as the copy sits in a temp tree. */
+function absolutePlugins(config: LintConfig): LintConfig {
+  return {
+    ...config,
+    jsPlugins: (config.jsPlugins ?? []).map((plugin) => ({
+      ...plugin,
+      specifier: plugin.specifier.startsWith(".")
+        ? join(repoRoot, plugin.specifier)
+        : plugin.specifier.startsWith("file:")
+          ? plugin.specifier
+          : Bun.resolveSync(plugin.specifier, repoRoot),
+    })),
+  };
+}
+
 /**
- * Lints one source with the repo's biome.json, as if it lived at `path`: the config is copied into
- * a temp tree beside the fixture, so the overrides' globs match exactly as they do in the repo.
+ * Lints one source with the repo's lint config, as if it lived at `path`: the config (and the
+ * Cloudflare base it extends) is written into a temp tree beside the fixture, so the overrides'
+ * globs match exactly as they do in the repo. Type-aware rules are off: no law here needs them.
  */
 function lint(path: string, source: string): { exitCode: number; output: string } {
   const root = fixtureTree({ [path]: source });
-  writeFileSync(join(root, "biome.json"), readFileSync(join(repoRoot, "biome.json")));
-  // Biome turns on its React Native rules from the nearest package.json, so the app's comes too.
-  mkdirSync(join(root, "apps/mobile"), { recursive: true });
-  writeFileSync(
-    join(root, "apps/mobile/package.json"),
-    readFileSync(join(repoRoot, "apps/mobile/package.json")),
-  );
+  const [base] = viteConfig.lint.extends ?? [];
+  writeFileSync(join(root, "base.json"), JSON.stringify(absolutePlugins(base as LintConfig)));
+  const config = absolutePlugins({ ...viteConfig.lint, extends: ["./base.json"] });
+  delete config.options;
+  writeFileSync(join(root, ".oxlintrc.json"), JSON.stringify(config));
   const proc = Bun.spawnSync(
     [
-      join(repoRoot, "node_modules/.bin/biome"),
+      join(repoRoot, "node_modules/.bin/vp"),
       "lint",
-      "--vcs-enabled=false",
-      "--max-diagnostics=20",
-      path,
+      // The default format, which prints each rule's message; on GitHub Actions Oxlint otherwise
+      // prints annotations, which leave the message out.
+      "-f",
+      "default",
+      "-c",
+      join(root, ".oxlintrc.json"),
+      join(root, path),
     ],
-    { cwd: root, stdout: "pipe", stderr: "pipe" },
+    { cwd: repoRoot, stdout: "pipe", stderr: "pipe" },
   );
   return { exitCode: proc.exitCode, output: proc.stdout.toString() + proc.stderr.toString() };
 }
 
-describe("Biome: the raw primitives and the data door (apps/mobile)", () => {
+describe("Oxlint: the raw primitives and the data door (apps/mobile)", () => {
   const rawText = `import { Text } from "react-native";\nexport const A = () => <Text>Hi</Text>;\n`;
   const rawPressable = `import { Pressable } from "react-native";\nexport const p = Pressable;\n`;
   const rawInput = `import { TextInput } from "react-native";\nexport const i = TextInput;\n`;
@@ -163,7 +192,7 @@ describe("Biome: the raw primitives and the data door (apps/mobile)", () => {
     ["fetch in a screen", "apps/mobile/src/screens/Home/Home.tsx", callFetch],
     ["the API client in a component", "apps/mobile/src/components/Card/Card.tsx", apiClient],
     ["fetch in a component", "apps/mobile/src/components/Card/Card.tsx", callFetch],
-    ["raw Text in the data door", "apps/mobile/src/data/client.ts", rawText],
+    ["raw Text in the data door", "apps/mobile/src/data/client.tsx", rawText],
     ...[
       "Button",
       "TouchableOpacity",
@@ -211,7 +240,7 @@ describe("Biome: the raw primitives and the data door (apps/mobile)", () => {
   ])("%s fails", (_name, path, source) => {
     const { exitCode, output } = lint(path, source);
     expect(exitCode).not.toBe(0);
-    expect(output).toMatch(/noRestrictedImports|noRestrictedGlobals/);
+    expect(output).toMatch(/no-restricted-imports|no-restricted-globals/);
   });
 
   test.each([
@@ -260,8 +289,8 @@ describe("Biome: the raw primitives and the data door (apps/mobile)", () => {
     const words = `import { View } from "react-native";\nimport { Button } from "../../components/Button";\nexport const A = () => <View><Button>Save</Button></View>;\n`;
     const { exitCode, output } = lint("apps/mobile/src/screens/Home/Home.tsx", words);
     expect(exitCode).not.toBe(0);
-    expect(output).toContain("noReactNativeRawText");
-    const config = readFileSync(join(repoRoot, "biome.json"), "utf8");
+    expect(output).toContain("no-react-native-raw-text");
+    const config = readFileSync(join(repoRoot, ".oxlintrc.json"), "utf8");
     expect(config).not.toContain('"skip"');
   });
 

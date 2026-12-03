@@ -284,7 +284,7 @@ describe("TopBar flyout edges", () => {
   it("keeps Escape that closes the flyout from reaching outer handlers, and lets it through when closed", () => {
     const outer = vi.fn();
     render(
-      // biome-ignore lint/a11y/noStaticElementInteractions: test harness listening for bubbling keys
+      // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- test harness listening for bubbling keys
       <div onKeyDown={outer}>
         <TopBar items={sampleNavItems} />
       </div>,

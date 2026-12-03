@@ -30,6 +30,7 @@ export const Edited: Story = {
 
 export const Interactive: Story = {
   render: (args) => {
+    // oxlint-disable-next-line react-hooks/rules-of-hooks -- Storybook renders a story's render function as a component
     const [values, setValues] = useState(args.values);
     return (
       <MortgageScenarioInputs

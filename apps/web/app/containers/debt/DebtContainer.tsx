@@ -190,7 +190,7 @@ export const DebtContainer: FC = () => {
   const handleAddDebt = (newDebt: Omit<DebtItem, "id"> & DebtOwnership) => {
     const payload = debtItemToAccountPayload(newDebt);
     const accountSubtype = debtTypeToAccountSubtype(newDebt.type);
-    fetcher.submit(
+    void fetcher.submit(
       {
         intent: "createDebt",
         name: payload.name,
@@ -212,7 +212,7 @@ export const DebtContainer: FC = () => {
 
   const handleConfirmDelete = (id: string) => {
     deleteOutcome.begin();
-    fetcher.submit(
+    void fetcher.submit(
       { intent: "deleteDebt", accountId: id },
       { method: "POST", action: "/app/debt" },
     );
@@ -260,7 +260,7 @@ export const DebtContainer: FC = () => {
     // The saved account's version, so a change made elsewhere is not overwritten.
     Object.assign(fields, versionField(accounts?.find((a) => String(a.id) === id)));
     updateOutcome.begin();
-    fetcher.submit(fields, { method: "POST", action: "/app/debt" });
+    void fetcher.submit(fields, { method: "POST", action: "/app/debt" });
     return new Promise((resolve) => {
       settleUpdate.current = resolve;
     });

@@ -9,7 +9,7 @@ const radixContentProps = vi.hoisted(() => [] as Array<Record<string, unknown>>)
 vi.mock("@radix-ui/react-popover", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@radix-ui/react-popover")>();
   const Content = forwardRef<HTMLDivElement, ComponentProps<typeof actual.Content>>(
-    (props, ref) => {
+    function RecordingContent(props, ref) {
       radixContentProps.push(props as Record<string, unknown>);
       return <actual.Content ref={ref} {...props} />;
     },

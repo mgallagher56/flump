@@ -123,7 +123,7 @@ const DetailsForm: FC<FormProps> = ({
   };
 
   return (
-    <form aria-label="Edit your pension details" onSubmit={submit}>
+    <form aria-label="Edit your pension details" onSubmit={(event) => void submit(event)}>
       <div className={editGrid()}>
         <FormField label="Yearly salary before tax">
           {(field) => (

@@ -35,7 +35,7 @@ export const DisclosurePolicySection: FC = () => (
     <ul className={disclosureList()}>
       <li>Describe what you found and how to reproduce it.</li>
       <li>Give us time to respond before sharing it.</li>
-      <li>Do not access other people's data or degrade the service.</li>
+      <li>Do not access other people&apos;s data or degrade the service.</li>
     </ul>
   </section>
 );

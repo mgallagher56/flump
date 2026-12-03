@@ -77,7 +77,6 @@ export const ToolGuide: FC<ToolGuideProps> = ({ guideSections, faqs }) => (
             </Heading>
             {section.body.map((paragraph, index) => (
               // Static copy that never reorders, so the position is a stable key.
-              // biome-ignore lint/suspicious/noArrayIndexKey: fixed list from TOOL_GUIDES
               <Text color="secondary" key={`${section.heading}-${index}`} textStyle="body.md">
                 {paragraph}
               </Text>

@@ -115,7 +115,8 @@ export function createExportData(deps: ExportDataDeps): () => Promise<ExportOutc
       return (
         typeof body === "object" &&
         body !== null &&
-        Reflect.get(body, "code") === ACCOUNT_DELETED_CODE
+        "code" in body &&
+        body.code === ACCOUNT_DELETED_CODE
       );
     } catch {
       return false;

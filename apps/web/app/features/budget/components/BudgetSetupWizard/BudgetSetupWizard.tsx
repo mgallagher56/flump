@@ -354,7 +354,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
             : item.entry,
         );
       }
-      saveAllAndProceed();
+      void saveAllAndProceed();
     } catch (err) {
       console.error(err);
     } finally {
@@ -530,7 +530,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                 onChange={(e) => setNewName(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
-                    handleAddItem();
+                    void handleAddItem();
                   }
                   if (e.key === "Escape") {
                     resetAddForm();
@@ -547,7 +547,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                 value={newAmount}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
-                    handleAddItem();
+                    void handleAddItem();
                   }
                   if (e.key === "Escape") {
                     resetAddForm();
@@ -574,7 +574,11 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
           <Button disabled={adding} type="button" variant="ghost" onClick={resetAddForm}>
             Cancel
           </Button>
-          <Button disabled={adding || !newName.trim()} type="button" onClick={handleAddItem}>
+          <Button
+            disabled={adding || !newName.trim()}
+            type="button"
+            onClick={() => void handleAddItem()}
+          >
             {adding ? "Adding…" : "Add entry"}
           </Button>
         </div>
@@ -677,7 +681,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                     The amounts start empty for you to fill in. Select Next to go on without adding
                     them.
                   </p>
-                  <Button disabled={saving} type="button" onClick={applyDefaults}>
+                  <Button disabled={saving} type="button" onClick={() => void applyDefaults()}>
                     <Icon icon={Plus} size="sm" />
                     {saving
                       ? "Adding…"
@@ -701,7 +705,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                     each one in the next steps.
                   </p>
                 </div>
-                <Button disabled={saving} type="button" onClick={applyDefaults}>
+                <Button disabled={saving} type="button" onClick={() => void applyDefaults()}>
                   <Icon icon={Rocket} size="sm" />
                   {saving ? "Adding…" : "Add common entries"}
                 </Button>
@@ -713,7 +717,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                     Begin with a blank budget and enter only what applies to you.
                   </p>
                 </div>
-                <Button type="button" variant="outline" onClick={saveAllAndProceed}>
+                <Button type="button" variant="outline" onClick={() => void saveAllAndProceed()}>
                   Start blank
                 </Button>
               </div>

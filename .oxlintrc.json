@@ -136,7 +136,12 @@
     "eslint/no-useless-escape": "warn",
     "eslint/no-useless-rename": "warn",
     "eslint/no-with": "error",
-    "eslint/prefer-arrow-callback": ["warn", { "allowNamedFunctions": true }],
+    "eslint/prefer-arrow-callback": [
+      "warn",
+      {
+        "allowNamedFunctions": true
+      }
+    ],
     "eslint/prefer-const": "warn",
     "eslint/prefer-exponentiation-operator": "warn",
     "eslint/prefer-numeric-literals": "warn",
@@ -587,7 +592,9 @@
         "apps/mobile/src/auth/authDeps.ts",
         "apps/mobile/src/data/deviceFiles.ts",
         "apps/mobile/src/device/themePreference.ts",
-        "apps/mobile/src/screens/SignInCheck/SignInCheck.tsx"
+        "apps/mobile/src/screens/SignInCheck/SignInCheck.tsx",
+        "apps/mobile/src/components/GrainLayer/GrainLayer.styles.ts",
+        "apps/mobile/src/components/OrbGroup/OrbGroup.styles.ts"
       ],
       "rules": {
         "typescript/no-require-imports": "off"

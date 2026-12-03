@@ -176,6 +176,7 @@ const MonthlyCheckInSheet: FC<CheckInSheetProps> = ({
   const keepCount = checkIn.keepable.length;
   // Always on the page, so a screen reader hears the count when it is said into it.
   const keptLine = (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
     <p className={keptStatus()} data-testid="checkin-kept" id="checkin-kept" role="status">
       {checkIn.kept !== null ? keptText(checkIn.kept) : null}
     </p>
@@ -396,7 +397,7 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
             disabled={saved === 0}
             id="snapshot-save"
             data-testid="snapshot-save"
-            onClick={handleSave}
+            onClick={() => void handleSave()}
             pending={pending}
             type="button"
           >
@@ -439,6 +440,7 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
             className={monthNote()}
             data-testid="snapshot-month-recorded"
             id="snapshot-month-recorded"
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
             role="status"
           >
             {monthHasBalances ? monthHasBalancesText(month) : null}

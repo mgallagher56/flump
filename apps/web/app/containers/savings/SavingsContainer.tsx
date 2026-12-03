@@ -84,7 +84,7 @@ const SavingsContainer: FC = () => {
   const removePayRise = () => {
     setPayRiseMonthly(0);
     // Clear the handed-over state so a reload does not bring the pay rise back.
-    navigate(`${location?.pathname ?? "/app/savings"}${location?.hash ?? ""}`, {
+    void navigate(`${location?.pathname ?? "/app/savings"}${location?.hash ?? ""}`, {
       replace: true,
       state: null,
       // Same page: the reader stays where the button was, not at the top.
@@ -98,7 +98,7 @@ const SavingsContainer: FC = () => {
     }
     // Take-home pay moved to its own page (T-IA-3): old #takehome links go there.
     if (window.location.hash === "#takehome") {
-      navigate("/app/take-home", { replace: true });
+      void navigate("/app/take-home", { replace: true });
     }
   }, [navigate]);
 

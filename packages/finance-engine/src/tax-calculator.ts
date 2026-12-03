@@ -229,7 +229,7 @@ export function getTaxYearForRecordDate(dateStr: string): string {
  * so is bucketed into that year's last month, March.
  */
 export function getRecordBucketMonth(dateStr: string): string {
-  const month = dateStr.substring(0, 7);
+  const month = dateStr.slice(0, 7);
   const match = /^(\d{4})-04-0([1-5])/.exec(dateStr);
   return match ? `${match[1]}-03` : month;
 }
@@ -780,7 +780,7 @@ export function calculateUKTax(
   for (const r of records) {
     if (r.source !== "paye" || r.category !== "paye_salary") continue;
     if (r.frequency === "one-off") {
-      if (getRecordAnnualTotalForTaxYear(r, taxYear) > 0) paidMonths.add(r.date.substring(0, 7));
+      if (getRecordAnnualTotalForTaxYear(r, taxYear) > 0) paidMonths.add(r.date.slice(0, 7));
     } else if (r.frequency === "monthly") {
       for (const month of months) if (getRecordValueForMonth(r, month) > 0) paidMonths.add(month);
     }

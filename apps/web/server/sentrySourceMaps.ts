@@ -48,6 +48,7 @@ export function sentrySourceMaps(env: Env, isSsrBuild: boolean): SentrySourceMap
         // A Sentry outage or a bad token must not block a deploy: warn and ship without the
         // upload. Any map left behind is still never served (`server/noSourceMaps.ts`).
         errorHandler: (error) => {
+          // oxlint-disable-next-line eslint/no-console -- build output: warns that the source map upload failed.
           console.warn(`[sentry] source map upload failed: ${error.message}`);
         },
         // The release is set at runtime (`SENTRY_RELEASE` through `window.ENV`); events match the

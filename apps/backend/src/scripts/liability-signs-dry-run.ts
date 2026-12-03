@@ -31,10 +31,13 @@ async function main(): Promise<void> {
       : [{ n: 0 }];
     const plan = await planLiabilitySignBackfill(runner);
     if ((applied[0]?.n ?? 0) > 0) {
+      // oxlint-disable-next-line eslint/no-console -- CLI script: the dry run report is its output.
       console.log("LiabilitySignRule1794358050000 is already applied; rows still to change:");
     } else {
+      // oxlint-disable-next-line eslint/no-console -- CLI script: the dry run report is its output.
       console.log("LiabilitySignRule1794358050000 dry run; rows the migration would re-sign:");
     }
+    // oxlint-disable-next-line eslint/no-console -- CLI script: the dry run report is its output.
     console.log(describeLiabilitySignPlan(plan));
   } finally {
     if (runner.isTransactionActive) {
@@ -48,6 +51,7 @@ async function main(): Promise<void> {
 main().catch((error: unknown) => {
   // The message only: a connection error can carry the URL, and never print secrets.
   const message = error instanceof Error ? error.name : "error";
+  // oxlint-disable-next-line eslint/no-console -- CLI script: stderr is its error channel.
   console.error(`Dry run failed (${message}). Check DATABASE_URL and network access.`);
   process.exit(1);
 });

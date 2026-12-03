@@ -76,7 +76,7 @@ export const WithInfoTip: Story = {
       {...args}
       labelAddon={
         <InfoTip descriptionId="slider-story-help" term="Extra each month">
-          Your lender's terms set out any limit on overpayments.
+          Your lender&apos;s terms set out any limit on overpayments.
         </InfoTip>
       }
     />

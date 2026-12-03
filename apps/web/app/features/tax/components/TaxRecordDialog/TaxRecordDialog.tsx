@@ -265,6 +265,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
       <form className={form()} noValidate onSubmit={submit}>
         {/* Always on the page while adding, so a screen reader hears each new line said into it. */}
         {mode === "add" ? (
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
           <p className={savedLine()} role="status">
             {savedName ? (
               <span key={savedCount}>{`${savedName} added. Add the next record.`}</span>

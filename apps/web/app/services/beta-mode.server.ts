@@ -37,7 +37,7 @@ export function isInviteOnly(now: number = Date.now()): Promise<boolean> {
   if (cached && now < cached.until) {
     return Promise.resolve(cached.inviteOnly);
   }
-  if (!inFlight) {
+  if (inFlight === null) {
     inFlight = read(now).finally(() => {
       inFlight = null;
     });

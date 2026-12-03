@@ -166,7 +166,7 @@ async function errorFor(
   endpoint: string,
   sentRequestId: string | undefined,
 ): Promise<BackendError> {
-  let body: unknown = null;
+  let body: unknown;
   try {
     const text = await res.text();
     body = text.trim() === "" ? null : JSON.parse(text);

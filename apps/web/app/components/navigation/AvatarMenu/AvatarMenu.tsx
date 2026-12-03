@@ -97,7 +97,7 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
         <Icon icon={ChevronDown} size="sm" />
       </button>
       {open && (
-        // biome-ignore lint/a11y/noStaticElementInteractions: key handling for the roving menu focus
+        // oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- key handling for the roving menu focus; focus sits on the menu items
         <div className={panel()} id={menuId} role="menu" onKeyDown={onMenuKeyDown}>
           <Link className={item()} role="menuitem" to="/app/profile" onClick={() => close(false)}>
             <Icon icon={Settings} size="sm" />

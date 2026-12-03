@@ -52,7 +52,10 @@ const NEXT = 1000;
  * below the taper start, up to the taper end (£90,000 to £125,140 in 2026/27).
  */
 export const TAPER_SURFACE_WINDOW = 10_000;
-const TAPER_KINDS: ReadonlyArray<UkThresholdKind> = ["taperStart", "taperEnd"];
+const TAPER_KINDS: ReadonlySet<UkThresholdKind> = new Set<UkThresholdKind>([
+  "taperStart",
+  "taperEnd",
+]);
 const UNDERGRADUATE_ORDER: ReadonlyArray<UkStudentLoanPlanKey> = [
   "plan1",
   "plan2",
@@ -184,7 +187,7 @@ export function selectMarginalRate(
       isFallback: before.isFallback,
       isUnverifiedEstimate: before.isUnverifiedEstimate || next.after.isUnverifiedEstimate,
       nextThreshold: nextThresholdAbove(
-        taperInView ? thresholds : thresholds.filter((t) => !TAPER_KINDS.includes(t.kind)),
+        taperInView ? thresholds : thresholds.filter((t) => !TAPER_KINDS.has(t.kind)),
         before.grossPay,
       ),
     },

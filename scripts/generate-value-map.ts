@@ -46,10 +46,10 @@ mkdirSync(outDir, { recursive: true });
 for (const [name, text] of Object.entries(views)) {
   writeFileSync(join(outDir, name), text);
 }
-// Biome formats every Markdown file in the repo; the check formats the same way before comparing.
-const format = spawnSync("bunx", ["biome", "format", "--write", outDir], { cwd: root });
+// Oxfmt (`vp fmt`) formats every Markdown file in the repo; the check formats the same way before comparing.
+const format = spawnSync("bunx", ["vp", "fmt", outDir], { cwd: root });
 if (format.status !== 0) {
-  console.error(`Value map: Biome could not format the views.\n${format.stderr?.toString() ?? ""}`);
+  console.error(`Value map: Oxfmt could not format the views.\n${format.stderr?.toString() ?? ""}`);
   process.exit(1);
 }
 console.log(

@@ -105,7 +105,7 @@ export function normaliseApiPath(rawPathname: string): string | null {
   if (rest.includes("..") || rest.includes("\\") || rest.includes("//")) {
     return null;
   }
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting control characters is the point
+  // oxlint-disable-next-line eslint/no-control-regex -- rejecting control characters is the point
   if (/[\u0000-\u001f]/.test(rest)) {
     return null;
   }

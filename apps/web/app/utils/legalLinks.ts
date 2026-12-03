@@ -30,7 +30,7 @@ export const legalFooterLinks = (origin: string): Array<SiteFooterLink> =>
 export function useMarketingOrigin(): string {
   let rootData: { marketingUrl?: unknown } | undefined;
   try {
-    // biome-ignore lint/correctness/useHookAtTopLevel: fallback when rendered outside a data router (unit tests and stories)
+    // oxlint-disable-next-line react-hooks/rules-of-hooks -- fallback when rendered outside a data router (unit tests and stories)
     rootData = useRouteLoaderData("root") as { marketingUrl?: unknown } | undefined;
   } catch {
     rootData = undefined;

@@ -30,7 +30,7 @@ export function parseColor(value: string): { rgb: Rgb; alpha: number } {
   const hex = /^#([0-9a-f]{6})$/i.exec(value)?.[1];
   if (hex) {
     return {
-      rgb: [0, 2, 4].map((i) => Number.parseInt(hex.substring(i, i + 2), 16)) as Rgb,
+      rgb: [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as Rgb,
       alpha: 1,
     };
   }

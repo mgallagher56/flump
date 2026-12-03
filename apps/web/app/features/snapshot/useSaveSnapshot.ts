@@ -148,7 +148,7 @@ export function useSaveSnapshot(saved: ReadonlyArray<SavedSnapshotRow> = []): Sa
       } catch (err) {
         if (isConflict(err)) {
           toast?.({ ...CONFLICT_TOAST, tone: "warning" });
-          revalidator.revalidate();
+          void revalidator.revalidate();
         } else if (!quiet) {
           toast?.({ ...SAVE_ERROR_TOAST, tone: "danger" });
         }
@@ -158,7 +158,7 @@ export function useSaveSnapshot(saved: ReadonlyArray<SavedSnapshotRow> = []): Sa
         return true;
       }
       toast?.({ ...savedToast(month, saved, skipped), tone: "positive" });
-      revalidator.revalidate();
+      void revalidator.revalidate();
       return true;
     };
     return Object.assign(save, { refresh: () => revalidator.revalidate() });

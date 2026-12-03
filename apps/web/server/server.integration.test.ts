@@ -26,6 +26,7 @@ if (!buildReady) {
   if (process.env.REQUIRE_WEB_BUILD) {
     throw new Error(message);
   }
+  // oxlint-disable-next-line eslint/no-console -- test notice: says loudly that the suite was skipped.
   console.warn(`\n${"!".repeat(8)} ${message} ${"!".repeat(8)}\n`);
 }
 

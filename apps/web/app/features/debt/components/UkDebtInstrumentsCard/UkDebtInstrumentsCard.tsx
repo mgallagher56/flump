@@ -248,7 +248,7 @@ export const UkDebtInstrumentsCard: FC<UkDebtInstrumentsCardProps> = ({ classNam
           label="Overdraft interest rate (EAR)"
           labelAddon={
             <InfoTip descriptionId={OVERDRAFT_EAR_INFO_ID} term="Overdraft interest rate (EAR)">
-              The rate on your bank's overdraft page.
+              The rate on your bank&apos;s overdraft page.
             </InfoTip>
           }
         >

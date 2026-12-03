@@ -1,5 +1,6 @@
 import type { ProfileFacts } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useEffect } from "react";
 import type { FC } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { useScenarioState } from "~/hooks/useScenarioState";
@@ -28,13 +29,16 @@ const FACTS: ProfileFacts = {
 
 let current: PensionContributionScenarioState;
 const Harness: FC<{ hasSalary?: boolean }> = ({ hasSalary = true }) => {
-  current = useScenarioState({ contributionPercent: 5 });
+  const scenario = useScenarioState({ contributionPercent: 5 });
+  useEffect(() => {
+    current = scenario;
+  }, [scenario]);
   return (
     <PensionContributionScenario
       hasSalary={hasSalary}
       salary={hasSalary ? 60_000 : 0}
       savedEmployeePercent={5}
-      scenario={current}
+      scenario={scenario}
       takeHomeFacts={FACTS}
     />
   );

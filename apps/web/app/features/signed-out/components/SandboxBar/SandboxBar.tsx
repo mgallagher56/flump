@@ -21,7 +21,6 @@ export const SandboxBar = <Key extends string>({
   onSelect,
   onSave,
 }: SandboxBarProps<Key>) => (
-  // biome-ignore lint/a11y/useSemanticElements: a labelled note region, not an aside landmark.
   <div
     aria-label="Sample data"
     className={barRoot()}

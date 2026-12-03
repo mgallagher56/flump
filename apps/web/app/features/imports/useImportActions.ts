@@ -36,7 +36,7 @@ export function useImportActions(batchId: string): ImportActions {
           body: { accountMap, overwriteManual },
           timeoutMs: 60_000,
         });
-        revalidator.revalidate();
+        void revalidator.revalidate();
         return done;
       },
       revert: async () => {
@@ -46,7 +46,7 @@ export function useImportActions(batchId: string): ImportActions {
           body: {},
           timeoutMs: 60_000,
         });
-        revalidator.revalidate();
+        void revalidator.revalidate();
         return done;
       },
     };

@@ -30,7 +30,7 @@ import { WorkLogEntry } from "../entities/work-log-entry.entity";
 import { resolveDbConfig } from "./db.config";
 import type { Env } from "./db.config";
 
-// biome-ignore lint/complexity/noBannedTypes: TypeORM entity classes are typed as Function[]
+// oxlint-disable-next-line typescript/no-unsafe-function-type -- TypeORM entity classes are typed as Function[]
 export const ENTITIES: Array<Function> = [
   Account,
   Transaction,

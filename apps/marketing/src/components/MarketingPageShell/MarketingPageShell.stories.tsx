@@ -16,7 +16,7 @@ const meta: Meta<typeof MarketingPageShell> = {
       <main className={band}>
         <BubbleField layout="a" />
         <p className={text}>
-          Any marketing page: the bubbles stop with the header's Reduce motion.
+          Any marketing page: the bubbles stop with the header&apos;s Reduce motion.
         </p>
       </main>
     </MarketingPageShell>

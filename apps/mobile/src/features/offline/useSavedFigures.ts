@@ -92,7 +92,7 @@ export function useSavedFigures({
       return;
     }
     setPhase("restoring");
-    cache
+    void cache
       .restore(queryClient, canReadNow)
       .catch(() => null)
       .then((figures) => {

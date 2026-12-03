@@ -180,12 +180,12 @@ export interface UkTakeHomeCoreBreakdown {
   features: Array<UkTakeHomeFeature>;
 }
 
-const UNDERGRADUATE_PLANS: ReadonlyArray<UkStudentLoanPlanKey> = [
+const UNDERGRADUATE_PLANS: ReadonlySet<UkStudentLoanPlanKey> = new Set<UkStudentLoanPlanKey>([
   "plan1",
   "plan2",
   "plan4",
   "plan5",
-];
+]);
 
 const nonNeg = (x: number | undefined): number =>
   x !== undefined && Number.isFinite(x) ? Math.max(0, x) : 0;
@@ -222,7 +222,7 @@ function studentLoanRepayments(
   rules: UkTaxYearRules,
 ): { total: number; byPlan: Partial<Record<UkStudentLoanPlanKey, number>>; multiUg: boolean } {
   const unique = [...new Set(plans)];
-  const ug = unique.filter((p) => UNDERGRADUATE_PLANS.includes(p));
+  const ug = unique.filter((p) => UNDERGRADUATE_PLANS.has(p));
   const byPlan: Partial<Record<UkStudentLoanPlanKey, number>> = {};
   if (ug.length > 0) {
     // Throws UnsupportedUkTaxYearError for a plan the year does not list (no substitution).

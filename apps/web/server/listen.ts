@@ -31,6 +31,7 @@ interface ListenOptions {
  */
 export function listen(
   app: Express,
+  // oxlint-disable-next-line eslint/no-console -- default sinks: the listen line and bind errors are the server's log.
   { port, host, exit = process.exit, log = console.log, logError = console.error }: ListenOptions,
 ): Server {
   let failed = false;

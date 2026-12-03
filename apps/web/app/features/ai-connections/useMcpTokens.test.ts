@@ -67,6 +67,19 @@ describe("useMcpTokens", () => {
     await expect(result.current.revoke("x")).rejects.toThrow(REVOKE_FAILED);
   });
 
+  it("keeps the API failure as the cause of the safe message", async () => {
+    apiFetch.mockResolvedValueOnce([]);
+    const { result } = renderHook(() => useMcpTokens());
+    const createFailure = new BackendError("client", "/mcp-tokens", 429);
+    apiFetch.mockRejectedValueOnce(createFailure);
+    await expect(result.current.create("a", true, 90, false)).rejects.toMatchObject({
+      cause: createFailure,
+    });
+    const revokeFailure = new BackendError("server", "/mcp-tokens/x", 500);
+    apiFetch.mockRejectedValueOnce(revokeFailure);
+    await expect(result.current.revoke("x")).rejects.toMatchObject({ cause: revokeFailure });
+  });
+
   describe("a create whose outcome is unknown", () => {
     const listCalls = () => apiFetch.mock.calls.filter(([, o]) => o?.method === undefined).length;
     const minted = { id: "t-unseen", name: "Claude", expiresAt: "2027-01-01T00:00:00.000Z" };

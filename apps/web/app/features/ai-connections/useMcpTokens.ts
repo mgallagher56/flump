@@ -153,7 +153,7 @@ export function useMcpTokens(): McpTokensApi {
         if (mayHaveCreated(error)) {
           refreshAfterUnknownCreate();
         }
-        throw new Error(messageFor(error, CREATE_FAILED));
+        throw new Error(messageFor(error, CREATE_FAILED), { cause: error });
       }
     },
     [refreshAfterUnknownCreate],
@@ -169,7 +169,7 @@ export function useMcpTokens(): McpTokensApi {
       changes.current++;
       setTokens((prev) => prev?.map((t) => (t.id === id ? { ...t, isRevoked: true } : t)) ?? prev);
     } catch (error) {
-      throw new Error(messageFor(error, REVOKE_FAILED));
+      throw new Error(messageFor(error, REVOKE_FAILED), { cause: error });
     }
   }, []);
 

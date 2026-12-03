@@ -127,7 +127,7 @@ const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) 
         }
       : values;
     saveOutcome.begin();
-    fetcher.submit(
+    void fetcher.submit(
       {
         intent: isEditing ? "updatePensionAccount" : "createPensionAccount",
         ...(isEditing && accountToEdit?.id
@@ -167,6 +167,7 @@ const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) 
       <fieldset className={statusGroup()}>
         <legend className={statusLegend()}>Pot status</legend>
         <div className={statusOptions()}>
+          {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the label wraps the radio and its text sits two spans deep, past the rule's search depth. */}
           <label className={statusOption({ selected: isCurrent })}>
             <input
               checked={isCurrent}
@@ -180,6 +181,7 @@ const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) 
               <span className={statusHint()}>Active workplace pension or SIPP</span>
             </span>
           </label>
+          {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the label wraps the radio and its text sits two spans deep, past the rule's search depth. */}
           <label className={statusOption({ selected: !isCurrent })}>
             <input
               checked={!isCurrent}

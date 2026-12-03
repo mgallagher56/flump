@@ -51,7 +51,7 @@ export const Switch: FC<SwitchProps> = ({
           className={classes.input}
           disabled={disabled}
           id={inputId}
-          // biome-ignore lint/a11y/useAriaPropsForRole: native checkbox exposes checked state to role=switch
+          // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- native checkbox exposes checked state to role=switch
           role="switch"
           type="checkbox"
         />

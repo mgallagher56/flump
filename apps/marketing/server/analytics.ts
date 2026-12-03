@@ -99,6 +99,7 @@ const wantsHtml = (accept: string | undefined): boolean => !!accept && accept.in
  */
 export function analyticsMiddleware(
   env: Env = process.env,
+  // oxlint-disable-next-line eslint/no-console -- default sink: one JSON line per page view on stdout is the analytics design.
   sink: (line: string) => void = (line) => console.log(line),
   now: () => Date = () => new Date(),
   allow: () => boolean = createRateLimiter(MAX_LINES_PER_SECOND),

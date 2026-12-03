@@ -56,12 +56,12 @@ export type ReauthResult =
   | "unavailable";
 
 /** The states a re-authentication may start from: signed in, with a live login. */
-const REAUTH_FROM: ReadonlyArray<SessionState["status"]> = [
+const REAUTH_FROM: ReadonlySet<SessionState["status"]> = new Set<SessionState["status"]>([
   "signedIn",
   "notInvited",
   "termsRequired",
   "deletionPending",
-];
+]);
 
 export interface SessionDeps {
   config: Pick<AuthConfig, "authBaseUrl" | "clientId" | "redirectUri">;
@@ -486,7 +486,7 @@ export function createSession(deps: SessionDeps): Session {
   let reauthenticating: Promise<ReauthResult> | null = null;
 
   function reauthenticate(): Promise<ReauthResult> {
-    if (!REAUTH_FROM.includes(state.status)) {
+    if (!REAUTH_FROM.has(state.status)) {
       return Promise.resolve("failed");
     }
     if (!reauthenticating) {

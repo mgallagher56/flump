@@ -16,6 +16,7 @@ const meta: Meta<typeof WidgetVisibilityPanel> = {
     error: null,
   },
   render: (args) => {
+    // oxlint-disable-next-line react-hooks/rules-of-hooks -- Storybook renders a story's render function as a component
     const [visible, setVisible] = useState<Array<DashboardWidgetKey>>(args.visibleKeys);
     return (
       <WidgetVisibilityPanel
@@ -55,6 +56,7 @@ export const WithError: Story = {
 /** Move up and move down on every row, a reset, and a status line that says where a row went. */
 export const Reorder: Story = {
   render: () => {
+    // oxlint-disable-next-line react-hooks/rules-of-hooks -- Storybook renders a story's render function as a component
     const [order, setOrder] = useState<Array<DashboardWidgetKey>>([...SECTION_PRIORITY]);
     return (
       <WidgetVisibilityPanel

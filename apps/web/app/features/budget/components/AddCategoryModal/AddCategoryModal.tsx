@@ -37,7 +37,7 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const normalizedExisting = existingCategories.map((c) => c.toLowerCase());
+  const normalizedExisting = new Set(existingCategories.map((c) => c.toLowerCase()));
 
   const handleSubmit = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -46,7 +46,7 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
       setError("Enter a category name");
       return;
     }
-    if (normalizedExisting.includes(trimmed.toLowerCase())) {
+    if (normalizedExisting.has(trimmed.toLowerCase())) {
       setError("This category already exists");
       return;
     }
@@ -78,7 +78,7 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
         }
       }}
     >
-      <form className={modalForm()} onSubmit={handleSubmit}>
+      <form className={modalForm()} onSubmit={(event) => void handleSubmit(event)}>
         <FormField
           error={error ?? undefined}
           id="new-category-name-input"
@@ -104,7 +104,7 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
           <p className={suggestionLabel()}>Suggested categories</p>
           <div className={suggestionList()}>
             {SUGGESTIONS.map((suggestion) => {
-              const isExisting = normalizedExisting.includes(suggestion.toLowerCase());
+              const isExisting = normalizedExisting.has(suggestion.toLowerCase());
               return (
                 <button
                   key={suggestion}

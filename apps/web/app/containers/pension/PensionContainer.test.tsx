@@ -471,7 +471,7 @@ describe("PensionContainer", () => {
   describe("the £100,000 line (E31, ruling 6)", () => {
     const trapNote = () => document.getElementById("pension-trap-note");
     const saved = (annualSalary: number, extra: Record<string, unknown> = {}) =>
-      useFixture({
+      loadFixture({
         ...FILLED,
         userProfile: {
           ...FILLED.userProfile,

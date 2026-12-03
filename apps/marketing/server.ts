@@ -162,8 +162,11 @@ async function createServer() {
         .end(html);
     } catch (e: any) {
       try {
-        !isProd && vite && vite.ssrFixStacktrace(e);
+        if (!isProd && vite) {
+          vite.ssrFixStacktrace(e);
+        }
       } catch (traceError) {
+        // oxlint-disable-next-line eslint/no-console -- server log: stderr is the marketing server's log channel.
         console.error("Failed to fix stacktrace:", traceError);
       }
       res.status(500).type("text/plain").end(genericServerError(e));
@@ -172,8 +175,9 @@ async function createServer() {
 
   const port = Number(process.env.PORT) || 3001; // Avoid port 3000 used by NestJS
   app.listen(port, "0.0.0.0", () => {
+    // oxlint-disable-next-line eslint/no-console -- server log: the start-up line on stdout.
     console.log(`Server started at http://0.0.0.0:${port}`);
   });
 }
 
-createServer();
+void createServer();

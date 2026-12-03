@@ -126,7 +126,7 @@ export const CookiesPage: FC = () => (
     <LegalSection id="summary" title="The short version">
       <ul>
         <li>Flump uses no advertising cookies and no tracking or analytics cookies.</li>
-        <li>No other company's trackers are loaded on this site or in the Flump app.</li>
+        <li>No other company&apos;s trackers are loaded on this site or in the Flump app.</li>
         <li>
           Flump keeps a few items it needs to sign you in and remember your choices. The law does
           not ask for your consent for these, so there is no cookie banner.
@@ -160,7 +160,7 @@ export const CookiesPage: FC = () => (
       <StoragePreference id="cookies-storage-preference" />
       <p>
         The switch covers this site in this browser. The Flump app is at a different web address and
-        has the same switch in Settings, under "Data and export".
+        has the same switch in Settings, under &quot;Data and export&quot;.
       </p>
     </LegalSection>
 
@@ -174,9 +174,9 @@ export const CookiesPage: FC = () => (
 
     <LegalSection id="clearing" title="Clearing what is stored">
       <p>
-        Your browser's settings let you see and delete cookies and site data for any site. Signing
-        out of Flump removes the sign-in cookies. Private or incognito windows clear everything when
-        you close them.
+        Your browser&apos;s settings let you see and delete cookies and site data for any site.
+        Signing out of Flump removes the sign-in cookies. Private or incognito windows clear
+        everything when you close them.
       </p>
       <p>
         The <LegalLink to="/privacy">privacy notice</LegalLink> covers the data Flump holds on its
@@ -189,9 +189,11 @@ export const CookiesPage: FC = () => (
       <ul className={versionHistory()}>
         <li>
           Version 0.3, 2 December 2026: the motion item is now also used by the Flump app, for its
-          "Pause motion" button.
+          &quot;Pause motion&quot; button.
         </li>
-        <li>Version 0.2, 28 November 2026: adds the item that remembers "Reduce motion".</li>
+        <li>
+          Version 0.2, 28 November 2026: adds the item that remembers &quot;Reduce motion&quot;.
+        </li>
         <li>Version 0.1, 25 November 2026: first version, for the test phase.</li>
       </ul>
     </LegalSection>

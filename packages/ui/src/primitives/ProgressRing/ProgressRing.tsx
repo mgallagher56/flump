@@ -59,6 +59,7 @@ export const ProgressRing: FC<ProgressRingProps> = ({
       className={styles.root}
       data-testid={id}
       id={id}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an SVG ring with aria-valuetext; a native <progress> cannot draw the ring.
       role="progressbar"
     >
       <svg

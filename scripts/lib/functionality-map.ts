@@ -541,7 +541,7 @@ function renderByFact(pages: Array<FmPage>): string {
   return out;
 }
 
-/** Renders the generated Markdown views before Biome formatting. */
+/** Renders the generated Markdown views before Oxfmt formatting. */
 export function renderFunctionalityViews(
   pages: Array<FmPage>,
   index: FmIndex,

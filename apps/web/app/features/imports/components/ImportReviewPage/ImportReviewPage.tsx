@@ -205,6 +205,7 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = ({
             <KpiCard key="sk" label="Skipped" value={formatCount(batch.counts.skipped ?? 0)} />,
           ]}
         />
+        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree. */}
         <p className={statusLine()} id="import-result" ref={resultRef} role="status" tabIndex={-1}>
           {reverted && batch.revert ? undoneSentence(batch.revert) : savedSentence(batch.counts)}
         </p>
@@ -316,7 +317,7 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = ({
           data-testid="import-commit"
           id="import-commit"
           disabled={loading || committing || writes === 0}
-          onClick={onCommit}
+          onClick={() => void onCommit()}
           type="button"
         >
           {committing ? "Saving…" : commitButtonLabel(writes)}

@@ -1285,6 +1285,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
             )}
 
             {saveSuccess && !dirtyAfterSave && !formError && !saveError && (
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
               <p className={mutedNote()} role="status">
                 {saveSuccess}
               </p>

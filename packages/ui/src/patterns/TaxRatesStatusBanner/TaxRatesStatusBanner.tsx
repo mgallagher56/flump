@@ -42,6 +42,7 @@ export const TaxRatesStatusBanner: FC<TaxRatesStatusBannerProps> = ({
         : `Using ${ratesYear} rates, not ${calendarYear} rates, so figures may be out of date.`;
 
   return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
     <div role="status" className={taxRatesBanner({ kind })} data-testid="tax-rates-status-banner">
       <span>{message}</span>
       <button type="button" className={taxRatesBannerDismiss()} onClick={() => setDismissed(true)}>

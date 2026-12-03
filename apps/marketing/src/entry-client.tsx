@@ -9,6 +9,6 @@ const ClientApp = () => <App pages={lazyPages} />;
 
 // Load this page's chunk first, so hydration finds it ready and never suspends. The server has
 // already asked the browser to fetch it (a modulepreload link), so this rarely waits.
-preloadPage(pageForPath(window.location.pathname)).then(() =>
+void preloadPage(pageForPath(window.location.pathname)).then(() =>
   createClientEntry({ App: ClientApp, providers: [] }),
 );

@@ -277,6 +277,7 @@ export const Td: FC<TdProps> = ({
       !label &&
       ref.current?.previousElementSibling
     ) {
+      // oxlint-disable-next-line eslint/no-console -- deliberate dev-only warning: an unnamed cell when the table stacks, skipped in production builds.
       console.warn(
         "Table: a body Td other than the first has no `label`, so it will have no name when the table stacks under md.",
       );

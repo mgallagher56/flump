@@ -238,7 +238,7 @@ export class UserProfileService implements ProfileLifecycle {
     email?: string,
     expectedVersion?: Date,
   ): Promise<ProfileView> {
-    let wasOnboarded = false;
+    let wasOnboarded: boolean;
     let profile: UserProfile;
     let saved: UserProfile;
     if (expectedVersion) {

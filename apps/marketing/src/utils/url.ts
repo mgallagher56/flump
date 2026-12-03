@@ -14,7 +14,7 @@ export const getAppUrl = (): string => {
   if (env?.VITE_APP_URL) {
     return env.VITE_APP_URL;
   }
-  if (typeof import.meta !== "undefined" && import.meta.env?.VITE_APP_URL) {
+  if (import.meta !== undefined && import.meta.env?.VITE_APP_URL) {
     return import.meta.env.VITE_APP_URL;
   }
 
@@ -39,10 +39,7 @@ export const getAppUrl = (): string => {
   if (env?.RAILWAY_PUBLIC_DOMAIN) {
     return "https://web-production-845e6c.up.railway.app";
   }
-  if (
-    env?.NODE_ENV === "production" ||
-    (typeof import.meta !== "undefined" && import.meta.env?.PROD)
-  ) {
+  if (env?.NODE_ENV === "production" || (import.meta !== undefined && import.meta.env?.PROD)) {
     return "https://web-production-845e6c.up.railway.app";
   }
 

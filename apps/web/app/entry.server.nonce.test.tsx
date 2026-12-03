@@ -2,6 +2,8 @@
 import { RouterContextProvider } from "react-router";
 import type { EntryContext } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
+import handleRequest from "./entry.server";
+import App, { ErrorBoundary } from "./root";
 import { nonceContext } from "./security/csp.server";
 
 // The real root document (App and its ErrorBoundary) rendered through the real `handleRequest`,
@@ -56,9 +58,6 @@ vi.mock("react-router", async () => {
 });
 vi.mock("react-i18next", async () => await vi.importActual("react-i18next"));
 vi.mock("./utils/auth.server", () => ({ getAuthSession: vi.fn() }));
-
-import handleRequest from "./entry.server";
-import App, { ErrorBoundary } from "./root";
 
 /** Every `<script ...>` opening tag in `html` that has no `nonce` attribute. */
 function scriptsWithoutNonce(html: string): Array<string> {

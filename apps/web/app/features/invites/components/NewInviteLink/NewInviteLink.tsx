@@ -41,7 +41,7 @@ export const NewInviteLink: FC<NewInviteLinkProps> = ({ link, expiresAt, label }
           value={link}
           onFocus={(event) => event.currentTarget.select()}
         />
-        <Button type="button" variant="primary" onClick={copy}>
+        <Button type="button" variant="primary" onClick={() => void copy()}>
           {copied ? "Copied" : "Copy link"}
         </Button>
       </div>

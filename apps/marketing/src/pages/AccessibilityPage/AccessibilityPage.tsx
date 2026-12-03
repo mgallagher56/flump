@@ -29,9 +29,11 @@ export const AccessibilityPage: FC = () => (
       <ul>
         <li>use Flump with a keyboard, with a visible marker on the item in focus</li>
         <li>skip straight to the main content of a page</li>
-        <li>use Flump in a light theme, a dark theme or your system's high contrast colours</li>
+        <li>
+          use Flump in a light theme, a dark theme or your system&apos;s high contrast colours
+        </li>
         <li>zoom in, or use a screen 320 pixels wide, without scrolling sideways</li>
-        <li>turn off most movement with your device's reduced motion setting</li>
+        <li>turn off most movement with your device&apos;s reduced motion setting</li>
       </ul>
     </LegalSection>
 

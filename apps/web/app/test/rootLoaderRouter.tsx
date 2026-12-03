@@ -46,6 +46,7 @@ function RootLoaderWrapper({ data, children }: { data: LoaderDataSource; childre
 /** `renderHook` / `render` wrapper form of `rootLoaderRouter`. */
 export const withRootLoader =
   (data: LoaderDataSource = {}) =>
+  // oxlint-disable-next-line react/display-name -- a factory's returned function; a named one would trip flump/no-component-hook-factories
   ({ children }: { children: ReactNode }) => (
     <RootLoaderWrapper data={data}>{children}</RootLoaderWrapper>
   );

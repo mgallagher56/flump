@@ -13,7 +13,9 @@ export interface McpLogger {
 
 /** The default: stderr only (`console.error` writes to stderr for both levels). */
 export const stderrLogger: McpLogger = {
+  // oxlint-disable-next-line eslint/no-console -- this is the MCP stderr logger; stdout carries the protocol.
   warn: (message) => console.error(message),
+  // oxlint-disable-next-line eslint/no-console -- this is the MCP stderr logger; stdout carries the protocol.
   error: (message) => console.error(message),
 };
 
