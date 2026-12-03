@@ -16,7 +16,7 @@ const REM = 16;
  * below the desktop query the grid is one column of auto-placed sections (DOM order); from it,
  * each section takes its named area and the areas read row by row, left to right.
  */
-function visualOrder(width: number, domOrder: string[]): string[] {
+function visualOrder(width: number, domOrder: Array<string>): Array<string> {
   const base = dataGrid.config.base as StyleTree;
   const desktop = base[DESKTOP_QUERY] as StyleTree;
   const minWidth = Number(/min-width: ([\d.]+)rem/.exec(DESKTOP_QUERY)?.[1]) * REM;

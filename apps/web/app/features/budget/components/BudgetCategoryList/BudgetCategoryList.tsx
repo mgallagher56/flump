@@ -1,8 +1,10 @@
-import { type BudgetCategoryRank, rankBudgetCategories } from "@flump/finance-engine";
+import { rankBudgetCategories } from "@flump/finance-engine";
+import type { BudgetCategoryRank } from "@flump/finance-engine";
 import { Button, Card, Icon, IconTile, Money, PageSection, VisuallyHidden } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { ArrowRight, ChartPie, ChevronDown, Pencil, Plus } from "lucide-react";
-import { type FC, type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC, ReactNode } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
 import type { BudgetEntry } from "~/types/budget";
 import { CATEGORY_LABELS } from "~/types/budget";
@@ -22,15 +24,15 @@ function categorySlug(category: string): string {
   return (
     category
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "category"
+      .replaceAll(/[^a-z0-9]+/g, "-")
+      .replaceAll(/^-|-$/g, "") || "category"
   );
 }
 
 export interface BudgetCategoryListProps {
   /** Every category to list, in their natural order (ties keep it). */
-  categories: string[];
-  entries: BudgetEntry[];
+  categories: Array<string>;
+  entries: Array<BudgetEntry>;
   /** The category whose entries are open, if any. One at a time. */
   openCategory: string | null;
   onToggleCategory: (category: string) => void;
@@ -72,10 +74,10 @@ export { INCOME_CATEGORY } from "@flump/finance-engine";
  * The editor keeps empty categories (`keepEmpty`), at the foot in their order.
  */
 export function rankCategories(
-  categories: string[],
-  entries: BudgetEntry[],
+  categories: Array<string>,
+  entries: Array<BudgetEntry>,
   options: { keepEmpty?: boolean } = {},
-): CategoryRow[] {
+): Array<CategoryRow> {
   return rankBudgetCategories(categories, entries, options).map((row) => ({
     ...row,
     label: CATEGORY_LABELS[row.category] || row.category,

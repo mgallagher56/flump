@@ -59,7 +59,9 @@ export const Saved: Story = {
     // Net worth sits on the solid mint card (surface.mintCard: mint in light, the overlay step in
     // Midnight), not the paler primary.subtle, with the inks its contrast rows prove.
     const card = canvas.getAllByTestId("checkin-net-worth")[0];
-    if (!card) throw new Error("Net worth card missing");
+    if (!card) {
+      throw new Error("Net worth card missing");
+    }
     const cardFill = getComputedStyle(card).backgroundColor;
     await expect(cardFill).toBe(
       paintOf(canvasElement, css({ bg: "surface.mintCard" }), "backgroundColor"),
@@ -111,7 +113,9 @@ export const Phone320: Story = {
     const frame = canvas.getAllByTestId("phone-sheet-width")[0];
     const picture = canvas.getAllByTestId("checkin-summary-scene")[0];
     const card = canvas.getAllByTestId("checkin-net-worth")[0];
-    if (!frame || !picture || !card) throw new Error("Summary missing");
+    if (!frame || !picture || !card) {
+      throw new Error("Summary missing");
+    }
     await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
     const width = picture.getBoundingClientRect().width;
     await expect(width).toBeLessThanOrEqual(278);
