@@ -1,4 +1,5 @@
-import { figureKnown, figureUnknown, type MonthsOfCover } from "@flump/finance-engine";
+import { figureKnown, figureUnknown } from "@flump/finance-engine";
+import type { MonthsOfCover } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { BreathingRoom } from "./BreathingRoom";
@@ -69,7 +70,9 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
   const trigger = canvas.getAllByRole("button", { name: "How your savings are worked out" })[0];
   await expect(trigger).toHaveAttribute("data-working-id", "breathing-room-savings-working");
-  if (!trigger) throw new Error("Working trigger missing");
+  if (!trigger) {
+    throw new Error("Working trigger missing");
+  }
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
   await expect(dialog).toHaveTextContent("£4,200 Easy Saver");

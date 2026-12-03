@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { INTEREST_LABEL, KPI_PROMPT_TITLE, SavingsSummaryCards } from "./SavingsSummaryCards";
 
 const interest = (isa: number, outsideIsa: number, accountsWithoutRate = 0) => ({
@@ -28,7 +28,7 @@ describe("SavingsSummaryCards", () => {
         hasIsaAccount
         isaUsed={2400}
         monthlySaving={300}
-        totalSavingsBalance={21000}
+        totalSavingsBalance={21_000}
       />,
     );
     expect(container.querySelectorAll('[data-tone="hero"]')).toHaveLength(1);
@@ -134,13 +134,13 @@ describe("SavingsSummaryCards", () => {
         hasIsaAccount
         isaUsed={2400}
         monthlySaving={300}
-        totalSavingsBalance={21000}
+        totalSavingsBalance={21_000}
         workings={{
           total: {
             kind: "sum",
             figureLabel: "total savings",
-            parts: [{ labelKey: "s1", label: "Saver", sign: "+", amount: 21000 }],
-            total: 21000,
+            parts: [{ labelKey: "s1", label: "Saver", sign: "+", amount: 21_000 }],
+            total: 21_000,
           },
           monthly: {
             kind: "sum",
@@ -178,16 +178,16 @@ describe("SavingsSummaryCards", () => {
         interest={null}
         isaUsed={null}
         monthlySaving={null}
-        totalSavingsBalance={21000}
+        totalSavingsBalance={21_000}
         workings={{
           total: {
             kind: "sum",
             figureLabel: "total savings",
             parts: [
-              { labelKey: "a", label: "Saver", sign: "+", amount: 15000 },
+              { labelKey: "a", label: "Saver", sign: "+", amount: 15_000 },
               { labelKey: "b", label: "Cash ISA", sign: "+", amount: 6000 },
             ],
-            total: 21000,
+            total: 21_000,
             resultLabel: "in savings in total",
           },
         }}

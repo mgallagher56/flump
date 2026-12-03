@@ -334,8 +334,8 @@ describe("WidgetCard", () => {
       working: {
         kind: "sum",
         figureLabel: "savings and investments",
-        parts: [{ labelKey: "s1", label: "Cash ISA", sign: "+", amount: 12000 }],
-        total: 12000,
+        parts: [{ labelKey: "s1", label: "Cash ISA", sign: "+", amount: 12_000 }],
+        total: 12_000,
       },
     });
     const trigger = screen.getByRole("button", {

@@ -110,19 +110,19 @@ const accountsWorkings: NetWorthWorkings = {
     kind: "sum",
     figureLabel: "net worth",
     parts: [
-      { labelKey: "own", label: "what you own", sign: "+", amount: 14850 },
-      { labelKey: "owe", label: "what you owe", sign: "-", amount: 182640 },
+      { labelKey: "own", label: "what you own", sign: "+", amount: 14_850 },
+      { labelKey: "owe", label: "what you owe", sign: "-", amount: 182_640 },
     ],
-    total: -167790,
+    total: -167_790,
   },
   totalAssets: {
     kind: "sum",
     figureLabel: "total you own",
     parts: [
       { labelKey: "a1", label: "Monzo current", sign: "+", amount: 2450 },
-      { labelKey: "a2", label: "Marcus easy access", sign: "+", amount: 12400 },
+      { labelKey: "a2", label: "Marcus easy access", sign: "+", amount: 12_400 },
     ],
-    total: 14850,
+    total: 14_850,
     resultLabel: "you own in total",
   },
   totalLiabilities: {
@@ -130,9 +130,9 @@ const accountsWorkings: NetWorthWorkings = {
     figureLabel: "total you owe",
     parts: [
       { labelKey: "a3", label: "Barclaycard", sign: "+", amount: 640 },
-      { labelKey: "a4", label: "Nationwide mortgage", sign: "+", amount: 182000 },
+      { labelKey: "a4", label: "Nationwide mortgage", sign: "+", amount: 182_000 },
     ],
-    total: 182640,
+    total: 182_640,
     resultLabel: "you owe in total",
   },
 };
@@ -142,7 +142,9 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
   const trigger = canvas.getAllByRole("button", { name: "How net worth is worked out" })[0];
   await expect(trigger).toHaveAttribute("data-working-id", "accounts-net-worth-working");
-  if (!trigger) throw new Error("Working trigger missing");
+  if (!trigger) {
+    throw new Error("Working trigger missing");
+  }
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
   await expect(dialog).toHaveTextContent("£14,850 what you own");

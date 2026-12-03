@@ -8,7 +8,7 @@ import * as debtEngine from "@flump/finance-engine/debt";
 import * as homeStripEngine from "@flump/finance-engine/home-strip";
 import * as mortgageEngine from "@flump/finance-engine/mortgage";
 import * as netWorthEngine from "@flump/finance-engine/net-worth";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 /**
  * Ensures every mobile entry point re-exports the exact shared explained-figures contract
@@ -41,10 +41,10 @@ describe("Explained figures copy parity across root and mobile subpath entries",
       kind: "sum",
       figureLabel: "net worth",
       parts: [
-        { labelKey: "own", label: "what you own", sign: "+", amount: 952650 },
-        { labelKey: "owe", label: "what you owe", sign: "-", amount: 310950 },
+        { labelKey: "own", label: "what you own", sign: "+", amount: 952_650 },
+        { labelKey: "owe", label: "what you owe", sign: "-", amount: 310_950 },
       ],
-      total: 641700,
+      total: 641_700,
       notes: ["Accounts you have chosen not to count (student loan) are left out."],
     });
     expect(sample.text).toBe(

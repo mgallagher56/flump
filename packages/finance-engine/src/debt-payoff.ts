@@ -1,8 +1,5 @@
-import {
-  type FigureWorking,
-  type FigureWorkingPart,
-  formatWorkingPounds,
-} from "./figure-working.js";
+import { formatWorkingPounds } from "./figure-working.js";
+import type { FigureWorking, FigureWorkingPart } from "./figure-working.js";
 import { STUDENT_LOAN_WRITE_OFF_YEARS } from "./tax-rules.js";
 import type {
   AvalancheVsSnowballComparison,
@@ -957,7 +954,7 @@ export function buildDebtFreeDateWorking(input: {
   promoRevertAssumed: boolean;
   minimumEstimated: boolean;
 }): FigureWorking {
-  const notes: string[] = [];
+  const notes: Array<string> = [];
   if (input.promoRevertAssumed) {
     notes.push(
       `Assumes ${ASSUMED_PROMO_REVERT_APR_PCT}% APR once a 0% deal ends when no revert rate is saved.`,
@@ -984,14 +981,16 @@ export function buildDebtFreeDateWorking(input: {
 
 /** Sum working for "Paying each month" across saved and estimated minimum payments. */
 export function buildDebtMinimumsWorking(input: {
-  debts: readonly Pick<
-    DebtItem,
-    "id" | "name" | "minimumPayment" | "minimumPaymentGbp" | "minimumPaymentEstimated"
-  >[];
+  debts: ReadonlyArray<
+    Pick<
+      DebtItem,
+      "id" | "name" | "minimumPayment" | "minimumPaymentGbp" | "minimumPaymentEstimated"
+    >
+  >;
   monthlyMinimumTotal: number;
   minimumEstimated: boolean;
 }): FigureWorking {
-  const parts: FigureWorkingPart[] = input.debts.map((d) => ({
+  const parts: Array<FigureWorkingPart> = input.debts.map((d) => ({
     labelKey: d.id,
     label: d.minimumPaymentEstimated ? `${d.name} (estimated)` : d.name,
     sign: "+",

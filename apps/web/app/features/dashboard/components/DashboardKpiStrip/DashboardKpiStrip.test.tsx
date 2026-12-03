@@ -1,11 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
-import {
-  DashboardKpiStrip,
-  LEFT_OVER_CAPTION,
-  stripShowsDebt,
-} from "./DashboardKpiStrip";
+import { DashboardKpiStrip, LEFT_OVER_CAPTION, stripShowsDebt } from "./DashboardKpiStrip";
 import type { DashboardKpiStripProps } from "./DashboardKpiStrip";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -119,8 +115,8 @@ describe("<DashboardKpiStrip /> leaves-out caption", () => {
       secondWorking: {
         kind: "sum",
         figureLabel: "pension pots",
-        parts: [{ labelKey: "p1", label: "Workplace", sign: "+", amount: 30000 }],
-        total: 30000,
+        parts: [{ labelKey: "p1", label: "Workplace", sign: "+", amount: 30_000 }],
+        total: 30_000,
       },
     });
     expect(

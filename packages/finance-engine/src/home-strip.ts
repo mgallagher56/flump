@@ -1,25 +1,28 @@
 import type { FigureWorking } from "./figure-working.js";
 import { selectBudgetFigures } from "./picture/budget-figures.js";
-import { type BudgetRowLike, budgetEntryFromRow } from "./picture/budget-rows.js";
+import { budgetEntryFromRow } from "./picture/budget-rows.js";
+import type { BudgetRowLike } from "./picture/budget-rows.js";
 import type { Figure } from "./picture/figure.js";
 import { profileFactsFromProfile } from "./picture/input.js";
-import { type BudgetTotals, budgetRowMonthly } from "./picture/selectors/budget-totals.js";
+import { budgetRowMonthly } from "./picture/selectors/budget-totals.js";
+import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
 import type { BudgetRowLink } from "./picture/selectors/linked-budget-rows.js";
 import {
   buildConsumerDebtWorking,
   selectConsumerDebtTotal,
 } from "./picture/selectors/portfolio-totals.js";
 import type { TakeHome } from "./picture/selectors/take-home.js";
-import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
+import { PortfolioSnapshot } from "./portfolio.js";
+import type { RawAccount, RawAccountDetail } from "./portfolio.js";
 import type { UserProfileData } from "./profile.js";
 import type { UkTaxYear } from "./types.js";
 import {
   getUkCalendarDate,
   getUkTaxYearContext,
   getUkTaxYearForDate,
-  type UkTaxYearContext,
   UnsupportedUkTaxYearError,
 } from "./uk-tax-year-calendar.js";
+import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
 import { selectPensionPotsTotal } from "./workplace-pension.js";
 
 /**
@@ -110,9 +113,11 @@ export interface HomeStrip {
  */
 export function budgetHasSpending(
   totals: Pick<BudgetTotals, "outgoings" | "savings"> | null,
-  rows: readonly (BudgetRowLike | null | undefined)[] | null | undefined,
+  rows: ReadonlyArray<BudgetRowLike | null | undefined> | null | undefined,
 ): boolean {
-  if ((totals?.outgoings ?? 0) > 0 || (totals?.savings ?? 0) > 0) return true;
+  if ((totals?.outgoings ?? 0) > 0 || (totals?.savings ?? 0) > 0) {
+    return true;
+  }
   return (
     Array.isArray(rows) &&
     rows.some((row) => row != null && !row.isIncome && Number(row.amount) > 0)
@@ -143,21 +148,29 @@ interface LinkedRowLike {
 export function budgetRefusalNotice(input: {
   budget: Figure<BudgetTotals>;
   takeHome: Figure<TakeHome>;
-  budgetRows: readonly LinkedRowLike[];
+  budgetRows: ReadonlyArray<LinkedRowLike>;
 }): string | null {
   const { budget, takeHome, budgetRows } = input;
-  if (budget.status === "known" || takeHome.status === "known") return null;
-  if (takeHome.reason !== "rates-not-published") return null;
-  if (!budgetRows.some((row) => row.linked === "take_home" && row.notSet)) return null;
+  if (budget.status === "known" || takeHome.status === "known") {
+    return null;
+  }
+  if (takeHome.reason !== "rates-not-published") {
+    return null;
+  }
+  if (!budgetRows.some((row) => row.linked === "take_home" && row.notSet)) {
+    return null;
+  }
   return takeHome.notice ?? null;
 }
 
 /** True when the budget counts a worked-out take-home line (one read from the saved salary). */
 export function budgetCountsWorkedOutTakeHome(
   takeHome: Figure<TakeHome>,
-  budgetRows: readonly Parameters<typeof budgetRowMonthly>[0][],
+  budgetRows: ReadonlyArray<Parameters<typeof budgetRowMonthly>[0]>,
 ): boolean {
-  if (takeHome.status !== "known" || takeHome.value.basis !== "worked-out") return false;
+  if (takeHome.status !== "known" || takeHome.value.basis !== "worked-out") {
+    return false;
+  }
   return budgetRows.some(
     (row) =>
       (row as LinkedRowLike).linked === "take_home" &&
@@ -173,8 +186,8 @@ export function budgetCountsWorkedOutTakeHome(
 export function homeStripBudget(input: {
   budget: Figure<BudgetTotals>;
   takeHome: Figure<TakeHome>;
-  budgetRows: readonly (Parameters<typeof budgetRowMonthly>[0] & LinkedRowLike)[];
-  savedRows: readonly (BudgetRowLike | null | undefined)[] | null | undefined;
+  budgetRows: ReadonlyArray<Parameters<typeof budgetRowMonthly>[0] & LinkedRowLike>;
+  savedRows: ReadonlyArray<BudgetRowLike | null | undefined> | null | undefined;
 }): HomeStripBudget {
   const { budget } = input;
   if (budget.status !== "known") {
@@ -196,8 +209,12 @@ export function homeStripBudget(input: {
 }
 
 function firstCell(budget: HomeStripBudget): HomeStripFirstCell {
-  if (budget.status === "refused") return { kind: "refused", notice: budget.notice };
-  if (budget.status === "unknown") return { kind: "unset" };
+  if (budget.status === "refused") {
+    return { kind: "refused", notice: budget.notice };
+  }
+  if (budget.status === "unknown") {
+    return { kind: "unset" };
+  }
   // Straight after onboarding the budget can hold income and no spending: show the income and
   // ask for spending, never income minus nothing as "left over".
   if (budget.hasIncome && !budget.hasSpending && budget.income !== null) {
@@ -209,7 +226,9 @@ function firstCell(budget: HomeStripBudget): HomeStripFirstCell {
     };
   }
   const surplus = budgetSurplusOrNull(budget);
-  if (surplus === null) return { kind: "unset" };
+  if (surplus === null) {
+    return { kind: "unset" };
+  }
   return {
     kind: surplus < 0 ? "short" : "leftOver",
     figure: surplus,
@@ -263,16 +282,18 @@ function ratesContextOn(today: Date): UkTaxYearContext | null {
   try {
     return getUkTaxYearContext(today);
   } catch (error) {
-    if (error instanceof UnsupportedUkTaxYearError) return null;
+    if (error instanceof UnsupportedUkTaxYearError) {
+      return null;
+    }
     throw error;
   }
 }
 
 /** The saved rows the mobile app reads, as the API returns them. */
 export interface HomeStripRows {
-  accounts?: readonly RawAccount[] | null;
-  details?: readonly RawAccountDetail[] | null;
-  budgetEntries?: readonly (BudgetRowLike | null | undefined)[] | null;
+  accounts?: ReadonlyArray<RawAccount> | null;
+  details?: ReadonlyArray<RawAccountDetail> | null;
+  budgetEntries?: ReadonlyArray<BudgetRowLike | null | undefined> | null;
   profile?: Partial<UserProfileData> | null;
   /** The date the take-home's tax year is read from. */
   today: Date;

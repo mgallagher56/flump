@@ -327,7 +327,7 @@ export function selectPensionMonthlyGoingIn(
   const employerBase = workplace.monthlyEmployer - workplace.monthlyEmployerNi;
   const monthlyTotal = workplace.monthlyTotal + directMonthly;
 
-  const parts: FigureWorkingPart[] = [];
+  const parts: Array<FigureWorkingPart> = [];
   if (workplace.monthlyEmployee > 0) {
     parts.push({
       labelKey: "employee",
@@ -361,7 +361,7 @@ export function selectPensionMonthlyGoingIn(
     });
   }
 
-  const notes: string[] = [];
+  const notes: Array<string> = [];
   if (input.isSalarySacrifice) {
     notes.push("Using salary sacrifice on your saved salary.");
   }
@@ -423,7 +423,9 @@ const oneDpPercent = new Intl.NumberFormat("en-GB", {
  * place, rounded half up as the card's `formatNumber` rounds ("8.9%" for 8.89).
  */
 function pensionRateShareShown(total: number): string {
-  if (Number.isInteger(total)) return `${total}%`;
+  if (Number.isInteger(total)) {
+    return `${total}%`;
+  }
   const rounded = Math.round(Math.abs(total) * 10) / 10;
   return `${total < 0 ? "-" : ""}${oneDpPercent.format(rounded)}%`;
 }
@@ -443,7 +445,9 @@ export function selectPensionRateShare(
   }
   const emp = Number(employeePercent);
   const er = Number(employerPercent);
-  if (!Number.isFinite(emp) || !Number.isFinite(er)) return null;
+  if (!Number.isFinite(emp) || !Number.isFinite(er)) {
+    return null;
+  }
   const total = Math.round((emp + er) * 100) / 100;
   return {
     employeePercent: emp,

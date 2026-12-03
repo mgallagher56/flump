@@ -1,16 +1,11 @@
 // @vitest-environment node
 
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { selectDebtPage } from "./debt-page.js";
 import { buildDebtMinimumsWorking } from "./debt-payoff.js";
-import {
-  type FigureWorking,
-  type FormattedFigureWorking,
-  figureWorkingMismatch,
-  formatFigureWorking,
-  sumWorkingParts,
-} from "./figure-working.js";
+import { figureWorkingMismatch, formatFigureWorking, sumWorkingParts } from "./figure-working.js";
+import type { FigureWorking, FormattedFigureWorking } from "./figure-working.js";
 import { homeStripBudget, selectHomeStrip, selectHomeStripFromRows } from "./home-strip.js";
 import { buildMortgageBalanceWorking } from "./mortgage.js";
 import { buildFinancialPicture } from "./picture/build.js";
@@ -43,7 +38,7 @@ import {
 
 function parsePounds(token: string): number {
   const negative = token.startsWith("\u2212") || token.startsWith("-");
-  const clean = token.replace(/^[+\u2212-]?£/, "").replace(/,/g, "");
+  const clean = token.replace(/^[+\u2212-]?£/, "").replaceAll(",", "");
   return (negative ? -1 : 1) * Number(clean);
 }
 
@@ -65,7 +60,7 @@ function parseDisplayedSumEquation(text: string): { lhsSum: number; rhsTotal: nu
 
   const firstMatch = /^([+\u2212]?£[\d,]+(?:\.\d{2})?)/.exec(lhs);
   expect(firstMatch?.[1]).toBeDefined();
-  const terms: number[] = [parsePounds(firstMatch?.[1] ?? "0")];
+  const terms: Array<number> = [parsePounds(firstMatch?.[1] ?? "0")];
   const rest = lhs.slice((firstMatch?.[0] ?? "").length);
   for (const m of rest.matchAll(/ ([+\u2212]) ([+\u2212]?£[\d,]+(?:\.\d{2})?)/g)) {
     const val = parsePounds(m[2] ?? "0");
@@ -80,9 +75,13 @@ function expectSumMatches(
   expectedFigure?: number,
 ): FormattedFigureWorking {
   expect(w).toBeDefined();
-  if (!w) throw new Error("Expected working to be defined");
+  if (!w) {
+    throw new Error("Expected working to be defined");
+  }
   expect(w.kind).toBe("sum");
-  if (w.kind !== "sum") throw new Error("Expected sum working");
+  if (w.kind !== "sum") {
+    throw new Error("Expected sum working");
+  }
   expect(Math.abs(sumWorkingParts(w.parts) - w.total)).toBeLessThan(0.015);
   const f = formatFigureWorking(w);
   assertCleanCopy(f.text);
@@ -119,7 +118,9 @@ function assertPayFormulaArithmetic(text: string, expectedMonthly: number): void
       text,
     );
   expect(rounded, `Unexpected pay formula sentence: ${text}`).not.toBeNull();
-  if (!rounded?.[1] || !rounded[2] || !rounded[3] || !rounded[4] || !rounded[5]) return;
+  if (!rounded?.[1] || !rounded[2] || !rounded[3] || !rounded[4] || !rounded[5]) {
+    return;
+  }
   const annual = parsePounds(rounded[1]);
   const directMonthly = parsePounds(rounded[2]);
   const op = rounded[3];
@@ -141,38 +142,38 @@ describe("all FigureWorking builders beside real engine functions", () => {
           id: "home",
           name: "Home",
           type: "Property",
-          balance: 400000,
+          balance: 400_000,
           ownership: "joint",
           sharePercent: 50,
         },
-        { id: "isa", name: "Cash ISA", type: "Saving", balance: 25000 },
+        { id: "isa", name: "Cash ISA", type: "Saving", balance: 25_000 },
         {
           id: "mort",
           name: "Joint mortgage",
           type: "Mortgage",
-          balance: -150000,
+          balance: -150_000,
           ownership: "joint",
           sharePercent: 50,
         },
         { id: "curr", name: "Current account", type: "Current", balance: -500 },
-        { id: "sl", name: "Student loan", type: "Student Loan", balance: -18000 },
+        { id: "sl", name: "Student loan", type: "Student Loan", balance: -18_000 },
       ],
       [],
     );
     const nw = selectNetWorth(snapshot, { countProperty: true, countStudentLoan: false });
-    expect(nw.netWorth).toBe(149500);
-    expect(nw.totalAssets).toBe(225000);
-    expect(nw.totalLiabilities).toBe(75500);
+    expect(nw.netWorth).toBe(149_500);
+    expect(nw.totalAssets).toBe(225_000);
+    expect(nw.totalLiabilities).toBe(75_500);
 
-    const nwFmt = expectSumMatches(nw.workings.netWorth, 149500);
+    const nwFmt = expectSumMatches(nw.workings.netWorth, 149_500);
     expect(nwFmt.text).toBe(
       "£225,000 what you own \u2212 £75,500 what you owe = £149,500. Accounts you have chosen not to count (student loan) are left out.",
     );
-    const ownFmt = expectSumMatches(nw.workings.totalAssets, 225000);
+    const ownFmt = expectSumMatches(nw.workings.totalAssets, 225_000);
     expect(ownFmt.text).toBe(
       "£200,000 Home + £25,000 Cash ISA = £225,000 you own in total. Joint accounts count your share only.",
     );
-    const oweFmt = expectSumMatches(nw.workings.totalLiabilities, 75500);
+    const oweFmt = expectSumMatches(nw.workings.totalLiabilities, 75_500);
     expect(oweFmt.text).toBe(
       "£75,000 Joint mortgage + £500 Current account (overdrawn) = £75,500 you owe in total. Accounts you have chosen not to count (student loan) are left out. Joint accounts count your share only.",
     );
@@ -182,9 +183,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
     // July: 50,000; August: carried (skipped); September: 53,200 -> 53,200 - 50,000 = +3,200
     const res = selectRecordedMonthComparison(
       [
-        { month: "2026-07", netWorth: 50000, allCarried: false },
-        { month: "2026-08", netWorth: 50000, allCarried: true },
-        { month: "2026-09", netWorth: 53200, allCarried: false },
+        { month: "2026-07", netWorth: 50_000, allCarried: false },
+        { month: "2026-08", netWorth: 50_000, allCarried: true },
+        { month: "2026-09", netWorth: 53_200, allCarried: false },
       ],
       "2026-09",
       ["studentLoan"],
@@ -304,7 +305,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
     ];
     const fig = selectBudgetTotals(rows);
     expect(isFigureKnown(fig)).toBe(true);
-    if (!isFigureKnown(fig)) return;
+    if (!isFigureKnown(fig)) {
+      return;
+    }
     const v = fig.value;
     expect(v.surplus).toBe(2033.33);
 
@@ -329,7 +332,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
 
     // Short case: 1,500 income - 1,900 going out = -400 (short by 400)
     const [incRow, , rentRow, billsRow, dinRow] = rows;
-    if (!incRow || !rentRow || !billsRow || !dinRow) throw new Error("Missing fixture rows");
+    if (!incRow || !rentRow || !billsRow || !dinRow) {
+      throw new Error("Missing fixture rows");
+    }
     const shortFig = selectBudgetTotals([
       { ...incRow, amount: 1500, linked: undefined },
       rentRow,
@@ -356,7 +361,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
       [
         { id: "c1", name: "Main current", type: "Current", balance: 3000 },
         { id: "s1", name: "Emergency fund", type: "Saving", balance: 6000 },
-        { id: "inv1", name: "Stocks", type: "Investment", balance: 10000 },
+        { id: "inv1", name: "Stocks", type: "Investment", balance: 10_000 },
         { id: "cc1", name: "Card", type: "Credit Card", balance: -2000, monthlyContribution: 150 },
       ],
       [],
@@ -387,7 +392,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
     ];
     const moc = selectMonthsOfCover(budgetRows, snapshot);
     expect(isFigureKnown(moc)).toBe(true);
-    if (!isFigureKnown(moc)) return;
+    if (!isFigureKnown(moc)) {
+      return;
+    }
     expect(moc.value.months).toBe(6);
     expect(moc.value.liquidCash).toBe(9000);
     expect(moc.value.monthlyEssentials).toBe(1500);
@@ -419,7 +426,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     // Derived: 5000 - 853 - 268 - 250 - 230 = 3399 -> difference -1 onto largest deduction (incomeTax: 853 - 1 = 852)
     const th60 = selectTakeHome(
       {
-        annualSalary: 60000,
+        annualSalary: 60_000,
         employmentType: "employed",
         pensionPercent: 5,
         isSalarySacrifice: false,
@@ -431,7 +438,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
       { taxYear: "2026/27" },
     );
     expect(isFigureKnown(th60)).toBe(true);
-    if (!isFigureKnown(th60) || th60.value.basis !== "worked-out") return;
+    if (!isFigureKnown(th60) || th60.value.basis !== "worked-out") {
+      return;
+    }
     expect(th60.value.monthlyParts).toEqual({
       incomeTax: 852,
       nationalInsurance: 268,
@@ -463,7 +472,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     // Monthly gross: 40,068 / 12 = 3,339 -> derived = 3,339 - 458 - 183 = 2,698 -> diff +1 onto Income Tax -> 459
     const th40068 = selectTakeHome(
       {
-        annualSalary: 40068,
+        annualSalary: 40_068,
         employmentType: "employed",
         pensionPercent: 0,
         isSalarySacrifice: false,
@@ -494,7 +503,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     // Derived: 1,086 - 8 - 3 = 1,075 -> diff -1 onto Income Tax -> 7
     const th13037 = selectTakeHome(
       {
-        annualSalary: 13037,
+        annualSalary: 13_037,
         employmentType: "employed",
         pensionPercent: 0,
         isSalarySacrifice: false,
@@ -519,7 +528,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     // Class 4 (30,000 − 12,570) × 6% = 1,045.80, £87 a month (87.15). 2,500 − 291 − 87 = 2,122.
     const thSelf = selectTakeHome(
       {
-        annualSalary: 30000,
+        annualSalary: 30_000,
         employmentType: "self-employed",
         pensionPercent: 0,
         isSalarySacrifice: null,
@@ -542,7 +551,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     // Case D: £60,000, 5% relief-at-source, no student loan -> net deduction is £2,400/yr = £200/mo
     const thRas = selectTakeHome(
       {
-        annualSalary: 60000,
+        annualSalary: 60_000,
         employmentType: "employed",
         pensionPercent: 5,
         isSalarySacrifice: false,
@@ -565,7 +574,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     // Case E: £60,000, 5% net-pay, no student loan -> before-tax deduction £3,000/yr = £250/mo
     const thNetPay = selectTakeHome(
       {
-        annualSalary: 60000,
+        annualSalary: 60_000,
         employmentType: "employed",
         pensionPercent: 5,
         isSalarySacrifice: false,
@@ -589,7 +598,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     // employer: no "employee" (round 5).
     const thSelfPension = selectTakeHome(
       {
-        annualSalary: 30000,
+        annualSalary: 30_000,
         employmentType: "self-employed",
         pensionPercent: 5,
         isSalarySacrifice: false,
@@ -615,7 +624,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
       pensionPercent: number;
       pensionMethod?: "net-pay" | "relief-at-source" | "salary-sacrifice";
       isSalarySacrifice: boolean;
-      studentLoanPlans: string[];
+      studentLoanPlans: Array<string>;
       taxRegion: "ENGLAND" | "SCOTLAND";
       employmentType: "employed" | "self-employed";
     }> = [
@@ -666,8 +675,10 @@ describe("all FigureWorking builders beside real engine functions", () => {
       },
     ];
 
-    const salaries = new Set<number>([13037, 40068]);
-    for (let s = 13000; s <= 150000; s += 137) salaries.add(s);
+    const salaries = new Set<number>([13_037, 40_068]);
+    for (let s = 13_000; s <= 150_000; s += 137) {
+      salaries.add(s);
+    }
 
     for (const cfg of configs) {
       for (const annualSalary of salaries) {
@@ -685,7 +696,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
           { taxYear: "2026/27" },
         );
         expect(isFigureKnown(res)).toBe(true);
-        if (!isFigureKnown(res) || res.value.basis !== "worked-out") continue;
+        if (!isFigureKnown(res) || res.value.basis !== "worked-out") {
+          continue;
+        }
 
         const { monthlyParts: parts, workings } = res.value;
         expectSumMatches(workings.takeHome, parts.takeHome);
@@ -741,7 +754,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         id: "d2",
         name: "Car finance",
         type: "loan" as const,
-        balance: 14300,
+        balance: 14_300,
         apr: 6,
         minimumPayment: 350,
         aprKnown: true,
@@ -760,7 +773,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         id: "d2",
         name: "Car finance",
         type: "Loan",
-        balance: -14300,
+        balance: -14_300,
         monthlyContribution: 350,
       },
       { id: "c1", name: "Main current", type: "Current", balance: -350 },
@@ -773,10 +786,10 @@ describe("all FigureWorking builders beside real engine functions", () => {
       totalDebt: debtTotals.consumerDebt,
       totalDebtWorking: debtTotals.consumerDebtWorking,
     });
-    expect(page.totalDebt).toBe(17300);
+    expect(page.totalDebt).toBe(17_300);
     expect(page.monthlyMinimumTotal).toBe(450);
 
-    const totalFmt = expectSumMatches(page.workings.totalDebt, 17300);
+    const totalFmt = expectSumMatches(page.workings.totalDebt, 17_300);
     expect(totalFmt.text).toBe(
       "£2,650 Rewards credit card + £14,300 Car finance + £350 Main current (overdrawn) = £17,300 you owe in total. Student loans and mortgages are left out.",
     );
@@ -829,9 +842,11 @@ describe("all FigureWorking builders beside real engine functions", () => {
 
     const summary = selectDebtSummary(snapshot, new Date("2026-10-01T12:00:00Z"));
     expect(summary).not.toBeNull();
-    if (!summary) return;
-    expect(summary.totalDebt).toBe(17300);
-    expectSumMatches(summary.workings.totalDebt, 17300);
+    if (!summary) {
+      return;
+    }
+    expect(summary.totalDebt).toBe(17_300);
+    expectSumMatches(summary.workings.totalDebt, 17_300);
     expectSumMatches(summary.workings.monthlyMinimumTotal, 450);
     expect(summary.workings.debtFreeDate.kind).toBe("formula");
   });
@@ -849,7 +864,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         name: "Cash ISA",
         type: "Saving",
         accountSubtype: "cash_isa",
-        balance: 20000,
+        balance: 20_000,
         interestRate: 4,
         monthlyContribution: 500,
       },
@@ -857,7 +872,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         id: "ea",
         name: "Easy access",
         type: "Saving",
-        balance: 12400,
+        balance: 12_400,
         interestRate: 3,
         monthlyContribution: 200,
         ownership: "joint",
@@ -868,13 +883,13 @@ describe("all FigureWorking builders beside real engine functions", () => {
         name: "Stocks ISA",
         type: "Investment",
         accountSubtype: "stocks_and_shares_isa",
-        balance: 30000,
+        balance: 30_000,
       },
     ];
     const snapshot = new PortfolioSnapshot(rawAccounts, []);
     const totals = selectSavingsTotals(snapshot);
-    expect(totals.balance).toBe(56200);
-    const totFmt = expectSumMatches(totals.working, 56200);
+    expect(totals.balance).toBe(56_200);
+    const totFmt = expectSumMatches(totals.working, 56_200);
     expect(totFmt.text).toBe(
       "£20,000 Cash ISA + £6,200 Easy access + £30,000 Stocks ISA = £56,200 in savings in total. Joint accounts count your share only.",
     );
@@ -892,7 +907,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
 
     const interest = estimateSavingsInterestNext12Months(savingsAccounts);
     expect(interest).not.toBeNull();
-    if (!interest) return;
+    if (!interest) {
+      return;
+    }
     expect(interest.accountsCounted).toBe(2);
     const iFmt = expectSumMatches(interest.working, interest.total);
     // F3: the split note uses the parts as shown above it (pence here, as 909 + 202 is not the
@@ -946,7 +963,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
       [{ name: "Cash ISA", accountSubtype: "cash_isa", monthlyContribution: 2500.33 }],
       new Date(2026, 10, 15),
     );
-    expect(isaCappedPence.used).toBe(20000);
+    expect(isaCappedPence.used).toBe(20_000);
     expect(formatFigureWorking(isaCappedPence.working).text).toBe(
       "£2,500.33 a month \u00d7 8 months since 6 April = £20,002.64, capped at the £20,000 annual ISA allowance. Lump sums, transfers and Junior ISAs are not counted.",
     );
@@ -966,26 +983,26 @@ describe("all FigureWorking builders beside real engine functions", () => {
     // Going in: Salary 60,000, employee 5% (250/mo), employer 3% (150/mo), direct pot 100/mo -> 500/mo
     const snapshot = new PortfolioSnapshot(
       [
-        { id: "p1", name: "Workplace pension", type: "Pension", balance: 241000 },
+        { id: "p1", name: "Workplace pension", type: "Pension", balance: 241_000 },
         {
           id: "p2",
           name: "Personal pension",
           type: "Pension",
-          balance: 58700,
+          balance: 58_700,
           monthlyContribution: 100,
         },
       ],
       [],
     );
     const pots = selectPensionPotsTotal(snapshot);
-    expect(pots.total).toBe(299700);
-    const potsFmt = expectSumMatches(pots.working, 299700);
+    expect(pots.total).toBe(299_700);
+    const potsFmt = expectSumMatches(pots.working, 299_700);
     expect(potsFmt.text).toBe(
       "£241,000 Workplace pension + £58,700 Personal pension = £299,700 in pensions in total.",
     );
 
     const goingIn = selectPensionMonthlyGoingIn({
-      annualSalary: 60000,
+      annualSalary: 60_000,
       employeePercent: 5,
       employerPercent: 3,
       isSalarySacrifice: false,
@@ -1042,18 +1059,18 @@ describe("all FigureWorking builders beside real engine functions", () => {
           id: "m1",
           name: "Main mortgage",
           type: "Mortgage",
-          balance: -220000,
+          balance: -220_000,
           ownership: "joint",
           sharePercent: 50,
         },
-        { id: "p1", name: "Workplace pension", type: "Pension", balance: 50000 },
+        { id: "p1", name: "Workplace pension", type: "Pension", balance: 50_000 },
         { id: "d1", name: "Credit card", type: "Credit Card", balance: -2000 },
       ],
       [],
     );
     // 25. Mortgage balance (joint 50% of 220,000 = 110,000)
     const mortWorking = buildMortgageBalanceWorking(snapshot);
-    const mortFmt = expectSumMatches(mortWorking, 110000);
+    const mortFmt = expectSumMatches(mortWorking, 110_000);
     expect(mortFmt.text).toBe(
       "£110,000 Main mortgage = £110,000 owed on your mortgages. Joint accounts count your share only.",
     );
@@ -1065,7 +1082,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     // 26. Self Assessment tax due (TAX/RATE)
     const sa = selectEstimatedTaxDue(
       {
-        annualSalary: 50270,
+        annualSalary: 50_270,
         employmentType: "employed",
         taxRegion: "ENGLAND_NI_WALES",
         studentLoanPlans: [],
@@ -1080,7 +1097,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
           source: "self-employed",
           category: "self_employed_income",
           name: "Consulting",
-          amount: 10000,
+          amount: 10_000,
           frequency: "annual",
           date: "2026-06-01",
           endDate: null,
@@ -1101,7 +1118,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     // profit and £100 to pay, so a repairs row the engine ignored would fail this case.
     const saCoveredNoNi = selectEstimatedTaxDue(
       {
-        annualSalary: 30000,
+        annualSalary: 30_000,
         employmentType: "employed",
         taxRegion: "ENGLAND_NI_WALES",
         studentLoanPlans: [],
@@ -1258,16 +1275,18 @@ describe("all FigureWorking builders beside real engine functions", () => {
       budget: hb,
       consumerDebt: 2000,
       consumerDebtWorking: consumerWorking,
-      pensionPot: 50000,
+      pensionPot: 50_000,
       pensionPotWorking: selectPensionPotsTotal(snapshot).working,
     });
-    if (strip2.first.kind === "leftOver") expect(strip2.first.working).toBeDefined();
+    if (strip2.first.kind === "leftOver") {
+      expect(strip2.first.working).toBeDefined();
+    }
 
     // FinancialPicture exposes Home's extra workings including pensionRateShare
     const pic = buildFinancialPicture(
       {
         profile: {
-          annualSalary: 50270,
+          annualSalary: 50_270,
           employmentType: "employed",
           taxRegion: "ENGLAND_NI_WALES",
           studentLoanPlans: [],
@@ -1278,15 +1297,15 @@ describe("all FigureWorking builders beside real engine functions", () => {
         },
         netWorthBasis: { countProperty: true, countStudentLoan: false },
         accounts: [
-          { id: "m1", name: "Main mortgage", type: "Mortgage", balance: -110000 },
-          { id: "p1", name: "Workplace pension", type: "Pension", balance: 50000 },
+          { id: "m1", name: "Main mortgage", type: "Mortgage", balance: -110_000 },
+          { id: "p1", name: "Workplace pension", type: "Pension", balance: 50_000 },
           { id: "d1", name: "Card", type: "Credit Card", balance: -2000 },
           {
             id: "isa",
             name: "Cash ISA",
             type: "Saving",
             accountSubtype: "cash_isa",
-            balance: 10000,
+            balance: 10_000,
             monthlyContribution: 250,
           },
         ],
@@ -1327,7 +1346,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
       rows,
       new PortfolioSnapshot([], []),
     );
-    if (!isFigureKnown(sts)) throw new Error("expected safe to spend");
+    if (!isFigureKnown(sts)) {
+      throw new Error("expected safe to spend");
+    }
     expect(sts.value.monthly).toBe(0);
     expect(formatFigureWorking(sts.value.working).text).toBe(
       "Essential bills, debt and savings of £1,860 are more than money in of £1,800, so safe to spend stops at £0 a month.",
@@ -1341,7 +1362,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
       ],
       new PortfolioSnapshot([], []),
     );
-    if (!isFigureKnown(close)) throw new Error("expected safe to spend");
+    if (!isFigureKnown(close)) {
+      throw new Error("expected safe to spend");
+    }
     expect(formatFigureWorking(close.value.working).text).toBe(
       "Essential bills, debt and savings of £1,800.45 are more than money in of £1,800.40, so safe to spend stops at £0 a month.",
     );
@@ -1351,7 +1374,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
       rows,
       new PortfolioSnapshot([{ id: "c", name: "Current", type: "Current", balance: -120 }], []),
     );
-    if (!isFigureKnown(moc)) throw new Error("expected breathing room");
+    if (!isFigureKnown(moc)) {
+      throw new Error("expected breathing room");
+    }
     expect(moc.value.months).toBe(0);
     expect(formatFigureWorking(moc.value.workings.months).text).toBe(
       "With no savings to draw on, 0 months of £1,560 essential spending a month are covered. Current and savings accounts count at your share. Investments, pensions and overdrawn accounts are left out.",
@@ -1405,14 +1430,18 @@ describe("all FigureWorking builders beside real engine functions", () => {
             ...spendRows.map((r, i) => toRow(r, i, false)),
           ];
           const bt = selectBudgetTotals(rows);
-          if (!isFigureKnown(bt)) return;
+          if (!isFigureKnown(bt)) {
+            return;
+          }
           const w = bt.value.workings;
           // A joint 1p yearly row is under half a penny a month, so it can leave no income.
           if (bt.value.hasIncome) {
             expectSumMatches(w.surplus, bt.value.surplus);
             expectSumMatches(w.income, bt.value.income);
           }
-          if (w.shortfall) expectSumMatches(w.shortfall, Math.abs(bt.value.surplus));
+          if (w.shortfall) {
+            expectSumMatches(w.shortfall, Math.abs(bt.value.surplus));
+          }
           expectSumMatches(w.goingOut);
           expectSumMatches(w.outgoings, bt.value.outgoings);
 
@@ -1431,7 +1460,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
           }
         },
       ),
-      { seed: 20261203, numRuns: 3000 },
+      { seed: 20_261_203, numRuns: 3000 },
     );
   });
 
@@ -1460,10 +1489,14 @@ describe("all FigureWorking builders beside real engine functions", () => {
         category: "income",
       },
     ]);
-    if (!isFigureKnown(bt)) throw new Error("expected a known budget");
+    if (!isFigureKnown(bt)) {
+      throw new Error("expected a known budget");
+    }
     expect(bt.value.income).toBe(2350);
     const income = bt.value.workings.income;
-    if (!income || income.kind !== "sum") throw new Error("expected a money in sum");
+    if (!income || income.kind !== "sum") {
+      throw new Error("expected a money in sum");
+    }
     expect(income.parts.map((p) => p.labelKey)).toEqual(["pay"]);
     expect(income.notes ?? []).not.toContain(
       "Each amount is rounded to the penny, so £50.00 of rounding makes the parts add up.",
@@ -1491,7 +1524,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
       row("Treats", 1.004, {}),
       row("Saver", 1.004, { category: "savings" }),
     ]);
-    if (!isFigureKnown(bt)) throw new Error("expected a known budget");
+    if (!isFigureKnown(bt)) {
+      throw new Error("expected a known budget");
+    }
     expect(bt.value.surplus).toBe(6.99);
     expect(expectSumMatches(bt.value.workings.surplus, 6.99).text).toBe(
       "£10.01 money in \u2212 £3.00 going out \u2212 £0.02 rounding = £6.99 left over each month. Money in is your income after tax. Going out is the bills, spending and savings in your budget. Each amount is rounded to the penny, so £0.02 of rounding makes the parts add up.",
@@ -1547,7 +1582,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
       },
     ];
     const bt = selectBudgetTotals(rows);
-    if (!isFigureKnown(bt)) throw new Error("expected a known budget");
+    if (!isFigureKnown(bt)) {
+      throw new Error("expected a known budget");
+    }
     // Groceries 65 x 52 / 12 = 281.6667 and coffee 20 x 52 / 12 = 86.6667. Rounded one by one they
     // are 281.67 and 86.67, so essentials 1,231.67 and other spending 86.67 add to 1,318.34; the
     // engine's spending figure is 1,318.33 (rounded once). Left over: 2,400 - 1,418.34 = 981.66
@@ -1569,15 +1606,15 @@ describe("all FigureWorking builders beside real engine functions", () => {
           cash: fc.integer({ min: 0, max: 200_000 }),
           isaPence: fc.integer({ min: 100, max: 250_000 }),
           loan: fc.integer({ min: 100, max: 150_000 }),
-          loanMin: fc.integer({ min: 10, max: 1_500 }),
+          loanMin: fc.integer({ min: 10, max: 1500 }),
           mortgage: fc.integer({ min: 10_000, max: 300_000 }),
           pensionPot: fc.integer({ min: 100, max: 200_000 }),
           prevNw: fc.integer({ min: -50_000, max: 100_000 }),
           currNw: fc.integer({ min: -50_000, max: 100_000 }),
           salary: fc.integer({ min: 13_000, max: 120_000 }),
           budgetIn: fc.integer({ min: 200, max: 10_000 }),
-          rent: fc.integer({ min: 100, max: 5_000 }),
-          dining: fc.integer({ min: 50, max: 3_000 }),
+          rent: fc.integer({ min: 100, max: 5000 }),
+          dining: fc.integer({ min: 50, max: 3000 }),
           isaRate: fc.integer({ min: 10, max: 60 }),
           empPct: fc.integer({ min: 1, max: 12 }),
           erPct: fc.integer({ min: 1, max: 10 }),
@@ -1708,7 +1745,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
               monthlyContribution: a.monthlyContribution,
             })),
           );
-          if (interest) expectSumMatches(interest.working, interest.total);
+          if (interest) {
+            expectSumMatches(interest.working, interest.total);
+          }
 
           const isa = selectIsaAllowanceDetails(
             [{ name: "Cash ISA", accountSubtype: "cash_isa", monthlyContribution: isaMonthly }],
@@ -1722,8 +1761,8 @@ describe("all FigureWorking builders beside real engine functions", () => {
             );
           expect(isaMatch).not.toBeNull();
           if (isaMatch?.[1] && isaMatch[2]) {
-            const m = Number(isaMatch[1].replace(/,/g, ""));
-            const prod = Number(isaMatch[2].replace(/,/g, ""));
+            const m = Number(isaMatch[1].replaceAll(",", ""));
+            const prod = Number(isaMatch[2].replaceAll(",", ""));
             expect(Math.round(m * 8 * 100)).toBe(Math.round(prod * 100));
           }
 

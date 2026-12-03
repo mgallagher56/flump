@@ -54,7 +54,7 @@ function ownedCards(accounts: Array<Row>) {
 
 type Part = [labelKey: string, label: string, amount: number];
 /** The owed card, with the working W5 added to it (its parts add up to the figure). */
-const owed = (figure: number, parts: Part[], joint = false) => ({
+const owed = (figure: number, parts: Array<Part>, joint = false) => ({
   kind: "owed",
   figure,
   working: {

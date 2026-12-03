@@ -281,8 +281,12 @@ export function selectHouseholdTakeHome(
  * and the total are unchanged.
  */
 function householdWorking<W extends FigureWorking | null>(working: W): W {
-  if (working === null || working.kind !== "sum") return working;
-  if (!working.parts.some((p) => /^[ab]:/.test(p.labelKey))) return working;
+  if (working === null || working.kind !== "sum") {
+    return working;
+  }
+  if (!working.parts.some((p) => /^[ab]:/.test(p.labelKey))) {
+    return working;
+  }
   const parts = [...working.parts]
     .sort(
       (x, y) =>

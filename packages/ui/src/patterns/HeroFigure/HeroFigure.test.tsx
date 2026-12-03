@@ -284,15 +284,15 @@ describe("HeroFigure surface (G1; app redesign 2.3)", () => {
         explain="Fallback text"
         id="accounts-net-worth"
         label="Net worth"
-        value={641700}
+        value={641_700}
         working={{
           kind: "sum",
           figureLabel: "net worth",
           parts: [
-            { labelKey: "own", label: "what you own", sign: "+", amount: 952650 },
-            { labelKey: "owe", label: "what you owe", sign: "-", amount: 310950 },
+            { labelKey: "own", label: "what you own", sign: "+", amount: 952_650 },
+            { labelKey: "owe", label: "what you owe", sign: "-", amount: 310_950 },
           ],
-          total: 641700,
+          total: 641_700,
         }}
       />,
     );
@@ -312,12 +312,12 @@ describe("HeroFigure surface (G1; app redesign 2.3)", () => {
     render(
       <HeroFigure
         label="Total savings"
-        value={21000}
+        value={21_000}
         working={{
           kind: "sum",
           figureLabel: "total savings",
-          parts: [{ labelKey: "a", label: "Saver", sign: "+", amount: 21000 }],
-          total: 21000,
+          parts: [{ labelKey: "a", label: "Saver", sign: "+", amount: 21_000 }],
+          total: 21_000,
         }}
         workingId="savings-total-working"
       />,

@@ -1,7 +1,7 @@
 import { assertSafeOptions, PRIVATE_DATA_COLLECTION, scrubBreadcrumb } from "@flump/observability";
 import { setFigureWorkingHiddenReporter } from "@repo/ui";
 import * as Sentry from "@sentry/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { captureFigureWorkingHidden, DENY_URLS, init } from "./sentry.client";
 import { WITHHELD } from "./withhold";
 
@@ -21,8 +21,8 @@ const DSN = "http://public@127.0.0.1:9/1";
 
 function initArgs() {
   return vi.mocked(Sentry.init).mock.calls[0]?.[0] as unknown as Record<string, unknown> & {
-    integrations: { name: string }[];
-    beforeSend: (e: unknown) => { exception: { values: { value: string }[] } } | null;
+    integrations: Array<{ name: string }>;
+    beforeSend: (e: unknown) => { exception: { values: Array<{ value: string }> } } | null;
     beforeBreadcrumb: (b: unknown) => { data: Record<string, string> } | null;
   };
 }

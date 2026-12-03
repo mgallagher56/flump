@@ -756,7 +756,7 @@ describe("_index route", () => {
           id: "pen-1",
           name: "Workplace pension",
           type: "Pension",
-          balance: 20000,
+          balance: 20_000,
           ownership: "joint",
           sharePercent: 50,
         },
@@ -764,15 +764,15 @@ describe("_index route", () => {
           id: "mtg-1",
           name: "Home mortgage",
           type: "Mortgage",
-          balance: -200000,
+          balance: -200_000,
           ownership: "joint",
           sharePercent: 50,
         },
       ],
     });
-    expect(data.pensionData.totalPensionBalance).toBe(20000);
+    expect(data.pensionData.totalPensionBalance).toBe(20_000);
     expect(data.pensionData.potsWorking.total).toBe(data.pensionData.totalPensionBalance);
-    expect(data.mortgageData.mortgageBalance).toBe(100000);
+    expect(data.mortgageData.mortgageBalance).toBe(100_000);
     expect(data.mortgageData.working.total).toBe(data.mortgageData.mortgageBalance);
     expect(data.pensionData.rateShare).not.toBeNull();
     expect(data.pensionData.rateShare.total).toBe(8);

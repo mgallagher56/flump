@@ -1,10 +1,6 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
-import {
-  type FigureWorking,
-  type FigureWorkingPart,
-  formatWorkingPounds,
-  withPenceRounding,
-} from "../../figure-working.js";
+import { formatWorkingPounds, withPenceRounding } from "../../figure-working.js";
+import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 import { calculateSafeToSpend } from "../../safe-to-spend-allowance.js";
 import { figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
@@ -110,7 +106,7 @@ export function selectSafeToSpend(
 
   let working: FigureWorking;
   if (gap >= 0) {
-    const parts: FigureWorkingPart[] = [
+    const parts: Array<FigureWorkingPart> = [
       { labelKey: "moneyIn", label: "money in", sign: "+", amount: incomeMonthly },
     ];
     if (commitments.essentialsExcludingDebt > 0) {

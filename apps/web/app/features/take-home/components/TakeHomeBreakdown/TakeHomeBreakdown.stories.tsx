@@ -10,7 +10,7 @@ const meta: Meta<typeof TakeHomeBreakdown> = {
   // The engine's monthly parts for £45,000 with a 5% pension, as `selectTakeHome` gives them.
   args: {
     parts: monthlyPayParts({
-      salary: 45000,
+      salary: 45_000,
       incomeTax: 6486,
       nationalInsurance: 2594,
       pension: 2250,
@@ -27,7 +27,9 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const [toggle] = canvas.getAllByRole("button", { name: "Show details" });
-    if (toggle) await userEvent.click(toggle);
+    if (toggle) {
+      await userEvent.click(toggle);
+    }
     await expect(canvas.getAllByRole("rowheader", { name: "Take-home pay" })[0]).toBeDefined();
   },
 };
@@ -35,7 +37,7 @@ export const Default: Story = {
 export const WithStudentLoan: Story = {
   args: {
     parts: monthlyPayParts({
-      salary: 45000,
+      salary: 45_000,
       incomeTax: 6486,
       nationalInsurance: 2594,
       pension: 2250,

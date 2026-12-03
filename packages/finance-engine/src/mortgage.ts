@@ -819,8 +819,10 @@ export function buildMortgageBalanceWorking(
 ): FigureWorking | null {
   const mortgages = snapshot.getAccountsByCategory("mortgages");
   const total = snapshot.getTotalMortgageBalance();
-  if (mortgages.length === 0 || total <= 0) return null;
-  const parts: FigureWorkingPart[] = mortgages.map((m) => ({
+  if (mortgages.length === 0 || total <= 0) {
+    return null;
+  }
+  const parts: Array<FigureWorkingPart> = mortgages.map((m) => ({
     labelKey: m.id,
     label: m.name,
     sign: "+",

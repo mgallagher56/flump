@@ -1,15 +1,12 @@
 import type { NetWorthBasis } from "../net-worth-basis.js";
-import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "../portfolio.js";
+import { PortfolioSnapshot } from "../portfolio.js";
+import type { RawAccount, RawAccountDetail } from "../portfolio.js";
 import type { UserProfileData } from "../profile.js";
 import type { TaxRecord } from "../tax-calculator.js";
 import type { UkTaxYear } from "../types.js";
 import { resolveUkTaxYear } from "../uk-tax-year.js";
-import {
-  type BudgetRowLike,
-  buildFinancialPicture,
-  type FinancialPicture,
-  financialPictureInputFromRows,
-} from "./build.js";
+import { buildFinancialPicture, financialPictureInputFromRows } from "./build.js";
+import type { BudgetRowLike, FinancialPicture } from "./build.js";
 import type { FinancialPictureInput, ProfileFacts } from "./input.js";
 
 /**
@@ -23,7 +20,7 @@ import type { FinancialPictureInput, ProfileFacts } from "./input.js";
 export interface PictureRowSource<B extends BudgetRowLike = BudgetRowLike> {
   profile(): Promise<Partial<UserProfileData> | null>;
   /** Current account rows, with the columns the picture needs. */
-  accounts(): Promise<RawAccount[]>;
+  accounts(): Promise<Array<RawAccount>>;
   /**
    * The monthly `account_details` rows. The current picture reads only `account.balance` for
    * every figure (PortfolioSnapshot: "the current figure is always account.balance"); the
@@ -32,18 +29,18 @@ export interface PictureRowSource<B extends BudgetRowLike = BudgetRowLike> {
    * kept as it was (every row for the user) and not widened; narrowing it is a later change for
    * the callers that also list history.
    */
-  accountDetails(): Promise<RawAccountDetail[]>;
-  budgetEntries(): Promise<B[]>;
-  taxRecords(): Promise<TaxRecord[]>;
+  accountDetails(): Promise<Array<RawAccountDetail>>;
+  budgetEntries(): Promise<Array<B>>;
+  taxRecords(): Promise<Array<TaxRecord>>;
 }
 
 /** What a source returned, for callers that also list rows. */
 export interface LoadedPictureRows<B extends BudgetRowLike = BudgetRowLike> {
   profile: Partial<UserProfileData> | null;
-  accounts: RawAccount[];
-  accountDetails: RawAccountDetail[];
-  budgetEntries: B[];
-  taxRecords: TaxRecord[];
+  accounts: Array<RawAccount>;
+  accountDetails: Array<RawAccountDetail>;
+  budgetEntries: Array<B>;
+  taxRecords: Array<TaxRecord>;
 }
 
 export interface LoadedFinancialPicture<B extends BudgetRowLike = BudgetRowLike> {
@@ -102,19 +99,39 @@ export function profileFromFacts(
     profile.netWorthCountsProperty = basis.countProperty;
     profile.netWorthCountsStudentLoan = basis.countStudentLoan;
   }
-  if (!facts) return profile;
-  if (facts.annualSalary !== null) profile.annualSalary = facts.annualSalary;
-  if (facts.employmentType !== null) profile.employmentType = facts.employmentType;
-  if (facts.taxRegion !== null) profile.taxRegion = facts.taxRegion;
-  if (facts.studentLoanPlans !== null) profile.studentLoanPlans = [...facts.studentLoanPlans];
-  if (facts.pensionPercent !== null) profile.pensionPercent = facts.pensionPercent;
+  if (!facts) {
+    return profile;
+  }
+  if (facts.annualSalary !== null) {
+    profile.annualSalary = facts.annualSalary;
+  }
+  if (facts.employmentType !== null) {
+    profile.employmentType = facts.employmentType;
+  }
+  if (facts.taxRegion !== null) {
+    profile.taxRegion = facts.taxRegion;
+  }
+  if (facts.studentLoanPlans !== null) {
+    profile.studentLoanPlans = [...facts.studentLoanPlans];
+  }
+  if (facts.pensionPercent !== null) {
+    profile.pensionPercent = facts.pensionPercent;
+  }
   if (facts.pensionEmployerPercent != null) {
     profile.pensionEmployerPercent = facts.pensionEmployerPercent;
   }
-  if (facts.isSalarySacrifice !== null) profile.isSalarySacrifice = facts.isSalarySacrifice;
-  if (facts.monthlyTakeHome != null) profile.monthlyTakeHome = facts.monthlyTakeHome;
-  if (facts.housingStatus != null) profile.housingStatus = facts.housingStatus;
-  if (facts.monthlyHousingCost != null) profile.monthlyHousingCost = facts.monthlyHousingCost;
+  if (facts.isSalarySacrifice !== null) {
+    profile.isSalarySacrifice = facts.isSalarySacrifice;
+  }
+  if (facts.monthlyTakeHome != null) {
+    profile.monthlyTakeHome = facts.monthlyTakeHome;
+  }
+  if (facts.housingStatus != null) {
+    profile.housingStatus = facts.housingStatus;
+  }
+  if (facts.monthlyHousingCost != null) {
+    profile.monthlyHousingCost = facts.monthlyHousingCost;
+  }
   if (facts.propertyOwnershipShare != null) {
     profile.propertyOwnershipShare = facts.propertyOwnershipShare;
   }

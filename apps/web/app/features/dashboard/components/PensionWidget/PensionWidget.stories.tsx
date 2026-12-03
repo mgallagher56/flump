@@ -1,4 +1,5 @@
-import { type FigureWorking, selectPensionRateShare } from "@flump/finance-engine";
+import { selectPensionRateShare } from "@flump/finance-engine";
+import type { FigureWorking } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { PensionWidget } from "./PensionWidget";
@@ -7,10 +8,10 @@ const potsWorking: FigureWorking = {
   kind: "sum",
   figureLabel: "pension pots",
   parts: [
-    { labelKey: "p1", label: "Workplace pension", sign: "+", amount: 20000 },
-    { labelKey: "p2", label: "Personal pension", sign: "+", amount: 10000 },
+    { labelKey: "p1", label: "Workplace pension", sign: "+", amount: 20_000 },
+    { labelKey: "p2", label: "Personal pension", sign: "+", amount: 10_000 },
   ],
-  total: 30000,
+  total: 30_000,
 };
 
 const meta: Meta<typeof PensionWidget> = {
@@ -19,7 +20,7 @@ const meta: Meta<typeof PensionWidget> = {
   parameters: { layout: "padded" },
   args: {
     data: {
-      totalPensionBalance: 30000,
+      totalPensionBalance: 30_000,
       potsCount: 2,
       employeePercent: 5,
       employerPercent: 3,
@@ -52,7 +53,9 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
     name: "How paid in as a share of pay is worked out",
   })[0];
   await expect(trigger).toHaveAttribute("data-working-id", "widget-pension-rate-share-working");
-  if (!trigger) throw new Error("Working trigger missing");
+  if (!trigger) {
+    throw new Error("Working trigger missing");
+  }
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
   await expect(dialog).toHaveTextContent(

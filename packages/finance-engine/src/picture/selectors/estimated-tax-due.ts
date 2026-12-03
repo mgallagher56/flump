@@ -1,17 +1,12 @@
-import {
-  type FigureWorking,
-  type FigureWorkingPart,
-  formatWorkingPounds,
-} from "../../figure-working.js";
-import {
-  incomeOutsidePaye,
-  type RentalShareAccount,
-  type TaxRecord,
-} from "../../tax-calculator.js";
+import { formatWorkingPounds } from "../../figure-working.js";
+import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
+import { incomeOutsidePaye } from "../../tax-calculator.js";
+import type { RentalShareAccount, TaxRecord } from "../../tax-calculator.js";
 import { calculateEstimatedTax, estimateInputsFor } from "../../tax-estimate-inputs.js";
 import type { UkTaxYear } from "../../types.js";
 import { resolveUkTaxYear, UnsupportedUkTaxYearError } from "../../uk-tax-year.js";
-import { type Figure, figureKnown, figureRefused, figureUnknown } from "../figure.js";
+import { figureKnown, figureRefused, figureUnknown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { ProfileFacts } from "../input.js";
 
 export interface EstimatedTaxDue {
@@ -29,7 +24,7 @@ export interface EstimatedTaxDue {
 export interface SelectEstimatedTaxDueOptions {
   taxYear?: UkTaxYear;
   /** The accounts, for the share of each rental property and buy-to-let mortgage (decision 6). */
-  accounts?: readonly RentalShareAccount[];
+  accounts?: ReadonlyArray<RentalShareAccount>;
 }
 
 /**
@@ -49,21 +44,27 @@ export interface SelectEstimatedTaxDueOptions {
  */
 export function selectEstimatedTaxDue(
   facts: ProfileFacts,
-  records: readonly TaxRecord[] | null | undefined,
+  records: ReadonlyArray<TaxRecord> | null | undefined,
   opts: SelectEstimatedTaxDueOptions = {},
 ): Figure<EstimatedTaxDue> {
   let taxYear: UkTaxYear;
   try {
     taxYear = resolveUkTaxYear(opts.taxYear);
   } catch (error) {
-    if (error instanceof UnsupportedUkTaxYearError) return figureUnknown([], "unsupported-year");
+    if (error instanceof UnsupportedUkTaxYearError) {
+      return figureUnknown([], "unsupported-year");
+    }
     throw error;
   }
 
   // The one rule every Self Assessment surface uses (estimateInputsFor).
   const inputs = estimateInputsFor({ ...facts, accounts: opts.accounts ?? [] }, records, taxYear);
-  if (inputs.status === "refused") return figureRefused(inputs.refusal);
-  if (inputs.status !== "known") return figureUnknown(inputs.missing, "not-set");
+  if (inputs.status === "refused") {
+    return figureRefused(inputs.refusal);
+  }
+  if (inputs.status !== "known") {
+    return figureUnknown(inputs.missing, "not-set");
+  }
   const result = calculateEstimatedTax(inputs);
   const untaxedIncome = incomeOutsidePaye(result).income;
   const amount = Math.round(result.netAdditionalTaxToPay);
@@ -93,7 +94,7 @@ export function selectEstimatedTaxDue(
       notes: baseNotes,
     };
   } else {
-    const parts: FigureWorkingPart[] = [
+    const parts: Array<FigureWorkingPart> = [
       {
         labelKey: "incomeTax",
         label: "total Income Tax",

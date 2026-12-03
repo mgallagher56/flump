@@ -85,7 +85,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
 
   test("wires FigureWorking on hero and all 3 KPI cards", () => {
     const { getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={32000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={32_000} onApplyIncrease={vi.fn()} />,
       withProfile(),
     );
     expect(getByRole("button", { name: "How take-home pay is worked out" })).toBeDefined();
@@ -102,7 +102,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     // (175 + 95). 3,500 - 651 - 270 = 2,579, the hero.
     vi.useFakeTimers({ now: new Date("2026-12-03T12:00:00Z"), toFake: ["Date"] });
     const { container, getByRole, findByRole } = customRender(
-      <TakeHomeCalculator initialSalary={42000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={42_000} onApplyIncrease={vi.fn()} />,
       withProfile({ taxRegion: "ENGLAND", studentLoanPlans: ["PLAN_2"] } as Partial<UserProfile>),
     );
     const values = [...container.querySelectorAll("[data-kpi-value]")].map((el) => el.textContent);
@@ -118,7 +118,9 @@ describe("<TakeHomeCalculator /> saved figures", () => {
       await vi.importActual<typeof import("@flump/finance-engine")>("@flump/finance-engine");
     vi.mocked(financeEngine.selectTakeHome).mockImplementation((...args) => {
       const real = actual.selectTakeHome(...args);
-      if (real.status !== "known" || real.value.basis !== "worked-out") return real;
+      if (real.status !== "known" || real.value.basis !== "worked-out") {
+        return real;
+      }
       return {
         ...real,
         value: {
@@ -133,7 +135,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     });
     try {
       const { container, getByRole } = customRender(
-        <TakeHomeCalculator initialSalary={32000} onApplyIncrease={vi.fn()} />,
+        <TakeHomeCalculator initialSalary={32_000} onApplyIncrease={vi.fn()} />,
         withProfile(),
       );
       const values = [...container.querySelectorAll("[data-kpi-value]")].map(

@@ -61,8 +61,8 @@ const pensionWorkings: { totalValue: FigureWorking; monthlyTotal: FigureWorking 
   totalValue: {
     kind: "sum",
     figureLabel: "total in your pots",
-    parts: [{ labelKey: "p1", label: "Workplace pension", sign: "+", amount: 96000 }],
-    total: 96000,
+    parts: [{ labelKey: "p1", label: "Workplace pension", sign: "+", amount: 96_000 }],
+    total: 96_000,
     resultLabel: "in pensions in total",
   },
   monthlyTotal: {
@@ -84,7 +84,9 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
     name: "How going in each month is worked out",
   })[0];
   await expect(trigger).toHaveAttribute("data-working-id", "pension-monthly-going-in-working");
-  if (!trigger) throw new Error("Working trigger missing");
+  if (!trigger) {
+    throw new Error("Working trigger missing");
+  }
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
   await expect(dialog).toHaveTextContent("£332 your 5% contribution");

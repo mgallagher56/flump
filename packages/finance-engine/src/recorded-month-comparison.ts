@@ -1,5 +1,6 @@
 import type { FigureWorking } from "./figure-working.js";
-import { joinNetWorthLeftOut, type NetWorthLeftOut } from "./net-worth-basis.js";
+import { joinNetWorthLeftOut } from "./net-worth-basis.js";
+import type { NetWorthLeftOut } from "./net-worth-basis.js";
 import type { NetWorthPoint } from "./snapshots.js";
 
 /**
@@ -94,7 +95,7 @@ function named(key: string, p: { year: number; month: number }): ComparedMonth {
 export function selectRecordedMonthComparison(
   series: ReadonlyArray<RecordedMonthPoint>,
   currentMonth: string,
-  leftOut: readonly NetWorthLeftOut[] = [],
+  leftOut: ReadonlyArray<NetWorthLeftOut> = [],
 ): RecordedMonthComparisonResult {
   const current = parse(currentMonth);
   if (!current) {
@@ -128,8 +129,10 @@ export function selectRecordedMonthComparison(
     const netWorthChange = round2(netWorth - previousNetWorth) || 0;
     const consecutive = latest.idx - previous.idx === 1;
     const joinedLeftOut = joinNetWorthLeftOut(leftOut);
-    const notes: string[] = [];
-    if (!consecutive) notes.push("Months without a recorded check-in in between are skipped.");
+    const notes: Array<string> = [];
+    if (!consecutive) {
+      notes.push("Months without a recorded check-in in between are skipped.");
+    }
     if (joinedLeftOut) {
       notes.push(`Accounts you have chosen not to count (${joinedLeftOut}) are left out.`);
     }

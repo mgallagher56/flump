@@ -16,7 +16,7 @@ const ROUTES = [
 /**
  * Normalises numbers for loose total-vs-displayed matching (for instance "£1,234" or "8%").
  */
-const numberTokens = (text: string): string[] =>
+const numberTokens = (text: string): Array<string> =>
   text.match(/[+−-]?£?\d[\d,.]*%?/g)?.map((t) => t.replace(/^−/, "-")) ?? [];
 
 const workingIdToFigureId = (workingId: string): string =>
@@ -24,11 +24,11 @@ const workingIdToFigureId = (workingId: string): string =>
     ? "widget-card-pension"
     : workingId.replace(/-working$/, "");
 
-const parsePoundAmounts = (text: string): number[] => {
+const parsePoundAmounts = (text: string): Array<number> => {
   const matches = text.match(/[+−-]?£\d[\d,]*(?:\.\d{1,2})?/g) ?? [];
   return matches.map((raw) => {
     const neg = raw.startsWith("-") || raw.startsWith("−");
-    const num = Number.parseFloat(raw.replace(/[^0-9.]/g, ""));
+    const num = Number.parseFloat(raw.replaceAll(/[^0-9.]/g, ""));
     return neg ? -num : num;
   });
 };
@@ -74,7 +74,9 @@ test.describe("Explained figures (G15 / W5)", () => {
         // Verify the trigger button adds no vertical shift or height change to its figure box.
         const boxShift = await trigger.evaluate((btn, id) => {
           const root = document.getElementById(id);
-          if (!root) return null;
+          if (!root) {
+            return null;
+          }
           const target =
             root.querySelector("[data-hero-value], [data-kpi-value], [data-widget-figure]") ?? root;
           const withBtn = target.getBoundingClientRect();
@@ -128,7 +130,9 @@ test.describe("Explained figures (G15 / W5)", () => {
         } else if (displayedText.includes("%")) {
           const dispPct = displayedText.match(/\d[\d.]*%/)?.[0];
           expect(dispPct).toBeDefined();
-          if (dispPct) expect(rhsText).toContain(dispPct);
+          if (dispPct) {
+            expect(rhsText).toContain(dispPct);
+          }
         } else {
           expect(bodyText.toLowerCase()).toContain(displayedText.toLowerCase());
         }

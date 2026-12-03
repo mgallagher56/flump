@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { FigureWorking, setFigureWorkingHiddenReporter } from "./FigureWorking";
 import { figureWorkingBodyRecipe, figureWorkingTriggerRecipe } from "./FigureWorking.styles";
 
@@ -15,10 +15,10 @@ const netWorthWorking = {
   kind: "sum" as const,
   figureLabel: "net worth",
   parts: [
-    { labelKey: "own", label: "what you own", sign: "+" as const, amount: 952650 },
-    { labelKey: "owe", label: "what you owe", sign: "-" as const, amount: 310950 },
+    { labelKey: "own", label: "what you own", sign: "+" as const, amount: 952_650 },
+    { labelKey: "owe", label: "what you owe", sign: "-" as const, amount: 310_950 },
   ],
-  total: 641700,
+  total: 641_700,
   notes: ["Accounts you have chosen not to count (student loan) are left out."],
 };
 

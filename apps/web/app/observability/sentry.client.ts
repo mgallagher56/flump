@@ -1,5 +1,6 @@
 import { PRIVATE_DATA_COLLECTION, scrubBreadcrumb } from "@flump/observability";
-import { type FigureWorkingHiddenReport, setFigureWorkingHiddenReporter } from "@repo/ui";
+import { setFigureWorkingHiddenReporter } from "@repo/ui";
+import type { FigureWorkingHiddenReport } from "@repo/ui";
 import * as Sentry from "@sentry/react";
 import { beforeSend } from "./withhold";
 
