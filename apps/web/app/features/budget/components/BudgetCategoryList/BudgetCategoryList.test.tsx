@@ -135,7 +135,7 @@ describe("<BudgetCategoryList /> Not set", () => {
     const row = screen.getByTestId("budget-category-housing");
     expect(row.textContent).toContain("Not set");
     expect(row.textContent).not.toContain("£0");
-    const notSet = within(row).getByText("Not set").closest("[data-unknown='true']") as HTMLElement;
+    const notSet = within(row).getByText("Not set").closest<HTMLElement>("[data-unknown='true']");
     expect(notSet.className).toContain("min-w_6ch");
     expect(notSet.className).toContain("ta_right");
     expect(notSet.className).not.toContain("fw_bold");
@@ -278,7 +278,7 @@ describe("<BudgetCategoryList />", () => {
     const row = screen.getByTestId("budget-category-housing");
     expect(row.className).toContain("min-h_16");
     expect(row.className).toContain("py_2.5");
-    const figure = within(row).getByText("£1,000").closest("[class]") as HTMLElement;
+    const figure = within(row).getByText("£1,000").closest<HTMLElement>("[class]");
     expect(figure.className).toContain("fw_bold");
     expect(figure.className).toContain("fv-num_tabular-nums");
     expect(figure.className).toContain("min-w_6ch");

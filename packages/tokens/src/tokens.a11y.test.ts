@@ -1190,14 +1190,16 @@ describe("W4 mint card surface and its contrast rows", () => {
   });
 
   it("measures each row at its exact ratio", () => {
-    const expected: Record<string, Record<Theme, number>> = {
-      "text.primary": { light: 8.24, dark: 11.48 },
-      "text.secondary": { light: 5.19, dark: 8.67 },
-    };
+    const expected = new Map(
+      Object.entries({
+        "text.primary": { light: 8.24, dark: 11.48 },
+        "text.secondary": { light: 5.19, dark: 8.67 },
+      }),
+    );
     for (const pair of MINT_CARD_PAIRS) {
       for (const theme of BOTH) {
         expect(sharedPairContrast(pair, theme, resolveColor), pairLabel(pair, theme)).toBeCloseTo(
-          expected[pair.fg][theme],
+          expected.get(pair.fg)?.[theme] ?? Number.NaN,
           2,
         );
       }
@@ -1217,10 +1219,11 @@ describe("W4 mint card surface and its contrast rows", () => {
 // Working: the OKLab mix of primary.subtle and primary at share 8/82 (Ottosson's matrices) comes
 // to rgba(189.42, 220.13, 212.15) light and rgba(38.18, 66.39, 61.83) Midnight. The token is
 // authored in the nearest whole channels, so the web and native carry the same value.
-describe("W4 check-in hover fill and its contrast rows", () => {
-  const hexOf = (rgb: Rgb) =>
-    `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
+/** An sRGB colour as #rrggbb, each channel rounded. */
+const hexOf = (rgb: Rgb) =>
+  `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
 
+describe("W4 check-in hover fill and its contrast rows", () => {
   it("is the 74/8 OKLab mix in whole channels at 82% alpha in both themes", () => {
     expect(resolveColor("primary.subtleHover", "light")).toBe("rgba(189, 220, 212, 0.82)");
     expect(resolveColor("primary.subtleHover", "dark")).toBe("rgba(38, 66, 62, 0.82)");
@@ -1250,14 +1253,16 @@ describe("W4 check-in hover fill and its contrast rows", () => {
   });
 
   it("measures each row at its signed ratio, each at or above 4.5:1", () => {
-    const expected: Record<string, Record<Theme, number>> = {
-      "surface.card": { light: 4.677, dark: 6.39 },
-      "surface.overlay": { light: 4.643, dark: 6.138 },
-    };
+    const expected = new Map(
+      Object.entries({
+        "surface.card": { light: 4.677, dark: 6.39 },
+        "surface.overlay": { light: 4.643, dark: 6.138 },
+      }),
+    );
     for (const pair of SUBTLE_HOVER_PAIRS) {
       for (const theme of BOTH) {
         const ratio = sharedPairContrast(pair, theme, resolveColor);
-        const signed = expected[pair.under ?? "surface.card"][theme];
+        const signed = expected.get(pair.under ?? "surface.card")?.[theme] ?? Number.NaN;
         expect(Math.abs(ratio - signed), pairLabel(pair, theme)).toBeLessThanOrEqual(0.002);
         expect(ratio, pairLabel(pair, theme)).toBeGreaterThanOrEqual(4.5);
       }

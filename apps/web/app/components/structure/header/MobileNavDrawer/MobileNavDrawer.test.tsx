@@ -131,7 +131,7 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(tile).toContain("fw_bold");
     expectDrawerFillHover(tile);
     // The label may wrap inside its tile rather than run past the border.
-    const label = other.querySelector("span:not([data-tile-tone])") as HTMLElement;
+    const label = other.querySelector<HTMLElement>("span:not([data-tile-tone])");
     expect(label.className).toContain("min-w_0");
     expect(label.className).toContain("break-word");
     expect(current.className).toContain("bg_primary.subtle");

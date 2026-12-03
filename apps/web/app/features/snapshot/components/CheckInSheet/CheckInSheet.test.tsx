@@ -199,10 +199,10 @@ describe("CheckInSheet", () => {
       expect(scene.getAttribute("data-scene")).toBe("check-in");
       expect(scene.getAttribute("data-variant")).toBe("document");
       // On a 320px phone the sheet leaves 278px: the picture takes its room up to 280px.
-      const picture = scene.parentElement as HTMLElement;
+      const picture = scene.parentElement;
       expect(picture.className).toContain("w_min(280px,_100%)");
       expect(picture.className).toContain("[&_>_svg]:min-w_0");
-      const sceneWrap = scene.closest("[data-checkin-scene]") as HTMLElement;
+      const sceneWrap = scene.closest<HTMLElement>("[data-checkin-scene]");
       const orbs = Array.from(sceneWrap.querySelectorAll("[data-orb-emphasis]"));
       expect(orbs).toHaveLength(2);
       expect(
@@ -517,12 +517,11 @@ describe("CheckInSheet", () => {
     // the area is exactly as tall as the prototype's, with no rounding left over.
     phoneWidth();
     setup();
-    const scene = document.querySelector("[data-checkin-scene]") as HTMLElement;
+    const scene = document.querySelector<HTMLElement>("[data-checkin-scene]");
     expect(scene).not.toBeNull();
     const classes = scene.className.split(" ");
     expect(classes.some((c) => /^p[tby]_/.test(c))).toBe(false);
-    const picture = (document.getElementById("checkin-start-scene") as HTMLElement)
-      .parentElement as HTMLElement;
+    const picture = document.getElementById("checkin-start-scene").parentElement;
     expect(picture.className.split(" ")).toContain(
       `asp_${DOCUMENT_GRID_WIDTH}_/_${PROTOTYPE_CHECK_IN_PICTURE_HEIGHT}`,
     );

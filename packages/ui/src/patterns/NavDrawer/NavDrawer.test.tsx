@@ -23,6 +23,9 @@ const renderDrawer = (isOpen = true) => {
   return onClose;
 };
 
+/** The selector with its `:where()` unwrapped, which the DOM can match in jsdom. */
+const unwrap = (selector: string) => selector.replace(/:where\((.*?)\)( |\+)/, "$1$2");
+
 describe("NavDrawer", () => {
   it("renders nothing while closed", () => {
     renderDrawer(false);
@@ -220,8 +223,6 @@ describe("NavDrawer keyboard and mounting", () => {
     ':where([data-look="app"] #mobile-drawer-backdrop + [role="dialog"] > div:first-child > div:first-child) > button:last-child';
   const FOOTER =
     ':where([data-look="app"] #mobile-drawer-backdrop + [role="dialog"]) > div:nth-child(2)';
-  /** The selector with its `:where()` unwrapped, which the DOM can match in jsdom. */
-  const unwrap = (selector: string) => selector.replace(/:where\((.*?)\)( |\+)/, "$1$2");
 
   it("finds the panel, the close button and the footer by the drawer's own structure", () => {
     document.body.dataset.look = "app";
