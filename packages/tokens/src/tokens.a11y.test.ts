@@ -6,6 +6,7 @@ import {
   GRAIN_PAIRS,
   KNOWN_FAILURES,
   luminanceOf,
+  MINT_CARD_PAIRS,
   PASSING_PAIRS,
   PRIMARY_FOREGROUND_OK,
   pairLabel,
@@ -1168,5 +1169,41 @@ describe("G4 grain and stamp contrast matrix", () => {
     const ratio = contrast("#767676", "#ffffff", "#ffffff");
     expect(ratio).toBeGreaterThan(4.5);
     expect(ratio).toBeLessThan(5);
+  });
+});
+
+// W4 (app redesign; coordinator sign-off, 3 Dec 2026): the check-in's net worth card is solid mint
+// in light and the raised overlay step in Midnight. Its label and change line are text.secondary,
+// its figure text.primary; each clears 4.5:1 on the fill in both themes.
+describe("W4 mint card surface and its contrast rows", () => {
+  it("is mint.400 in light and the Midnight overlay step in dark", () => {
+    expect(resolveColor("surface.mintCard", "light")).toBe(colors.mint[400].value);
+    expect(resolveColor("surface.mintCard", "dark")).toBe(colors.dark.surfaceOverlay.value);
+  });
+
+  it("covers every text the net worth card draws, at 4.5:1 in both themes", () => {
+    expect(MINT_CARD_PAIRS.map((p) => [p.fg, p.bg, p.min, p.role, p.themes])).toEqual([
+      ["text.primary", "surface.mintCard", 4.5, "text", BOTH],
+      ["text.secondary", "surface.mintCard", 4.5, "text", BOTH],
+    ]);
+  });
+
+  it("measures each row at its exact ratio", () => {
+    const expected: Record<string, Record<Theme, number>> = {
+      "text.primary": { light: 8.24, dark: 11.48 },
+      "text.secondary": { light: 5.19, dark: 8.67 },
+    };
+    for (const pair of MINT_CARD_PAIRS) {
+      for (const theme of BOTH) {
+        expect(sharedPairContrast(pair, theme, resolveColor), pairLabel(pair, theme)).toBeCloseTo(
+          expected[pair.fg][theme],
+          2,
+        );
+      }
+    }
+  });
+
+  it("is part of the shared matrix, so the native theme runs it too", () => {
+    for (const pair of MINT_CARD_PAIRS) expect(PASSING_PAIRS).toContain(pair);
   });
 });
