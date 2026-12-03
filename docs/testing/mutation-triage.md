@@ -4002,9 +4002,10 @@ Measured with `--mutate "src/uk-tax-year.ts:926-944,src/uk-take-home.ts:214-220,
 
 Measured with `--mutate "src/net-worth-trend.ts"` in `packages/finance-engine`. 72 faults, 71 killed after the month-pattern tests were added, 1 equivalent.
 
-| Line                   | Fault                                                  | Class      | Reason                                                                                              |
-| ---------------------- | ------------------------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------- |
-| net-worth-trend.ts L99 | EqualityOperator `p.netWorth >= 0` to `p.netWorth > 0` | Equivalent | Only a month at exactly 0 takes the other branch, and then `high - 0` and `high` give the same top. |
+| Line                    | Fault                                                  | Class      | Reason                                                                                              |
+| ----------------------- | ------------------------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------- |
+| net-worth-trend.ts L99  | EqualityOperator `p.netWorth >= 0` to `p.netWorth > 0` | Equivalent | Only a month at exactly 0 takes the other branch, and then `high - 0` and `high` give the same top. |
+| net-worth-trend.ts L151 | ConditionalExpression `idx !== null` to `true`         | Equivalent | `monthIndex` returns `>= 0` (`"0000-01"` is 0) and in JS `null > lastRecordedIdx` is `false`.       |
 
 ## MTD for Income Tax qualifying income (E28 A1, 25 November 2026)
 
