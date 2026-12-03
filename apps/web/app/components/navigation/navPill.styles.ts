@@ -24,6 +24,18 @@ const navPillHover = {
 } as const;
 
 /**
+ * Hover in the drawer is a fill only (coordinator ruling, 3 Dec 2026): surface.subtle under
+ * text.primary, a proven pair in both themes, with no edge, outline or mint ink, so it never reads
+ * as the current tile's raised pill. It lives here, beside the top bar's pill, because the site
+ * header files set no media query of their own (the shared chrome law).
+ */
+export const navDrawerFillHover = {
+  "@media (hover: hover)": {
+    "&:not([aria-current='page']):hover": { bg: "surface.subtle", color: "text.primary" },
+  },
+} as const;
+
+/**
  * The current page's raised mint pill, as the top bar draws it (W1, spec 2.11). Forced colours
  * drop the fill, gradient and shadow, so the current row keeps a Highlight outline there.
  */

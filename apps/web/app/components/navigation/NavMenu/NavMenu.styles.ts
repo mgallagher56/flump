@@ -1,8 +1,12 @@
 import { cva } from "@repo/ui/styled-system/css";
-import { navPillCurrent } from "../navPill.styles";
+import { navDrawerFillHover, navPillCurrent } from "../navPill.styles";
 
+/**
+ * The drawer's groups, 6px apart: with the label's own space above it (4px margin, 10px padding)
+ * and 2px under it, each label and row sits where the prototype's drawer puts it at 390.
+ */
 export const mobileMenuContainer = cva({
-  base: { display: "flex", flexDirection: "column", gap: "2", width: "100%" },
+  base: { display: "flex", flexDirection: "column", gap: "1.5", width: "100%" },
 });
 
 /** A labelled group of drawer rows ("Savings and pension"), a quiet heading over its pages. */
@@ -22,7 +26,7 @@ export const mobileSectionHeading = cva({
     color: "text.muted",
     px: "3",
     pt: "2.5",
-    pb: "1",
+    pb: "0.5",
     marginTop: "1",
   },
 });
@@ -162,12 +166,8 @@ export const mobileLink = cva({
       outlineColor: "border.focusRing",
       outlineOffset: "2px",
     },
-    // Hover in the drawer is a fill only (coordinator ruling, 3 Dec 2026): surface.subtle under
-    // text.primary, a proven pair in both themes, with no edge, outline or mint ink, so it never
-    // reads as the current row's raised pill. The top bar keeps the lighter pill (navPillHover).
-    "@media (hover: hover)": {
-      "&:not([aria-current='page']):hover": { bg: "surface.subtle", color: "text.primary" },
-    },
+    // Hover in the drawer is a fill only, never the current row's raised pill (navPill.styles).
+    ...navDrawerFillHover,
   },
   variants: {
     active: {

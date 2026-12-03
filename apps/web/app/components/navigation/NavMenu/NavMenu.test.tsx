@@ -158,10 +158,16 @@ describe("<NavMenu />", () => {
     const stamp = row.querySelector("[data-tile-tone]");
     expect(stamp?.getAttribute("data-size")).toBe("24");
     expect(stamp?.getAttribute("aria-hidden")).toBe("true");
-    // Row labels are bold and enlarged to match the prototype; group rhythm matches the drawer.
-    expect(screen.getByTestId("nav-menu-mobile").className.split(" ")).toContain("gap_2");
+    // Row labels are bold and enlarged to match the prototype. The group rhythm puts each label
+    // and row where the prototype's drawer does at 390 (measured against menu-open): 6px between
+    // groups, 6px between rows (54px from row to row), the label 2px over its first row.
+    expect(screen.getByTestId("nav-menu-mobile").className.split(" ")).toContain("gap_1.5");
     expect(group.className.split(" ")).toContain("gap_1.5");
-    expect(group.firstElementChild?.className.split(" ")).toContain("px_3");
+    const heading = group.firstElementChild?.className.split(" ");
+    expect(heading).toContain("px_3");
+    expect(heading).toContain("pt_2.5");
+    expect(heading).toContain("pb_0.5");
+    expect(heading).toContain("mt_1");
     expect(row.className.split(" ")).toContain("fs_lg");
     expect(row.className.split(" ")).toContain("fw_bold");
   });
