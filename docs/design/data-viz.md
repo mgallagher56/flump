@@ -39,6 +39,16 @@ Assign a colour to an entity once (for example by its position in a stable, sort
 - Axis, legend and tooltip numbers use `fontVariantNumeric: "tabular-nums"`. Tooltips and axis labels use the numeric textStyles (`numeric.sm` or `numeric.md`), not body text.
 - Gridlines use `chart.grid`, reference lines (targets, zero, prior year) use `chart.baseline`.
 
+### Home hero trend bars (G7)
+
+`NetWorthTrendBars` is the one component exempt from starting positive bar axes at zero (UX-GUIDELINES C6), and only when every month shown is strictly above zero:
+
+- **Fitted positive run.** Every bar above zero uses `fittedHeight`: `30% + ((value - min) / (max - min)) * 70%`, putting the lowest bar at 30% and the highest at 100%.
+- **Level understatement (R7).** One bar, or a run whose spread is smaller than both `£100` and `0.5%` of the larger bound (`max(|hi|, |lo|) * 0.005`), renders every bar at a flat `60%` so small movements are not exaggerated. This understatement is deliberate.
+- **Today's bar and last-two-bars rule.** When this month has no check-in yet, today's net worth is appended as the last bar (and "Today: £..." is appended after the hidden check-in list, G8) so the last two bars agree visually with the hero's delta line ("Same as" gives equal heights).
+- **Zero-line fallback.** Whenever any bar shown is zero or below, `scale` switches to `"zero-line"`: the exemption does not apply, a zero line is drawn, and all bars sit on one uncropped scale.
+- **Missed check-ins.** Up to three baseline dots stand for missed months between recorded bars.
+
 ### Assumptions caption pattern
 
 Any projected line or band gets a caption under the chart stating the assumption in sentence case: "Assumes 5% annual growth. Figures are illustrative." Put the rate in the caption in tabular numerals, and repeat it in the legend entry for the projection ("Projection (assumes 5%)").

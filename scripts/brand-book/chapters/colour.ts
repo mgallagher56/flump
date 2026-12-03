@@ -243,7 +243,7 @@ export function renderColourChapter(tokens: BrandTokens): string {
         <div class="editorial-copy">
           <h3 class="sub-title">Contrast minimums</h3>
           <p class="prose">
-            Legibility is enforced automatically across both themes. Never rely on colour alone to carry meaning.
+            Legibility is enforced automatically across both themes, including text over grained cards at the brightest peak of Home's pointer light. Never rely on colour alone to carry meaning.
           </p>
         </div>
         <div class="contrast-strip">
