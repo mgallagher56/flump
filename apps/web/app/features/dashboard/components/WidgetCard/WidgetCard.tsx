@@ -1,4 +1,4 @@
-import { Icon, IconTile } from "@repo/ui";
+import { Icon, IconTile, usePointerLight } from "@repo/ui";
 import { ArrowRight, Lock } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
@@ -50,6 +50,7 @@ export interface WidgetCardProps {
  */
 export const WidgetCard: FC<WidgetCardProps> = ({ id, title, icon, label, figure, line, link }) => {
   const sample = useSampleMode();
+  const lightRef = usePointerLight<HTMLElement>({ enabled: !sample });
   const cardId = `widget-card-${id}`;
   const titleId = `${cardId}-title`;
   // One colour per section, on the top edge and the icon tile (see sectionColours.ts).
@@ -58,10 +59,13 @@ export const WidgetCard: FC<WidgetCardProps> = ({ id, title, icon, label, figure
     <section
       aria-labelledby={titleId}
       className={widgetCard({ colour, interactive: !sample })}
+      data-grain="figure"
+      data-pointer-light={sample ? undefined : ""}
       data-section-card={id}
       data-section-colour={colour}
       data-testid={cardId}
       id={cardId}
+      ref={lightRef}
     >
       <header className={widgetHeader()}>
         <IconTile colouredIcon icon={icon} tone={SECTION_TILE_TONE[colour]} />

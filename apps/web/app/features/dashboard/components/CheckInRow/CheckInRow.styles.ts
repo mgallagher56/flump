@@ -11,10 +11,41 @@ export const row = cva({
     paddingY: "2.5",
     minWidth: 0,
     backgroundColor: "surface.card",
-    borderRadius: "card",
+    borderRadius: "panel",
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: "border",
+    boxShadow: "depth",
+    backgroundImage: "var(--grain-standard, none), var(--gradients-sheen)",
+    "--colors-text-secondary": "var(--colors-text-on-card-secondary)",
+    _motionSafe: {
+      transitionProperty: "border-color, box-shadow",
+      transitionDuration: "fast",
+    },
+    _motionReduce: { transition: "none" },
+    ":root[data-motion='reduce'] &": { transition: "none" },
+    "&[data-pointer-lit='true']:where(:root:not([data-motion='reduce']) *)": {
+      "@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)": {
+        backgroundImage:
+          "var(--gradients-pointer-light), var(--grain-standard, none), var(--gradients-sheen)",
+        boxShadow: "depthHover",
+      },
+    },
+    "&:has(:focus-visible)": {
+      "--light-x": "50%",
+      "--light-y": "0%",
+      backgroundImage:
+        "var(--gradients-pointer-light), var(--grain-standard, none), var(--gradients-sheen)",
+      boxShadow: "depthHover",
+    },
+    _highContrast: {
+      backgroundImage: "none",
+      boxShadow: "none",
+    },
+    "@media print": {
+      backgroundImage: "none",
+      boxShadow: "none",
+    },
   },
 });
 

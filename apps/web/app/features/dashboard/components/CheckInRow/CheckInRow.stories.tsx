@@ -32,3 +32,11 @@ export const PartDone: Story = {
     await expect(canvas.queryAllByRole("link", { name: "Start monthly check-in" })).toHaveLength(0);
   },
 };
+
+export const ForcedColours: Story = {
+  parameters: { chromatic: { forcedColors: "active" } },
+  play: async ({ canvasElement }) => {
+    const row = canvasElement.querySelector("[data-testid='monthly-check-in-card']");
+    await expect(row?.getAttribute("class")).toContain("highContrast:bg-i_none");
+  },
+};

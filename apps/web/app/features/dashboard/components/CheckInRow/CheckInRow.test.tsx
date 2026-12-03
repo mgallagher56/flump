@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { CheckInRow, checkInLine, monthName } from "./CheckInRow";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -12,7 +12,43 @@ const renderRow = (props: Parameters<typeof CheckInRow>[0]) =>
     </MemoryRouter>,
   );
 
+const mockMedia = (fineHover: boolean, reduced = false) => {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({
+      matches: query.includes("prefers-reduced-motion")
+        ? reduced
+        : query.includes("hover: hover") && query.includes("pointer: fine")
+          ? fineHover
+          : false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }),
+  });
+};
+
+const BOX = {
+  left: 100,
+  top: 200,
+  width: 200,
+  height: 100,
+  right: 300,
+  bottom: 300,
+  x: 100,
+  y: 200,
+};
+
 describe("CheckInRow", () => {
+  beforeEach(() => {
+    document.documentElement.removeAttribute("data-motion");
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-motion");
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
   it("says in one line when the last check-in was, with one button", () => {
     renderRow({ currentMonth: "2026-11", lastCheckInMonth: "2026-10" });
     const row = screen.getByTestId("monthly-check-in-card");
@@ -77,5 +113,70 @@ describe("CheckInRow", () => {
     expect(checkInLine({ currentMonth: "2026-03", lastCheckInMonth: "2026-01" })).toBe(
       "Last check-in: January 2026",
     );
+  });
+
+  it("uses surface.card and standard grain with fine-pointer light, cleared on leave", () => {
+    mockMedia(true, false);
+    renderRow({ currentMonth: "2026-11", lastCheckInMonth: "2026-10" });
+    const row = screen.getByTestId("monthly-check-in-card");
+    expect(row.getAttribute("data-grain")).toBe("standard");
+    expect(row.getAttribute("data-pointer-light")).toBe("");
+    expect(row.className).toContain("bdr_panel");
+    expect(row.className).toContain("bx-sh_depth");
+    expect(row.className).toContain("highContrast:bg-i_none");
+
+    row.getBoundingClientRect = () => BOX as DOMRect;
+    fireEvent(
+      row,
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        pointerType: "mouse",
+        clientX: 250,
+        clientY: 250,
+      }),
+    );
+    act(() => vi.advanceTimersByTime(16));
+    expect(row.dataset.pointerLit).toBe("true");
+    expect(row.style.getPropertyValue("--light-x")).toBe("75%");
+    expect(row.style.getPropertyValue("--light-y")).toBe("50%");
+
+    fireEvent(row, new PointerEvent("pointerleave", { bubbles: true, pointerType: "mouse" }));
+    expect(row.dataset.pointerLit).toBeUndefined();
+    expect(row.style.getPropertyValue("--light-x")).toBe("");
+  });
+
+  it("ignores touch/coarse pointers and reduced motion", () => {
+    mockMedia(false, false);
+    const coarseRender = renderRow({ currentMonth: "2026-11", lastCheckInMonth: "2026-10" });
+    const coarseRow = screen.getByTestId("monthly-check-in-card");
+    coarseRow.getBoundingClientRect = () => BOX as DOMRect;
+    fireEvent(
+      coarseRow,
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        pointerType: "mouse",
+        clientX: 200,
+        clientY: 250,
+      }),
+    );
+    act(() => vi.advanceTimersByTime(16));
+    expect(coarseRow.dataset.pointerLit).toBeUndefined();
+    coarseRender.unmount();
+
+    mockMedia(true, true);
+    renderRow({ currentMonth: "2026-11", lastCheckInMonth: "2026-10" });
+    const reducedRow = screen.getByTestId("monthly-check-in-card");
+    reducedRow.getBoundingClientRect = () => BOX as DOMRect;
+    fireEvent(
+      reducedRow,
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        pointerType: "mouse",
+        clientX: 200,
+        clientY: 250,
+      }),
+    );
+    act(() => vi.advanceTimersByTime(16));
+    expect(reducedRow.dataset.pointerLit).toBeUndefined();
   });
 });

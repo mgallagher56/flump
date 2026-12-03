@@ -90,3 +90,11 @@ export const EverySection: Story = {
     await expect(new Set(colours).size).toBe(SECTION_PRIORITY.length);
   },
 };
+
+export const ForcedColours: Story = {
+  parameters: { chromatic: { forcedColors: "active" } },
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector("[data-section-card='savings']");
+    await expect(card?.getAttribute("class")).toContain("highContrast:bg-i_none");
+  },
+};
