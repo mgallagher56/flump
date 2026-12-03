@@ -14,6 +14,8 @@ export const createStyles = (theme: Theme) =>
       borderRadius: theme.radii.control,
       borderColor: theme.colors["border.input"],
       backgroundColor: theme.colors["surface.card"],
+      // Pressed in like web's inputs (app redesign 2.8): a faint shade at the top, a lit lower edge.
+      boxShadow: theme.shadows.inputInset,
     },
     focused: { borderColor: theme.colors["border.focusRing"] },
     disabled: { backgroundColor: theme.colors["surface.sunken"] },

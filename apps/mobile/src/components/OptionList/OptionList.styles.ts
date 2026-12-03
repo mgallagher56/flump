@@ -4,6 +4,7 @@ import type { Theme } from "../../theme/ThemeProvider";
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     group: { gap: theme.spacing["1"] },
+    rows: { gap: theme.spacing["1"] },
     option: {
       flexDirection: "row",
       alignItems: "center",
@@ -21,11 +22,44 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    ringChosen: { borderColor: theme.colors["primary.solid"] },
+    // The chosen mark raised: web's checked radio card depth (radioChecked: the selected ring, a lit
+    // edge and a soft lift), on the mark as the row has no card.
+    ringChosen: {
+      borderColor: theme.colors["primary.solid"],
+      boxShadow: theme.shadows.radioChecked,
+    },
     dot: {
       width: theme.spacing["3"],
       height: theme.spacing["3"],
       borderRadius: theme.radii.full,
       backgroundColor: theme.colors["primary.solid"],
     },
+    // Segmented (spec 2.6): web's Tabs track, sunken with a faint shade pressed in at the top.
+    // Segments share the row and wrap onto their own rows at large text rather than clip.
+    track: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: theme.spacing["1"],
+      padding: theme.spacing["1"],
+      backgroundColor: theme.colors["surface.sunken"],
+      borderWidth: 1,
+      borderColor: theme.colors["border.subtle"],
+      borderRadius: theme.radii.xl,
+      boxShadow: theme.shadows.tabTrack,
+    },
+    segment: {
+      flexGrow: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: theme.spacing["4"],
+      paddingVertical: theme.spacing["2"],
+      borderRadius: theme.radii.lg,
+    },
+    // The chosen segment raised out of the track on the card colour (tabCurrent).
+    segmentChosen: {
+      backgroundColor: theme.colors["surface.card"],
+      boxShadow: theme.shadows.tabCurrent,
+    },
+    // Web's tab label: semibold, muted until chosen (the Text colour), centred when it wraps.
+    segmentLabel: { fontWeight: "600", textAlign: "center" },
   });
