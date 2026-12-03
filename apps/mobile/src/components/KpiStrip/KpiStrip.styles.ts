@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
+import { kpiStep } from "../Money/Money.styles";
 
 /**
  * From this text size up (150%) the two cards stack, so 200% text is never clipped. Below it they
@@ -22,7 +23,8 @@ export function skeletonHeights(theme: Theme, fontScale: number) {
   const scale = theme.textScale === 1 ? fontScale : theme.textScale;
   return {
     label: theme.textStyles["label.md"].lineHeight * scale,
-    figure: theme.textStyles["heading.md"].lineHeight * scale,
+    // The KPI figure's line at web's phone step (Money's `kpiStep`), at this text size.
+    figure: ((kpiStep(theme).lineHeight as number) / theme.textScale) * scale,
     caption: theme.textStyles["body.sm"].lineHeight * scale,
   };
 }
@@ -39,6 +41,8 @@ export const createStyles = (theme: Theme) =>
     cellInRow: { flex: 1, flexBasis: 0 },
     cellStacked: { alignSelf: "stretch" },
     group: { gap: theme.spacing["1"] },
+    // A figure in words ("December 2028") at the same size as one in pounds (web: one value style).
+    figureWords: kpiStep(theme),
     prompt: { alignSelf: "stretch", alignItems: "flex-start" },
     // Still blocks on the sunken surface: no shimmer, so Reduce Motion is met by construction.
     block: { borderRadius: theme.radii.sm, backgroundColor: theme.colors["surface.sunken"] },

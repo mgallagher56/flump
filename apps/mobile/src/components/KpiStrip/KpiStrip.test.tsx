@@ -65,7 +65,9 @@ describe("KpiStrip", () => {
       screen.getByLabelText("What you owe, £1,800, Cards, loans and overdrafts").props.accessible,
     ).toBe(true);
     // Whole pounds in the strip's figure size, with tabular numerals.
-    expect(textOf("£125").fontSize).toBe(textStyles["heading.md"].fontSize);
+    // Web's KPI value on a phone: numeric.kpi stepped to 2xl, 24 on a 28.8 line, weight 600
+    // (device check, M1 step 5: the figure drew at 18).
+    expect(textOf("£125")).toMatchObject({ fontSize: 24, lineHeight: 28.8, fontWeight: "600" });
     expect(textOf("£125").fontVariant).toEqual(["tabular-nums"]);
     expect(screen.queryByTestId("kpi-strip-prompt")).toBeNull();
   });
@@ -267,6 +269,13 @@ describe("KpiStrip", () => {
       StyleSheet.flatten(screen.getByTestId("kpi-strip-debt-free-figure").props.style).fontVariant,
     ).toEqual(["tabular-nums"]);
     expect(screen.getByLabelText("Paying each month, £305, Minimum payments")).toBeOnTheScreen();
+    // Words and pounds share the one KPI size (web's single value style).
+    expect(
+      StyleSheet.flatten(screen.getByTestId("kpi-strip-debt-free-figure").props.style),
+    ).toMatchObject({ fontSize: 24, lineHeight: 28.8 });
+    expect(
+      StyleSheet.flatten(screen.getByTestId("kpi-strip-monthly-figure").props.style),
+    ).toMatchObject({ fontSize: 24, lineHeight: 28.8 });
   });
 
   it("the prompt's one button, in place of the cards", async () => {

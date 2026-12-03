@@ -1,6 +1,7 @@
 import { StyleSheet } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import type { Theme } from "../../theme/ThemeProvider";
+import { textStyle } from "../../theme/textStyle";
 import type { HeroChange } from "./HeroFigure";
 
 /** Web's delta icons: an arrow up or down, a dash for no change. Never a colour for a fall. */
@@ -24,7 +25,7 @@ export function skeletonHeights(theme: Theme, fontScale: number) {
   const scale = theme.textScale === 1 ? fontScale : theme.textScale;
   return {
     label: theme.textStyles["label.md"].lineHeight * scale,
-    figure: theme.textStyles["heading.lg"].lineHeight * scale,
+    figure: (textStyle("numeric.hero").lineHeight as number) * scale,
     line: theme.textStyles["body.sm"].lineHeight * scale,
   };
 }

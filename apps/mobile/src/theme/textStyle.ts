@@ -14,7 +14,14 @@ export type FixedTextStyleKey = {
  * minimum below 489 points wide. The app runs on phones only (`supportsTablet: false`), all
  * narrower than that, so it takes the token's minimum size, line height and letter spacing.
  */
-export type TextStyleKey = FixedTextStyleKey | "pageTitle";
+export type TextStyleKey = FixedTextStyleKey | FluidTextStyleKey;
+
+/**
+ * The fluid styles a phone draws at their minimum. `numeric.hero` is web's
+ * `clamp(2.25rem, 1.75rem + 2vw, 3rem)`, which stays at 36 below 400 points wide; a 430 point
+ * phone would draw 36.6, so the minimum stands for every phone, as for the page title.
+ */
+type FluidTextStyleKey = "pageTitle" | "numeric.hero";
 
 /**
  * A token text style as a React Native style. The token's `fontFamily` is a role name ("body",
@@ -22,11 +29,11 @@ export type TextStyleKey = FixedTextStyleKey | "pageTitle";
  * fonts are bundled. Sizes follow the system text size because React Native scales them by default.
  */
 export function textStyle(key: TextStyleKey): TextStyle {
-  if (key === "pageTitle") {
-    const { fontSize, fontWeight, lineHeight, letterSpacing } = textStyles.pageTitle;
+  if (key === "pageTitle" || key === "numeric.hero") {
+    const { fontFamily: _role, fontSize, lineHeight, letterSpacing, ...rest } = textStyles[key];
     return {
+      ...(rest as TextStyle),
       fontSize: fontSize.min,
-      fontWeight,
       lineHeight: lineHeight.min,
       letterSpacing: letterSpacing.min,
     };

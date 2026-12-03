@@ -57,11 +57,11 @@ export function Money({
     <Text
       textStyle={SIZE_TEXT[size]}
       color={color}
-      style={styles.figure}
+      style={[styles.figure, size === "kpi" ? styles.kpi : null]}
       testID={testID}
       lineClamp={1}
       adjustsFontSizeToFit
-      minimumFontScale={fitScale(size)}
+      minimumFontScale={fitScale(size, theme)}
     >
       {signed ? formatSignedPounds(value, fractionDigits) : formatPounds(value, fractionDigits)}
     </Text>

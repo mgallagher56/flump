@@ -162,7 +162,7 @@ export function HeroFigure({
         </Text>
         <Money
           value={value}
-          size="lg"
+          size={known ? "hero" : "lg"}
           signed={signed}
           color={known ? "heroFigure" : "secondary"}
           testID={testID ? `${testID}-figure` : undefined}

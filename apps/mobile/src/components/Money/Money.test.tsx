@@ -101,7 +101,6 @@ describe("Money", () => {
   it.each([
     ["sm", "body.sm"],
     ["md", "body.md"],
-    ["kpi", "heading.md"],
     ["lg", "heading.lg"],
   ] as const)("size %s uses the %s text style", async (size, key) => {
     await render(
@@ -110,6 +109,24 @@ describe("Money", () => {
       </ThemeProvider>,
     );
     expect(styleOf("m").fontSize).toBe(textStyles[key].fontSize);
+  });
+
+  it("size kpi is web's phone KPI value: numeric.kpi stepped to 24 on a 28.8 line; hero is numeric.hero's 36", async () => {
+    // KpiCard.styles: numeric.kpi (32, 600, 1.2, -0.02em) at fontSizes.2xl on a phone, so 24,
+    // 24 x 1.2 = 28.8, 24 x -0.02 = -0.48. numeric.hero on a phone: 36, 700, 43.2.
+    await render(
+      <ThemeProvider scheme="light">
+        <Money value={10} size="kpi" testID="m" />
+        <Money value={10} size="hero" testID="h" />
+      </ThemeProvider>,
+    );
+    expect(styleOf("m")).toMatchObject({
+      fontSize: 24,
+      lineHeight: 28.8,
+      letterSpacing: -0.48,
+      fontWeight: "600",
+    });
+    expect(styleOf("h")).toMatchObject({ fontSize: 36, lineHeight: 43.2, fontWeight: "700" });
   });
 
   it.each(Object.entries(moneyStates))("%s holds at 200%% text", async (_name, props) => {
