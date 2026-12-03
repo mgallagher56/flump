@@ -1,11 +1,10 @@
 import type { FC } from "react";
 import { useSceneSettle } from "../../hooks/useSceneSettle";
-import { DOCUMENT_GRID_WIDTH, documentDefinitions } from "./Illustration.documents";
-import type { DocumentPalette, DocumentScene } from "./Illustration.documents";
-import { DocumentShapeList } from "./Illustration.documentShapes";
+import { DocumentIllustration } from "./Illustration.documentIllustration";
+import type { DocumentIllustrationOwnProps } from "./Illustration.documentIllustration";
 import { SceneShapeList, sceneDefinitions } from "./Illustration.scenes";
 import type { IllustrationScene } from "./Illustration.scenes";
-import { documentRecipe, illustrationRecipe } from "./Illustration.styles";
+import { illustrationRecipe } from "./Illustration.scenes.styles";
 
 export type { DocumentPalette, DocumentScene } from "./Illustration.documents";
 export type { IllustrationScene } from "./Illustration.scenes";
@@ -13,9 +12,7 @@ export type { IllustrationScene } from "./Illustration.scenes";
 interface CommonProps {
   /**
    * The largest width the picture may take (it fills its container up to this). Flat scenes: sm
-   * 140px, md 200px, lg 260px, xl 320px. Document pictures are never narrower than 280px, so their
-   * text stays at 12px or more: sm 280px, md 320px, lg 360px, xl 400px. Give a document picture
-   * at least 280px of room, or it scrolls sideways on a 320px screen.
+   * 140px, md 200px, lg 260px, xl 320px. Document pictures: see `DocumentIllustrationOwnProps`.
    */
   size?: "sm" | "md" | "lg" | "xl";
   id?: string;
@@ -33,22 +30,9 @@ export interface FlatIllustrationProps extends CommonProps {
   settle?: boolean;
 }
 
-export interface DocumentIllustrationProps extends CommonProps {
+export interface DocumentIllustrationProps extends DocumentIllustrationOwnProps {
   /** Document cards (STYLE-GUIDE 8.3): tilted cards and paper with sample content. Still by default (opt-in settle on empty states and check-in summary). */
   variant: "document";
-  scene: DocumentScene;
-  /**
-   * `"app"` (default): the look every app and page uses (STYLE-GUIDE 8.3). `"orb"`: the marketing
-   * home page's opt-in look, prototype 11's orb colours on the pension mark and rule, the ticket's
-   * top band, the check-in tab's edge, the calendar band, the question bubble and the not-found
-   * tabs. Marketing home page only (UX-GUIDELINES MK5).
-   */
-  palette?: DocumentPalette;
-  /**
-   * Settle animation on first view (EmptyState and check-in summary). Defaults to false so
-   * marketing and error pictures stay still.
-   */
-  settle?: boolean;
 }
 
 export type IllustrationProps = FlatIllustrationProps | DocumentIllustrationProps;
@@ -71,33 +55,6 @@ const FlatIllustration: FC<FlatIllustrationProps> = ({ scene, size = "md", id, s
       viewBox="0 0 240 180"
     >
       <SceneShapeList shapes={sceneDefinitions[scene]} />
-    </svg>
-  );
-};
-
-const DocumentIllustration: FC<DocumentIllustrationProps> = ({
-  scene,
-  size = "md",
-  id,
-  palette = "app",
-  settle = false,
-}) => {
-  const picture = documentDefinitions[scene];
-  return (
-    <svg
-      id={id}
-      data-testid={id}
-      data-scene={scene}
-      data-scene-settle={settle ? "" : undefined}
-      data-variant="document"
-      data-palette={palette === "orb" ? "orb" : undefined}
-      aria-hidden="true"
-      className={documentRecipe({ size })}
-      focusable="false"
-      role="presentation"
-      viewBox={`0 0 ${DOCUMENT_GRID_WIDTH} ${picture.height}`}
-    >
-      <DocumentShapeList palette={palette} shapes={picture.pieces} />
     </svg>
   );
 };

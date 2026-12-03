@@ -4,7 +4,7 @@ import { cx } from "../../../styled-system/css";
 import type { RecipeVariantProps } from "../../../styled-system/css";
 import { isKpiCardUnset, KpiCard } from "../../primitives/KpiCard/KpiCard";
 import type { KpiCardProps } from "../../primitives/KpiCard/KpiCard";
-import { EmptyState } from "../EmptyState/EmptyState";
+import { EmptyStateFrame } from "../EmptyState/EmptyState.frame";
 import { kpiStripGrid } from "./KpiStrip.styles";
 
 // Replaced statically by the bundler (Vite, Storybook); declared here to avoid a node types dependency.
@@ -101,7 +101,8 @@ export const KpiStrip: FC<KpiStripProps> = ({
   if (mostlyUnset && emptyPrompt) {
     return (
       <div className={className} data-kpi-strip="empty">
-        <EmptyState
+        {/* A small prompt never shows a picture or orbs, so the frame alone (no document pictures). */}
+        <EmptyStateFrame
           action={emptyPrompt.action}
           description={emptyPrompt.description}
           headingLevel={emptyPrompt.headingLevel ?? "h2"}
