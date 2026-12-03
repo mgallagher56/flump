@@ -200,7 +200,8 @@ describe("selectDebtPage", () => {
       payoffAchievable: true,
       promoRevertAssumed: [],
       workings: expect.objectContaining({
-        totalDebt: expect.objectContaining({ figureLabel: "total you owe", total: 0 }),
+        // No working passed from the picture: none is built here.
+        totalDebt: null,
         debtFreeDate: expect.objectContaining({ figureLabel: "debt-free date" }),
         monthlyMinimumTotal: expect.objectContaining({
           figureLabel: "paying each month",

@@ -65,7 +65,7 @@ export const DebtSummary: FC<DebtSummaryProps> = ({
         label="Total you owe"
         subline={`Across ${debtCount} ${debtCount === 1 ? "debt" : "debts"}`}
         value={<span data-figure="debt.total">{formatCurrency(Math.abs(totalDebt))}</span>}
-        working={workings?.totalDebt}
+        working={workings?.totalDebt ?? undefined}
       />
       <KpiStrip
         emptyPrompt={{
