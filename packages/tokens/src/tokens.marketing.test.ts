@@ -166,6 +166,7 @@ describe("card materials are neutral (STYLE-GUIDE 2.7: no violet or rose)", () =
         "material.paper.edge",
         "material.paper.fill",
         "material.paper.rule",
+        "material.pointerLight",
         "material.stamp.edge",
         "material.stamp.glint",
         "material.stamp.highlight",

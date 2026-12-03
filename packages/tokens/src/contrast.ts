@@ -18,8 +18,11 @@ export interface Pair {
   themes: Array<Theme>;
   min: 5 | 4.5 | 3 | 1.5;
   role: Role;
-  /** Surface that an rgba bg (or fg) is composited over. Defaults to surface.card. */
-  under?: string;
+  /**
+   * Surface (or bottom-up stack of translucent layers) that an rgba bg (or fg) is composited
+   * over. Defaults to surface.card.
+   */
+  under?: string | readonly string[];
   /** A translucent layer drawn over bg before measuring: a colour path at an alpha (a lit face). */
   veil?: { path: string; alpha: number };
 }
@@ -80,7 +83,12 @@ export function pairContrast(
   theme: Theme,
   resolveColor: (path: string, theme: Theme) => string,
 ): number {
-  const under = resolveColor(pair.under ?? "surface.card", theme);
+  const layers = Array.isArray(pair.under) ? pair.under : [pair.under ?? "surface.card"];
+  let under = resolveColor(layers[0], theme);
+  for (let i = 1; i < layers.length; i++) {
+    const rgb = toRgb(resolveColor(layers[i], theme), under);
+    under = `rgb(${rgb.join(",")})`;
+  }
   let bg = resolveColor(pair.bg, theme);
   if (pair.veil) {
     const base = toRgb(bg, under);
@@ -208,10 +216,46 @@ export const SUBTLE_HOVER_PAIRS: Array<Pair> = ["surface.card", "surface.overlay
   }),
 );
 
+/**
+ * G14 (app redesign W2; UX-GUIDELINES AT3, STYLE-GUIDE 2.7): every text ink on Home's section
+ * cards (surface.card in light, surface.overlay in dark, with figure grain) and monthly check-in
+ * card (material.glass.fill = surface.card, with standard grain) clears its floor at the pointer
+ * light's peak over the grain's worst pixel in both themes.
+ */
+const POINTER_LIGHT_GROUNDS: ReadonlyArray<[string, string]> = [
+  ["surface.card", "material.grain.figure"],
+  ["surface.overlay", "material.grain.figure"],
+  ["surface.card", "material.grain.standard"],
+];
+
+export const POINTER_LIGHT_PAIRS: Array<Pair> = POINTER_LIGHT_GROUNDS.flatMap(
+  ([surface, grain]): Array<Pair> => [
+    ...["text.primary", "text.onCard.secondary", "text.muted", "primary"].map(
+      (fg): Pair => ({
+        fg,
+        bg: "material.pointerLight",
+        under: [surface, grain],
+        themes: BOTH,
+        min: 4.5,
+        role: "text",
+      }),
+    ),
+    {
+      fg: "text.onCard.secondary",
+      bg: "material.pointerLight",
+      under: [surface, grain],
+      themes: ["dark"],
+      min: 5,
+      role: "text",
+    },
+  ],
+);
+
 export const PASSING_PAIRS: Array<Pair> = [
   ...GRAIN_PAIRS,
   ...MINT_CARD_PAIRS,
   ...SUBTLE_HOVER_PAIRS,
+  ...POINTER_LIGHT_PAIRS,
   ...TEXTS.flatMap((fg) =>
     SURFACES.map((bg): Pair => ({ fg, bg, themes: BOTH, min: 4.5, role: "text" })),
   ),
