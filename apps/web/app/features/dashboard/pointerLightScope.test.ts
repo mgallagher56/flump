@@ -15,7 +15,10 @@ function walk(dir: string): string[] {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
       out.push(...walk(full));
-    } else if ([".ts", ".tsx"].includes(extname(entry.name)) && !entry.name.includes(".test.")) {
+    } else if (
+      [".ts", ".tsx", ".css"].includes(extname(entry.name)) &&
+      !entry.name.includes(".test.")
+    ) {
       out.push(full);
     }
   }
@@ -50,6 +53,15 @@ describe("pointerLightScope (G14)", () => {
     expect(attrUsers).toEqual([
       "apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.tsx",
       "apps/web/app/features/dashboard/components/WidgetCard/WidgetCard.tsx",
+    ]);
+
+    const styleUsers = all
+      .filter(({ content }) => /\bgradients-pointer-light\b|\bpointerLight\b/.test(content))
+      .map(({ file }) => file);
+
+    expect(styleUsers).toEqual([
+      "apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.styles.ts",
+      "apps/web/app/features/dashboard/components/WidgetCard/WidgetCard.styles.ts",
     ]);
   });
 });

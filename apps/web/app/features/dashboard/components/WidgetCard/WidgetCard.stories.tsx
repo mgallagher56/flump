@@ -1,7 +1,7 @@
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { PiggyBank } from "lucide-react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
 import { SECTION_PRIORITY } from "../../sectionOrder";
 import { WIDGET_ICONS } from "../../widgetIcons";
@@ -91,10 +91,47 @@ export const EverySection: Story = {
   },
 };
 
+export const PointerLit: Story = {
+  play: async ({ canvasElement }) => {
+    const cards = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>("[data-section-card='savings']"),
+    );
+    await expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      card.style.setProperty("--light-x", "68%");
+      card.style.setProperty("--light-y", "30%");
+      card.dataset.pointerLit = "true";
+      await expect(card.dataset.pointerLit).toBe("true");
+    }
+  },
+};
+
+export const FocusLit: Story = {
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector<HTMLElement>("[data-section-card='savings']");
+    await expect(card).toBeTruthy();
+    await userEvent.tab();
+    const link = canvasElement.querySelector<HTMLElement>(
+      "[data-testid='widget-card-savings-link']",
+    );
+    await expect(document.activeElement).toBe(link);
+    await expect(card?.dataset.pointerLit).toBeUndefined();
+    await expect(card?.matches(":has(:focus-visible)")).toBe(true);
+  },
+};
+
 export const ForcedColours: Story = {
   parameters: { chromatic: { forcedColors: "active" } },
   play: async ({ canvasElement }) => {
-    const card = canvasElement.querySelector("[data-section-card='savings']");
-    await expect(card?.getAttribute("class")).toContain("highContrast:bg-i_none");
+    const card = canvasElement.querySelector<HTMLElement>("[data-section-card='savings']");
+    await expect(card).toBeTruthy();
+    if (!card) return;
+    card.dataset.pointerLit = "true";
+    await userEvent.tab();
+    await expect(card.getAttribute("class")).toContain("highContrast:[&[data-card]]:bg-i_none");
+    if (window.matchMedia("(forced-colors: active)").matches) {
+      await expect(getComputedStyle(card).backgroundImage).toBe("none");
+      await expect(getComputedStyle(card, "::before").display).toBe("none");
+    }
   },
 };

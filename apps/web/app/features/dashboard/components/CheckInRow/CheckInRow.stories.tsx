@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { CheckInRow } from "./CheckInRow";
 
 const meta: Meta<typeof CheckInRow> = {
@@ -33,10 +33,46 @@ export const PartDone: Story = {
   },
 };
 
+export const PointerLit: Story = {
+  play: async ({ canvasElement }) => {
+    const rows = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>("[data-testid='monthly-check-in-card']"),
+    );
+    await expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      row.style.setProperty("--light-x", "68%");
+      row.style.setProperty("--light-y", "30%");
+      row.dataset.pointerLit = "true";
+      await expect(row.dataset.pointerLit).toBe("true");
+    }
+  },
+};
+
+export const FocusLit: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const row = canvasElement.querySelector<HTMLElement>("[data-testid='monthly-check-in-card']");
+    await expect(row).toBeTruthy();
+    await userEvent.tab();
+    const link = canvas.getAllByRole("link", { name: "Start monthly check-in" })[0];
+    await expect(document.activeElement).toBe(link);
+    await expect(row?.dataset.pointerLit).toBeUndefined();
+    await expect(row?.matches(":has(:focus-visible)")).toBe(true);
+  },
+};
+
 export const ForcedColours: Story = {
   parameters: { chromatic: { forcedColors: "active" } },
   play: async ({ canvasElement }) => {
-    const row = canvasElement.querySelector("[data-testid='monthly-check-in-card']");
-    await expect(row?.getAttribute("class")).toContain("highContrast:bg-i_none");
+    const row = canvasElement.querySelector<HTMLElement>("[data-testid='monthly-check-in-card']");
+    await expect(row).toBeTruthy();
+    if (!row) return;
+    row.dataset.pointerLit = "true";
+    await userEvent.tab();
+    await expect(row.getAttribute("class")).toContain("highContrast:[&[data-card]]:bg-i_none");
+    if (window.matchMedia("(forced-colors: active)").matches) {
+      await expect(getComputedStyle(row).backgroundImage).toBe("none");
+      await expect(getComputedStyle(row, "::before").display).toBe("none");
+    }
   },
 };
