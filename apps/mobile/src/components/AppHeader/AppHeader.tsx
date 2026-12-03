@@ -79,6 +79,7 @@ export function AppHeader({ title, onOpenMenu, onBack, orbArea }: AppHeaderProps
           <Text
             accessibilityRole="header"
             textStyle="pageTitle"
+            wholeWords
             style={orbs ? styles.titleBesideOrbs : null}
           >
             {title}

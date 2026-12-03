@@ -94,4 +94,12 @@ describe("AccountRow", () => {
   it.each(Object.entries(accountRowStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<AccountRow {...props} />);
   });
+  it("the name breaks only between words, and the balance stays on one line", async () => {
+    // Device check (M1 step 5, Android at font scale 2): "Busi / ness account".
+    await render(ui({ ...accountRowStates.jointDebt, testID: "r" }));
+    const name = screen.getByText("Residential mortgage").props;
+    expect(name.numberOfLines).toBe(2);
+    expect(name.adjustsFontSizeToFit).toBe(true);
+    expect(screen.getByTestId("r-balance").props.numberOfLines).toBe(1);
+  });
 });

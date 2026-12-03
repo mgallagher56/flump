@@ -64,7 +64,7 @@ export function AccountRow({
         <IconTile name={tile.name} tone={tile.tone} testID={testID && `${testID}-tile`} />
       ) : null}
       <View style={styles.text}>
-        <Text>{name}</Text>
+        <Text wholeWords>{name}</Text>
         {typeLine ? (
           <Text textStyle="body.sm" color="onCardSecondary">
             {typeLine}

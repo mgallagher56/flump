@@ -115,4 +115,21 @@ describe("Money", () => {
   it.each(Object.entries(moneyStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<Money {...props} />);
   });
+  it("a figure is one line that shrinks rather than breaks mid-number, never below numeric.sm", async () => {
+    // Device check (M1 step 5, iOS at the largest text size): "£641,70 / 0" on the Home hero.
+    await render(
+      <ThemeProvider scheme="light">
+        <Money value={641700} size="lg" testID="lg" />
+        <Money value={641700} size="sm" testID="sm" />
+      </ThemeProvider>,
+    );
+    const lg = screen.getByTestId("lg").props;
+    expect(lg.numberOfLines).toBe(1);
+    expect(lg.adjustsFontSizeToFit).toBe(true);
+    // numeric.sm (14) over heading.lg (22).
+    expect(lg.minimumFontScale).toBeCloseTo(14 / 22, 6);
+    expect(lg.maxFontSizeMultiplier).toBeUndefined();
+    // Already at the floor: it never shrinks.
+    expect(screen.getByTestId("sm").props.minimumFontScale).toBe(1);
+  });
 });
