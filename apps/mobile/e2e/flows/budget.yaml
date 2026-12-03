@@ -75,11 +75,12 @@ appId: app.flump.mobile
     timeout: 15000
 - takeScreenshot: budget-what-if-${THEME}
 # The editor: "Edit budget" on the list's heading, then one own entry in the sheet.
+# About five swipes of about 3 s each on the CI emulator, so 15 s left no headroom.
 - scrollUntilVisible:
     element:
       id: "budget-categories-edit"
     direction: UP
-    timeout: 15000
+    timeout: 30000
 - tapOn:
     id: "budget-categories-edit"
 - extendedWaitUntil:
