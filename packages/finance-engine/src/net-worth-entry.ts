@@ -7,6 +7,18 @@
 
 export { selectSavedNetWorthSeries } from "./check-in.js";
 export {
+  FIGURE_WORKING_TITLE,
+  type FigureWorking,
+  type FigureWorkingPart,
+  type FigureWorkingSign,
+  type FigureWorkingToken,
+  type FormattedFigureWorking,
+  figureWorkingButtonLabel,
+  formatFigureWorking,
+  formatWorkingPounds,
+  sumWorkingParts,
+} from "./figure-working.js";
+export {
   joinNetWorthLeftOut,
   type NetWorthBasis,
   type NetWorthChoicesAvailable,

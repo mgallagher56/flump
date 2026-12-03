@@ -57,6 +57,18 @@ export {
   selectBudgetPageFromRows,
   selectRunwayIllustration,
 } from "./budget-page.js";
+export {
+  FIGURE_WORKING_TITLE,
+  type FigureWorking,
+  type FigureWorkingPart,
+  type FigureWorkingSign,
+  type FigureWorkingToken,
+  type FormattedFigureWorking,
+  figureWorkingButtonLabel,
+  formatFigureWorking,
+  formatWorkingPounds,
+  sumWorkingParts,
+} from "./figure-working.js";
 export { type BudgetRowLike, budgetEntryFromRow } from "./picture/budget-rows.js";
 export { type Figure, isFigureKnown } from "./picture/figure.js";
 export { type BudgetTotals, budgetRowMonthly } from "./picture/selectors/budget-totals.js";

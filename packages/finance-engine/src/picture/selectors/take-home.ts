@@ -1,3 +1,8 @@
+import {
+  type FigureWorking,
+  type FigureWorkingPart,
+  formatWorkingPounds,
+} from "../../figure-working.js";
 import { normalizeStudentLoanPlan, pickEnginePlan } from "../../profile.js";
 import type { UkStudentLoanPlan, UkTaxRegion, UkTaxYear } from "../../types.js";
 import {
@@ -13,6 +18,55 @@ import { calculateUkTax, toStudentLoanPlanKey } from "../../uk-tax.js";
 import { figureKnown, figureRefused, figureUnknown } from "../figure.js";
 import type { Figure } from "../figure.js";
 import type { FactKey, ProfileFacts } from "../input.js";
+
+export type PayPartKey = "incomeTax" | "nationalInsurance" | "pension" | "studentLoan" | "takeHome";
+
+export interface PayFigures {
+  /** Saved salary before tax, a year. */
+  salary: number;
+  /** Yearly deductions from the saved figures. */
+  incomeTax: number;
+  nationalInsurance: number;
+  pension: number;
+  studentLoan: number;
+  /**
+   * The engine's yearly take-home. When given, the monthly take-home is this figure divided by 12
+   * (the one every other surface shows), and the rounding difference goes to the largest
+   * deduction so the parts still add up to the monthly pay before tax.
+   */
+  takeHome?: number;
+}
+
+export type MonthlyPayParts = Record<PayPartKey, number>;
+
+/**
+ * Each pay part a month, in whole pounds. The strip and the table both read these, so the figures
+ * agree wherever they appear and the parts add up to the monthly pay before tax.
+ */
+export function monthlyPayParts(f: PayFigures): MonthlyPayParts {
+  const incomeTax = Math.round(f.incomeTax / 12);
+  const nationalInsurance = Math.round(f.nationalInsurance / 12);
+  const pension = Math.round(f.pension / 12);
+  const studentLoan = Math.round(f.studentLoan / 12);
+  const monthlyPay = Math.round(f.salary / 12);
+  const derived = Math.max(0, monthlyPay - incomeTax - nationalInsurance - pension - studentLoan);
+  const parts = { incomeTax, nationalInsurance, pension, studentLoan, takeHome: derived };
+  if (f.takeHome === undefined || !Number.isFinite(f.takeHome)) return parts;
+  const takeHome = Math.max(0, Math.round(f.takeHome / 12));
+  const difference = derived - takeHome;
+  const deductions = ["incomeTax", "nationalInsurance", "pension", "studentLoan"] as const;
+  const largest = deductions.reduce((a, b) => (parts[b] > parts[a] ? b : a));
+  // Only a rounding difference (a pound or two) is moved; anything larger is left as it is.
+  if (Math.abs(difference) > 3 || parts[largest] + difference < 0) return { ...parts, takeHome };
+  return { ...parts, [largest]: parts[largest] + difference, takeHome };
+}
+
+export interface TakeHomeWorkings {
+  takeHome: FigureWorking;
+  payBeforeTax: FigureWorking;
+  secondCard: FigureWorking;
+  thirdCard: FigureWorking;
+}
 
 /**
  * Take-home pay. `basis` says where it comes from:
@@ -33,6 +87,8 @@ export type TakeHome =
       pension: number;
       taxYear: UkTaxYear;
       region: UkTaxRegion;
+      monthlyParts: MonthlyPayParts;
+      workings: TakeHomeWorkings;
     }
   | {
       basis: "typed";
@@ -194,8 +250,128 @@ export function selectTakeHome(
 
   const nationalInsurance = result.nationalInsuranceGbp;
   const pension = result.employeePensionDeductionGbp;
+  const studentLoan = result.studentLoanDeductionGbp;
   const annualRaw = result.netTakeHomePayAnnualGbp;
   const annual = Math.round(annualRaw);
+  const parts = monthlyPayParts({
+    salary,
+    incomeTax: result.incomeTaxGbp,
+    nationalInsurance,
+    pension,
+    studentLoan,
+    takeHome: annual,
+  });
+  const monthlyGross = Math.round(salary / 12);
+  const taxAndNi = parts.incomeTax + parts.nationalInsurance;
+  const pensionAndLoan = parts.pension + parts.studentLoan;
+  const niKind = selfEmployed ? "Class 4 National Insurance" : "National Insurance";
+  const regionText = region === "SCOTLAND" ? "Scottish" : "UK";
+  const rateNotes = [`At ${taxYear} ${regionText} rates.`, ...assumptions];
+
+  const takeHomeParts: FigureWorkingPart[] = [
+    { labelKey: "gross", label: "pay before tax", sign: "+", amount: monthlyGross },
+  ];
+  if (pensionAndLoan > 0) {
+    takeHomeParts.push({
+      labelKey: "taxAndNi",
+      label: "tax and National Insurance",
+      sign: "-",
+      amount: taxAndNi,
+    });
+    const thirdName =
+      parts.pension > 0 && parts.studentLoan > 0
+        ? "pension and student loan"
+        : parts.pension > 0
+          ? "pension"
+          : "student loan";
+    takeHomeParts.push({
+      labelKey: "pensionAndLoan",
+      label: thirdName,
+      sign: "-",
+      amount: pensionAndLoan,
+    });
+  } else {
+    takeHomeParts.push({
+      labelKey: "incomeTax",
+      label: "Income Tax",
+      sign: "-",
+      amount: parts.incomeTax,
+    });
+    takeHomeParts.push({
+      labelKey: "nationalInsurance",
+      label: "National Insurance",
+      sign: "-",
+      amount: parts.nationalInsurance,
+    });
+  }
+
+  const secondCard: FigureWorking =
+    pensionAndLoan > 0
+      ? {
+          kind: "sum",
+          figureLabel: "tax and National Insurance",
+          parts: [
+            { labelKey: "incomeTax", label: "Income Tax", sign: "+", amount: parts.incomeTax },
+            {
+              labelKey: "nationalInsurance",
+              label: niKind,
+              sign: "+",
+              amount: parts.nationalInsurance,
+            },
+          ],
+          total: taxAndNi,
+          resultLabel: "a month",
+          notes: rateNotes,
+        }
+      : {
+          kind: "formula",
+          figureLabel: "Income Tax",
+          sentence: `Income Tax of ${formatWorkingPounds(Math.round(result.incomeTaxGbp))} a year divided by 12 = ${formatWorkingPounds(parts.incomeTax)} a month.`,
+          total: parts.incomeTax,
+          notes: rateNotes,
+        };
+
+  let thirdCard: FigureWorking;
+  if (parts.pension > 0 && parts.studentLoan > 0) {
+    thirdCard = {
+      kind: "sum",
+      figureLabel: "pension and student loan",
+      parts: [
+        { labelKey: "pension", label: "pension", sign: "+", amount: parts.pension },
+        { labelKey: "studentLoan", label: "student loan", sign: "+", amount: parts.studentLoan },
+      ],
+      total: pensionAndLoan,
+      resultLabel: "a month",
+      notes: rateNotes,
+    };
+  } else if (parts.pension > 0) {
+    thirdCard = {
+      kind: "formula",
+      figureLabel: "pension",
+      sentence: `${pensionPercent}% employee pension contribution (${formatWorkingPounds(Math.round(pension))} a year) divided by 12 = ${formatWorkingPounds(parts.pension)} a month.`,
+      total: parts.pension,
+      notes:
+        f.pensionMethod === "relief-at-source"
+          ? ["Paid after basic-rate tax relief at source."]
+          : undefined,
+    };
+  } else if (parts.studentLoan > 0) {
+    thirdCard = {
+      kind: "formula",
+      figureLabel: "student loan",
+      sentence: `Student loan repayment of ${formatWorkingPounds(Math.round(studentLoan))} a year divided by 12 = ${formatWorkingPounds(parts.studentLoan)} a month.`,
+      total: parts.studentLoan,
+      notes: [`At ${taxYear} thresholds.`],
+    };
+  } else {
+    thirdCard = {
+      kind: "formula",
+      figureLabel: "National Insurance",
+      sentence: `${niKind} of ${formatWorkingPounds(Math.round(nationalInsurance))} a year divided by 12 = ${formatWorkingPounds(parts.nationalInsurance)} a month.`,
+      total: parts.nationalInsurance,
+      notes: [`At ${taxYear} ${regionText} rates.`],
+    };
+  }
 
   return figureKnown<TakeHome>(
     {
@@ -204,10 +380,29 @@ export function selectTakeHome(
       annual,
       incomeTax: result.incomeTaxGbp,
       nationalInsurance,
-      studentLoan: result.studentLoanDeductionGbp,
+      studentLoan,
       pension,
       taxYear,
       region,
+      monthlyParts: parts,
+      workings: {
+        takeHome: {
+          kind: "sum",
+          figureLabel: "take-home pay",
+          parts: takeHomeParts,
+          total: parts.takeHome,
+          resultLabel: "take-home pay a month",
+          notes: rateNotes,
+        },
+        payBeforeTax: {
+          kind: "formula",
+          figureLabel: "monthly pay before tax",
+          sentence: `${formatWorkingPounds(salary)} saved salary before tax divided by 12 = ${formatWorkingPounds(monthlyGross)} a month.`,
+          total: monthlyGross,
+        },
+        secondCard,
+        thirdCard,
+      },
     },
     assumptions.length > 0 ? "assumption" : "derived",
     assumptions,

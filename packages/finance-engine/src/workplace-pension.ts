@@ -1,4 +1,6 @@
+import type { FigureWorking, FigureWorkingPart } from "./figure-working.js";
 import { salarySacrificeFromProfile } from "./picture/input.js";
+import type { PortfolioSnapshot } from "./portfolio.js";
 import type { UserProfileData } from "./profile.js";
 import {
   calculatePensionQualifyingEarnings,
@@ -200,4 +202,186 @@ export function contributionPercentFromMonthly(
     return null;
   }
   return Math.round(((amount * 12) / pay) * 100 * 10_000) / 10_000;
+}
+
+/** Pension pots total and its per-pot working from one snapshot read. */
+export function selectPensionPotsTotal(
+  snapshot: Pick<PortfolioSnapshot, "getAccountsByCategory" | "getTotalPensions">,
+): { total: number; count: number; working: FigureWorking } {
+  const pots = snapshot.getAccountsByCategory("pensions");
+  const total = snapshot.getTotalPensions();
+  return {
+    total,
+    count: pots.length,
+    working: {
+      kind: "sum",
+      figureLabel: "total in your pots",
+      parts: pots.map((p) => ({
+        labelKey: p.id,
+        label: p.name,
+        sign: "+",
+        amount: p.nominalBalance,
+      })),
+      total,
+      resultLabel: "in pensions in total",
+    },
+  };
+}
+
+export interface PensionMonthlyGoingInInput {
+  annualSalary: number | null;
+  employeePercent: number | null;
+  employerPercent: number | null;
+  isSalarySacrifice?: boolean;
+  passEmployerNi?: boolean;
+  directMonthly?: number;
+  taxYear?: string;
+}
+
+export interface PensionMonthlyGoingIn {
+  monthlyEmployee: number;
+  monthlyEmployer: number;
+  monthlyEmployerNi: number;
+  directMonthly: number;
+  monthlyTotal: number | null;
+  working: FigureWorking | null;
+}
+
+const pctText = (value: number): string =>
+  `${Number.isInteger(value) ? value : Math.round(value * 10) / 10}%`;
+
+/** Total going into pensions each month (salary percentages + employer NI saving + direct pot payments) and its working. */
+export function selectPensionMonthlyGoingIn(
+  input: PensionMonthlyGoingInInput,
+): PensionMonthlyGoingIn {
+  const hasSalary = input.annualSalary !== null && input.annualSalary > 0;
+  const directMonthly = Math.max(0, Number(input.directMonthly) || 0);
+  const ratesNotSet = input.employeePercent === null || input.employerPercent === null;
+
+  if (!hasSalary) {
+    if (!(directMonthly > 0)) {
+      return {
+        monthlyEmployee: 0,
+        monthlyEmployer: 0,
+        monthlyEmployerNi: 0,
+        directMonthly: 0,
+        monthlyTotal: null,
+        working: null,
+      };
+    }
+    return {
+      monthlyEmployee: 0,
+      monthlyEmployer: 0,
+      monthlyEmployerNi: 0,
+      directMonthly,
+      monthlyTotal: directMonthly,
+      working: {
+        kind: "sum",
+        figureLabel: "going in each month",
+        parts: [
+          {
+            labelKey: "direct",
+            label: "direct pot payments",
+            sign: "+",
+            amount: directMonthly,
+          },
+        ],
+        total: directMonthly,
+        resultLabel: "going in each month",
+      },
+    };
+  }
+
+  if (ratesNotSet) {
+    return {
+      monthlyEmployee: 0,
+      monthlyEmployer: 0,
+      monthlyEmployerNi: 0,
+      directMonthly,
+      monthlyTotal: null,
+      working: null,
+    };
+  }
+
+  const employeePercent = input.employeePercent as number;
+  const employerPercent = input.employerPercent as number;
+  const workplace = calculateWorkplacePensionContributions({
+    annualSalary: input.annualSalary as number,
+    employeePercent,
+    employerPercent,
+    isSalarySacrifice: input.isSalarySacrifice,
+    passEmployerNi: input.passEmployerNi,
+    taxYear: input.taxYear,
+  });
+  const employerBase = workplace.monthlyEmployer - workplace.monthlyEmployerNi;
+  const monthlyTotal = workplace.monthlyTotal + directMonthly;
+
+  const parts: FigureWorkingPart[] = [];
+  if (workplace.monthlyEmployee > 0) {
+    parts.push({
+      labelKey: "employee",
+      label: `your ${pctText(employeePercent)} contribution`,
+      sign: "+",
+      amount: workplace.monthlyEmployee,
+    });
+  }
+  if (employerBase > 0) {
+    parts.push({
+      labelKey: "employer",
+      label: `employer ${pctText(employerPercent)} contribution`,
+      sign: "+",
+      amount: employerBase,
+    });
+  }
+  if (workplace.monthlyEmployerNi > 0) {
+    parts.push({
+      labelKey: "employerNi",
+      label: "employer National Insurance saving",
+      sign: "+",
+      amount: workplace.monthlyEmployerNi,
+    });
+  }
+  if (directMonthly > 0) {
+    parts.push({
+      labelKey: "direct",
+      label: "direct pot payments",
+      sign: "+",
+      amount: directMonthly,
+    });
+  }
+
+  const notes: string[] = [];
+  if (input.isSalarySacrifice) {
+    notes.push("Using salary sacrifice on your saved salary.");
+  }
+
+  return {
+    monthlyEmployee: workplace.monthlyEmployee,
+    monthlyEmployer: workplace.monthlyEmployer,
+    monthlyEmployerNi: workplace.monthlyEmployerNi,
+    directMonthly,
+    monthlyTotal,
+    working: {
+      kind: "sum",
+      figureLabel: "going in each month",
+      parts,
+      total: monthlyTotal,
+      resultLabel: "going in each month",
+      notes: notes.length > 0 ? notes : undefined,
+    },
+  };
+}
+
+/** Formula working for Home's pension card when the pot sits in the strip ("Paid in, as a share of pay"). */
+export function buildPensionRateShareWorking(
+  employeePercent: number,
+  employerPercent: number,
+): FigureWorking {
+  const total = employeePercent + employerPercent;
+  return {
+    kind: "formula",
+    figureLabel: "paid in as a share of pay",
+    sentence: `${pctText(employeePercent)} your contribution + ${pctText(employerPercent)} employer contribution = ${pctText(total)} of your pay.`,
+    total,
+  };
 }
