@@ -66,7 +66,7 @@ describe("AccountGroup", () => {
     expect(within(rows).getByTestId("g-total")).toBeOnTheScreen();
     const kids = rows.children as unknown as { props: { style: ViewStyle } }[];
     // border.subtle in light, copied from native.generated.ts.
-    expect(StyleSheet.flatten(kids[0]?.props.style).borderTopWidth).toBeUndefined();
+    expect(StyleSheet.flatten(kids[0]?.props.style)?.borderTopWidth).toBeUndefined();
     expect(StyleSheet.flatten(kids[1]?.props.style)).toMatchObject({
       borderTopWidth: 1,
       borderTopColor: "#d5e5e0",
