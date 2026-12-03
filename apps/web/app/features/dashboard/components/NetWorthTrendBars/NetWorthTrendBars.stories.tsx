@@ -115,6 +115,12 @@ export const Real: Story = {
     await expect(bars).toHaveLength(7);
     await expect(bars.filter((b) => b.getAttribute("opacity") === "1")).toHaveLength(1);
     await expect(canvas.getAllByText("November 2026, the latest: £641,700")[0]).toBeInTheDocument();
+    // Beside the figure on a wide card.
+    const plot = canvasElement.querySelector("svg[aria-hidden='true']") as SVGElement;
+    const figure = canvas.getAllByText("£641,700")[0] as HTMLElement;
+    await expect(plot.getBoundingClientRect().top).toBeLessThan(
+      figure.getBoundingClientRect().bottom,
+    );
   },
 };
 

@@ -1,4 +1,5 @@
 import {
+  formatTrendTodayLine,
   type NetWorthTrend,
   type NetWorthTrendBar,
   TREND_MAX_GAP_DOTS,
@@ -26,6 +27,17 @@ const BAR_RADIUS = 7;
 const GAP_DOT_RADIUS = 2.5;
 const ZERO_STROKE = 1.5;
 
+/**
+ * Quiet mark opacity for earlier bars, gap dots and the zero line over `surface.hero` (WCAG 1.4.11 >= 3:1):
+ * - Light `text.onHero` (#0f2a2a) at 0.6 over `surface.hero` (#6fd0ba): 3.26:1 plain; 3.21:1 over
+ *   `material.grain.figure` (rgba(0,0,0,0.016)); 3.07:1 over worst corner (`gradients.hero`
+ *   bottom-right 10% `primary` #0b6b5d + `material.grain.figure`).
+ * - Dark `text.onHero` (#f1eee8) at 0.6 over `surface.hero` (#1d2128): 5.88:1 plain; 5.42:1 over
+ *   `material.grain.figure` (rgba(248,252,250,0.047)); 4.36:1 over worst corner (`gradients.hero`
+ *   2% sheen + top-left 12% `primary` #6fd0ba + `material.grain.figure`).
+ */
+const MARK_OPACITY = 0.6;
+
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 const xFor = (i: number, n: number): number =>
@@ -52,14 +64,14 @@ export const barLine = (bar: NetWorthTrendBar): string => {
 /** "Today: £641,700", appended only when this month has no check-in yet (G8, Q3). */
 export const todayLine = (netWorth: number): string => {
   const money = formatMoney(netWorth, { fractionDigits: 0 });
-  return `Today: ${money.spoken ?? money.text}`;
+  return formatTrendTodayLine(money.spoken ?? money.text);
 };
 
 type Slot = NetWorthTrendBar | null;
 
 /**
  * The Home hero's trend bars (A3, G7, G8): rounded solid bars, latest bar full ink and earlier
- * bars at 58%. When every month shown is above zero, heights follow `fittedHeight` (30% floor to
+ * bars at 60% (with the zero line and gap dots at 60% to clear 3:1 in both themes). When every month shown is above zero, heights follow `fittedHeight` (30% floor to
  * 100%, or 60% level under 0.5% / £100 or for one month). Whenever any month is zero or below,
  * bars run from a drawn zero line on one uncropped scale. Each missed month draws one quiet dot on
  * the baseline (three at most per break). The drawing stays `aria-hidden`; a visually hidden list
@@ -98,7 +110,7 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
         <line
           className={slots.zero}
           data-zero-line="true"
-          opacity={0.35}
+          opacity={MARK_OPACITY}
           stroke="currentColor"
           strokeWidth={ZERO_STROKE}
           x1={0}
@@ -117,7 +129,7 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
                 data-gap-dot="true"
                 fill="currentColor"
                 key={`gap-${i}`}
-                opacity={0.55}
+                opacity={MARK_OPACITY}
                 r={GAP_DOT_RADIUS}
               />
             );
@@ -134,7 +146,7 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
               fill="currentColor"
               height={h}
               key={bar.month}
-              opacity={bar.latest ? 1 : 0.58}
+              opacity={bar.latest ? 1 : MARK_OPACITY}
               rx={BAR_RADIUS}
               width={BAR_WIDTH}
               x={round2(cx - BAR_WIDTH / 2)}
