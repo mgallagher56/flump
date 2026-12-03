@@ -1,6 +1,7 @@
-import { ACCOUNT_EXPORT_SECTIONS } from "@flump/api-contract";
+import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "@flump/api-contract";
 import { encryptReceiptData } from "@flump/banking/server";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { arrayField, parseBody, stringField } from "../../../test/support/parse-body";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import {
   AccountExportService,
@@ -212,8 +213,9 @@ describe("AccountExportService receipts (SEC-D, L4)", () => {
     await service.writeExport("user-1", async (chunk) => {
       json.push(chunk);
     });
-    const doc = JSON.parse(json.join("")) as { taxRecords: Array<Record<string, unknown>> };
-    expect(doc.taxRecords[0]?.receiptData).toBe(plaintext);
+    // The mock rows are partial, so the strict export schema would refuse them: read the one field.
+    const [first] = arrayField(JSON.parse(json.join("")), "taxRecords");
+    expect(stringField(first, "receiptData")).toBe(plaintext);
   });
 });
 
@@ -230,17 +232,14 @@ describe("AccountExportService JSON envelope", () => {
       },
       now,
     );
-    const doc = JSON.parse(json.join("")) as {
-      exportedAt: string;
-      userId: string;
-      notes: Array<unknown>;
-    };
+    const doc = parseBody(AccountExportDocument, JSON.parse(json.join("")));
     expect(doc.exportedAt).toBe("2026-11-20T09:30:00.000Z");
     expect(doc.userId).toBe("user-1");
     // The notes tell the person what the file holds and what is left out (secrets, the login held
     // by WorkOS), so there is at least one, and none of them is blank.
-    expect(doc.notes.length).toBeGreaterThan(0);
-    for (const note of doc.notes) {
+    const notes = doc.notes ?? [];
+    expect(notes.length).toBeGreaterThan(0);
+    for (const note of notes) {
       expect(note).toMatch(/\w+ \w+/);
     }
   });
@@ -273,7 +272,7 @@ describe("AccountExportService JSON envelope", () => {
       },
       new Date("2026-11-20T09:30:00.000Z"),
     );
-    const { notes } = JSON.parse(json.join("")) as { notes: Array<string> };
+    const { notes } = parseBody(AccountExportDocument, JSON.parse(json.join("")));
     // Dates are the UTC calendar day of each stored time, written YYYY-MM-DD.
     expect(notes).toContain(
       "Beta access: you joined the beta on 2026-10-01 and your access was removed on 2026-11-10.",
@@ -313,9 +312,10 @@ describe("AccountExportService linked budget lines", () => {
     await service.writeExport("user-1", async (chunk) => {
       json.push(chunk);
     });
-    const doc = JSON.parse(json.join("")) as { budgetEntries: Array<Record<string, unknown>> };
-    expect(doc.budgetEntries[0]).toMatchObject({ amount: null, linkKind: "take_home" });
-    expect(doc.budgetEntries[1]).toMatchObject({ amount: 120, linkKind: null });
+    // The mock rows are partial, so the strict export schema would refuse them: read the rows.
+    const budgetEntries = arrayField(JSON.parse(json.join("")), "budgetEntries");
+    expect(budgetEntries[0]).toMatchObject({ amount: null, linkKind: "take_home" });
+    expect(budgetEntries[1]).toMatchObject({ amount: 120, linkKind: null });
 
     const csv: Array<string> = [];
     await service.writeCsvExport(

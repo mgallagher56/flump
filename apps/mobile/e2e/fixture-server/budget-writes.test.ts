@@ -7,7 +7,13 @@
  * until a reset, so the Budget flow sees its own change.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { BudgetEntryListResponse, etagFor } from "@flump/api-contract";
+import {
+  BudgetEntryListResponse,
+  BudgetEntryResponse,
+  ErrorResponse,
+  etagFor,
+} from "@flump/api-contract";
+import { parseBody, stringField } from "./parse-body";
 import { startFixtureServer } from "./server";
 import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
@@ -55,7 +61,7 @@ async function signedIn() {
       code_verifier: verifier,
     }),
   });
-  const { access_token } = (await tokens.json()) as { access_token: string };
+  const access_token = stringField(await tokens.json(), "access_token");
   return (path: string, init: { method?: string; body?: unknown; ifMatch?: string } = {}) =>
     fetch(`${server.origin}${path}`, {
       method: init.method ?? "GET",
@@ -92,7 +98,7 @@ describe("the budget's writes", () => {
       ifMatch: etagFor(rent.updatedAt),
     });
     expect(res.status).toBe(200);
-    const saved = (await res.json()) as { amount: number; updatedAt: string };
+    const saved = parseBody(BudgetEntryResponse, await res.json());
     expect(saved.amount).toBe(1000);
     expect(saved.updatedAt).toBe(new Date(NOW + 1).toISOString());
     const after = (await rowsOf(api)).find((r) => r.id === rent.id);
@@ -112,7 +118,7 @@ describe("the budget's writes", () => {
       ifMatch: etagFor("2020-01-01T00:00:00.000Z"),
     });
     expect(res.status).toBe(412);
-    expect(((await res.json()) as { code: string }).code).toBe("precondition_failed");
+    expect(parseBody(ErrorResponse, await res.json()).code).toBe("precondition_failed");
     expect((await rowsOf(api)).find((r) => r.id === rent.id)?.amount).toBe(950);
     expect(server.stats().budgetWrites).toBe(0);
   });
@@ -134,7 +140,7 @@ describe("the budget's writes", () => {
       body: { category: "bills", name: "Water", amount: 25, isEssential: true, ownership: "sole" },
     });
     expect(res.status).toBe(200);
-    const row = (await res.json()) as { id: string; ownership: string; sharePercent: null };
+    const row = parseBody(BudgetEntryResponse, await res.json());
     expect([row.ownership, row.sharePercent]).toEqual(["sole", null]);
     expect((await rowsOf(api)).map((r) => r.name)).toContain("Water");
     expect((await api(`/v1/budget-entries/${row.id}`, { method: "DELETE" })).status).toBe(200);

@@ -1,4 +1,10 @@
 import "reflect-metadata";
+import {
+  AccountDetailListResponse,
+  AccountListResponse,
+  BudgetEntryListResponse,
+  TaxRecordListResponse,
+} from "@flump/api-contract";
 import { Logger } from "@nestjs/common";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -13,6 +19,7 @@ import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { at, must } from "../../src/testing/must";
 import { seedTermsAcceptance } from "../../src/testing/seedTermsAcceptance";
 import { parseResponseViolation } from "../authz/support";
+import { parseBody } from "../support/parse-body";
 import {
   ACCOUNT_CREATE_PAYLOADS,
   ACCOUNT_UPDATE_PAYLOADS,
@@ -191,7 +198,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect2xx(updated, "PATCH /accounts/:id");
         expect(updated.body.balance).toBe(10.1);
 
-        const detailsRows = (await get("/account-details")).body as Array<Record<string, unknown>>;
+        const detailsRows = parseBody(
+          AccountDetailListResponse,
+          (await get("/account-details")).body,
+        );
         for (const row of detailsRows) {
           expect(typeof row.value).toBe("number");
         }
@@ -206,7 +216,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         });
         expect2xx(tax, "POST /tax-records");
         expect(tax.body.amount).toBe(2500.75);
-        const taxList = (await get("/tax-records")).body as Array<Record<string, unknown>>;
+        const taxList = parseBody(TaxRecordListResponse, (await get("/tax-records")).body);
         expect(taxList.map((r) => r.amount)).toEqual([2500.75]);
       });
     });
@@ -238,7 +248,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         // Salary mode stores no typed take-home (slice 6, owner decision 2).
         expect(profile.monthlyTakeHome).toBeNull();
 
-        const accounts = (await get("/accounts")).body as Array<Record<string, unknown>>;
+        const accounts = parseBody(AccountListResponse, (await get("/accounts")).body);
         expect(accounts).toHaveLength(ONBOARDING_ACCOUNTS.length);
         for (const sent of ONBOARDING_ACCOUNTS) {
           const stored = accounts.find((a) => a.name === sent.name);
@@ -246,7 +256,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           expect(typeof stored?.balance).toBe("number");
         }
 
-        const entries = (await get("/budget-entries")).body as Array<Record<string, unknown>>;
+        const entries = parseBody(BudgetEntryListResponse, (await get("/budget-entries")).body);
         expect(entries).toHaveLength(ONBOARDING_BUDGET_ENTRIES.length);
         for (const sent of ONBOARDING_BUDGET_ENTRIES) {
           const stored = entries.find((e) => e.name === sent.name);
@@ -423,14 +433,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         const id = String(created.body.id);
         expect(typeof created.body.amount).toBe("number");
 
-        const listed = (await get("/budget-entries")).body as Array<Record<string, unknown>>;
+        const listed = parseBody(BudgetEntryListResponse, (await get("/budget-entries")).body);
         expect(listed).toHaveLength(1);
         expect(listed[0]).toMatchObject(BUDGET_CREATE_PAYLOAD);
         expect(typeof at(listed, 0).amount).toBe("number");
 
         const updated = await send("patch", `/budget-entries/${id}`, BUDGET_UPDATE_PAYLOAD);
         expect2xx(updated, `PATCH /budget-entries/${id}`);
-        const after = at((await get("/budget-entries")).body as Array<Record<string, unknown>>, 0);
+        const after = at(
+          parseBody(BudgetEntryListResponse, (await get("/budget-entries")).body),
+          0,
+        );
         expect(after).toMatchObject(BUDGET_UPDATE_PAYLOAD);
         expect(typeof after.amount).toBe("number");
 

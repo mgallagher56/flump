@@ -6,6 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { MORTGAGE_NOT_LINKED_NOTICE } from "~/routes/app.accounts._index";
 import type { BackendErrorKind } from "~/services/backend-error";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
+import { stringRecord } from "~/test/parse-body";
 import { QUICK_BALANCE_COPY } from "./components/QuickBalanceUpdate/QuickBalanceUpdate";
 
 /**
@@ -40,9 +41,11 @@ const source = (path: string) =>
 const DIALOG = source("../../components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx");
 const JOINT = source("./components/JointOwnershipFields/JointOwnershipFields.tsx");
 const ROUTE_ERRORS = source("../../services/route-error.server.ts");
-const COMMON = JSON.parse(
-  readFileSync(new URL("../../../public/locales/en/common.json", import.meta.url), "utf8"),
-) as Record<string, string>;
+const COMMON = stringRecord(
+  JSON.parse(
+    readFileSync(new URL("../../../public/locales/en/common.json", import.meta.url), "utf8"),
+  ),
+);
 
 describe("the mobile account forms say what web's say", () => {
   it("the titles and buttons are web's i18n strings", async () => {

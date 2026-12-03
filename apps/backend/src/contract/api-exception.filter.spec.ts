@@ -16,6 +16,7 @@ import {
 import type { ArgumentsHost } from "@nestjs/common";
 import { QueryFailedError } from "typeorm";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { parseBody } from "../../test/support/parse-body";
 import { reportException } from "../observability/report";
 import { rejectRateLimited } from "../security/rate-limit.http";
 import {
@@ -60,7 +61,7 @@ function run(exception: unknown, req?: Record<string, unknown>) {
   // Every body must be a valid ErrorResponse (strict: no statusCode, error or stack).
   expect(ErrorResponse.safeParse(res.body).success).toBe(true);
   // Every error tells the user something: the message is never empty.
-  expect((res.body as ErrorResponse).message.length).toBeGreaterThan(0);
+  expect(parseBody(ErrorResponse, res.body).message.length).toBeGreaterThan(0);
   return res as typeof res & { body: ErrorResponse };
 }
 

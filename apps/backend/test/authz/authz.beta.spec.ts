@@ -1,7 +1,9 @@
 import "reflect-metadata";
+import { BetaInviteListResponse, CreateBetaInviteResponse } from "@flump/api-contract";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { BetaPeopleService } from "../../src/beta/beta-people.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
 import {
   bootAuthzHarness,
@@ -55,7 +57,7 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
   const createInvite = async (label?: string) => {
     const res = await h.call("post", "/beta/admin/invites", h.tokens.a, label ? { label } : {});
     expect(res.status).toBe(201);
-    return res.body as { id: string; token: string; label: string | null };
+    return parseBody(CreateBetaInviteResponse, res.body);
   };
   const redeemAsB = (token: string) =>
     h.call("post", "/beta/invites/redeem", h.tokens.b, { token });
@@ -155,7 +157,7 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
     const list = await h.call("get", "/beta/admin/invites", h.tokens.a);
     expect(list.status).toBe(200);
     const statuses = Object.fromEntries(
-      (list.body.invites as Array<{ id: string; status: string }>).map((i) => [i.id, i.status]),
+      parseBody(BetaInviteListResponse, list.body).invites.map((i) => [i.id, i.status]),
     );
     expect(statuses).toEqual({ [invite.id]: "used", [spare.id]: "unused" });
 
