@@ -1,8 +1,8 @@
 import { render } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { StyleSheet, type TextStyle } from "react-native";
-import { ThemeProvider } from "../theme/ThemeProvider";
 import { SHRINK_FLOOR } from "../theme/textStyle";
+import { ThemeProvider } from "../theme/ThemeProvider";
 
 /** A host node as `screen.toJSON()` returns it. */
 interface HostNode {

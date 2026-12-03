@@ -4,7 +4,16 @@ import { ConfigService } from "@nestjs/config";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { DataSource } from "typeorm";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { BETA_MEMBERSHIP_CHECK } from "../../auth/beta-access";
 import { ERASED_ACCOUNT_CHECK } from "../../auth/erased-account";
 import { TERMS_ACCEPTANCE_CHECK } from "../../auth/terms-acceptance";

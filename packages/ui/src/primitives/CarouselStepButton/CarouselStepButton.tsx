@@ -24,8 +24,10 @@ export const getCarouselStep = (
   return direction === "next" ? 0 : count - 1;
 };
 
-export interface CarouselStepButtonProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "type" | "disabled"> {
+export interface CarouselStepButtonProps extends Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  "children" | "type" | "disabled"
+> {
   direction: CarouselDirection;
   /** The name of the item this step shows, added to the label ("Previous: Budget"). */
   targetLabel?: string;

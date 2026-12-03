@@ -142,21 +142,35 @@ const GRAINS = ["material.grain.standard", "material.grain.figure"];
 export const GRAIN_PAIRS: Pair[] = [
   ...["surface.card", "surface.overlay"].flatMap((under) =>
     GRAINS.flatMap((bg): Pair[] => [
-      ...["text.primary", "text.onCard.secondary", "text.muted", "primary"].map(
-        (fg): Pair => ({ fg, bg, under, themes: BOTH, min: 4.5, role: "text" }),
-      ),
+      ...["text.primary", "text.onCard.secondary", "text.muted", "primary"].map((fg): Pair => ({
+        fg,
+        bg,
+        under,
+        themes: BOTH,
+        min: 4.5,
+        role: "text",
+      })),
       { fg: "text.onCard.secondary", bg, under, themes: ["dark"], min: 5, role: "text" },
     ]),
   ),
   ...GRAINS.flatMap((bg) =>
-    ["text.onHero", "text.heroFigure"].map(
-      (fg): Pair => ({ fg, bg, under: "surface.hero", themes: BOTH, min: 4.5, role: "text" }),
-    ),
+    ["text.onHero", "text.heroFigure"].map((fg): Pair => ({
+      fg,
+      bg,
+      under: "surface.hero",
+      themes: BOTH,
+      min: 4.5,
+      role: "text",
+    })),
   ),
   ...[...CHART_SERIES.slice(0, 6), "accent", "primary", "text.muted"].flatMap((fg) =>
-    ["material.stamp.paper", "material.stamp.highlight"].map(
-      (bg): Pair => ({ fg, bg, themes: BOTH, min: 3, role: "graphic" }),
-    ),
+    ["material.stamp.paper", "material.stamp.highlight"].map((bg): Pair => ({
+      fg,
+      bg,
+      themes: BOTH,
+      min: 3,
+      role: "graphic",
+    })),
   ),
 ];
 
@@ -190,101 +204,139 @@ export const PASSING_PAIRS: Pair[] = [
   // border.DEFAULT and border.subtle stay decorative hairlines only.
   ...SURFACES.map((bg): Pair => ({ fg: "border.strong", bg, themes: BOTH, min: 3, role: "ui" })),
   // primary.border: a selected edge and muted chart bars, 3:1 on the card and the canvas.
-  ...["surface.card", "surface.canvas"].map(
-    (bg): Pair => ({ fg: "primary.border", bg, themes: BOTH, min: 3, role: "graphic" }),
-  ),
+  ...["surface.card", "surface.canvas"].map((bg): Pair => ({
+    fg: "primary.border",
+    bg,
+    themes: BOTH,
+    min: 3,
+    role: "graphic",
+  })),
   // Section titles sit on border.section: a 3:1 rule on the canvas and the card.
-  ...["surface.canvas", "surface.card"].map(
-    (bg): Pair => ({ fg: "border.section", bg, themes: BOTH, min: 3, role: "ui" }),
-  ),
+  ...["surface.canvas", "surface.card"].map((bg): Pair => ({
+    fg: "border.section",
+    bg,
+    themes: BOTH,
+    min: 3,
+    role: "ui",
+  })),
   // Link hover (primary.emphasis) stays a text colour on the page surfaces.
-  ...["surface.canvas", "surface.card"].map(
-    (bg): Pair => ({ fg: "primary.emphasis", bg, themes: BOTH, min: 4.5, role: "text" }),
-  ),
+  ...["surface.canvas", "surface.card"].map((bg): Pair => ({
+    fg: "primary.emphasis",
+    bg,
+    themes: BOTH,
+    min: 4.5,
+    role: "text",
+  })),
   ...STATUSES.flatMap((s) => [
     { fg: `status.${s}.text`, bg: `status.${s}.bg`, themes: BOTH, min: 4.5, role: "text" } as Pair,
     { fg: `status.${s}.text`, bg: "surface.card", themes: BOTH, min: 4.5, role: "text" } as Pair,
   ]),
-  ...["surface.card", "surface.canvas"].map(
-    (bg): Pair => ({ fg: "border.focusRing", bg, themes: BOTH, min: 3, role: "ui" }),
-  ),
+  ...["surface.card", "surface.canvas"].map((bg): Pair => ({
+    fg: "border.focusRing",
+    bg,
+    themes: BOTH,
+    min: 3,
+    role: "ui",
+  })),
   // J-06 (E8 T03): form-control boundaries need 3:1 against every surface they sit on.
   ...["surface.card", "surface.canvas", "surface.sunken", "surface.overlay", "surface.subtle"].map(
     (bg): Pair => ({ fg: "border.input", bg, themes: BOTH, min: 3, role: "ui" }),
   ),
   // J-01/H-07/chart-warning (E8 T05): status fills and chart warning series are graphics (SC 1.4.11, 3:1).
-  ...STATUSES.map(
-    (s): Pair => ({
-      fg: `status.${s}.solid`,
-      bg: "surface.card",
-      themes: BOTH,
-      min: 3,
-      role: "graphic",
-    }),
-  ),
+  ...STATUSES.map((s): Pair => ({
+    fg: `status.${s}.solid`,
+    bg: "surface.card",
+    themes: BOTH,
+    min: 3,
+    role: "graphic",
+  })),
   { fg: "text.onContrast", bg: "status.danger.solid", themes: BOTH, min: 4.5, role: "text" },
   // E15 T1: every chart series/accent and the reference lines reach 3:1 on the two chart surfaces
   // in both themes (SC 1.4.11). Light also clears sunken/subtle now that warning/series5 changed.
   ...CHART_LINES.flatMap((fg) =>
-    ["surface.card", "surface.canvas"].map(
-      (bg): Pair => ({ fg, bg, themes: BOTH, min: 3, role: "graphic" }),
-    ),
+    ["surface.card", "surface.canvas"].map((bg): Pair => ({
+      fg,
+      bg,
+      themes: BOTH,
+      min: 3,
+      role: "graphic",
+    })),
   ),
   ...[...CHART_SERIES, "chart.baseline"].flatMap((fg) =>
-    ["surface.sunken", "surface.subtle", "surface.overlay"].map(
-      (bg): Pair => ({ fg, bg, themes: BOTH, min: 3, role: "graphic" }),
-    ),
+    ["surface.sunken", "surface.subtle", "surface.overlay"].map((bg): Pair => ({
+      fg,
+      bg,
+      themes: BOTH,
+      min: 3,
+      role: "graphic",
+    })),
   ),
   // E15 T1: text on every status fill and status text on every page surface.
   ...STATUSES.flatMap((s) =>
-    ["surface.canvas", "surface.sunken", "surface.subtle", "surface.overlay"].map(
-      (bg): Pair => ({ fg: `status.${s}.text`, bg, themes: BOTH, min: 4.5, role: "text" }),
-    ),
+    ["surface.canvas", "surface.sunken", "surface.subtle", "surface.overlay"].map((bg): Pair => ({
+      fg: `status.${s}.text`,
+      bg,
+      themes: BOTH,
+      min: 4.5,
+      role: "text",
+    })),
   ),
   ...STATUSES.flatMap((s) =>
-    ["text.primary", "text.secondary"].map(
-      (fg): Pair => ({ fg, bg: `status.${s}.bg`, themes: BOTH, min: 4.5, role: "text" }),
-    ),
+    ["text.primary", "text.secondary"].map((fg): Pair => ({
+      fg,
+      bg: `status.${s}.bg`,
+      themes: BOTH,
+      min: 4.5,
+      role: "text",
+    })),
   ),
   { fg: "text.primary", bg: "primary.subtle", themes: BOTH, min: 4.5, role: "text" },
   { fg: "text.secondary", bg: "primary.subtle", themes: BOTH, min: 4.5, role: "text" },
   // J-01 (E8 T06, D1 option A): primary stays the accent (text/graphic); primary.solid and
   // primary.hover are fills behind primary.foreground (text-labelled fills only).
-  ...["primary.solid", "primary.hover"].map(
-    (bg): Pair => ({ fg: "primary.foreground", bg, themes: BOTH, min: 4.5, role: "text" }),
-  ),
-  ...[...SURFACES.filter((s) => s !== "surface.DEFAULT"), "primary.subtle"].map(
-    (bg): Pair => ({
-      fg: "primary",
-      bg,
-      themes: BOTH,
-      min: 4.5,
-      role: "text",
-      under: "surface.card",
-    }),
-  ),
+  ...["primary.solid", "primary.hover"].map((bg): Pair => ({
+    fg: "primary.foreground",
+    bg,
+    themes: BOTH,
+    min: 4.5,
+    role: "text",
+  })),
+  ...[...SURFACES.filter((s) => s !== "surface.DEFAULT"), "primary.subtle"].map((bg): Pair => ({
+    fg: "primary",
+    bg,
+    themes: BOTH,
+    min: 4.5,
+    role: "text",
+    under: "surface.card",
+  })),
   { fg: "primary", bg: "surface.card", themes: BOTH, min: 3, role: "graphic" },
   // Review follow-up: muted text on a status badge fill (bg is rgba, composited under surface.card).
-  ...STATUSES.map(
-    (s): Pair => ({
-      fg: "text.muted",
-      bg: `status.${s}.bg`,
-      themes: BOTH,
-      min: 4.5,
-      role: "text",
-      under: "surface.card",
-    }),
-  ),
+  ...STATUSES.map((s): Pair => ({
+    fg: "text.muted",
+    bg: `status.${s}.bg`,
+    themes: BOTH,
+    min: 4.5,
+    role: "text",
+    under: "surface.card",
+  })),
   // Status fills are graphics (3:1) on every page surface, not only the card.
   ...STATUSES.flatMap((s) =>
-    ["surface.canvas", "surface.sunken", "surface.subtle"].map(
-      (bg): Pair => ({ fg: `status.${s}.solid`, bg, themes: BOTH, min: 3, role: "graphic" }),
-    ),
+    ["surface.canvas", "surface.sunken", "surface.subtle"].map((bg): Pair => ({
+      fg: `status.${s}.solid`,
+      bg,
+      themes: BOTH,
+      min: 3,
+      role: "graphic",
+    })),
   ),
   // The focus ring is a UI component indicator (3:1) on the recessed and raised surfaces too.
-  ...["surface.sunken", "surface.subtle", "surface.overlay"].map(
-    (bg): Pair => ({ fg: "border.focusRing", bg, themes: BOTH, min: 3, role: "ui" }),
-  ),
+  ...["surface.sunken", "surface.subtle", "surface.overlay"].map((bg): Pair => ({
+    fg: "border.focusRing",
+    bg,
+    themes: BOTH,
+    min: 3,
+    role: "ui",
+  })),
   // F2 (STYLE-GUIDE 2.7, MC3): text on the glass card (its fill, and under its sheen) and on the
   // paper document (its fill, and under its ruled lines), in both themes.
   ...TEXTS.flatMap((fg): Pair[] => [
@@ -314,9 +366,13 @@ export const PASSING_PAIRS: Pair[] = [
   // 4.5:1 on either bubble fill of both orb sets.
   ...TEXTS.flatMap((fg) =>
     ["skyTeal", "violetRose"].flatMap((set) =>
-      ["bubble", "bubbleShade"].map(
-        (fill): Pair => ({ fg, bg: `orb.${set}.${fill}`, themes: BOTH, min: 4.5, role: "text" }),
-      ),
+      ["bubble", "bubbleShade"].map((fill): Pair => ({
+        fg,
+        bg: `orb.${set}.${fill}`,
+        themes: BOTH,
+        min: 4.5,
+        role: "text",
+      })),
     ),
   ),
   // The light primary button's lit face (gradients.buttonPrimary): off-white at 12% over the

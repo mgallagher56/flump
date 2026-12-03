@@ -3,11 +3,10 @@ import { cx } from "../../../styled-system/css";
 import { SectionHeader, type SectionHeaderProps } from "../SectionHeader/SectionHeader";
 import { pageSection } from "./PageSection.styles";
 
-export interface PageSectionProps
-  extends Pick<
-    SectionHeaderProps,
-    "title" | "description" | "icon" | "domain" | "tone" | "as" | "titleAddon" | "action"
-  > {
+export interface PageSectionProps extends Pick<
+  SectionHeaderProps,
+  "title" | "description" | "icon" | "domain" | "tone" | "as" | "titleAddon" | "action"
+> {
   /** The section's content: a card, a list, a `ResultBlock`. */
   children?: ReactNode;
   /**

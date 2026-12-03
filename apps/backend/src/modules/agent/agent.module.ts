@@ -1,8 +1,8 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { BetaModule } from "../../beta/beta.module";
-import { Account } from "../../entities/account.entity";
 import { AccountDetail } from "../../entities/account-detail.entity";
+import { Account } from "../../entities/account.entity";
 import { AgentAuditEvent } from "../../entities/agent-audit-event.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
@@ -16,11 +16,11 @@ import { ProfileModule } from "../profile/profile.module";
 import { AgentAuditService } from "./agent-audit.service";
 import { AgentDataService } from "./agent-data.service";
 import { FinancialPictureService } from "./financial-picture.service";
-import { McpController } from "./mcp.controller";
-import { McpService } from "./mcp.service";
 import { McpImportsAdapter } from "./mcp-imports.adapter";
 import { McpPatGuard } from "./mcp-pat.guard";
 import { McpTokenService } from "./mcp-token.service";
+import { McpController } from "./mcp.controller";
+import { McpService } from "./mcp.service";
 
 /** The MCP server, its tokens and its audit trail. The top of the domain graph. */
 @Module({

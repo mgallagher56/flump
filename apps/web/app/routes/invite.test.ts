@@ -13,8 +13,8 @@ vi.mock("@workos-inc/authkit-react-router", () => ({
 
 import { getSignUpUrl } from "@workos-inc/authkit-react-router";
 import { getAuthSession } from "~/utils/auth.server";
-import { loader as inviteLoader } from "./invite._index";
 import { loader as tokenLoader } from "./invite.$token";
+import { loader as inviteLoader } from "./invite._index";
 
 // Built at runtime so no token-shaped literal sits in the source.
 const TOKEN = `${"a".repeat(20)}${"B".repeat(20)}-_9`;

@@ -3,13 +3,13 @@ import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useState } from "react";
 import type * as AuthDeps from "../src/auth/authDeps";
 import { missingNativeModules } from "../src/auth/nativeModules";
+import { sessionHoldsData } from "../src/auth/sessionMachine";
 import {
   type AppSession,
   SessionProvider,
   type StartProblem,
   useSession,
 } from "../src/auth/SessionProvider";
-import { sessionHoldsData } from "../src/auth/sessionMachine";
 import { loadSignInConfig } from "../src/config";
 import { HOME_TITLE } from "../src/copy/brand";
 import { ApiProvider } from "../src/data/ApiProvider";

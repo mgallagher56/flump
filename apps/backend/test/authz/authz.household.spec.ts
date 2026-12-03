@@ -3,7 +3,16 @@ import { createHash, randomBytes } from "node:crypto";
 import { HOUSEHOLD_INVITATION_TTL_HOURS } from "@flump/api-contract";
 import { Logger } from "@nestjs/common";
 import request from "supertest";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { Account } from "../../src/entities/account.entity";
 import { UserProfile } from "../../src/entities/user-profile.entity";
 import { HouseholdService } from "../../src/modules/household/household.service";

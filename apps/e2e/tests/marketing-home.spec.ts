@@ -442,7 +442,7 @@ test.describe("marketing home: the hero's start state (owner, 28 Nov 2026)", () 
             moved &&
             Boolean(
               el?.matches("#home-hero, [data-hero-inner]") ||
-                el?.closest("#home-hero [data-hero-stage], #home-hero [data-bubble-field]"),
+              el?.closest("#home-hero [data-hero-stage], #home-hero [data-bubble-field]"),
             )
           );
         };

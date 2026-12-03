@@ -30,8 +30,10 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { AccountFormMode, FormAccount } from "../../features/accounts/useAccountForm";
 import { type AccountForm as Form, useAccountForm } from "../../features/accounts/useAccountForm";
 
-export interface AccountFormScreenProps
-  extends Omit<AccountFormProps, "mode" | "accounts" | "partnerMode"> {
+export interface AccountFormScreenProps extends Omit<
+  AccountFormProps,
+  "mode" | "accounts" | "partnerMode"
+> {
   /** Add (with web's estimate prefill for "Add an estimate"), or edit the account with this id. */
   open:
     | { kind: "add"; estimate?: boolean; type?: (typeof ACCOUNT_FORM_TYPES)[number] }

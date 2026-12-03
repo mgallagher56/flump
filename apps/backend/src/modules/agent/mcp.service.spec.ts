@@ -25,8 +25,8 @@ import { at, must } from "../../testing/must";
 import { UserProfileService } from "../profile/user-profile.service";
 import { AgentDataService } from "./agent-data.service";
 import { FinancialPictureService } from "./financial-picture.service";
-import { McpService } from "./mcp.service";
 import { McpTokenService } from "./mcp-token.service";
+import { McpService } from "./mcp.service";
 
 /** The service with its picture loader built from the same mocks (old positional order). */
 function agentData(

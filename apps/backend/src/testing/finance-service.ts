@@ -1,7 +1,7 @@
 import type { ConfigService } from "@nestjs/config";
 import type { Repository } from "typeorm";
-import type { Account } from "../entities/account.entity";
 import type { AccountDetail } from "../entities/account-detail.entity";
+import type { Account } from "../entities/account.entity";
 import type { BankConnection } from "../entities/bank-connection.entity";
 import type { BankProviderRegistry } from "../modules/banking/providers/provider.registry";
 import { AccountIntakeService } from "../modules/finance/account-intake.service";

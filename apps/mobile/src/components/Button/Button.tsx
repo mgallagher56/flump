@@ -17,8 +17,10 @@ import {
   VARIANT_COLOURS,
 } from "./Button.styles";
 
-export interface ButtonProps
-  extends Omit<PressableProps, "children" | "style" | "accessibilityRole" | "android_ripple"> {
+export interface ButtonProps extends Omit<
+  PressableProps,
+  "children" | "style" | "accessibilityRole" | "android_ripple"
+> {
   /**
    * The words on the button, which are also its accessible name. A prop rather than children, so
    * Biome's raw-text rule needs no exemption for Button.

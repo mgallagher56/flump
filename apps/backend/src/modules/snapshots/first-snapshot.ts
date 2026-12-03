@@ -1,6 +1,6 @@
 import { In, type Repository } from "typeorm";
-import type { Account } from "../../entities/account.entity";
 import type { AccountDetail } from "../../entities/account-detail.entity";
+import type { Account } from "../../entities/account.entity";
 import { londonDate, londonYearMonth } from "./london-date";
 import { storedBalance } from "./stored-balance";
 

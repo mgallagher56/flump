@@ -7,11 +7,10 @@ import { wholeNumberInputRecipe } from "./WholeNumberInput.styles";
 /** Digits and spaces only: no sign, decimal point, grouping comma or symbol. */
 export const WHOLE_NUMBER_CHARS = /^[\d\s]*$/;
 
-export interface WholeNumberInputProps
-  extends Omit<
-    TextInputProps,
-    "value" | "defaultValue" | "onChange" | "type" | "inputMode" | "onInvalid"
-  > {
+export interface WholeNumberInputProps extends Omit<
+  TextInputProps,
+  "value" | "defaultValue" | "onChange" | "type" | "inputMode" | "onInvalid"
+> {
   /**
    * Controlled whole number, for an age, a year, a count of years or a day of the month.
    * `null`, `undefined` and NaN show an empty field. Keep `null` as `null`; never map it to 0.

@@ -266,9 +266,9 @@ const rememberWritten = (
 const writtenIsNewer = (loaded: UserProfile): boolean =>
   Boolean(
     writtenVersion &&
-      writtenVersion.id === loaded.id &&
-      // Compared as instants, so a change in how the backend writes the timestamp cannot mislead.
-      Date.parse(writtenVersion.updatedAt) > Date.parse(loaded.updatedAt),
+    writtenVersion.id === loaded.id &&
+    // Compared as instants, so a change in how the backend writes the timestamp cannot mislead.
+    Date.parse(writtenVersion.updatedAt) > Date.parse(loaded.updatedAt),
   );
 
 /** The newer of the loaded version and the one this tab last wrote, for the same profile. */

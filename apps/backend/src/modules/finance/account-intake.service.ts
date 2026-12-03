@@ -25,8 +25,8 @@ import {
   type Page,
   type PageRequest,
 } from "../../contract/pagination";
-import { Account } from "../../entities/account.entity";
 import { AccountDetail } from "../../entities/account-detail.entity";
+import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { londonDate } from "../snapshots/london-date";

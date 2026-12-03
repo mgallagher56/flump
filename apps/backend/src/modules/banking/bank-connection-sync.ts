@@ -2,8 +2,8 @@ import { BankSyncOrchestrator, isBankProviderError } from "@flump/banking/server
 import { Logger } from "@nestjs/common";
 import type { DataSource, EntityManager } from "typeorm";
 import { safeErrorSummary } from "../../common/log-safe";
-import { Account } from "../../entities/account.entity";
 import { AccountDetail } from "../../entities/account-detail.entity";
+import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { writeConnectedSnapshot } from "../snapshots/connected-write";
 import { londonDate } from "../snapshots/london-date";

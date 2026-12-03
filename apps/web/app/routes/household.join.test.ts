@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 vi.mock("~/utils/auth.server", () => ({ getAuthSession: vi.fn() }));
 
 import { getAuthSession } from "~/utils/auth.server";
-import { action as joinAction, loader as joinLoader } from "./household.join._index";
 import { loader as tokenLoader } from "./household.join.$token";
+import { action as joinAction, loader as joinLoader } from "./household.join._index";
 
 // Built at runtime so no token-shaped literal sits in the source: 43 base64url characters.
 const TOKEN = `${"h".repeat(20)}${"Q".repeat(20)}-_7`;

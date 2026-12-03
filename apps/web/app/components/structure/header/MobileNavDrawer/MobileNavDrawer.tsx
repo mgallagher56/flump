@@ -5,8 +5,6 @@ import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link, useLocation } from "react-router";
 import { navLabel } from "~/components/navigation/buildNavManifest";
-import NavMenu from "~/components/navigation/NavMenu";
-import { mobileLink } from "~/components/navigation/NavMenu/NavMenu.styles";
 import {
   AUTH_NAV_ROUTES,
   BOTTOM_BAR_TABS,
@@ -15,6 +13,8 @@ import {
   HOME_NAV_ROUTE,
   type NavRouteItem,
 } from "~/components/navigation/navConfig";
+import NavMenu from "~/components/navigation/NavMenu";
+import { mobileLink } from "~/components/navigation/NavMenu/NavMenu.styles";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import UserLogin from "~/components/navigation/UserLogin";
 import { useInviteOnly } from "~/hooks/useInviteOnly";

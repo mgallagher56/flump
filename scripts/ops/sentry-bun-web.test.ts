@@ -24,9 +24,8 @@ test.skipIf(!observabilityBuilt)(
     const errorSpy = console.error;
     console.error = () => {};
     try {
-      const { flushSentry, initSentry, reportServerError } = await import(
-        "../../apps/web/app/observability/sentry.server"
-      );
+      const { flushSentry, initSentry, reportServerError } =
+        await import("../../apps/web/app/observability/sentry.server");
       expect(initSentry({ SENTRY_DSN: dsn, SENTRY_ENVIRONMENT: "test" })).toBe(true);
       reportServerError(
         new Error(`boom ${sentinel}`),

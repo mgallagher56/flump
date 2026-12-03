@@ -1,12 +1,12 @@
 import type { FC } from "react";
 import { useSceneSettle } from "../../hooks/useSceneSettle";
-import { DocumentShapeList } from "./Illustration.documentShapes";
 import {
   DOCUMENT_GRID_WIDTH,
   type DocumentPalette,
   type DocumentScene,
   documentDefinitions,
 } from "./Illustration.documents";
+import { DocumentShapeList } from "./Illustration.documentShapes";
 import { type IllustrationScene, SceneShapeList, sceneDefinitions } from "./Illustration.scenes";
 import { documentRecipe, illustrationRecipe } from "./Illustration.styles";
 

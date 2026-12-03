@@ -14,6 +14,8 @@ import { useGsapMoment } from "../../motion/useGsapMoment";
 import { BubbleField } from "../BubbleField";
 import { LitCtas } from "../LitCtas";
 import { cardTone, MoneyPiece } from "../MoneyPieces";
+import { HERO_BUBBLE_DENSITY, HERO_BUBBLES } from "./heroBubbles.styles";
+import { HERO_FIGURES as FIG, HERO_SOURCES, type PieceKey } from "./heroData";
 import {
   dash,
   dashCaption,
@@ -51,8 +53,6 @@ import {
   valueSlot,
   valueText,
 } from "./HomeHero.styles";
-import { HERO_BUBBLE_DENSITY, HERO_BUBBLES } from "./heroBubbles.styles";
-import { HERO_FIGURES as FIG, HERO_SOURCES, type PieceKey } from "./heroData";
 
 /** A dashboard figure, with the empty line it rests on before its pieces arrive (hidden at rest). */
 const Value: FC<{ k: "net" | "left" | "room"; text: string }> = ({ k, text }) => (
