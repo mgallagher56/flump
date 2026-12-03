@@ -1,0 +1,267 @@
+// @vitest-environment node
+
+import * as fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+  FIGURE_WORKING_TITLE,
+  type FigureWorking,
+  type FigureWorkingPart,
+  figureWorkingButtonLabel,
+  formatFigureWorking,
+  formatWorkingPounds,
+  sumWorkingParts,
+} from "./figure-working.js";
+
+describe("figure-working core model and sentence formatter", () => {
+  it("exposes the standard title and accessible button label", () => {
+    expect(FIGURE_WORKING_TITLE).toBe("How this is worked out");
+    expect(figureWorkingButtonLabel("net worth")).toBe("How net worth is worked out");
+    expect(figureWorkingButtonLabel("left over each month")).toBe(
+      "How left over each month is worked out",
+    );
+  });
+
+  it("formats the six approved prototype sum sentences", () => {
+    // Net worth: 952,650 - 310,950 = 641,700
+    const netWorth: FigureWorking = {
+      kind: "sum",
+      figureLabel: "net worth",
+      parts: [
+        { labelKey: "own", label: "what you own", sign: "+", amount: 952650 },
+        { labelKey: "owe", label: "what you owe", sign: "-", amount: 310950 },
+      ],
+      total: 641700,
+      notes: ["Accounts you have chosen not to count, such as a student loan, are left out."],
+    };
+    const netWorthFmt = formatFigureWorking(netWorth);
+    expect(netWorthFmt.title).toBe("How this is worked out");
+    expect(netWorthFmt.buttonLabel).toBe("How net worth is worked out");
+    expect(netWorthFmt.showPence).toBe(false);
+    expect(netWorthFmt.text).toBe(
+      "£952,650 what you own \u2212 £310,950 what you owe = £641,700. Accounts you have chosen not to count, such as a student loan, are left out.",
+    );
+    expect(netWorthFmt.spoken).toBe(
+      "£952,650 what you own minus £310,950 what you owe equals £641,700. Accounts you have chosen not to count, such as a student loan, are left out.",
+    );
+
+    // Budget left over: 6,560 - 6,140 = 420
+    const leftOver: FigureWorking = {
+      kind: "sum",
+      figureLabel: "left over each month",
+      parts: [
+        { labelKey: "moneyIn", label: "money in", sign: "+", amount: 6560 },
+        { labelKey: "goingOut", label: "going out", sign: "-", amount: 6140 },
+      ],
+      total: 420,
+      resultLabel: "left over each month",
+      notes: [
+        "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+      ],
+    };
+    expect(formatFigureWorking(leftOver).text).toBe(
+      "£6,560 money in \u2212 £6,140 going out = £420 left over each month. Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+    );
+
+    // Take-home pay: 6,167 - 1,529 - 746 = 3,892
+    const takeHome: FigureWorking = {
+      kind: "sum",
+      figureLabel: "take-home pay",
+      parts: [
+        { labelKey: "gross", label: "pay before tax", sign: "+", amount: 6167 },
+        { labelKey: "taxAndNi", label: "tax and National Insurance", sign: "-", amount: 1529 },
+        { labelKey: "pensionAndLoan", label: "pension and student loan", sign: "-", amount: 746 },
+      ],
+      total: 3892,
+      resultLabel: "take-home pay a month",
+    };
+    expect(formatFigureWorking(takeHome).text).toBe(
+      "£6,167 pay before tax \u2212 £1,529 tax and National Insurance \u2212 £746 pension and student loan = £3,892 take-home pay a month.",
+    );
+
+    // Total you owe: 2,650 + 14,300 = 16,950
+    const owe: FigureWorking = {
+      kind: "sum",
+      figureLabel: "total you owe",
+      parts: [
+        { labelKey: "a", label: "Rewards credit card", sign: "+", amount: 2650 },
+        { labelKey: "b", label: "Car finance", sign: "+", amount: 14300 },
+      ],
+      total: 16950,
+      resultLabel: "you owe in total",
+    };
+    expect(formatFigureWorking(owe).text).toBe(
+      "£2,650 Rewards credit card + £14,300 Car finance = £16,950 you owe in total.",
+    );
+
+    // Total savings: 12,400 + 20,000 + 86,500 + 31,200 = 150,100
+    const savings: FigureWorking = {
+      kind: "sum",
+      figureLabel: "total savings",
+      parts: [
+        { labelKey: "a", label: "Easy access savings", sign: "+", amount: 12400 },
+        { labelKey: "b", label: "Cash ISA", sign: "+", amount: 20000 },
+        { labelKey: "c", label: "Stocks and shares ISA", sign: "+", amount: 86500 },
+        { labelKey: "d", label: "General investment account", sign: "+", amount: 31200 },
+      ],
+      total: 150100,
+      resultLabel: "in savings in total",
+    };
+    expect(formatFigureWorking(savings).text).toBe(
+      "£12,400 Easy access savings + £20,000 Cash ISA + £86,500 Stocks and shares ISA + £31,200 General investment account = £150,100 in savings in total.",
+    );
+
+    // Total in your pots: 241,000 + 58,700 = 299,700
+    const pension: FigureWorking = {
+      kind: "sum",
+      figureLabel: "total in your pots",
+      parts: [
+        { labelKey: "a", label: "Workplace pension", sign: "+", amount: 241000 },
+        { labelKey: "b", label: "Personal pension", sign: "+", amount: 58700 },
+      ],
+      total: 299700,
+      resultLabel: "in pensions in total",
+    };
+    expect(formatFigureWorking(pension).text).toBe(
+      "£241,000 Workplace pension + £58,700 Personal pension = £299,700 in pensions in total.",
+    );
+  });
+
+  it("shows pence when pound rounding would make parts miss the total", () => {
+    // 100.40 + 100.40 = 200.80 -> rounded to whole pounds: 100 + 100 = 200 != 201
+    const working: FigureWorking = {
+      kind: "sum",
+      figureLabel: "paying each month",
+      parts: [
+        { labelKey: "a", label: "Card A", sign: "+", amount: 100.4 },
+        { labelKey: "b", label: "Card B", sign: "+", amount: 100.4 },
+      ],
+      total: 200.8,
+      resultLabel: "a month",
+    };
+    const formatted = formatFigureWorking(working);
+    expect(formatted.showPence).toBe(true);
+    expect(formatted.text).toBe("£100.40 Card A + £100.40 Card B = £200.80 a month.");
+  });
+
+  it("uses real Unicode minus, never ASCII hyphen before pounds, and never double minus", () => {
+    const working: FigureWorking = {
+      kind: "sum",
+      figureLabel: "net worth",
+      parts: [
+        { labelKey: "own", label: "what you own", sign: "+", amount: 5000 },
+        { labelKey: "owe", label: "what you owe", sign: "-", amount: 12500 },
+      ],
+      total: -7500,
+    };
+    const formatted = formatFigureWorking(working);
+    expect(formatted.text).toBe("£5,000 what you own \u2212 £12,500 what you owe = \u2212£7,500.");
+    expect(formatted.spoken).toBe(
+      "£5,000 what you own minus £12,500 what you owe equals minus £7,500.",
+    );
+    expect(formatted.text).not.toContain("-£");
+    expect(formatted.text).not.toContain("\u2014");
+    expect(formatted.text).not.toContain("\u2013");
+
+    // Negative first part and subtracting a negative second part:
+    // -6000 - (-8000) = +2000
+    const negativeParts: FigureWorking = {
+      kind: "sum",
+      figureLabel: "net worth change",
+      parts: [
+        { labelKey: "latest", label: "in Oct 2026", sign: "+", amount: -6000 },
+        { labelKey: "prev", label: "in Sep 2026", sign: "-", amount: -8000 },
+      ],
+      total: 2000,
+      signDisplay: "always",
+    };
+    const negFmt = formatFigureWorking(negativeParts);
+    expect(negFmt.text).toBe("\u2212£6,000 in Oct 2026 + £8,000 in Sep 2026 = +£2,000.");
+    expect(negFmt.spoken).toBe("minus £6,000 in Oct 2026 plus £8,000 in Sep 2026 equals +£2,000.");
+    expect(negFmt.text).not.toContain("\u2212 \u2212");
+  });
+
+  it("formats signed pounds cleanly including minus zero and always signDisplay", () => {
+    expect(formatWorkingPounds(-0)).toBe("£0");
+    expect(formatWorkingPounds(-1234)).toBe("\u2212£1,234");
+    expect(formatWorkingPounds(1234, { signDisplay: "always" })).toBe("+£1,234");
+    expect(formatWorkingPounds(-1234, { signDisplay: "always" })).toBe("\u2212£1,234");
+    expect(formatWorkingPounds(0, { signDisplay: "always" })).toBe("£0");
+    expect(formatWorkingPounds(12.3, { showPence: true })).toBe("£12.30");
+  });
+
+  it("tokenizes formula workings for accessible spoken operators", () => {
+    const formula: FigureWorking = {
+      kind: "formula",
+      figureLabel: "paid into ISAs this tax year",
+      sentence: "£500 a month × 8 months = £4,000 in this tax year (6 Apr to 5 Apr).",
+      notes: ["Lump sums and transfers are not counted."],
+    };
+    const formatted = formatFigureWorking(formula);
+    expect(formatted.showPence).toBe(false);
+    expect(formatted.text).toBe(
+      "£500 a month × 8 months = £4,000 in this tax year (6 Apr to 5 Apr). Lump sums and transfers are not counted.",
+    );
+    expect(formatted.spoken).toBe(
+      "£500 a month times 8 months equals £4,000 in this tax year (6 Apr to 5 Apr). Lump sums and transfers are not counted.",
+    );
+    expect(formatted.tokens).toEqual([
+      { kind: "text", value: "£500 a month " },
+      { kind: "operator", visual: "×", spoken: "times" },
+      { kind: "text", value: " 8 months " },
+      { kind: "operator", visual: "=", spoken: "equals" },
+      {
+        kind: "text",
+        value:
+          " £4,000 in this tax year (6 Apr to 5 Apr). Lump sums and transfers are not counted.",
+      },
+    ]);
+  });
+
+  it("property: displayed amounts always sum to displayed total", () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            labelKey: fc.constantFrom("a", "b", "c", "d"),
+            sign: fc.constantFrom("+", "-") as fc.Arbitrary<"+" | "-">,
+            pence: fc.integer({ min: 0, max: 100_000_00 }),
+          }),
+          { minLength: 1, maxLength: 8 },
+        ),
+        (rawParts) => {
+          const parts: FigureWorkingPart[] = rawParts.map((p, idx) => ({
+            labelKey: `${p.labelKey}${idx}`,
+            label: `Part ${idx + 1}`,
+            sign: p.sign,
+            amount: p.pence / 100,
+          }));
+          const total = sumWorkingParts(parts);
+          const working: FigureWorking = {
+            kind: "sum",
+            figureLabel: "test total",
+            parts,
+            total,
+          };
+          const formatted = formatFigureWorking(working);
+          // Reconstruct numeric terms from displayed tokens/text when whole pounds vs pence
+          const roundFn = formatted.showPence
+            ? (n: number) => Math.round(n * 100) / 100
+            : (n: number) => {
+                const r = Math.round(Math.abs(n));
+                return r === 0 ? 0 : n < 0 ? -r : r;
+              };
+          const displayedPartsSum = parts.reduce(
+            (sum, part) => sum + roundFn(part.sign === "-" ? -part.amount : part.amount),
+            0,
+          );
+          const displayedTotal = roundFn(total);
+          expect(Math.round(displayedPartsSum * 100)).toBe(Math.round(displayedTotal * 100));
+          expect(formatted.text).not.toContain("\u2014");
+          expect(formatted.text).not.toContain("\u2013");
+          expect(formatted.text).not.toContain("!");
+          expect(formatted.text).not.toContain("&");
+        },
+      ),
+    );
+  });
+});
