@@ -75,8 +75,6 @@ export const materialGradients = {
       _dark: `${stampRing("50%")}, ${stampPaper("70%")}`,
     },
   },
-  /** The stamp's paper alone (no ring). */
-  stampPaper: both(stampPaper("70%")),
   /** The small stamp's disc behind an inline glyph. */
   stampDisc: both(stampPaper("72%")),
 };
