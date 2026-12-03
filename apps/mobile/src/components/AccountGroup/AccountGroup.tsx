@@ -1,8 +1,11 @@
 import { type ReactNode, useMemo } from "react";
 import { View } from "react-native";
+import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Card } from "../Card";
+import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { formatWholePounds, Money } from "../Money/Money";
+import { SectionHeader } from "../SectionHeader";
 import { Text } from "../Text";
 import { createStyles } from "./AccountGroup.styles";
 
@@ -17,6 +20,8 @@ export interface AccountGroupProps {
   title: string;
   /** One line saying what the group is. */
   description: string;
+  /** The header's stamp tile (the accounts area's neutral tile, W1 spec 3.1). */
+  tile?: { name: IconName; tone: IconTileTone };
   /** The rows (`AccountRow`). */
   children: ReactNode;
   /** Shown only for a group of two or more rows: a total that repeats its one row is noise. */
@@ -27,12 +32,14 @@ export interface AccountGroupProps {
 }
 
 /**
- * One group of the accounts list, as web's `Group`: a heading, its line, the rows in a card and the
- * total under them, then a footnote. The total is one element ("Total you own, £427,000").
+ * One group of the accounts list, as web's `Group`: the section header (tile, heading and its line
+ * on the rule), the rows in a glass card with the standard grain (ruling 2) and the total under
+ * them, then a footnote. The total is one element ("Total you own, £427,000").
  */
 export function AccountGroup({
   title,
   description,
+  tile,
   children,
   total,
   footnote,
@@ -42,15 +49,13 @@ export function AccountGroup({
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <View style={styles.base} testID={testID}>
-      <View style={styles.header}>
-        <Text accessibilityRole="header" textStyle="heading.sm">
-          {title}
-        </Text>
-        <Text textStyle="body.sm" color="secondary">
-          {description}
-        </Text>
-      </View>
-      <Card padding="none">
+      <SectionHeader
+        title={title}
+        description={description}
+        tile={tile}
+        testID={testID ? `${testID}-header` : undefined}
+      />
+      <Card variant="glass" padding="none" testID={testID ? `${testID}-card` : undefined}>
         {children}
         {total ? (
           <View

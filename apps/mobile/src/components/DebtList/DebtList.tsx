@@ -5,8 +5,8 @@ import { useTheme } from "../../theme/ThemeProvider";
 import { AccountRow } from "../AccountRow";
 import { Card } from "../Card";
 import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { IconTile } from "../IconTile";
-import { Text, type TextRef } from "../Text";
+import { SectionHeader } from "../SectionHeader";
+import type { TextRef } from "../Text";
 import { createStyles, VISIBLE_ROWS } from "./DebtList.styles";
 
 /** One debt as the list shows it: the engine's amount owed (positive) and its detail in words. */
@@ -55,17 +55,13 @@ export function DebtList({ debts, onEdit, headingRef, testID = "debt-list" }: De
   const rest = debts.slice(VISIBLE_ROWS);
   return (
     <View style={styles.base} testID={testID}>
-      <View style={styles.header}>
-        <IconTile name="trending-down" tone="apricot" testID={`${testID}-tile`} />
-        <View style={styles.headerText}>
-          <Text ref={headingRef} accessibilityRole="header" textStyle="heading.sm">
-            {LIST.title}
-          </Text>
-          <Text textStyle="body.sm" color="secondary">
-            {LIST.description}
-          </Text>
-        </View>
-      </View>
+      <SectionHeader
+        title={LIST.title}
+        description={LIST.description}
+        tile={{ name: "trending-down", tone: "apricot" }}
+        headingRef={headingRef}
+        testID={`${testID}-header`}
+      />
       <Card variant="glass" padding="none">
         {visible.map(row)}
         {rest.length > 0 ? (

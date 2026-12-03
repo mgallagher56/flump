@@ -1,0 +1,106 @@
+import { render, screen } from "@testing-library/react-native";
+import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { SectionHeader } from "./SectionHeader";
+import { sectionHeaderStates } from "./SectionHeader.states";
+
+const HIDDEN = { includeHiddenElements: true } as const;
+
+interface HostNode {
+  type: string;
+  props: Record<string, unknown>;
+  children: HostNode[] | null;
+}
+/** The stamp's glyph group: the one react-native-svg group with a stroke width (IconTile's test). */
+function glyphStroke(): unknown {
+  const walk = (node: HostNode): HostNode | undefined =>
+    node.type === "RNSVGGroup" && node.props.strokeWidth !== undefined
+      ? node
+      : (node.children ?? []).map(walk).find(Boolean);
+  return walk(screen.toJSON() as unknown as HostNode)?.props.stroke;
+}
+/** react-native-svg hands a solid colour to native as an unsigned ARGB integer. */
+const brush = (hex: string) => ({
+  type: 0,
+  payload: (0xff000000 | Number.parseInt(hex.slice(1), 16)) >>> 0,
+});
+const boxOf = (testID: string) =>
+  StyleSheet.flatten(screen.getByTestId(testID, HIDDEN).props.style) as ViewStyle;
+
+describe("SectionHeader", () => {
+  it("the title is a heading, with its one line under it", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <SectionHeader {...sectionHeaderStates.withTile} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("header", { name: "Your debts" })).toBeOnTheScreen();
+    expect(
+      screen.getByText("Select edit on a debt to see or change its rate and minimum payment."),
+    ).toBeOnTheScreen();
+  });
+
+  // Expected colours copied from native.generated.ts (border.section).
+  it.each([
+    ["light", "#0f2a2a"],
+    ["dark", "#737c88"],
+  ] as const)("in %s, sits on a 2 point rule in %s", async (scheme, rule) => {
+    await render(
+      <ThemeProvider scheme={scheme}>
+        <SectionHeader {...sectionHeaderStates.withTile} testID="s" />
+      </ThemeProvider>,
+    );
+    expect(boxOf("s")).toMatchObject({
+      flexDirection: "row",
+      alignItems: "flex-start",
+      borderBottomWidth: 2,
+      borderBottomColor: rule,
+    });
+  });
+
+  it("leads with the stamp tile at its 40 point default in the given tone, hidden from screen readers", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <SectionHeader {...sectionHeaderStates.withTile} testID="s" />
+      </ThemeProvider>,
+    );
+    const header = screen.getByTestId("s", HIDDEN);
+    const tile = screen.getByTestId("s-tile", HIDDEN);
+    // First in the row, before the words.
+    expect(header.children[0]).toBe(tile);
+    expect(tile.props.accessibilityElementsHidden).toBe(true);
+    expect(screen.queryByTestId("s-tile")).toBeNull();
+    // The tile grows with text up to 200%, and Jest's window may be at any scale: 40 or more.
+    expect(Number(StyleSheet.flatten(tile.props.style).width)).toBeGreaterThanOrEqual(40);
+    // Apricot for debt (chart.series3, copied from native.generated.ts), never rose.
+    expect(glyphStroke()).toEqual(brush("#c26a18"));
+  });
+
+  it("no tile when none is given; the words and rule stay", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <SectionHeader {...sectionHeaderStates.noTile} testID="s" />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("s-tile", HIDDEN)).toBeNull();
+    expect(screen.getByRole("header", { name: "Not counted in net worth" })).toBeOnTheScreen();
+    expect(boxOf("s").borderBottomWidth).toBe(2);
+  });
+
+  it("the description is secondary text on the canvas", async () => {
+    await render(
+      <ThemeProvider scheme="dark">
+        <SectionHeader {...sectionHeaderStates.accounts} />
+      </ThemeProvider>,
+    );
+    const words = StyleSheet.flatten(
+      screen.getByText("Money and property you own, from your saved balances.").props.style,
+    ) as TextStyle;
+    expect(words.color).toBe("#cdd1d7");
+  });
+
+  it.each(Object.entries(sectionHeaderStates))("%s holds at 200%% text", async (_name, props) => {
+    await expectHoldsAtDoubleText(<SectionHeader {...props} />);
+  });
+});

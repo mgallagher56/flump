@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { AccountGroup } from "./AccountGroup";
@@ -25,6 +26,30 @@ describe("AccountGroup", () => {
     );
     expect(screen.queryByTestId("g-total")).toBeNull();
     expect(screen.getByText(/Repayments come out of your pay/)).toBeOnTheScreen();
+  });
+
+  it("opens on the section header and its rule, with the tile when given one", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <AccountGroup {...accountGroupStates.withTile} testID="g" />
+      </ThemeProvider>,
+    );
+    const header = StyleSheet.flatten(screen.getByTestId("g-header").props.style) as ViewStyle;
+    // border.section in light, copied from native.generated.ts.
+    expect(header).toMatchObject({ borderBottomWidth: 2, borderBottomColor: "#0f2a2a" });
+    expect(screen.getByTestId("g-header-tile", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("the rows sit in the glass card (ruling 2)", async () => {
+    await render(
+      <ThemeProvider scheme="dark">
+        <AccountGroup {...accountGroupStates.withTotal} testID="g" />
+      </ThemeProvider>,
+    );
+    // The glass fill and border in Midnight (material.glass.*), not the figure card's overlay.
+    const style = StyleSheet.flatten(screen.getByTestId("g-card").props.style) as ViewStyle;
+    expect(style.backgroundColor).toBe("#1d2128");
+    expect(style.borderColor).toBe("#303740");
   });
 
   it.each(Object.entries(accountGroupStates))("%s holds at 200%% text", async (_name, props) => {

@@ -49,7 +49,7 @@ describe("ListRow", () => {
     expect(screen.getByRole("link", { name: "Cards and loans" })).toBeOnTheScreen();
     const tile = screen.getByTestId("row-tile", { includeHiddenElements: true });
     expect(tile.props.accessibilityElementsHidden).toBe(true);
-    expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ width: 32, height: 32 });
+    expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ width: 40, height: 40 });
   });
 
   it("no tile without one", async () => {

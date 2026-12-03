@@ -7,7 +7,8 @@ export const createStyles = (theme: Theme) =>
       flexDirection: "row",
       alignItems: "center",
       gap: theme.spacing["3"],
-      paddingHorizontal: theme.spacing["3"],
+      // Nothing within 16 points of a card's edge (the illustration card rule, W1).
+      paddingHorizontal: theme.spacing["4"],
       paddingVertical: theme.spacing["density.rowPadY"],
     },
     pressed: { backgroundColor: theme.colors["surface.subtle"] },
