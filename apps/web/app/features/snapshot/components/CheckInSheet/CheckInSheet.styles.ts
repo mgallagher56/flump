@@ -17,6 +17,20 @@ export const checkInScene = cva({
   },
 });
 
+/**
+ * The picture itself. On a 320px phone the sheet leaves 278px (20px padding and a 1px border each
+ * side), 2px under the document picture's 280px floor, so it takes its room up to 280px as the
+ * prototype does (`width: min(280px, 100%)`). At 278px the smallest text is still 12.05px.
+ */
+export const checkInPicture = cva({
+  base: {
+    display: "block",
+    width: "min(280px, 100%)",
+    minWidth: 0,
+    "& > svg": { minWidth: 0 },
+  },
+});
+
 export const checkInOrbLeft = cva({
   base: {
     position: "absolute",

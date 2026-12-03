@@ -195,7 +195,11 @@ describe("CheckInSheet", () => {
       const scene = screen.getByTestId("checkin-start-scene");
       expect(scene.getAttribute("data-scene")).toBe("check-in");
       expect(scene.getAttribute("data-variant")).toBe("document");
-      const sceneWrap = scene.parentElement as HTMLElement;
+      // On a 320px phone the sheet leaves 278px: the picture takes its room up to 280px.
+      const picture = scene.parentElement as HTMLElement;
+      expect(picture.className).toContain("w_min(280px,_100%)");
+      expect(picture.className).toContain("[&_>_svg]:min-w_0");
+      const sceneWrap = scene.closest("[data-checkin-scene]") as HTMLElement;
       const orbs = Array.from(sceneWrap.querySelectorAll("[data-orb-emphasis]"));
       expect(orbs).toHaveLength(2);
       expect(

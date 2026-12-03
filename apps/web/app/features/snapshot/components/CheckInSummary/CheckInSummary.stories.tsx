@@ -1,3 +1,4 @@
+import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { CheckInSummary } from "./CheckInSummary";
@@ -65,7 +66,32 @@ export const NothingChanged: Story = {
 
 export const NothingChangedDark: Story = { ...NothingChanged, globals: { theme: "dark" } };
 
-export const ForcedColours: Story = {
-  ...Saved,
-  parameters: { chromatic: { forcedColors: "active" } },
+/**
+ * A 320px phone: the bottom sheet leaves 278px inside its 20px padding and 1px border. The picture
+ * takes that room instead of its 280px floor, so nothing scrolls sideways, and the slip and the
+ * net worth card stay left-aligned at full width.
+ */
+export const Phone320: Story = {
+  decorators: [
+    (Story) => (
+      <div className={css({ width: "278px" })} data-testid="phone-sheet-width">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const frame = canvas.getAllByTestId("phone-sheet-width")[0];
+    const picture = canvas.getAllByTestId("checkin-summary-scene")[0];
+    const card = canvas.getAllByTestId("checkin-net-worth")[0];
+    if (!frame || !picture || !card) throw new Error("Summary missing");
+    await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
+    const width = picture.getBoundingClientRect().width;
+    await expect(width).toBeLessThanOrEqual(278);
+    await expect(width).toBeGreaterThanOrEqual(277);
+    await expect(card.getBoundingClientRect().width).toBeCloseTo(278, 0);
+    await expect(getComputedStyle(card).textAlign).toBe("left");
+  },
 };
+
+export const Phone320Dark: Story = { ...Phone320, globals: { theme: "dark" } };

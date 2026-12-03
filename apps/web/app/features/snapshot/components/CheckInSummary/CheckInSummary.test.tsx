@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CheckInSummary as Summary } from "../../checkInModel";
 import { CheckInSummary } from "./CheckInSummary";
 
@@ -40,7 +40,9 @@ describe("CheckInSummary", () => {
     expect(scene.getAttribute("data-scene")).toBe("check-in-done");
     expect(scene.getAttribute("data-variant")).toBe("document");
     const orbs = Array.from(
-      (scene.parentElement as HTMLElement).querySelectorAll("[data-orb-emphasis]"),
+      (scene.closest("[data-checkin-scene]") as HTMLElement).querySelectorAll(
+        "[data-orb-emphasis]",
+      ),
     );
     expect(
       orbs.map((o) => [
@@ -70,7 +72,15 @@ describe("CheckInSummary", () => {
     setup();
     const block = screen.getByTestId("checkin-net-worth");
     expect(block.textContent).toBe("Net worth£231,400Up £1,250 on October 2026.");
-    expect(block.className).toContain("bg_surface.hero");
+    // Mint in light and its own Midnight value from one semantic token: never the page's hero
+    // fill (ui-laws: HeroFigure only) and no theme override in feature code.
+    expect(block.className).toContain("bg_primary.subtle");
+    expect(block.className).not.toContain("surface.hero");
+    expect(block.className.split(" ").some((c) => c.startsWith("dark:"))).toBe(false);
+    // Left-aligned with no visible border, as the prototype draws it (r4 section 9).
+    expect(block.className).toContain("ta_left");
+    expect(block.className).toContain("ai_flex-start");
+    expect(block.className).toContain("bd-c_transparent");
     const figure = screen.getByText("£231,400");
     expect(figure.className).toContain("textStyle_numeric.kpi");
     for (const el of document.querySelectorAll('[class*="textStyle_numeric"]')) {
@@ -158,5 +168,62 @@ describe("CheckInSummary", () => {
     await userEvent.click(buttons.at(-1) as HTMLElement);
     expect(onDone).toHaveBeenCalledTimes(1);
     fetchSpy.mockRestore();
+  });
+
+  it("keeps the slip and the mint card as plain system-colour boxes in forced colours", () => {
+    setup({ change: 1150, debtsChange: -320, accountsAdded: 1 });
+    for (const id of ["checkin-month-in-brief", "checkin-net-worth"]) {
+      const classes = screen.getByTestId(id).className.split(" ");
+      expect(classes).toContain("highContrast:bg_Canvas");
+      expect(classes).toContain("highContrast:bd-c_CanvasText");
+      expect(classes).toContain("highContrast:c_CanvasText");
+    }
+  });
+
+  it("lets the picture shrink to the phone sheet's 278px instead of scrolling sideways", () => {
+    setup();
+    const picture = screen.getByTestId("checkin-summary-scene").parentElement as HTMLElement;
+    expect(picture.className).toContain("w_min(280px,_100%)");
+    expect(picture.className).toContain("[&_>_svg]:min-w_0");
+  });
+});
+
+describe("CheckInSummary picture motion", () => {
+  const motion = (reduced: boolean) =>
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes("prefers-reduced-motion: reduce") ? reduced : false,
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.documentElement.removeAttribute("data-motion");
+  });
+
+  const picture = () => screen.getByTestId("checkin-summary-scene").parentElement as HTMLElement;
+
+  it("settles the finished picture once, as the prototype does", () => {
+    motion(false);
+    setup();
+    expect(picture().hasAttribute("data-settle")).toBe(true);
+    expect(picture().className).toContain("sceneRise");
+  });
+
+  it("keeps the picture still when the device asks for reduced motion", () => {
+    motion(true);
+    setup();
+    expect(picture().hasAttribute("data-settle")).toBe(false);
+  });
+
+  it("keeps the picture still when motion is paused in Flump", () => {
+    motion(false);
+    document.documentElement.setAttribute("data-motion", "reduce");
+    setup();
+    expect(picture().hasAttribute("data-settle")).toBe(false);
   });
 });

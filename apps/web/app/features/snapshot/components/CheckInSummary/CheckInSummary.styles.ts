@@ -17,6 +17,30 @@ export const summaryScene = cva({
   },
 });
 
+/**
+ * The picture itself. On a 320px phone the sheet leaves 278px (20px padding and a 1px border each
+ * side), 2px under the document picture's 280px floor, so it gives the picture its room up to 280px
+ * as the prototype does (`width: min(280px, 100%)`). At 278px the smallest text (13 of 300 grid
+ * units) is still 12.05px, so the floor's purpose holds down to 277px. It settles once when
+ * `data-settle` is set (motion allowed by the device and by Flump's own choice).
+ */
+export const summaryPicture = cva({
+  base: {
+    display: "block",
+    width: "min(280px, 100%)",
+    minWidth: 0,
+    "& > svg": { minWidth: 0 },
+    "&[data-settle]": {
+      _motionSafe: {
+        animationName: "sceneRise",
+        animationDuration: "scene",
+        animationTimingFunction: "settle",
+        animationFillMode: "both",
+      },
+    },
+  },
+});
+
 export const summaryOrbLeft = cva({
   base: {
     position: "absolute",
@@ -92,25 +116,33 @@ export const changeFigure = cva({
   },
 });
 
-/** Net worth: the label, the summary's largest figure, then the change against last month. */
+/**
+ * Net worth: the label, the summary's largest figure, then the change against last month, on a
+ * mint card, left-aligned as the prototype draws it (r4 section 9). The fill is primary.subtle,
+ * mint in light and its own Midnight value, whose text pairs are in the contrast matrix; the
+ * border is transparent so forced colours can draw it.
+ */
 export const netWorthBlock = cva({
   base: {
     display: "flex",
     flexDirection: "column",
-    alignItems: "center",
-    textAlign: "center",
+    alignItems: "flex-start",
+    textAlign: "left",
     gap: "1",
+    width: "100%",
     minWidth: 0,
-    padding: "5",
+    py: "4",
+    px: "4.5",
     borderRadius: "xl",
-    bg: "surface.hero",
-    _dark: { bg: "surface.overlay" },
+    bg: "primary.subtle",
     borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: "primary.border",
+    borderColor: "transparent",
+    boxShadow: "card",
     _highContrast: {
       bg: "Canvas",
       borderColor: "CanvasText",
+      color: "CanvasText",
     },
   },
 });
@@ -148,20 +180,26 @@ export const summaryLine = cva({
   },
 });
 
+/** Month in brief on a paper slip, full width and left-aligned (prototype r4 section 9). */
 export const briefBlock = cva({
   base: {
     display: "flex",
     flexDirection: "column",
     gap: "1",
-    padding: "4",
+    width: "100%",
+    textAlign: "left",
+    py: "4",
+    px: "4.5",
     borderRadius: "lg",
     bg: "material.paper.fill",
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: "material.paper.edge",
+    boxShadow: "card",
     _highContrast: {
       bg: "Canvas",
       borderColor: "CanvasText",
+      color: "CanvasText",
     },
   },
 });

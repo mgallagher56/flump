@@ -48,6 +48,7 @@ import {
   checkInIntro,
   checkInOrbLeft,
   checkInOrbRight,
+  checkInPicture,
   checkInScene,
   connectedValue,
   footerRow,
@@ -238,9 +239,16 @@ const MonthlyCheckInSheet: FC<CheckInSheetProps> = ({
           </div>
         ) : null}
         {showInstructions ? (
-          <div className={checkInScene()}>
+          <div className={checkInScene()} data-checkin-scene="">
             <OrbImage className={checkInOrbLeft()} emphasis="quiet" size={40} tone="sky" />
-            <Illustration id="checkin-start-scene" scene="check-in" size="sm" variant="document" />
+            <span className={checkInPicture()}>
+              <Illustration
+                id="checkin-start-scene"
+                scene="check-in"
+                size="sm"
+                variant="document"
+              />
+            </span>
             <OrbImage className={checkInOrbRight()} emphasis="quiet" size={24} tone="violet" />
           </div>
         ) : null}
