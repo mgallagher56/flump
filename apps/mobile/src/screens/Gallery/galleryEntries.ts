@@ -77,6 +77,10 @@ import { netWorthTrendBarsStates } from "../../components/NetWorthTrendBars/NetW
 import { OptionList } from "../../components/OptionList";
 import type { OptionListProps } from "../../components/OptionList/OptionList";
 import { optionListStates } from "../../components/OptionList/OptionList.states";
+import { OrbGroup } from "../../components/OrbGroup";
+import type { OrbGroupProps } from "../../components/OrbGroup/OrbGroup";
+import { orbGroupStates } from "../../components/OrbGroup/OrbGroup.states";
+import { ORB_GROUP_BOX } from "../../components/OrbGroup/OrbGroup.styles";
 import { PayExtraTool } from "../../components/PayExtraTool";
 import { payExtraToolStates } from "../../components/PayExtraTool/PayExtraTool.states";
 import { PercentInput } from "../../components/PercentInput";
@@ -187,6 +191,22 @@ function GrainLayerPreview(props: GrainLayerProps) {
   );
 }
 
+/** The orbs sit absolutely in a box the size of web's phone group, so the gallery shows them. */
+function OrbGroupPreview(props: OrbGroupProps) {
+  const theme = useTheme();
+  return createElement(
+    View,
+    {
+      style: {
+        width: ORB_GROUP_BOX.width,
+        height: ORB_GROUP_BOX.height,
+        margin: theme.spacing["2"],
+      },
+    },
+    createElement(OrbGroup, props),
+  );
+}
+
 /** Every component in `src/components`, with every named state from its `X.states.ts`. */
 export const GALLERY: readonly GalleryEntry[] = [
   entry("Text", Text, textStates),
@@ -215,6 +235,7 @@ export const GALLERY: readonly GalleryEntry[] = [
   entry("InfoTip", InfoTip, infoTipStates),
   entry("TabBar", TabBar, tabBarStates),
   entry("AppHeader", AppHeader, appHeaderStates),
+  entry("OrbGroup", OrbGroupPreview, orbGroupStates),
   entry("ListRow", ListRow, listRowStates),
   entry("IconTile", IconTile, iconTileStates),
   entry("EmptyState", EmptyState, emptyStateStates),
