@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { INTEREST_LABEL, KPI_PROMPT_TITLE, SavingsSummaryCards } from "./SavingsSummaryCards";
 
@@ -166,5 +167,43 @@ describe("SavingsSummaryCards", () => {
     expect(
       screen.getByRole("button", { name: "How paid into ISAs this tax year is worked out" }),
     ).toBeDefined();
+  });
+
+  it("opens the hero's working on Enter and on Space, with real keys, under its own id", async () => {
+    const user = userEvent.setup();
+    render(
+      <SavingsSummaryCards
+        accountCount={2}
+        hasIsaAccount={false}
+        interest={null}
+        isaUsed={null}
+        monthlySaving={null}
+        totalSavingsBalance={21000}
+        workings={{
+          total: {
+            kind: "sum",
+            figureLabel: "total savings",
+            parts: [
+              { labelKey: "a", label: "Saver", sign: "+", amount: 15000 },
+              { labelKey: "b", label: "Cash ISA", sign: "+", amount: 6000 },
+            ],
+            total: 21000,
+            resultLabel: "in savings in total",
+          },
+        }}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "How total savings is worked out" });
+    expect(trigger.getAttribute("data-working-id")).toBe("savings-total-working");
+
+    for (const key of ["{Enter}", " "]) {
+      trigger.focus();
+      await user.keyboard(key);
+      const dialog = await screen.findByRole("dialog", { name: "How this is worked out" });
+      expect(dialog.textContent).toContain("£15,000 Saver");
+      expect(screen.getByTestId("savings-total-working")).toBeDefined();
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
   });
 });
