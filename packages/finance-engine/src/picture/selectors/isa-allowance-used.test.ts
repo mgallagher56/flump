@@ -4,6 +4,7 @@ import {
   isAdultIsaAccount,
   isaAllowanceFor,
   monthsIntoTaxYear,
+  selectIsaAllowanceDetails,
   selectIsaAllowanceUsed,
 } from "./isa-allowance-used.js";
 
@@ -83,5 +84,26 @@ describe("ISA allowance edges", () => {
     expect(monthsIntoTaxYear(new Date(2026, 10, 5))).toBe(7);
     // 6 November: the 8th month starts that day.
     expect(monthsIntoTaxYear(new Date(2026, 10, 6))).toBe(8);
+  });
+
+  it("with no saving, a date before the earliest supported year still gives a working", () => {
+    // June 2019 is in 2019/20, which has no rules: nothing is capped, so the allowance is not named.
+    const details = selectIsaAllowanceDetails([{ name: "Cash ISA" }], new Date(2019, 5, 1));
+    expect(details.used).toBeNull();
+    expect(details.working).toMatchObject({
+      kind: "formula",
+      sentence:
+        "No regular monthly saving is set on your adult ISA accounts, so nothing is counted against the annual allowance.",
+      total: 0,
+    });
+  });
+
+  it("with a saving, a date before the earliest supported year still throws", () => {
+    expect(() =>
+      selectIsaAllowanceDetails(
+        [{ name: "Cash ISA", monthlyContribution: 100 }],
+        new Date(2019, 5, 1),
+      ),
+    ).toThrow(/Unsupported UK tax year/);
   });
 });
