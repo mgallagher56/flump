@@ -120,6 +120,25 @@ describe("RunwayCalculator", () => {
               total: 1600,
               essentialSavings: 0,
             },
+            workings: {
+              months: {
+                kind: "formula",
+                figureLabel: "breathing room",
+                sentence: "£10,000 savings ÷ £1,600 essentials = 6.3 months.",
+              },
+              liquidCash: {
+                kind: "sum",
+                figureLabel: "your savings",
+                parts: [{ labelKey: "s1", label: "Savings", sign: "+", amount: 10000 }],
+                total: 10000,
+              },
+              monthlyEssentials: {
+                kind: "sum",
+                figureLabel: "essential spending each month",
+                parts: [{ labelKey: "e1", label: "Essentials", sign: "+", amount: 1600 }],
+                total: 1600,
+              },
+            },
           },
         }}
         entries={mockEntries}
