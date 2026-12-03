@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { USER_STORAGE_KEYS } from "~/utils/userStorage";
+import { DeleteAccountSection } from "../DeleteAccountSection";
 import { DataTab } from "./DataTab";
 
 const mockResetFinancialData = vi.fn().mockResolvedValue(undefined);
@@ -207,14 +208,45 @@ describe("<DataTab />", () => {
         (c) => c.includes("settings-reset-data") && c.includes("delete-account-section"),
       ),
     ).toBe(true);
-    // Compact sections (prototype r4 section 10): no header rule, no tile, cards sized to their
-    // buttons, the columns aligned to the top.
-    expect(classes.some((c) => c.includes("[data-tile-tone]") && c.endsWith("d_none"))).toBe(true);
-    expect(classes.some((c) => c.includes("-header") && c.endsWith("bd-b-w_0"))).toBe(true);
-    expect(classes.some((c) => c.includes("[data-card]") && c.endsWith("w_fit-content"))).toBe(
-      true,
-    );
     expect(classes.some((c) => c.endsWith("ai_start"))).toBe(true);
+    // The tab places its own sections only: it no longer reaches into their tiles or cards.
+    expect(classes.some((c) => c.includes("[data-card]") || c.includes("[data-tile-tone]"))).toBe(
+      false,
+    );
+  });
+
+  it("draws every section compact through its own prop, the download and delete cards sized to their buttons", () => {
+    render(<DataTab />);
+    const ids = [
+      "export-data-section",
+      "settings-privacy-choices",
+      "settings-reset-data",
+      "delete-account-section",
+    ];
+    for (const id of ids) {
+      const section = document.getElementById(id) as HTMLElement;
+      const classes = section.className.split(" ");
+      // No header rule and no tile, a smaller heading (prototype r4 section 10).
+      expect(classes.some((c) => c.includes("-header") && c.endsWith("bd-b-w_0"))).toBe(true);
+      expect(classes.some((c) => c.includes("[data-tile-tone]") && c.endsWith("d_none"))).toBe(
+        true,
+      );
+      const card = section.querySelector("[data-card]") as HTMLElement;
+      expect(card.className).toContain("py_3.5");
+      expect(card.className).toContain("px_4");
+      expect(card.className.includes("w_fit-content")).toBe(id !== "settings-privacy-choices");
+    }
+  });
+
+  it("leaves the sections as they are elsewhere: compact is off unless asked for", () => {
+    render(<DeleteAccountSection onConfirm={vi.fn()} status="idle" />);
+    const section = document.getElementById("delete-account-section") as HTMLElement;
+    expect(section.className).not.toContain("bd-b-w_0");
+    expect((section.querySelector("[data-card]") as HTMLElement).className).not.toContain("py_3.5");
+  });
+
+  it("keeps the hooks the terms screen's styles read (W3)", () => {
+    render(<DataTab />);
     for (const id of ["export-data-section", "delete-account-section"]) {
       const section = document.getElementById(id) as HTMLElement;
       expect(section.querySelector(":scope > [id$='-header']")).not.toBeNull();

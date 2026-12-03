@@ -1,11 +1,12 @@
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
 import { UserX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { DELETE_ACCOUNT_CONFIRMATION, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import type { AllowedReturnPath, DeleteAccountStatus } from "~/features/settings/account";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton";
-import { sectionCard } from "~/features/settings/settings.styles";
+import { compactCard, compactSection, sectionCard } from "~/features/settings/settings.styles";
 import { deleteDialogBody, deleteList } from "./DeleteAccountSection.styles";
 
 export const IDENTITY_PENDING_MESSAGE =
@@ -26,6 +27,8 @@ export interface DeleteAccountSectionProps {
   reauthReturnPath?: AllowedReturnPath;
   /** False where "Download your data" is not offered, so the description does not mention it. */
   offerDownload?: boolean;
+  /** The Settings Data tab's compact look: no header rule, no tile, a card sized to its button. */
+  compact?: boolean;
 }
 
 /**
@@ -35,6 +38,7 @@ export interface DeleteAccountSectionProps {
 export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
   status,
   onConfirm,
+  compact = false,
   reauthReturnPath,
   offerDownload = true,
 }) => {
@@ -69,6 +73,7 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
 
   return (
     <PageSection
+      className={compact ? compactSection() : undefined}
       description={
         offerDownload
           ? "This deletes your Flump account and all your data. To keep a copy, download your data first."
@@ -80,7 +85,7 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
       title="Delete your account"
       tone="neutral"
     >
-      <Card grain="standard" className={sectionCard()}>
+      <Card grain="standard" className={cx(sectionCard(), compact && compactCard({ fit: true }))}>
         {/* Subtle danger at rest (owner item 25); the confirmation dialog carries the full danger button. */}
         <div>
           <Button
