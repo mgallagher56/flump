@@ -272,11 +272,11 @@ export const light: NativeTheme = {
     glass:
       "inset 0 1px 0 rgba(248, 252, 250, 0.14), 0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07)",
     heroGlow:
-      "inset 0 1px 0 0 rgba(255, 255, 255, 0.64), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 4px 0 rgba(15, 42, 42, 0.08), 0 18px 36px -18px color-mix(in oklab, #0b6b5d 45%, transparent)",
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.64), inset 0 0 0 1px rgba(11, 107, 93, 0.18), 0 2px 4px 0 rgba(15, 42, 42, 0.08), 0 18px 36px -18px rgba(11, 107, 93, 0.45)",
     inputInset:
       "inset 0 1px 2px 0 rgba(15, 42, 42, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.48)",
     navPill:
-      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 6px -2px rgba(15, 42, 42, 0.18)",
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px rgba(11, 107, 93, 0.18), 0 2px 6px -2px rgba(15, 42, 42, 0.18)",
     overlay: "0 12px 32px -4px rgba(15, 42, 42, 0.16), 0 4px 8px -2px rgba(15, 42, 42, 0.08)",
     paper: "inset 0 0 0 1px #c8dcd5, 0 22px 35px -19px rgba(15, 42, 42, 0.45)",
     radioChecked:
@@ -416,10 +416,10 @@ export const dark: NativeTheme = {
     glass:
       "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2)",
     heroGlow:
-      "inset 0 1px 0 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in oklab, #6fd0ba 18%, transparent), 0 2px 4px 0 rgba(0, 0, 0, 0.08), 0 18px 36px -18px color-mix(in oklab, #6fd0ba 45%, transparent)",
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(111, 208, 186, 0.18), 0 2px 4px 0 rgba(0, 0, 0, 0.08), 0 18px 36px -18px rgba(111, 208, 186, 0.45)",
     inputInset: "inset 0 1px 2px 0 rgba(0, 0, 0, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06)",
     navPill:
-      "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px color-mix(in oklab, #6fd0ba 18%, transparent), 0 2px 6px -2px rgba(0, 0, 0, 0.18)",
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(111, 208, 186, 0.18), 0 2px 6px -2px rgba(0, 0, 0, 0.18)",
     overlay:
       "inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.3)",
     paper:

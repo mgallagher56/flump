@@ -14,9 +14,15 @@ import {
   readWebpInfo,
 } from "../apps/marketing/scripts/generate-app-orbs";
 
-const REGENERATE = "run `bun scripts/generate-app-orbs.ts` and commit the images and manifest";
+const REGENERATE =
+  "run `bun apps/marketing/scripts/generate-app-orbs.ts` and commit the images and manifest";
 
 describe("the app's orb images", () => {
+  test("name a regenerate command whose script exists, run from the repo root", () => {
+    const script = /`bun ([^`]+)`/.exec(REGENERATE)?.[1] ?? "";
+    expect(existsSync(join(import.meta.dir, "..", script))).toBe(true);
+  });
+
   test("were drawn from the current orb and canvas tokens and scene version", () => {
     const manifest = JSON.parse(readFileSync(ORB_MANIFEST, "utf8")) as { inputHash: string };
     const now = orbInputHash(orbInputs());

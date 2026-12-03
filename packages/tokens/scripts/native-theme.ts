@@ -185,12 +185,32 @@ function nativeTextStyle(style: TextStyleValue) {
   };
 }
 
+const COLOR_MIX = /color-mix\([^()]*(?:\([^()]*\)[^()]*)*\)/g;
+const TRANSPARENT_MIX = /^color-mix\(in \w+, #([0-9a-f]{6}) ([\d.]+)%, transparent\)$/i;
+
+/**
+ * Every `color-mix(in <space>, #rrggbb P%, transparent)` in a value as `rgba(r, g, b, P/100)`, for
+ * the native output only: React Native cannot parse color-mix. Mixing a colour with transparent
+ * keeps the colour and scales its alpha, in any space. Any other mix is an error, so a new form
+ * cannot slip through. The web output keeps the color-mix as authored.
+ */
+export function toNativeColour(value: string): string {
+  return value.replace(COLOR_MIX, (mix) => {
+    const [, hex, percent] = TRANSPARENT_MIX.exec(mix) ?? [];
+    if (!hex || !percent) {
+      throw new Error(`Cannot write ${mix} for native: only a mix with transparent`);
+    }
+    const [r, g, b] = [0, 2, 4].map((i) => Number.parseInt(hex.substring(i, i + 2), 16));
+    return `rgba(${r}, ${g}, ${b}, ${Number(percent) / 100})`;
+  });
+}
+
 /** Semantic colour paths, sorted: the `ColorKey` union. */
 export const colorKeys = sorted(flatten(semanticTokens.colors as Node)).map(([k]) => k);
 
 function themeColors(theme: Theme): Record<string, string> {
   return Object.fromEntries(
-    colorKeys.map((key) => [key, resolve(semantic.get(`colors.${key}`), theme)]),
+    colorKeys.map((key) => [key, toNativeColour(resolve(semantic.get(`colors.${key}`), theme))]),
   );
 }
 
@@ -198,7 +218,7 @@ function themeShadows(theme: Theme): Record<string, string> {
   return Object.fromEntries(
     sorted(flatten(semanticTokens.shadows as Node))
       .filter(([key]) => !LEGACY_SHADOWS.has(key))
-      .map(([key, value]) => [key, resolve(value, theme)]),
+      .map(([key, value]) => [key, toNativeColour(resolve(value, theme))]),
   );
 }
 

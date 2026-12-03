@@ -105,14 +105,6 @@
     stroke-width: 2.1;
     filter: drop-shadow(0 1px 0 var(--colors-material-stamp-glint));
   }
-  :where([data-look="app"]) span[data-tile-tone]:where([data-ring="false"]) {
-    background: var(--gradients-stamp-paper);
-  }
-  :where([data-look="app"]) span[data-tile-tone]:where([data-ring="false"]) > svg {
-    scale: 1;
-    stroke-width: 2.4;
-    filter: none;
-  }
 
   /* ---- Button: lit faces and depth (spec 2.5). ---- */
   :where([data-look="app"]) :is(button, a)[data-variant]:where([data-variant="primary"]) {
@@ -237,28 +229,6 @@
     --colors-text-secondary: var(--colors-text-on-card-secondary);
   }
 
-  /* ---- Section band: the grain (G1; spec 2.4). Opt-in, never the canvas or the closing band. ---- */
-  section[data-tone-band]:where([data-grain="standard"]):where(
-    [data-tone-band="card"],
-    [data-tone-band="teal"]
-  ) {
-    background-image: var(--grain-standard, none), var(--gradients-sheen);
-    --colors-text-secondary: var(--colors-text-on-card-secondary);
-  }
-  section[data-tone-band]:where([data-grain="figure"]):where(
-    [data-tone-band="card"],
-    [data-tone-band="teal"]
-  ) {
-    background-image: var(--grain-figure, none), var(--gradients-sheen);
-    --colors-text-secondary: var(--colors-text-on-card-secondary);
-  }
-  section[data-tone-band]:where([data-grain="standard"]):where([data-tone-band="hero"]) {
-    background-image: var(--grain-standard, none), var(--gradients-hero);
-  }
-  section[data-tone-band]:where([data-grain="figure"]):where([data-tone-band="hero"]) {
-    background-image: var(--grain-figure, none), var(--gradients-hero);
-  }
-
   /* ---- Midnight: the figure cards lift to the overlay step, small KPI text lifts (spec 6). ---- */
   :where(
       [data-look="app"].dark,
@@ -327,6 +297,26 @@
       box-shadow: none;
       color: CanvasText;
     }
+    /* A stamped icon in a link keeps the link's LinkText, as the link's text does. */
+    :where([data-look="app"] a:not([data-variant]))
+      svg[data-stamp="small"]:where(
+        :not(
+          .lucide-chevron-down,
+          .lucide-chevron-up,
+          .lucide-chevron-left,
+          .lucide-chevron-right,
+          .lucide-arrow-right,
+          .lucide-arrow-left,
+          .lucide-arrow-up,
+          .lucide-arrow-down,
+          .lucide-x,
+          .lucide-check,
+          .lucide-external-link,
+          .lucide-minus
+        )
+      ) {
+      color: LinkText;
+    }
     :where([data-look="app"] :is(button, [role="button"], a[data-variant]))
       svg[data-stamp="small"]:where(
         :not(
@@ -346,8 +336,7 @@
       ) {
       color: ButtonText;
     }
-    :where([data-look="app"]) span[data-tile-tone],
-    :where([data-look="app"]) span[data-tile-tone]:where([data-ring="false"]) {
+    :where([data-look="app"]) span[data-tile-tone] {
       background: none;
       box-shadow: none;
       border-width: 1px;
@@ -355,9 +344,12 @@
       border-color: CanvasText;
       color: CanvasText;
     }
-    :where([data-look="app"]) span[data-tile-tone] > svg,
-    :where([data-look="app"]) span[data-tile-tone]:where([data-ring="false"]) > svg {
+    :where([data-look="app"]) span[data-tile-tone] > svg {
       filter: none;
+    }
+    :where([data-look="app"] a:not([data-variant])) span[data-tile-tone] {
+      border-color: LinkText;
+      color: LinkText;
     }
     :where([data-look="app"])
       :is(button, a)[data-variant]:where(
@@ -369,8 +361,7 @@
     :where([data-look="app"] [data-top-bar] li) :is(a, button)[aria-current="page"],
     :where([data-look="app"]) div[data-kpi-card],
     :where([data-look="app"]) div[data-hero-figure],
-    :is(div, section, article, aside, li)[data-card]:where([data-grain]),
-    section[data-tone-band]:where([data-grain]) {
+    :is(div, section, article, aside, li)[data-card]:where([data-grain]) {
       background-image: none;
     }
   }
@@ -393,13 +384,11 @@
           .lucide-minus
         )
       ),
-    :where([data-look="app"]) span[data-tile-tone],
-    :where([data-look="app"]) span[data-tile-tone]:where([data-ring="false"]) {
+    :where([data-look="app"]) span[data-tile-tone] {
       background: none;
       box-shadow: none;
     }
-    :where([data-look="app"]) span[data-tile-tone] > svg,
-    :where([data-look="app"]) span[data-tile-tone]:where([data-ring="false"]) > svg {
+    :where([data-look="app"]) span[data-tile-tone] > svg {
       filter: none;
     }
     :where([data-look="app"])
@@ -411,8 +400,7 @@
     :where([data-look="app"]) header[data-top-bar],
     :where([data-look="app"]) div[data-kpi-card],
     :where([data-look="app"]) div[data-hero-figure],
-    :is(div, section, article, aside, li)[data-card]:where([data-grain]),
-    section[data-tone-band]:where([data-grain]) {
+    :is(div, section, article, aside, li)[data-card]:where([data-grain]) {
       background-image: none;
     }
   }

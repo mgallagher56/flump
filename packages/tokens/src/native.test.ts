@@ -7,6 +7,7 @@ import {
   renderNativeTokens,
   resolve,
   toBezier,
+  toNativeColour,
   toNumber,
   toSize,
 } from "../scripts/native-theme.js";
@@ -28,6 +29,15 @@ describe("native.generated.ts", () => {
   it("is in step with the authored tokens (regenerating gives the committed file byte for byte)", () => {
     // Fails when a token changes without `bun run --cwd packages/tokens generate:tokens`.
     expect(renderNativeTokens()).toBe(committed);
+  });
+
+  it("has no color-mix: React Native cannot parse it, so the generator writes plain rgba", () => {
+    expect(committed).not.toContain("color-mix");
+    // By hand: #0b6b5d is rgb(11, 107, 93); 18% of it mixed with transparent is that colour at 0.18.
+    expect(toNativeColour("color-mix(in oklab, #0b6b5d 18%, transparent)")).toBe(
+      "rgba(11, 107, 93, 0.18)",
+    );
+    expect(() => toNativeColour("color-mix(in oklab, #0b6b5d 18%, #ffffff)")).toThrow(/color-mix/);
   });
 
   it("has no imports and says it is generated", () => {
@@ -98,11 +108,10 @@ describe("native.generated.ts", () => {
       "topBar",
       "xs",
     ]);
-    // W1 medium depth: the hero glow takes each theme's primary (teal light, mint dark).
-    expect(native.light.shadows.heroGlow).toContain(
-      "color-mix(in oklab, #0b6b5d 45%, transparent)",
-    );
-    expect(native.dark.shadows.heroGlow).toContain("color-mix(in oklab, #6fd0ba 45%, transparent)");
+    // W1 medium depth: the hero glow takes each theme's primary (teal #0b6b5d light, mint #6fd0ba
+    // dark) at 45%, written as rgba for native.
+    expect(native.light.shadows.heroGlow).toContain("rgba(11, 107, 93, 0.45)");
+    expect(native.dark.shadows.heroGlow).toContain("rgba(111, 208, 186, 0.45)");
     // F2 materials: the glass light and the paper edge resolve per theme.
     expect(native.light.shadows.glass).toBe(
       "inset 0 1px 0 rgba(248, 252, 250, 0.14), 0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07)",
