@@ -1,8 +1,10 @@
+import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { isValidElement, useId } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { FigureWorking } from "../../primitives/FigureWorking/FigureWorking";
 import { Icon } from "../../primitives/Icon/Icon";
 import { InfoTip } from "../../primitives/InfoTip/InfoTip";
 import type { KpiDelta, KpiDeltaDirection } from "../../primitives/KpiCard/KpiCard";
@@ -37,6 +39,8 @@ interface HeroFigureBaseProps {
    * source and assumptions. Shown as an `InfoTip` beside the label, titled with the label.
    */
   explain?: ReactNode;
+  /** Engine-built working (W5 / G15). Takes precedence over free-text `explain`. */
+  working?: FigureWorkingModel;
   /**
    * Marks the value as an estimate, inside the hero ("Unverified estimate"). Only for a page whose
    * answer is an estimate (take-home pay, an estimated tax bill, a calculator's result). Saved
@@ -116,6 +120,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
   value,
   valueFormat,
   explain,
+  working,
   estimateLabel,
   delta,
   subline,
@@ -162,7 +167,11 @@ export const HeroFigure: FC<HeroFigureProps> = ({
         <p className={slots.label} id={labelId}>
           {label}
         </p>
-        {explain ? <InfoTip term={label}>{explain}</InfoTip> : null}
+        {working ? (
+          <FigureWorking working={working} />
+        ) : explain ? (
+          <InfoTip term={label}>{explain}</InfoTip>
+        ) : null}
       </div>
       {estimateLabel ? (
         <p className={slots.estimate} data-estimate-label="true">
