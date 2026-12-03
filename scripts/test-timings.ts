@@ -236,7 +236,7 @@ try {
     console.error("usage: bun scripts/test-timings.ts <vitest|run|ci|playwright> ...");
     process.exit(2);
   }
-} catch (err) {
-  console.error(err instanceof Error ? err.message : String(err));
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
 }

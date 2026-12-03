@@ -168,7 +168,7 @@ async function updateBudgetEntry(
     method: "PATCH",
     body,
     schema: AppBudgetEntry,
-    ...(ifMatch ? { ifMatch } : {}),
+    ...(ifMatch && { ifMatch }),
   });
 }
 

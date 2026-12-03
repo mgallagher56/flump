@@ -8,13 +8,22 @@ type Closeable = { close: (cb: () => void) => void };
 const open: Array<Closeable> = [];
 
 afterEach(async () => {
-  await Promise.all(open.splice(0).map((s) => new Promise<void>((r) => s.close(r))));
+  await Promise.all(
+    open.splice(0).map(
+      (s) =>
+        new Promise<void>((r) => {
+          s.close(r);
+        }),
+    ),
+  );
 });
 
 async function get(app: express.Express, path: string): Promise<Response> {
   const server = app.listen(0, "127.0.0.1");
   open.push(server);
-  await new Promise<void>((r) => server.once("listening", r));
+  await new Promise<void>((r) => {
+    server.once("listening", r);
+  });
   const { port } = server.address() as AddressInfo;
   return fetch(`http://127.0.0.1:${port}${path}`);
 }

@@ -507,11 +507,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(rows.map((r) => r.account_id)).toEqual([accountB]);
   });
 
+  const profileOf = async (userId: string): Promise<string> =>
+    (await ds.query("SELECT id FROM user_profiles WHERE user_id = $1", [userId]))[0].id;
+
   it("erases the slice 6 before-images with the user's profile", async () => {
     await seed(USER_A, "A");
     await seed(USER_B, "B");
-    const profileOf = async (userId: string): Promise<string> =>
-      (await ds.query("SELECT id FROM user_profiles WHERE user_id = $1", [userId]))[0].id;
     for (const userId of [USER_A, USER_B]) {
       const profileId = await profileOf(userId);
       await ds.query(
@@ -631,9 +632,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     }
     const left = async (): Promise<Array<string>> =>
       (
-        (await ds.query("SELECT profile_id FROM profile_column_drop_backfill")) as Array<{
-          profile_id: string;
-        }>
+        await ds.query<
+          Array<{
+            profile_id: string;
+          }>
+        >("SELECT profile_id FROM profile_column_drop_backfill")
       ).map((r) => r.profile_id);
     const profileB = await profileOf(USER_B);
     await expect(deletion.deleteAccount(USER_A)).resolves.toEqual({ status: "deleted" });
@@ -1181,22 +1184,24 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(await countsFor(USER_B)).toEqual(beforeB);
   });
 
-  describe("net worth choices", () => {
-    const repo = <E extends object>(e: new () => E) => ds.getRepository(e);
-    const profiles = () =>
-      new UserProfileService(
-        repo(UserProfile),
-        repo(Account),
-        repo(AccountDetail),
-        repo(BankConnection),
-        identity,
-        ds,
-        new LoggingBankConsentRevoker(),
-        deletion,
-      );
-    const intake = () =>
-      new AccountIntakeService(repo(Account), repo(AccountDetail), repo(BankConnection));
+  const repo = <E extends object>(e: new () => E) => ds.getRepository(e);
 
+  const intake = () =>
+    new AccountIntakeService(repo(Account), repo(AccountDetail), repo(BankConnection));
+
+  const profiles = () =>
+    new UserProfileService(
+      repo(UserProfile),
+      repo(Account),
+      repo(AccountDetail),
+      repo(BankConnection),
+      identity,
+      ds,
+      new LoggingBankConsentRevoker(),
+      deletion,
+    );
+
+  describe("net worth choices", () => {
     it("a new profile has today's defaults: property counts, student loans do not", async () => {
       const view = await profiles().getProfile(USER_A);
       expect(view).toMatchObject({
@@ -1281,6 +1286,30 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     });
   });
 
+  /** Resolves once `n` backends wait for an advisory lock. */
+  const advisoryLockWaiters = async (n: number) => {
+    for (let i = 0; i < 300; i++) {
+      const [row] = await ds.query<Array<{ n: number }>>(
+        `SELECT count(*)::int AS n FROM pg_locks
+           WHERE locktype = 'advisory' AND NOT granted
+             AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
+      );
+      if ((row?.n ?? 0) >= n) {
+        return;
+      }
+      await new Promise((r) => {
+        setTimeout(r, 10);
+      });
+    }
+    throw new Error(`fewer than ${n} backends waited for the user-data lock`);
+  };
+
+  const householdRows = async () => ({
+    households: Number((await ds.query(`SELECT count(*) AS n FROM households`))[0].n),
+    members: Number((await ds.query(`SELECT count(*) AS n FROM household_members`))[0].n),
+    invitations: Number((await ds.query(`SELECT count(*) AS n FROM household_invitations`))[0].n),
+  });
+
   describe("households (E34 C3): erasure serialises with accept and leave", () => {
     const savedSwitch = process.env.HOUSEHOLD_ENABLED;
     let households: HouseholdService;
@@ -1302,28 +1331,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       }
     });
 
-    const householdRows = async () => ({
-      households: Number((await ds.query(`SELECT count(*) AS n FROM households`))[0].n),
-      members: Number((await ds.query(`SELECT count(*) AS n FROM household_members`))[0].n),
-      invitations: Number((await ds.query(`SELECT count(*) AS n FROM household_invitations`))[0].n),
-    });
-
-    /** Resolves once `n` backends wait for an advisory lock. */
-    const advisoryLockWaiters = async (n: number) => {
-      for (let i = 0; i < 300; i++) {
-        const [row] = (await ds.query(
-          `SELECT count(*)::int AS n FROM pg_locks
-           WHERE locktype = 'advisory' AND NOT granted
-             AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
-        )) as Array<{ n: number }>;
-        if ((row?.n ?? 0) >= n) {
-          return;
-        }
-        await new Promise((r) => setTimeout(r, 10));
-      }
-      throw new Error(`fewer than ${n} backends waited for the user-data lock`);
-    };
-
     it("an accept that waited for the inviter's erasure sees it and is refused; nothing is left", async () => {
       const { token } = await households.createInvitation(inviter);
       // Hold the inviter's shared lock, so the erasure queues for its exclusive lock first and the
@@ -1338,7 +1345,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       await advisoryLockWaiters(1);
       const accept = households.acceptInvitation(joiner, token).then(
         () => "joined",
-        (err: { status?: number }) => err.status,
+        (error: { status?: number }) => error.status,
       );
       await advisoryLockWaiters(2);
       await holder.commitTransaction();

@@ -120,22 +120,22 @@ describe("floorFor", () => {
   });
 });
 
-describe("checkScore", () => {
-  const at = (score: number) => ({
-    counts: {
-      killed: 0,
-      timeout: 0,
-      survived: 0,
-      noCoverage: 0,
-      errors: 0,
-      ignored: 0,
-      pending: 0,
-      total: 1,
-    },
-    score,
-    files: [],
-  });
+const at = (score: number) => ({
+  counts: {
+    killed: 0,
+    timeout: 0,
+    survived: 0,
+    noCoverage: 0,
+    errors: 0,
+    ignored: 0,
+    pending: 0,
+    total: 1,
+  },
+  score,
+  files: [],
+});
 
+describe("checkScore", () => {
   test("passes at the floor and fails just under it", () => {
     expect(checkScore(at(54), { floor: 54 }).status).toBe("ok");
     expect(checkScore(at(53.99), { floor: 54 })).toEqual({

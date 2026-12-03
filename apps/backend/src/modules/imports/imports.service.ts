@@ -146,7 +146,7 @@ export class ImportsService {
         if (!month.ok) {
           errors.push({
             ref: b.accountRef,
-            ...(month.code === "bad_month" ? {} : { month: b.month }),
+            ...(month.code !== "bad_month" && { month: b.month }),
             code: month.code,
           });
           continue;
@@ -408,14 +408,16 @@ export class ImportsService {
             termMonths: staged.details?.termMonths ?? null,
             fixedRateEndDate: staged.details?.fixedRateEndDate ?? null,
           });
-        } catch (err) {
+        } catch (error) {
           // Name the failing row (AI-9): the whole commit still rolls back, but the 400 says which
           // staged row broke which rule. Only the row's ref is shown: import responses carry no
           // account names or values (api-contract imports.ts).
-          if (err instanceof BadRequestException) {
-            throw new BadRequestException(`Imported account in row ${staged.ref}: ${err.message}`);
+          if (error instanceof BadRequestException) {
+            throw new BadRequestException(
+              `Imported account in row ${staged.ref}: ${error.message}`,
+            );
           }
-          throw err;
+          throw error;
         }
         toCreate.push({ ref: staged.ref, account: m.create(Account, { ...fields, userId }) });
       }

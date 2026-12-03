@@ -40,7 +40,10 @@ async function start(env: Env, allow?: () => boolean, status = 200) {
   });
   servers.push(server);
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const nextLine = () => new Promise<void>((r) => (notify = r));
+  const nextLine = () =>
+    new Promise<void>((r) => {
+      notify = r;
+    });
   return { base, lines, nextLine };
 }
 
@@ -48,7 +51,10 @@ const nav = (extra: Record<string, string> = {}) => ({
   headers: { accept: "text/html,application/xhtml+xml", "user-agent": BROWSER, ...extra },
 });
 // Negative cases: nothing is emitted, so wait one macrotask after the response has been read.
-const settle = () => new Promise((r) => setImmediate(r));
+const settle = () =>
+  new Promise((r) => {
+    setImmediate(r);
+  });
 
 afterEach(() => {
   for (const s of servers.splice(0)) {

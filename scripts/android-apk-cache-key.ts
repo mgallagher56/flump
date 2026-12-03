@@ -314,17 +314,19 @@ export function gatherInputs(root: string): Array<KeyInput> {
   ];
 }
 
+const summary = (text: string) => {
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+  }
+};
+
+const output = (line: string) => {
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `${line}\n`);
+  }
+};
+
 if (import.meta.main) {
-  const output = (line: string) => {
-    if (process.env.GITHUB_OUTPUT) {
-      appendFileSync(process.env.GITHUB_OUTPUT, `${line}\n`);
-    }
-  };
-  const summary = (text: string) => {
-    if (process.env.GITHUB_STEP_SUMMARY) {
-      appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
-    }
-  };
   try {
     const inputs = gatherInputs(process.cwd());
     const key = cacheKey(inputs);

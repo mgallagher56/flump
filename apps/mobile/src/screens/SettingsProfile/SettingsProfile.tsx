@@ -43,8 +43,8 @@ const EDGES = ["right", "bottom", "left"] as const;
 export interface SettingsProfileProps {
   /** Restored without reaching Flump: the page says so and sends nothing. */
   offline: boolean;
-  onRetry(): void;
-  onSignOut(): void;
+  onRetry: () => void;
+  onSignOut: () => void;
   /** The website, for the terms screen. */
   marketingOrigin: string;
   /** Web's onboarding, for a person who has not finished setting up. */
@@ -348,7 +348,7 @@ function NetWorthChoices({
   profile: AppProfile;
   choices: NetWorthChoicesAvailable | null;
   saves: ProfileSaves;
-  onLayoutY(y: number): void;
+  onLayoutY: (y: number) => void;
 }) {
   const basis = useMemo(() => netWorthBasisFromProfile(profile), [profile]);
   const showProperty = choices?.property ?? true;
@@ -421,7 +421,7 @@ function Sections({ profile, saves }: { profile: AppProfile; saves: ProfileSaves
       {
         enabledPages: withSelfAssessment(profile.enabledPages, next),
         // Written only when the profile carries the list, so an older backend's is not invented.
-        ...(Array.isArray(widgets) ? { dashboardWidgets: withSelfAssessment(widgets, next) } : {}),
+        ...(Array.isArray(widgets) && { dashboardWidgets: withSelfAssessment(widgets, next) }),
       },
       SAVE.selfAssessmentFailed,
     );

@@ -48,14 +48,14 @@ describe("SAMPLE_MOMENTS", () => {
   });
 });
 
-describe("budget: fill the bar", () => {
-  const root = () =>
-    sample(
-      `<svg><rect data-bar-segment></rect><rect data-bar-segment></rect><rect data-bar-left></rect></svg>
+const root = () =>
+  sample(
+    `<svg><rect data-bar-segment></rect><rect data-bar-segment></rect><rect data-bar-left></rect></svg>
        <ol><li data-budget-row></li><li data-budget-row></li></ol>
        <p data-budget-stat></p><p data-budget-stat>${COUNT}</p>`,
-    );
+  );
 
+describe("budget: fill the bar", () => {
   it("fills each outgoing from the left in turn, its row coming up beside it, then what is left over", () => {
     const { calls, moved } = run("budget", root());
     const segments = calls.filter(([, from]) => from.scaleX === 0 && from.opacity === undefined);

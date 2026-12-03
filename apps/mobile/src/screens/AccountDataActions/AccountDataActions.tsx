@@ -9,7 +9,7 @@ export interface AccountDataActionsProps {
   /** Restored offline: both actions are disabled (the screen says why, once). */
   offline?: boolean;
   /** Opens "Delete your account". */
-  onOpenDelete(): void;
+  onOpenDelete: () => void;
 }
 
 /**

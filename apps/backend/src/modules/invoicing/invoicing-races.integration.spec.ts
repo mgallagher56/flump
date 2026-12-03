@@ -25,6 +25,23 @@ import { InvoicingService } from "./invoicing.service";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const PERSON = ["user", "races", String(Date.now())].join("_");
 
+/** One request won and the other was refused with a 409, not a 500. */
+const oneWonOneRefused = <T>(results: Array<PromiseSettledResult<T>>): T => {
+  const won = results.filter((r): r is PromiseFulfilledResult<T> => r.status === "fulfilled");
+  const lost = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+  expect(lost.map((r) => (r.reason as Error).constructor.name)).toEqual(["ConflictException"]);
+  expect(lost[0]?.reason).toBeInstanceOf(ConflictException);
+  expect(won).toHaveLength(1);
+  return (won[0] as PromiseFulfilledResult<T>).value;
+};
+
+const release = async (runner: QueryRunner): Promise<void> => {
+  await runner.commitTransaction();
+  await runner.release();
+};
+
+const ignore = () => undefined;
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "invoicing races (real Postgres)",
   () => {
@@ -48,7 +65,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const record = (query: string) => {
         queries.push(query);
       };
-      const ignore = () => undefined;
       ds = new DataSource({
         ...options,
         migrations,
@@ -89,7 +105,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         description,
         hoursWorked: 2,
         hourlyRate: 50,
-      } as never);
+      });
       return entry.id;
     };
 
@@ -98,7 +114,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         clientName,
         issueDate: "2026-11-03",
         workLogEntryIds: entryIds,
-      } as never);
+      });
       return invoice.id;
     };
 
@@ -109,11 +125,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await runner.startTransaction();
       await runner.query(`SELECT id FROM work_log_entries WHERE id = ANY($1) FOR UPDATE`, [ids]);
       return runner;
-    };
-
-    const release = async (runner: QueryRunner): Promise<void> => {
-      await runner.commitTransaction();
-      await runner.release();
     };
 
     /** Waits (up to 5s) until `count` other sessions are blocked on a lock. */
@@ -130,7 +141,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         if (Date.now() > deadline) {
           throw new Error(`only ${row?.n ?? 0} of ${count} requests blocked`);
         }
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 20);
+        });
       }
     };
 
@@ -142,16 +155,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       return rows.map((r) => r.invoice_id);
     };
 
-    /** One request won and the other was refused with a 409, not a 500. */
-    const oneWonOneRefused = <T>(results: Array<PromiseSettledResult<T>>): T => {
-      const won = results.filter((r): r is PromiseFulfilledResult<T> => r.status === "fulfilled");
-      const lost = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
-      expect(lost.map((r) => (r.reason as Error).constructor.name)).toEqual(["ConflictException"]);
-      expect(lost[0]?.reason).toBeInstanceOf(ConflictException);
-      expect(won).toHaveLength(1);
-      return (won[0] as PromiseFulfilledResult<T>).value;
-    };
-
     it("two draft invoices taking the same free entries in opposite row orders: one wins, the other gets a 409, no deadlock", async () => {
       const [ownA, ownB, e1, e2] = [
         await workLog("A's own"),
@@ -159,8 +162,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await workLog("free one"),
         await workLog("free two"),
       ];
-      const invoiceA = await invoiceFor([ownA as string], "Client A");
-      const invoiceB = await invoiceFor([ownB as string], "Client B");
+      const invoiceA = await invoiceFor([ownA], "Client A");
+      const invoiceB = await invoiceFor([ownB], "Client B");
 
       // Postgres promises no row order without ORDER BY. Return the second unordered read of the
       // requested entries reversed, as another plan could, so the two requests meet the rows in
@@ -180,10 +183,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         return rows;
       });
 
-      const holder = await holdRows([e1 as string, e2 as string]);
+      const holder = await holdRows([e1, e2]);
       const requests = [
-        service.updateInvoice(PERSON, invoiceA, { workLogEntryIds: [ownA, e1, e2] } as never),
-        service.updateInvoice(PERSON, invoiceB, { workLogEntryIds: [ownB, e1, e2] } as never),
+        service.updateInvoice(PERSON, invoiceA, { workLogEntryIds: [ownA, e1, e2] }),
+        service.updateInvoice(PERSON, invoiceB, { workLogEntryIds: [ownB, e1, e2] }),
       ];
       await waitForBlocked(2);
       await release(holder);
@@ -192,7 +195,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const winnerId = winner.invoice.id;
       const loserId = winnerId === invoiceA ? invoiceB : invoiceA;
       const loserOwn = winnerId === invoiceA ? ownB : ownA;
-      expect(await linkedTo([e1 as string, e2 as string])).toEqual([winnerId, winnerId]);
+      expect(await linkedTo([e1, e2])).toEqual([winnerId, winnerId]);
       // The guard itself: Postgres takes a statement's row locks in its output order, so every
       // locking read of work-log rows must sort by id before FOR UPDATE. Without the sort, two
       // requests can lock the same rows in different orders whatever the JavaScript order is.
@@ -242,7 +245,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const requests: Array<Promise<string>> = [
         invoiceFor([e1], "New"),
         service
-          .updateInvoice(PERSON, invoiceB, { workLogEntryIds: [ownB, e1] } as never)
+          .updateInvoice(PERSON, invoiceB, { workLogEntryIds: [ownB, e1] })
           .then((view) => view.invoice.id),
       ];
       await waitForBlocked(2);

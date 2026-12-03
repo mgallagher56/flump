@@ -60,12 +60,12 @@ describe("FeatureIndex", () => {
     const details = detailsOf("net-worth");
     const panel = details.querySelector<HTMLElement>("[data-line-panel]") as HTMLElement;
     const runs: Array<{ frames: Array<Keyframe>; finish: () => void }> = [];
-    panel.animate = ((frames: Array<Keyframe>) => {
+    panel.animate = (frames: Array<Keyframe>) => {
       const run = { frames, finish: () => {}, onfinish: null as null | (() => void) };
       run.finish = () => run.onfinish?.();
       runs.push(run);
       return run as unknown as Animation;
-    }) as typeof panel.animate;
+    };
     panel.getAnimations = () => [];
     expect(toggleLine(details)).toBe(true);
     expect(details.open).toBe(true);
@@ -90,10 +90,10 @@ describe("FeatureIndex", () => {
     const details = detailsOf("net-worth");
     const panel = details.querySelector<HTMLElement>("[data-line-panel]") as HTMLElement;
     let animated = 0;
-    panel.animate = (() => {
+    panel.animate = () => {
       animated += 1;
       return { onfinish: null } as unknown as Animation;
-    }) as typeof panel.animate;
+    };
     const summary = details.querySelector("summary") as HTMLElement;
     fireEvent.click(summary);
     expect(details.open).toBe(true);
@@ -107,10 +107,10 @@ describe("FeatureIndex", () => {
     const details = detailsOf("net-worth");
     const panel = details.querySelector<HTMLElement>("[data-line-panel]") as HTMLElement;
     const runs: Array<Array<Keyframe>> = [];
-    panel.animate = ((frames: Array<Keyframe>) => {
+    panel.animate = (frames: Array<Keyframe>) => {
       runs.push(frames);
       return { onfinish: null } as unknown as Animation;
-    }) as typeof panel.animate;
+    };
     panel.getAnimations = () => [];
     toggleLine(details);
     toggleLine(details);

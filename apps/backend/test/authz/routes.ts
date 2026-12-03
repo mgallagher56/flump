@@ -85,8 +85,8 @@ export function registeredRoutes(): Array<RegisteredRoute> {
       routes.push({
         key: `${VERBS[verb]} ${joinPath(prefix, sub)}`,
         guarded: [...classGuards, ...methodGuards].includes(AuthGuard),
-        allowUninvited: Reflect.getMetadata(ALLOW_UNINVITED, handler as object) === true,
-        allowWithoutTerms: readReason(Reflect.getMetadata(ALLOW_WITHOUT_TERMS, handler as object)),
+        allowUninvited: Reflect.getMetadata(ALLOW_UNINVITED, handler) === true,
+        allowWithoutTerms: readReason(Reflect.getMetadata(ALLOW_WITHOUT_TERMS, handler)),
       });
     }
   }

@@ -253,10 +253,12 @@ export class UserProfileController {
     const write = (chunk: string) =>
       new Promise<void>((resolve, reject) => {
         if (res.destroyed) {
-          return reject(new Error("client closed the export"));
+          reject(new Error("client closed the export"));
+          return;
         }
         if (res.write(chunk, "utf8")) {
-          return resolve();
+          resolve();
+          return;
         }
         const onDrain = () => {
           res.off("close", onClose);
@@ -272,8 +274,8 @@ export class UserProfileController {
     try {
       await run(write);
       res.end();
-    } catch (err) {
-      this.logger.warn(`Export failed: ${safeErrorSummary(err)}`);
+    } catch (error) {
+      this.logger.warn(`Export failed: ${safeErrorSummary(error)}`);
       if (!res.headersSent) {
         res.removeHeader("Content-Disposition");
         // Thrown so the exception filter answers in the shared error envelope (BE-09).

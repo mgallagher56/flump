@@ -151,16 +151,16 @@ describe("workflowStep", () => {
   });
 });
 
-describe("treeDigest", () => {
-  const tree = () => {
-    const dir = mkdtempSync(join(tmpdir(), "prebuild-"));
-    mkdirSync(join(dir, "app/src/main"), { recursive: true });
-    writeFileSync(join(dir, "app/src/main/AndroidManifest.xml"), "<manifest/>");
-    writeFileSync(join(dir, "gradlew"), "#!/bin/sh");
-    chmodSync(join(dir, "gradlew"), 0o755);
-    return dir;
-  };
+const tree = () => {
+  const dir = mkdtempSync(join(tmpdir(), "prebuild-"));
+  mkdirSync(join(dir, "app/src/main"), { recursive: true });
+  writeFileSync(join(dir, "app/src/main/AndroidManifest.xml"), "<manifest/>");
+  writeFileSync(join(dir, "gradlew"), "#!/bin/sh");
+  chmodSync(join(dir, "gradlew"), 0o755);
+  return dir;
+};
 
+describe("treeDigest", () => {
   test("is the same for the same files and changes with a file's content", () => {
     const a = tree();
     const b = tree();

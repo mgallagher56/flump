@@ -19,7 +19,7 @@ export interface SavedFiguresFrameProps {
   now: number;
   /** A reconnect from Try again is running. */
   checking: boolean;
-  onTryAgain(): void;
+  onTryAgain: () => void;
   /** The screen showing the saved figures. */
   children?: ReactNode;
 }

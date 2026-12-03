@@ -316,26 +316,26 @@ describe("HomeFeatures: the carousel where the browser has no scrollend (Safari 
   });
 });
 
-describe("featuresMoment", () => {
-  /** A list whose right edge is at 400px, with one tile per left edge given. */
-  const band = (lefts: Array<number> | null) => {
-    const root = document.createElement("section");
-    if (lefts) {
-      const list = document.createElement("ul");
-      list.id = FEATURES_LIST_ID;
-      list.getBoundingClientRect = () => ({ right: 400 }) as DOMRect;
-      for (const left of lefts) {
-        const tile = document.createElement("li");
-        tile.getBoundingClientRect = () => ({ left }) as DOMRect;
-        list.append(tile);
-      }
-      root.append(list);
+/** A list whose right edge is at 400px, with one tile per left edge given. */
+const band = (lefts: Array<number> | null) => {
+  const root = document.createElement("section");
+  if (lefts) {
+    const list = document.createElement("ul");
+    list.id = FEATURES_LIST_ID;
+    list.getBoundingClientRect = () => ({ right: 400 }) as DOMRect;
+    for (const left of lefts) {
+      const tile = document.createElement("li");
+      tile.getBoundingClientRect = () => ({ left }) as DOMRect;
+      list.append(tile);
     }
-    const from = vi.fn();
-    featuresMoment({ gsap: { from } } as unknown as GsapKit, root);
-    return { root, from };
-  };
+    root.append(list);
+  }
+  const from = vi.fn();
+  featuresMoment({ gsap: { from } } as unknown as GsapKit, root);
+  return { root, from };
+};
 
+describe("featuresMoment", () => {
   it("brings in only the tiles at least 24px inside the list's right edge, once by time", () => {
     // Edge 400 - 24 = 376: a tile at 375 is in view, one at 376 is off to the side.
     const { root, from } = band([0, 375, 376, 600]);

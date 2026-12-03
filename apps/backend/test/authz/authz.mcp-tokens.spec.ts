@@ -26,6 +26,22 @@ vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
  */
 const dbMode = resolveDbTestMode(process.env);
 
+const withEnv = async (env: Record<string, string>, fn: () => Promise<void>) => {
+  const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, env);
+  try {
+    await fn();
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
+    }
+  }
+};
+
 describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)", () => {
   let h: AuthzHarness;
   const exercised = new Set<string>();
@@ -148,7 +164,7 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
       expect(res.status).toBe(200);
       sizes.push(res.body.length);
       seen.push(...res.body.map((e: { id: string }) => e.id));
-      cursor = (res.headers["x-next-cursor"] as string | undefined) ?? null;
+      cursor = res.headers["x-next-cursor"] ?? null;
     } while (cursor && sizes.length < 10);
     expect(sizes).toEqual([2, 2, 1]);
     expect(new Set(seen).size).toBe(5);
@@ -247,22 +263,6 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
   });
 
   describe("MCP access gates do not widen access", () => {
-    const withEnv = async (env: Record<string, string>, fn: () => Promise<void>) => {
-      const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
-      Object.assign(process.env, env);
-      try {
-        await fn();
-      } finally {
-        for (const [k, v] of Object.entries(saved)) {
-          if (v === undefined) {
-            delete process.env[k];
-          } else {
-            process.env[k] = v;
-          }
-        }
-      }
-    };
-
     it("an allowlist excluding B refuses B's mint and export, but list and revoke stay own-scoped", async () => {
       await withEnv({ MCP_OPEN_ACCESS: "false", MCP_ALLOWED_USER_IDS: USER_A }, async () => {
         const mint = await h.call("post", "/mcp-tokens", h.tokens.b, { name: "B", expiryDays: 30 });

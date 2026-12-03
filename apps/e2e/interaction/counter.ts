@@ -25,6 +25,18 @@ type CounterEvent =
   | { kind: "key"; key: string }
   | { kind: "dialogs"; open: number };
 
+const visible = (el: Element): boolean => {
+  if (el.closest("[hidden]")) {
+    return false;
+  }
+  const style = getComputedStyle(el);
+  if (style.display === "none" || style.visibility === "hidden") {
+    return false;
+  }
+  const rect = el.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0;
+};
+
 /** Runs in the page before any of its own scripts. Kept self-contained: it is serialised. */
 function installListener(args: { binding: string; selector: string }): void {
   const w = window as unknown as Record<string, unknown>;
@@ -54,17 +66,6 @@ function installListener(args: { binding: string; selector: string }): void {
     true,
   );
 
-  const visible = (el: Element): boolean => {
-    if (el.closest("[hidden]")) {
-      return false;
-    }
-    const style = getComputedStyle(el);
-    if (style.display === "none" || style.visibility === "hidden") {
-      return false;
-    }
-    const rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0;
-  };
   let last = 0;
   const check = () => {
     const showing = [...document.querySelectorAll(args.selector)].filter(
@@ -144,7 +145,12 @@ export class InteractionCounter {
   }
 
   private async flush(): Promise<void> {
-    await this.page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    await this.page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        }),
+    );
   }
 
   snapshot(): FlowCost {

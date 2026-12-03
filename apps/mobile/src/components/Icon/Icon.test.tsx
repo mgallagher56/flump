@@ -15,6 +15,11 @@ const textSize = (fontScale: number) =>
 
 afterEach(() => jest.restoreAllMocks());
 
+/** react-native-svg hands colours to native as ARGB integers, signed in a gradient's stops. */
+const argb = (hex: string) => 0xff_00_00_00 | Number.parseInt(hex.slice(1), 16) | 0;
+
+const json = () => JSON.stringify(screen.toJSON());
+
 describe("Icon", () => {
   it("draws every shape of the named icon on lucide's 24 grid with a 2 point round stroke", async () => {
     await render(
@@ -98,9 +103,6 @@ describe("Icon", () => {
     expect(screen.getByTestId("i", HIDDEN).props.style).toEqual({ width: 20, height: 20 });
   });
 
-  const json = () => JSON.stringify(screen.toJSON());
-  /** react-native-svg hands colours to native as ARGB integers, signed in a gradient's stops. */
-  const argb = (hex: string) => 0xff_00_00_00 | Number.parseInt(hex.slice(1), 16) | 0;
   interface HostNode {
     type: string;
     props: Record<string, unknown>;

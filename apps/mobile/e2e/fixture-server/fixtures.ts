@@ -978,6 +978,9 @@ export type SnapshotWriteError =
   | { status: 400; code: "validation_failed"; message: string }
   | { status: 404; code: "not_found"; message: string };
 
+const later = (a: string | null, b: string) =>
+  a === null || compareCheckInMonths(b, a) > 0 ? b : a;
+
 /**
  * Applies `PUT /snapshots/:month` the way the backend does: liabilities stored negative, one row
  * per account and month, the balance moved by a current-month write, and the check-in months
@@ -1049,8 +1052,6 @@ export function applySnapshot(
     return { accountId: account.id, value, asOfDate, source };
   });
 
-  const later = (a: string | null, b: string) =>
-    a === null || compareCheckInMonths(b, a) > 0 ? b : a;
   if (body.complete === true) {
     // The backend's started month is the latest check-in row, finished or not.
     store.latestStartedMonth = later(store.latestStartedMonth, month);

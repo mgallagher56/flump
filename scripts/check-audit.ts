@@ -25,8 +25,8 @@ export function defaultRunner(env: Record<string, string | undefined> = process.
       });
       // A non-zero exit just means advisories were found; stdout is still the report.
       return { stdout: proc.stdout.toString() };
-    } catch (err) {
-      return { stdout: "", error: err instanceof Error ? err.message : String(err) };
+    } catch (error) {
+      return { stdout: "", error: error instanceof Error ? error.message : String(error) };
     }
   };
 }
@@ -81,17 +81,17 @@ export function run(opts: {
     if (!Array.isArray(allow)) {
       throw new Error("not an array");
     }
-  } catch (err) {
+  } catch (error) {
     log(
-      `check-audit: cannot read allow-list ${opts.allowFile}: ${err instanceof Error ? err.message : err}`,
+      `check-audit: cannot read allow-list ${opts.allowFile}: ${error instanceof Error ? error.message : error}`,
     );
     return 3;
   }
   let result: ReturnType<typeof evaluateAudit>;
   try {
     result = evaluateAudit(report, allow, { threshold: "high", today: opts.today });
-  } catch (err) {
-    log(`check-audit: ${err instanceof Error ? err.message : err}`);
+  } catch (error) {
+    log(`check-audit: ${error instanceof Error ? error.message : error}`);
     return 3;
   }
   for (const w of result.warnings) {

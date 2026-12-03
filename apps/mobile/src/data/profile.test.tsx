@@ -54,9 +54,7 @@ describe("patchProfile", () => {
 
   it("refuses a body the strict contract refuses, before any request", async () => {
     const api = fakeApi({ "PATCH /user-profile": () => ({}) });
-    await expect(
-      patchProfile(api.client, { checkInDay: 32 } as never, UPDATED_AT),
-    ).rejects.toThrow();
+    await expect(patchProfile(api.client, { checkInDay: 32 }, UPDATED_AT)).rejects.toThrow();
     await expect(
       patchProfile(api.client, { notAField: true } as never, UPDATED_AT),
     ).rejects.toThrow();

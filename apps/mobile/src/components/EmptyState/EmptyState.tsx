@@ -10,7 +10,7 @@ interface EmptyStateAction {
   label: string;
   /** The spoken name when it differs from the words (a website button says what it was for). */
   accessibilityLabel?: string;
-  onPress(): void;
+  onPress: () => void;
   /** `primary` for the one main action (the default); `link` for one that opens the website. */
   variant?: "primary" | "link";
   testID?: string;

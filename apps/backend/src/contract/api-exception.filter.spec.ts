@@ -64,6 +64,20 @@ function run(exception: unknown, req?: Record<string, unknown>) {
   return res as typeof res & { body: ErrorResponse };
 }
 
+const parserError = (status: number, type: string, error = new Error("x")) =>
+  Object.assign(error, { status, type, expose: true });
+
+const httpError = (status: unknown) =>
+  Object.assign(new Error("x"), { status, type: "some.type", expose: true });
+
+const queryFailed = (code: string, detail: string) =>
+  new QueryFailedError("UPDATE accounts SET balance = $1", [123], {
+    code,
+    message: detail,
+    constraint: "CHK_accounts_liability_sign",
+    column: "balance",
+  } as unknown as Error);
+
 describe("ApiExceptionFilter", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -141,11 +155,7 @@ describe("ApiExceptionFilter", () => {
     const { res: headerSink } = setup();
     let thrown: unknown;
     try {
-      rejectRateLimited(
-        headerSink,
-        { allowed: false, retryAfterSeconds: 42 } as never,
-        "/accounts",
-      );
+      rejectRateLimited(headerSink, { allowed: false, retryAfterSeconds: 42 }, "/accounts");
     } catch (error) {
       thrown = error;
     }
@@ -248,14 +258,6 @@ describe("ApiExceptionFilter", () => {
   });
 
   describe("Postgres errors (TypeORM QueryFailedError with driverError.code)", () => {
-    const queryFailed = (code: string, detail: string) =>
-      new QueryFailedError("UPDATE accounts SET balance = $1", [123], {
-        code,
-        message: detail,
-        constraint: "CHK_accounts_liability_sign",
-        column: "balance",
-      } as unknown as Error);
-
     it("maps a check_violation (23514) to 422 constraint_violation without schema names", () => {
       const res = run(
         queryFailed("23514", 'new row violates check constraint "CHK_accounts_liability_sign"'),
@@ -345,8 +347,6 @@ describe("ApiExceptionFilter", () => {
   });
 
   it("trusts only a 4xx status from an http-errors client error", () => {
-    const httpError = (status: unknown) =>
-      Object.assign(new Error("x"), { status, type: "some.type", expose: true });
     // 302 and 503 are not client errors, and "413" is not a number: all are our failure, a 500.
     for (const status of [302, 503, "413"]) {
       const res = run(httpError(status));
@@ -361,8 +361,6 @@ describe("ApiExceptionFilter", () => {
   });
 
   it("words body-parser's own errors as Nest's wrapped forms are worded", () => {
-    const parserError = (status: number, type: string, error = new Error("x")) =>
-      Object.assign(error, { status, type, expose: true });
     // Same status, same user message, whichever layer raised it.
     expect(run(parserError(413, "entity.too.large")).body.message).toBe(
       run(new PayloadTooLargeException("request entity too large")).body.message,

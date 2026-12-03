@@ -37,6 +37,9 @@ const pressDown = (name: string) =>
 const lift = (name: string) =>
   fireEvent(screen.getByRole("button", { name }), "responderRelease", touch(500));
 
+const faces = () =>
+  JSON.stringify(screen.toJSON()).split('"type":"RNSVGLinearGradient"').length - 1;
+
 describe("Button", () => {
   afterEach(() => jest.useRealTimers());
 
@@ -115,8 +118,6 @@ describe("Button", () => {
   });
 
   it("only an enabled primary has the lit face (gradients.buttonPrimary)", async () => {
-    const faces = () =>
-      JSON.stringify(screen.toJSON()).split('"type":"RNSVGLinearGradient"').length - 1;
     await render(
       <ThemeProvider scheme="light">
         <Button label="Primary" />

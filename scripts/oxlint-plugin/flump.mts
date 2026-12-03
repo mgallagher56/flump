@@ -500,7 +500,7 @@ const playwrightValidDescribeCallback: Rule = {
           return;
         }
         const args = children(node, "arguments");
-        const callback = args[args.length - 1];
+        const callback = args.at(-1);
         if (!callback || !FUNCTION_TYPES.has(callback.type)) {
           context.report({
             node,

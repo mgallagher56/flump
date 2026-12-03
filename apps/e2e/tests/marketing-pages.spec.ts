@@ -547,40 +547,40 @@ for (const row of PAGES) {
   });
 }
 
-test.describe("marketing: the header's Reduce motion across pages (MK14)", () => {
-  /**
-   * A desktop page that records what <html> carries when <body> first appears: nothing can paint
-   * before then, so that is the state of the first paint. `press` uses the keyboard.
-   */
-  async function openRecorded(browser: Browser) {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    await context.addInitScript(() => {
-      const record = new MutationObserver(() => {
-        if (!document.body) {
-          return;
-        }
-        (window as unknown as { motionAtBody: string | null }).motionAtBody =
-          document.documentElement.getAttribute("data-motion");
-        record.disconnect();
-      });
-      record.observe(document, { childList: true, subtree: true });
+/**
+ * A desktop page that records what <html> carries when <body> first appears: nothing can paint
+ * before then, so that is the state of the first paint. `press` uses the keyboard.
+ */
+async function openRecorded(browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.addInitScript(() => {
+    const record = new MutationObserver(() => {
+      if (!document.body) {
+        return;
+      }
+      (window as unknown as { motionAtBody: string | null }).motionAtBody =
+        document.documentElement.getAttribute("data-motion");
+      record.disconnect();
     });
-    const page = await context.newPage();
-    const reduce = page.getByRole("banner").getByRole("button", { name: "Reduce motion" });
-    return {
-      context,
-      page,
-      reduce,
-      atBody: () =>
-        page.evaluate(() => (window as unknown as { motionAtBody: string | null }).motionAtBody),
-      press: async (pressed: "true" | "false") => {
-        await reduce.focus();
-        await page.keyboard.press("Enter");
-        await expect(reduce).toHaveAttribute("aria-pressed", pressed);
-      },
-    };
-  }
+    record.observe(document, { childList: true, subtree: true });
+  });
+  const page = await context.newPage();
+  const reduce = page.getByRole("banner").getByRole("button", { name: "Reduce motion" });
+  return {
+    context,
+    page,
+    reduce,
+    atBody: () =>
+      page.evaluate(() => (window as unknown as { motionAtBody: string | null }).motionAtBody),
+    press: async (pressed: "true" | "false") => {
+      await reduce.focus();
+      await page.keyboard.press("Enter");
+      await expect(reduce).toHaveAttribute("aria-pressed", pressed);
+    },
+  };
+}
 
+test.describe("marketing: the header's Reduce motion across pages (MK14)", () => {
   test("is remembered across a page change and a fresh load, applied before first paint", async ({
     browser,
   }) => {

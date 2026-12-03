@@ -65,19 +65,17 @@ describe("InMemoryIdentityAdapter.revokeSession", () => {
   });
 });
 
+const withGetUser = () => {
+  const adapter = new WorkOSIdentityAdapter(new ConfigService({ WORKOS_API_KEY: placeholderKey }));
+  const client = (adapter as unknown as { client: { userManagement: { getUser: unknown } } })
+    .client;
+  const getUser = vi.fn<(userId: string) => Promise<{ email?: string | null } | null>>();
+  client.userManagement.getUser = getUser;
+  return { adapter, getUser };
+};
+
 describe("WorkOSIdentityAdapter.getUserEmail", () => {
   afterEach(() => vi.restoreAllMocks());
-
-  const withGetUser = () => {
-    const adapter = new WorkOSIdentityAdapter(
-      new ConfigService({ WORKOS_API_KEY: placeholderKey }),
-    );
-    const client = (adapter as unknown as { client: { userManagement: { getUser: unknown } } })
-      .client;
-    const getUser = vi.fn<(userId: string) => Promise<{ email?: string | null } | null>>();
-    client.userManagement.getUser = getUser;
-    return { adapter, getUser };
-  };
 
   it("returns the user email from WorkOS", async () => {
     const { adapter, getUser } = withGetUser();

@@ -131,6 +131,15 @@ const git = (args: Array<string>): string => {
   return out.stdout;
 };
 
+// A lockfile this cannot read counts as changed: the full set runs.
+const closure = (text: string) => {
+  try {
+    return lockClosure(Bun.JSONC.parse(text) as BunLock, "apps/mobile").join("\n");
+  } catch {
+    return randomUUID();
+  }
+};
+
 if (import.meta.main) {
   const event = process.env.GITHUB_EVENT_NAME ?? "";
   const base = process.env.BASE_REF ?? "";
@@ -145,14 +154,6 @@ if (import.meta.main) {
       .filter(Boolean);
     const at = (ref: string, path: string) => git(["show", `${ref}:${path}`]);
     const workflow = ".github/workflows/ci-pipeline.yml";
-    // A lockfile this cannot read counts as changed: the full set runs.
-    const closure = (text: string) => {
-      try {
-        return lockClosure(Bun.JSONC.parse(text) as BunLock, "apps/mobile").join("\n");
-      } catch {
-        return randomUUID();
-      }
-    };
     input = {
       event,
       changed,

@@ -70,12 +70,12 @@ export interface CheckInQueries {
   profile: { data?: UserProfile | null; error: unknown; isFetching: boolean };
   checkIns: { data?: CheckIns; error: unknown; isFetching: boolean };
   /** Fetches whatever failed again. */
-  refetch(): void;
+  refetch: () => void;
   /**
    * Pull to refresh: every read is fetched again. What is on screen stays while it runs, and a
    * failed refresh keeps it (a read with data never shows as failed). Never rejects.
    */
-  refreshAll(): Promise<void>;
+  refreshAll: () => Promise<void>;
 }
 
 /** `GET /accounts`, cached under one key for the check-in, Home and Settings. */

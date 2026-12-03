@@ -84,7 +84,12 @@ describe("the browser activity", () => {
     const activity = createBrowserActivity();
     expect(activity.isOpen()).toBe(false);
     let finishFirst: (v: string) => void = () => {};
-    const first = activity.track(() => new Promise<string>((r) => (finishFirst = r)));
+    const first = activity.track(
+      () =>
+        new Promise<string>((r) => {
+          finishFirst = r;
+        }),
+    );
     const second = activity.track(async () => "second");
     expect(activity.isOpen()).toBe(true);
     expect(await second).toBe("second");

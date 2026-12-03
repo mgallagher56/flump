@@ -51,9 +51,11 @@ export class LastActiveInterceptor implements NestInterceptor {
         [userId],
       );
       return true;
-    } catch (err) {
+    } catch (error) {
       this.markedAt.set(userId, now - DAY_MS + RETRY_AFTER_FAILURE_MS);
-      this.logger.warn(`last_active_write_failed: ${err instanceof Error ? err.name : "error"}`);
+      this.logger.warn(
+        `last_active_write_failed: ${error instanceof Error ? error.name : "error"}`,
+      );
       return false;
     }
   }

@@ -22,12 +22,12 @@ export interface QuickBalanceUpdateProps {
    * Saves the figure typed, as shown (the caller stores a debt as minus the amount owed). Resolves
    * with what went wrong in web's words, or null once it saved.
    */
-  onSave(value: number): Promise<string | null>;
+  onSave: (value: number) => Promise<string | null>;
   /**
    * The form's check of what was typed (the account forms' own, so both say the same): what is
    * wrong under the field, or null. Runs on Save before anything is sent.
    */
-  check?(value: number | null, text: string): string | null;
+  check?: (value: number | null, text: string) => string | null;
   /**
    * The connection is down (E12 S7 follow-up): closed, there is no way in; left open when it
    * dropped, the field keeps what was typed, Save is off and one line says saving needs a connection.

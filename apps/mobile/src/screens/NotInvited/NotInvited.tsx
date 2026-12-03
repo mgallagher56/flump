@@ -4,7 +4,7 @@ import { AccountDataActions } from "../AccountDataActions";
 import { StatusMessage } from "../StatusMessage";
 
 export interface NotInvitedProps {
-  onSignOut(): void;
+  onSignOut: () => void;
   /**
    * Opens "Delete your account" (E12 S9). With it, "Download your data" shows too, as on web's
    * not-invited page: a removed member keeps their data until they delete it.

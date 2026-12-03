@@ -405,6 +405,8 @@ export interface SharedConstant {
   value: string;
 }
 
+const stem = (path: string) => path.replace(/\.tsx?$/, "").replace(/\/index$/, "");
+
 /**
  * The values `name` may have when this file imports it: the exporting file's value when the import
  * path can be resolved (relative, or `~/` for apps/web/app), else every exported constant of that
@@ -433,7 +435,6 @@ function importedValues(
   if (!target) {
     return candidates.map((c) => c.value);
   }
-  const stem = (path: string) => path.replace(/\.tsx?$/, "").replace(/\/index$/, "");
   return candidates.filter((c) => stem(c.file) === stem(target)).map((c) => c.value);
 }
 
@@ -498,9 +499,10 @@ export function findStorageKeys(
   return [...found.values()];
 }
 
+const bare = (key: string) => (key.endsWith("*") ? key.slice(0, -1) : key);
+
 /** True when a key listed in the map (a trailing `*` is a prefix) covers a key found in code. */
 export const keyCovers = (listed: string, found: string): boolean => {
-  const bare = (key: string) => (key.endsWith("*") ? key.slice(0, -1) : key);
   if (listed.endsWith("*")) {
     return bare(found).startsWith(bare(listed));
   }

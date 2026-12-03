@@ -74,6 +74,16 @@ function TypedScreen() {
   );
 }
 
+const tree = (shell: Shell) => (
+  <ThemeProvider scheme="light">
+    <ShellContext.Provider value={shell}>
+      <OfflineReading now={() => NOW}>
+        <TypedScreen />
+      </OfflineReading>
+    </ShellContext.Provider>
+  </ThemeProvider>
+);
+
 describe("OfflineReading when the connection drops mid-session (E12 S7 follow-up)", () => {
   const base: Shell = {
     offline: false,
@@ -82,15 +92,6 @@ describe("OfflineReading when the connection drops mid-session (E12 S7 follow-up
     marketingOrigin: "https://m.test.invalid",
     webAppOrigin: null,
   };
-  const tree = (shell: Shell) => (
-    <ThemeProvider scheme="light">
-      <ShellContext.Provider value={shell}>
-        <OfflineReading now={() => NOW}>
-          <TypedScreen />
-        </OfflineReading>
-      </ShellContext.Provider>
-    </ThemeProvider>
-  );
 
   it("keeps the screen, and what it holds, through the cache read and under the notice", async () => {
     const { rerender } = await render(tree(base));

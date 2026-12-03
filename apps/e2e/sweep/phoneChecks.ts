@@ -282,7 +282,9 @@ export function readPhoneMetrics(page: Page): Promise<PhoneMetrics> {
     if (chromeBottom > 0) {
       const y = window.scrollY;
       window.scrollTo(0, root.scrollHeight);
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await new Promise((r) => {
+        requestAnimationFrame(() => requestAnimationFrame(r));
+      });
       const main = document.querySelector("main") ?? document.body;
       const content = [...main.querySelectorAll("*")].filter(
         (el) =>

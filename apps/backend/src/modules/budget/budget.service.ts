@@ -225,8 +225,8 @@ export class BudgetService {
     }
     try {
       return await this.budgetEntryRepository.save(entry);
-    } catch (err) {
-      throw linkWriteError(err);
+    } catch (error) {
+      throw linkWriteError(error);
     }
   }
 
@@ -325,8 +325,8 @@ export class BudgetService {
 
     try {
       return await repository.save(entry);
-    } catch (err) {
-      throw linkWriteError(err);
+    } catch (error) {
+      throw linkWriteError(error);
     }
   }
 

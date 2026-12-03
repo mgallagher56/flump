@@ -116,8 +116,8 @@ async function call(
     const response = await fetch(new URL(route, base), {
       method: init.method ?? "GET",
       headers: {
-        ...(init.auth === false ? {} : { Authorization: `Bearer ${token}` }),
-        ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(init.auth !== false && { Authorization: `Bearer ${token}` }),
+        ...(init.body !== undefined && { "Content-Type": "application/json" }),
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       // A redirect could lead off this machine, so it is an error, never followed.

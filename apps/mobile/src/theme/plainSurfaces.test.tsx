@@ -15,10 +15,10 @@ beforeEach(() => {
   jest.spyOn(AccessibilityInfo, "isHighTextContrastEnabled").mockResolvedValue(false);
   jest.spyOn(AccessibilityInfo, "isDarkerSystemColorsEnabled").mockResolvedValue(false);
   jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation((name, listener) => {
-    listeners[name] = [...(listeners[name] ?? []), listener as Listener];
+    listeners[name] = [...(listeners[name] ?? []), listener];
     const remove = jest.fn();
     removes.push(remove);
-    return { remove } as never;
+    return { remove };
   });
 });
 afterEach(() => jest.restoreAllMocks());

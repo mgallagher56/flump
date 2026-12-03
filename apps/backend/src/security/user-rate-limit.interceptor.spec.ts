@@ -69,7 +69,7 @@ describe("UserRateLimitInterceptor shared buckets (M10)", () => {
     for (let i = 0; i < 5; i++) {
       await expect(run(interceptor, ctx)).resolves.toBe("ok");
     }
-    const err = await run(interceptor, ctx).catch((e: unknown) => e);
+    const err = await run(interceptor, ctx).catch((error: unknown) => error);
     expect(err).toBeInstanceOf(HttpException);
     expect((err as HttpException).getStatus()).toBe(429);
   });
@@ -131,25 +131,25 @@ describe("UserRateLimitInterceptor shared buckets (M10)", () => {
   });
 });
 
+/** A redeem request from `userId` at `ip`. */
+function redeemContext(userId: string, ip: string) {
+  const req = { method: "POST", path: "/x", route: { path: "/x" }, user: { id: userId }, ip };
+  const res = { setHeader: vi.fn() };
+  const ctx = {
+    getType: () => "http",
+    getHandler: () => handler,
+    getClass: () => class {},
+    switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }),
+  };
+  const reflector = new Reflector();
+  vi.spyOn(reflector, "getAllAndOverride").mockImplementation((key) =>
+    key === RATE_LIMIT_CLASS ? "inviteRedeem" : undefined,
+  );
+  return { ctx: ctx as never, reflector };
+}
+
 describe("UserRateLimitInterceptor inviteRedeem (per user and per address)", () => {
   afterEach(() => vi.restoreAllMocks());
-
-  /** A redeem request from `userId` at `ip`. */
-  function redeemContext(userId: string, ip: string) {
-    const req = { method: "POST", path: "/x", route: { path: "/x" }, user: { id: userId }, ip };
-    const res = { setHeader: vi.fn() };
-    const ctx = {
-      getType: () => "http",
-      getHandler: () => handler,
-      getClass: () => class {},
-      switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }),
-    };
-    const reflector = new Reflector();
-    vi.spyOn(reflector, "getAllAndOverride").mockImplementation((key) =>
-      key === RATE_LIMIT_CLASS ? "inviteRedeem" : undefined,
-    );
-    return { ctx: ctx as never, reflector };
-  }
 
   it("counts both keys in the shared store and refuses the sixth try from one address", async () => {
     const shared = new MemorySharedRateLimitStore();
@@ -168,7 +168,7 @@ describe("UserRateLimitInterceptor inviteRedeem (per user and per address)", () 
     ]);
     const { ctx, reflector } = redeemContext("user-6", "203.0.113.7");
     const err = await run(new UserRateLimitInterceptor(reflector, memory, shared), ctx).catch(
-      (e) => e,
+      (error) => error,
     );
     expect(err).toBeInstanceOf(HttpException);
     expect((err as HttpException).getStatus()).toBe(429);
@@ -201,7 +201,7 @@ describe("UserRateLimitInterceptor inviteRedeem (per user and per address)", () 
     const err = await run(
       new UserRateLimitInterceptor(reflector, new RateLimitStore(), shared),
       ctx,
-    ).catch((e) => e);
+    ).catch((error) => error);
     expect(err).toBeInstanceOf(HttpException);
     expect((err as HttpException).getStatus()).toBe(429);
     const res = (
@@ -246,7 +246,7 @@ describe("UserRateLimitInterceptor inviteRedeem (per user and per address)", () 
     const err = await run(
       new UserRateLimitInterceptor(reflector, new RateLimitStore(), broken()),
       ctx,
-    ).catch((e) => e);
+    ).catch((error) => error);
     expect(err).toBeInstanceOf(ServiceUnavailableException);
   });
 });
@@ -337,8 +337,8 @@ describe("UserRateLimitInterceptor: which requests are counted", () => {
     let err: unknown;
     try {
       run(interceptor, ctx);
-    } catch (e) {
-      err = e;
+    } catch (error) {
+      err = error;
     }
     expect((err as HttpException).getStatus()).toBe(429);
   });

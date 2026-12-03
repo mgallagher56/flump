@@ -11,7 +11,7 @@ export interface NetWorthBasisLineProps {
   /** What the net worth figure leaves out, from the engine (`NetWorthTotals.leftOut`). */
   leftOut: ReadonlyArray<NetWorthLeftOut>;
   /** Opens the app's net worth choices (Settings, Profile, E12 S9). */
-  onChangeWhatCounts(): void;
+  onChangeWhatCounts: () => void;
   /**
    * Opens the app's add form as a home estimate (E12 S8). Left out while saved figures show
    * offline (E12 S7): adding writes, so the line keeps its sentence and offers no link.

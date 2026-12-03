@@ -74,7 +74,7 @@ describe("ThemeContext", () => {
       { wrapper: ThemeProvider },
     );
     expect(seen[0]).toBe("light");
-    expect(seen[seen.length - 1]).toBe("dark");
+    expect(seen.at(-1)).toBe("dark");
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
   });
 });

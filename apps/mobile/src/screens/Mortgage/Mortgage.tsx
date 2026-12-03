@@ -78,15 +78,15 @@ export interface MortgageWebLinks {
 }
 
 export interface MortgageProps {
-  onSignOut(): void;
+  onSignOut: () => void;
   marketingOrigin: string;
   links: MortgageWebLinks;
   /** Opens S8's account form to add a mortgage. */
-  onAddMortgage(): void;
+  onAddMortgage: () => void;
   /** Opens S8's account form for this mortgage; delete sits inside it. */
-  onEditMortgage(id: string): void;
+  onEditMortgage: (id: string) => void;
   /** Opens the Accounts tab, where a home's value is added (web's "Add your home's value"). */
-  onOpenAccounts(): void;
+  onOpenAccounts: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -195,9 +195,9 @@ export function Mortgage({
 
 interface ReadyProps {
   links: MortgageWebLinks;
-  onAddMortgage(): void;
-  onEditMortgage(id: string): void;
-  onOpenAccounts(): void;
+  onAddMortgage: () => void;
+  onEditMortgage: (id: string) => void;
+  onOpenAccounts: () => void;
   today: () => Date;
 }
 
@@ -555,6 +555,15 @@ function ZoneFor({
   );
 }
 
+const row = (label: string, value: number, testID: string) => (
+  <View accessible accessibilityLabel={`${label}, ${formatWholePounds(value)}`} testID={testID}>
+    <Text textStyle="label.md" color="secondary">
+      {label}
+    </Text>
+    <Text tabular>{formatWholePounds(value)}</Text>
+  </View>
+);
+
 /** Web's `MortgageTracker` behind "Show cost details": the saved figures only. */
 function CostDetails({ page }: { page: MortgagePageFromRows }) {
   const interestOnly = page.mortgageType === "interest-only";
@@ -563,14 +572,6 @@ function CostDetails({ page }: { page: MortgagePageFromRows }) {
     page.interestRate,
     page.remainingTerm,
     page.mortgageType,
-  );
-  const row = (label: string, value: number, testID: string) => (
-    <View accessible accessibilityLabel={`${label}, ${formatWholePounds(value)}`} testID={testID}>
-      <Text textStyle="label.md" color="secondary">
-        {label}
-      </Text>
-      <Text tabular>{formatWholePounds(value)}</Text>
-    </View>
   );
   return (
     <CollapsibleDrawer label={COST.show} openLabel={COST.show} testID="mortgage-cost">

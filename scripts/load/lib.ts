@@ -216,10 +216,11 @@ export function termsAgreementFor(status: unknown): TermsAgreement | null {
   return { termsVersion, privacyNoticeVersion };
 }
 
+const row = (name: string, s: RouteStats) =>
+  `| ${name} | ${s.count} | ${s.errors} | ${s.p50Ms} | ${s.p95Ms} | ${s.p99Ms} | ${s.maxMs} |`;
+
 /** A Markdown table of the run, for the CI job summary and the baseline document. */
 export function summaryMarkdown(summary: Summary, budget: Budget, breaches: Array<string>): string {
-  const row = (name: string, s: RouteStats) =>
-    `| ${name} | ${s.count} | ${s.errors} | ${s.p50Ms} | ${s.p95Ms} | ${s.p99Ms} | ${s.maxMs} |`;
   return [
     "### 🏋️ Backend load smoke",
     "",

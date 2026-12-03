@@ -83,6 +83,8 @@ export function placeAfterPin(scrollY: number, endBefore: number, endAfter: numb
   return scrollY >= endBefore && grown > 0 ? scrollY + grown : null;
 }
 
+const run = () => PIN_SCREENS * window.innerHeight;
+
 export function armHeroScroll(kit: GsapKit, root: HTMLElement): () => void {
   const { gsap, ScrollTrigger, Flip } = kit;
   let ctx: gsap.Context | null = null;
@@ -307,7 +309,6 @@ export function armHeroScroll(kit: GsapKit, root: HTMLElement): () => void {
 
       const pin = root.querySelector<HTMLElement>("[data-hero-inner]") ?? stage;
       const startY = pin.getBoundingClientRect().top + window.scrollY - header();
-      const run = () => PIN_SCREENS * window.innerHeight;
       const target = gsap.utils.clamp(0, 1, (window.scrollY - startY) / run());
       // The page opens apart (the server render); a reader who loads part-way down the pinned run
       // sees the picture follow on to where the scroll position says.

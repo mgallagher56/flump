@@ -728,14 +728,14 @@ describe("CI hardening (SEC-E)", () => {
   });
 });
 
-describe("image ownership and contents (SEC-E S9, BE-17 M17)", () => {
-  const runnerStage = (app: string) => {
-    const dockerfile = readFileSync(resolve(repoRoot, `apps/${app}/Dockerfile`), "utf8");
-    const at = dockerfile.indexOf("FROM base AS runner");
-    expect(at).toBeGreaterThan(0);
-    return { build: dockerfile.slice(0, at), runner: dockerfile.slice(at) };
-  };
+const runnerStage = (app: string) => {
+  const dockerfile = readFileSync(resolve(repoRoot, `apps/${app}/Dockerfile`), "utf8");
+  const at = dockerfile.indexOf("FROM base AS runner");
+  expect(at).toBeGreaterThan(0);
+  return { build: dockerfile.slice(0, at), runner: dockerfile.slice(at) };
+};
 
+describe("image ownership and contents (SEC-E S9, BE-17 M17)", () => {
   test("app files are copied as root and the server runs as bun", () => {
     for (const app of ["backend", "web", "marketing"]) {
       const { runner } = runnerStage(app);
@@ -883,6 +883,8 @@ describe("backend build", () => {
   });
 });
 
+const version = (text: string) => text.match(/bun-version: (\S+)/)?.[1];
+
 describe("mobile e2e job (E12 S2c)", () => {
   const workflow = readFileSync(
     resolve(import.meta.dir, "../.github/workflows/ci-pipeline.yml"),
@@ -1021,7 +1023,6 @@ describe("mobile e2e job (E12 S2c)", () => {
       resolve(import.meta.dir, "../.github/actions/bun-setup/action.yml"),
       "utf8",
     );
-    const version = (text: string) => text.match(/bun-version: (\S+)/)?.[1];
     expect(version(step("⚙️ Setup Bun"))).toBe(version(action));
   });
 });

@@ -301,21 +301,21 @@ describe("McpTokenService.listTokens expiry label", () => {
   });
 });
 
-describe("McpTokenService.listTokensPage (GET /mcp-tokens, BE-09)", () => {
-  /** A chainable stand-in for TypeORM's query builder that records each call. */
-  const builder = () => {
-    const calls: Array<[string, Array<unknown>]> = [];
-    const qb: Record<string, unknown> = {};
-    for (const m of ["where", "andWhere", "addSelect", "orderBy", "addOrderBy", "limit"]) {
-      qb[m] = (...args: Array<unknown>) => {
-        calls.push([m, args]);
-        return qb;
-      };
-    }
-    qb.getRawAndEntities = async () => ({ entities: [], raw: [] });
-    return { repo: { createQueryBuilder: () => qb }, calls };
-  };
+/** A chainable stand-in for TypeORM's query builder that records each call. */
+const builder = () => {
+  const calls: Array<[string, Array<unknown>]> = [];
+  const qb: Record<string, unknown> = {};
+  for (const m of ["where", "andWhere", "addSelect", "orderBy", "addOrderBy", "limit"]) {
+    qb[m] = (...args: Array<unknown>) => {
+      calls.push([m, args]);
+      return qb;
+    };
+  }
+  qb.getRawAndEntities = async () => ({ entities: [], raw: [] });
+  return { repo: { createQueryBuilder: () => qb }, calls };
+};
 
+describe("McpTokenService.listTokensPage (GET /mcp-tokens, BE-09)", () => {
   it("filters by the caller and orders newest first with the id as tiebreak", async () => {
     const { repo, calls } = builder();
     const page = await new McpTokenService(

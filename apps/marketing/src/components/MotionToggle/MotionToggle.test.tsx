@@ -103,9 +103,9 @@ describe("the one reduced-motion state", () => {
   });
 });
 
-describe("MOTION_INIT_SCRIPT", () => {
-  const run = () => new Function(MOTION_INIT_SCRIPT)();
+const run = () => new Function(MOTION_INIT_SCRIPT)();
 
+describe("MOTION_INIT_SCRIPT", () => {
   it("applies a stored choice to <html> before first paint", () => {
     localStorage.setItem(MOTION_STORAGE_KEY, "reduce");
     run();

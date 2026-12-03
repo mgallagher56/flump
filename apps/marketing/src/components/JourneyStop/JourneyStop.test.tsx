@@ -26,24 +26,25 @@ const tree = (index: number, live = false) => (
   </MemoryRouter>
 );
 
+const timeline = () => {
+  const tl = {
+    fromTo: vi.fn((..._args: Array<unknown>) => tl),
+    set: vi.fn(() => tl),
+    add: vi.fn(() => tl),
+    timeScale: vi.fn(() => tl),
+    duration: vi.fn(() => 2.4),
+    eventCallback: vi.fn(() => tl),
+    play: vi.fn(() => tl),
+    reverse: vi.fn(() => tl),
+    progress: vi.fn((..._args: Array<unknown>): unknown => tl),
+    pause: vi.fn(() => tl),
+  };
+  return tl;
+};
+
 /** A GSAP stand-in that records what the stop asks for. */
 const fakeKit = () => {
   const triggers: Array<Record<string, unknown>> = [];
-  const timeline = () => {
-    const tl = {
-      fromTo: vi.fn((..._args: Array<unknown>) => tl),
-      set: vi.fn(() => tl),
-      add: vi.fn(() => tl),
-      timeScale: vi.fn(() => tl),
-      duration: vi.fn(() => 2.4),
-      eventCallback: vi.fn(() => tl),
-      play: vi.fn(() => tl),
-      reverse: vi.fn(() => tl),
-      progress: vi.fn((..._args: Array<unknown>): unknown => tl),
-      pause: vi.fn(() => tl),
-    };
-    return tl;
-  };
   const timelines: Array<ReturnType<typeof timeline>> = [];
   const leave = {
     play: vi.fn(),

@@ -96,7 +96,7 @@ export class RateLimitStore {
     return {
       allowed: true,
       retryAfterSeconds: 0,
-      ...(Number.isFinite(remaining) ? { remaining } : {}),
+      ...(Number.isFinite(remaining) && { remaining }),
     };
   }
 

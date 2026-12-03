@@ -8,7 +8,7 @@ export interface AccountDeletedProps {
   /** The public marketing site, where web's home link goes. */
   marketingOrigin: string;
   /** On to the sign-in screen. */
-  onClose(): void;
+  onClose: () => void;
 }
 
 /**

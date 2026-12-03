@@ -29,9 +29,9 @@ describe("LastActiveInterceptor", () => {
   it("skips unauthenticated requests and passes the response through", async () => {
     const { interceptor, query } = make();
     const next = { handle: () => of("body") };
-    const out = await new Promise((resolve) =>
-      interceptor.intercept(http(), next).subscribe(resolve),
-    );
+    const out = await new Promise((resolve) => {
+      interceptor.intercept(http(), next).subscribe(resolve);
+    });
     expect(out).toBe("body");
     expect(query).not.toHaveBeenCalled();
   });
@@ -40,10 +40,12 @@ describe("LastActiveInterceptor", () => {
     const query = vi.fn().mockRejectedValueOnce(new Error("db down")).mockResolvedValue([]);
     const { interceptor } = make(query);
     const next = { handle: () => of("body") };
-    await new Promise((resolve) =>
-      interceptor.intercept(http({ id: "user_a" }), next).subscribe(resolve),
-    );
-    await new Promise((r) => setImmediate(r));
+    await new Promise((resolve) => {
+      interceptor.intercept(http({ id: "user_a" }), next).subscribe(resolve);
+    });
+    await new Promise((r) => {
+      setImmediate(r);
+    });
     expect(await interceptor.touch("user_a")).toBe(false);
     expect(await interceptor.touch("user_a", Date.now() + 5 * 60 * 1000 + 1)).toBe(true);
     expect(query).toHaveBeenCalledTimes(2);

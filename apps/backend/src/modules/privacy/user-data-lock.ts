@@ -129,9 +129,9 @@ export async function tryLockUserDataShared(
   manager: EntityManager,
   userId: string,
 ): Promise<boolean> {
-  const [row] = (await manager.query(
+  const [row] = await manager.query<Array<{ locked: boolean }>>(
     `SELECT pg_try_advisory_xact_lock_shared(hashtextextended($1, 0)) AS "locked"`,
     [lockKey(userId)],
-  )) as Array<{ locked: boolean }>;
+  );
   return row?.locked === true;
 }

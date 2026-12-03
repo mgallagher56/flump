@@ -43,6 +43,11 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
+const height = (part: string) =>
+  StyleSheet.flatten(
+    screen.getByTestId(`h-skeleton-${part}`, { includeHiddenElements: true }).props.style,
+  ).height;
+
 describe("HeroFigure", () => {
   it("shows the label, the figure in whole pounds and the caption", async () => {
     await render(
@@ -325,10 +330,6 @@ describe("HeroFigure", () => {
           />
         </ThemeProvider>,
       );
-      const height = (part: string) =>
-        StyleSheet.flatten(
-          screen.getByTestId(`h-skeleton-${part}`, { includeHiddenElements: true }).props.style,
-        ).height;
       expect(height("label")).toBe(textStyles["label.md"].lineHeight * scale);
       // The hero figure's line, numeric.hero's 43.2 on a phone.
       expect(height("figure")).toBe(43.2 * scale);

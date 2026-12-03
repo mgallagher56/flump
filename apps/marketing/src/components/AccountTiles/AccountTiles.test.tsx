@@ -50,7 +50,7 @@ describe("dealInMoment", () => {
     const moved = dealInMoment(
       {} as GsapKit,
       { fromTo, to } as unknown as MomentTimeline,
-      container as HTMLElement,
+      container,
     );
     const calls = fromTo.mock.calls as Array<
       [unknown, Record<string, unknown>, Record<string, unknown>, number]
@@ -79,11 +79,7 @@ describe("dealInMoment", () => {
   it("counts the net worth through the running total as each card lands, ending on its value", () => {
     const { container } = render(<AccountTiles netWorth={329_200} tiles={TILES} />);
     const to = vi.fn();
-    dealInMoment(
-      {} as GsapKit,
-      { fromTo: vi.fn(), to } as unknown as MomentTimeline,
-      container as HTMLElement,
-    );
+    dealInMoment({} as GsapKit, { fromTo: vi.fn(), to } as unknown as MomentTimeline, container);
     const counts = to.mock.calls as Array<[unknown, Record<string, unknown>, number]>;
     // Running totals by hand: 21,000; 21,000 + 310,000 = 331,000; then the last is the figure's
     // own value, 329,200 (331,000 - 1,800).

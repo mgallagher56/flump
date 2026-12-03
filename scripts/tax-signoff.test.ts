@@ -109,12 +109,13 @@ describe("applySignoff", () => {
   });
 });
 
+const run = (args: Array<string>, env: Record<string, string> = {}) =>
+  Bun.spawnSync(["bun", "scripts/tax-signoff.ts", ...args], {
+    cwd: `${import.meta.dir}/..`,
+    env: { ...process.env, ...env },
+  });
+
 describe("CLI guards", () => {
-  const run = (args: Array<string>, env: Record<string, string> = {}) =>
-    Bun.spawnSync(["bun", "scripts/tax-signoff.ts", ...args], {
-      cwd: `${import.meta.dir}/..`,
-      env: { ...process.env, ...env },
-    });
   test("apply refuses in CI, even with a signer", () => {
     const r = run(["apply", "--year", "2026/27", "--sheet", "x", "--signer", "fable-decider"], {
       CI: "true",

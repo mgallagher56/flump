@@ -37,6 +37,9 @@ vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
  */
 const dbMode = resolveDbTestMode(process.env);
 
+// Sample WorkOS session ids, built at runtime.
+const sessionOf = (who: string) => ["session", who, "sample"].join("_");
+
 describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgres)", () => {
   let h: AuthzHarness;
   const exercised = new Set<string>();
@@ -62,8 +65,6 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   const resetSentTo: Array<string> = [];
   const deletedLogins: Array<string> = [];
   const revokedSessions: Array<string> = [];
-  // Sample WorkOS session ids, built at runtime.
-  const sessionOf = (who: string) => ["session", who, "sample"].join("_");
 
   // The newest versions in LEGAL_PAGES (packages/business-details): terms 0.1, privacy notice 0.5.
   const NEWEST = { termsVersion: "0.1", privacyNoticeVersion: "0.5" };
@@ -627,10 +628,10 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     ran("GET /user-profile/terms-acceptance");
   });
 
-  describe("an account that has not agreed to the terms", () => {
-    // A user outside HARNESS_USERS: no agreement row, and never cached as agreed.
-    const fresh = () => h.tokenFor(["user", "no", "terms", String(Date.now())].join("_"));
+  // A user outside HARNESS_USERS: no agreement row, and never cached as agreed.
+  const fresh = () => h.tokenFor(["user", "no", "terms", String(Date.now())].join("_"));
 
+  describe("an account that has not agreed to the terms", () => {
     it("is refused everywhere else with 403 terms_not_accepted", async () => {
       const token = await fresh();
       for (const path of ["/user-profile", "/budget-entries", "/accounts", "/mcp-tokens"]) {

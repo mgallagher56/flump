@@ -88,7 +88,9 @@ describe("ScrollManager", () => {
     Object.defineProperty(window, "scrollY", { configurable: true, value: 1200 });
     await act(async () => {
       window.dispatchEvent(new Event("scroll"));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
     });
     expect(JSON.parse(window.sessionStorage.getItem(SCROLL_STORAGE_KEY) ?? "{}")).toEqual({
       "default:/": 1200,

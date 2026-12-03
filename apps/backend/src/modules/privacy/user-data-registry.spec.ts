@@ -24,19 +24,23 @@ const USER_LIKE = /user|owner/i;
 const isUserIdColumn = (c: { propertyName: string; options: { name?: string } }) =>
   c.propertyName === "userId" || c.options.name === "user_id";
 
-describe("user-data registry coverage", () => {
-  /** A column whose property or database name mentions a user or owner (owner_id, created_by_user). */
-  const isUserLikeColumn = (c: { propertyName: string; options: { name?: string } }) =>
-    USER_LIKE.test(c.propertyName) || USER_LIKE.test(c.options.name ?? "");
-  const relationsOf = (entity: unknown) => storage.relations.filter((r) => r.target === entity);
-  const joinColumnsOf = (entity: unknown) => storage.joinColumns.filter((j) => j.target === entity);
-  const notALink = (entity: { name: string }, property: string) =>
-    Object.hasOwn(NOT_USER_LINK_COLUMNS, `${entity.name}.${property}`);
-  const looksUserLinked = (entity: { name: string }) =>
-    columnsOf(entity).some((c) => isUserLikeColumn(c) && !notALink(entity, c.propertyName)) ||
-    relationsOf(entity).length > 0 ||
-    joinColumnsOf(entity).length > 0;
+const notALink = (entity: { name: string }, property: string) =>
+  Object.hasOwn(NOT_USER_LINK_COLUMNS, `${entity.name}.${property}`);
 
+const joinColumnsOf = (entity: unknown) => storage.joinColumns.filter((j) => j.target === entity);
+
+const relationsOf = (entity: unknown) => storage.relations.filter((r) => r.target === entity);
+
+/** A column whose property or database name mentions a user or owner (owner_id, created_by_user). */
+const isUserLikeColumn = (c: { propertyName: string; options: { name?: string } }) =>
+  USER_LIKE.test(c.propertyName) || USER_LIKE.test(c.options.name ?? "");
+
+const looksUserLinked = (entity: { name: string }) =>
+  columnsOf(entity).some((c) => isUserLikeColumn(c) && !notALink(entity, c.propertyName)) ||
+  relationsOf(entity).length > 0 ||
+  joinColumnsOf(entity).length > 0;
+
+describe("user-data registry coverage", () => {
   /** Registry tables plus the linked tables, each entity once. */
   const handled = [
     ...USER_DATA_REGISTRY.map((t) => t.entity),

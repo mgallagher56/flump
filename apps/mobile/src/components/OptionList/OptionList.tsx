@@ -25,7 +25,7 @@ export interface OptionListProps<T extends string> {
   options: ReadonlyArray<Option<T>>;
   value: T;
   /** Called with the option chosen; not called for the one already chosen. */
-  onChange(value: T): void;
+  onChange: (value: T) => void;
   /** Saving: every option is announced as busy and ignores presses until it clears. */
   busy?: boolean;
   /** Nothing can be saved now (offline): every option is off, the choice shown as it was. */

@@ -281,7 +281,7 @@ function parseScenarioPatch(input: unknown): Partial<Scenario> | undefined {
       return undefined;
     }
   }
-  return input as Partial<Scenario>;
+  return input;
 }
 
 interface FixtureCounts {
@@ -928,7 +928,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     const next = {
       ...current,
       ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)),
-      ...(title && !fields.name ? { name: title } : {}),
+      ...(title && !fields.name && { name: title }),
       // A new version, always later than the last, as the backend's updatedAt.
       updatedAt: new Date(Math.max(now(), Date.parse(current.updatedAt) + 1)).toISOString(),
     };
@@ -1129,7 +1129,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       }
     });
   });
-  await new Promise<void>((resolve) => server.listen(options.port, host, resolve));
+  await new Promise<void>((resolve) => {
+    server.listen(options.port, host, resolve);
+  });
   const { port } = server.address() as AddressInfo;
   const origin = `http://${host}:${port}`;
   if (!publicOrigin) {

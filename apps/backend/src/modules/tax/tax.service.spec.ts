@@ -241,10 +241,19 @@ describe("TaxService finance costs brought forward records", () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     // An ordinary change still works.
     await expect(
-      service.updateRecord("u1", created.id, { amount: 1000 } as never, undefined),
+      service.updateRecord("u1", created.id, { amount: 1000 }, undefined),
     ).resolves.toMatchObject({ amount: 1000 });
   });
 });
+
+const categoryIssue = async (work: Promise<unknown>) => {
+  const error = await work.then(
+    () => null,
+    (error: unknown) => error,
+  );
+  expect(error).toBeInstanceOf(BadRequestException);
+  return (error as BadRequestException).getResponse();
+};
 
 describe("TaxService known categories (one list per source, from the engine)", () => {
   const rent = {
@@ -255,14 +264,6 @@ describe("TaxService known categories (one list per source, from the engine)", (
     amount: 1150,
     frequency: "monthly",
     date: "2026-04-06",
-  };
-  const categoryIssue = async (work: Promise<unknown>) => {
-    const error = await work.then(
-      () => null,
-      (e: unknown) => e,
-    );
-    expect(error).toBeInstanceOf(BadRequestException);
-    return (error as BadRequestException).getResponse();
   };
   /** A row saved before the list existed, with a category no list holds. */
   const legacyRow = async (service: TaxService, repository: { save: (r: object) => unknown }) => {
@@ -310,7 +311,7 @@ describe("TaxService known categories (one list per source, from the engine)", (
     await expect(service.getRecord("u1", "legacy-1")).resolves.toMatchObject({ category: "Rent" });
     // A change that does not touch the category or source is saved; the category is kept.
     await expect(
-      service.updateRecord("u1", "legacy-1", { name: "Flat rent" } as never, undefined),
+      service.updateRecord("u1", "legacy-1", { name: "Flat rent" }, undefined),
     ).resolves.toMatchObject({ name: "Flat rent", category: "Rent" });
     await expect(service.deleteRecord("u1", "legacy-1")).resolves.toEqual({ success: true });
   });
@@ -368,6 +369,25 @@ describe("TaxService stores the category trimmed (contract check off)", () => {
   });
 });
 
+const refusal = async (promise: Promise<unknown>) => {
+  const error = await promise.then(
+    () => null,
+    (error: unknown) => error,
+  );
+  expect(error).toBeInstanceOf(BadRequestException);
+  expect((error as BadRequestException).getResponse()).toEqual({
+    code: "validation_failed",
+    message: "Request failed validation",
+    issues: [
+      {
+        path: "body.accountId",
+        code: "custom",
+        message: "Choose one of your accounts that fits this income source",
+      },
+    ],
+  });
+};
+
 describe("TaxService account links (slice 7)", () => {
   const RENTAL = "00000000-0000-4000-8000-0000000000a1";
   const BTL = "00000000-0000-4000-8000-0000000000a2";
@@ -410,25 +430,6 @@ describe("TaxService account links (slice 7)", () => {
     name: "Interest",
     amount: 120,
     date: "2026-05-01",
-  };
-
-  const refusal = async (promise: Promise<unknown>) => {
-    const error = await promise.then(
-      () => null,
-      (e: unknown) => e,
-    );
-    expect(error).toBeInstanceOf(BadRequestException);
-    expect((error as BadRequestException).getResponse()).toEqual({
-      code: "validation_failed",
-      message: "Request failed validation",
-      issues: [
-        {
-          path: "body.accountId",
-          code: "custom",
-          message: "Choose one of your accounts that fits this income source",
-        },
-      ],
-    });
   };
 
   it("links a rental record to the user's rental Property or a Mortgage", async () => {
@@ -512,28 +513,16 @@ describe("TaxService account links (slice 7)", () => {
   it("clears the link with null on update", async () => {
     const { service } = setup();
     const created = await service.createRecord("u1", { ...rent, accountId: RENTAL } as never);
-    const updated = await service.updateRecord(
-      "u1",
-      created.id,
-      { accountId: null } as never,
-      undefined,
-    );
+    const updated = await service.updateRecord("u1", created.id, { accountId: null }, undefined);
     expect(updated.accountId).toBeNull();
   });
 
   it("links and refuses on update, checking the merged record", async () => {
     const { service } = setup();
     const created = await service.createRecord("u1", rent as never);
-    const linked = await service.updateRecord(
-      "u1",
-      created.id,
-      { accountId: BTL } as never,
-      undefined,
-    );
+    const linked = await service.updateRecord("u1", created.id, { accountId: BTL }, undefined);
     expect(linked.accountId).toBe(BTL);
-    await refusal(
-      service.updateRecord("u1", created.id, { accountId: THEIRS } as never, undefined),
-    );
+    await refusal(service.updateRecord("u1", created.id, { accountId: THEIRS }, undefined));
     // Moving a linked rental record to self-employed would leave it pointing at a mortgage.
     await refusal(
       service.updateRecord(
@@ -563,7 +552,7 @@ describe("TaxService when the linked account goes between the check and the save
       code: "23503",
       constraint: "FK_tax_records_account",
     });
-    vi.spyOn(records, "save").mockRejectedValue(fkError as never);
+    vi.spyOn(records, "save").mockRejectedValue(fkError);
     const accounts = createInMemoryRepository([
       { id: ACCOUNT, userId: "u1", type: "Property", accountSubtype: "rental" },
     ]);
@@ -578,7 +567,7 @@ describe("TaxService when the linked account goes between the check and the save
         date: "2026-06-01",
         accountId: ACCOUNT,
       } as never)
-      .catch((e: unknown) => e);
+      .catch((error: unknown) => error);
     expect(error).toBeInstanceOf(BadRequestException);
     expect((error as BadRequestException).getResponse()).toMatchObject({
       issues: [{ path: "body.accountId" }],
@@ -586,10 +575,11 @@ describe("TaxService when the linked account goes between the check and the save
   });
 });
 
+const service = (outside = createInMemoryRepository()) =>
+  new TaxService(outside as never, createInMemoryRepository() as never);
+
 describe("TaxService input checks before anything is written", () => {
   const CAP_ID = "00000000-0000-4000-8000-000000000001";
-  const service = (outside = createInMemoryRepository()) =>
-    new TaxService(outside as never, createInMemoryRepository() as never);
 
   it("refuses a date with anything before or after YYYY-MM-DD", async () => {
     // Postgres would 500 on these; the service answers 400 first.
@@ -693,7 +683,7 @@ describe("TaxService stores receipts encrypted on every write path (SEC-D)", () 
     await service.updateRecord(
       "u1",
       "rec-1",
-      { receiptFilename: "receipt.pdf", receiptData: pdfDataUrl } as never,
+      { receiptFilename: "receipt.pdf", receiptData: pdfDataUrl },
       undefined,
     );
 
@@ -754,7 +744,7 @@ describe("TaxService errors from a failed save", () => {
     const records = createInMemoryRepository();
     vi.spyOn(records, "save").mockRejectedValue(err as never);
     const service = new TaxService(records as never, rentalAccount() as never);
-    return service.createRecord("u1", rent as never).catch((e: unknown) => e);
+    return service.createRecord("u1", rent as never).catch((error: unknown) => error);
   };
 
   it("returns an error that is not the account foreign key unchanged", async () => {
@@ -782,8 +772,8 @@ describe("TaxService errors from a failed save", () => {
     );
     const service = new TaxService(records as never, rentalAccount() as never);
     const error = await service
-      .updateRecord("u1", "rec-1", { accountId: ACCOUNT } as never, undefined)
-      .catch((e: unknown) => e);
+      .updateRecord("u1", "rec-1", { accountId: ACCOUNT }, undefined)
+      .catch((error: unknown) => error);
     expect(error).toBeInstanceOf(BadRequestException);
     expect((error as BadRequestException).getResponse()).toMatchObject({
       issues: [{ path: "body.accountId" }],

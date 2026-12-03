@@ -96,11 +96,12 @@ function readUiAssetBase64(relative: string): string {
   return readFileSync(resolve(REPO_ROOT, "packages/ui/src/assets", relative)).toString("base64");
 }
 
+const pair = (name: (theme: "light" | "dark") => string): ThemePair => ({
+  light: readUiAssetBase64(name("light")),
+  dark: readUiAssetBase64(name("dark")),
+});
+
 function loadAppLookAssets(): BrandTokens["appLookAssets"] {
-  const pair = (name: (theme: "light" | "dark") => string): ThemePair => ({
-    light: readUiAssetBase64(name("light")),
-    dark: readUiAssetBase64(name("dark")),
-  });
   return {
     grain: {
       standard: pair((t) => `grain/grain-standard-${t}.webp`),

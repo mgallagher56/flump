@@ -54,12 +54,12 @@ export interface NetWorthHistoryWebLinks {
 }
 
 export interface NetWorthHistoryProps {
-  onSignOut(): void;
+  onSignOut: () => void;
   marketingOrigin: string;
   links: NetWorthHistoryWebLinks;
-  onOpenCheckIn(): void;
+  onOpenCheckIn: () => void;
   /** Opens the app's add form, with no accounts yet (E12 S8). */
-  onAddAccount(): void;
+  onAddAccount: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }

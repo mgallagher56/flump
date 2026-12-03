@@ -50,7 +50,7 @@ test("L48 a self-employed estimate is the same on Self Assessment and the Dashbo
   await applyPersona(page, "homeowner");
 
   // The browser proxy allows no GET of the profile, so put back the persona's own values.
-  const before: Profile = HOMEOWNER.profile as Profile;
+  const before: Profile = HOMEOWNER.profile;
   let recordId: string | null = null;
 
   try {
@@ -59,7 +59,7 @@ test("L48 a self-employed estimate is the same on Self Assessment and the Dashbo
       enabledPages: withTax(before.enabledPages),
       dashboardWidgets: withTax(before.dashboardWidgets),
     });
-    const created = (await backendCall("/tax-records", "POST", {
+    const created = await backendCall<TaxRecordRow>("/tax-records", "POST", {
       type: "income",
       source: "self-employed",
       category: "self_employed_income",
@@ -67,7 +67,7 @@ test("L48 a self-employed estimate is the same on Self Assessment and the Dashbo
       amount: 40_000,
       frequency: "annual",
       date: new Date().toISOString().slice(0, 10),
-    })) as TaxRecordRow;
+    });
     recordId = created.id;
 
     await page.goto("/app/self-assessment");
@@ -108,7 +108,7 @@ test("L48 a self-employed estimate with no self-employed record is not set on bo
   await page.goto("/app");
   await applyPersona(page, "homeowner");
 
-  const before: Profile = HOMEOWNER.profile as Profile;
+  const before: Profile = HOMEOWNER.profile;
   const prompt = "Add your self-employed income for this tax year to see an estimated tax bill.";
   let recordId: string | null = null;
 
@@ -118,7 +118,7 @@ test("L48 a self-employed estimate with no self-employed record is not set on bo
       enabledPages: withTax(before.enabledPages),
       dashboardWidgets: withTax(before.dashboardWidgets),
     });
-    const created = (await backendCall("/tax-records", "POST", {
+    const created = await backendCall<TaxRecordRow>("/tax-records", "POST", {
       type: "income",
       source: "rental",
       category: "rental_income",
@@ -126,7 +126,7 @@ test("L48 a self-employed estimate with no self-employed record is not set on bo
       amount: 10_000,
       frequency: "annual",
       date: new Date().toISOString().slice(0, 10),
-    })) as TaxRecordRow;
+    });
     recordId = created.id;
 
     await page.goto("/app/self-assessment");
@@ -203,7 +203,7 @@ test("L29 a Scottish tax region gives the same Scottish estimate on Self Assessm
       enabledPages: withTax(before.enabledPages),
       dashboardWidgets: withTax(before.dashboardWidgets),
     });
-    const created = (await backendCall("/tax-records", "POST", {
+    const created = await backendCall<TaxRecordRow>("/tax-records", "POST", {
       type: "income",
       source: "rental",
       category: "rental_income",
@@ -211,7 +211,7 @@ test("L29 a Scottish tax region gives the same Scottish estimate on Self Assessm
       amount: 10_000,
       frequency: "annual",
       date: new Date().toISOString().slice(0, 10),
-    })) as TaxRecordRow;
+    });
     recordId = created.id;
 
     await page.goto("/app/self-assessment");
@@ -253,7 +253,7 @@ test("L21 a buy-to-let mortgage's estimated interest is added as a record linked
   page,
 }) => {
   await page.goto("/app");
-  const before: Profile = HOMEOWNER.profile as Profile;
+  const before: Profile = HOMEOWNER.profile;
   type Account = { id: string; name: string; accountSubtype?: string | null };
   const accounts = await backendCall<Array<Account>>("/accounts");
   const mortgage = accounts.find((a) => a.name === "Residential mortgage");

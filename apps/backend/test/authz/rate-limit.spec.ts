@@ -13,10 +13,10 @@ import {
 } from "../../src/security/rate-limit.decorator";
 import { must } from "../../src/testing/must";
 
-describe("rate limit classes on real controllers", () => {
-  const classOf = (proto: object, method: string) =>
-    Reflect.getMetadata(RATE_LIMIT_CLASS, must((proto as Record<string, object>)[method], method));
+const classOf = (proto: object, method: string) =>
+  Reflect.getMetadata(RATE_LIMIT_CLASS, must((proto as Record<string, object>)[method], method));
 
+describe("rate limit classes on real controllers", () => {
   it("marks credential, destructive, token mint and bank routes", () => {
     expect(classOf(UserProfileController.prototype, "sendPasswordReset")).toBe("credential");
     expect(classOf(UserProfileController.prototype, "resetFinancialData")).toBe("destructive");

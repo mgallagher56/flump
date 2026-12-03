@@ -42,6 +42,29 @@ class AuthGuard extends RealAuthGuard {
 const ADMIN_ID = ["user", "admin"].join("_");
 const OTHER_ID = ["user", "someone", "else"].join("_");
 
+const refusal = async (promise: Promise<unknown>) => {
+  const err: unknown = await promise.catch((error) => error);
+  if (!(err instanceof ForbiddenException)) {
+    throw new Error("expected a ForbiddenException");
+  }
+  // The body is exactly what it was before invite links.
+  expect(err.getResponse()).toEqual({
+    statusCode: 403,
+    error: "not_invited",
+    message: "This account has not been invited to the Flump beta.",
+  });
+};
+
+const withHandler = (handler: () => void): ExecutionContext =>
+  ({
+    switchToHttp: () => ({ getRequest: () => ({ headers: { authorization: "Bearer x" } }) }),
+    getHandler: () => handler,
+  }) as unknown as ExecutionContext;
+
+const verifierFor = (user: { id: string; email?: string }): TokenVerifier => ({
+  verify: async () => user,
+});
+
 describe("AuthGuard", () => {
   let guard: AuthGuard;
   let validToken: string;
@@ -90,7 +113,7 @@ describe("AuthGuard", () => {
       },
     };
     const request: Req = { headers: { authorization: "Bearer x" } };
-    const err = await new AuthGuard(verifier).canActivate(ctx(request)).catch((e) => e);
+    const err = await new AuthGuard(verifier).canActivate(ctx(request)).catch((error) => error);
     expect(err).toBeInstanceOf(UnauthorizedException);
     expect(String(err.message)).not.toContain("boom");
   });
@@ -149,7 +172,7 @@ describe("AuthGuard", () => {
 
     it("gives the same message for a malformed header as for a bad token", async () => {
       // One generic message for every 401, so a caller cannot tell which check failed.
-      const malformed = await run({ authorization: "Basic abc" }).catch((e) => e);
+      const malformed = await run({ authorization: "Basic abc" }).catch((error) => error);
       const rejecting: TokenVerifier = {
         verify: async () => {
           throw new Error("bad");
@@ -157,7 +180,7 @@ describe("AuthGuard", () => {
       };
       const badToken = await new AuthGuard(rejecting)
         .canActivate(ctx({ headers: { authorization: "Bearer abc" } }))
-        .catch((e) => e);
+        .catch((error) => error);
       expect(malformed.message).toBe("Authentication failed");
       expect(badToken.message).toBe("Authentication failed");
     });
@@ -187,9 +210,6 @@ describe("AuthGuard", () => {
       }
     };
 
-    const verifierFor = (user: { id: string; email?: string }): TokenVerifier => ({
-      verify: async () => user,
-    });
     const members = new Set<string>();
     const lookups: Array<string> = [];
     const membership = {
@@ -198,27 +218,10 @@ describe("AuthGuard", () => {
         return members.has(id);
       },
     };
-    const withHandler = (handler: () => void): ExecutionContext =>
-      ({
-        switchToHttp: () => ({ getRequest: () => ({ headers: { authorization: "Bearer x" } }) }),
-        getHandler: () => handler,
-      }) as unknown as ExecutionContext;
     const run = (user: { id: string; email?: string }, handler: () => void = () => {}) =>
       new AuthGuard(verifierFor(user), undefined, undefined, membership).canActivate(
         withHandler(handler),
       );
-    const refusal = async (promise: Promise<unknown>) => {
-      const err: unknown = await promise.catch((e) => e);
-      if (!(err instanceof ForbiddenException)) {
-        throw new Error("expected a ForbiddenException");
-      }
-      // The body is exactly what it was before invite links.
-      expect(err.getResponse()).toEqual({
-        statusCode: 403,
-        error: "not_invited",
-        message: "This account has not been invited to the Flump beta.",
-      });
-    };
 
     it("does not restrict anyone on a local run with no allowlist and no admin", async () => {
       local();
@@ -299,10 +302,17 @@ describe("AuthGuard", () => {
   });
 });
 
+// The check is resolved lazily and once; an app without it (a lookup that throws) is
+// treated as having no check, and the lookup is not repeated on every request.
+const get = () => {
+  throw new Error("not provided");
+};
+
+const request = () => ({ headers: { authorization: `Bearer ${DEV_BYPASS_TOKEN}` } }) as Req;
+
 describe("AuthGuard erased-account check (BE-04)", () => {
   const erased = new Set(["dev_user_123"]);
   const check = { isErased: async (id: string) => erased.has(id) };
-  const request = () => ({ headers: { authorization: `Bearer ${DEV_BYPASS_TOKEN}` } }) as Req;
   const withHandler = (req: Req, handler: () => void): ExecutionContext =>
     ({
       switchToHttp: () => ({ getRequest: () => req }),
@@ -311,7 +321,7 @@ describe("AuthGuard erased-account check (BE-04)", () => {
 
   it("refuses an erased account's valid token with 410 account_deleted (not 401)", async () => {
     const guard = new AuthGuard(new DevBypassVerifier(), undefined, check);
-    const err = await guard.canActivate(withHandler(request(), () => {})).catch((e) => e);
+    const err = await guard.canActivate(withHandler(request(), () => {})).catch((error) => error);
     expect(err).toBeInstanceOf(GoneException);
     expect(err.getResponse()).toEqual({
       statusCode: 410,
@@ -382,7 +392,7 @@ describe("AuthGuard erased-account check (BE-04)", () => {
       });
       const err = await guard
         .canActivate(withHandler(request(), Probe.prototype.retryDelete))
-        .catch((e) => e);
+        .catch((error) => error);
       expect(err.getResponse()).toMatchObject({ statusCode: 403, error: "not_invited" });
     });
   });
@@ -406,11 +416,6 @@ describe("AuthGuard erased-account check (BE-04)", () => {
   });
 
   it("lets requests through when the erased-account check cannot be found, looking once", async () => {
-    // The check is resolved lazily and once; an app without it (a lookup that throws) is
-    // treated as having no check, and the lookup is not repeated on every request.
-    const get = () => {
-      throw new Error("not provided");
-    };
     const moduleRef = { get: vi.fn(get) };
     const guard = new AuthGuard(new DevBypassVerifier(), moduleRef as never);
     await expect(guard.canActivate(withHandler(request(), () => {}))).resolves.toBe(true);
@@ -419,21 +424,26 @@ describe("AuthGuard erased-account check (BE-04)", () => {
   });
 });
 
-describe("AuthGuard terms check (terms acceptance)", () => {
-  const signedIn = (): Req => ({ headers: { authorization: `Bearer ${DEV_BYPASS_TOKEN}` } });
-  const on = (request: Req, handler: () => void): ExecutionContext =>
-    ({
-      switchToHttp: () => ({ getRequest: () => request }),
-      getHandler: () => handler,
-    }) as unknown as ExecutionContext;
-  const plain = () => {};
-  const termsCheck = (agreed: boolean) => {
-    const hasAgreedToTermsInForce = vi.fn(async () => agreed);
-    return { hasAgreedToTermsInForce };
-  };
-  const status = (error: unknown) => (error as { getStatus(): number }).getStatus();
-  const body = (error: unknown) => (error as { getResponse(): unknown }).getResponse();
+const body = (error: unknown) => (error as { getResponse(): unknown }).getResponse();
 
+const status = (error: unknown) => (error as { getStatus(): number }).getStatus();
+
+const termsCheck = (agreed: boolean) => {
+  const hasAgreedToTermsInForce = vi.fn(async () => agreed);
+  return { hasAgreedToTermsInForce };
+};
+
+const plain = () => {};
+
+const on = (request: Req, handler: () => void): ExecutionContext =>
+  ({
+    switchToHttp: () => ({ getRequest: () => request }),
+    getHandler: () => handler,
+  }) as unknown as ExecutionContext;
+
+const signedIn = (): Req => ({ headers: { authorization: `Bearer ${DEV_BYPASS_TOKEN}` } });
+
+describe("AuthGuard terms check (terms acceptance)", () => {
   it("refuses a caller who has not agreed with 403 terms_not_accepted", async () => {
     const check = termsCheck(false);
     const guard = new RealAuthGuard(
@@ -443,7 +453,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
       undefined,
       check,
     );
-    const error = await guard.canActivate(on(signedIn(), plain)).catch((e) => e);
+    const error = await guard.canActivate(on(signedIn(), plain)).catch((error) => error);
     expect(error).toBeInstanceOf(ForbiddenException);
     expect(body(error)).toEqual({
       statusCode: 403,
@@ -489,7 +499,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
       undefined,
       termsCheck(false),
     );
-    const error = await guard.canActivate(ctx(signedIn())).catch((e) => e);
+    const error = await guard.canActivate(ctx(signedIn())).catch((error) => error);
     expect(body(error)).toMatchObject({ error: "terms_not_accepted" });
   });
 
@@ -499,7 +509,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
         throw new Error("connection refused");
       },
     });
-    const error = await guard.canActivate(on(signedIn(), plain)).catch((e) => e);
+    const error = await guard.canActivate(on(signedIn(), plain)).catch((error) => error);
     expect(status(error)).toBe(503);
     expect(body(error)).toEqual({
       code: "service_unavailable",
@@ -515,7 +525,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
     };
     const guard = new RealAuthGuard(new DevBypassVerifier(), moduleRef as never);
     for (let i = 0; i < 2; i++) {
-      const error = await guard.canActivate(on(signedIn(), plain)).catch((e) => e);
+      const error = await guard.canActivate(on(signedIn(), plain)).catch((error) => error);
       expect(status(error)).toBe(503);
     }
     const termsLookups = moduleRef.get.mock.calls.filter(([t]) => t === TERMS_ACCEPTANCE_CHECK);
@@ -545,7 +555,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
         undefined,
         check,
       );
-      const error = await guard.canActivate(on(signedIn(), plain)).catch((e) => e);
+      const error = await guard.canActivate(on(signedIn(), plain)).catch((error) => error);
       expect(body(error)).toMatchObject({ error: "not_invited" });
       expect(check.hasAgreedToTermsInForce).not.toHaveBeenCalled();
     } finally {
@@ -562,7 +572,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
       undefined,
       check,
     );
-    const error = await guard.canActivate(on(signedIn(), plain)).catch((e) => e);
+    const error = await guard.canActivate(on(signedIn(), plain)).catch((error) => error);
     expect(error).toBeInstanceOf(GoneException);
     expect(check.hasAgreedToTermsInForce).not.toHaveBeenCalled();
   });

@@ -137,14 +137,13 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
         sharePercent: e.sharePercent === undefined ? undefined : numOrNull(e.sharePercent),
       }),
       // A row replaced with a saved detail, so the remote tools read the same budget as the web.
-      ...(budgetRowLinkOf(e.linkKind) ? { linkKind: budgetRowLinkOf(e.linkKind) } : {}),
+      ...(budgetRowLinkOf(e.linkKind) && { linkKind: budgetRowLinkOf(e.linkKind) }),
       // The account a savings or debt line reads, kept only when it is one of this user's own
       // accounts in this input (the database already guarantees it; this guards the mapping).
-      ...(typeof e.linkAccountId === "string" && owned.has(e.linkAccountId)
-        ? { linkAccountId: e.linkAccountId }
-        : {}),
+      ...(typeof e.linkAccountId === "string" &&
+        owned.has(e.linkAccountId) && { linkAccountId: e.linkAccountId }),
       // Present only for a token that may read names; the anonymised input has none.
-      ...(e.notes === undefined ? {} : { notes: e.notes }),
+      ...(e.notes !== undefined && { notes: e.notes }),
     })),
     taxRecords: (input.taxRecords ?? []).map((t) => ({
       id: t.id,
@@ -163,31 +162,26 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
       notes: t.notes ?? null,
     })),
     // Left out when the caller did not read the plan; null when none is saved.
-    ...(input.retirementPlan === undefined
-      ? {}
-      : { retirementPlan: toWirePlan(input.retirementPlan) }),
+    ...(input.retirementPlan !== undefined && { retirementPlan: toWirePlan(input.retirementPlan) }),
     // Left out when the caller did not read it; null when no salary is saved.
-    ...(input.workplacePension === undefined
-      ? {}
-      : {
-          workplacePension:
-            input.workplacePension === null
-              ? null
-              : defined({
-                  annualSalary: num(input.workplacePension.annualSalary),
-                  employeePercent: num(input.workplacePension.employeePercent),
-                  employerPercent: num(input.workplacePension.employerPercent),
-                  isSalarySacrifice: input.workplacePension.isSalarySacrifice,
-                  passEmployerNi: input.workplacePension.passEmployerNi,
-                  notSet:
-                    input.workplacePension.notSet && input.workplacePension.notSet.length > 0
-                      ? [...input.workplacePension.notSet]
-                      : undefined,
-                }),
-        }),
-    ...(typeof input.birthYear === "number" && Number.isInteger(input.birthYear)
-      ? { birthYear: input.birthYear }
-      : {}),
+    ...(input.workplacePension !== undefined && {
+      workplacePension:
+        input.workplacePension === null
+          ? null
+          : defined({
+              annualSalary: num(input.workplacePension.annualSalary),
+              employeePercent: num(input.workplacePension.employeePercent),
+              employerPercent: num(input.workplacePension.employerPercent),
+              isSalarySacrifice: input.workplacePension.isSalarySacrifice,
+              passEmployerNi: input.workplacePension.passEmployerNi,
+              notSet:
+                input.workplacePension.notSet && input.workplacePension.notSet.length > 0
+                  ? [...input.workplacePension.notSet]
+                  : undefined,
+            }),
+    }),
+    ...(typeof input.birthYear === "number" &&
+      Number.isInteger(input.birthYear) && { birthYear: input.birthYear }),
   };
 }
 

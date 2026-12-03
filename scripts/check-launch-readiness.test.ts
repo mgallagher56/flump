@@ -118,13 +118,15 @@ describe("evidence kinds", () => {
   });
 });
 
+const item = (evidence: Array<Evidence>) => ({ id: "i", text: "t", epic: "E", evidence });
+
+const file = (path: string): Evidence => ({ kind: "file", path });
+
 describe("item status and exit codes", () => {
   const ctx = fixtureContext();
-  const file = (path: string): Evidence => ({ kind: "file", path });
   const owner: Evidence = { kind: "owner", label: "x", attestation: {} };
 
   test("fail beats unattested beats pass", () => {
-    const item = (evidence: Array<Evidence>) => ({ id: "i", text: "t", epic: "E", evidence });
     expect(evaluateItem(item([file("doc.md")]), ctx).status).toBe("pass");
     expect(evaluateItem(item([file("doc.md"), owner]), ctx).status).toBe("unattested");
     expect(evaluateItem(item([file("nope"), owner]), ctx).status).toBe("fail");
@@ -274,14 +276,14 @@ describe("docs/launch/readiness.json", () => {
   });
 });
 
-describe("CLI", () => {
-  const run = (...args: Array<string>) =>
-    spawnSync("bun", ["scripts/check-launch-readiness.ts", ...args], {
-      cwd: repoRoot,
-      encoding: "utf8",
-      env: { ...process.env, FLUMP_LAUNCH: "" },
-    });
+const run = (...args: Array<string>) =>
+  spawnSync("bun", ["scripts/check-launch-readiness.ts", ...args], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: { ...process.env, FLUMP_LAUNCH: "" },
+  });
 
+describe("CLI", () => {
   test("report mode exits 0 and strict exits 1 while owner items are unattested", () => {
     expect(run().status).toBe(0);
     expect(run("--strict").status).toBe(1);

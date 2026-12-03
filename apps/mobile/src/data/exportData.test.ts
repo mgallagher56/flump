@@ -45,7 +45,7 @@ function memoryFiles(answers: Array<Answer | Error>) {
       files.add(to);
     }),
     remove: jest.fn(async (uri: string) => {
-      for (const file of [...files]) {
+      for (const file of files) {
         if (file === uri || file.startsWith(uri)) {
           files.delete(file);
         }

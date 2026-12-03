@@ -108,55 +108,57 @@ describe.each([
   });
 });
 
+const cover = () => screen.queryByTestId("app-switcher-cover");
+
+/**
+ * Not rendered at all, not merely hidden: a native stack's screens sit outside the accessibility
+ * flags of a parent view, so a screen reader read figures through a hidden shell (device check).
+ */
+const shellHidden = () =>
+  screen.queryByTestId("shell", { includeHiddenElements: true }) === null &&
+  screen.queryByText(/£/, { includeHiddenElements: true }) === null;
+
+function lockWith(over: {
+  flag?: string;
+  level?: number;
+  succeed?: boolean;
+  exempt?: boolean;
+  /** The flag's read never settles, so the lock stays `checking`. */
+  pending?: boolean;
+}) {
+  const values = new Map<string, string>(over.flag ? [[DEVICE_LOCK_KEY, over.flag]] : []);
+  const auth = {
+    getEnrolledLevelAsync: jest.fn(async () => over.level ?? 3),
+    authenticateAsync: jest.fn(async () => ({ success: over.succeed ?? true })),
+  };
+  const lock: AppLock = createAppLock({
+    auth,
+    store: {
+      getItemAsync: (key: string) =>
+        over.pending
+          ? new Promise<string | null>(() => {})
+          : Promise.resolve(values.get(key) ?? null),
+      setItemAsync: async (key: string, value: string) => void values.set(key, value),
+      deleteItemAsync: async (key: string) => void values.delete(key),
+    },
+    accessible: 0,
+    now: () => 0,
+    isExempt: () => over.exempt ?? false,
+    prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+  });
+  return { lock, auth, values };
+}
+
 describe("the app lock over the shell", () => {
   let appStateListeners: Array<(next: AppStateStatus) => void> = [];
   beforeEach(() => {
     appStateListeners = [];
     jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
-      appStateListeners.push(handler as (next: AppStateStatus) => void);
-      return { remove: () => undefined } as ReturnType<typeof AppState.addEventListener>;
+      appStateListeners.push(handler);
+      return { remove: () => undefined };
     });
   });
   afterEach(() => jest.restoreAllMocks());
-
-  function lockWith(over: {
-    flag?: string;
-    level?: number;
-    succeed?: boolean;
-    exempt?: boolean;
-    /** The flag's read never settles, so the lock stays `checking`. */
-    pending?: boolean;
-  }) {
-    const values = new Map<string, string>(over.flag ? [[DEVICE_LOCK_KEY, over.flag]] : []);
-    const auth = {
-      getEnrolledLevelAsync: jest.fn(async () => over.level ?? 3),
-      authenticateAsync: jest.fn(async () => ({ success: over.succeed ?? true })),
-    };
-    const lock: AppLock = createAppLock({
-      auth,
-      store: {
-        getItemAsync: (key: string) =>
-          over.pending
-            ? new Promise<string | null>(() => {})
-            : Promise.resolve(values.get(key) ?? null),
-        setItemAsync: async (key: string, value: string) => void values.set(key, value),
-        deleteItemAsync: async (key: string) => void values.delete(key),
-      },
-      accessible: 0,
-      now: () => 0,
-      isExempt: () => over.exempt ?? false,
-      prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
-    });
-    return { lock, auth, values };
-  }
-
-  /**
-   * Not rendered at all, not merely hidden: a native stack's screens sit outside the accessibility
-   * flags of a parent view, so a screen reader read figures through a hidden shell (device check).
-   */
-  const shellHidden = () =>
-    screen.queryByTestId("shell", { includeHiddenElements: true }) === null &&
-    screen.queryByText(/£/, { includeHiddenElements: true }) === null;
 
   it.each([
     ["checking", { flag: "on", pending: true }, null],
@@ -212,8 +214,6 @@ describe("the app lock over the shell", () => {
     expect(app.session.signOut).toHaveBeenCalledTimes(1);
   });
 
-  const cover = () => screen.queryByTestId("app-switcher-cover");
-
   it("while unlocked on iOS, a system sheet or the app switcher puts a cover over the shell, which stays mounted", async () => {
     const { lock } = lockWith({ flag: "on" });
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
@@ -260,7 +260,10 @@ describe("the app lock over the shell", () => {
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
     let answer: (result: { success: boolean }) => void = () => undefined;
     auth.authenticateAsync.mockImplementationOnce(
-      () => new Promise((resolve) => (answer = resolve)),
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
     );
     let turnedOff: Promise<unknown> = Promise.resolve();
     await act(async () => {

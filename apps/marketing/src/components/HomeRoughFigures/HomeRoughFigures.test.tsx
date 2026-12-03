@@ -71,7 +71,7 @@ describe("HomeRoughFigures", () => {
     const [line, ...rest] = calls;
     expect(line?.vars).toMatchObject({ scaleY: 1, duration: 3 });
     // Each step: its circle fills, then the step settles, 1.1 units apart.
-    const lit = rest.filter((c) => (c.vars as Record<string, unknown>)["--lit"] === 1);
+    const lit = rest.filter((c) => c.vars["--lit"] === 1);
     expect(lit.map((c) => c.at)).toEqual([0, 1.1, 2.2]);
     const settle = rest.filter((c) => c.vars.x === 0);
     expect(settle).toHaveLength(3);

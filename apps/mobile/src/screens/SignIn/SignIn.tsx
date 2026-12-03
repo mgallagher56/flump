@@ -14,8 +14,8 @@ export interface SignInProps {
   notice: SignInNotice | null;
   /** The browser sheet is open or the code is being exchanged. */
   pending: boolean;
-  onSignIn(): void;
-  onCreateAccount(): void;
+  onSignIn: () => void;
+  onCreateAccount: () => void;
   marketingOrigin: string;
 }
 

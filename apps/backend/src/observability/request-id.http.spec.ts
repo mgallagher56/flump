@@ -18,7 +18,9 @@ class LedgerService {
   private readonly logger = new Logger(LedgerService.name);
 
   async load(): Promise<{ ok: true }> {
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
     this.logger.log("ledger loaded");
     return { ok: true };
   }

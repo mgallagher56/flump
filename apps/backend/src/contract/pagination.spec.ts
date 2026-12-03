@@ -46,6 +46,18 @@ const rowsOf = (n: number) =>
     ts: `2026-01-01T00:00:0${i}.000000`,
   }));
 
+const issueOf = (query: Record<string, unknown>) => {
+  try {
+    resolvePage(query, "activity");
+  } catch (error) {
+    const body = (error as BadRequestException).getResponse() as {
+      issues: Array<{ path: string; code: string; message: string }>;
+    };
+    return body.issues[0];
+  }
+  throw new Error("expected a 400");
+};
+
 describe("resolvePage", () => {
   it("defaults to the kind's default and caps at its maximum", () => {
     expect(resolvePage(undefined, "activity")).toEqual({ limit: PAGE_LIMITS.activity.default });
@@ -76,17 +88,6 @@ describe("resolvePage", () => {
   });
 
   it("names the field at fault and tells the client what it should be", () => {
-    const issueOf = (query: Record<string, unknown>) => {
-      try {
-        resolvePage(query, "activity");
-      } catch (error) {
-        const body = (error as BadRequestException).getResponse() as {
-          issues: Array<{ path: string; code: string; message: string }>;
-        };
-        return body.issues[0];
-      }
-      throw new Error("expected a 400");
-    };
     const cursor = issueOf({ cursor: "a b" });
     expect(cursor).toMatchObject({ path: "query.cursor", code: "invalid_cursor" });
     expect(cursor?.message).toContain("X-Next-Cursor");

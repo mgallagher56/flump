@@ -14,8 +14,8 @@ export interface ConfirmDialogProps {
   cancelLabel?: string;
   /** `destructive` gives the button the platform's destructive role. Defaults to `destructive`. */
   tone?: "destructive" | "default";
-  onConfirm(): void;
-  onCancel(): void;
+  onConfirm: () => void;
+  onCancel: () => void;
 }
 
 /**

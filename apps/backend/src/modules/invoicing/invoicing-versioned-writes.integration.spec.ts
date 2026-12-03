@@ -22,6 +22,9 @@ import { InvoicingService } from "./invoicing.service";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const PERSON = ["user", "versioned", String(Date.now())].join("_");
 
+/** A version one second before the stored one, as a tab loaded before another tab saved. */
+const stale = (version: Date): Date => new Date(version.getTime() - 1000);
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "invoicing versioned writes (real Postgres)",
   () => {
@@ -65,13 +68,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         description: "Design review",
         hoursWorked: 2,
         hourlyRate: 50,
-      } as never);
+      });
       const created = await service.createInvoice(PERSON, {
         clientName: "Client",
         issueDate: "2026-11-03",
         workLogEntryIds: [entry.id],
-      } as never);
-      return { id: created.invoice.id, version: created.updatedAt as Date, entryId: entry.id };
+      });
+      return { id: created.invoice.id, version: created.updatedAt, entryId: entry.id };
     };
 
     const statusOf = async (id: string): Promise<Array<string>> => {
@@ -82,21 +85,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       return rows.map((row) => row.status);
     };
 
-    /** A version one second before the stored one, as a tab loaded before another tab saved. */
-    const stale = (version: Date): Date => new Date(version.getTime() - 1000);
-
     it("updateSettings with the current version saves the change", async () => {
-      const first = await service.updateSettings(PERSON, { businessName: "First Ltd" } as never);
+      const first = await service.updateSettings(PERSON, { businessName: "First Ltd" });
       const saved = await service.updateSettings(
         PERSON,
-        { businessName: "Second Ltd" } as never,
-        first.updatedAt as Date,
+        { businessName: "Second Ltd" },
+        first.updatedAt,
       );
       expect(saved.settings.businessName).toBe("Second Ltd");
       await expect(
         service.updateSettings(
           PERSON,
-          { businessName: "Third Ltd" } as never,
+          { businessName: "Third Ltd" },
           stale(saved.updatedAt as Date),
         ),
       ).rejects.toThrow(PreconditionFailedException);
@@ -109,20 +109,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         description: "Before",
         hoursWorked: 2,
         hourlyRate: 50,
-      } as never);
+      });
       const edited = await service.updateWorkLog(
         PERSON,
         created.entry.id,
-        { description: "After" } as never,
-        created.updatedAt as Date,
+        { description: "After" },
+        created.updatedAt,
       );
       expect(edited.entry.description).toBe("After");
       await expect(
         service.updateWorkLog(
           PERSON,
           created.entry.id,
-          { description: "Lost" } as never,
-          stale(edited.updatedAt as Date),
+          { description: "Lost" },
+          stale(edited.updatedAt),
         ),
       ).rejects.toThrow(PreconditionFailedException);
       const rows: Array<{ description: string }> = await ds.query(
@@ -137,17 +137,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const edited = await service.updateInvoice(
         PERSON,
         invoice.id,
-        { clientName: "Renamed Client" } as never,
+        { clientName: "Renamed Client" },
         invoice.version,
       );
       expect(edited.invoice.clientName).toBe("Renamed Client");
       await expect(
-        service.updateInvoice(
-          PERSON,
-          invoice.id,
-          { clientName: "Lost" } as never,
-          stale(edited.updatedAt as Date),
-        ),
+        service.updateInvoice(PERSON, invoice.id, { clientName: "Lost" }, stale(edited.updatedAt)),
       ).rejects.toThrow(PreconditionFailedException);
       const rows: Array<{ client_name: string }> = await ds.query(
         "SELECT client_name FROM invoices WHERE id = $1",
@@ -163,12 +158,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const paid = await service.markInvoicePaid(
         PERSON,
         invoice.id,
-        { paidDate: "2026-11-20" } as never,
-        issued.updatedAt as Date,
+        { paidDate: "2026-11-20" },
+        issued.updatedAt,
       );
       expect(paid.invoice.status).toBe("paid");
       expect(paid.invoice.paidDate).toBe("2026-11-20");
-      const synced = await service.syncInvoiceToTax(PERSON, invoice.id, paid.updatedAt as Date);
+      const synced = await service.syncInvoiceToTax(PERSON, invoice.id, paid.updatedAt);
       // One entry of 2 hours at £50: 2 × 50 = £100 of self-employed income.
       const records: Array<{ amount: string; source: string }> = await ds.query(
         "SELECT amount::text AS amount, source FROM tax_records WHERE id = $1",
@@ -192,8 +187,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         service.markInvoicePaid(
           PERSON,
           invoice.id,
-          { paidDate: "2026-11-20" } as never,
-          stale(issued.updatedAt as Date),
+          { paidDate: "2026-11-20" },
+          stale(issued.updatedAt),
         ),
       ).rejects.toThrow(PreconditionFailedException);
       expect(await statusOf(invoice.id)).toEqual(["issued"]);
@@ -216,9 +211,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await service.issueInvoice(PERSON, invoice.id);
       const paid = await service.markInvoicePaid(PERSON, invoice.id, {
         paidDate: "2026-11-20",
-      } as never);
+      });
       await expect(
-        service.syncInvoiceToTax(PERSON, invoice.id, stale(paid.updatedAt as Date)),
+        service.syncInvoiceToTax(PERSON, invoice.id, stale(paid.updatedAt)),
       ).rejects.toThrow(PreconditionFailedException);
       const records: Array<{ count: string }> = await ds.query(
         "SELECT count(*)::text AS count FROM tax_records",

@@ -45,7 +45,7 @@ describe("BetaPeopleService.contactsFor", () => {
         throw new Error(`provider said no for ${emailOf("leak")}`);
       }
       if (id === "user_slow") {
-        return new Promise(() => undefined);
+        return new Promise(() => {});
       }
       return real(id);
     });
@@ -62,7 +62,9 @@ describe("BetaPeopleService.contactsFor", () => {
     vi.spyOn(identity, "getUserContact").mockImplementation(async () => {
       inFlight += 1;
       most = Math.max(most, inFlight);
-      await new Promise((resolve) => setTimeout(resolve, 1));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 1);
+      });
       inFlight -= 1;
       return null;
     });

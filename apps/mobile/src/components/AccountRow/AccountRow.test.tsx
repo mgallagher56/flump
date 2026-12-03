@@ -14,6 +14,13 @@ const ui = (props: Parameters<typeof AccountRow>[0]) => (
   </ThemeProvider>
 );
 
+const at = (textScale: number) =>
+  render(
+    <ThemeProvider scheme="light" textScale={textScale}>
+      <AccountRow {...accountRowStates.debtWithTile} testID="r" />
+    </ThemeProvider>,
+  );
+
 describe("AccountRow", () => {
   it("is one link read as name, type and balance, and opens the account", async () => {
     const onPress = jest.fn();
@@ -113,12 +120,6 @@ describe("AccountRow", () => {
     ).toBeOnTheScreen();
   });
   describe('at the largest text size (M1 step 5 round 2, iOS: "Persona / l current")', () => {
-    const at = (textScale: number) =>
-      render(
-        <ThemeProvider scheme="light" textScale={textScale}>
-          <AccountRow {...accountRowStates.debtWithTile} testID="r" />
-        </ThemeProvider>,
-      );
     const hidden = { includeHiddenElements: true };
 
     it("from 150% the balance sits under the name and type, never on the name's line", async () => {
@@ -127,7 +128,7 @@ describe("AccountRow", () => {
       expect(within(words).getByTestId("r-balance")).toBeOnTheScreen();
       // Last in the words column: name, type line, then the figure.
       const kids = words.children as Array<{ props: { testID?: string } }>;
-      expect(kids[kids.length - 1]?.props.testID).toBe("r-balance");
+      expect(kids.at(-1)?.props.testID).toBe("r-balance");
       expect(StyleSheet.flatten(screen.getByTestId("r").props.style)).toMatchObject({
         flexDirection: "row",
         alignItems: "flex-start",

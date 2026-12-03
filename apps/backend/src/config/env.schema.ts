@@ -73,7 +73,7 @@ const lowerEnum = <const T extends readonly [string, ...Array<string>]>(values: 
       .trim()
       .toLowerCase()
       .refine((v): v is T[number] => values.includes(v), `must be one of: ${values.join(", ")}`)
-      .transform((v) => v as T[number]),
+      .transform((v) => v),
   );
 
 const HTTP = ["http:", "https:"] as const;

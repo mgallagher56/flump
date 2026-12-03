@@ -34,21 +34,21 @@ describe("resolveTrustProxyHops", () => {
   });
 });
 
-describe("applySecurity", () => {
-  function fakeApp() {
-    const use = vi.fn();
-    const set = vi.fn();
-    const disable = vi.fn();
-    const enableCors = vi.fn();
-    return {
-      use,
-      enableCors,
-      getHttpAdapter: () => ({ getInstance: () => ({ set, disable }) }),
-      set,
-      disable,
-    };
-  }
+function fakeApp() {
+  const use = vi.fn();
+  const set = vi.fn();
+  const disable = vi.fn();
+  const enableCors = vi.fn();
+  return {
+    use,
+    enableCors,
+    getHttpAdapter: () => ({ getInstance: () => ({ set, disable }) }),
+    set,
+    disable,
+  };
+}
 
+describe("applySecurity", () => {
   it("sets cors without credentials, trust proxy, and registers middleware", () => {
     const app = fakeApp();
     applySecurity(app as never, {

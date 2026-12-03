@@ -73,51 +73,82 @@ describe("retention policies (BE-06, D4)", () => {
   });
 });
 
+/** Unlock fails `failures` times; records ROLLBACK and each unlock attempt. */
+function unlockFails(failures: number): { db: Queryable; calls: Array<string> } {
+  const calls: Array<string> = [];
+  let left = failures;
+  const db: Queryable = {
+    query: async (sql) => {
+      if (sql.includes("pg_try_advisory_lock")) {
+        return [{ locked: true }];
+      }
+      if (sql.includes("to_regclass")) {
+        return [{ t: null }];
+      }
+      if (sql.includes("count(*)")) {
+        return [{ n: 0 }];
+      }
+      if (sql.includes("pg_advisory_unlock")) {
+        calls.push("UNLOCK");
+        if (left-- > 0) {
+          throw new Error("current transaction is aborted");
+        }
+        return [];
+      }
+      if (sql.trim() === "ROLLBACK") {
+        calls.push("ROLLBACK");
+      }
+      return [];
+    },
+  };
+  return { db, calls };
+}
+
+/** Records each statement's first words; `failDelete` makes the DELETE throw. */
+function fakeDb(failDelete = false): { db: Queryable; calls: Array<string> } {
+  const calls: Array<string> = [];
+  const db: Queryable = {
+    query: async (sql, params) => {
+      const text = sql.trim();
+      if (text.startsWith("WITH doomed")) {
+        calls.push("DELETE");
+        if (failDelete) {
+          throw new Error("delete refused");
+        }
+        return [];
+      }
+      if (text.includes("set_config")) {
+        calls.push(`set_config ${String(params?.[0])}=${String(params?.[1])}`);
+        return [];
+      }
+      if (text.includes('INSERT INTO "retention_runs"')) {
+        calls.push(`RECORD ${text.includes("'failed'") ? "failed" : "ok"}`);
+        return [];
+      }
+      if (text.includes("pg_try_advisory_lock")) {
+        return [{ locked: true }];
+      }
+      if (text.includes("to_regclass")) {
+        return [{ t: "x" }];
+      }
+      if (text.includes("count(*)")) {
+        return [{ n: 0 }];
+      }
+      if (text.includes("pg_advisory_unlock")) {
+        calls.push("UNLOCK");
+        return [];
+      }
+      calls.push(text);
+      return [];
+    },
+  };
+  return { db, calls };
+}
+
 describe("retention and the audit_events delete guard (SEC-F)", () => {
   const NOW = new Date("2026-11-15T03:15:00Z");
   const audit = RETENTION_POLICIES.filter((p) => p.table === "audit_events");
   const other = RETENTION_POLICIES.filter((p) => p.name === "import_batches");
-
-  /** Records each statement's first words; `failDelete` makes the DELETE throw. */
-  function fakeDb(failDelete = false): { db: Queryable; calls: Array<string> } {
-    const calls: Array<string> = [];
-    const db: Queryable = {
-      query: async (sql, params) => {
-        const text = sql.trim();
-        if (text.startsWith("WITH doomed")) {
-          calls.push("DELETE");
-          if (failDelete) {
-            throw new Error("delete refused");
-          }
-          return [];
-        }
-        if (text.includes("set_config")) {
-          calls.push(`set_config ${String(params?.[0])}=${String(params?.[1])}`);
-          return [];
-        }
-        if (text.includes('INSERT INTO "retention_runs"')) {
-          calls.push(`RECORD ${text.includes("'failed'") ? "failed" : "ok"}`);
-          return [];
-        }
-        if (text.includes("pg_try_advisory_lock")) {
-          return [{ locked: true }];
-        }
-        if (text.includes("to_regclass")) {
-          return [{ t: "x" }];
-        }
-        if (text.includes("count(*)")) {
-          return [{ n: 0 }];
-        }
-        if (text.includes("pg_advisory_unlock")) {
-          calls.push("UNLOCK");
-          return [];
-        }
-        calls.push(text);
-        return [];
-      },
-    };
-    return { db, calls };
-  }
 
   it("only audit_events is marked for the guarded delete", () => {
     expect(RETENTION_POLICIES.filter((p) => p.guardedAuditDelete).map((p) => p.table)).toEqual([
@@ -156,37 +187,6 @@ describe("retention and the audit_events delete guard (SEC-F)", () => {
     await runRetentionPurge(db, NOW, other);
     expect(calls).toEqual(["DELETE", "RECORD ok", "UNLOCK"]);
   });
-
-  /** Unlock fails `failures` times; records ROLLBACK and each unlock attempt. */
-  function unlockFails(failures: number): { db: Queryable; calls: Array<string> } {
-    const calls: Array<string> = [];
-    let left = failures;
-    const db: Queryable = {
-      query: async (sql) => {
-        if (sql.includes("pg_try_advisory_lock")) {
-          return [{ locked: true }];
-        }
-        if (sql.includes("to_regclass")) {
-          return [{ t: null }];
-        }
-        if (sql.includes("count(*)")) {
-          return [{ n: 0 }];
-        }
-        if (sql.includes("pg_advisory_unlock")) {
-          calls.push("UNLOCK");
-          if (left-- > 0) {
-            throw new Error("current transaction is aborted");
-          }
-          return [];
-        }
-        if (sql.trim() === "ROLLBACK") {
-          calls.push("ROLLBACK");
-        }
-        return [];
-      },
-    };
-    return { db, calls };
-  }
 
   it("an unlock refused by an aborted transaction rolls back and unlocks again", async () => {
     const { db, calls } = unlockFails(1);

@@ -79,7 +79,9 @@ async function readEverything(queryClient: QueryClient) {
       queryFn: async () => ANSWERS[name as keyof typeof CACHED_READS],
     });
   }
-  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 }
 
 function wired(
@@ -166,7 +168,7 @@ describe("the offline cache after a session ends", () => {
   it("a rejected refresh (session ended) leaves nothing", async () => {
     const w = wired();
     await signedInWithCache(w);
-    w.refresh.mockResolvedValueOnce({ ok: false, reason: "rejected" } as TokenResult);
+    w.refresh.mockResolvedValueOnce({ ok: false, reason: "rejected" });
     await w.session.refresh();
     expect(w.session.getState()).toEqual({ status: "sessionEnded" });
     await expectNothingLeft(w);

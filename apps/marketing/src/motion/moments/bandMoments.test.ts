@@ -76,32 +76,33 @@ describe("dealInMoment and dealEachMoment", () => {
   });
 });
 
-describe("unstackMoment (prototype 10's cascade)", () => {
-  const sheet = (offsetTop: number, child?: unknown) =>
-    ({ offsetTop, querySelector: vi.fn(() => child ?? null) }) as unknown as HTMLElement;
-  const unstackKit = (units: number) => {
-    let complete = () => {};
-    const tl = {
-      to: vi.fn(() => tl),
-      play: vi.fn(),
-      duration: vi.fn(() => units),
-      timeScale: vi.fn(),
-      eventCallback: vi.fn((_: string, fn: () => void) => {
-        complete = fn;
-      }),
-    };
-    const gsap = { timeline: vi.fn(() => tl), set: vi.fn() };
-    const ScrollTrigger = { create: vi.fn() };
-    const kit = { gsap, ScrollTrigger } as unknown as GsapKit;
-    const trigger = () =>
-      ScrollTrigger.create.mock.calls[0]?.[0] as Record<string, unknown> & {
-        onEnter: () => void;
-        onLeave: () => void;
-        onRefresh: () => void;
-      };
-    return { kit, gsap, tl, trigger, done: () => complete() };
+const unstackKit = (units: number) => {
+  let complete = () => {};
+  const tl = {
+    to: vi.fn(() => tl),
+    play: vi.fn(),
+    duration: vi.fn(() => units),
+    timeScale: vi.fn(),
+    eventCallback: vi.fn((_: string, fn: () => void) => {
+      complete = fn;
+    }),
   };
+  const gsap = { timeline: vi.fn(() => tl), set: vi.fn() };
+  const ScrollTrigger = { create: vi.fn() };
+  const kit = { gsap, ScrollTrigger } as unknown as GsapKit;
+  const trigger = () =>
+    ScrollTrigger.create.mock.calls[0]?.[0] as Record<string, unknown> & {
+      onEnter: () => void;
+      onLeave: () => void;
+      onRefresh: () => void;
+    };
+  return { kit, gsap, tl, trigger, done: () => complete() };
+};
 
+const sheet = (offsetTop: number, child?: unknown) =>
+  ({ offsetTop, querySelector: vi.fn(() => child ?? null) }) as unknown as HTMLElement;
+
+describe("unstackMoment (prototype 10's cascade)", () => {
   it("stacks the sheets on the first, 7px apart and 20px back, the rest at 85%, then deals them out in turn", () => {
     const { kit, gsap, tl } = unstackKit(0.98);
     const sheets = [sheet(0), sheet(80), sheet(160)];

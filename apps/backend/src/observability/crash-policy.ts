@@ -45,7 +45,9 @@ export async function crash(kind: CrashKind, error: unknown, deps: CrashDeps): P
     const flush = deps.flush ?? closeReporter;
     await Promise.race([
       flush(CRASH_FLUSH_TIMEOUT_MS),
-      new Promise<void>((resolve) => setTimeout(resolve, CRASH_FLUSH_TIMEOUT_MS + 500).unref()),
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, CRASH_FLUSH_TIMEOUT_MS + 500).unref();
+      }),
     ]);
   } catch {
     // A failed flush must not stop the exit either.

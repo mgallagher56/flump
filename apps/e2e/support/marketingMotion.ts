@@ -56,7 +56,9 @@ export async function scrollInSteps(
     async (run) => {
       for (let step = 0; step < run.steps; step++) {
         window.scrollBy({ top: run.by / run.steps, behavior: "instant" });
-        await new Promise((resolve) => setTimeout(resolve, run.gap));
+        await new Promise((resolve) => {
+          setTimeout(resolve, run.gap);
+        });
       }
     },
     { by, steps, gap },

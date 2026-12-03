@@ -69,6 +69,15 @@ const expectNoPageOverflow = async (page: Page) => {
   expect(overflow, "horizontal page overflow").toBeLessThanOrEqual(0);
 };
 
+const visibleHrefs = (scope: Locator) =>
+  scope
+    .locator("a[href]")
+    .evaluateAll((els) =>
+      els
+        .filter((el) => el.getBoundingClientRect().width > 0)
+        .map((el) => (el as HTMLAnchorElement).getAttribute("href") ?? ""),
+    );
+
 test.describe("the Debt and borrowing nav label fits", () => {
   test.use({ storageState: AUTH_STATE });
 
@@ -189,14 +198,6 @@ test.describe("the Debt and borrowing nav label fits", () => {
     await page.goto("/app/accounts");
     await waitForHydration(page);
     const nav = page.locator("header").first().locator('nav[aria-label="Primary"]');
-    const visibleHrefs = (scope: Locator) =>
-      scope
-        .locator("a[href]")
-        .evaluateAll((els) =>
-          els
-            .filter((el) => el.getBoundingClientRect().width > 0)
-            .map((el) => (el as HTMLAnchorElement).getAttribute("href") ?? ""),
-        );
     const reachable = new Set(await visibleHrefs(nav));
     // Open each group shown inline and collect its pages.
     const groups = nav.locator("li > button");

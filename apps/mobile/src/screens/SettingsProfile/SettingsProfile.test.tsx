@@ -50,6 +50,11 @@ beforeAll(async () => {
   screen.unmount();
 }, 30_000);
 
+const propertySwitch = () =>
+  screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" });
+
+const selfAssessmentSwitch = () => screen.getByRole("switch", { name: "Self Assessment" });
+
 describe("SettingsProfile", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -299,7 +304,6 @@ describe("SettingsProfile", () => {
     const loanName = "Count your student loan as a debt";
     const propertySwitch = () => screen.getByRole("switch", { name: propertyName });
     const loanSwitch = () => screen.getByRole("switch", { name: loanName });
-    const selfAssessmentSwitch = () => screen.getByRole("switch", { name: "Self Assessment" });
     await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(propertySwitch());
 
     // Both switches share the netWorth busy flag: both announce busy and keep enabled colours.
@@ -371,8 +375,6 @@ describe("SettingsProfile", () => {
     await profilePage(api);
     await settle();
 
-    const propertySwitch = () =>
-      screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" });
     await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(propertySwitch());
     await act(async () => jest.advanceTimersByTimeAsync(durations.pendingDelay - 10));
     expect(propertySwitch()).toBeBusy();

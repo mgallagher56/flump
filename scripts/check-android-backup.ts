@@ -92,7 +92,7 @@ if (import.meta.main) {
         return readFileSync(path, "utf8");
       }
     }
-    return undefined;
+    return;
   };
   const findings = checkBackup(readFileSync(manifestPath, "utf8"), readRule);
   if (findings.length > 0) {

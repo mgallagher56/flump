@@ -13,6 +13,9 @@ const KEYS = [
   "WORKOS_ISSUER",
 ] as const;
 
+const compile = () =>
+  NestFactory.createApplicationContext(AuthModule, { logger: false, abortOnError: false });
+
 describe("AuthModule", () => {
   const saved: Record<string, string | undefined> = {};
   beforeEach(() => {
@@ -30,9 +33,6 @@ describe("AuthModule", () => {
       }
     }
   });
-
-  const compile = () =>
-    NestFactory.createApplicationContext(AuthModule, { logger: false, abortOnError: false });
 
   it("rejects boot when auth is not configured", async () => {
     await expect(compile()).rejects.toThrow(/not configured/);

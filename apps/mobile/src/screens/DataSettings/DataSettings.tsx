@@ -12,7 +12,7 @@ export interface DataSettingsProps {
   offline?: boolean;
   /** The marketing site, where the legal pages live. */
   marketingOrigin: string;
-  onOpenDelete(): void;
+  onOpenDelete: () => void;
 }
 
 /**

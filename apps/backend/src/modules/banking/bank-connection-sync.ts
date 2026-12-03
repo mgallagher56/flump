@@ -154,9 +154,9 @@ export class BankConnectionSync {
          WHERE "id" = $1 AND "sync_started_at" = $2::timestamptz`,
         [connectionId, lease],
       );
-    } catch (err) {
+    } catch (error) {
       // The lease lapses on its own; a failed release only delays the next sync.
-      this.logger.warn(`Sync lease release failed: ${safeErrorSummary(err)}`);
+      this.logger.warn(`Sync lease release failed: ${safeErrorSummary(error)}`);
     }
   }
 
@@ -238,8 +238,8 @@ export class BankConnectionSync {
       if (conn.refreshToken) {
         refresh = BankSyncOrchestrator.decryptToken(conn.refreshToken, refreshTokenAad(conn.id));
       }
-    } catch (err) {
-      this.logger.error(`Stored bank tokens unusable: ${safeErrorSummary(err)}`);
+    } catch (error) {
+      this.logger.error(`Stored bank tokens unusable: ${safeErrorSummary(error)}`);
       throw new ConnectionNeedsReconnectError("stored tokens cannot be decrypted", judged);
     }
 
@@ -263,8 +263,8 @@ export class BankConnectionSync {
           credentials.clientSecret,
           spentRefresh,
         );
-      } catch (err) {
-        if (isBankProviderError(err) && err.code === "AUTH_EXPIRED") {
+      } catch (error) {
+        if (isBankProviderError(error) && error.code === "AUTH_EXPIRED") {
           const latest = await repo.findOne({ where: { id: connectionId } });
           if (
             latest?.accessToken &&
@@ -277,10 +277,10 @@ export class BankConnectionSync {
           // The verdict is about the token read before the refresh: a reconnect that commits
           // after the reread above replaces it, and then needs_reconnect is not written (B1).
           throw new ConnectionNeedsReconnectError("the bank refused the refresh token", judged, {
-            cause: err,
+            cause: error,
           });
         }
-        throw err;
+        throw error;
       }
 
       access = tokens.accessToken;
@@ -383,8 +383,8 @@ export class BankConnectionSync {
     try {
       const token = BankSyncOrchestrator.decryptToken(conn.accessToken, accessTokenAad(conn.id));
       return { token, storedAs: judged };
-    } catch (err) {
-      this.logger.error(`Stored bank tokens unusable: ${safeErrorSummary(err)}`);
+    } catch (error) {
+      this.logger.error(`Stored bank tokens unusable: ${safeErrorSummary(error)}`);
       throw new ConnectionNeedsReconnectError("stored tokens cannot be decrypted", judged);
     }
   }
@@ -398,8 +398,8 @@ export class BankConnectionSync {
     }
     try {
       return BankSyncOrchestrator.decryptToken(conn.refreshToken, refreshTokenAad(conn.id));
-    } catch (err) {
-      this.logger.error(`Stored bank tokens unusable: ${safeErrorSummary(err)}`);
+    } catch (error) {
+      this.logger.error(`Stored bank tokens unusable: ${safeErrorSummary(error)}`);
       throw new ConnectionNeedsReconnectError("stored tokens cannot be decrypted", judged);
     }
   }
@@ -436,10 +436,10 @@ export class BankConnectionSync {
           await this.upsertAccount(manager, { connectionId, userId, pa, year, month, today });
           await manager.query("RELEASE SAVEPOINT bank_sync_account");
           outcome.updated += 1;
-        } catch (err) {
+        } catch (error) {
           await manager.query("ROLLBACK TO SAVEPOINT bank_sync_account");
           outcome.skipped += 1;
-          this.logger.warn(`Bank sync skipped account #${index + 1}: ${safeErrorSummary(err)}`);
+          this.logger.warn(`Bank sync skipped account #${index + 1}: ${safeErrorSummary(error)}`);
         }
       }
     });

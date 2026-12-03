@@ -211,7 +211,7 @@ export async function findOwned(
   }
   return m.findOne(ImportBatchEntity, {
     where: { id: id.toLowerCase(), userId },
-    ...(lock ? { lock: { mode: "pessimistic_write" as const } } : {}),
+    ...(lock && { lock: { mode: "pessimistic_write" as const } }),
   });
 }
 
@@ -328,7 +328,7 @@ export function parseStageInput(input: StageImportInput): {
       throw new BadRequestException("account type is not recognised");
     }
     const details = parseDetails(a.details);
-    return { ref: a.ref, name, type: a.type, ...(details ? { details } : {}) };
+    return { ref: a.ref, name, type: a.type, ...(details && { details }) };
   });
   const balances = input.balances.map((b): StagedBalance => {
     if (!b || typeof b.accountRef !== "string" || !REF.test(b.accountRef)) {

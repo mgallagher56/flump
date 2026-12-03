@@ -282,7 +282,7 @@ describe("IdempotencyInterceptor edge cases", () => {
     const interceptor = new IdempotencyInterceptor(table.dataSource as never);
     const handle = vi.fn(() => of({ id: "b" }));
     const out = interceptor.intercept(httpContext(keyed, { setHeader: vi.fn() }), { handle });
-    const error = await lastValueFrom(out).catch((e: unknown) => e);
+    const error = await lastValueFrom(out).catch((error: unknown) => error);
     expect(error).toBeInstanceOf(ConflictException);
     expect((error as ConflictException).getResponse()).toMatchObject({ code: "conflict" });
     expect(handle).not.toHaveBeenCalled();
@@ -368,7 +368,7 @@ describe("IdempotencyInterceptor edge cases", () => {
     const retry = vi.fn(() => of({ id: "b" }));
     const err = await lastValueFrom(
       interceptor.intercept(httpContext(keyed, { setHeader: vi.fn() }), { handle: retry }),
-    ).catch((e: unknown) => e);
+    ).catch((error: unknown) => error);
     expect(err).toBeInstanceOf(ConflictException);
     expect(retry).not.toHaveBeenCalled();
   });

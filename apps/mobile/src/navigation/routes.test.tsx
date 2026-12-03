@@ -126,6 +126,14 @@ async function openApp(
 
 const tab = (name: string) => screen.getByRole("tab", { name });
 
+const noRouterPage = () => {
+  expect(screen.queryByText(/Unmatched Route/)).toBeNull();
+  expect(screen.queryByText(/Sitemap/)).toBeNull();
+};
+
+const ownPage = () =>
+  expect(screen.getByText("The link may be old or mistyped.")).toBeOnTheScreen();
+
 describe("the signed-in routes", () => {
   beforeEach(() => {
     data = household();
@@ -272,13 +280,6 @@ describe("the signed-in routes", () => {
   });
 
   describe("a link the app does not know", () => {
-    const ownPage = () =>
-      expect(screen.getByText("The link may be old or mistyped.")).toBeOnTheScreen();
-    const noRouterPage = () => {
-      expect(screen.queryByText(/Unmatched Route/)).toBeNull();
-      expect(screen.queryByText(/Sitemap/)).toBeNull();
-    };
-
     it("cold: its own page inside the app, with one way back, to Home", async () => {
       const { router } = await openApp("/nope");
       ownPage();

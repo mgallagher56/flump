@@ -125,12 +125,12 @@ export const HomeJourney: FC = () => {
     journeyRef,
     ({ gsap }, root) => {
       if (!live) {
-        return undefined;
+        return;
       }
       const scrims = root.querySelectorAll<HTMLElement>("[data-journey-scrim]");
       const first = root.querySelector<HTMLElement>("[data-journey-stop]");
       if (!scrims.length || !first) {
-        return undefined;
+        return;
       }
       gsap.fromTo(
         scrims,
@@ -147,7 +147,7 @@ export const HomeJourney: FC = () => {
           },
         },
       );
-      return undefined;
+      return;
     },
     [live],
   );

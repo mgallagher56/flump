@@ -79,7 +79,7 @@ describe("pairArrive", () => {
     pairArrive(kit, {
       sides: ["text"] as unknown as Array<Element>,
       lines: ["title"] as unknown as Array<Element>,
-      ...(sample ? { sample } : {}),
+      ...(sample && { sample }),
     });
     // The sides and the lines only: no moment's calls.
     expect(tl.fromTo).toHaveBeenCalledTimes(2);

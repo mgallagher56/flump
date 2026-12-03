@@ -100,20 +100,20 @@ describe("injectThemeNonce", () => {
   });
 });
 
-describe("setStaticCacheHeaders", () => {
-  const headersFor = (pathname: string) => {
-    const set: Record<string, string> = {};
-    setStaticCacheHeaders(
-      {
-        setHeader: (k, v) => {
-          set[k] = v;
-        },
+const headersFor = (pathname: string) => {
+  const set: Record<string, string> = {};
+  setStaticCacheHeaders(
+    {
+      setHeader: (k, v) => {
+        set[k] = v;
       },
-      pathname,
-    );
-    return set;
-  };
+    },
+    pathname,
+  );
+  return set;
+};
 
+describe("setStaticCacheHeaders", () => {
   it("caches hashed Vite assets for a year", () => {
     expect(headersFor("/assets/index-BQEXo7Me.js")["Cache-Control"]).toBe(
       "public, max-age=31536000, immutable",

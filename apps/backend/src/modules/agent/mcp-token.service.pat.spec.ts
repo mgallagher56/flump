@@ -138,9 +138,9 @@ describe("McpTokenService.createPatToken lifecycle rules (E20-N16)", () => {
 
   it.each([null, 0, -1, 1, 45, 366, Number.NaN])("rejects expiryDays %s with 400", async (d) => {
     const { service, repo } = buildTokenService();
-    await expect(
-      service.createPatToken("u1", "Cursor", { expiryDays: d as number | null }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.createPatToken("u1", "Cursor", { expiryDays: d })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     expect(repo.save).not.toHaveBeenCalled();
   });
 

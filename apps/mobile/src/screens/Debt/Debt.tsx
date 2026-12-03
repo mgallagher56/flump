@@ -63,15 +63,15 @@ export interface DebtWebLinks {
 }
 
 export interface DebtProps {
-  onSignOut(): void;
+  onSignOut: () => void;
   marketingOrigin: string;
   links: DebtWebLinks;
   /** Opens S8's account form to add a debt (a credit card to start). */
-  onAddDebt(): void;
+  onAddDebt: () => void;
   /** Opens S8's account form for this debt; delete sits inside it. */
-  onEditDebt(id: string): void;
+  onEditDebt: (id: string) => void;
   /** Opens the Budget tab, where the budget behind "left over" is set up. */
-  onOpenBudget(): void;
+  onOpenBudget: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -218,9 +218,9 @@ function Ready({
 }: {
   page: DebtPageState;
   links: DebtWebLinks;
-  onAddDebt(): void;
-  onEditDebt(id: string): void;
-  onOpenBudget(): void;
+  onAddDebt: () => void;
+  onEditDebt: (id: string) => void;
+  onOpenBudget: () => void;
   today: () => Date;
   jump: DebtJump;
 }) {
@@ -372,9 +372,9 @@ function PayExtra({
   onUpdateDetails,
 }: {
   page: DebtPageState;
-  onOpenBudget(): void;
+  onOpenBudget: () => void;
   today: () => Date;
-  onUpdateDetails(): void;
+  onUpdateDetails: () => void;
 }) {
   const [extra, setExtra] = useState<number | null>(null);
   const [order, setOrder] = useState<PayoffOrder>(SAVED_ORDER);

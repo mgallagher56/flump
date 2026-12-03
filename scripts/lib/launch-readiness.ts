@@ -202,13 +202,14 @@ export function renderText(results: Array<ItemResult>): string {
   return `${lines.join("\n")}\n\n${summarise(results)}`;
 }
 
+const cell = (s: string) => s.replaceAll("|", String.raw`\|`);
+
 export function renderMarkdown(results: Array<ItemResult>): string {
   const rows = results.map((r) => {
     const open = r.results
       .filter((e) => e.status !== "pass")
       .map((e) => e.detail)
       .join("; ");
-    const cell = (s: string) => s.replaceAll("|", String.raw`\|`);
     return `| ${LABEL[r.status]} | ${r.item.id} | ${r.item.epic} | ${cell(r.item.text)} | ${cell(open)} |`;
   });
   return [

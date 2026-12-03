@@ -273,20 +273,20 @@ describe("restore-to-staging.sh failure and output handling (stub tools)", () =>
   });
 });
 
-describe("lib-staging.sh helpers (sourceable)", () => {
-  const sh = (script: string, env: Record<string, string> = {}) => {
-    const proc = Bun.spawnSync(["bash", "-c", `. "${LIB}"; ${script}`], {
-      env: { ...process.env, PSQL: stubPsql, STUB_LOG: join(work, "lib.log"), ...env },
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    return {
-      exitCode: proc.exitCode,
-      stdout: proc.stdout.toString(),
-      stderr: proc.stderr.toString(),
-    };
+const sh = (script: string, env: Record<string, string> = {}) => {
+  const proc = Bun.spawnSync(["bash", "-c", `. "${LIB}"; ${script}`], {
+    env: { ...process.env, PSQL: stubPsql, STUB_LOG: join(work, "lib.log"), ...env },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  return {
+    exitCode: proc.exitCode,
+    stdout: proc.stdout.toString(),
+    stderr: proc.stderr.toString(),
   };
+};
 
+describe("lib-staging.sh helpers (sourceable)", () => {
   test("assert_staging_marker passes only for exactly flump-staging", () => {
     expect(
       sh(`assert_staging_marker "${STAGING}"`, { STUB_COMMENT: "flump-staging" }).exitCode,
@@ -338,18 +338,19 @@ describe("lib-staging.sh helpers (sourceable)", () => {
 // ---------------------------------------------------------------------------------------------
 type Tools = { PSQL: string; PG_DUMP: string; PG_RESTORE: string };
 
+const hostMajor = (tool: string): number => {
+  if (!Bun.which(tool)) {
+    return 0;
+  }
+  const out = Bun.spawnSync([tool, "--version"], { stdout: "pipe" }).stdout.toString();
+  return Number(/(\d+)/.exec(out)?.[1] ?? 0);
+};
+
 function resolveTools(serverMajor: number): Tools {
   const env: Record<string, string | undefined> = process.env;
   if (env.PSQL && env.PG_DUMP && env.PG_RESTORE) {
     return { PSQL: env.PSQL, PG_DUMP: env.PG_DUMP, PG_RESTORE: env.PG_RESTORE };
   }
-  const hostMajor = (tool: string): number => {
-    if (!Bun.which(tool)) {
-      return 0;
-    }
-    const out = Bun.spawnSync([tool, "--version"], { stdout: "pipe" }).stdout.toString();
-    return Number(/(\d+)/.exec(out)?.[1] ?? 0);
-  };
   if (["psql", "pg_dump", "pg_restore"].every((t) => hostMajor(t) >= serverMajor)) {
     return { PSQL: "psql", PG_DUMP: "pg_dump", PG_RESTORE: "pg_restore" };
   }
@@ -361,6 +362,15 @@ function resolveTools(serverMajor: number): Tools {
   };
 }
 
+const pg = async (url: string) => {
+  const { Client } = (await import("../../apps/backend/node_modules/pg")) as {
+    Client: new (config: PgClientConfig) => PgClient;
+  };
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  return client;
+};
+
 describe.skipIf(!DB_TESTS_ENABLED)("backup-dump + restore-to-staging (real Postgres)", () => {
   let tools: Tools;
   let sourceUrl = "";
@@ -370,14 +380,6 @@ describe.skipIf(!DB_TESTS_ENABLED)("backup-dump + restore-to-staging (real Postg
   let dump = "";
   let counts = "";
 
-  const pg = async (url: string) => {
-    const { Client } = (await import("../../apps/backend/node_modules/pg")) as {
-      Client: new (config: PgClientConfig) => PgClient;
-    };
-    const client = new Client({ connectionString: url });
-    await client.connect();
-    return client;
-  };
   const staging = async <T>(fn: (c: PgClient) => Promise<T>): Promise<T> => {
     const client = await pg(stagingUrl);
     try {

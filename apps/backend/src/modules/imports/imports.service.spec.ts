@@ -91,6 +91,19 @@ const managerWith = (answer: (sql: string) => unknown) => {
   return { m, ds, saved };
 };
 
+const stagedWithGhost = () =>
+  baseBatch({
+    payload: {
+      accounts: [{ ref: "a", name: "Imported saver", type: "Saving" }],
+      // "ghost" names no staged account, so its row is an error and is not written.
+      balances: [
+        { accountRef: "a", month: "2026-10", value: 1000 },
+        { accountRef: "ghost", month: "2026-10", value: 5 },
+      ],
+      chunkKeys: [],
+    },
+  });
+
 describe("ImportsService", () => {
   beforeEach(() => {
     recordAuditEvent.mockClear();
@@ -114,7 +127,7 @@ describe("ImportsService", () => {
       const { ds, saved } = managerWith(() => []);
       const err = await new ImportsService(ds).commit(OWNER_ID, BATCH_ID, {}, NOW).then(
         () => null,
-        (e: unknown) => e as BadRequestException,
+        (error: unknown) => error as BadRequestException,
       );
       expect(err).toBeInstanceOf(BadRequestException);
       expect(err?.getStatus()).toBe(400);
@@ -197,19 +210,6 @@ describe("ImportsService", () => {
   });
 
   describe("commit outcomes", () => {
-    const stagedWithGhost = () =>
-      baseBatch({
-        payload: {
-          accounts: [{ ref: "a", name: "Imported saver", type: "Saving" }],
-          // "ghost" names no staged account, so its row is an error and is not written.
-          balances: [
-            { accountRef: "a", month: "2026-10", value: 1000 },
-            { accountRef: "ghost", month: "2026-10", value: 5 },
-          ],
-          chunkKeys: [],
-        },
-      });
-
     it("counts a row that names no account as an error and writes the rest", async () => {
       batchRef.current = stagedWithGhost();
       // The database writes the one good row: the new account (first id) for October 2026.
@@ -240,7 +240,7 @@ describe("ImportsService", () => {
       const { ds, saved } = managerWith(() => []);
       const err = await new ImportsService(ds).commit(OWNER_ID, BATCH_ID, {}, NOW).then(
         () => null,
-        (e: unknown) => e,
+        (error: unknown) => error,
       );
       expect(err).toBeInstanceOf(ConflictException);
       expect((err as Error).message).toMatch(/expired/);
@@ -271,7 +271,7 @@ describe("ImportsService", () => {
           accounts: [{ ref: "a", name: "Imported saver", type: "Saving" }],
           // 10.123 has three decimal places; pounds are kept to the penny.
           balances: [{ accountRef: "a", month: "2026-10", value: 10.123 }],
-        } as never,
+        },
         NOW,
       );
       expect(view.validationErrors).toEqual([{ ref: "a", month: "2026-10", code: "bad_value" }]);

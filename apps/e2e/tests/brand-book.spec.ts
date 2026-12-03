@@ -34,9 +34,9 @@ test.describe("brand book", () => {
         await page.locator(`[data-theme-choice="${theme}"]`).click();
         await page.evaluate(
           () =>
-            new Promise<void>((resolveRaf) =>
-              requestAnimationFrame(() => requestAnimationFrame(() => resolveRaf())),
-            ),
+            new Promise<void>((resolveRaf) => {
+              requestAnimationFrame(() => requestAnimationFrame(() => resolveRaf()));
+            }),
         );
 
         const result = await page.evaluate((vpWidth) => {
@@ -255,9 +255,9 @@ test.describe("brand book", () => {
         await page.locator(`[data-theme-choice="${theme}"]`).click();
         await page.evaluate(
           () =>
-            new Promise<void>((resolveRaf) =>
-              requestAnimationFrame(() => requestAnimationFrame(() => resolveRaf())),
-            ),
+            new Promise<void>((resolveRaf) => {
+              requestAnimationFrame(() => requestAnimationFrame(() => resolveRaf()));
+            }),
         );
 
         const overlapCheck = await page.evaluate(() => {
@@ -659,9 +659,9 @@ test.describe("brand book", () => {
     await firstToggle.scrollIntoViewIfNeeded();
     await page.evaluate(
       () =>
-        new Promise<void>((resolveRaf) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolveRaf())),
-        ),
+        new Promise<void>((resolveRaf) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolveRaf()));
+        }),
     );
     const pressedBefore = await firstToggle.getAttribute("aria-pressed");
     const expectedAfterFirstClick = pressedBefore === "true" ? "false" : "true";

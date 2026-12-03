@@ -1,8 +1,7 @@
 import { colorVar } from "../tokens";
 import type { BrandTokens } from "../tokens";
 
-export function renderCardMaterialLayersDiagram(_tokens: BrandTokens): string {
-  const defs = (prefix: string) => `
+const defs = (prefix: string) => `
         <linearGradient id="${prefix}-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stop-color="${colorVar("logo.glint")}" stop-opacity="0.22"/>
           <stop offset="42%" stop-color="${colorVar("logo.glint")}" stop-opacity="0"/>
@@ -11,6 +10,7 @@ export function renderCardMaterialLayersDiagram(_tokens: BrandTokens): string {
           <line x1="0" y1="7" x2="10" y2="7" stroke="${colorVar("text.primary")}" stroke-opacity="0.08" stroke-width="1"/>
         </pattern>`;
 
+export function renderCardMaterialLayersDiagram(_tokens: BrandTokens): string {
   return `<figure class="diagram-figure" data-diagram="card-material-layers">
     <svg class="diagram-svg-wide" viewBox="0 0 680 300" role="img" aria-labelledby="diag-mat-title diag-mat-desc">
       <title id="diag-mat-title">Card material layers</title>

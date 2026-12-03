@@ -429,11 +429,43 @@ describe("UserProfileController", () => {
   });
 });
 
+const fakeRes = () => {
+  const chunks: Array<string> = [];
+  const headers: Record<string, string> = {};
+  const res = {
+    statusCode: 0,
+    headersSent: false,
+    destroyed: false,
+    status(code: number) {
+      res.statusCode = code;
+      return res;
+    },
+    setHeader(k: string, v: string) {
+      headers[k.toLowerCase()] = v;
+    },
+    removeHeader(k: string) {
+      delete headers[k.toLowerCase()];
+    },
+    write(chunk: string) {
+      res.headersSent = true;
+      chunks.push(chunk);
+      return true;
+    },
+    end: vi.fn(),
+    destroy: vi.fn(),
+    json: vi.fn(),
+    once: vi.fn(),
+    off: vi.fn(),
+  };
+  return { res, chunks, headers };
+};
+
+const make = (deletion?: object, exporter?: object) =>
+  new UserProfileController({} as never, deletion as never, exporter as never, {} as never);
+
 describe("UserProfileController account deletion and export (BE-04)", () => {
   const fresh = { id: "user-123", authTime: Math.floor(Date.now() / 1000) - 30 };
   const stale = { id: "user-123", authTime: Math.floor(Date.now() / 1000) - 3600 };
-  const make = (deletion?: object, exporter?: object) =>
-    new UserProfileController({} as never, deletion as never, exporter as never, {} as never);
 
   it.each([
     ["no body", undefined],
@@ -471,37 +503,6 @@ describe("UserProfileController account deletion and export (BE-04)", () => {
       make().resetFinancialData({ user: stale }, { confirmation: "RESET" }),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
-
-  const fakeRes = () => {
-    const chunks: Array<string> = [];
-    const headers: Record<string, string> = {};
-    const res = {
-      statusCode: 0,
-      headersSent: false,
-      destroyed: false,
-      status(code: number) {
-        res.statusCode = code;
-        return res;
-      },
-      setHeader(k: string, v: string) {
-        headers[k.toLowerCase()] = v;
-      },
-      removeHeader(k: string) {
-        delete headers[k.toLowerCase()];
-      },
-      write(chunk: string) {
-        res.headersSent = true;
-        chunks.push(chunk);
-        return true;
-      },
-      end: vi.fn(),
-      destroy: vi.fn(),
-      json: vi.fn(),
-      once: vi.fn(),
-      off: vi.fn(),
-    };
-    return { res, chunks, headers };
-  };
 
   it("exportData streams the document as a no-store attachment", async () => {
     const writeExport = vi.fn(async (_id: string, write: (c: string) => Promise<void>) => {
@@ -597,7 +598,7 @@ describe("UserProfileController terms acceptance", () => {
 
   it("records the newest pair and reports whether this call wrote the row", async () => {
     const accept = vi.fn().mockResolvedValue({ recorded: true });
-    await expect(make({ accept }).acceptTerms({ user } as never, newest)).resolves.toEqual({
+    await expect(make({ accept }).acceptTerms({ user }, newest)).resolves.toEqual({
       ...newest,
       recorded: true,
     });
@@ -610,8 +611,8 @@ describe("UserProfileController terms acceptance", () => {
   ])("answers 409 terms_version_mismatch for %s, writing nothing", async (_label, body) => {
     const accept = vi.fn();
     const thrown = await make({ accept })
-      .acceptTerms({ user } as never, body)
-      .catch((e: unknown) => e);
+      .acceptTerms({ user }, body)
+      .catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(ConflictException);
     expect((thrown as ConflictException).getResponse()).toMatchObject({
       code: "terms_version_mismatch",
@@ -626,16 +627,16 @@ describe("UserProfileController terms acceptance", () => {
     ["an extra key", { ...newest, userId: "user-other" }],
   ])("refuses %s with a 400 even with contract enforcement off", async (_label, body) => {
     const accept = vi.fn();
-    await expect(
-      make({ accept }).acceptTerms({ user } as never, body as never),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(make({ accept }).acceptTerms({ user }, body as never)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     expect(accept).not.toHaveBeenCalled();
   });
 
   it("answers the status for the caller", async () => {
     const answer = { required: true };
     const status = vi.fn().mockResolvedValue(answer);
-    await expect(make({ status }).termsStatus({ user } as never)).resolves.toBe(answer);
+    await expect(make({ status }).termsStatus({ user })).resolves.toBe(answer);
     expect(status).toHaveBeenCalledWith("user-123");
   });
 

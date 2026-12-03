@@ -86,6 +86,32 @@ function legacyEncrypt(plaintext: string, secret: string): string {
   return `${iv.toString("hex")}:${cipher.getAuthTag().toString("hex")}:${ct}`;
 }
 
+const at = async <T>(iso: string, work: () => Promise<T>): Promise<T> => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(iso));
+  try {
+    return await work();
+  } finally {
+    vi.useRealTimers();
+  }
+};
+
+const auditEvents = (spy: { mock: { calls: Array<Array<unknown>> } }) =>
+  spy.mock.calls
+    .map((args: Array<unknown>) => String(args[0]))
+    .filter((m: string) => m.includes('"bank_consent_revoke"'))
+    .map((m: string) => JSON.parse(m));
+
+const timeout = () =>
+  new BankUnavailableError({
+    provider: "monzo",
+    operation: "fetch accounts",
+    reason: "timeout",
+  });
+
+const authExpired = (operation: string) =>
+  new BankAuthExpiredError({ provider: "monzo", operation, status: 401 });
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Postgres)", () => {
   let ds: DataSource;
   let migrations: Array<MigrationClass> = [];
@@ -168,10 +194,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
 
   const connectionRow = (id: string) => ds.getRepository(BankConnection).findOneByOrFail({ id });
   const accountRows = (connectionId: string) =>
-    ds.query(
+    ds.query<Promise<Array<{ id: string; external_account_id: string; balance: string }>>>(
       `SELECT id, external_account_id, balance FROM accounts WHERE connection_id = $1 ORDER BY external_account_id`,
       [connectionId],
-    ) as Promise<Array<{ id: string; external_account_id: string; balance: string }>>;
+    );
   const detailCount = async (accountId: string) =>
     Number(
       (
@@ -259,7 +285,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
         return [account("a", 100)];
       });
       const finance = financeWith(provider);
-      const syncing = finance.syncBankConnection(PERSON, id).catch((e: unknown) => e);
+      const syncing = finance.syncBankConnection(PERSON, id).catch((error: unknown) => error);
       await vi.waitFor(() => expect(provider.fetchAccounts).toHaveBeenCalledTimes(1));
       await finance.deleteBankConnection(PERSON, id);
       open();
@@ -478,25 +504,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
     });
   });
 
+  const expectFreshAndConnected = async (id: string) => {
+    const row = await connectionRow(id);
+    expect(row.status).toBe("connected");
+    expect(BankSyncOrchestrator.decryptToken(row.accessToken as string, accessTokenAad(id))).toBe(
+      "fresh-token",
+    );
+    expect(row.syncStartedAt).toBeNull();
+  };
+
   // B1 (verify-bank-sync): a sync refused by the bank must not mark a connection the user has
   // reconnected meanwhile as needs_reconnect. The needs_reconnect write is a compare-and-swap on
   // the token the sync judged.
   describe("a stale sync and a reconnect (B1)", () => {
-    const authExpired = (operation: string) =>
-      new BankAuthExpiredError({ provider: "monzo", operation, status: 401 });
-
-    const expectFreshAndConnected = async (id: string) => {
-      const row = await connectionRow(id);
-      expect(row.status).toBe("connected");
-      expect(BankSyncOrchestrator.decryptToken(row.accessToken as string, accessTokenAad(id))).toBe(
-        "fresh-token",
-      );
-      expect(row.syncStartedAt).toBeNull();
-    };
-
     it("fetch refused, then the user reconnects: the old sync leaves the fresh connection connected", async () => {
       const id = await insertConnection();
-      let finance!: ReturnType<typeof financeWith>;
       const provider = scriptedProvider(async () => {
         // The reconnect lands while the old sync holds the lease: its own sync gets 409.
         await expect(
@@ -504,7 +526,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
         ).rejects.toBeInstanceOf(ConflictException);
         throw authExpired("fetch accounts");
       });
-      finance = financeWith(provider);
+      const finance = financeWith(provider);
 
       const result = await finance.syncBankConnection(PERSON, id);
 
@@ -547,7 +569,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
 
     it("fetch times out, then the user reconnects: the old sync's error leaves the fresh connection connected", async () => {
       const id = await insertConnection();
-      let finance!: ReturnType<typeof financeWith>;
       const provider = scriptedProvider(async () => {
         await expect(
           finance.connectBank(PERSON, { institutionId: "monzo", token: "fresh-token" }),
@@ -558,7 +579,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
           reason: "timeout",
         });
       });
-      finance = financeWith(provider);
+      const finance = financeWith(provider);
 
       const result = await finance.syncBankConnection(PERSON, id);
 
@@ -571,7 +592,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
         plainRefresh: "refresh-1",
         expiresAt: new Date(Date.now() - 60_000),
       });
-      let finance!: ReturnType<typeof financeWith>;
       const provider = scriptedProvider(() => []);
       provider.refreshToken.mockImplementation(async () => {
         await expect(
@@ -583,7 +603,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
           reason: "timeout",
         });
       });
-      finance = financeWith(provider);
+      const finance = financeWith(provider);
 
       await finance.syncBankConnection(PERSON, id);
 
@@ -630,48 +650,42 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
     });
   });
 
+  const lapseLease = (id: string) =>
+    ds.query(
+      `UPDATE bank_connections SET sync_started_at = now() - interval '10 minutes' WHERE id = $1`,
+      [id],
+    );
+
+  /** The first sync's fetch waits on `gate`; a newer sync runs once its lease has lapsed. */
+  const slowSyncThenNewer = async (
+    slowFetch: () => Promise<Array<ProviderAccount>>,
+    newerFetch: () => Promise<Array<ProviderAccount>>,
+  ) => {
+    const id = await insertConnection();
+    let open: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const provider = scriptedProvider(() => []);
+    provider.fetchAccounts
+      .mockImplementationOnce(async () => {
+        await gate;
+        return slowFetch();
+      })
+      .mockImplementationOnce(newerFetch);
+    const finance = financeWith(provider);
+    const slow = finance.syncBankConnection(PERSON, id);
+    await vi.waitFor(() => expect(provider.fetchAccounts).toHaveBeenCalledTimes(1));
+    await lapseLease(id);
+    const newer = await finance.syncBankConnection(PERSON, id);
+    open();
+    return { id, newer, slow: await slow };
+  };
+
   // L1 (verify-bank-sync): a sync that outlives SYNC_LEASE_MS keeps running while a newer sync
   // takes the lease. Its status write must not replace the newer sync's: every status write is
   // conditional on the sync's own lease.
   describe("a sync that outlived its lease (L1)", () => {
-    const lapseLease = (id: string) =>
-      ds.query(
-        `UPDATE bank_connections SET sync_started_at = now() - interval '10 minutes' WHERE id = $1`,
-        [id],
-      );
-    const timeout = () =>
-      new BankUnavailableError({
-        provider: "monzo",
-        operation: "fetch accounts",
-        reason: "timeout",
-      });
-
-    /** The first sync's fetch waits on `gate`; a newer sync runs once its lease has lapsed. */
-    const slowSyncThenNewer = async (
-      slowFetch: () => Promise<Array<ProviderAccount>>,
-      newerFetch: () => Promise<Array<ProviderAccount>>,
-    ) => {
-      const id = await insertConnection();
-      let open: () => void = () => {};
-      const gate = new Promise<void>((resolve) => {
-        open = resolve;
-      });
-      const provider = scriptedProvider(() => []);
-      provider.fetchAccounts
-        .mockImplementationOnce(async () => {
-          await gate;
-          return slowFetch();
-        })
-        .mockImplementationOnce(newerFetch);
-      const finance = financeWith(provider);
-      const slow = finance.syncBankConnection(PERSON, id);
-      await vi.waitFor(() => expect(provider.fetchAccounts).toHaveBeenCalledTimes(1));
-      await lapseLease(id);
-      const newer = await finance.syncBankConnection(PERSON, id);
-      open();
-      return { id, newer, slow: await slow };
-    };
-
     it("a slow sync that succeeds leaves a newer sync's error in place", async () => {
       const { id, newer, slow } = await slowSyncThenNewer(
         async () => [account("a", 1)],
@@ -782,17 +796,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
     });
   });
 
-  describe("account deletion and reset seam against the fake Monzo API", () => {
-    const monzoRevoker = () =>
-      new ProviderBankConsentRevoker(ds.getRepository(BankConnection), {
-        getProvider: () => monzoCase.make(),
-      } as unknown as BankProviderRegistry);
-    const auditEvents = (spy: { mock: { calls: Array<Array<unknown>> } }) =>
-      spy.mock.calls
-        .map((args: Array<unknown>) => String(args[0]))
-        .filter((m: string) => m.includes('"bank_consent_revoke"'))
-        .map((m: string) => JSON.parse(m));
+  const monzoRevoker = () =>
+    new ProviderBankConsentRevoker(ds.getRepository(BankConnection), {
+      getProvider: () => monzoCase.make(),
+    } as unknown as BankProviderRegistry);
 
+  describe("account deletion and reset seam against the fake Monzo API", () => {
     it("revokes through the logout endpoint and audits counts only", async () => {
       const bank = createFakeBank(monzoCase.routes);
       vi.stubGlobal("fetch", bank.fetch);
@@ -978,23 +987,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
     });
   });
 
-  describe("snapshot rules (E23 D22, E30), moved from the mock unit suite", () => {
-    const at = async <T>(iso: string, work: () => Promise<T>): Promise<T> => {
-      vi.useFakeTimers({ toFake: ["Date"] });
-      vi.setSystemTime(new Date(iso));
-      try {
-        return await work();
-      } finally {
-        vi.useRealTimers();
-      }
-    };
-    const details = (accountId: string) =>
-      ds.query(
-        `SELECT user_id, source, value::float AS value, year, month, as_of_date::text AS as_of_date
+  const details = (accountId: string) =>
+    ds.query(
+      `SELECT user_id, source, value::float AS value, year, month, as_of_date::text AS as_of_date
          FROM account_details WHERE account_id = $1`,
-        [accountId],
-      );
+      [accountId],
+    );
 
+  describe("snapshot rules (E23 D22, E30), moved from the mock unit suite", () => {
     it("tags new rows source=connected with the owner and a London date", async () => {
       const id = await insertConnection();
       await at("2026-03-15T12:00:00Z", () =>
@@ -1094,7 +1094,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
       });
       const error = await financeWith(provider)
         .connectBank(PERSON, { institutionId: "monzo", token: "pat" })
-        .catch((e: Error) => e);
+        .catch((error: Error) => error);
       expect(error).toBeInstanceOf(Error);
       expect((error as Error).message).not.toContain("abc123");
       const [row] = await ds.getRepository(BankConnection).findBy({ userId: PERSON });

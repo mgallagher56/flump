@@ -326,16 +326,16 @@ describe("clear (sign-out, session end, deletion)", () => {
   });
 });
 
-describe("clear during a cold start", () => {
-  /** A promise whose answer the test gives when it chooses. */
-  function deferred<T>() {
-    let resolve: (value: T) => void = () => undefined;
-    const promise = new Promise<T>((r) => {
-      resolve = r;
-    });
-    return { promise, resolve };
-  }
+/** A promise whose answer the test gives when it chooses. */
+function deferred<T>() {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
 
+describe("clear during a cold start", () => {
   it("a flag read still pending when clear runs never locks afterwards", async () => {
     const h = harness({ flag: "on" });
     const read = deferred<string | null>();
@@ -366,16 +366,16 @@ describe("clear during a cold start", () => {
   });
 });
 
-describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lock", () => {
-  /** Which native calls were made, in order. */
-  const calls = (h: ReturnType<typeof harness>) =>
-    [
-      ...h.screenCapture.prevent.mock.invocationCallOrder.map((n) => [n, "prevent"] as const),
-      ...h.screenCapture.allow.mock.invocationCallOrder.map((n) => [n, "allow"] as const),
-    ]
-      .sort(([a], [b]) => a - b)
-      .map(([, name]) => name);
+/** Which native calls were made, in order. */
+const calls = (h: ReturnType<typeof harness>) =>
+  [
+    ...h.screenCapture.prevent.mock.invocationCallOrder.map((n) => [n, "prevent"] as const),
+    ...h.screenCapture.allow.mock.invocationCallOrder.map((n) => [n, "allow"] as const),
+  ]
+    .sort(([a], [b]) => a - b)
+    .map(([, name]) => name);
 
+describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lock", () => {
   it("a cold start with the flag on blocks them before the phase leaves checking", async () => {
     const h = harness({ flag: "on" });
     const seenWhenLocked: Array<number> = [];

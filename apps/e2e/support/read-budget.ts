@@ -193,7 +193,9 @@ export async function paceReads(): Promise<void> {
   if (current && now < current.start + WINDOW_MS && current.count >= PACE_AT) {
     waitedMs = current.start + WINDOW_MS - now + 250;
     test.info().setTimeout(test.info().timeout + waitedMs);
-    await new Promise((resolve) => setTimeout(resolve, waitedMs));
+    await new Promise((resolve) => {
+      setTimeout(resolve, waitedMs);
+    });
   }
   markSpec(title, waitedMs);
 }

@@ -18,9 +18,9 @@ export interface Shell {
   /** A quiet reconnect from the saved figures' Try again is running. */
   readonly checking?: boolean;
   /** Offline with saved figures: a quiet reconnect, the figures staying on screen. */
-  tryAgainQuietly?(): void;
-  signOut(): void;
-  retry(): void;
+  tryAgainQuietly?: () => void;
+  signOut: () => void;
+  retry: () => void;
   readonly marketingOrigin: string;
   readonly webAppOrigin: string | null;
 }

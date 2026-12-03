@@ -63,6 +63,17 @@ const createMocks = () => {
 };
 type Mocks = ReturnType<typeof createMocks>;
 
+// 30 Jun 2026 23:30 UTC is 1 Jul 00:30 BST, so the UK month is already July.
+const withDate = async (iso: string, run: () => Promise<void>) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(iso));
+  try {
+    await run();
+  } finally {
+    vi.useRealTimers();
+  }
+};
+
 describe("AccountIntakeService (Deep Module)", () => {
   let service: AccountIntakeService;
   let mockAccountRepo: Mocks["accountRepo"];
@@ -95,7 +106,7 @@ describe("AccountIntakeService (Deep Module)", () => {
       ];
       for (const [type, sent, stored] of cases) {
         mockAccountRepo.create.mockClear();
-        await service.createAccount("userA", { name: "A", type, balance: sent } as never);
+        await service.createAccount("userA", { name: "A", type, balance: sent });
         expect(mockAccountRepo.create.mock.calls[0]?.[0].balance, type).toBe(stored);
       }
     });
@@ -499,7 +510,7 @@ describe("AccountIntakeService (Deep Module)", () => {
     );
 
     it("createAccount returns every account key, null where unset", async () => {
-      const result = await service.createAccount("userA", valid as never);
+      const result = await service.createAccount("userA", valid);
       expect(result).toMatchObject({
         interestRate: null,
         monthlyContribution: null,
@@ -515,7 +526,7 @@ describe("AccountIntakeService (Deep Module)", () => {
     });
 
     it("createAccount defaults the currency to GBP when the body omits it", async () => {
-      await service.createAccount("userA", { name: "Cash", type: "Saving", balance: 5 } as never);
+      await service.createAccount("userA", { name: "Cash", type: "Saving", balance: 5 });
 
       expect(mockAccountRepo.create.mock.calls[0]?.[0]).toMatchObject({ currency: "GBP" });
     });
@@ -527,7 +538,7 @@ describe("AccountIntakeService (Deep Module)", () => {
           userId: "userA",
           currency: "USD",
         });
-        await service.updateAccount("userA", "a1", { balance: 9, currency } as never);
+        await service.updateAccount("userA", "a1", { balance: 9, currency });
         const saved = at(mockAccountRepo.save.mock.calls, -1)[0];
         expect(saved).toMatchObject({ balance: 9, currency: "USD" });
       }
@@ -598,17 +609,6 @@ describe("AccountIntakeService (Deep Module)", () => {
     const B = "6f1c6a4e-5b0e-4a63-9d0a-3f2f2a9d1c22";
     const FOREIGN = "6f1c6a4e-5b0e-4a63-9d0a-3f2f2a9d1c33";
 
-    // 30 Jun 2026 23:30 UTC is 1 Jul 00:30 BST, so the UK month is already July.
-    const withDate = async (iso: string, run: () => Promise<void>) => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date(iso));
-      try {
-        await run();
-      } finally {
-        vi.useRealTimers();
-      }
-    };
-
     const build = () => {
       const accounts = createInMemoryRepository([
         { id: A, userId: "userA", name: "Current", balance: 100 },
@@ -671,6 +671,38 @@ describe("AccountIntakeService (Deep Module)", () => {
       }
     });
   });
+
+  const legacyJointIsa = () => {
+    const accounts = createInMemoryRepository([
+      {
+        id: "a1",
+        userId: "userA",
+        name: "Cash ISA",
+        type: "Saving",
+        balance: 5000,
+        ownership: "joint",
+        sharePercent: 50,
+      },
+    ]);
+    const svc = intakeOver(accounts, createInMemoryRepository(), mockBankConnectionRepo);
+    return { accounts, svc };
+  };
+
+  const jointSaver = () => {
+    const accounts = createInMemoryRepository([
+      {
+        id: "a1",
+        userId: "userA",
+        name: "Saver",
+        type: "Saving",
+        balance: 5000,
+        ownership: "joint",
+        sharePercent: 60,
+      },
+    ]);
+    const svc = intakeOver(accounts, createInMemoryRepository(), mockBankConnectionRepo);
+    return { accounts, svc };
+  };
 
   describe("E34 Slice 2: joint ownership and sharePercent", () => {
     it("creates a joint mortgage with default 50% share when sharePercent is omitted", async () => {
@@ -747,22 +779,6 @@ describe("AccountIntakeService (Deep Module)", () => {
       expect(updated.sharePercent).toBeNull();
     });
 
-    const jointSaver = () => {
-      const accounts = createInMemoryRepository([
-        {
-          id: "a1",
-          userId: "userA",
-          name: "Saver",
-          type: "Saving",
-          balance: 5000,
-          ownership: "joint",
-          sharePercent: 60,
-        },
-      ]);
-      const svc = intakeOver(accounts, createInMemoryRepository(), mockBankConnectionRepo);
-      return { accounts, svc };
-    };
-
     it.each([
       { name: "Renamed saver" },
       { balance: 6000 },
@@ -791,22 +807,6 @@ describe("AccountIntakeService (Deep Module)", () => {
         expect(stored).toMatchObject({ name: "Saver", type: "Saving", ownership: "joint" });
       },
     );
-
-    const legacyJointIsa = () => {
-      const accounts = createInMemoryRepository([
-        {
-          id: "a1",
-          userId: "userA",
-          name: "Cash ISA",
-          type: "Saving",
-          balance: 5000,
-          ownership: "joint",
-          sharePercent: 50,
-        },
-      ]);
-      const svc = intakeOver(accounts, createInMemoryRepository(), mockBankConnectionRepo);
-      return { accounts, svc };
-    };
 
     it.each([{ balance: 6000 }, { interestRate: 4.1 }, { name: "Cash ISA" }])(
       "accepts an unrelated edit to a stored legacy joint ISA: %j",
@@ -842,14 +842,14 @@ describe("AccountIntakeService (Deep Module)", () => {
     });
   });
 
-  describe("subtype, credit limit and 0% date (UX Batch D)", () => {
-    const overOne = (row: Record<string, unknown>) =>
-      intakeOver(
-        createInMemoryRepository([{ id: "a1", userId: "userA", balance: 0, ...row }]),
-        createInMemoryRepository(),
-        mockBankConnectionRepo,
-      );
+  const overOne = (row: Record<string, unknown>) =>
+    intakeOver(
+      createInMemoryRepository([{ id: "a1", userId: "userA", balance: 0, ...row }]),
+      createInMemoryRepository(),
+      mockBankConnectionRepo,
+    );
 
+  describe("subtype, credit limit and 0% date (UX Batch D)", () => {
     it("saves a subtype on the type it belongs to, and saves none when none is sent", async () => {
       const chosen = await service.createAccount("userA", {
         name: "Oak Street",
@@ -1298,6 +1298,21 @@ describe("account reads: one account's history, lists and pages", () => {
   });
 });
 
+const card = (extra: Record<string, unknown>) => ({
+  name: "Card",
+  type: "Credit Card",
+  balance: 0,
+  ...extra,
+});
+
+const setup = (rows: Array<Record<string, unknown>> = []) => {
+  const accounts = createInMemoryRepository(rows);
+  const details = createInMemoryRepository();
+  const svc = intakeOver(accounts, details, { findOne: vi.fn() });
+  const row = (id: string) => accounts.rows.find((r) => r.id === id);
+  return { svc, accounts, details, row };
+};
+
 describe("account writes: bounds, links and conditional updates", () => {
   const HOME = "6f1c6a4e-5b0e-4a63-9d0a-00000000e001";
   const MORT = "6f1c6a4e-5b0e-4a63-9d0a-00000000e002";
@@ -1305,19 +1320,6 @@ describe("account writes: bounds, links and conditional updates", () => {
   const OTHER_HOME = "6f1c6a4e-5b0e-4a63-9d0a-00000000e004";
   const MORT_2 = "6f1c6a4e-5b0e-4a63-9d0a-00000000e005";
   const THEIR_MORT = "6f1c6a4e-5b0e-4a63-9d0a-00000000e006";
-  const setup = (rows: Array<Record<string, unknown>> = []) => {
-    const accounts = createInMemoryRepository(rows);
-    const details = createInMemoryRepository();
-    const svc = intakeOver(accounts, details, { findOne: vi.fn() });
-    const row = (id: string) => accounts.rows.find((r) => r.id === id);
-    return { svc, accounts, details, row };
-  };
-  const card = (extra: Record<string, unknown>) => ({
-    name: "Card",
-    type: "Credit Card",
-    balance: 0,
-    ...extra,
-  });
 
   it("accepts a credit limit of £0 and of the largest value the column holds", async () => {
     const { svc } = setup();

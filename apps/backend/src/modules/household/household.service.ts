@@ -333,21 +333,21 @@ export class HouseholdService {
         );
         await m.query(`DELETE FROM "household_invitations" WHERE "inviter_user_id" = $1`, [userId]);
       });
-    } catch (err) {
-      if (err instanceof AcceptRefused) {
-        this.logger.warn(`household_invitation_accept_refused reason=${err.outcome}`);
-        throw err.outcome === "already-in-household"
+    } catch (error) {
+      if (error instanceof AcceptRefused) {
+        this.logger.warn(`household_invitation_accept_refused reason=${error.outcome}`);
+        throw error.outcome === "already-in-household"
           ? alreadyInHousehold()
           : householdInviteUnusable();
       }
-      if (isUniqueViolation(err)) {
+      if (isUniqueViolation(error)) {
         this.logger.warn("household_invitation_accept_refused reason=conflict");
         if (await this.isMember(this.dataSource, userId)) {
           throw alreadyInHousehold();
         }
         throw householdInviteUnusable();
       }
-      throw err;
+      throw error;
     }
     this.logger.log("household_invitation_accepted");
     return { status: "joined" };

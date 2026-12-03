@@ -16,6 +16,35 @@ jest.mock("expo-router/react-navigation", () => ({
   NavigationRouteContext: require("react").createContext({ key: "accounts-1" }),
 }));
 
+const pageTitle = () => within(screen.getByTestId("page")).queryByRole("header");
+
+const stickyTitle = () => within(screen.getByTestId("header-shell")).queryByRole("header");
+
+// The header and its page, as the tab and stack navigators draw them.
+const page = (textScale: number, routeKey?: string) => (
+  <ThemeProvider scheme="light" textScale={textScale}>
+    <AppHeader title="Net worth history" onBack={() => {}} routeKey={routeKey} />
+    <Screen edges={[]} testID="page">
+      <Text>First line of the page</Text>
+    </Screen>
+  </ThemeProvider>
+);
+
+const titleStyle = (name: string) =>
+  StyleSheet.flatten(screen.getByRole("header", { name }).props.style) as TextStyle;
+
+const draw = async (props: Parameters<typeof AppHeader>[0]) => {
+  await render(
+    <ThemeProvider scheme="light">
+      <AppHeader {...props} />
+    </ThemeProvider>,
+  );
+  await act(async () => {});
+};
+
+const phone = (fontScale: number) =>
+  jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
+
 describe("AppHeader", () => {
   it("names the screen as a header and has a named 48 point menu button that opens More", async () => {
     jest.useRealTimers();
@@ -173,26 +202,11 @@ describe("AppHeader", () => {
     await expectHoldsAtDoubleText(<AppHeader {...props} />);
   });
   describe("the area's orbs beside the title", () => {
-    const phone = (fontScale: number) =>
-      jest
-        .spyOn(Dimensions, "get")
-        .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
     beforeEach(() => {
       jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
       jest.spyOn(AccessibilityInfo, "isHighTextContrastEnabled").mockResolvedValue(false);
     });
     afterEach(() => jest.restoreAllMocks());
-
-    const draw = async (props: Parameters<typeof AppHeader>[0]) => {
-      await render(
-        <ThemeProvider scheme="light">
-          <AppHeader {...props} />
-        </ThemeProvider>,
-      );
-      await act(async () => {});
-    };
-    const titleStyle = (name: string) =>
-      StyleSheet.flatten(screen.getByRole("header", { name }).props.style) as TextStyle;
 
     it("at the normal text size: three orbs, and the title stops 112 points short of them", async () => {
       phone(1);
@@ -238,18 +252,6 @@ describe("AppHeader", () => {
         .spyOn(Dimensions, "get")
         .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
     afterEach(() => jest.restoreAllMocks());
-
-    // The header and its page, as the tab and stack navigators draw them.
-    const page = (textScale: number, routeKey?: string) => (
-      <ThemeProvider scheme="light" textScale={textScale}>
-        <AppHeader title="Net worth history" onBack={() => {}} routeKey={routeKey} />
-        <Screen edges={[]} testID="page">
-          <Text>First line of the page</Text>
-        </Screen>
-      </ThemeProvider>
-    );
-    const stickyTitle = () => within(screen.getByTestId("header-shell")).queryByRole("header");
-    const pageTitle = () => within(screen.getByTestId("page")).queryByRole("header");
 
     it("from 150% the title leaves the header for the top of the page, still a header", async () => {
       await render(page(1.5, "accounts-1"));

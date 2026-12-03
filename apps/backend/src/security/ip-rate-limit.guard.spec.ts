@@ -44,8 +44,8 @@ describe("IpRateLimitGuard", () => {
     let thrown: unknown;
     try {
       guard.canActivate(http);
-    } catch (e) {
-      thrown = e;
+    } catch (error) {
+      thrown = error;
     }
     // A request with no route template (req.route unset) is still refused with 429 and the
     // store's 30-second Retry-After, not a 500 from reading a missing route.

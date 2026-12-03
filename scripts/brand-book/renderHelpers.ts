@@ -22,12 +22,12 @@ export interface LogoRenderOptions {
   title?: string;
 }
 
+const toneVar = (tone: "teal" | "sky" | "violet" | "rose") => colorVar(`logo.${tone}`);
+
 export function renderK2LogoSvg(tokens: BrandTokens, options: LogoRenderOptions): string {
   const { idPrefix, sizePx, title } = options;
   const { viewBox, orbs, floor, orbLayout, floorLayout } = tokens.logo;
   const f = floorLayout(floor);
-
-  const toneVar = (tone: "teal" | "sky" | "violet" | "rose") => colorVar(`logo.${tone}`);
 
   const orbDefs = orbs
     .map((orb, i) => {
@@ -413,19 +413,19 @@ function resolveOrbAccent(
 }
 
 function resolveDocSurfaceColor(tokens: BrandTokens, surface: DocumentSurface): string {
-  return colorVar(tokens.illustration.roleTokens.surface[surface] as ColorKey);
+  return colorVar(tokens.illustration.roleTokens.surface[surface]);
 }
 
 function resolveDocFillColor(tokens: BrandTokens, fill: DocumentFill): string {
-  return colorVar(tokens.illustration.roleTokens.fill[fill] as ColorKey);
+  return colorVar(tokens.illustration.roleTokens.fill[fill]);
 }
 
 function resolveDocInkColor(tokens: BrandTokens, ink: DocumentInk): string {
-  return colorVar(tokens.illustration.roleTokens.ink[ink] as ColorKey);
+  return colorVar(tokens.illustration.roleTokens.ink[ink]);
 }
 
 function resolveDocStrokeColor(tokens: BrandTokens, stroke: DocumentStroke): string {
-  return colorVar(tokens.illustration.roleTokens.stroke[stroke] as ColorKey);
+  return colorVar(tokens.illustration.roleTokens.stroke[stroke]);
 }
 
 function renderDocumentShape(

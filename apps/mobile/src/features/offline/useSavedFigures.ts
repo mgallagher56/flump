@@ -34,7 +34,7 @@ export interface SavedFiguresState {
   restoring: boolean;
   /** A reconnect asked for by Try again is running. */
   checking: boolean;
-  tryAgain(): void;
+  tryAgain: () => void;
 }
 
 type Phase = "idle" | "restoring" | "done";

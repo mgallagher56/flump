@@ -49,6 +49,8 @@ describe("parseMoneyInput", () => {
   });
 });
 
+const style = () => StyleSheet.flatten(input().props.style) as TextStyle;
+
 describe("CurrencyInput", () => {
   it("is a decimal keypad field with the label as its name and no placeholder", async () => {
     const { ui } = renderInput({ accessibilityHint: "Your latest statement balance" });
@@ -142,7 +144,6 @@ describe("CurrencyInput", () => {
   it("types in body.md with tabular numerals, doubled at 200% text", async () => {
     const { ui } = renderInput();
     const view = await render(ui());
-    const style = () => StyleSheet.flatten(input().props.style) as TextStyle;
     expect(style().fontSize).toBe(textStyles["body.md"].fontSize);
     expect(style().fontVariant).toEqual(["tabular-nums"]);
     await view.rerender(

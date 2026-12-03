@@ -283,12 +283,12 @@ describe("CheckIn walk-through", () => {
   });
 });
 
-describe("CheckIn resumed or finished", () => {
-  const recorded = (names: ReadonlyArray<string>) =>
-    SEEDS.map((seed) =>
-      names.includes(seed.name) ? { ...seed, nov: Math.abs(seed.balance) } : seed,
-    );
+const recorded = (names: ReadonlyArray<string>) =>
+  SEEDS.map((seed) =>
+    names.includes(seed.name) ? { ...seed, nov: Math.abs(seed.balance) } : seed,
+  );
 
+describe("CheckIn resumed or finished", () => {
   it("a part-done month resumes at the first card with nothing recorded", async () => {
     const h = household(recorded(["Current account"]), {
       latestCompletedMonth: "2026-10",

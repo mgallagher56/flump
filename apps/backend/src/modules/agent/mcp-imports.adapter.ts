@@ -16,7 +16,6 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { isMcpUserAllowed, readMcpAccessConfig } from "../../auth/mcp-access";
-import type { StagedAccount } from "../../entities/import-batch.entity";
 import { RATE_LIMIT_POLICIES } from "../../security/rate-limit.decorator";
 import { RateLimitStore } from "../../security/rate-limit.store";
 import { ImportsService } from "../imports/imports.service";
@@ -61,7 +60,7 @@ export class McpImportsAdapter implements McpImportProvider {
       // The path and the schema's own message only; never the offending value.
       throw new FlumpToolError("INVALID_ARGUMENT", issue?.message ?? "Invalid import rows.", {
         hint: "Check the input schema and try again.",
-        ...(issue?.path.length ? { field: issue.path.join(".") } : {}),
+        ...(issue?.path.length && { field: issue.path.join(".") }),
       });
     }
     // A retry with a key already staged is a replay: it adds nothing, so it does not spend the
@@ -81,9 +80,9 @@ export class McpImportsAdapter implements McpImportProvider {
     const body = parsed.data;
     const view = await this.run(() =>
       this.imports.stage(token.userId, {
-        ...(body.batchId ? { batchId: body.batchId } : {}),
+        ...(body.batchId && { batchId: body.batchId }),
         idempotencyKey: body.idempotencyKey,
-        accounts: body.accounts as Array<StagedAccount>,
+        accounts: body.accounts,
         balances: body.balances,
       }),
     );
@@ -118,31 +117,31 @@ export class McpImportsAdapter implements McpImportProvider {
   private async run<T>(fn: () => Promise<T>): Promise<T> {
     try {
       return await fn();
-    } catch (err) {
-      if (err instanceof NotFoundException) {
+    } catch (error) {
+      if (error instanceof NotFoundException) {
         throw notFound();
       }
       // The write fence: the user's reset or erasure is running (503), or the account is erased.
-      if (err instanceof ServiceUnavailableException) {
+      if (error instanceof ServiceUnavailableException) {
         throw new FlumpToolError("UNAVAILABLE", "Flump is busy with this account.", {
           hint: "Try again in a minute.",
           retryable: true,
         });
       }
-      if (err instanceof GoneException) {
+      if (error instanceof GoneException) {
         throw new FlumpToolError("UNAVAILABLE", "This account has been deleted.", {
           hint: "Nothing can be staged for it.",
           retryable: false,
         });
       }
-      const message = err instanceof Error ? err.message : "";
-      if (err instanceof BadRequestException || err instanceof ConflictException) {
+      const message = error instanceof Error ? error.message : "";
+      if (error instanceof BadRequestException || error instanceof ConflictException) {
         if (CAP_MESSAGE.test(message)) {
           throw new FlumpToolError("LIMIT_EXCEEDED", `${message}.`, {
             hint: "Stage fewer rows per batch, or ask the user to commit or let an open import expire.",
           });
         }
-        if (err instanceof ConflictException) {
+        if (error instanceof ConflictException) {
           throw new FlumpToolError("CONFLICT", `${message}.`, {
             hint: "Start a new batch (omit batchId) with a new idempotencyKey.",
           });
@@ -151,7 +150,7 @@ export class McpImportsAdapter implements McpImportProvider {
           hint: "Check the input schema and try again.",
         });
       }
-      throw err;
+      throw error;
     }
   }
 }
@@ -178,7 +177,7 @@ function toMcpBatch(view: ImportBatchView): McpImportBatch {
     },
     validationErrors: view.validationErrors.map((e) => ({
       ref: e.ref,
-      ...(e.month ? { month: e.month } : {}),
+      ...(e.month && { month: e.month }),
       code: e.code,
     })),
     createdAt: view.createdAt,

@@ -14,7 +14,7 @@ export interface ExportDataSectionProps {
   state: ExportState;
   /** Offline: the button is disabled (the page says why, once). */
   disabled?: boolean;
-  onDownload(): void;
+  onDownload: () => void;
 }
 
 const MESSAGES: Partial<Record<ExportState, { text: string; tone: "info" | "danger" }>> = {

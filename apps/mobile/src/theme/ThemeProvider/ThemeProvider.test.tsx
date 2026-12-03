@@ -20,12 +20,12 @@ beforeEach(() => {
   jest.spyOn(Appearance, "getColorScheme").mockImplementation(() => systemScheme);
   jest.spyOn(Appearance, "addChangeListener").mockImplementation((listener) => {
     appearanceListeners.push(listener as (typeof appearanceListeners)[number]);
-    return { remove: jest.fn() } as never;
+    return { remove: jest.fn() };
   });
   jest.spyOn(Appearance, "setColorScheme").mockImplementation(() => {});
   jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
-    appStateListeners.push(listener as (state: AppStateStatus) => void);
-    return { remove: jest.fn() } as never;
+    appStateListeners.push(listener);
+    return { remove: jest.fn() };
   });
 });
 afterEach(() => jest.restoreAllMocks());
@@ -60,6 +60,25 @@ function ScaleProbe() {
   return <Text testID="scale">{String(useTheme().textScale)}</Text>;
 }
 
+/** A store that records reads and writes. */
+function recordingStore(
+  initial: ThemePreference,
+): ThemePreferenceStore & { writes: Array<string> } {
+  const inner = memoryThemePreferenceStore(initial);
+  const writes: Array<string> = [];
+  return {
+    writes,
+    read: jest.fn(() => inner.read()),
+    write: jest.fn(async (p: ThemePreference) => {
+      writes.push(p);
+      await inner.write(p);
+    }),
+  };
+}
+
+const canvasOf = (scheme: "light" | "dark") =>
+  `${scheme} ${(scheme === "dark" ? dark : light).colors["surface.canvas"]}`;
+
 describe("ThemeProvider", () => {
   it.each([
     ["dark", "dark", dark.colors["surface.canvas"]],
@@ -78,9 +97,6 @@ describe("ThemeProvider", () => {
   it("the two token sets differ, so a wrong scheme would show", async () => {
     expect(dark.colors["surface.canvas"]).not.toBe(light.colors["surface.canvas"]);
   });
-
-  const canvasOf = (scheme: "light" | "dark") =>
-    `${scheme} ${(scheme === "dark" ? dark : light).colors["surface.canvas"]}`;
 
   it("follows a change made while the app is open", async () => {
     await render(
@@ -171,22 +187,6 @@ describe("ThemeProvider", () => {
   });
 
   describe("the stored choice (E12 S9)", () => {
-    /** A store that records reads and writes. */
-    function recordingStore(
-      initial: ThemePreference,
-    ): ThemePreferenceStore & { writes: Array<string> } {
-      const inner = memoryThemePreferenceStore(initial);
-      const writes: Array<string> = [];
-      return {
-        writes,
-        read: jest.fn(() => inner.read()),
-        write: jest.fn(async (p: ThemePreference) => {
-          writes.push(p);
-          await inner.write(p);
-        }),
-      };
-    }
-
     it.each([
       ["dark", "light", "dark"],
       ["light", "dark", "light"],
