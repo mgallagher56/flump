@@ -3,7 +3,6 @@ import {
   type FigureWorkingPart,
   formatWorkingPounds,
 } from "./figure-working.js";
-import { applyAccountShare } from "./joint-share.js";
 import { STUDENT_LOAN_WRITE_OFF_YEARS } from "./tax-rules.js";
 import type {
   AvalancheVsSnowballComparison,
@@ -950,61 +949,6 @@ export function bridgePayoffMonth(points: ReadonlyArray<DebtToWealthBridgePoint>
   return lastPaying.month;
 }
 
-/** Account-by-account sum working for Debt page "Total you owe" (includes overdrawn current accounts). */
-export function buildDebtTotalWorking(input: {
-  debts: readonly Pick<DebtItem, "id" | "name" | "balance" | "balanceGbp">[];
-  accounts?:
-    | readonly {
-        id?: unknown;
-        name?: unknown;
-        type?: unknown;
-        balance?: unknown;
-        ownership?: unknown;
-        sharePercent?: unknown;
-      }[]
-    | null;
-  totalDebt: number;
-}): FigureWorking {
-  const parts: FigureWorkingPart[] = [];
-  let hasJoint = false;
-  for (const d of input.debts) {
-    const amt = Math.abs(d.balance ?? d.balanceGbp ?? 0);
-    if (amt > 0) parts.push({ labelKey: d.id, label: d.name, sign: "+", amount: amt });
-    const raw = (input.accounts ?? []).find((a) => String(a?.id ?? "") === d.id);
-    if (raw?.ownership === "joint") hasJoint = true;
-  }
-  for (let i = 0; i < (input.accounts?.length ?? 0); i += 1) {
-    const acc = input.accounts?.[i];
-    if (!acc || acc.type !== "Current") continue;
-    const rawBalance = Number(acc.balance);
-    if (!Number.isFinite(rawBalance) || rawBalance >= 0) continue;
-    const overdrawn = applyAccountShare(Math.abs(rawBalance), {
-      ownership: acc.ownership as "sole" | "joint" | null | undefined,
-      sharePercent: Number(acc.sharePercent) || undefined,
-    });
-    if (overdrawn > 0) {
-      parts.push({
-        labelKey: String(acc.id ?? `overdrawn_${i}`),
-        label: `${typeof acc.name === "string" && acc.name ? acc.name : "Current account"} (overdrawn)`,
-        sign: "+",
-        amount: overdrawn,
-      });
-      if (acc.ownership === "joint") hasJoint = true;
-    }
-  }
-  return {
-    kind: "sum",
-    figureLabel: "total you owe",
-    parts,
-    total: Math.abs(input.totalDebt),
-    resultLabel: "you owe in total",
-    notes: [
-      "Student loans and mortgages are left out.",
-      ...(hasJoint ? ["Joint accounts count your share only."] : []),
-    ],
-  };
-}
-
 /** Sentence working for the debt-free date estimate. */
 export function buildDebtFreeDateWorking(input: {
   payoffAchievable: boolean;
@@ -1051,7 +995,7 @@ export function buildDebtMinimumsWorking(input: {
     labelKey: d.id,
     label: d.minimumPaymentEstimated ? `${d.name} (estimated)` : d.name,
     sign: "+",
-    amount: d.minimumPayment ?? d.minimumPaymentGbp ?? 0,
+    amount: d.minimumPayment ?? 0,
   }));
   return {
     kind: "sum",

@@ -11,6 +11,7 @@ export interface ProfileFacts {
   /** [] means no student loan; null means not answered. */
   studentLoanPlans: Array<string> | null;
   pensionPercent: number | null;
+  pensionEmployerPercent?: number | null;
   isSalarySacrifice: boolean | null;
   /**
    * Monthly take-home pay as the person typed it (onboarding's take-home option, owner decision 2
@@ -133,6 +134,7 @@ export function profileFactsFromProfile(
     taxRegion,
     studentLoanPlans,
     pensionPercent: toNumber(p.pensionPercent),
+    pensionEmployerPercent: toNumber(p.pensionEmployerPercent),
     isSalarySacrifice,
     monthlyTakeHome: positiveOrNull(toNumber(p.monthlyTakeHome)),
     housingStatus: HOUSING.find((h) => h === p.housingStatus) ?? null,

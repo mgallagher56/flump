@@ -143,6 +143,31 @@ export interface SelectTakeHomeOptions {
 export const ASSUMED_REGION_NOTE = "Assuming England, Wales and Northern Ireland rates.";
 export const ASSUMED_NO_STUDENT_LOAN_NOTE = "Assuming no student loan.";
 
+function formatAnnualToMonthly(
+  label: string,
+  annualRaw: number,
+  monthlyPart: number,
+  opts: { wrapAnnualInParens?: boolean } = {},
+): { sentence: string; roundingNote: string | null } {
+  const annualShown = Math.round(annualRaw);
+  const directMonthly = Math.round(annualShown / 12);
+  const annualPart = opts.wrapAnnualInParens
+    ? `(${formatWorkingPounds(annualShown)} a year)`
+    : `of ${formatWorkingPounds(annualShown)} a year`;
+  if (directMonthly === monthlyPart) {
+    return {
+      sentence: `${label} ${annualPart} divided by 12 = ${formatWorkingPounds(monthlyPart)} a month.`,
+      roundingNote: null,
+    };
+  }
+  const delta = monthlyPart - directMonthly;
+  const op = delta > 0 ? "+" : "\u2212";
+  return {
+    sentence: `${label} ${annualPart} is ${formatWorkingPounds(directMonthly)} a month ${op} ${formatWorkingPounds(Math.abs(delta))} rounding = ${formatWorkingPounds(monthlyPart)} a month.`,
+    roundingNote: "Rounded so the monthly parts add up to pay before tax.",
+  };
+}
+
 /** Take-home pay: the one selector every signed-in take-home figure uses. */
 export function selectTakeHome(
   facts: ProfileFacts,
@@ -305,34 +330,41 @@ export function selectTakeHome(
     });
   }
 
-  const secondCard: FigureWorking =
-    pensionAndLoan > 0
-      ? {
-          kind: "sum",
-          figureLabel: "tax and National Insurance",
-          parts: [
-            { labelKey: "incomeTax", label: "Income Tax", sign: "+", amount: parts.incomeTax },
-            {
-              labelKey: "nationalInsurance",
-              label: niKind,
-              sign: "+",
-              amount: parts.nationalInsurance,
-            },
-          ],
-          total: taxAndNi,
-          resultLabel: "a month",
-          notes: rateNotes,
-        }
-      : {
-          kind: "formula",
-          figureLabel: "Income Tax",
-          sentence: `Income Tax of ${formatWorkingPounds(Math.round(result.incomeTaxGbp))} a year divided by 12 = ${formatWorkingPounds(parts.incomeTax)} a month.`,
-          total: parts.incomeTax,
-          notes: rateNotes,
-        };
+  let secondCard: FigureWorking;
+  if (pensionAndLoan > 0) {
+    secondCard = {
+      kind: "sum",
+      figureLabel: "tax and National Insurance",
+      parts: [
+        { labelKey: "incomeTax", label: "Income Tax", sign: "+", amount: parts.incomeTax },
+        {
+          labelKey: "nationalInsurance",
+          label: niKind,
+          sign: "+",
+          amount: parts.nationalInsurance,
+        },
+      ],
+      total: taxAndNi,
+      resultLabel: "a month",
+      notes: rateNotes,
+    };
+  } else {
+    const taxFormula = formatAnnualToMonthly("Income Tax", result.incomeTaxGbp, parts.incomeTax);
+    secondCard = {
+      kind: "formula",
+      figureLabel: "Income Tax",
+      sentence: taxFormula.sentence,
+      total: parts.incomeTax,
+      notes: taxFormula.roundingNote ? [...rateNotes, taxFormula.roundingNote] : rateNotes,
+    };
+  }
 
   let thirdCard: FigureWorking;
   if (parts.pension > 0 && parts.studentLoan > 0) {
+    const combinedNotes =
+      f.pensionMethod === "relief-at-source"
+        ? [...rateNotes, "Pension deduction is after basic-rate tax relief."]
+        : rateNotes;
     thirdCard = {
       kind: "sum",
       figureLabel: "pension and student loan",
@@ -342,36 +374,56 @@ export function selectTakeHome(
       ],
       total: pensionAndLoan,
       resultLabel: "a month",
-      notes: rateNotes,
+      notes: combinedNotes,
     };
   } else if (parts.pension > 0) {
+    const isReliefAtSource = f.pensionMethod === "relief-at-source";
+    const pensionLabel = isReliefAtSource
+      ? `${pensionPercent}% employee pension contribution after basic-rate tax relief`
+      : `${pensionPercent}% employee pension contribution before tax`;
+    const pensionFormula = formatAnnualToMonthly(pensionLabel, pension, parts.pension, {
+      wrapAnnualInParens: true,
+    });
+    const pensionNotes = [
+      ...(isReliefAtSource ? ["Basic-rate tax relief is added into your pension separately."] : []),
+      ...(pensionFormula.roundingNote ? [pensionFormula.roundingNote] : []),
+    ];
     thirdCard = {
       kind: "formula",
       figureLabel: "pension",
-      sentence: `${pensionPercent}% employee pension contribution (${formatWorkingPounds(Math.round(pension))} a year) divided by 12 = ${formatWorkingPounds(parts.pension)} a month.`,
+      sentence: pensionFormula.sentence,
       total: parts.pension,
-      notes:
-        f.pensionMethod === "relief-at-source"
-          ? ["Paid after basic-rate tax relief at source."]
-          : undefined,
+      notes: pensionNotes.length > 0 ? pensionNotes : undefined,
     };
   } else if (parts.studentLoan > 0) {
+    const loanFormula = formatAnnualToMonthly(
+      "Student loan repayment",
+      studentLoan,
+      parts.studentLoan,
+    );
     thirdCard = {
       kind: "formula",
       figureLabel: "student loan",
-      sentence: `Student loan repayment of ${formatWorkingPounds(Math.round(studentLoan))} a year divided by 12 = ${formatWorkingPounds(parts.studentLoan)} a month.`,
+      sentence: loanFormula.sentence,
       total: parts.studentLoan,
-      notes: [`At ${taxYear} thresholds.`],
+      notes: loanFormula.roundingNote
+        ? [`At ${taxYear} thresholds.`, loanFormula.roundingNote]
+        : [`At ${taxYear} thresholds.`],
     };
   } else {
+    const niFormula = formatAnnualToMonthly(niKind, nationalInsurance, parts.nationalInsurance);
     thirdCard = {
       kind: "formula",
       figureLabel: "National Insurance",
-      sentence: `${niKind} of ${formatWorkingPounds(Math.round(nationalInsurance))} a year divided by 12 = ${formatWorkingPounds(parts.nationalInsurance)} a month.`,
+      sentence: niFormula.sentence,
       total: parts.nationalInsurance,
-      notes: [`At ${taxYear} ${regionText} rates.`],
+      notes: niFormula.roundingNote
+        ? [`At ${taxYear} ${regionText} rates.`, niFormula.roundingNote]
+        : [`At ${taxYear} ${regionText} rates.`],
     };
   }
+
+  const salaryNeedsPence = Math.round(Math.round(salary) / 12) !== monthlyGross;
 
   return figureKnown<TakeHome>(
     {
@@ -397,8 +449,9 @@ export function selectTakeHome(
         payBeforeTax: {
           kind: "formula",
           figureLabel: "monthly pay before tax",
-          sentence: `${formatWorkingPounds(salary)} saved salary before tax divided by 12 = ${formatWorkingPounds(monthlyGross)} a month.`,
+          sentence: `${formatWorkingPounds(salary, { showPence: salaryNeedsPence })} saved salary before tax divided by 12 = ${formatWorkingPounds(monthlyGross)} a month.`,
           total: monthlyGross,
+          showPence: salaryNeedsPence,
         },
         secondCard,
         thirdCard,

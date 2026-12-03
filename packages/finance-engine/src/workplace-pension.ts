@@ -247,8 +247,15 @@ export interface PensionMonthlyGoingIn {
   working: FigureWorking | null;
 }
 
-const pctText = (value: number): string =>
-  `${Number.isInteger(value) ? value : Math.round(value * 10) / 10}%`;
+const roundPct = (value: number, dp: 1 | 2): number => {
+  const factor = 10 ** dp;
+  return Math.round(value * factor) / factor;
+};
+
+const formatRatePct = (value: number, dp: 1 | 2): string =>
+  `${Number.isInteger(value) ? value : roundPct(value, dp)}%`;
+
+const pctText = (value: number): string => formatRatePct(value, 1);
 
 /** Total going into pensions each month (salary percentages + employer NI saving + direct pot payments) and its working. */
 export function selectPensionMonthlyGoingIn(
@@ -372,16 +379,55 @@ export function selectPensionMonthlyGoingIn(
   };
 }
 
+export interface PensionRateShare {
+  employeePercent: number;
+  employerPercent: number;
+  total: number;
+  working: FigureWorking;
+}
+
 /** Formula working for Home's pension card when the pot sits in the strip ("Paid in, as a share of pay"). */
 export function buildPensionRateShareWorking(
   employeePercent: number,
   employerPercent: number,
 ): FigureWorking {
-  const total = employeePercent + employerPercent;
+  const total = Math.round((employeePercent + employerPercent) * 100) / 100;
+  const dp: 1 | 2 =
+    Math.round((roundPct(employeePercent, 1) + roundPct(employerPercent, 1)) * 10) ===
+      Math.round(roundPct(total, 1) * 10) &&
+    roundPct(employeePercent, 1) === roundPct(employeePercent, 2) &&
+    roundPct(employerPercent, 1) === roundPct(employerPercent, 2)
+      ? 1
+      : 2;
   return {
     kind: "formula",
     figureLabel: "paid in as a share of pay",
-    sentence: `${pctText(employeePercent)} your contribution + ${pctText(employerPercent)} employer contribution = ${pctText(total)} of your pay.`,
+    sentence: `${formatRatePct(employeePercent, dp)} your contribution + ${formatRatePct(employerPercent, dp)} employer contribution = ${formatRatePct(total, dp)} of your pay.`,
     total,
+  };
+}
+
+/** Combined workplace pension contribution share of pay and its working, or null when either rate is unset. */
+export function selectPensionRateShare(
+  employeePercent: number | null | undefined,
+  employerPercent: number | null | undefined,
+): PensionRateShare | null {
+  if (
+    employeePercent === null ||
+    employeePercent === undefined ||
+    employerPercent === null ||
+    employerPercent === undefined
+  ) {
+    return null;
+  }
+  const emp = Number(employeePercent);
+  const er = Number(employerPercent);
+  if (!Number.isFinite(emp) || !Number.isFinite(er)) return null;
+  const total = Math.round((emp + er) * 100) / 100;
+  return {
+    employeePercent: emp,
+    employerPercent: er,
+    total,
+    working: buildPensionRateShareWorking(emp, er),
   };
 }

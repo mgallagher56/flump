@@ -175,9 +175,87 @@ describe("figure-working core model and sentence formatter", () => {
       signDisplay: "always",
     };
     const negFmt = formatFigureWorking(negativeParts);
-    expect(negFmt.text).toBe("\u2212£6,000 in Oct 2026 + £8,000 in Sep 2026 = +£2,000.");
-    expect(negFmt.spoken).toBe("minus £6,000 in Oct 2026 plus £8,000 in Sep 2026 equals +£2,000.");
-    expect(negFmt.text).not.toContain("\u2212 \u2212");
+    expect(negFmt.text).toBe("\u2212£6,000 in Oct 2026 \u2212 \u2212£8,000 in Sep 2026 = +£2,000.");
+    expect(negFmt.spoken).toBe(
+      "minus £6,000 in Oct 2026 minus minus £8,000 in Sep 2026 equals +£2,000.",
+    );
+
+    // Positive latest month less negative earlier month:
+    // 1000 - (-500) = +1500
+    const octNov: FigureWorking = {
+      kind: "sum",
+      figureLabel: "net worth change",
+      parts: [
+        { labelKey: "latest", label: "in November 2026", sign: "+", amount: 1000 },
+        { labelKey: "prev", label: "in October 2026", sign: "-", amount: -500 },
+      ],
+      total: 1500,
+      signDisplay: "always",
+    };
+    const octNovFmt = formatFigureWorking(octNov);
+    expect(octNovFmt.text).toBe(
+      "£1,000 in November 2026 \u2212 \u2212£500 in October 2026 = +£1,500.",
+    );
+    expect(octNovFmt.spoken).toBe(
+      "£1,000 in November 2026 minus minus £500 in October 2026 equals +£1,500.",
+    );
+  });
+
+  it("uses plural verb for 'your savings' button label and singular for other labels", () => {
+    expect(figureWorkingButtonLabel("your savings")).toBe("How your savings are worked out");
+    expect(figureWorkingButtonLabel("total savings")).toBe("How total savings is worked out");
+  });
+
+  it("throws when sum parts do not add up to the total", () => {
+    expect(() =>
+      formatFigureWorking({
+        kind: "sum",
+        figureLabel: "total you owe",
+        parts: [
+          { labelKey: "a", label: "Card", sign: "+", amount: 1000 },
+          { labelKey: "b", label: "Current (overdrawn)", sign: "+", amount: 200 },
+        ],
+        total: 1000,
+      }),
+    ).toThrow(RangeError);
+
+    expect(() =>
+      formatFigureWorking({
+        kind: "sum",
+        figureLabel: "paying each month",
+        parts: [{ labelKey: "a", label: "Card", sign: "+", amount: 30 }],
+        total: 0,
+      }),
+    ).toThrow(RangeError);
+
+    expect(() =>
+      formatFigureWorking({
+        kind: "sum",
+        figureLabel: "paying each month",
+        parts: [
+          { labelKey: "a", label: "Card A", sign: "+", amount: 100.4 },
+          { labelKey: "b", label: "Card B", sign: "+", amount: 100.4 },
+        ],
+        total: 200.81,
+      }),
+    ).toThrow(RangeError);
+  });
+
+  it("accounts for sub-penny rounding drift in pence mode so displayed parts always add up", () => {
+    const subPenny = formatFigureWorking({
+      kind: "sum",
+      figureLabel: "going in each month",
+      parts: [
+        { labelKey: "emp", label: "your contribution", sign: "+", amount: 10.446 },
+        { labelKey: "er", label: "employer contribution", sign: "+", amount: 10.446 },
+      ],
+      total: 20.892,
+      resultLabel: "going in each month",
+    });
+    expect(subPenny.showPence).toBe(true);
+    expect(subPenny.text).toBe(
+      "£10.45 your contribution + £10.45 employer contribution \u2212 £0.01 rounding = £20.89 going in each month.",
+    );
   });
 
   it("formats signed pounds cleanly including minus zero and always signDisplay", () => {
@@ -217,14 +295,20 @@ describe("figure-working core model and sentence formatter", () => {
     ]);
   });
 
-  it("property: displayed amounts always sum to displayed total", () => {
+  it("property: displayed terms in rendered sentence always sum to displayed total", () => {
+    const parsePounds = (token: string): number => {
+      const negative = token.startsWith("\u2212") || token.startsWith("-");
+      const clean = token.replace(/^[+\u2212-]?£/, "").replace(/,/g, "");
+      return (negative ? -1 : 1) * Number(clean);
+    };
+
     fc.assert(
       fc.property(
         fc.array(
           fc.record({
             labelKey: fc.constantFrom("a", "b", "c", "d"),
             sign: fc.constantFrom("+", "-") as fc.Arbitrary<"+" | "-">,
-            pence: fc.integer({ min: 0, max: 100_000_00 }),
+            pence: fc.integer({ min: -100_000_00, max: 100_000_00 }),
           }),
           { minLength: 1, maxLength: 8 },
         ),
@@ -243,19 +327,24 @@ describe("figure-working core model and sentence formatter", () => {
             total,
           };
           const formatted = formatFigureWorking(working);
-          // Reconstruct numeric terms from displayed tokens/text when whole pounds vs pence
-          const roundFn = formatted.showPence
-            ? (n: number) => Math.round(n * 100) / 100
-            : (n: number) => {
-                const r = Math.round(Math.abs(n));
-                return r === 0 ? 0 : n < 0 ? -r : r;
-              };
-          const displayedPartsSum = parts.reduce(
-            (sum, part) => sum + roundFn(part.sign === "-" ? -part.amount : part.amount),
-            0,
-          );
-          const displayedTotal = roundFn(total);
-          expect(Math.round(displayedPartsSum * 100)).toBe(Math.round(displayedTotal * 100));
+          const eqIdx = formatted.text.indexOf(" = ");
+          expect(eqIdx).toBeGreaterThan(0);
+          const lhs = formatted.text.slice(0, eqIdx);
+          const rhsMatch = /^([+\u2212]?£[\d,]+(?:\.\d{2})?)/.exec(formatted.text.slice(eqIdx + 3));
+          expect(rhsMatch?.[1]).toBeDefined();
+          const displayedTotal = parsePounds(rhsMatch?.[1] ?? "0");
+
+          const firstMatch = /^([+\u2212]?£[\d,]+(?:\.\d{2})?)/.exec(lhs);
+          expect(firstMatch?.[1]).toBeDefined();
+          const displayedTerms: number[] = [parsePounds(firstMatch?.[1] ?? "0")];
+          const rest = lhs.slice((firstMatch?.[0] ?? "").length);
+          for (const m of rest.matchAll(/ ([+\u2212]) ([+\u2212]?£[\d,]+(?:\.\d{2})?)/g)) {
+            const val = parsePounds(m[2] ?? "0");
+            displayedTerms.push(m[1] === "\u2212" ? -val : val);
+          }
+          expect(displayedTerms).toHaveLength(parts.length);
+          const displayedSum = displayedTerms.reduce((a, b) => a + b, 0);
+          expect(Math.round(displayedSum * 100)).toBe(Math.round(displayedTotal * 100));
           expect(formatted.text).not.toContain("\u2014");
           expect(formatted.text).not.toContain("\u2013");
           expect(formatted.text).not.toContain("!");
