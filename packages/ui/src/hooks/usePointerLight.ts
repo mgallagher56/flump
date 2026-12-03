@@ -22,15 +22,9 @@ export function usePointerLight<T extends HTMLElement>({
   const [el, setEl] = useState<T | null>(null);
 
   useEffect(() => {
-    if (
-      !el ||
-      !enabled ||
-      reduced ||
-      typeof window.matchMedia !== "function" ||
-      !window.matchMedia("(hover: hover) and (pointer: fine)").matches
-    ) {
-      return;
-    }
+    if (!el || !enabled || reduced || typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia("(hover: hover) and (pointer: fine)");
+    let on = false;
     let raf = 0;
     let ev: PointerEvent | null = null;
     const set = (x: string, y: string) => {
@@ -58,12 +52,26 @@ export function usePointerLight<T extends HTMLElement>({
         if (!raf) raf = requestAnimationFrame(paint);
       }
     };
-    el.addEventListener("pointermove", move, { passive: true });
-    el.addEventListener("pointerleave", clear, { passive: true });
-    return () => {
+    const detach = () => {
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerleave", clear);
       clear();
+    };
+    const sync = () => {
+      if (mql.matches === on) return;
+      on = mql.matches;
+      if (on) {
+        el.addEventListener("pointermove", move, { passive: true });
+        el.addEventListener("pointerleave", clear, { passive: true });
+      } else {
+        detach();
+      }
+    };
+    sync();
+    mql.addEventListener("change", sync);
+    return () => {
+      mql.removeEventListener("change", sync);
+      if (on) detach();
     };
   }, [el, enabled, reduced]);
 
