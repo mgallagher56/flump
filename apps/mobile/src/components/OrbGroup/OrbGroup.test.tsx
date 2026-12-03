@@ -18,8 +18,13 @@ jest.mock("../../../../../packages/ui/src/assets/orbs/rose-dark.webp", () => "ro
 const HIDDEN = { includeHiddenElements: true } as const;
 
 let reduceTransparency = false;
+let darkerColours = false;
 beforeEach(() => {
   reduceTransparency = false;
+  darkerColours = false;
+  jest
+    .spyOn(AccessibilityInfo, "isDarkerSystemColorsEnabled")
+    .mockImplementation(() => Promise.resolve(darkerColours));
   jest
     .spyOn(AccessibilityInfo, "isReduceTransparencyEnabled")
     .mockImplementation(() => Promise.resolve(reduceTransparency));
@@ -106,6 +111,12 @@ describe("OrbGroup", () => {
 
   it("draws nothing under Reduce transparency, as the grain", async () => {
     reduceTransparency = true;
+    await draw("accounts");
+    expect(screen.queryByTestId("o", HIDDEN)).toBeNull();
+  });
+
+  it("draws nothing under iOS Increase contrast, as the grain", async () => {
+    darkerColours = true;
     await draw("accounts");
     expect(screen.queryByTestId("o", HIDDEN)).toBeNull();
   });
