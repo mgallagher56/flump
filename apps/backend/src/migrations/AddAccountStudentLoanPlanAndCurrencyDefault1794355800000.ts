@@ -8,9 +8,7 @@ import { MIGRATION_LOCK_KEY } from "../config/migration-lock";
 const CHECK_NAME = "CHK_accounts_student_loan_plan";
 const CHECK_EXPR = `"student_loan_plan" IN ('PLAN_1', 'PLAN_2', 'PLAN_4', 'PLAN_5', 'POSTGRAD')`;
 
-export class AddAccountStudentLoanPlanAndCurrencyDefault1794355800000
-  implements MigrationInterface
-{
+export class AddAccountStudentLoanPlanAndCurrencyDefault1794355800000 implements MigrationInterface {
   name = "AddAccountStudentLoanPlanAndCurrencyDefault1794355800000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {

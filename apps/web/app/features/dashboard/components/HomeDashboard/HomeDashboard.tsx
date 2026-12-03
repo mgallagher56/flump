@@ -358,7 +358,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
       case "mortgage":
         return Boolean(
           (mortgageData?.hasMortgageAccount && mortgageData?.mortgageBalance) ||
-            checklistProps.hasMortgageAccount,
+          checklistProps.hasMortgageAccount,
         );
       case "tax":
         return Boolean(checklistProps.hasTax || (taxData?.recordsCount ?? 0) > 0);

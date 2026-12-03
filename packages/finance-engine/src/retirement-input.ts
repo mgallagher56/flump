@@ -7,6 +7,7 @@ import { rentAtShare } from "./picture/selectors/housing-cost.js";
 import { withLinkedBudgetRows } from "./picture/selectors/linked-budget-rows.js";
 import { isBuyToLetAccount } from "./picture/selectors/loan-to-value.js";
 import { PortfolioSnapshot, type RawAccount } from "./portfolio.js";
+import type { RetirementWithdrawalMethod } from "./retirement-tax.js";
 import {
   type BudgetLineRetirementStatus,
   DEFAULT_RETIREMENT_GROWTH_CASES,
@@ -22,7 +23,6 @@ import {
   type RetirementStatePensionInput,
   type RetirementTargetInput,
 } from "./retirement.js";
-import type { RetirementWithdrawalMethod } from "./retirement-tax.js";
 import type { UkTaxRegion } from "./types.js";
 import { resolveUkTaxYear } from "./uk-tax-year.js";
 import type { WorkplacePensionInput } from "./workplace-pension.js";

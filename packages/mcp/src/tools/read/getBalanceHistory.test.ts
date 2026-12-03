@@ -1,5 +1,14 @@
 import type { BuildContextPackInput } from "@flump/finance-engine";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { connectTestClient, TEST_TOKEN, type TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";

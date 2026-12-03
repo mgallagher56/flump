@@ -1,8 +1,8 @@
 import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common";
 import { PrivacyModule } from "../privacy/privacy.module";
+import { HouseholdGateMiddleware } from "./household-gate.middleware";
 import { HouseholdController } from "./household.controller";
 import { HouseholdService } from "./household.service";
-import { HouseholdGateMiddleware } from "./household-gate.middleware";
 
 /**
  * Households for couples (E34 C3), behind the household switch (config/household-gate.ts). The

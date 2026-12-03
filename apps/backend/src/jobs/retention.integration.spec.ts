@@ -1,6 +1,15 @@
 import { Logger } from "@nestjs/common";
 import { DataSource, type DataSourceOptions, type QueryRunner } from "typeorm";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { AUDIT_DELETE_SETTING, allowAuditDelete } from "../audit/audit-delete-guard";
 import { recordAuditEvent } from "../audit/audit-events";
 import { grantConsent, withdrawConsent } from "../audit/consents";

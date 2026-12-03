@@ -1,8 +1,8 @@
 import type { ColorKey } from "@flump/tokens/native";
 import { StyleSheet } from "react-native";
 import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
-import type { Theme } from "../../theme/ThemeProvider";
 import type { FixedTextStyleKey } from "../../theme/textStyle";
+import type { Theme } from "../../theme/ThemeProvider";
 
 /** The web Button's variants (packages/ui Button.styles.ts), less the deprecated `destructive`. */
 export type ButtonVariant =

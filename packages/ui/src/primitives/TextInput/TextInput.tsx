@@ -2,8 +2,10 @@ import type { ComponentPropsWithRef, FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { textInputRecipe } from "./TextInput.styles";
 
-export interface TextInputProps
-  extends Omit<ComponentPropsWithRef<"input">, "size" | "prefix" | "suffix"> {
+export interface TextInputProps extends Omit<
+  ComponentPropsWithRef<"input">,
+  "size" | "prefix" | "suffix"
+> {
   size?: "sm" | "md";
   /** Leading adornment, e.g. "£". Decorative: spoken context belongs in the label. */
   prefix?: ReactNode;

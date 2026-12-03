@@ -89,7 +89,7 @@ const UPDATE_SET =
 /** Drops comments, then every parenthesised part (subqueries, function calls), innermost first. */
 function flatten(sql: string): string {
   let out = sql.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
-  for (let prev = ""; prev !== out; ) {
+  for (let prev = ""; prev !== out;) {
     prev = out;
     out = out.replace(/\([^()]*\)/g, " ");
   }

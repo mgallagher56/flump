@@ -5,8 +5,7 @@ import { visuallyHiddenRecipe } from "./VisuallyHidden.styles";
 export type VisuallyHiddenElement = "span" | "div" | "caption" | "h2" | "a";
 
 export interface VisuallyHiddenProps
-  extends HTMLAttributes<HTMLElement>,
-    Pick<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
+  extends HTMLAttributes<HTMLElement>, Pick<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
   as?: VisuallyHiddenElement;
   focusable?: boolean;
 }

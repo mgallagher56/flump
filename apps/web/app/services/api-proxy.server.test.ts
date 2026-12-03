@@ -51,9 +51,8 @@ const run = (request: Request, deps: ProxyDeps = {}) =>
 
 describe("allow-list", () => {
   it("is exactly the E20 inventory (snapshot: fails if it grows)", () => {
-    expect(
-      API_ALLOW_LIST.map((r) => `${[...r.methods].join(",")} ${r.pattern}`),
-    ).toMatchInlineSnapshot(`
+    expect(API_ALLOW_LIST.map((r) => `${[...r.methods].join(",")} ${r.pattern}`))
+      .toMatchInlineSnapshot(`
       [
         "PATCH /user-profile",
         "PATCH /user-profile/checklist",

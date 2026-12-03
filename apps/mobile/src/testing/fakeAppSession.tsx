@@ -5,9 +5,9 @@
 import { render } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import type { AppLock } from "../auth/deviceLock";
-import { type AppSession, SessionProvider } from "../auth/SessionProvider";
 import type { ReauthResult, Session } from "../auth/session";
 import type { SessionState } from "../auth/sessionMachine";
+import { type AppSession, SessionProvider } from "../auth/SessionProvider";
 import type { DeleteOutcome } from "../data/deleteAccount";
 import type { ExportOutcome } from "../data/exportData";
 import type { OfflineCache } from "../data/offlineCache";

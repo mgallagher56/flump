@@ -17,7 +17,7 @@ import type {
   StudentLoanEvaluationResult,
   ZeroPercentCliffResult,
 } from "./types.js";
-import { toStudentLoanPlanKey } from "./uk-tax.js";
+import { addUkCalendarMonths } from "./uk-tax-year-calendar.js";
 import {
   calculateStudentLoanRepayment,
   getUkCalendarDate,
@@ -28,7 +28,7 @@ import {
   studentLoanThresholdRefusal,
   type UkRefusal,
 } from "./uk-tax-year.js";
-import { addUkCalendarMonths } from "./uk-tax-year-calendar.js";
+import { toStudentLoanPlanKey } from "./uk-tax.js";
 
 /**
  * The APR assumed once a 0% deal ends when no rate for after the deal is saved. An assumption,

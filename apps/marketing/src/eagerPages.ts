@@ -1,4 +1,3 @@
-import type { PageSet } from "./pageSet";
 import { AccessibilityPage } from "./pages/AccessibilityPage";
 import { AiConnectionPage } from "./pages/AiConnectionPage";
 import { AreaPage } from "./pages/AreaPage";
@@ -12,6 +11,7 @@ import { PricingPage } from "./pages/PricingPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { SecurityPage } from "./pages/SecurityPage";
 import { TermsPage } from "./pages/TermsPage";
+import type { PageSet } from "./pageSet";
 
 /** Every page, imported up front: the server render and the tests. The browser uses `lazyPages`. */
 export const eagerPages: PageSet = {

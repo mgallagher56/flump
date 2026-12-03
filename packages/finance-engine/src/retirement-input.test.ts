@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { calculateRetirementPlan } from "./retirement.js";
 import { buildRetirementPlanInput, type RetirementSavedPlanInput } from "./retirement-input.js";
+import { calculateRetirementPlan } from "./retirement.js";
 
 const NOW = new Date("2026-11-17T12:00:00Z");
 

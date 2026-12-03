@@ -1,6 +1,6 @@
 import { type DataSource, type FindManyOptions, In, type ObjectLiteral } from "typeorm";
-import { Account } from "../entities/account.entity";
 import { AccountDetail } from "../entities/account-detail.entity";
+import { Account } from "../entities/account.entity";
 import { BankConnection } from "../entities/bank-connection.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
 import { McpToken } from "../entities/mcp-token.entity";

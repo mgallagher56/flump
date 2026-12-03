@@ -1,11 +1,11 @@
 import { salarySacrificeFromProfile } from "./picture/input.js";
 import type { UserProfileData } from "./profile.js";
-import { calculateEmployerNISavings } from "./uk-tax.js";
 import {
   calculatePensionQualifyingEarnings,
   resolveUkTaxYear,
   UK_PENSION_QUALIFYING_EARNINGS,
 } from "./uk-tax-year.js";
+import { calculateEmployerNISavings } from "./uk-tax.js";
 
 /**
  * Workplace pension contributions taken from salary (E33, decision RD6). Moved here from the

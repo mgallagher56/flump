@@ -29,8 +29,8 @@ import {
   MoreThanOrEqual,
   Repository,
 } from "typeorm";
-import { Account } from "../../entities/account.entity";
 import { AccountDetail } from "../../entities/account-detail.entity";
+import { Account } from "../../entities/account.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { Transaction } from "../../entities/transaction.entity";

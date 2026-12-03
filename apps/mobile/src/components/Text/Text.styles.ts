@@ -1,7 +1,7 @@
 import type { ColorKey } from "@flump/tokens/native";
 import { StyleSheet, type TextStyle } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
 import { SHRINK_FLOOR, type TextStyleKey, textStyle } from "../../theme/textStyle";
+import type { Theme } from "../../theme/ThemeProvider";
 
 /** The same colour names as the web `Text` (packages/ui Text.styles.ts), each a token. */
 const TEXT_COLORS = {

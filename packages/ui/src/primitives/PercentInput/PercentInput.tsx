@@ -5,11 +5,10 @@ import { useNumericText } from "../CurrencyInput/useNumericText";
 import { TextInput, type TextInputProps } from "../TextInput/TextInput";
 import { percentInputRecipe } from "./PercentInput.styles";
 
-export interface PercentInputProps
-  extends Omit<
-    TextInputProps,
-    "value" | "defaultValue" | "onChange" | "type" | "inputMode" | "onInvalid"
-  > {
+export interface PercentInputProps extends Omit<
+  TextInputProps,
+  "value" | "defaultValue" | "onChange" | "type" | "inputMode" | "onInvalid"
+> {
   /**
    * Controlled percentage figure: 4.5 means 4.5%, not a ratio. `null`, NaN and the infinities
    * show an empty field; `undefined` leaves the field uncontrolled (it starts empty on mount, and

@@ -1,12 +1,12 @@
 import type { UkTaxYear } from "../../types.js";
 import { scenarioWithPublishedRates, type UkIncomeScenario } from "../../uk-take-home.js";
-import { toStudentLoanPlanKey } from "../../uk-tax.js";
 import {
   getUkIncomeThresholds,
   type UkIncomeThreshold,
   type UkThresholdKind,
 } from "../../uk-tax-thresholds.js";
 import { getUkTaxYearRules, type UkStudentLoanPlanKey } from "../../uk-tax-year.js";
+import { toStudentLoanPlanKey } from "../../uk-tax.js";
 import { whatIfGrossChange } from "../../uk-what-if.js";
 import { type Figure, figureKnown, figureRefused, figureUnknown } from "../figure.js";
 import type { FactKey, ProfileFacts } from "../input.js";

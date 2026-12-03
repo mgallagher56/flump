@@ -6,8 +6,8 @@
  * the Not invited and Terms screens.
  */
 import { useRef, useState } from "react";
-import { useSession } from "../../auth/SessionProvider";
 import type { ReauthResult } from "../../auth/session";
+import { useSession } from "../../auth/SessionProvider";
 import type { ExportState } from "../../components/ExportDataSection/ExportDataSection";
 import {
   DELETE,

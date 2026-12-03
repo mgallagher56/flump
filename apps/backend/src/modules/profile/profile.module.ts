@@ -1,8 +1,8 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { TERMS_ACCEPTANCE_CHECK } from "../../auth/terms-acceptance";
-import { Account } from "../../entities/account.entity";
 import { AccountDetail } from "../../entities/account-detail.entity";
+import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";

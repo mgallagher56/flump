@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import type { RawAccount } from "./portfolio.js";
-import { calculateTargetFromBudgetLines } from "./retirement.js";
 import { buildRetirementPlanInput, retirementBudgetLines } from "./retirement-input.js";
+import { calculateTargetFromBudgetLines } from "./retirement.js";
 
 const NOW = new Date("2026-11-17T12:00:00Z");
 

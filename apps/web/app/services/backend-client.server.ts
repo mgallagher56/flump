@@ -210,8 +210,10 @@ async function runWithRetries<T>(
   }
 }
 
-export interface BackendFetchAllOptions<T>
-  extends Omit<BackendFetchSchemaOptions<T[]>, "method" | "body" | "idempotencyKey" | "ifMatch"> {}
+export interface BackendFetchAllOptions<T> extends Omit<
+  BackendFetchSchemaOptions<T[]>,
+  "method" | "body" | "idempotencyKey" | "ifMatch"
+> {}
 
 /** At most this many pages per list; more is a `bad-response` (a cursor that never ends). */
 const MAX_LIST_PAGES = 100;

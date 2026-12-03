@@ -1,6 +1,6 @@
 import { StyleSheet, type TextStyle } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
 import { SHRINK_FLOOR, type TextStyleKey, textStyle } from "../../theme/textStyle";
+import type { Theme } from "../../theme/ThemeProvider";
 
 /**
  * `kpi`: a supporting figure (web's KpiCard value). `hero`: the one headline figure on the hero

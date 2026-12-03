@@ -6,8 +6,6 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
 import type { GsapKit } from "../../motion/loadGsapKit";
-import { HomeHero as Hero, heroModeFrom } from "./HomeHero";
-import { pieceStart } from "./HomeHero.styles";
 import { ASSEMBLY_UNITS, armHeroAssembly, FLIGHTS_START } from "./heroAssembly";
 import { HERO_BUBBLE_DENSITY, HERO_BUBBLES } from "./heroBubbles.styles";
 import { HERO_FIGURES, HERO_SOURCES, heroFiguresFor, type PieceKey } from "./heroData";
@@ -22,6 +20,8 @@ import {
   TOTAL,
 } from "./heroScroll";
 import { SCATTER, startPlace, TRAY } from "./heroStart";
+import { HomeHero as Hero, heroModeFrom } from "./HomeHero";
+import { pieceStart } from "./HomeHero.styles";
 
 const renderHero = () => render(<Hero />);
 

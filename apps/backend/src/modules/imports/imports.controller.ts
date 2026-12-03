@@ -20,8 +20,8 @@ import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { resolvePage, sendPage } from "../../contract/pagination";
 import { RateLimit } from "../../security/rate-limit.decorator";
-import { ImportsService } from "./imports.service";
 import { ImportsAccessGuard } from "./imports-access.guard";
+import { ImportsService } from "./imports.service";
 
 /**
  * The import primitive under session auth (E17 re-plan PR C). Owner-only during rollout

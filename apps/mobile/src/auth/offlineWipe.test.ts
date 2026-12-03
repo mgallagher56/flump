@@ -89,9 +89,10 @@ function wired(
 ) {
   const d = device();
   const tokens = createTokenStore(d.store, 7);
-  const exchangeCode = jest.fn(
-    async (): Promise<TokenResult> => ({ ok: true, tokens: tokensFor("user_a") }),
-  );
+  const exchangeCode = jest.fn(async (): Promise<TokenResult> => ({
+    ok: true,
+    tokens: tokensFor("user_a"),
+  }));
   const refresh = jest.fn(
     over.refresh ?? (async (): Promise<TokenResult> => ({ ok: true, tokens: tokensFor("user_a") })),
   );

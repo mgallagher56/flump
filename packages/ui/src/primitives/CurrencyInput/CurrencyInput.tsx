@@ -5,11 +5,10 @@ import { currencyInputRecipe } from "./CurrencyInput.styles";
 import { formatCurrencyInput, MONEY_CHARS, roundToPennies } from "./parseCurrency";
 import { useNumericText } from "./useNumericText";
 
-export interface CurrencyInputProps
-  extends Omit<
-    TextInputProps,
-    "value" | "defaultValue" | "onChange" | "type" | "inputMode" | "onInvalid"
-  > {
+export interface CurrencyInputProps extends Omit<
+  TextInputProps,
+  "value" | "defaultValue" | "onChange" | "type" | "inputMode" | "onInvalid"
+> {
   /**
    * Controlled value. `null`, NaN and the infinities show an empty field; `undefined` leaves the
    * field uncontrolled (it starts empty on mount, and later `undefined` values keep the current

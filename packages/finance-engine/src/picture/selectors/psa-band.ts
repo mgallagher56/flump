@@ -1,11 +1,11 @@
 import type { UkTaxYear } from "../../types.js";
-import { calculateUkTax } from "../../uk-tax.js";
 import {
   getUkTaxYearRules,
   resolveUkTaxYear,
   scottishRatesRefusal,
   UnsupportedUkTaxYearError,
 } from "../../uk-tax-year.js";
+import { calculateUkTax } from "../../uk-tax.js";
 import type { ProfileFacts } from "../input.js";
 
 /** The rate band that sets the Personal Savings Allowance (£1,000, £500 or £0). */

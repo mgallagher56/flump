@@ -624,9 +624,8 @@ describe("PensionContainer", () => {
     });
 
     it("reads the root profile when the loader sends no profile", async () => {
-      const { calculateEmployerNISavings, getCurrentUKTaxYear } = await import(
-        "@flump/finance-engine"
-      );
+      const { calculateEmployerNISavings, getCurrentUKTaxYear } =
+        await import("@flump/finance-engine");
       const { normalizeProfile } =
         await vi.importActual<typeof import("~/hooks/useUserProfile")>("~/hooks/useUserProfile");
       testLoaderData = { accounts: FILLED.accounts, accountDetails: [] };
@@ -703,9 +702,8 @@ describe("PensionContainer", () => {
     });
 
     it("adds the employer's National Insurance saving only with salary sacrifice and the employer passing it on", async () => {
-      const { calculateEmployerNISavings, getCurrentUKTaxYear } = await import(
-        "@flump/finance-engine"
-      );
+      const { calculateEmployerNISavings, getCurrentUKTaxYear } =
+        await import("@flump/finance-engine");
       // £50,000 at 5% sacrificed: 50,000 x 5 / 100 = 2,500 a year, all above the employer NI
       // threshold, so it saves employer NI at 15%: 2,500 x 0.15 = 375.
       expect(calculateEmployerNISavings(50_000, 2_500, getCurrentUKTaxYear())).toBe(375);

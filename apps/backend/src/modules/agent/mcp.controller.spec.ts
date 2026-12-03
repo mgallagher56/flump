@@ -2,10 +2,10 @@ import { BadRequestException, ForbiddenException, ParseUUIDPipe } from "@nestjs/
 import { describe, expect, it, vi } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
 import { McpAllowlistGuard, McpKillSwitchGuard } from "../../auth/mcp-access";
-import { McpController } from "./mcp.controller";
-import type { McpService } from "./mcp.service";
 import { McpPatGuard } from "./mcp-pat.guard";
 import type { McpTokenService } from "./mcp-token.service";
+import { McpController } from "./mcp.controller";
+import type { McpService } from "./mcp.service";
 
 describe("McpController", () => {
   const mockMcpService = {

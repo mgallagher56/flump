@@ -1,10 +1,10 @@
 import { router as appRouter, Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { AppState, type AppStateStatus } from "react-native";
-import * as signedInLayout from "../../app/(app)/_layout";
 import TabsLayout from "../../app/(app)/(tabs)/_layout";
 import HomeTab from "../../app/(app)/(tabs)/index";
 import MoreTab from "../../app/(app)/(tabs)/more";
+import * as signedInLayout from "../../app/(app)/_layout";
 import SettingsDataRoute from "../../app/(app)/settings/data";
 import SettingsRoute from "../../app/(app)/settings/index";
 import SettingsPhoneRoute from "../../app/(app)/settings/phone";

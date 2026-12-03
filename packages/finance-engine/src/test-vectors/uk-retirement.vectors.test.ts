@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { retirementYearIncomeTax, taxFreeLumpSum, ufplsTaxFreePart } from "../retirement-tax.js";
-import { calculateEwniIncomeTax, calculateScottishIncomeTax } from "../uk-tax.js";
 import { getUkPensionAllowances, reliefAtSourceGross } from "../uk-tax-year.js";
+import { calculateEwniIncomeTax, calculateScottishIncomeTax } from "../uk-tax.js";
 import { evaluateSignoff } from "./signoff.js";
 import {
   selectUkRetirementVectors,

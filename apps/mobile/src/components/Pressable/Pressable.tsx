@@ -27,8 +27,10 @@ type StyleInput =
   | StyleProp<ViewStyle>
   | ((state: PressableStateCallbackType) => StyleProp<ViewStyle>);
 
-export interface PressableProps
-  extends Omit<NativePressableProps, "accessibilityRole" | "role" | "style" | "children"> {
+export interface PressableProps extends Omit<
+  NativePressableProps,
+  "accessibilityRole" | "role" | "style" | "children"
+> {
   /** Defaults to `button`. */
   accessibilityRole?: PressableRole;
   /** Required when the pressable has no text of its own (an icon, a logo). */

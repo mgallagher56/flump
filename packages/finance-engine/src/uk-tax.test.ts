@@ -12,6 +12,12 @@ import {
 } from "./test-vectors/uk-tax.vectors.js";
 import type { UkTaxYear } from "./types.js";
 import {
+  calculateEmployeeNi,
+  getCurrentUkTaxYear,
+  getUkTaxYearRules,
+  UnsupportedUkTaxYearError,
+} from "./uk-tax-year.js";
+import {
   analyzeTaxTrap,
   calculateEmployerNISavings,
   calculateEwniIncomeTax,
@@ -25,12 +31,6 @@ import {
   STUDENT_LOAN_THRESHOLDS,
   toStudentLoanPlanKey,
 } from "./uk-tax.js";
-import {
-  calculateEmployeeNi,
-  getCurrentUkTaxYear,
-  getUkTaxYearRules,
-  UnsupportedUkTaxYearError,
-} from "./uk-tax-year.js";
 
 afterEach(() => {
   vi.useRealTimers();

@@ -270,7 +270,7 @@ function renderSceneShape(shape: SceneShape, key: number): ReactNode {
  */
 export const SceneShapeList: FC<{ shapes: readonly SceneShape[] }> = ({ shapes }) => {
   const nodes: ReactNode[] = [];
-  for (let i = 0; i < shapes.length; ) {
+  for (let i = 0; i < shapes.length;) {
     const part = shapes[i]?.part;
     if (!part) {
       nodes.push(renderSceneShape(shapes[i]!, i));

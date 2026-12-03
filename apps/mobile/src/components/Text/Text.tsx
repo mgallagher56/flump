@@ -6,8 +6,8 @@ import {
   StyleSheet,
   type TextStyle,
 } from "react-native";
-import { useTheme } from "../../theme/ThemeProvider";
 import type { TextStyleKey } from "../../theme/textStyle";
+import { useTheme } from "../../theme/ThemeProvider";
 import {
   breaksInsideWord,
   createStyles,
@@ -17,8 +17,10 @@ import {
   wholeWordsFloor,
 } from "./Text.styles";
 
-export interface TextProps
-  extends Omit<NativeTextProps, "allowFontScaling" | "maxFontSizeMultiplier" | "numberOfLines"> {
+export interface TextProps extends Omit<
+  NativeTextProps,
+  "allowFontScaling" | "maxFontSizeMultiplier" | "numberOfLines"
+> {
   /** A token text style with a fixed size, or the page title. Defaults to `body.md`. */
   textStyle?: TextStyleKey;
   /** The web `Text` colour names. Defaults to `primary`. */

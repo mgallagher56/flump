@@ -68,9 +68,9 @@
     stroke-width: 2.2;
   }
   :where(
-    :where([data-look="app"]) :is(button, a)[data-variant]:where([data-variant="primary"]) > *,
-    :where([data-look="app"]) :is(button, a)[data-variant]:where([data-variant="primary"]) > * > *
-  ):is(svg)[data-stamp="small"] {
+      :where([data-look="app"]) :is(button, a)[data-variant]:where([data-variant="primary"]) > *,
+      :where([data-look="app"]) :is(button, a)[data-variant]:where([data-variant="primary"]) > * > *
+    ):is(svg)[data-stamp="small"] {
     background: none;
     box-shadow: none;
   }
@@ -145,18 +145,18 @@
     --colors-text-secondary: var(--colors-text-on-card-secondary);
   }
   :is(div, section, article, aside, li)[data-card]:where(
-    [data-grain="standard"][data-material="plain"]
-  ) {
+      [data-grain="standard"][data-material="plain"]
+    ) {
     background-image: var(--grain-standard, none), var(--gradients-sheen);
   }
   :is(div, section, article, aside, li)[data-card]:where(
-    [data-grain="figure"][data-material="plain"]
-  ) {
+      [data-grain="figure"][data-material="plain"]
+    ) {
     background-image: var(--grain-figure, none), var(--gradients-sheen);
   }
   :is(div, section, article, aside, li)[data-card]:where(
-    [data-grain][data-material="plain"][data-surface="default"]
-  ) {
+      [data-grain][data-material="plain"][data-surface="default"]
+    ) {
     background-color: var(--colors-surface-card);
   }
   :where(.dark, [data-theme="dark"])
@@ -166,35 +166,35 @@
     background-color: var(--colors-surface-overlay);
   }
   :is(div, section, article, aside, li)[data-card]:where([data-grain][data-material="plain"]):where(
-    [data-elevation="resting"],
-    [data-elevation="interactive"]
-  ) {
+      [data-elevation="resting"],
+      [data-elevation="interactive"]
+    ) {
     box-shadow: var(--shadows-depth);
   }
   :is(div, section, article, aside, li)[data-card]:where(
-    [data-grain="standard"][data-material="glass"]
-  ) {
+      [data-grain="standard"][data-material="glass"]
+    ) {
     background-image:
       var(--grain-standard, none),
       linear-gradient(155deg, var(--colors-material-glass-sheen), transparent 42%);
   }
   :is(div, section, article, aside, li)[data-card]:where(
-    [data-grain="figure"][data-material="glass"]
-  ) {
+      [data-grain="figure"][data-material="glass"]
+    ) {
     background-image:
       var(--grain-figure, none),
       linear-gradient(155deg, var(--colors-material-glass-sheen), transparent 42%);
   }
   :is(div, section, article, aside, li)[data-card]:where(
-    [data-grain="standard"][data-material="paper"]
-  ) {
+      [data-grain="standard"][data-material="paper"]
+    ) {
     background-image:
       var(--grain-standard, none),
       repeating-linear-gradient(0deg, var(--colors-material-paper-rule) 0 1px, transparent 1px 4px);
   }
   :is(div, section, article, aside, li)[data-card]:where(
-    [data-grain="figure"][data-material="paper"]
-  ) {
+      [data-grain="figure"][data-material="paper"]
+    ) {
     background-image:
       var(--grain-figure, none),
       repeating-linear-gradient(0deg, var(--colors-material-paper-rule) 0 1px, transparent 1px 4px);

@@ -4,8 +4,8 @@ import type { ConfigService } from "@nestjs/config";
 import { DataSource, type DataSourceOptions, type QueryRunner } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
-import { Account } from "../../entities/account.entity";
 import { AccountDetail } from "../../entities/account-detail.entity";
+import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import {

@@ -1,6 +1,5 @@
 import { normalizeStudentLoanPlan, pickEnginePlan } from "../../profile.js";
 import type { UkStudentLoanPlan, UkTaxRegion, UkTaxYear } from "../../types.js";
-import { calculateUkTax, toStudentLoanPlanKey } from "../../uk-tax.js";
 import {
   getUkTaxYearRules,
   resolveUkTaxYear,
@@ -11,6 +10,7 @@ import {
   type UkTaxYearRules,
   UnsupportedUkTaxYearError,
 } from "../../uk-tax-year.js";
+import { calculateUkTax, toStudentLoanPlanKey } from "../../uk-tax.js";
 import { type Figure, figureKnown, figureRefused, figureUnknown } from "../figure.js";
 import type { FactKey, ProfileFacts } from "../input.js";
 

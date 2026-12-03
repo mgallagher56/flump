@@ -66,13 +66,13 @@ import type {
   UkStudentLoanPlan,
   UkTaxCalculationResult,
 } from "./types.js";
-import { calculateUkTax as computeUkTax } from "./uk-tax.js";
 import {
   getUkCalendarDate,
   getUkTaxYearRules,
   resolveUkTaxYear,
   scottishRatesRefusal,
 } from "./uk-tax-year.js";
+import { calculateUkTax as computeUkTax } from "./uk-tax.js";
 import type { WorkplacePensionInput } from "./workplace-pension.js";
 
 export interface AnonymizationOptions {

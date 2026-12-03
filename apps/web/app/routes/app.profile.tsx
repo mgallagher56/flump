@@ -111,10 +111,8 @@ export const action = async (args: ActionFunctionArgs) => {
 
 // After an account deletion attempt the profile may be gone: reloading it would swap the settings
 // page for an error while the dialog is still reporting the outcome.
-export const shouldRevalidate: ShouldRevalidateFunction = ({
-  formData,
-  defaultShouldRevalidate,
-}) => (formData?.get("intent") === DELETE_ACCOUNT_INTENT ? false : defaultShouldRevalidate);
+export const shouldRevalidate: ShouldRevalidateFunction = ({ formData, defaultShouldRevalidate }) =>
+  formData?.get("intent") === DELETE_ACCOUNT_INTENT ? false : defaultShouldRevalidate;
 
 const ProfileRoute = (): ReactElement => {
   const {

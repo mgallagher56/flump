@@ -23,15 +23,14 @@ function backfill(fixture: PersonaFixture): PersonaFixture {
   const typeById = new Map(fixture.accounts.map((a) => [String(a.id), String(a.type)]));
   return {
     ...fixture,
-    accounts: fixture.accounts.map(
-      (a): RawAccount => ({ ...a, balance: storedBalance(String(a.type), Number(a.balance)) }),
-    ),
-    details: fixture.details.map(
-      (d): RawAccountDetail => ({
-        ...d,
-        value: storedBalance(typeById.get(String(d.accountId ?? d.account_id)), Number(d.value)),
-      }),
-    ),
+    accounts: fixture.accounts.map((a): RawAccount => ({
+      ...a,
+      balance: storedBalance(String(a.type), Number(a.balance)),
+    })),
+    details: fixture.details.map((d): RawAccountDetail => ({
+      ...d,
+      value: storedBalance(typeById.get(String(d.accountId ?? d.account_id)), Number(d.value)),
+    })),
   };
 }
 
