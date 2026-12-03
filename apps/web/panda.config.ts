@@ -1,6 +1,7 @@
 import { defineConfig } from "@pandacss/dev";
 import { appLookTheme, colorSchemeConditions, flumpPreset } from "@repo/ui/preset";
 import { orbGroupGlobalCss } from "../../packages/ui/src/patterns/OrbGroup/OrbGroup.styles";
+import { areaInkGlobalCss } from "../../packages/ui/src/primitives/IconTile/IconTile.areaInk";
 import { orbImageGlobalCss } from "../../packages/ui/src/primitives/OrbImage/OrbImage.styles";
 import { pauseMotionGlobalCss } from "./app/components/structure/header/PauseMotionButton/PauseMotionButton.styles";
 
@@ -41,8 +42,10 @@ export default defineConfig({
 
   // The web app's header orbs and Pause motion button, keyed on their data attributes, so
   // their styles ship as CSS only, never in a page's script (app redesign G11). Orbs first, then
-  // the group that places them.
+  // the group that places them. Also the page's area ink for neutral stamps (`data-area` on the
+  // app shell sets `--area-ink`), which the marketing site never uses.
   globalCss: {
+    ...areaInkGlobalCss,
     ...orbImageGlobalCss,
     ...orbGroupGlobalCss,
     ...pauseMotionGlobalCss,

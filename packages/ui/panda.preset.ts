@@ -1,5 +1,4 @@
 import { definePreset } from "@pandacss/dev";
-import { areaInkGlobalCss } from "./src/primitives/IconTile/IconTile.areaInk";
 import {
   colorSchemeConditions,
   colors,
@@ -76,18 +75,10 @@ const sharedSemanticTokens = {
 };
 
 export const flumpPreset = definePreset({
-  // The page's area ink for neutral stamps (`[data-area]` on the app shell sets `--area-ink`).
-  globalCss: areaInkGlobalCss,
   // `compact` density: set data-density="compact" on any ancestor (see layout.ts in @flump/tokens).
   conditions: {
     extend: {
       compact: "[data-density=compact] &",
-      // The web app's look (app redesign W1): apps/web sets data-look="app" on <html>, so the
-      // redesign's materials (grain, lit edges, stamps, depth shadows) reach the app only and the
-      // marketing site keeps its approved look. `:where` adds no specificity, so a rule under this
-      // condition overrides the base rule it follows and loses to every state (hover, disabled,
-      // dark, forced colours) exactly as a base rule would.
-      appLook: "&:where([data-look=app] *)",
       // Dark mode: the theme script's class or data-theme, and the system setting when JavaScript is
       // off (D30). Semantic tokens carry both through withSystemDark.
       ...colorSchemeConditions,

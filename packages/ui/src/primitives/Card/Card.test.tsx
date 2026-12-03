@@ -295,7 +295,7 @@ describe("Card grain (G1; app redesign 2.1)", () => {
 
   it("drops every background layer under forced colours and in print", () => {
     for (const media of ["@media (forced-colors: active)", "@media print"]) {
-      expect(appLookRule(`${CARD}:where([data-grain]),`, media)).toEqual({
+      expect(appLookRule(`${CARD}:where([data-grain]) {`, media)).toEqual({
         "background-image": "none",
       });
     }

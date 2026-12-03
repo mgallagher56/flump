@@ -73,7 +73,7 @@ import { watchLogoutForms } from "./utils/userStorage";
 
 /**
  * The web app's look (app redesign W1): `data-look="app"` on <html> turns on the shared components'
- * redesign materials (the Panda `_appLook` condition in @repo/ui's preset). The marketing site
+ * redesign materials (the rules in `@repo/ui/app-look.css`). The marketing site
  * never sets it, so it keeps its approved look.
  */
 const APP_LOOK = "app";

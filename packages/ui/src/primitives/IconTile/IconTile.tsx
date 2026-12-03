@@ -53,13 +53,6 @@ export const ICON_TILE_SIZES = [16, 20, 24, 32, 40] as const;
 export type IconTileSize = (typeof ICON_TILE_SIZES)[number];
 
 /**
- * The one switch for the 16 and 20px rule (spec 3.3; rings at every size, coordinator ruling 2 Dec 2026). True draws the
- * ring at every size, as the approved reference shows; false applies the stated rule (no ring,
- * the glyph at full scale and stroke 2.4) at 16 and 20px.
- */
-export const STAMP_RING_AT_SMALL_SIZES = true;
-
-/**
  * The glyph's pixel size in a stamp (the stamp sheet's rule, spec 3.3): round(size x 0.78) at 16
  * and 20px, round(size x 0.58) from 24px. The 40px app tile keeps today's 20px glyph (Icon `md`),
  * which the stamp draws at 0.84 scale.
@@ -102,12 +95,10 @@ export const IconTile: FC<IconTileProps> = ({
   className,
 }) => {
   const resolvedTone = tone ?? (domain ? ICON_TILE_DOMAIN_TONE[domain] : "neutral");
-  const ring = STAMP_RING_AT_SMALL_SIZES || size > 20;
   return (
     <span
       className={cx(iconTile({ tone: resolvedTone, colouredIcon }), className)}
       data-domain={domain}
-      data-ring={String(ring)}
       data-size={size}
       data-tile-tone={resolvedTone}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
@@ -116,8 +107,8 @@ export const IconTile: FC<IconTileProps> = ({
         aria-hidden="true"
         focusable="false"
         size={stampGlyphPx(size)}
-        // The marketing tile's stroke. The web app's stamp sets 2.1 (2.4 without the ring) in CSS,
-        // which outranks this attribute (app-look.css).
+        // The marketing tile's stroke. The web app's stamp sets 2.1 in CSS, which outranks this
+        // attribute (app-look.css). The ring is drawn at every size (coordinator ruling, 2 Dec 2026).
         strokeWidth={ICON_STROKE_WIDTH}
       />
     </span>

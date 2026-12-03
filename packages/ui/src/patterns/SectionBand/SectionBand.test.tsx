@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { appLookRule } from "../../testing/appLookRules";
-import { materialGradients } from "../../tokens";
+import { APP_LOOK_CSS } from "../../testing/appLookRules";
 import { SectionBand, type SectionBandTone } from "./SectionBand";
 import { sectionBandRecipe } from "./SectionBand.styles";
 
@@ -80,44 +79,13 @@ describe("SectionBand app variant headings", () => {
   });
 });
 
-describe("SectionBand grain (G1; app redesign 2.4, no reference)", () => {
-  type Style = Record<string, any>;
-
-  it("has no grain unless asked, so marketing bands are unchanged", () => {
-    expect((sectionBandRecipe.raw({ tone: "card" }) as Style).backgroundImage).toBeUndefined();
-    render(<SectionBand data-testid="b" title="Plain" tone="card" />);
-    expect(screen.getByTestId("b").getAttribute("data-grain")).toBeNull();
-  });
-
-  it("a card band takes the tile over the figure card's sheen", () => {
+describe("SectionBand carries no grain (the marketing band is unchanged by the app look)", () => {
+  it("draws no grain attribute and app-look.css has no band rule", () => {
     expect(
-      appLookRule(
-        'section[data-tone-band]:where([data-grain="standard"]):where([data-tone-band="card"], [data-tone-band="teal"]) {',
-      ),
-    ).toEqual({
-      "background-image": "var(--grain-standard, none), var(--gradients-sheen)",
-      "--colors-text-secondary": "var(--colors-text-on-card-secondary)",
-    });
-    expect(materialGradients.sheen.value.base).toContain("{colors.text.onContrast} 5%");
-    for (const media of ["@media (forced-colors: active)", "@media print"]) {
-      expect(appLookRule("section[data-tone-band]:where([data-grain]) {", media)).toEqual({
-        "background-image": "none",
-      });
-    }
-  });
-
-  it("a hero band takes the hero's lit corners under the figure tile", () => {
-    expect(
-      appLookRule(
-        'section[data-tone-band]:where([data-grain="figure"]):where([data-tone-band="hero"]) {',
-      ),
-    ).toEqual({ "background-image": "var(--grain-figure, none), var(--gradients-hero)" });
-  });
-
-  it("never grains the canvas band", () => {
-    render(<SectionBand data-testid="c" grain="standard" title="Canvas" tone="canvas" />);
-    expect(screen.getByTestId("c").getAttribute("data-grain")).toBeNull();
-    render(<SectionBand data-testid="h" grain="figure" title="Hero" tone="hero" />);
-    expect(screen.getByTestId("h").getAttribute("data-grain")).toBe("figure");
+      (sectionBandRecipe.raw({ tone: "card" }) as { backgroundImage?: string }).backgroundImage,
+    ).toBeUndefined();
+    render(<SectionBand data-testid="b" title="Plain" tone="hero" />);
+    expect(screen.getByTestId("b").hasAttribute("data-grain")).toBe(false);
+    expect(APP_LOOK_CSS).not.toContain("data-tone-band");
   });
 });

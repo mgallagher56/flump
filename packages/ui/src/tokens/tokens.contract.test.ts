@@ -141,6 +141,24 @@ describe("Panda spec and the native theme agree", () => {
     }
   });
 
+  /**
+   * The native theme writes `color-mix(in <space>, #rrggbb P%, transparent)` as
+   * `rgba(r, g, b, P/100)`, since React Native cannot parse color-mix; the web keeps the mix.
+   */
+  const asNative = (value: string) =>
+    value.replace(
+      /color-mix\(in \w+, #([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2}) ([\d.]+)%, transparent\)/gi,
+      (_, r: string, g: string, b: string, p: string) =>
+        `rgba(${[r, g, b].map((h) => Number.parseInt(h, 16)).join(", ")}, ${Number(p) / 100})`,
+    );
+
+  it("asNative writes a mix with transparent as rgba (worked by hand)", () => {
+    // #0b6b5d is 11, 107, 93; 18% is alpha 0.18.
+    expect(asNative("inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent)")).toBe(
+      "inset 0 0 0 1px rgba(11, 107, 93, 0.18)",
+    );
+  });
+
   it("agree on elevation shadows (dark only where no semantic colour is embedded)", () => {
     const keys = sortedKeys(native.light.shadows) as native.ShadowKey[];
     // `xs` overrides a preset-panda shadow, so the spec credits it to Panda: compare both ways
@@ -155,9 +173,9 @@ describe("Panda spec and the native theme agree", () => {
       const rows = spec.values.filter((v) => v.token === `shadows.${key}`);
       const { light, dark } = specValues(`shadows.${key}`);
       // The semantic value is declared after preset-panda's, so the last one wins in the CSS.
-      expect(light.at(-1), key).toBe(native.light.shadows[key]);
+      expect(asNative(light.at(-1) ?? ""), key).toBe(native.light.shadows[key]);
       const embedsColour = rows.some((r) => r.refs?.some((ref) => ref.startsWith("colors.")));
-      if (!embedsColour) expect(dark, key).toBe(native.dark.shadows[key]);
+      if (!embedsColour) expect(asNative(dark), key).toBe(native.dark.shadows[key]);
     }
   });
 

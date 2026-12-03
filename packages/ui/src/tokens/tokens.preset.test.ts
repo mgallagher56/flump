@@ -82,6 +82,14 @@ describe("F2 marketing calm scale wiring (STYLE-GUIDE 11, UX-GUIDELINES M2)", ()
     expect(config("apps/marketing")).toMatch(/presets:\s*\[[^\]]*flumpMarketingPreset/);
   });
 
+  it("the web app's look stays out of the shared preset: no area inks, no appLook condition (G11)", () => {
+    expect((flumpPreset as any).globalCss).toBeUndefined();
+    expect((flumpPreset as any).conditions.extend).not.toHaveProperty("appLook");
+    // The page's area ink (`[data-area] { --area-ink }`) is the web app's own global CSS.
+    expect(config("apps/web")).toMatch(/globalCss:\s*\{[^}]*\.\.\.areaInkGlobalCss/);
+    expect(config("apps/marketing")).not.toContain("areaInk");
+  });
+
   it("the orb sets and card materials reach every app through the shared semantic tokens", () => {
     expect(extend.semanticTokens.colors.orb.violetRose.core).toBeDefined();
     expect(extend.semanticTokens.colors.material.glass.fill).toBeDefined();

@@ -14,9 +14,6 @@ import {
 
 export type SectionBandTone = "canvas" | "card" | "teal" | "hero" | "contrast";
 
-/** The tones that may carry grain (drawn by `@repo/ui/app-look.css`, G11). */
-export const GRAINED_BAND_TONES = ["card", "teal", "hero"] as const;
-
 export interface SectionBandProps {
   /** Anchor id. The title gets `${id}-title` and labels the section. */
   id?: string;
@@ -31,11 +28,6 @@ export interface SectionBandProps {
    * `contrast` (charcoal) closing band. `teal` is the older soft brand-teal tint.
    */
   tone?: SectionBandTone;
-  /**
-   * Marketing only. The grain layer (G1) on a `card`, `teal` or `hero` band: `figure` when the
-   * band carries a headline figure. Never drawn on `canvas` or `contrast`. Defaults to `none`.
-   */
-  grain?: "standard" | "figure" | "none";
   /** Marketing only. `compact` trims the vertical padding, for a short strip. */
   size?: "default" | "compact";
   /** Marketing only. `narrow` caps the content at reading width (FAQ, final call to action). */
@@ -71,7 +63,6 @@ export const SectionBand: FC<SectionBandProps> = ({
   children,
   className,
   "data-testid": testId,
-  grain = "none",
   ...data
 }) => {
   const titleId = id && title ? `${id}-title` : undefined;
@@ -105,11 +96,6 @@ export const SectionBand: FC<SectionBandProps> = ({
       aria-labelledby={labelId}
       {...data}
       className={cx(sectionBandRecipe({ tone, size }), className)}
-      data-grain={
-        grain !== "none" && (GRAINED_BAND_TONES as readonly string[]).includes(tone)
-          ? grain
-          : undefined
-      }
       data-testid={testId}
       data-tone-band={tone}
       id={id}
