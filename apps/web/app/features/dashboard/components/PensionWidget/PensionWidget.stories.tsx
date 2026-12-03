@@ -1,7 +1,17 @@
-import { selectPensionRateShare } from "@flump/finance-engine";
+import { type FigureWorking, selectPensionRateShare } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { PensionWidget } from "./PensionWidget";
+
+const potsWorking: FigureWorking = {
+  kind: "sum",
+  figureLabel: "pension pots",
+  parts: [
+    { labelKey: "p1", label: "Workplace pension", sign: "+", amount: 20000 },
+    { labelKey: "p2", label: "Personal pension", sign: "+", amount: 10000 },
+  ],
+  total: 30000,
+};
 
 const meta: Meta<typeof PensionWidget> = {
   title: "3. Patterns/Dashboard/PensionWidget",
@@ -13,6 +23,7 @@ const meta: Meta<typeof PensionWidget> = {
       potsCount: 2,
       employeePercent: 5,
       employerPercent: 3,
+      potsWorking,
       rateShare: selectPensionRateShare(5, 3),
     },
   },
@@ -33,3 +44,28 @@ export const ContributionRate: Story = {
     await expect(within(canvasElement).getAllByText("8%")[0]).toBeDefined();
   },
 };
+
+const workingPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const trigger = canvas.getAllByRole("button", {
+    name: "How paid in as a share of pay is worked out",
+  })[0];
+  await expect(trigger).toHaveAttribute("data-working-id", "widget-pension-rate-share-working");
+  if (!trigger) throw new Error("Working trigger missing");
+  await userEvent.click(trigger);
+  const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+  await expect(dialog).toHaveTextContent(
+    "5% your contribution + 3% employer contribution = 8% of your pay.",
+  );
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+};
+
+export const WithWorking: Story = {
+  args: { potInStrip: true },
+  globals: { theme: "light" },
+  play: workingPlay,
+};
+
+export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };

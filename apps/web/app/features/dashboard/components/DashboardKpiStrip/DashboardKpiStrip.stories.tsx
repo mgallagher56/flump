@@ -1,5 +1,6 @@
+import type { FigureWorking } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { DashboardKpiStrip } from "./DashboardKpiStrip";
 
 const meta: Meta<typeof DashboardKpiStrip> = {
@@ -51,3 +52,45 @@ export const BudgetOnly: Story = {
     await expect(canvas.queryByText("Not set")).toBeNull();
   },
 };
+
+const leftOverWorking: FigureWorking = {
+  kind: "sum",
+  figureLabel: "left over each month",
+  parts: [
+    { labelKey: "in", label: "money in", sign: "+", amount: 4000 },
+    { labelKey: "out", label: "going out", sign: "-", amount: 2500 },
+  ],
+  total: 1500,
+  resultLabel: "left over each month",
+};
+
+const pensionPotsWorking: FigureWorking = {
+  kind: "sum",
+  figureLabel: "pension pots",
+  parts: [{ labelKey: "p1", label: "Workplace pension", sign: "+", amount: 30000 }],
+  total: 30000,
+};
+
+const workingPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const trigger = canvas.getAllByRole("button", {
+    name: "How left over each month is worked out",
+  })[0];
+  await expect(trigger).toHaveAttribute("data-working-id", "home-left-over-working");
+  if (!trigger) throw new Error("Working trigger missing");
+  await userEvent.click(trigger);
+  const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+  await expect(dialog).toHaveTextContent("£4,000 money in");
+  await expect(dialog).toHaveTextContent("£1,500 left over each month");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+};
+
+export const WithWorking: Story = {
+  args: { firstWorking: leftOverWorking, secondWorking: pensionPotsWorking },
+  globals: { theme: "light" },
+  play: workingPlay,
+};
+
+export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };

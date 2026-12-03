@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn, userEvent, within } from "storybook/test";
-import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
-import type { UserProfile } from "~/hooks/useUserProfile";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { DEFAULT_PROFILE, type UserProfile } from "~/hooks/useUserProfile";
 import { TakeHomeCalculator } from "./TakeHomeCalculator";
 
 /** The saved profile comes from the root loader's data only (audit slice 8). */
@@ -23,7 +22,7 @@ const meta: Meta<typeof TakeHomeCalculator> = {
   title: "5. Calculators/Take-home/TakeHomeCalculator",
   component: TakeHomeCalculator,
   parameters: { layout: "padded", ...savedProfile({}) },
-  args: { initialSalary: 62_000, onApplyIncrease: fn() },
+  args: { initialSalary: 62000, onApplyIncrease: fn() },
 };
 
 export default meta;
@@ -37,14 +36,10 @@ export const Default: Story = {
     await expect(canvas.getAllByRole("button", { name: "Show details" })[0]).toBeDefined();
     // The scenario zone starts closed below the saved figures.
     const toggle = canvas.getAllByRole("button", { name: "Show what-if: change your pay" })[0];
-    if (!toggle) {
-      throw new Error("Zone toggle missing");
-    }
+    if (!toggle) throw new Error("Zone toggle missing");
     await userEvent.click(toggle);
     const button = canvas.getAllByRole("button", { name: "Model this in savings" })[0];
-    if (!button) {
-      throw new Error("Button missing");
-    }
+    if (!button) throw new Error("Button missing");
     await userEvent.click(button);
     await expect(args.onApplyIncrease).toHaveBeenCalled();
   },
@@ -75,3 +70,23 @@ export const TypedTakeHome: Story = {
     ).toHaveLength(0);
   },
 };
+
+const workingPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const trigger = canvas.getAllByRole("button", { name: "How take-home pay is worked out" })[0];
+  await expect(trigger).toHaveAttribute("data-working-id", "hero-figure-working");
+  if (!trigger) throw new Error("Working trigger missing");
+  await userEvent.click(trigger);
+  const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+  await expect(dialog).toHaveTextContent("take-home pay a month");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+};
+
+export const WithWorking: Story = {
+  globals: { theme: "light" },
+  play: workingPlay,
+};
+
+export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };

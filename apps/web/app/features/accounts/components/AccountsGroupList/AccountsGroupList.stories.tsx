@@ -1,5 +1,6 @@
+import type { NetWorthWorkings } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { AccountsGroupList } from "./AccountsGroupList";
 
 const meta: Meta<typeof AccountsGroupList> = {
@@ -103,3 +104,57 @@ export const NotCountedInNetWorth: Story = {
     await expect(canvas.getByRole("link", { name: "See how it has changed" })).toBeDefined();
   },
 };
+
+const accountsWorkings: NetWorthWorkings = {
+  netWorth: {
+    kind: "sum",
+    figureLabel: "net worth",
+    parts: [
+      { labelKey: "own", label: "what you own", sign: "+", amount: 14850 },
+      { labelKey: "owe", label: "what you owe", sign: "-", amount: 182640 },
+    ],
+    total: -167790,
+  },
+  totalAssets: {
+    kind: "sum",
+    figureLabel: "total you own",
+    parts: [
+      { labelKey: "a1", label: "Monzo current", sign: "+", amount: 2450 },
+      { labelKey: "a2", label: "Marcus easy access", sign: "+", amount: 12400 },
+    ],
+    total: 14850,
+    resultLabel: "you own in total",
+  },
+  totalLiabilities: {
+    kind: "sum",
+    figureLabel: "total you owe",
+    parts: [
+      { labelKey: "a3", label: "Barclaycard", sign: "+", amount: 640 },
+      { labelKey: "a4", label: "Nationwide mortgage", sign: "+", amount: 182000 },
+    ],
+    total: 182640,
+    resultLabel: "you owe in total",
+  },
+};
+
+const workingPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const trigger = canvas.getAllByRole("button", { name: "How net worth is worked out" })[0];
+  await expect(trigger).toHaveAttribute("data-working-id", "accounts-net-worth-working");
+  if (!trigger) throw new Error("Working trigger missing");
+  await userEvent.click(trigger);
+  const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+  await expect(dialog).toHaveTextContent("£14,850 what you own");
+  await expect(dialog).toHaveTextContent("−£167,790 net worth");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+};
+
+export const WithWorking: Story = {
+  args: { workings: accountsWorkings },
+  globals: { theme: "light" },
+  play: workingPlay,
+};
+
+export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };
