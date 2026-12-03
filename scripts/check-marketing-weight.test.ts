@@ -364,6 +364,9 @@ describe("the committed baseline file", () => {
     // Lowered on 3 Dec 2026 (PR 1023): Terms reads PROJECTION_NOTICE from
     // @flump/finance-engine/disclaimers, not the package root, so it no longer loads the engine.
     // Baseline 142,732 bytes measured; ceiling rounded up to the next 50 bytes, 142,750.
-    expect(budget("FeaturesIndexPage")).toEqual(family(13, 230_000));
+    // Raised by the coordinator on 3 Dec 2026 (PR 1023, the same value as PR 1022): the shared index
+    // chunk's preload list names chunks by content hash, and the engine change renames them; the new
+    // names gzip about 9 bytes larger, no code. Ceiling 158,350 to 158,450.
+    expect(budget("FeaturesIndexPage")).toEqual(family(113, 230_000));
   });
 });
