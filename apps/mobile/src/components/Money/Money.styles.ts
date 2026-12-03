@@ -4,8 +4,11 @@ import type { FixedTextStyleKey } from "../../theme/textStyle";
 
 /** `kpi`: a supporting figure, as the two-figure strip on Home (web's `Money` size `kpi`). */
 export type MoneySize = "sm" | "md" | "kpi" | "lg";
-/** No danger colour on purpose: a debt is never red (plan section 2, look and words). */
-export type MoneyColor = "primary" | "secondary" | "muted";
+/**
+ * No danger colour on purpose: a debt is never red (plan section 2, look and words). `heroFigure`
+ * is the hero card's own figure ink (web's `text.heroFigure`).
+ */
+export type MoneyColor = "primary" | "secondary" | "muted" | "heroFigure";
 
 /** Fixed token text styles, so the figure follows the phone's text size. */
 export const SIZE_TEXT: Record<MoneySize, FixedTextStyleKey> = {

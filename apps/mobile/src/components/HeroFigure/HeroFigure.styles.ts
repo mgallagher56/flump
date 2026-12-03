@@ -29,9 +29,37 @@ export function skeletonHeights(theme: Theme, fontScale: number) {
   };
 }
 
+/** The hero card's edge. The grain layer sits inside it, so its corners are this much tighter. */
+const HERO_BORDER_WIDTH = 1;
+
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    base: { alignSelf: "stretch", gap: theme.spacing["3"] },
+    /**
+     * The hero card (W1 spec 2.3; web's `[data-hero-figure][data-tone="hero"]`): the hero surface
+     * and edge, the tray's 24 point corners, web's 20 point padding and the mint glow. The shadow
+     * stays on this view; the grain is clipped by its own layer, so nothing here clips.
+     */
+    hero: {
+      alignSelf: "stretch",
+      gap: theme.spacing["3"],
+      padding: theme.spacing["5"],
+      borderWidth: HERO_BORDER_WIDTH,
+      borderRadius: theme.radii.tray,
+      borderColor: theme.colors["border.hero"],
+      backgroundColor: theme.colors["surface.hero"],
+      boxShadow: theme.shadows.heroGlow,
+    },
+    grainClip: {
+      position: "absolute",
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      overflow: "hidden",
+      borderRadius: theme.radii.tray - HERO_BORDER_WIDTH,
+    },
+    /** The ordinary figure card (`Card`) for an unknown figure and while loading: layout only. */
+    plain: { alignSelf: "stretch", gap: theme.spacing["3"] },
     group: { alignSelf: "stretch", gap: theme.spacing["1"] },
     change: { flexDirection: "row", alignItems: "center", gap: theme.spacing["1"] },
     // Wraps beside the arrow at 200% text instead of running off a 320 point screen.
