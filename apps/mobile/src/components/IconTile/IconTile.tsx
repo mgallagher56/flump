@@ -1,11 +1,12 @@
 import { useId, useMemo } from "react";
 import { View } from "react-native";
-import Svg, { Circle, Defs, G, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, G } from "react-native-svg";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { IconShapes } from "../Icon/Icon";
-import { MAX_ICON_SCALE, STAMP_PAPER, svgId } from "../Icon/Icon.styles";
+import { MAX_ICON_SCALE, svgId } from "../Icon/Icon.styles";
+import { GradientDef } from "../TokenGradient";
 import {
   createStyles,
   type IconTileSize,
@@ -14,6 +15,7 @@ import {
   STAMP_GLYPH_SCALE,
   STAMP_GLYPH_STROKE,
   STAMP_RING,
+  sealPaper,
   stampGlyphSize,
   TONE_INK,
 } from "./IconTile.styles";
@@ -53,17 +55,7 @@ export function IconTile({ name, tone, size = 40, testID }: IconTileProps) {
     >
       <Svg width={side} height={side}>
         <Defs>
-          <RadialGradient
-            id={paperId}
-            cx={STAMP_PAPER.cx}
-            cy={STAMP_PAPER.cy}
-            fx={STAMP_PAPER.cx}
-            fy={STAMP_PAPER.cy}
-            r={STAMP_PAPER.r}
-          >
-            <Stop offset={0} stopColor={theme.colors["material.stamp.highlight"]} />
-            <Stop offset={STAMP_PAPER.sealStop} stopColor={theme.colors["material.stamp.paper"]} />
-          </RadialGradient>
+          <GradientDef id={paperId} gradient={sealPaper(theme.gradients.stampDisc)} />
         </Defs>
         <Circle cx={side / 2} cy={side / 2} r={side / 2} fill={`url(#${paperId})`} />
         <Circle

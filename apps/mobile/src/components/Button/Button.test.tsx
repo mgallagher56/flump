@@ -112,6 +112,24 @@ describe("Button", () => {
     expect(boxOf("Save").boxShadow).toBeUndefined();
   });
 
+  it("only an enabled primary has the lit face (gradients.buttonPrimary)", async () => {
+    const faces = () =>
+      JSON.stringify(screen.toJSON()).split('"type":"RNSVGLinearGradient"').length - 1;
+    await render(
+      <ThemeProvider scheme="light">
+        <Button label="Primary" />
+        <Button variant="outline" label="Outline" />
+      </ThemeProvider>,
+    );
+    expect(faces()).toBe(1);
+    await render(
+      <ThemeProvider scheme="light">
+        <Button disabled label="Save" />
+      </ThemeProvider>,
+    );
+    expect(faces()).toBe(0);
+  });
+
   // Hex values copied from native.generated.ts (light), web's hover tokens per variant.
   it.each([
     ["primary", "#2c323b", null, null],

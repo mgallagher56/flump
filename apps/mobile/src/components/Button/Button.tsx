@@ -5,6 +5,7 @@ import { PlainIcons } from "../Icon";
 import { Pressable } from "../Pressable";
 import type { PressableProps } from "../Pressable/Pressable";
 import { Text } from "../Text";
+import { TokenGradient } from "../TokenGradient";
 import {
   type ButtonSize,
   type ButtonVariant,
@@ -39,7 +40,8 @@ export interface ButtonProps
  * The web Button's variants and sizes on a phone (CROSS-PLATFORM section 3): at least 48 high, a
  * ripple when pressed on Android and a dim on iOS. While pressed it also takes web's hover look
  * (the variant's hover fill, edge and ink), as a phone has no hover; the redesign's shadows come
- * from the `buttonPrimary` and `buttonOutline` tokens. The success haptic arrives with the first action
+ * from the `buttonPrimary` and `buttonOutline` tokens, and the primary's lit face from
+ * `gradients.buttonPrimary`. The success haptic arrives with the first action
  * that can succeed.
  */
 export function Button({
@@ -107,6 +109,13 @@ export function Button({
     >
       {({ pressed }) => (
         <>
+          {/* The filled primary's lit face (`gradients.buttonPrimary`); a disabled button has none. */}
+          {variant === "primary" && !disabled ? (
+            <TokenGradient
+              name="buttonPrimary"
+              borderRadius={styles.base.borderRadius - styles.base.borderWidth}
+            />
+          ) : null}
           {pending ? (
             <ActivityIndicator
               color={labelColour}

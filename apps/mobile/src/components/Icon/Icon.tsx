@@ -1,10 +1,11 @@
 import { createContext, type ReactNode, useContext, useId, useMemo } from "react";
 import { View } from "react-native";
-import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, G, Line, Path, Rect } from "react-native-svg";
 import { ICON_SHAPES, type IconShape } from "../../navigation/iconShapes";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
+import { GradientDef } from "../TokenGradient";
 import {
   createStyles,
   ICON_SIZES,
@@ -14,7 +15,6 @@ import {
   type IconStamp,
   MAX_ICON_SCALE,
   SMALL_STAMP_PAD,
-  STAMP_PAPER,
   stampFor,
   svgId,
 } from "./Icon.styles";
@@ -125,17 +125,7 @@ export function Icon({
     >
       <Svg width={disc} height={disc}>
         <Defs>
-          <RadialGradient
-            id={gradientId}
-            cx={STAMP_PAPER.cx}
-            cy={STAMP_PAPER.cy}
-            fx={STAMP_PAPER.cx}
-            fy={STAMP_PAPER.cy}
-            r={STAMP_PAPER.r}
-          >
-            <Stop offset={0} stopColor={styles.paper.highlight} />
-            <Stop offset={STAMP_PAPER.discStop} stopColor={styles.paper.paper} />
-          </RadialGradient>
+          <GradientDef id={gradientId} gradient={styles.paper} />
         </Defs>
         <Circle cx={disc / 2} cy={disc / 2} r={disc / 2} fill={`url(#${gradientId})`} />
         <G

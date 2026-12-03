@@ -110,7 +110,8 @@ describe("IconTile", () => {
       expect(hostsOfType("RNSVGRadialGradient")[0]?.props).toMatchObject({
         cx: 0.4,
         cy: 0.3,
-        rx: Math.hypot(0.6, 0.7),
+        // hypot(0.6, 0.7) to four places, as native.generated.ts writes it.
+        rx: 0.922,
         gradient: [0, signed(highlight), 0.7, signed(paper)],
       });
       expect(boxOf("t").boxShadow).toBe(
