@@ -1,17 +1,29 @@
 import { cva } from "@repo/ui/styled-system/css";
-import { navPillCurrent, navPillHover } from "~/components/navigation/NavMenu/NavMenu.styles";
+import { navPillCurrent, navPillHover } from "~/components/navigation/navPill.styles";
 
 export const footerRow = cva({
   base: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "3" },
 });
 
-/** Settings, Connect AI and Calculators: a compact two-column set (prototype r4 section 2). */
+/**
+ * Settings, Connect AI and Calculators: a compact two-column set (prototype r4 section 2). A tile
+ * needs about 8.5rem to hold "Calculators" on one line (20px padding, 2px border, the 24px stamp,
+ * an 8px gap and the word at about 80px), so the set is two columns while two such tiles fit and
+ * one column below. A 390px phone gives the drawer 299px of room: two columns. A 320px phone gives
+ * 240px: one column, where two would leave the word 63px and run it past the border. In rem, so
+ * a larger text setting drops to one column sooner.
+ */
 export const footerGrid = cva({
   base: {
     display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr))",
     gap: "1.5",
   },
+});
+
+/** A footer tile's label: it may shrink and wrap inside its tile, never run past the border. */
+export const footerGridLabel = cva({
+  base: { minWidth: 0, overflowWrap: "break-word" },
 });
 
 /** A footer destination: a small bordered tile on the canvas, 44px tall. */
@@ -53,14 +65,14 @@ export const signOutForm = cva({
   base: { display: "flex", width: "100%", margin: "0", marginTop: "1" },
 });
 
-/** Sign out: a quiet full-width row with its stamp, never drawn as current. */
+/** Sign out: a quiet full-width row with its stamp, 48px tall as before, never drawn as current. */
 export const signOutButton = cva({
   base: {
     display: "flex",
     alignItems: "center",
     gap: "3",
     width: "100%",
-    minHeight: "11",
+    minHeight: "12",
     px: "3",
     py: "2",
     borderRadius: "lg",

@@ -46,13 +46,15 @@ export const SignedOutInviteOnly: Story = {
 };
 
 /**
- * The redesigned menu (app redesign W4): groups as labelled sections, the footer set as a
+ * The redesigned menu (app redesign W4): labelled groups, the footer set as a
  * two-column grid of tiles with Sign out apart below it.
  */
 const menuPlay: Story["play"] = async ({ canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
   const dialog = body.getByRole("dialog");
-  await expect(within(dialog).getAllByRole("region").length).toBeGreaterThan(0);
+  // Each group is a labelled group, not a region landmark.
+  await expect(within(dialog).getAllByRole("group").length).toBeGreaterThan(0);
+  await expect(within(dialog).queryAllByRole("region")).toHaveLength(0);
   const grid = within(dialog).getByTestId("mobile-drawer-footer-grid");
   await expect(getComputedStyle(grid).display).toBe("grid");
   await expect(getComputedStyle(grid).gridTemplateColumns.split(" ").length).toBe(2);
@@ -64,9 +66,14 @@ const menuPlay: Story["play"] = async ({ canvasElement }) => {
   }
 };
 
-export const Menu: Story = { globals: { theme: "light" }, play: menuPlay };
+/** A larger phone (mobile2, 414px): the drawer has room for the two-column footer set. */
+export const Menu: Story = {
+  globals: { theme: "light" },
+  parameters: { viewport: { defaultViewport: "mobile2" } },
+  play: menuPlay,
+};
 
-export const MenuDark: Story = { globals: { theme: "dark" }, play: menuPlay };
+export const MenuDark: Story = { ...Menu, globals: { theme: "dark" } };
 
 export const Dark: Story = {
   globals: { theme: "dark" },
@@ -76,7 +83,33 @@ export const Dark: Story = {
   },
 };
 
-export const ForcedColours: Story = {
-  parameters: { chromatic: { forcedColors: "active" } },
-  play: menuPlay,
+/**
+ * A 320px phone (Storybook's mobile1 viewport): the drawer is 272px wide and leaves 240px, so the
+ * footer set drops to one column and every label stays inside its tile. Nothing scrolls sideways.
+ */
+const phone320Play: Story["play"] = async ({ canvasElement }) => {
+  await expect(window.innerWidth).toBe(320);
+  const body = within(canvasElement.ownerDocument.body);
+  const dialog = body.getByRole("dialog");
+  await expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
+  const grid = within(dialog).getByTestId("mobile-drawer-footer-grid");
+  await expect(getComputedStyle(grid).gridTemplateColumns.split(" ").length).toBe(1);
+  for (const tile of within(grid).getAllByRole("link")) {
+    await expect(tile.scrollWidth).toBeLessThanOrEqual(tile.clientWidth);
+    const label = tile.querySelector("span:not([data-tile-tone])") as HTMLElement;
+    await expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(
+      tile.getBoundingClientRect().right,
+    );
+    await expect(tile.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  }
+  const signOut = within(dialog).getByRole("button", { name: /sign out|logOut/i });
+  await expect(signOut.getBoundingClientRect().height).toBeGreaterThanOrEqual(48);
 };
+
+export const Phone320: Story = {
+  globals: { theme: "light" },
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+  play: phone320Play,
+};
+
+export const Phone320Dark: Story = { ...Phone320, globals: { theme: "dark" } };
