@@ -81,7 +81,7 @@ export interface NetWorthTrend {
   bars: NetWorthTrendBar[];
   /** Distance from the top of the plot to the zero line, as a percentage of the uncropped plot height. */
   zeroLine: number;
-  /** `"fitted"` when every month shown is strictly above zero; `"zero-line"` otherwise. */
+  /** `"fitted"` when `fitted` is true and every month shown is strictly above zero; `"zero-line"` otherwise. */
   scale: NetWorthTrendScale;
   /** True when `scale` is `"fitted"` and the months shown fall within the level threshold. */
   level: boolean;
@@ -144,7 +144,7 @@ export function selectNetWorthTrend(
   }
   const sorted = [...byMonth.entries()].sort((a, b) => a[0] - b[0]);
   const lastEntry = sorted.at(-1);
-  if (!lastEntry || (!fittedMode && sorted.length < NET_WORTH_TREND_MIN_BARS)) return null;
+  if (!lastEntry) return null;
 
   const now = options.now ?? null;
   const lastRecordedIdx = lastEntry[0];
@@ -158,6 +158,7 @@ export function selectNetWorthTrend(
   if (today && maxBars < 2) return null;
 
   const keptRecorded = sorted.slice(-(today ? maxBars - 1 : maxBars));
+  if (!fittedMode && keptRecorded.length < NET_WORTH_TREND_MIN_BARS) return null;
   const points: { idx: number; month: string; netWorth: number; isToday: boolean }[] =
     keptRecorded.map(([idx, p]) => ({
       idx,
@@ -183,8 +184,8 @@ export function selectNetWorthTrend(
   const percent = (amount: number) => (span === 0 ? 0 : round2((amount / span) * 100));
 
   const allPositive = values.every((v) => v > 0);
-  const scale: NetWorthTrendScale = allPositive ? "fitted" : "zero-line";
-  const level = allPositive && isLevelPositive(values);
+  const scale: NetWorthTrendScale = fittedMode && allPositive ? "fitted" : "zero-line";
+  const level = scale === "fitted" && isLevelPositive(values);
   const hi = Math.max(...values);
   const lo = Math.min(...values);
   const fitPercent = (amount: number): number => {
@@ -220,3 +221,6 @@ export function selectNetWorthTrend(
     today: today ? { month: today.month, netWorth: today.netWorth } : null,
   };
 }
+
+/** "Today: £641,700" (G8, Q3): shared by web and mobile (M2) so today's bar reads the same. */
+export const formatTrendTodayLine = (spokenAmount: string): string => `Today: ${spokenAmount}`;

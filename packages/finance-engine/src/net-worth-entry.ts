@@ -16,6 +16,7 @@ export {
 } from "./net-worth-basis.js";
 export { type NetWorthChange, selectNetWorthChange } from "./net-worth-change.js";
 export {
+  formatTrendTodayLine,
   type NetWorthTrend,
   type NetWorthTrendBar,
   type NetWorthTrendNow,
