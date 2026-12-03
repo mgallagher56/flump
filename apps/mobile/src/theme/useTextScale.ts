@@ -10,3 +10,14 @@ export function useTextScale(): number {
   const { fontScale } = useWindowDimensions();
   return theme.textScale !== 1 ? theme.textScale : fontScale;
 }
+
+/**
+ * From this text size up (150%) side-by-side content stacks, so 200% text never squeezes a column
+ * until its words split: KpiStrip's cards and an account row's balance under its name.
+ */
+export const LARGE_TEXT_SCALE = 1.5;
+
+/** Whether the text size in force is large enough for side-by-side content to stack. */
+export function useLargeText(): boolean {
+  return useTextScale() >= LARGE_TEXT_SCALE;
+}

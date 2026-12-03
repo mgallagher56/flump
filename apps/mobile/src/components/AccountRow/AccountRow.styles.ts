@@ -11,7 +11,9 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["4"],
       paddingVertical: theme.spacing["density.rowPadY"],
     },
+    // Stacked at large text: the tile and chevron sit level with the name, not the middle of a tall row.
+    rowStacked: { alignItems: "flex-start" },
     pressed: { backgroundColor: theme.colors["surface.subtle"] },
-    // The name and type wrap at large text; the figure keeps its own width beside them.
+    // The name and type wrap by word; the figure sits beside them, or under them at large text.
     text: { flex: 1, gap: theme.spacing["1"] },
   });

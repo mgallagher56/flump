@@ -27,6 +27,12 @@ export interface IconTileProps {
   tone: IconTileTone;
   /** Points square. Defaults to 40, web's W1 default. */
   size?: IconTileSize;
+  /**
+   * Grows with the phone's text size (default). Off where the words beside it need the width more
+   * than the tile needs the size: an account row at large text keeps its 40 point tile (web's tile
+   * is a fixed size at every text size).
+   */
+  growWithText?: boolean;
   testID?: string;
 }
 
@@ -36,11 +42,12 @@ export interface IconTileProps {
  * size (ruling 4). Always decorative: the heading or row beside it says what it is, so it is hidden
  * from screen readers. It grows with the phone's text size, up to `MAX_ICON_SCALE`, as `Icon` does.
  */
-export function IconTile({ name, tone, size = 40, testID }: IconTileProps) {
+export function IconTile({ name, tone, size = 40, growWithText = true, testID }: IconTileProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const paperId = svgId(useId(), "stamp-paper");
-  const scale = Math.min(Math.max(useTextScale(), 1), MAX_ICON_SCALE);
+  const textScale = useTextScale();
+  const scale = growWithText ? Math.min(Math.max(textScale, 1), MAX_ICON_SCALE) : 1;
   const side = Math.round(size * scale);
   const ink = theme.colors[TONE_INK[tone]];
   const glyph = stampGlyphSize(size) * scale * STAMP_GLYPH_SCALE;
