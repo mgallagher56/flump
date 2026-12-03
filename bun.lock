@@ -12,6 +12,7 @@
         "@types/node": "26.6.7",
         "@typescript/typescript6": "6.0.2",
         "@vitest/coverage-v8": "catalog:",
+        "bun-types": "1.4.5",
         "happy-dom": "21.0.4",
         "husky": "9.1.7",
         "knip": "6.48.0",
@@ -93,6 +94,7 @@
         "@pandacss/dev": "2.6.0",
         "@pandacss/preset-base": "2.6.0",
         "@pandacss/preset-panda": "2.6.0",
+        "@storybook/react": "10.6.8",
         "@testing-library/react": "16.3.3",
         "@types/compression": "1.8.1",
         "@types/express": "5.0.6",
@@ -102,6 +104,7 @@
         "@types/three": "0.187.0",
         "@vitejs/plugin-react": "6.3.0",
         "happy-dom": "21.0.4",
+        "storybook": "10.6.8",
         "typescript": "7.0.2",
         "vite": "catalog:",
         "vite-plus": "catalog:",
@@ -360,12 +363,14 @@
         "@pandacss/preset-base": "2.6.0",
         "@pandacss/preset-panda": "2.6.0",
         "@repo/typescript-config": "workspace:*",
+        "@storybook/react": "10.6.8",
         "@testing-library/dom": "10.4.2",
         "@testing-library/react": "16.3.3",
         "@types/react": "19.3.1",
         "@types/react-dom": "19.3.0",
         "@vitejs/plugin-react": "6.3.0",
         "happy-dom": "21.0.4",
+        "storybook": "10.6.8",
         "typescript": "7.0.2",
         "vite-plus": "catalog:",
       },
@@ -1812,6 +1817,8 @@
     "buffer-from": ["buffer-from@1.1.2", "", {}, "sha512-E+XQCRwSbaaiChtv6k6Dwgc+bx+Bs6vuKJHHl5kox/BaKbhiXzqQOwK4cO22yElGp2OCmjwVhT3HmxgyPGnJfQ=="],
 
     "buffer-image-size": ["buffer-image-size@0.6.4", "", { "dependencies": { "@types/node": "*" } }, "sha512-nEh+kZOPY1w+gcCMobZ6ETUp9WfibndnosbpwB1iJk/8Gt5ZF2bhS6+B6bPYz424KtwsR6Rflc3tCz1/ghX2dQ=="],
+
+    "bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
 
     "bundle-name": ["bundle-name@4.1.1", "", { "dependencies": { "run-applescript": "^7.0.0" } }, "sha512-DdH81/zPLVS11EUgWq3tEu/xn+EzljlMYooDNdzWEnFha3R3NBMpMV1UqYIpjYHV/SgpFKMIX1Oh7o06SjM/oA=="],
 

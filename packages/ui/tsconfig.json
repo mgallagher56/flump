@@ -7,18 +7,11 @@
     "moduleResolution": "bundler",
     "skipLibCheck": true,
     "paths": {
-      "@repo/ui/styled-system/*": ["./styled-system/*"]
-    }
+      "@repo/ui/styled-system/*": ["./styled-system/*"],
+      "@storybook/test": ["./node_modules/storybook/dist/test/index"]
+    },
+    "noEmit": true
   },
   "include": ["src", "styled-system"],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "**/*.test.tsx",
-    "**/*.spec.tsx",
-    "**/*.test.ts",
-    "**/*.spec.ts",
-    "**/*.stories.tsx",
-    "**/*.stories.ts"
-  ]
+  "exclude": ["node_modules", "dist"]
 }

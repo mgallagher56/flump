@@ -1,8 +1,21 @@
 {
-  "extends": "./apps/web/tsconfig.json",
-  "references": [
-    {
-      "path": "./apps/web"
+  // The repo root's own files: the Vite+ config and the design captures. tsrs type-checks a file
+  // in the program of the nearest tsconfig.json that includes it, so without this they ran in an
+  // inferred program. Each workspace and scripts/ has its own.
+  "extends": "./packages/typescript-config/base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    // As in .claude/skills/verify-flump/tsconfig.json: the captures drive the browser through
+    // the verify-flump helpers, which use the e2e workspace's Playwright.
+    "paths": {
+      "@playwright/test": ["./apps/e2e/node_modules/@playwright/test"]
     }
-  ]
+  },
+  "include": ["vite.config.ts", "docs/**/*.ts"]
 }
