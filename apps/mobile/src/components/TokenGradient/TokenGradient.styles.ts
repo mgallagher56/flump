@@ -1,5 +1,6 @@
 import type { GradientKey } from "@flump/tokens/native";
 import { StyleSheet } from "react-native";
+import type { Theme } from "../../theme/ThemeProvider";
 
 /** The material gradients a component can lay over its face (packages/tokens native theme). */
 export type TokenGradientName = GradientKey;
@@ -39,7 +40,8 @@ export function stopPaint(color: string): { stopColor: string; stopOpacity: numb
   return { stopColor: `#${hex}`, stopOpacity: Number(m[4]) };
 }
 
-export const styles = StyleSheet.create({
-  /** Fills the parent's padding box; the radius given clips the layer to the parent's corners. */
-  layer: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, overflow: "hidden" },
-});
+export const createStyles = (_theme: Theme) =>
+  StyleSheet.create({
+    /** Fills the parent's padding box; the radius given clips the layer to the parent's corners. */
+    layer: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, overflow: "hidden" },
+  });
