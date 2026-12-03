@@ -69,6 +69,33 @@ describe("Text", () => {
     expect(screen.getByTestId("free").props.numberOfLines).toBeUndefined();
   });
 
+  it("wholeWords allows one line per word and shrinks a word too wide for the line, down to 14 points' share", async () => {
+    // Device check (M1 step 5, iOS at the largest text size): "Your accou / nts". At most one line
+    // per word, a break can only fall between words; past that the text shrinks instead.
+    await render(
+      <ThemeProvider scheme="light">
+        <Text testID="title" textStyle="pageTitle" wholeWords>
+          Your accounts
+        </Text>
+        <Text testID="name" wholeWords>
+          Business account here
+        </Text>
+        <Text testID="plain">Your accounts</Text>
+      </ThemeProvider>,
+    );
+    const title = screen.getByTestId("title").props;
+    expect(title.numberOfLines).toBe(2);
+    expect(title.adjustsFontSizeToFit).toBe(true);
+    // fontSizes.sm (14) over pageTitle's 32 on a phone.
+    expect(title.minimumFontScale).toBe(0.4375);
+    expect(title.maxFontSizeMultiplier).toBeUndefined();
+    const name = screen.getByTestId("name").props;
+    expect(name.numberOfLines).toBe(3);
+    // 14 over body.md's 16.
+    expect(name.minimumFontScale).toBe(0.875);
+    expect(screen.getByTestId("plain").props.adjustsFontSizeToFit).toBeUndefined();
+  });
+
   it("never turns off the system text size", async () => {
     await render(
       <ThemeProvider scheme="light">

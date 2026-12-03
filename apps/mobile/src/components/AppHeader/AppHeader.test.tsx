@@ -153,6 +153,19 @@ describe("AppHeader", () => {
     ).toMatchObject({ fontSize: 32, fontWeight: "700", lineHeight: 36.8, letterSpacing: -0.64 });
   });
 
+  it("the title breaks only between words: a word too wide at the largest text shrinks instead", async () => {
+    // Device check (M1 step 5, iOS AX5): "Your accou / nts", "Add accou / nt".
+    await render(
+      <ThemeProvider scheme="light">
+        <AppHeader title="Your accounts" onOpenMenu={() => {}} />
+      </ThemeProvider>,
+    );
+    const title = screen.getByRole("header", { name: "Your accounts" }).props;
+    expect(title.numberOfLines).toBe(2);
+    expect(title.adjustsFontSizeToFit).toBe(true);
+    expect(title.maxFontSizeMultiplier).toBeUndefined();
+  });
+
   it.each(Object.entries(appHeaderStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<AppHeader {...props} />);
   });

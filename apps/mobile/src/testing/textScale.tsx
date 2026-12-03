@@ -49,7 +49,7 @@ export interface DoubleTextOptions {
  * The structural half of "renders at 200% text without clipping" (plan 9.4, acceptance 2). Jest has
  * no layout engine, so this checks what would clip on a phone: every text node doubles in size and
  * line height at a text scale of 2; no ancestor of a text node has a fixed height or maximum
- * height; nothing truncates unless the state asks to; and at the normal scale nothing turns the
+ * height; nothing truncates unless the state asks to (a text that shrinks to fit its lines does not); and at the normal scale nothing turns the
  * system text size off or caps it below 200%. How it looks on a real phone is checked by hand.
  */
 export async function expectHoldsAtDoubleText(
@@ -73,7 +73,11 @@ export async function expectHoldsAtDoubleText(
     const after = styleOf(node);
     expect(after.fontSize).toBe((before.fontSize as number) * 2);
     if (before.lineHeight !== undefined) expect(after.lineHeight).toBe(before.lineHeight * 2);
-    if (!truncates) expect(node.props.numberOfLines ?? 0).toBe(0);
+    // A line limit is clipping unless the text shrinks to fit it instead (a figure kept on one
+    // line, `wholeWords`): those still follow the text size and only shrink what cannot fit.
+    if (!truncates && node.props.adjustsFontSizeToFit !== true) {
+      expect(node.props.numberOfLines ?? 0).toBe(0);
+    }
     for (const ancestor of ancestors) {
       const box = styleOf(ancestor);
       expect({ type: ancestor.type, height: box.height, maxHeight: box.maxHeight }).toEqual({
