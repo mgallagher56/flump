@@ -24,7 +24,6 @@ import {
   UK_STATE_PENSION_YEARS,
   type UkRuleKey,
 } from "./uk-rule-sources.js";
-import { UK_TAX_CONSTANTS } from "./uk-tax.js";
 import {
   calculateIncomeTaxOnTaxable,
   calculateNewStatePensionAnnual,
@@ -35,6 +34,7 @@ import {
   UK_STATE_PENSION_AGE,
   UnsupportedUkTaxYearError,
 } from "./uk-tax-year.js";
+import { UK_TAX_CONSTANTS } from "./uk-tax.js";
 
 /** Same pattern as the vector catalogue (uk-tax.vectors.test.ts). */
 const GOV_URL = /^https:\/\/www\.(gov\.(uk|scot)|legislation\.gov\.uk)\//;

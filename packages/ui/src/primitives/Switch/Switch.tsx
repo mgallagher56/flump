@@ -4,8 +4,10 @@ import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon/Icon";
 import { switchRecipe } from "./Switch.styles";
 
-export interface SwitchProps
-  extends Omit<ComponentPropsWithRef<"input">, "type" | "size" | "children" | "role"> {
+export interface SwitchProps extends Omit<
+  ComponentPropsWithRef<"input">,
+  "type" | "size" | "children" | "role"
+> {
   /** Visible label naming the setting, e.g. "Email me monthly summaries". */
   label: ReactNode;
   hint?: ReactNode;

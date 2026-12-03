@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Alert, type AlertButton, Platform } from "react-native";
-import { SessionProvider } from "../../auth/SessionProvider";
 import type { Session } from "../../auth/session";
 import type { SessionState } from "../../auth/sessionMachine";
+import { SessionProvider } from "../../auth/SessionProvider";
 import { Button } from "../../components/Button";
 import { Text } from "../../components/Text";
 import { ApiProvider } from "../../data/ApiProvider";

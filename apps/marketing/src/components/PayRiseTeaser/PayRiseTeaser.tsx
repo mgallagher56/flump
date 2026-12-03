@@ -10,6 +10,7 @@ import { type FC, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { signupCta } from "../../utils/site";
 import { MarketingSection } from "../MarketingSection";
+import { payRiseResult, seedSalaryForOnboarding, taxYearInWords } from "./payRise";
 import {
   breakdownList,
   breakdownRow,
@@ -27,7 +28,6 @@ import {
   teaserControls,
   teaserOutcome,
 } from "./PayRiseTeaser.styles";
-import { payRiseResult, seedSalaryForOnboarding, taxYearInWords } from "./payRise";
 
 /** Illustrative starting salary (E31): a typical full-time UK salary, not the £100k band. */
 export const DEFAULT_SALARY_GBP = 39_000;

@@ -5,8 +5,7 @@ import { exampleTagRecipe } from "./ExampleTag.styles";
 export type ExampleTagVariants = RecipeVariantProps<typeof exampleTagRecipe>;
 
 export interface ExampleTagProps
-  extends Omit<HTMLAttributes<HTMLSpanElement>, "children">,
-    ExampleTagVariants {}
+  extends Omit<HTMLAttributes<HTMLSpanElement>, "children">, ExampleTagVariants {}
 
 /** The tag's one approved word (STYLE-GUIDE 8.3). */
 export const EXAMPLE_TAG_LABEL = "Example";

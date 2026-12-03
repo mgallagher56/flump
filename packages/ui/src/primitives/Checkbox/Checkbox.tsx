@@ -4,8 +4,10 @@ import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon/Icon";
 import { checkboxRecipe } from "./Checkbox.styles";
 
-export interface CheckboxProps
-  extends Omit<ComponentPropsWithRef<"input">, "type" | "size" | "children"> {
+export interface CheckboxProps extends Omit<
+  ComponentPropsWithRef<"input">,
+  "type" | "size" | "children"
+> {
   /** Visible label (required: the control is always named). */
   label: ReactNode;
   /** Supporting text, wired to the input with aria-describedby. */

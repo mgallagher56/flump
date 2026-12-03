@@ -1,8 +1,8 @@
 import { NotFoundException, PreconditionFailedException } from "@nestjs/common";
 import type { Repository } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { Account } from "../../entities/account.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
+import { Account } from "../../entities/account.entity";
 import { AccountGoalService, toPublicGoal } from "./account-goal.service";
 
 const makeGoalRow = (overrides: Partial<AccountGoal> = {}): AccountGoal => ({

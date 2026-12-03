@@ -1,11 +1,11 @@
 import { HouseholdInvitationToken } from "@flump/api-contract";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { redirect } from "react-router";
-import { householdNotFound, householdSwitchOn } from "~/features/household/household.server";
 import {
   clearHouseholdInviteCookie,
   householdInviteCookie,
 } from "~/features/household/household-cookie.server";
+import { householdNotFound, householdSwitchOn } from "~/features/household/household.server";
 
 // The token is in this URL: the title stays generic and nothing here renders.
 export const meta: MetaFunction = ({ error }) => [

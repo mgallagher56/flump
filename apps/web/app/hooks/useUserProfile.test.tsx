@@ -7,9 +7,8 @@ import { withRootLoader } from "~/test/rootLoaderRouter";
 // The real router: the profile is the root loader's, and a save reloads it (audit slice 8).
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-const { forgetWrittenProfileVersion, normalizeProfile, useUserProfile } = await import(
-  "./useUserProfile"
-);
+const { forgetWrittenProfileVersion, normalizeProfile, useUserProfile } =
+  await import("./useUserProfile");
 
 describe("useUserProfile", () => {
   let api: ReturnType<typeof profileBackend>;

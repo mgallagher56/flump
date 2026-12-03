@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { RawAccount } from "../portfolio.js";
-import { calculateTargetFromBudgetLines } from "../retirement.js";
 import { retirementBudgetLines } from "../retirement-input.js";
+import { calculateTargetFromBudgetLines } from "../retirement.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./build.js";
 import { listedBudgetEntries } from "./selectors/linked-budget-rows.js";
 

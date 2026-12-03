@@ -21,16 +21,16 @@ import {
   JOIN_BUSY_MESSAGE,
 } from "~/features/household/household";
 import {
+  clearHouseholdInviteCookie,
+  readHouseholdInviteCookie,
+} from "~/features/household/household-cookie.server";
+import { joinActions, joinCard, joinText } from "~/features/household/household-join.styles";
+import {
   householdNotFound,
   householdSwitchOn,
   isAlreadyInHousehold,
   isBackendStatus,
 } from "~/features/household/household.server";
-import {
-  clearHouseholdInviteCookie,
-  readHouseholdInviteCookie,
-} from "~/features/household/household-cookie.server";
-import { joinActions, joinCard, joinText } from "~/features/household/household-join.styles";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";

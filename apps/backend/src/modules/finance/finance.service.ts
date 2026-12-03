@@ -16,7 +16,6 @@ import { grantConsentOnce, withdrawConsent } from "../../audit/consents";
 import { safeErrorSummary } from "../../common/log-safe";
 import { type KeysetOrder, keysetPage, type PageRequest } from "../../contract/pagination";
 import { BankConnection } from "../../entities/bank-connection.entity";
-import { toPublicConnection } from "../banking/bank-connection.public";
 import { revokeConnectionConsent } from "../banking/bank-connection-consent";
 import { issueOAuthState, withPkceChallenge } from "../banking/bank-connection-oauth";
 import {
@@ -27,6 +26,7 @@ import {
   SYNC_DEADLINE_MS,
   type SyncOutcome,
 } from "../banking/bank-connection-sync";
+import { toPublicConnection } from "../banking/bank-connection.public";
 import type { BankProvider } from "../banking/providers/provider.interface";
 import { BankProviderRegistry } from "../banking/providers/provider.registry";
 import { AccountGoalService } from "./account-goal.service";

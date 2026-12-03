@@ -1,5 +1,5 @@
-import { calculateLoanFromMonthlyPayment } from "./mortgage.js";
 import { MORTGAGE_LTV_RATE_BANDS, type MortgageRateBand } from "./mortgage-rate-assumptions.js";
+import { calculateLoanFromMonthlyPayment } from "./mortgage.js";
 import {
   type PropertyPriceSolution,
   type PropertyPriceTaxAnswers,

@@ -1,8 +1,8 @@
 import type { ExecutionContext } from "@nestjs/common";
 import { HttpException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { McpService } from "./mcp.service";
 import { McpPatGuard } from "./mcp-pat.guard";
+import type { McpService } from "./mcp.service";
 
 const contextFor = (req: object, res: object) =>
   ({ switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }) }) as ExecutionContext;

@@ -31,10 +31,7 @@ test.describe("AI connections and imports through the /api proxy", () => {
     // app waited for one to hydrate, so the card never asked for its tokens. Here the browser
     // never goes idle and only honours an idle callback's timeout, as a starved queue would.
     await page.addInitScript(() => {
-      window.requestIdleCallback = ((
-        callback: IdleRequestCallback,
-        options?: IdleRequestOptions,
-      ) =>
+      window.requestIdleCallback = ((callback: IdleRequestCallback, options?: IdleRequestOptions) =>
         options?.timeout === undefined
           ? 0
           : window.setTimeout(

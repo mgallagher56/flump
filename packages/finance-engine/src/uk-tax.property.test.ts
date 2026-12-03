@@ -12,7 +12,6 @@ import {
   type TaxRecord,
 } from "./tax-calculator.js";
 import { SUPPORTED_UK_TAX_YEARS, type UkTaxRegion, type UkTaxYear } from "./types.js";
-import { calculateUkTax } from "./uk-tax.js";
 import {
   calculateClass4Ni,
   calculateEmployeeNi,
@@ -21,6 +20,7 @@ import {
   getUkTaxYearRules,
   UnsupportedUkTaxYearError,
 } from "./uk-tax-year.js";
+import { calculateUkTax } from "./uk-tax.js";
 
 // A fixed seed keeps the generated cases the same on every run (E41 M2), so mutation scores repeat.
 const RUNS = { seed: 20261119, numRuns: 200 };

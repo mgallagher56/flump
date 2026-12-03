@@ -19,7 +19,16 @@ import {
   selectNetWorthSeries,
 } from "@flump/finance-engine";
 import { PERSONAS, type PersonaName } from "@flump/finance-engine/testing";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { inMemoryPictureSource } from "../provider/in-memory.js";
 import { connectTestClient, type TestHarness } from "../testing/client.js";
 

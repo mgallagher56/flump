@@ -11,9 +11,9 @@ export interface DebtWidgetProps {
 export const debtCardShowsEstimate = (data: DebtSummary | null | undefined): boolean =>
   Boolean(
     data &&
-      data.totalDebt > 0 &&
-      !data.debts?.some((debt) => debt.aprKnown === false) &&
-      data.debtFreeDate,
+    data.totalDebt > 0 &&
+    !data.debts?.some((debt) => debt.aprKnown === false) &&
+    data.debtFreeDate,
   );
 
 /**

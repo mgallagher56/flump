@@ -662,78 +662,86 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
 
     // Measured 1.2 s alone, 3.4 s with the db project in parallel (25 Nov 2026).
-    it("down() removes the new columns, constraints and table", {
-      timeout: CHAIN_REPLAY_TIMEOUT_MS,
-    }, async () => {
-      await ds.runMigrations();
-      await undoThrough(MIGRATION);
-      expect(await tables()).not.toContain("snapshot_checkins");
-      const cols: { column_name: string }[] = await ds.query(
-        "SELECT column_name FROM information_schema.columns WHERE table_name = 'account_details'",
-      );
-      expect(cols.map((c) => c.column_name).sort()).toEqual([
-        "account_id",
-        "id",
-        "month",
-        "value",
-        "year",
-      ]);
-    });
+    it(
+      "down() removes the new columns, constraints and table",
+      {
+        timeout: CHAIN_REPLAY_TIMEOUT_MS,
+      },
+      async () => {
+        await ds.runMigrations();
+        await undoThrough(MIGRATION);
+        expect(await tables()).not.toContain("snapshot_checkins");
+        const cols: { column_name: string }[] = await ds.query(
+          "SELECT column_name FROM information_schema.columns WHERE table_name = 'account_details'",
+        );
+        expect(cols.map((c) => c.column_name).sort()).toEqual([
+          "account_id",
+          "id",
+          "month",
+          "value",
+          "year",
+        ]);
+      },
+    );
 
     // Measured 1.4 s alone, 6.2 s with the db project in parallel (25 Nov 2026).
-    it("keeps the latest write per account and month, drops orphans, backfills owner and date", {
-      timeout: CHAIN_REPLAY_TIMEOUT_MS,
-    }, async () => {
-      const { a, b } = await legacy();
-      await legacyRow(a, 2026, 1, 100); // older duplicate
-      await legacyRow(a, 2026, 1, 150); // latest write wins
-      await legacyRow(a, 2026, 2, 200);
-      await legacyRow(b, 2026, 2, 300);
-      await legacyRow("00000000-0000-0000-0000-000000000000", 2026, 2, 999); // orphan
-      await legacyRow(a, 2026, 14, 1); // impossible month
-      await legacyRow(a, 2999, 1, 1); // future month
+    it(
+      "keeps the latest write per account and month, drops orphans, backfills owner and date",
+      {
+        timeout: CHAIN_REPLAY_TIMEOUT_MS,
+      },
+      async () => {
+        const { a, b } = await legacy();
+        await legacyRow(a, 2026, 1, 100); // older duplicate
+        await legacyRow(a, 2026, 1, 150); // latest write wins
+        await legacyRow(a, 2026, 2, 200);
+        await legacyRow(b, 2026, 2, 300);
+        await legacyRow("00000000-0000-0000-0000-000000000000", 2026, 2, 999); // orphan
+        await legacyRow(a, 2026, 14, 1); // impossible month
+        await legacyRow(a, 2999, 1, 1); // future month
 
-      await ds.runMigrations();
+        await ds.runMigrations();
 
-      // Rows E30 kept. The later slice 4 migration 4 adds a current-month row to accounts created
-      // after their newest record (as these seeded ones are); those rows are its own, tested there.
-      const rows = await ds.query(
-        `SELECT account_id, user_id, year, month, value::float AS value, as_of_date::text AS as_of_date, source
+        // Rows E30 kept. The later slice 4 migration 4 adds a current-month row to accounts created
+        // after their newest record (as these seeded ones are); those rows are its own, tested there.
+        const rows = await ds.query(
+          `SELECT account_id, user_id, year, month, value::float AS value, as_of_date::text AS as_of_date, source
          FROM account_details
          WHERE id NOT IN (SELECT detail_id FROM account_home_backfill WHERE detail_id IS NOT NULL)
          ORDER BY user_id, year, month`,
-      );
-      expect(rows).toEqual([
-        {
-          account_id: a,
-          user_id: "user-a",
-          year: 2026,
-          month: 1,
-          value: 150,
-          as_of_date: "2026-01-31",
-          source: "backfill",
-        },
-        {
-          account_id: a,
-          user_id: "user-a",
-          year: 2026,
-          month: 2,
-          value: 200,
-          as_of_date: "2026-02-28",
-          source: "backfill",
-        },
-        {
-          account_id: b,
-          user_id: "user-b",
-          year: 2026,
-          month: 2,
-          value: 300,
-          as_of_date: "2026-02-28",
-          source: "backfill",
-        },
-      ]);
-      expect(await applied()).toContain(MIGRATION);
-    });
+        );
+        expect(rows).toEqual([
+          {
+            account_id: a,
+            user_id: "user-a",
+            year: 2026,
+            month: 1,
+            value: 150,
+            as_of_date: "2026-01-31",
+            source: "backfill",
+          },
+          {
+            account_id: a,
+            user_id: "user-a",
+            year: 2026,
+            month: 2,
+            value: 200,
+            as_of_date: "2026-02-28",
+            source: "backfill",
+          },
+          {
+            account_id: b,
+            user_id: "user-b",
+            year: 2026,
+            month: 2,
+            value: 300,
+            as_of_date: "2026-02-28",
+            source: "backfill",
+          },
+        ]);
+        expect(await applied()).toContain(MIGRATION);
+      },
+    );
 
     it("enforces the unique key, the month key against as_of_date, and the source list", async () => {
       await ds.runMigrations();
@@ -1405,37 +1413,41 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
 
     // Measured 1.6 s alone, 5.1 s with the db project in parallel (25 Nov 2026).
-    it("down() drops the tables and column, relabels agent rows manual and restores the old CHECK", {
-      timeout: CHAIN_REPLAY_TIMEOUT_MS,
-    }, async () => {
-      await ds.runMigrations();
-      const id = await account();
-      await ds.query(
-        `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
-         VALUES ($1, 'user-a', 2026, 1, 5, '2026-01-31', 'agent')`,
-        [id],
-      );
-      await undoThrough(MIGRATION);
-      expect(await tables()).not.toContain("import_batches");
-      expect(await tables()).not.toContain("agent_audit_events");
-      const cols: { column_name: string }[] = await ds.query(
-        "SELECT column_name FROM information_schema.columns WHERE table_name = 'account_details'",
-      );
-      expect(cols.map((c) => c.column_name)).not.toContain("import_batch_id");
-      expect(await ds.query("SELECT source, value FROM account_details")).toEqual([
-        { source: "manual", value: "5.00" },
-      ]);
-      await expect(
-        ds.query(
+    it(
+      "down() drops the tables and column, relabels agent rows manual and restores the old CHECK",
+      {
+        timeout: CHAIN_REPLAY_TIMEOUT_MS,
+      },
+      async () => {
+        await ds.runMigrations();
+        const id = await account();
+        await ds.query(
           `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
-           VALUES ($1, 'user-a', 2026, 2, 5, '2026-02-28', 'agent')`,
+         VALUES ($1, 'user-a', 2026, 1, 5, '2026-01-31', 'agent')`,
           [id],
-        ),
-      ).rejects.toThrow(/CHK_account_details_source/);
-      // And up again on top of the reverted schema.
-      await ds.runMigrations();
-      expect(await sortedTables()).toEqual(entityTables());
-    });
+        );
+        await undoThrough(MIGRATION);
+        expect(await tables()).not.toContain("import_batches");
+        expect(await tables()).not.toContain("agent_audit_events");
+        const cols: { column_name: string }[] = await ds.query(
+          "SELECT column_name FROM information_schema.columns WHERE table_name = 'account_details'",
+        );
+        expect(cols.map((c) => c.column_name)).not.toContain("import_batch_id");
+        expect(await ds.query("SELECT source, value FROM account_details")).toEqual([
+          { source: "manual", value: "5.00" },
+        ]);
+        await expect(
+          ds.query(
+            `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+           VALUES ($1, 'user-a', 2026, 2, 5, '2026-02-28', 'agent')`,
+            [id],
+          ),
+        ).rejects.toThrow(/CHK_account_details_source/);
+        // And up again on top of the reverted schema.
+        await ds.runMigrations();
+        expect(await sortedTables()).toEqual(entityTables());
+      },
+    );
   });
 
   describe("AllowCheckInSources1794900000000 (R2-5 check-in)", () => {

@@ -18,8 +18,8 @@ import { withdrawAllConsents } from "../../audit/consents";
 import { accountDeletedException } from "../../auth/recent-login";
 import { safeErrorSummary } from "../../common/log-safe";
 import { preconditionFailed, withVersionClaim } from "../../contract/etag";
-import { Account } from "../../entities/account.entity";
 import { AccountDetail } from "../../entities/account-detail.entity";
+import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { HOUSING_STATUSES, TAX_REGIONS, UserProfile } from "../../entities/user-profile.entity";
 import { USER_IDENTITY_ADAPTER, type UserIdentityAdapter } from "../../identity/identity.adapter";
@@ -55,11 +55,7 @@ import {
   studentLoanPlansOrNull,
 } from "./profile-view";
 
-export type {
-  FormattedProfile,
-  ProfileView,
-  ResetFinancialDataResult,
-} from "./profile-view";
+export type { FormattedProfile, ProfileView, ResetFinancialDataResult } from "./profile-view";
 
 export const EMAIL_LOOKUP_TIMEOUT_MS = 2_000;
 

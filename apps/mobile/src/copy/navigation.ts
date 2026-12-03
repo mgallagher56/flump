@@ -34,10 +34,8 @@ export const OPEN_FLUMP_WEBSITE = "Open the Flump website";
  * Android exposes no hint on these (device re-check, 27 Nov 2026). Nothing when the button opens
  * the page itself, which keeps its own words as its name.
  */
-export const websiteButtonName = (
-  link: { exact: boolean },
-  intended: string,
-): string | undefined => (link.exact ? undefined : `${OPEN_FLUMP_WEBSITE}. ${intended}.`);
+export const websiteButtonName = (link: { exact: boolean }, intended: string): string | undefined =>
+  link.exact ? undefined : `${OPEN_FLUMP_WEBSITE}. ${intended}.`;
 
 /** More's last group: Settings, Connect AI, Calculators and Sign out (web's drawer has no heading). */
 export const MORE_SETTINGS_HEADING = "Settings and tools";

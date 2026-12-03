@@ -96,18 +96,18 @@
      ring via :focus-within (e.g. the SliderField pill input), avoiding a double ring.
    - Dialog containers (tabindex="-1") are excluded. */
 :where(
-  a,
-  button,
-  input,
-  select,
-  textarea,
-  summary,
-  [role="button"],
-  [role="radio"],
-  [role="switch"],
-  [role="tab"],
-  [tabindex]:not([tabindex="-1"])
-):not(:where([data-focus-managed], [data-focus-managed] *, [data-pointer-focus])):focus-visible {
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [role="button"],
+    [role="radio"],
+    [role="switch"],
+    [role="tab"],
+    [tabindex]:not([tabindex="-1"])
+  ):not(:where([data-focus-managed], [data-focus-managed] *, [data-pointer-focus])):focus-visible {
   outline-style: solid;
   outline-width: 2px;
   outline-color: var(--colors-border-focus-ring);

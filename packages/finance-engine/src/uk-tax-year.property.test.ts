@@ -11,13 +11,13 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { calculateMonthlyMortgagePayment } from "./mortgage.js";
 import { getCurrentUKTaxYear } from "./tax-rules.js";
 import { SUPPORTED_UK_TAX_YEARS, type UkTaxRegion, type UkTaxYear } from "./types.js";
-import { calculateTaxTrapRelief, calculateUkTax } from "./uk-tax.js";
 import {
   calculateEmployeeNi,
   getCurrentUkTaxYear,
   getUkTaxYearRules,
   UnsupportedUkTaxYearError,
 } from "./uk-tax-year.js";
+import { calculateTaxTrapRelief, calculateUkTax } from "./uk-tax.js";
 
 afterEach(() => {
   vi.useRealTimers();
