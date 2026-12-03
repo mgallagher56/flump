@@ -86,6 +86,9 @@ beforeAll(async () => {
   screen.unmount();
 }, 30_000);
 
+/** A hex colour as react-native-svg's ARGB brush integer. */
+const argb = (hex: string) => (0xff000000 | Number.parseInt(hex.slice(1), 16)) >>> 0;
+
 describe("Debt", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -386,9 +389,11 @@ describe("Debt", () => {
         "status.warning.bg",
       ] as const) {
         expect(json).not.toContain(JSON.stringify(set.colors[token]));
+        // As an svg brush too: react-native-svg hands colours to native as ARGB integers.
+        expect(json).not.toContain(`"payload":${argb(set.colors[token])}`);
       }
-      // The debt tile is apricot, the chart's debt colour.
-      expect(json).toContain(JSON.stringify(set.colors["surface.tint.apricot"]));
+      // The debt stamp is inked apricot, the chart's debt colour (IconTile).
+      expect(json).toContain(`"payload":${argb(set.colors["chart.series3"])}`);
     });
 
     it("no warning icon: only the tile's glyph, the chevrons and the info buttons are drawn", async () => {

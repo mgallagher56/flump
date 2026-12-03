@@ -37,9 +37,10 @@ describe("DebtList", () => {
   it("each row's tile is apricot, the debt colour", async () => {
     await draw(debtListStates.owner);
     const tile = screen.getByTestId("debt-list-row-car-tile", { includeHiddenElements: true });
-    expect(StyleSheet.flatten(tile.props.style).backgroundColor).toBe(
-      light.colors["surface.tint.apricot"],
-    );
+    // The stamp's ring and glyph in the debt ink, chart.series3 (IconTile), as native's ARGB brush.
+    const apricot =
+      (0xff000000 | Number.parseInt(light.colors["chart.series3"].slice(1), 16)) >>> 0;
+    expect(JSON.stringify(screen.toJSON())).toContain(`"payload":${apricot}`);
   });
 
   it("pressing a row opens that debt's edit form", async () => {

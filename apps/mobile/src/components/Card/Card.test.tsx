@@ -158,7 +158,7 @@ describe("Card", () => {
         });
       });
       expect(layer.children).toHaveLength(1);
-      expect((layer.children[0] as { props: { source: unknown } }).props.source).toBe(
+      expect((layer.children[0] as unknown as { props: { source: unknown } }).props.source).toBe(
         `${strength}-light`,
       );
     },
