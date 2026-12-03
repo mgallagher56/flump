@@ -269,9 +269,12 @@ describe("<TermsAcceptanceScreen />", () => {
     ) as HTMLElement;
     expect(termsCard).not.toBeNull();
     expect([...termsCard.children].map((el) => el.tagName)).toEqual(["H1", "P", "P", "FORM", "P"]);
-    expect(within(termsCard).getByRole("heading", { level: 1 }).textContent).toBe(
-      "Please read and agree to our terms",
-    );
+    const headings = within(root).getAllByRole("heading");
+    expect(headings[0]?.tagName).toBe("H1");
+    expect(headings[0]?.textContent).toBe("Please read and agree to our terms");
+    expect(
+      Boolean(termsCard.compareDocumentPosition(welcome) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
     expect(
       within(termsCard)
         .getAllByRole("link")
