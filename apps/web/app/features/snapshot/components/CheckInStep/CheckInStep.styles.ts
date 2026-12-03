@@ -144,7 +144,9 @@ export const checkInButton = cva({
     },
     isDisabled: {
       true: {
-        "&[data-variant='outline']:disabled, &[data-variant='outline']:disabled:hover, &[data-variant='outline']:disabled:focus, &[data-variant='outline']:disabled:focus-visible, &[data-variant='outline']:disabled:active":
+        // A disabled button never takes focus, so the key names no focus state; unquoted, the
+        // long class name it becomes (eight rules) stays within the app's CSS limit.
+        "&[data-variant=outline]:disabled, &[data-variant=outline]:disabled:hover, &[data-variant=outline]:disabled:active":
           {
             bg: "transparent",
             borderStyle: "dashed",
