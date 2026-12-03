@@ -13,11 +13,22 @@
  * (`assets/manifest-<hash>.js`, `window.__reactRouterManifest`). A page route is one with a
  * default export; resource and redirect routes render nothing, so they are not measured.
  *
- * Each route has its own entry in the baseline file, keyed by route id: each measure must stay at or
- * under the route's baseline (main before W1) plus its budget. A page route with no entry, or an
- * entry for a route the build no longer has, fails too; `--write-baseline` adds the one at its
- * measured size and drops the other. Raising a baseline or a budget is a guard change (AGENTS.md
- * section 15) and is a hand edit to the baseline file; `--write-baseline` only ever lowers one.
+ * Each route has its own baseline in the baseline file, keyed by route id, and each measure must stay
+ * at or under the route's baseline plus its budget. The budget is not a figure per route: it is
+ * worked out here from the baseline by one rule (`budgetFor`):
+ *
+ * - first-load script: 5% of the baseline, rounded up to the next 1,000 bytes;
+ * - first-load CSS: 10% of the baseline, rounded up to the next 500 bytes;
+ * - never less than W1's limits (`W1_BUDGET`, 3,072 bytes script and 6,144 bytes CSS).
+ *
+ * It is a percentage because the check exists to catch real regressions, such as a new library or a
+ * whole module landing in first load, not byte noise: a budget of a few hundred bytes failed CI on
+ * every route for changes nobody would call growth (owner, 3 Dec 2026).
+ *
+ * A page route with no entry, or an entry for a route the build no longer has, fails too;
+ * `--write-baseline` adds the one at its measured size and drops the other. `--write-baseline` only
+ * ever lowers a baseline. Raising a baseline, or changing the rule or W1's limits, is a guard change
+ * (AGENTS.md section 15) and needs sign-off.
  *
  *   bun scripts/check-web-weight.ts apps/web/build/client [--write-baseline]
  */
@@ -29,18 +40,44 @@ export const MEASURES = ["firstLoadJsGzip", "cssGzip"] as const;
 export type Measure = (typeof MEASURES)[number];
 export type Weights = Record<Measure, number>;
 
+/** A route's baseline and the budget `budgetFor` gives it: its ceiling is the two added. */
 export interface WeightBaseline {
   readonly baseline: Weights;
   readonly budget: Weights;
 }
 
-/** The committed file: one baseline and budget per page route, by route id. */
-export interface WeightFile {
-  readonly routes: Readonly<Record<string, WeightBaseline>>;
+/** A route's entry in the committed file: its baseline only, as the budget is worked out from it. */
+export interface RouteEntry {
+  readonly baseline: Weights;
 }
 
-/** The W1 budgets: growth allowed over main for any app route, gzipped bytes. */
+/** The committed file: one baseline per page route, by route id. */
+export interface WeightFile {
+  readonly routes: Readonly<Record<string, RouteEntry>>;
+}
+
+/** W1's limits: the least growth over the baseline any route is allowed, gzipped bytes. */
 export const W1_BUDGET: Weights = { firstLoadJsGzip: 3072, cssGzip: 6144 };
+
+/** The budget rule: a percentage of the baseline, rounded up to the next multiple of `step` bytes. */
+export const BUDGET_RULE: Record<Measure, { readonly percent: number; readonly step: number }> = {
+  firstLoadJsGzip: { percent: 5, step: 1000 },
+  cssGzip: { percent: 10, step: 500 },
+};
+
+/** `percent`% of `bytes`, rounded up to the next multiple of `step` (a multiple stays as it is). */
+export function percentBudget(bytes: number, percent: number, step: number): number {
+  return Math.ceil((bytes * percent) / (100 * step)) * step;
+}
+
+/** A route's budget per measure: the rule's percentage of its baseline, never under W1's limits. */
+export function budgetFor(baseline: Weights): Weights {
+  const one = (m: Measure) => {
+    const { percent, step } = BUDGET_RULE[m];
+    return Math.max(percentBudget(baseline[m], percent, step), W1_BUDGET[m]);
+  };
+  return { firstLoadJsGzip: one("firstLoadJsGzip"), cssGzip: one("cssGzip") };
+}
 
 /** The parts of React Router's route manifest this check reads. */
 export interface ManifestEntry {
@@ -231,7 +268,7 @@ if (import.meta.main) {
   const file = JSON.parse(readFileSync(BASELINE_FILE, "utf8")) as WeightFile &
     Record<string, unknown>;
   const measuredAll = measureClientBuild(resolve(dir));
-  const next: Record<string, WeightBaseline> = {};
+  const next: Record<string, RouteEntry> = {};
   const writing = process.argv.includes("--write-baseline");
   const over: Array<string> = [];
   for (const [id, measured] of Object.entries(measuredAll)) {
@@ -243,20 +280,21 @@ if (import.meta.main) {
       if (!writing) {
         over.push(`${id} has no baseline entry`);
       }
-      next[id] = { baseline: measured, budget: W1_BUDGET };
+      next[id] = { baseline: measured };
       continue;
     }
     console.log(id);
-    for (const row of compareWeights(measured, entry)) {
+    const budget = budgetFor(entry.baseline);
+    for (const row of compareWeights(measured, { baseline: entry.baseline, budget })) {
       const extra = row.measured - entry.baseline[row.measure];
       console.log(
-        `  ${row.ok ? "ok  " : "FAIL"} ${LABELS[row.measure]}: ${kb(row.measured)} gzip (baseline ${kb(entry.baseline[row.measure])}, ${extra >= 0 ? "+" : ""}${kb(extra)} of the ${kb(entry.budget[row.measure])} budget; ceiling ${kb(row.ceiling)}) ${bytes(row)}`,
+        `  ${row.ok ? "ok  " : "FAIL"} ${LABELS[row.measure]}: ${kb(row.measured)} gzip (baseline ${kb(entry.baseline[row.measure])}, ${extra >= 0 ? "+" : ""}${kb(extra)} of the ${kb(budget[row.measure])} budget; ceiling ${kb(row.ceiling)}) ${bytes(row)}`,
       );
       if (!row.ok) {
         over.push(`${id} ${LABELS[row.measure]}`);
       }
     }
-    next[id] = { ...entry, baseline: loweredBaseline(measured, entry.baseline) };
+    next[id] = { baseline: loweredBaseline(measured, entry.baseline) };
   }
   for (const id of routeDrift(measuredAll, file).gone) {
     console.log(`FAIL ${id}: in the baseline but not a page route of this build`);
@@ -280,12 +318,12 @@ if (import.meta.main) {
     const routes = Object.fromEntries(Object.entries(next).sort(([a], [b]) => a.localeCompare(b)));
     writeFileSync(BASELINE_FILE, `${JSON.stringify({ ...file, routes }, null, 2)}\n`);
     console.log(
-      "Baselines lowered where the build is lighter, new routes added, gone ones dropped. Raising one is a hand edit and a guard change.",
+      "Baselines lowered where the build is lighter, new routes added, gone ones dropped. Raising one is a hand edit and a guard change; budgets come from the rule in scripts/check-web-weight.ts.",
     );
   }
   if (over.length > 0) {
     console.error(
-      `FAIL web weight: ${over.join(", ")} (PRODUCTION-PLAN G11, W1 performance limits). Make it lighter, load it after first paint, or get sign-off to raise the budget in scripts/web-weight-baseline.json (AGENTS.md section 15). For a new or removed route, run with --write-baseline.`,
+      `FAIL web weight: ${over.join(", ")} (PRODUCTION-PLAN G11, W1 performance limits). Make it lighter, load it after first paint, or get sign-off to raise the baseline in scripts/web-weight-baseline.json (AGENTS.md section 15). For a new or removed route, run with --write-baseline.`,
     );
     process.exit(1);
   }
