@@ -1,10 +1,8 @@
-import { buttonVariants } from "@repo/ui";
-import { cx } from "@repo/ui/styled-system/css";
 import { fireEvent, screen } from "@testing-library/react";
-import { vi } from "vite-plus/test";
-import { mobileLink } from "~/components/navigation/NavMenu/NavMenu.styles";
+import { vi } from "vitest";
 import customRender from "~/testUtils/customRender";
 import MobileNavDrawer, { currentFooterRow } from "./MobileNavDrawer";
+import { footerGridLink, signOutButton } from "./MobileNavDrawer.styles";
 
 const mockLocation = { pathname: "/", search: "" };
 const beta = vi.hoisted(() => ({ inviteOnly: false }));
@@ -82,15 +80,38 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(hrefs).toContain("/tools");
   });
 
-  test("signed in, Sign out is a row like the links above it, with an icon, posting to /logout (P14)", () => {
+  test("signed in, puts footer destinations in a 2-column grid with stamps and keeps Sign out apart at the foot", () => {
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
+    const grid = screen.getByTestId("mobile-drawer-footer-grid");
+    expect(grid.className).toContain("grid-tc_repeat(2,_minmax(0,_1fr))");
+    expect(grid.querySelectorAll("[data-tile-tone='teal']").length).toBeGreaterThanOrEqual(3);
+    const navMenu = screen.getByTestId("nav-menu-mobile");
+    expect(navMenu.querySelectorAll("[data-tile-tone='teal']").length).toBeGreaterThan(0);
+
     const signOut = screen.getByRole("button", { name: "logOut" });
+    expect(grid.contains(signOut)).toBe(false);
     expect(signOut.closest("form")?.getAttribute("action")).toBe("/logout");
     expect(signOut.closest("form")?.getAttribute("method")).toBe("post");
     expect(signOut.querySelector("svg")).not.toBeNull();
-    // The same row recipe as Settings, Connect AI and Free calculators.
-    expect(signOut.className).toBe(cx(buttonVariants({ variant: "ghost" }), mobileLink()));
     expect(screen.queryByText("UserLogin")).toBeNull();
+  });
+
+  test("footer tiles are bordered canvas tiles with the lighter pill on hover; the current one the mint pill", () => {
+    // The Link mock drops classes, so the recipe's own output is checked (prototype r4 section 2).
+    const tile = footerGridLink({ active: false }).split(" ");
+    expect(tile).toContain("bg_surface.canvas");
+    expect(tile).toContain("bd-c_border");
+    expect(tile).toContain("min-h_11");
+    expect(
+      tile.some((c) => c.startsWith("[@media_(hover:_hover)]") && c.includes(":hover]:bg_")),
+    ).toBe(true);
+    const current = footerGridLink({ active: true }).split(" ");
+    expect(current).toContain("bg_primary.subtle");
+    expect(current).toContain("bg-i_token(gradients.navPill)");
+    // Sign out is a quiet full-width row, with the same hover, never the current pill.
+    const signOut = signOutButton().split(" ");
+    expect(signOut).toContain("w_100%");
+    expect(signOut.some((c) => c.startsWith("[@media_(hover:_hover)]"))).toBe(true);
   });
 
   test("signed out, the footer keeps the sign-in links", () => {
