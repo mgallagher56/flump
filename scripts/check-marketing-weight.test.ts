@@ -11,6 +11,7 @@ import {
   compareWeights,
   ENGINE_MARKER,
   firstLoadAssets,
+  hashedNames,
   loweredBaseline,
   measureClientBuild,
   NO_SCENE_PAGES,
@@ -218,6 +219,19 @@ describe("measureClientBuild", () => {
     const reference = 'import("./Scene-AbCd1234.js");';
     const referenced = measureClientBuild(hashedBuild(hashes, reference), "PricingPage");
     expect(referenced.firstLoadJsGzip - before).toBe(gz(page + reference) - gz(page));
+  });
+
+  it("leaves a name whose eight-character tail is not a content hash", () => {
+    const root = build({
+      "assets/promo-sale%20x.js": "export {};",
+      "assets/Card-C6PgI9el.js": "export {};",
+    });
+    const names = hashedNames(root, {
+      "src/promo.ts": { file: "assets/promo-sale%20x.js", name: "promo" },
+      "_Card.js": { file: "assets/Card-C6PgI9el.js", name: "Card" },
+    });
+    expect(names.has("promo-sale%20x.js")).toBe(false);
+    expect(names.get("Card-C6PgI9el.js")).toBe("Card-________.js");
   });
 
   it("keeps a hashed name's length, so a longer name still weighs more", () => {
