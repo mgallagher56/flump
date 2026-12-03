@@ -10,6 +10,7 @@ import {
   DOCUMENT_MIN_TEXT,
   DOCUMENT_MIN_WIDTH,
   DOCUMENT_SPACING,
+  documentAppIds,
   documentDefinitions,
   documentEffects,
   documentInksBySurface,
@@ -130,8 +131,9 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
     expect(svg?.querySelector("text")).toBeNull();
   });
 
-  it("offers the owner's nine picks under the flat scenes' names, then the tiles and security", () => {
+  it("offers the owner's nine picks under the flat scenes' names, then the tiles, security and app scenes", () => {
     expect([...documentSceneIds]).toEqual(illustrationScenes);
+    expect([...documentAppIds]).toEqual(["not-found-app"]);
     expect(documentScenes).toEqual([
       ...illustrationScenes,
       "feature-accounts",
@@ -141,6 +143,7 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
       "feature-debt",
       "feature-ai-connection",
       "security",
+      "not-found-app",
     ]);
   });
 
@@ -199,7 +202,7 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
     const untagged = documentScenes.filter(
       (scene) => !documentDefinitions[scene].pieces.some(hasTag),
     );
-    expect(untagged).toEqual(["empty-goals", "check-in", "not-found", "security"]);
+    expect(untagged).toEqual(["empty-goals", "check-in", "not-found", "security", "not-found-app"]);
   });
 
   it("keeps every word at 12px or more at the narrowest width", () => {
@@ -311,59 +314,244 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
       overlapClear: 12,
     });
 
-    const allScenes = [...documentScenes, "not-found-app"] as const;
-    for (const scene of allScenes) {
+    const estimateTextWidth = (line: string, size: number, weight = 400): number => {
+      let units = 0;
+      for (const ch of line) {
+        if ("iIl1.,:;|!' -".includes(ch)) units += 0.28;
+        else if ("WMm%&@£".includes(ch)) units += 0.7;
+        else units += 0.52;
+      }
+      return units * size * (weight >= 600 ? 1.04 : 1);
+    };
+
+    type Box = { left: number; right: number; top: number; bottom: number };
+    const textBox = (shape: Extract<DocumentShape, { kind: "text" }>): Box => {
+      const ascent = shape.size * 0.72;
+      const lastLine = shape.lines[shape.lines.length - 1] ?? "";
+      const descent = /[gjpqy]/.test(lastLine) ? shape.size * 0.2 : 0;
+      const lh = shape.lineHeight ?? Math.round(shape.size * DOCUMENT_SPACING.lineHeight);
+      const width = Math.max(
+        ...shape.lines.map((line) => estimateTextWidth(line, shape.size, shape.weight)),
+      );
+      const anchor = shape.anchor ?? "start";
+      const left =
+        anchor === "start" ? shape.x : anchor === "end" ? shape.x - width : shape.x - width / 2;
+      return {
+        left,
+        right: left + width,
+        top: shape.y - ascent,
+        bottom: shape.y + (shape.lines.length - 1) * lh + descent,
+      };
+    };
+
+    const tagBox = (shape: Extract<DocumentShape, { kind: "tag" }>): Box => ({
+      left: shape.anchor === "end" ? shape.x - EXAMPLE_TAG.width : shape.x,
+      right: shape.anchor === "end" ? shape.x : shape.x + EXAMPLE_TAG.width,
+      top: shape.y,
+      bottom: shape.y + EXAMPLE_TAG.height,
+    });
+
+    const boxGap = (a: Box, b: Box): number => {
+      const dx = Math.max(0, a.left - b.right, b.left - a.right);
+      const dy = Math.max(0, a.top - b.bottom, b.top - a.bottom);
+      return Math.max(dx, dy);
+    };
+
+    for (const scene of documentScenes) {
       const pic = documentDefinitions[scene];
-      for (const piece of pic.pieces) {
-        if (piece.bare || piece.surface === "mark" || piece.surface === "band") continue;
+      const checkPiece = (piece: DocumentPiece) => {
+        if (piece.bare || piece.surface === "mark") return;
 
         if (piece.height === DOCUMENT_SPACING.tabHeight) {
           for (const shape of piece.shapes) {
-            if (shape.kind === "text" && (shape.anchor ?? "start") === "start") {
-              expect(shape.x, `${scene} tab ${shape.lines[0]}`).toBeGreaterThanOrEqual(
-                DOCUMENT_SPACING.tabPaddingX,
-              );
-            }
+            if (shape.kind !== "text") continue;
+            const box = textBox(shape);
+            expect(box.left, `${scene} tab ${shape.lines[0]} left`).toBeGreaterThanOrEqual(
+              DOCUMENT_SPACING.tabPaddingX,
+            );
+            expect(box.right, `${scene} tab ${shape.lines[0]} right`).toBeLessThanOrEqual(
+              piece.width - DOCUMENT_SPACING.tabPaddingX,
+            );
+            expect(box.top, `${scene} tab ${shape.lines[0]} top`).toBeGreaterThanOrEqual(12);
+            expect(
+              piece.height - box.bottom,
+              `${scene} tab ${shape.lines[0]} bottom`,
+            ).toBeGreaterThanOrEqual(12);
           }
-          continue;
+          return;
         }
 
         const edgePad =
-          piece.surface === "soft" ? DOCUMENT_SPACING.panelPadding : DOCUMENT_SPACING.cardPadding;
+          piece.surface === "soft" || piece.surface === "band"
+            ? DOCUMENT_SPACING.panelPadding
+            : DOCUMENT_SPACING.cardPadding;
 
+        const itemBoxes: Array<{ label: string; box: Box }> = [];
         for (const shape of piece.shapes) {
+          if (shape.kind === "piece") {
+            checkPiece(shape);
+            const innerBox: Box = {
+              left: shape.x,
+              right: shape.x + shape.width,
+              top: shape.y,
+              bottom: shape.y + shape.height,
+            };
+            itemBoxes.push({ label: shape.surface, box: innerBox });
+            continue;
+          }
           if (shape.kind === "tag") {
             expect(shape.x, `${scene} tag x`).toBe(piece.width - DOCUMENT_SPACING.tagInset);
             expect(shape.y, `${scene} tag top`).toBeGreaterThanOrEqual(DOCUMENT_SPACING.tagInset);
             expect(shape.y + EXAMPLE_TAG.height, `${scene} tag bottom`).toBeLessThanOrEqual(
               piece.height - edgePad,
             );
+            itemBoxes.push({ label: "Example", box: tagBox(shape) });
           }
           if (shape.kind === "text") {
-            const anchor = shape.anchor ?? "start";
-            if (anchor === "start") {
-              expect(shape.x, `${scene}: ${shape.lines[0]} left`).toBeGreaterThanOrEqual(edgePad);
-            } else if (anchor === "end") {
-              expect(shape.x, `${scene}: ${shape.lines[0]} right`).toBeLessThanOrEqual(
-                piece.width - edgePad,
-              );
-            }
-            const ascent = shape.size * 0.72;
-            expect(shape.y - ascent, `${scene}: ${shape.lines[0]} top`).toBeGreaterThanOrEqual(
-              edgePad,
+            const box = textBox(shape);
+            expect(box.left, `${scene}: ${shape.lines[0]} left`).toBeGreaterThanOrEqual(edgePad);
+            expect(box.right, `${scene}: ${shape.lines[0]} right`).toBeLessThanOrEqual(
+              piece.width - edgePad,
             );
-            const lh = shape.lineHeight ?? Math.round(shape.size * DOCUMENT_SPACING.lineHeight);
+            expect(box.top, `${scene}: ${shape.lines[0]} top`).toBeGreaterThanOrEqual(edgePad);
             if (shape.lines.length > 1 && shape.lineHeight !== undefined) {
               expect(
                 shape.lineHeight,
                 `${scene}: ${shape.lines[0]} lineHeight`,
               ).toBeGreaterThanOrEqual(Math.round(shape.size * DOCUMENT_SPACING.lineHeight));
             }
-            const lastBaseline = shape.y + (shape.lines.length - 1) * lh;
             expect(
-              piece.height - lastBaseline,
+              piece.height - box.bottom,
               `${scene}: ${shape.lines[0]} bottom`,
             ).toBeGreaterThanOrEqual(edgePad);
+            itemBoxes.push({ label: shape.lines[0] ?? "", box });
+          }
+        }
+
+        // Different items inside a piece stay at least figureGap (8) apart.
+        for (let i = 0; i < itemBoxes.length; i++) {
+          const first = itemBoxes[i];
+          if (!first) continue;
+          for (let j = i + 1; j < itemBoxes.length; j++) {
+            const second = itemBoxes[j];
+            if (!second) continue;
+            expect(
+              boxGap(first.box, second.box),
+              `${scene}: ${first.label} vs ${second.label}`,
+            ).toBeGreaterThanOrEqual(DOCUMENT_SPACING.figureGap);
+          }
+        }
+
+        // Rows generated by rows() keep rowStep (32), ruleOffset (12) and labelGap (16).
+        const startTexts = piece.shapes.filter(
+          (s): s is Extract<DocumentShape, { kind: "text" }> =>
+            s.kind === "text" && (s.anchor ?? "start") === "start",
+        );
+        const endTexts = piece.shapes.filter(
+          (s): s is Extract<DocumentShape, { kind: "text" }> =>
+            s.kind === "text" && s.anchor === "end",
+        );
+        const rowPairs = startTexts
+          .map((labelShape) => ({
+            label: labelShape,
+            value: endTexts.find((endShape) => endShape.y === labelShape.y),
+          }))
+          .filter(
+            (pair): pair is { label: typeof pair.label; value: NonNullable<typeof pair.value> } =>
+              Boolean(pair.value),
+          );
+        for (let i = 0; i < rowPairs.length; i++) {
+          const row = rowPairs[i];
+          if (!row) continue;
+          const gap = textBox(row.value).left - textBox(row.label).right;
+          expect(gap, `${scene} row ${row.label.lines[0]} labelGap`).toBeGreaterThanOrEqual(
+            DOCUMENT_SPACING.labelGap,
+          );
+          if (i < rowPairs.length - 1) {
+            const nextRow = rowPairs[i + 1];
+            if (!nextRow) continue;
+            expect(nextRow.label.y - row.label.y, `${scene} rowStep`).toBe(
+              DOCUMENT_SPACING.rowStep,
+            );
+            const hasRule = piece.shapes.some(
+              (s) =>
+                s.kind === "path" &&
+                s.dashed &&
+                s.d.includes(` ${row.label.y + DOCUMENT_SPACING.ruleOffset}H`),
+            );
+            expect(hasRule, `${scene} rule at ${row.label.y + DOCUMENT_SPACING.ruleOffset}`).toBe(
+              true,
+            );
+          }
+        }
+
+        // Card marks (savings chip, credit-card discs) keep markGap (16) from words on their row.
+        const chipRect = piece.shapes.find(
+          (s): s is Extract<DocumentShape, { kind: "rect" }> =>
+            s.kind === "rect" && s.fill === "markOnCharcoal",
+        );
+        if (chipRect) {
+          const chipBox: Box = {
+            left: chipRect.x,
+            right: chipRect.x + chipRect.width,
+            top: chipRect.y,
+            bottom: chipRect.y + chipRect.height,
+          };
+          for (const item of itemBoxes) {
+            expect(
+              boxGap(chipBox, item.box),
+              `${scene} chip vs ${item.label}`,
+            ).toBeGreaterThanOrEqual(DOCUMENT_SPACING.markGap);
+          }
+        }
+        const discCircles = piece.shapes.filter(
+          (s): s is Extract<DocumentShape, { kind: "circle" }> =>
+            s.kind === "circle" && s.fill === "primary" && s.r === 10 && s.opacity !== undefined,
+        );
+        if (discCircles.length > 0) {
+          const discsBox: Box = {
+            left: Math.min(...discCircles.map((c) => c.cx - c.r)),
+            right: Math.max(...discCircles.map((c) => c.cx + c.r)),
+            top: Math.min(...discCircles.map((c) => c.cy - c.r)),
+            bottom: Math.max(...discCircles.map((c) => c.cy + c.r)),
+          };
+          for (const item of itemBoxes) {
+            expect(
+              boxGap(discsBox, item.box),
+              `${scene} discs vs ${item.label}`,
+            ).toBeGreaterThanOrEqual(DOCUMENT_SPACING.markGap);
+          }
+        }
+      };
+
+      for (let i = 0; i < pic.pieces.length; i++) {
+        const lower = pic.pieces[i];
+        if (!lower) continue;
+        checkPiece(lower);
+        if (lower.bare) continue;
+        // Any overlying piece stays overlapClear (12) away from the lower piece's words.
+        for (let j = i + 1; j < pic.pieces.length; j++) {
+          const upper = pic.pieces[j];
+          if (!upper || upper.bare) continue;
+          const upperBox: Box = {
+            left: upper.x,
+            right: upper.x + upper.width,
+            top: upper.y,
+            bottom: upper.y + upper.height,
+          };
+          for (const shape of lower.shapes) {
+            if (shape.kind !== "text" && shape.kind !== "tag") continue;
+            const local = shape.kind === "text" ? textBox(shape) : tagBox(shape);
+            const global: Box = {
+              left: lower.x + local.left,
+              right: lower.x + local.right,
+              top: lower.y + local.top,
+              bottom: lower.y + local.bottom,
+            };
+            expect(
+              boxGap(global, upperBox),
+              `${scene}: lower piece word vs upper piece`,
+            ).toBeGreaterThanOrEqual(DOCUMENT_SPACING.overlapClear);
           }
         }
       }
@@ -500,6 +688,7 @@ describe('the opt-in orb look (palette="orb")', () => {
       onboarding: ["violet"],
       "not-found": ["violetTint", "tealTint"],
       "feature-ai-connection": ["teal"],
+      "not-found-app": ["violetTint", "tealTint"],
     });
   });
 

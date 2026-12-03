@@ -5,13 +5,15 @@ import { EmptyState } from "../../patterns/EmptyState/EmptyState";
 import { Button } from "../Button/Button";
 import { Text } from "../Text/Text";
 import { Illustration } from "./Illustration";
-import type { DocumentPalette } from "./Illustration";
+import type { DocumentPalette, DocumentScene } from "./Illustration";
 import {
   DOCUMENT_GRID_WIDTH,
   DOCUMENT_MIN_TEXT,
+  documentAppIds,
   documentDefinitions,
   documentExtraIds,
   documentSceneIds,
+  documentScenes,
   walkDocument,
 } from "./Illustration.documents";
 import { illustrationScenes } from "./Illustration.scenes";
@@ -138,6 +140,7 @@ const DocumentSheet = ({
       {[
         { heading: "Scenes", ids: documentSceneIds },
         { heading: "Features tiles and security", ids: documentExtraIds },
+        { heading: "App scenes", ids: documentAppIds },
       ].map(({ heading, ids }) => (
         <section key={heading} aria-label={heading} className={sheetGrid}>
           {ids.map((scene) => (
@@ -158,11 +161,11 @@ const DocumentSheet = ({
 
 const assertSheet: Story["play"] = async ({ canvasElement }) => {
   const pictures = canvasElement.querySelectorAll<SVGSVGElement>('svg[data-variant="document"]');
-  await expect(pictures.length).toBe(documentSceneIds.length + documentExtraIds.length);
+  await expect(pictures.length).toBe(documentScenes.length);
   for (const svg of pictures) {
     // Decorative, but every tag is real text.
     await expect(svg.getAttribute("aria-hidden")).toBe("true");
-    const scene = svg.getAttribute("data-scene") as (typeof documentSceneIds)[number];
+    const scene = svg.getAttribute("data-scene") as DocumentScene;
     const hasFigure = walkDocument(documentDefinitions[scene]).some(
       ({ shape }) =>
         shape.kind === "text" && shape.lines.some((line) => /£|%|\d+(\.\d+)? months?/.test(line)),
@@ -223,10 +226,8 @@ export const Document: Story = {
 const assertOrbSheet: Story["play"] = async (context) => {
   await assertSheet?.(context);
   const pictures = context.canvasElement.querySelectorAll('svg[data-variant="document"]');
-  for (const svg of pictures) {
-    await expect(svg.getAttribute("data-palette")).toBe("orb");
-  }
-  await expect(context.canvasElement.querySelectorAll("[data-doc-orb]").length).toBe(9);
+  for (const svg of pictures) await expect(svg.getAttribute("data-palette")).toBe("orb");
+  await expect(context.canvasElement.querySelectorAll("[data-doc-orb]").length).toBe(11);
 };
 
 export const OrbLookLight: Story = {
@@ -263,10 +264,13 @@ export const AppNotFoundDark: Story = {
 export const DocumentForcedColours: Story = {
   args: { variant: "document", scene: "empty-debt", size: "md" },
   globals: { theme: "light" },
-  parameters: { forcedColors: "active" },
+  parameters: { chromatic: { forcedColors: "active" } },
   play: async ({ canvasElement }) => {
     const svg = canvasElement.querySelector('svg[data-scene="empty-debt"]');
     await expect(svg).not.toBeNull();
     await expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    const forced = window.matchMedia("(forced-colors: active)").matches;
+    const shadow = svg?.querySelector("[data-doc-shadow]") as SVGElement | null;
+    if (shadow) await expect(getComputedStyle(shadow).display === "none").toBe(forced);
   },
 };

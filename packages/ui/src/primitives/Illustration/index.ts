@@ -11,6 +11,7 @@ export {
   type DocumentPiece,
   type DocumentShape,
   type DocumentSurface,
+  documentAppIds,
   documentDefinitions,
   documentExtraIds,
   documentInksBySurface,

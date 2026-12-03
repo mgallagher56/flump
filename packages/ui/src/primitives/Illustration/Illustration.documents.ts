@@ -1024,9 +1024,13 @@ export const documentExtraIds = [
   "security",
 ] as const satisfies ReadonlyArray<DocumentScene>;
 
-export const documentScenes: ReadonlyArray<DocumentScene> = [
+/** App-only variants of the shared scenes. */
+export const documentAppIds = ["not-found-app"] as const satisfies readonly DocumentScene[];
+
+export const documentScenes: readonly DocumentScene[] = [
   ...documentSceneIds,
   ...documentExtraIds,
+  ...documentAppIds,
 ];
 
 /** Every shape in a picture, with the surface it sits on, depth first. */
