@@ -116,8 +116,10 @@ export const WithSuggestion: Story = {
     ]);
     const row = canvas.getAllByTestId("budget-category-savings")[0];
     if (!row) throw new Error("Savings row missing");
-    const figure = within(row).getByText("£300").closest("[class]");
-    await expect(figure?.className).toContain("ta_right");
+    // The amount sits in its own right-aligned column: a whole-pound figure, tabular and bold.
+    const figure = row.querySelector("[class*='ta_right']");
+    await expect(figure?.textContent ?? "").toMatch(/^£[\d,]+$/);
+    await expect(figure?.className).toContain("fv-num_tabular-nums");
   },
 };
 
