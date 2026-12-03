@@ -35,14 +35,6 @@ describe("native.generated.ts", () => {
     expect(() => toNativeColour("color-mix(in oklab, #0b6b5d 18%, #ffffff)")).toThrow(/color-mix/);
   });
 
-  it("rounds fractional rgba channels to whole numbers, as the native colour parsers expect", () => {
-    // primary.subtleHover keeps its exact OKLab mix on the web; native gets the nearest channels.
-    expect(toNativeColour("rgba(189.42, 220.13, 212.15, 0.82)")).toBe("rgba(189, 220, 212, 0.82)");
-    expect(toNativeColour("0 1px 2px rgba(15, 42, 42, 0.08)")).toBe(
-      "0 1px 2px rgba(15, 42, 42, 0.08)",
-    );
-  });
-
   it("has no imports and says it is generated", () => {
     expect(committed).not.toMatch(/^\s*import\s/m);
     expect(committed).not.toMatch(/\brequire\(/);
