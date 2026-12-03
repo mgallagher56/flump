@@ -4,7 +4,8 @@ import { KNOWN_FAILURES, PASSING_PAIRS, pairContrast } from "./contrast.js";
 import type { Pair, Theme } from "./contrast.js";
 import { MAIN_PAIR_RATIOS } from "./contrast.main.fixture.js";
 import { W1_PAIR_RATIOS } from "./contrast.w1.fixture.js";
-import * as native from "./native.generated.js";
+import { dark, light } from "./native.generated.js";
+import type { ColorKey } from "./native.generated.js";
 
 // Guard regression (app redesign W2): widening Pair.under from one surface to a bottom-up layer
 // stack changed pairContrast's resolver. Every pair that existed on W1 (4682cf4bf) must still be in
@@ -13,9 +14,9 @@ import * as native from "./native.generated.js";
 // native.test.ts keeps byte for byte in step with the authored tokens. The same holds for every
 // pair on main after W1 merged (7b4e02c5c), including the veiled pairs: see contrast.main.fixture.ts.
 
-const themes = { light: native.light, dark: native.dark };
+const themes = { light, dark };
 const nativeColor = (path: string, theme: Theme): string => {
-  const value = themes[theme].colors[path.replace(/\.DEFAULT$/, "") as native.ColorKey];
+  const value = themes[theme].colors[path.replace(/\.DEFAULT$/, "") as ColorKey];
   if (value === undefined) {
     throw new Error(`No native colour for ${path}`);
   }

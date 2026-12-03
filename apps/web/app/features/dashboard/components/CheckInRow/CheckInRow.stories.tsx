@@ -66,9 +66,7 @@ export const FocusLit: Story = {
 export const ForcedColours: Story = {
   parameters: { chromatic: { forcedColors: "active" } },
   play: async ({ canvasElement }) => {
-    const row = canvasElement.querySelector<HTMLElement>(
-      "[data-testid='monthly-check-in-card']",
-    ) as HTMLElement;
+    const row = canvasElement.querySelector<HTMLElement>("[data-testid='monthly-check-in-card']");
     await expect(row).not.toBeNull();
     row.dataset.pointerLit = "true";
     await userEvent.tab();

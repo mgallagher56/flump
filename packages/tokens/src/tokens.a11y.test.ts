@@ -351,6 +351,20 @@ describe("Semantic token contrast matrix", () => {
     ).toThrow();
   });
 
+  it("a pair with an empty layer stack under its bg throws, naming the pair, instead of guessing a surface", () => {
+    const empty: Pair = {
+      fg: "text.primary",
+      bg: "material.pointerLight",
+      under: [],
+      themes: BOTH,
+      min: 4.5,
+      role: "text",
+    };
+    expect(() => pairContrast(empty, "light")).toThrow(
+      "text.primary on material.pointerLight >= 4.5 (text, light): the layer stack under the bg is empty",
+    );
+  });
+
   it("primary.foreground must NOT be used on forbidden status fills (measured < 4.5:1)", () => {
     const forbidden: Array<[string, Theme]> = [];
     for (const s of STATUSES) {
@@ -392,20 +406,22 @@ describe("Semantic token contrast matrix", () => {
   );
 });
 
+/** A light-theme graphic pair on the plain hero with its fg drawn at `alpha`. */
+const heroMarkAt = (path: string, alpha: number): Pair => ({
+  fg: path,
+  alpha,
+  bg: "surface.hero",
+  themes: ["light"],
+  min: 3,
+  role: "graphic",
+});
+
 describe("Home trend marks on the hero (app redesign W2)", () => {
   it("draws the fg at its opacity and alpha layers at theirs", () => {
-    const at = (path: string, alpha: number): Pair => ({
-      fg: path,
-      alpha,
-      bg: "surface.hero",
-      themes: ["light"],
-      min: 3,
-      role: "graphic",
-    });
     // Fully transparent ink is the ground itself; fully opaque ink is the plain pair.
-    expect(pairContrast(at("text.onHero", 0), "light")).toBeCloseTo(1, 5);
-    expect(pairContrast(at("text.onHero", 1), "light")).toBe(
-      pairContrast({ ...at("text.onHero", 1), alpha: undefined }, "light"),
+    expect(pairContrast(heroMarkAt("text.onHero", 0), "light")).toBeCloseTo(1, 5);
+    expect(pairContrast(heroMarkAt("text.onHero", 1), "light")).toBe(
+      pairContrast({ ...heroMarkAt("text.onHero", 1), alpha: undefined }, "light"),
     );
   });
 

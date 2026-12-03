@@ -49,7 +49,7 @@ const mockMedia = (fineHover: boolean, reduced = false) => {
   });
 };
 
-const BOX = {
+const BOX: DOMRect = {
   left: 100,
   top: 200,
   width: 200,
@@ -58,6 +58,7 @@ const BOX = {
   bottom: 300,
   x: 100,
   y: 200,
+  toJSON: () => ({}),
 };
 
 describe("WidgetCard", () => {
@@ -190,7 +191,7 @@ describe("WidgetCard", () => {
     expect(card.className).toContain("[@media_print]:[&[data-card]]:bg-i_none");
     expect(card.className).toContain("before:highContrast:d_none");
 
-    card.getBoundingClientRect = () => BOX as DOMRect;
+    card.getBoundingClientRect = () => BOX;
     fireEvent(
       card,
       new PointerEvent("pointermove", {
@@ -200,7 +201,9 @@ describe("WidgetCard", () => {
         clientY: 225,
       }),
     );
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(card.dataset.pointerLit).toBe("true");
     expect(card.style.getPropertyValue("--light-x")).toBe("75%");
     expect(card.style.getPropertyValue("--light-y")).toBe("25%");
@@ -268,7 +271,7 @@ describe("WidgetCard", () => {
     expect(sampleCard.getAttribute("data-grain")).toBe("figure");
     expect(sampleCard.getAttribute("data-elevation")).toBe("resting");
     expect(sampleCard.getAttribute("data-pointer-light")).toBeNull();
-    sampleCard.getBoundingClientRect = () => BOX as DOMRect;
+    sampleCard.getBoundingClientRect = () => BOX;
     fireEvent(
       sampleCard,
       new PointerEvent("pointermove", {
@@ -278,14 +281,16 @@ describe("WidgetCard", () => {
         clientY: 250,
       }),
     );
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(sampleCard.dataset.pointerLit).toBeUndefined();
     sampleRender.unmount();
 
     mockMedia(false, false);
     const coarseRender = renderCard({}, false);
     const coarseCard = screen.getByTestId("widget-card-savings");
-    coarseCard.getBoundingClientRect = () => BOX as DOMRect;
+    coarseCard.getBoundingClientRect = () => BOX;
     fireEvent(
       coarseCard,
       new PointerEvent("pointermove", {
@@ -295,7 +300,9 @@ describe("WidgetCard", () => {
         clientY: 250,
       }),
     );
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(coarseCard.dataset.pointerLit).toBeUndefined();
     coarseRender.unmount();
 
@@ -306,7 +313,7 @@ describe("WidgetCard", () => {
     });
     renderCard({}, false);
     const reducedCard = screen.getByTestId("widget-card-savings");
-    reducedCard.getBoundingClientRect = () => BOX as DOMRect;
+    reducedCard.getBoundingClientRect = () => BOX;
     fireEvent(
       reducedCard,
       new PointerEvent("pointermove", {
@@ -316,7 +323,9 @@ describe("WidgetCard", () => {
         clientY: 250,
       }),
     );
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(reducedCard.dataset.pointerLit).toBeUndefined();
   });
 });
