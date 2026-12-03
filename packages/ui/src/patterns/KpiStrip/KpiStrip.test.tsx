@@ -11,6 +11,12 @@ import { countUnsetKpis, KpiStrip } from "./KpiStrip";
 const TWO_UP_CLASS =
   "grid-tc_repeat(auto-fit,_minmax(max(7rem,_calc(50%_-_token(spacing.density.gap))),_1fr))";
 
+const strip = (id?: string) => (
+  <KpiStrip emptyPrompt={{ title: `Add details ${id ?? "x"}`, id }}>
+    <KpiCard label="Rate" value={null} />
+  </KpiStrip>
+);
+
 describe("KpiStrip Pattern", () => {
   it("renders children in horizontal grid", () => {
     render(
@@ -165,11 +171,6 @@ describe("KpiStrip Pattern", () => {
   });
 
   it("gives each empty prompt a unique id by default, and keeps a given one", () => {
-    const strip = (id?: string) => (
-      <KpiStrip emptyPrompt={{ title: `Add details ${id ?? "x"}`, id }}>
-        <KpiCard label="Rate" value={null} />
-      </KpiStrip>
-    );
     const { container } = render(
       <>
         {strip()}

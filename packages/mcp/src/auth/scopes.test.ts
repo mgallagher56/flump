@@ -131,19 +131,19 @@ const ALL: VerifiedToken["scopes"] = [
   "write:stage",
 ];
 
-describe("scope enforcement through the MCP server", () => {
-  async function withToken<T>(
-    scopes: VerifiedToken["scopes"],
-    fn: (h: Awaited<ReturnType<typeof connectTestClient>>) => Promise<T>,
-  ) {
-    const h = await connectTestClient(mortgageAndIsa, { token: token(scopes) });
-    try {
-      return await fn(h);
-    } finally {
-      await h.close();
-    }
+async function withToken<T>(
+  scopes: VerifiedToken["scopes"],
+  fn: (h: Awaited<ReturnType<typeof connectTestClient>>) => Promise<T>,
+) {
+  const h = await connectTestClient(mortgageAndIsa, { token: token(scopes) });
+  try {
+    return await fn(h);
+  } finally {
+    await h.close();
   }
+}
 
+describe("scope enforcement through the MCP server", () => {
   it("scope tables match the real server surface exactly", async () => {
     await withToken(ALL, async (h) => {
       const tools = (await h.client.listTools()).tools.map((t) => t.name).sort();
@@ -235,16 +235,17 @@ describe("scope enforcement through the MCP server", () => {
   }
 });
 
+/** A stand-in server: each registration method hands back the handler it was given. */
+const fakeServer = () => ({
+  name: "fake",
+  registerTool: (_n: string, _c: unknown, h: unknown) => h,
+  tool: (_n: string, h: unknown) => h,
+  registerPrompt: (_n: string, _c: unknown, h: unknown) => h,
+  prompt: (_n: string, h: unknown) => h,
+  connect: (x: unknown) => x,
+});
+
 describe("the scope facade on directly registered handlers", () => {
-  /** A stand-in server: each registration method hands back the handler it was given. */
-  const fakeServer = () => ({
-    name: "fake",
-    registerTool: (_n: string, _c: unknown, h: unknown) => h,
-    tool: (_n: string, h: unknown) => h,
-    registerPrompt: (_n: string, _c: unknown, h: unknown) => h,
-    prompt: (_n: string, h: unknown) => h,
-    connect: (x: unknown) => x,
-  });
   type Handler = () => unknown;
 
   it("answers a tool call without the scope as an error result, and never runs the handler", async () => {

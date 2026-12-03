@@ -185,7 +185,7 @@ const successResponseFor = (route: RouteDefinition): Record<string, JsonObject> 
             content: { "application/json": { schema: toJsonSchema(route.response, "output") } },
           }
         : { description: "Success. Not a JSON body (see NON_JSON_RESPONSE_ROUTES)." }),
-      ...(headers ? { headers } : {}),
+      ...(headers && { headers }),
     },
   };
 };
@@ -194,12 +194,10 @@ const operationFor = (route: RouteDefinition): JsonObject => {
   const operation: JsonObject = {
     operationId: route.id,
     tags: [route.group],
-    ...(route.aliasOf
-      ? {
-          deprecated: true,
-          description: `Deprecated alias of ${route.aliasOf}. Answers with Deprecation and Link headers.`,
-        }
-      : {}),
+    ...(route.aliasOf && {
+      deprecated: true,
+      description: `Deprecated alias of ${route.aliasOf}. Answers with Deprecation and Link headers.`,
+    }),
     responses: { ...successResponseFor(route), ...errorResponsesFor(route) },
   };
   const parameters = parametersFor(route);

@@ -122,7 +122,7 @@ const mixedPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(sizes.size).toBe(1);
   const heights = new Set(
     [...canvasElement.querySelectorAll("[data-kpi-value]")].map(
-      (v) => (v.closest("[data-density] > *") as HTMLElement | null)?.offsetHeight,
+      (v) => v.closest<HTMLElement>("[data-density] > *")?.offsetHeight,
     ),
   );
   await expect(heights.size).toBe(1);

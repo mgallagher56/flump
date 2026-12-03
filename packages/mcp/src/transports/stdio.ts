@@ -92,20 +92,20 @@ export async function runStdio(
         { schema: McpInputResponse, timeoutMs: REQUEST_TIMEOUT_MS },
       );
       return data;
-    } catch (err) {
-      if (!(err instanceof BackendError)) {
-        throw err;
+    } catch (error) {
+      if (!(error instanceof BackendError)) {
+        throw error;
       }
-      if (err.kind === "unavailable") {
+      if (error.kind === "unavailable") {
         throw new Error(
-          `Could not reach Flump API at ${apiUrl} (${err.cause instanceof Error ? err.cause.name : "error"})`,
-          { cause: err },
+          `Could not reach Flump API at ${apiUrl} (${error.cause instanceof Error ? error.cause.name : "error"})`,
+          { cause: error },
         );
       }
-      if (err.kind === "bad-response") {
+      if (error.kind === "bad-response") {
         throw new Error(
-          `Flump API at ${apiUrl} returned a response that does not match the contract${err.requestId ? ` (request ${err.requestId})` : ""}`,
-          { cause: err },
+          `Flump API at ${apiUrl} returned a response that does not match the contract${error.requestId ? ` (request ${error.requestId})` : ""}`,
+          { cause: error },
         );
       }
       throw new PatRejectedError();
@@ -145,7 +145,7 @@ export async function runStdio(
     token: {
       userId: LOCAL_USER_ID,
       // The same key as the remote server, so a short id means the same account in both.
-      ...(initial.token.id ? { tokenId: initial.token.id } : {}),
+      ...(initial.token.id && { tokenId: initial.token.id }),
       scopes: localScopes(initial.token.scopes),
       anonymizeInstitutions: initial.token.anonymizeInstitutions,
       type: "pat",
@@ -161,9 +161,9 @@ export async function runStdio(
 const isMain =
   !!process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 if (isMain) {
-  runStdio(process.env).catch((err) => {
+  runStdio(process.env).catch((error) => {
     stderrLogger.error(
-      err instanceof PatRejectedError ? err.message : `Flump MCP stdio failed: ${err}`,
+      error instanceof PatRejectedError ? error.message : `Flump MCP stdio failed: ${error}`,
     );
     process.exit(1);
   });

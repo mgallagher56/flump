@@ -81,7 +81,7 @@ function setVisibility(state: "visible" | "hidden") {
 
 function renderWithElement() {
   const el = document.createElement("span");
-  document.body.appendChild(el);
+  document.body.append(el);
   const hook = renderHook(() => useAmbientMotion({ current: el }));
   return { el, ...hook };
 }

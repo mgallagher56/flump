@@ -95,7 +95,7 @@ export function toBatchResult(batch: McpImportBatch): ImportBatchResult {
     },
     validationErrors: batch.validationErrors.map((e) => ({
       ref: e.ref,
-      ...(e.month ? { month: e.month } : {}),
+      ...(e.month && { month: e.month }),
       code: e.code,
     })),
     expiresAt: batch.expiresAt,

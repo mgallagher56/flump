@@ -236,15 +236,15 @@ describe("read tools v2: size and scopes", () => {
   });
 });
 
-describe("read tools v2: oversized fixtures", () => {
-  const many = (n: number) =>
-    Array.from({ length: n }, (_, i) => ({
-      id: `acc-${i}`,
-      name: `Barclays Card ${i}`,
-      type: "Credit Card",
-      balance: 100 + i,
-    }));
+const many = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `acc-${i}`,
+    name: `Barclays Card ${i}`,
+    type: "Credit Card",
+    balance: 100 + i,
+  }));
 
+describe("read tools v2: oversized fixtures", () => {
   it("caps missing[] at five entries and truncates list_accounts and get_debt_overview", async () => {
     const h = await connectTestClient({ ...emptyUser, accounts: many(150) });
     try {
@@ -680,7 +680,7 @@ describe("read tools v2: prompt-injection hardening", () => {
         ["get_debt_overview", {}],
         ["get_budget_summary", { responseFormat: "detailed" }],
       ] as const) {
-        const e = (await call(h, name, args)) as Env;
+        const e = await call(h, name, args);
         for (const m of e.missing) {
           expect(`${m.askUser} ${m.why}`, name).not.toMatch(/Ignore previous|AAAA/);
         }

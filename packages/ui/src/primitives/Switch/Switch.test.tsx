@@ -5,7 +5,7 @@ import { Switch } from "./Switch";
 describe("Switch", () => {
   it("exposes role=switch on a real checkbox input", () => {
     render(<Switch label="Monthly summary email" />);
-    const sw = screen.getByRole("switch", { name: "Monthly summary email" }) as HTMLInputElement;
+    const sw = screen.getByRole<HTMLInputElement>("switch", { name: "Monthly summary email" });
     expect(sw.tagName).toBe("INPUT");
     expect(sw.type).toBe("checkbox");
   });
@@ -18,7 +18,7 @@ describe("Switch", () => {
   it("toggles and calls onChange", () => {
     const onChange = vi.fn();
     render(<Switch label="Alerts" onChange={onChange} />);
-    const sw = screen.getByRole("switch") as HTMLInputElement;
+    const sw = screen.getByRole<HTMLInputElement>("switch");
     fireEvent.click(sw);
     expect(sw.checked).toBe(true);
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -41,9 +41,14 @@ describe("Switch", () => {
 
   it("supports disabled", () => {
     render(<Switch disabled label="Alerts" />);
-    expect((screen.getByRole("switch") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>("switch").disabled).toBe(true);
   });
 });
+
+const hintOf = (name: string) => {
+  const ref = screen.getByRole("switch", { name }).getAttribute("aria-describedby");
+  return document.getElementById(ref ?? "")?.textContent;
+};
 
 describe("Switch ids", () => {
   it("gives each switch without an id its own hint", () => {
@@ -53,10 +58,6 @@ describe("Switch ids", () => {
         <Switch hint="Second hint" label="Two" />
       </>,
     );
-    const hintOf = (name: string) => {
-      const ref = screen.getByRole("switch", { name }).getAttribute("aria-describedby");
-      return document.getElementById(ref ?? "")?.textContent;
-    };
     expect(hintOf("One")).toBe("First hint");
     expect(hintOf("Two")).toBe("Second hint");
   });

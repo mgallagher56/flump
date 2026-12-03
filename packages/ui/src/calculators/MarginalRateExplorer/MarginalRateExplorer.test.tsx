@@ -261,7 +261,7 @@ describe("MarginalRateExplorer", () => {
     // Inside Salary and deduction options, not a second full button beside it.
     expect(screen.queryByRole("button", { name: "Model a pension contribution" })).toBeNull();
     modelPension();
-    const pill = screen.getByLabelText("Extra pension contribution input") as HTMLInputElement;
+    const pill = screen.getByLabelText<HTMLInputElement>("Extra pension contribution input");
     expect(pill.value).toBe("£1,000");
     expect(screen.getByTestId("take-home-delta-pension").textContent).toBe(
       "An extra £1,000 a year into your pension would lower take-home by an estimated £720, and £1,000 would reach your pension.",
@@ -471,15 +471,16 @@ describe("explorerScenario", () => {
   });
 });
 
-describe("MarginalRateExplorer controls", () => {
-  const renderControlled = (values = DEFAULTS_2026) => {
-    const onChange = vi.fn();
-    const view = render(<MarginalRateExplorer values={values} onChange={onChange} />);
-    openMoreOptions();
-    return { onChange, ...view };
-  };
-  const slider = (name: string) => screen.getByRole("slider", { name });
+const renderControlled = (values = DEFAULTS_2026) => {
+  const onChange = vi.fn();
+  const view = render(<MarginalRateExplorer values={values} onChange={onChange} />);
+  openMoreOptions();
+  return { onChange, ...view };
+};
 
+const slider = (name: string) => screen.getByRole("slider", { name });
+
+describe("MarginalRateExplorer controls", () => {
   it("reports each input through onChange", () => {
     const { onChange } = renderControlled({
       ...DEFAULTS_2026,
@@ -510,9 +511,9 @@ describe("MarginalRateExplorer controls", () => {
 
   it("offers both regions, England first", () => {
     renderControlled();
-    const options = [
-      ...(screen.getByLabelText("Where you pay tax") as HTMLSelectElement).options,
-    ].map((o) => o.value);
+    const options = [...screen.getByLabelText<HTMLSelectElement>("Where you pay tax").options].map(
+      (o) => o.value,
+    );
     expect(options).toEqual(["ENGLAND_NI_WALES", "SCOTLAND"]);
   });
 
@@ -526,7 +527,7 @@ describe("MarginalRateExplorer controls", () => {
 
   it("lists the tax years newest first", () => {
     renderControlled();
-    const years = [...(screen.getByLabelText("Tax year") as HTMLSelectElement).options].map(
+    const years = [...screen.getByLabelText<HTMLSelectElement>("Tax year").options].map(
       (o) => o.value,
     );
     expect(years.length).toBeGreaterThan(1);
@@ -578,6 +579,12 @@ describe("MarginalRateExplorer controls", () => {
   });
 });
 
+const banner = () => screen.getByTestId("tax-rates-status-banner").textContent;
+
+const line = () => screen.getByTestId("marginal-rate-line").getAttribute("points");
+
+const thresholds = () => screen.getAllByTestId("marginal-rate-threshold").map((g) => g.textContent);
+
 describe("MarginalRateExplorer results", () => {
   it("shows no pension preview when no extra pension is set", () => {
     render(<MarginalRateExplorer values={DEFAULTS_2026} onChange={vi.fn()} />);
@@ -620,7 +627,6 @@ describe("MarginalRateExplorer results", () => {
     const latest = getLatestSupportedUkTaxYear();
     const now = new Date(Date.UTC(Number(latest.slice(0, 4)) + 1, 5, 1));
     expect(latest).not.toBe("2026/27");
-    const banner = () => screen.getByTestId("tax-rates-status-banner").textContent;
     const { rerender } = render(
       <MarginalRateExplorer
         now={now}
@@ -663,9 +669,6 @@ describe("MarginalRateExplorer results", () => {
   });
 
   it("redraws the chart line and thresholds when Child Benefit is turned on", () => {
-    const line = () => screen.getByTestId("marginal-rate-line").getAttribute("points");
-    const thresholds = () =>
-      screen.getAllByTestId("marginal-rate-threshold").map((g) => g.textContent);
     const { rerender } = render(<MarginalRateExplorer values={DEFAULTS_2026} onChange={vi.fn()} />);
     const beforeLine = line();
     const beforeThresholds = thresholds();

@@ -129,6 +129,11 @@ const pack = {
   isaAllowance: { allowanceGbp: 20_000, usedGbp: null, remainingGbp: null },
 };
 
+const withFacts = (facts: Array<unknown>) => ({
+  pack: { ...pack, budgetSummary: { ...pack.budgetSummary, savedFactsNotInBudget: facts } },
+  markdown: "",
+});
+
 describe("mcp-tokens response schemas", () => {
   it("McpTokenListResponse accepts listed tokens and rejects a leaked hash", () => {
     expect(checkAgainst(McpTokenListResponse, [listed])).toEqual({ ok: true });
@@ -185,10 +190,6 @@ describe("mcp-tokens response schemas", () => {
 
   it("ContextPackResponse accepts saved facts not in the budget, without the row ids", () => {
     const fact = { link: "housing", monthly: 950, kind: "rent", paymentEstimated: false };
-    const withFacts = (facts: Array<unknown>) => ({
-      pack: { ...pack, budgetSummary: { ...pack.budgetSummary, savedFactsNotInBudget: facts } },
-      markdown: "",
-    });
     expect(checkAgainst(ContextPackResponse, withFacts([fact]))).toEqual({ ok: true });
     expect(
       checkAgainst(

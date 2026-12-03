@@ -212,8 +212,9 @@ describe("netWorthBasisNotes", () => {
   });
 });
 
+const entry = (i: number): Missing => ({ field: `f${i}`, why: `why ${i}`, askUser: `ask ${i}` });
+
 describe("capMissing", () => {
-  const entry = (i: number): Missing => ({ field: `f${i}`, why: `why ${i}`, askUser: `ask ${i}` });
   const aggregate = { field: "all", why: "Several are missing.", askUser: "What are they?" };
 
   it("keeps a list of exactly five as it is", () => {
@@ -235,9 +236,9 @@ describe("capMissing", () => {
   });
 });
 
-describe("missing entries", () => {
-  const row = (over: Partial<BudgetEntryItem>) => ({ ...over }) as BudgetEntryItem;
+const row = (over: Partial<BudgetEntryItem>) => ({ ...over }) as BudgetEntryItem;
 
+describe("missing entries", () => {
   it("names the saved fact each kind of linked line needs, once per kind", () => {
     const fields = missingLinkedLines([
       row({ notSet: true, linked: "take_home" }),

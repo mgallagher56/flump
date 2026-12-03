@@ -344,7 +344,7 @@ const TemplatePage: FC<{ children: ReactNode }> = ({ children }) => (
  */
 export const DashboardTemplate: FC = () => {
   const history = sampleHistory(NET_WORTH);
-  const lastMonth = history[history.length - 2]?.value ?? NET_WORTH;
+  const lastMonth = history.at(-2)?.value ?? NET_WORTH;
   const change = Math.round(NET_WORTH) - lastMonth;
   return (
     <TemplatePage>

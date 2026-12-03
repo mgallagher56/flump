@@ -70,7 +70,8 @@ describe("useSceneSettle", () => {
 
   it("stays still on a server-rendered page and records the scene as seen", () => {
     mockMatchMedia(false);
-    const container = document.body.appendChild(document.createElement("div"));
+    const container = document.createElement("div");
+    document.body.append(container);
     const { result } = renderHook(() => useSceneSettle("empty-accounts"), {
       container,
       hydrate: true,
@@ -81,7 +82,8 @@ describe("useSceneSettle", () => {
 
   it("stays still when hydrating under StrictMode's double effect run", () => {
     mockMatchMedia(false);
-    const container = document.body.appendChild(document.createElement("div"));
+    const container = document.createElement("div");
+    document.body.append(container);
     const { result } = renderHook(() => useSceneSettle("empty-goals"), {
       container,
       hydrate: true,
@@ -92,7 +94,8 @@ describe("useSceneSettle", () => {
 
   it("settles when a scene first mounts on the client after hydration", () => {
     mockMatchMedia(false);
-    const container = document.body.appendChild(document.createElement("div"));
+    const container = document.createElement("div");
+    document.body.append(container);
     renderHook(() => useSceneSettle("empty-accounts"), { container, hydrate: true });
     // A client navigation to a page with another scene.
     const { result } = renderHook(() => useSceneSettle("empty-goals"));
@@ -120,6 +123,19 @@ describe("useSceneSettle", () => {
   });
 });
 
+/** Replaces sessionStorage for one test; the returned function puts the real one back. */
+const replaceSessionStorage = (fake: Partial<Storage> | undefined) => {
+  const own = Object.getOwnPropertyDescriptor(window, "sessionStorage");
+  Object.defineProperty(window, "sessionStorage", { value: fake, configurable: true });
+  return () => {
+    if (own) {
+      Object.defineProperty(window, "sessionStorage", own);
+    } else {
+      Reflect.deleteProperty(window, "sessionStorage");
+    }
+  };
+};
+
 describe("scene settled storage", () => {
   beforeEach(() => {
     clearSceneSettled();
@@ -142,19 +158,6 @@ describe("scene settled storage", () => {
     expect(isSceneSettled("budget")).toBe(true);
     expect(isSceneSettled("goals")).toBe(false);
   });
-
-  /** Replaces sessionStorage for one test; the returned function puts the real one back. */
-  const replaceSessionStorage = (fake: Partial<Storage> | undefined) => {
-    const own = Object.getOwnPropertyDescriptor(window, "sessionStorage");
-    Object.defineProperty(window, "sessionStorage", { value: fake, configurable: true });
-    return () => {
-      if (own) {
-        Object.defineProperty(window, "sessionStorage", own);
-      } else {
-        Reflect.deleteProperty(window, "sessionStorage");
-      }
-    };
-  };
 
   it("remembers a scene in memory when sessionStorage refuses to write", () => {
     const restore = replaceSessionStorage({

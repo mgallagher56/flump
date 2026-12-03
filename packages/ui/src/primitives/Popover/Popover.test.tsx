@@ -10,7 +10,7 @@ vi.mock("@radix-ui/react-popover", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@radix-ui/react-popover")>();
   const Content = forwardRef<HTMLDivElement, ComponentProps<typeof actual.Content>>(
     function RecordingContent(props, ref) {
-      radixContentProps.push(props as Record<string, unknown>);
+      radixContentProps.push(props);
       return <actual.Content ref={ref} {...props} />;
     },
   );
@@ -24,6 +24,14 @@ beforeAll(() => {
     disconnect() {}
   };
 });
+
+const addHeader = (rect: Partial<DOMRect>) => {
+  const header = document.createElement("header");
+  header.setAttribute(STICKY_HEADER_ATTRIBUTE, "");
+  header.getBoundingClientRect = () => ({ top: 0, bottom: 0, height: 0, ...rect }) as DOMRect;
+  document.body.append(header);
+  return header;
+};
 
 describe("Popover", () => {
   it("opens from the trigger and exposes a labelled dialog", async () => {
@@ -114,14 +122,6 @@ describe("Popover", () => {
   });
 
   describe("sticky header inset (P32)", () => {
-    const addHeader = (rect: Partial<DOMRect>) => {
-      const header = document.createElement("header");
-      header.setAttribute(STICKY_HEADER_ATTRIBUTE, "");
-      header.getBoundingClientRect = () => ({ top: 0, bottom: 0, height: 0, ...rect }) as DOMRect;
-      document.body.append(header);
-      return header;
-    };
-
     it("is 0 when the page has no sticky header", () => {
       expect(stickyHeaderInset()).toBe(0);
     });

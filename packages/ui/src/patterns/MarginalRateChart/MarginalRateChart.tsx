@@ -313,7 +313,7 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
   const maxGross = Math.max(1, ...points.map((p) => p.gross));
   const drawn = useMemo(() => clipLeadingDrop(points), [points]);
   const yTicks = useMemo(() => yTicksFor(drawn.map((p) => p.ratePct)), [drawn]);
-  const yMax = yTicks[yTicks.length - 1] ?? 100;
+  const yMax = yTicks.at(-1) ?? 100;
   const x = (g: number) => M.left + (clamp(g, 0, maxGross) / maxGross) * plotW;
   const y = (r: number) => M.top + PLOT_H - (clamp(r, 0, yMax) / yMax) * PLOT_H;
 
@@ -338,7 +338,7 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
 
   // Direct labels (P10.2) in place of a legend: the line is named at its end, "Your pay" at its
   // marker and the stepped zone inside its band; the dashed thresholds get one quiet line below.
-  const lastPoint = drawn[drawn.length - 1];
+  const lastPoint = drawn.at(-1);
   const labelW = EXPLORER_COPY.chartLineLabel.length * LABEL_CHAR_W;
   const verticals = [
     ...markers.map((m) => x(m.gross)),

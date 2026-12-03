@@ -10,6 +10,8 @@ import {
 } from "./Tabs";
 import { tabsList, tabTrigger } from "./Tabs.styles";
 
+const rect = (left: number, right: number) => ({ left, right }) as DOMRect;
+
 describe("Tabs Primitive", () => {
   const items = [
     { value: "avalanche", label: "Avalanche" },
@@ -47,7 +49,9 @@ describe("Tabs Primitive", () => {
     fireEvent.pointerDown(tab);
     expect(tab.hasAttribute("data-pointer-focus")).toBe(false);
     fireEvent.pointerUp(tab);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     // Later keyboard focus lands on the tab: no mark, so the ring shows.
     fireEvent.focus(tab);
     expect(tab.hasAttribute("data-pointer-focus")).toBe(false);
@@ -67,7 +71,6 @@ describe("Tabs Primitive", () => {
     scroller.innerHTML =
       '<button role="tab" data-state="inactive"></button><button role="tab" data-state="active"></button>';
     const active = scroller.lastElementChild as HTMLElement;
-    const rect = (left: number, right: number) => ({ left, right }) as DOMRect;
     scroller.getBoundingClientRect = () => rect(0, 300);
     active.getBoundingClientRect = () => rect(280, 400);
     scrollSelectedTabIntoView(scroller);
@@ -269,7 +272,9 @@ describe("Tabs Primitive", () => {
         </Tabs>,
       );
       const panel = screen.getByRole("tabpanel", { name: "Text" });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
       expect(panel.getAttribute("tabindex")).toBe("0");
     });
 
@@ -405,7 +410,7 @@ describe("Tabs edges and panels", () => {
       />,
     );
     await waitFor(() => expect(panel.getAttribute("tabindex")).toBe("0"));
-    (screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled = false;
+    screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled = false;
     await waitFor(() => expect(panel.hasAttribute("tabindex")).toBe(false));
   });
 });

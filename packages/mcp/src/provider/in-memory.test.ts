@@ -9,9 +9,10 @@ import {
   withFinancialPicture,
 } from "./in-memory.js";
 
-const data = (extra: Record<string, unknown>) =>
-  ({ ...emptyUser, ...extra }) as unknown as BuildContextPackInput;
+const data = (extra: Record<string, unknown>) => ({ ...emptyUser, ...extra });
 const queriesOver = (input: BuildContextPackInput) => inMemoryQueries(async () => input);
+
+const at = (value: string) => parseMonth(value) as number;
 
 describe("parseMonth", () => {
   it("reads YYYY-MM back as the same month", () => {
@@ -22,7 +23,6 @@ describe("parseMonth", () => {
   });
 
   it("orders months by calendar, one step per month, across a year end", () => {
-    const at = (value: string) => parseMonth(value) as number;
     // Calendar order: June 2025 < January 2026 < March 2026.
     expect(at("2025-06")).toBeLessThan(at("2026-01"));
     expect(at("2026-01")).toBeLessThan(at("2026-03"));
@@ -209,18 +209,19 @@ describe("inMemoryQueries.getDataCoverage", () => {
   });
 });
 
+const record = (id: string, extra: Record<string, unknown>) => ({
+  id,
+  type: "income",
+  source: "rental",
+  category: "rental_income",
+  name: "",
+  amount: 100,
+  frequency: "one-off",
+  endDate: null,
+  ...extra,
+});
+
 describe("inMemoryQueries.getTaxRecords", () => {
-  const record = (id: string, extra: Record<string, unknown>) => ({
-    id,
-    type: "income",
-    source: "rental",
-    category: "rental_income",
-    name: "",
-    amount: 100,
-    frequency: "one-off",
-    endDate: null,
-    ...extra,
-  });
   const range = { fromDate: "2026-04-06", toDate: "2027-04-05" };
   const ids = async (taxRecords: Array<unknown>) =>
     (await queriesOver(data({ taxRecords })).getTaxRecords("u", range)).map((r) => r.id);

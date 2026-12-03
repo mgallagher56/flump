@@ -146,7 +146,7 @@ const ToastItem: FC<ToastItemProps> = ({ entry, dismissLabel, onDismiss }) => {
   };
 
   const handleBlur = (event: FocusEvent<HTMLLIElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
       setFocused(false);
     }
   };

@@ -201,7 +201,7 @@ export const listTaxRecords = defineFlumpTool({
         groupBy: input.groupBy,
         groups: [...groupTotals.entries()].map(([k, g]) => ({
           key: input.groupBy === "month" ? k : k.slice(k.indexOf("|") + 1),
-          ...(g.source ? { source: g.source as z.infer<typeof SOURCE> } : {}),
+          ...(g.source && { source: g.source as z.infer<typeof SOURCE> }),
           incomeGbp: round2(g.incomeGbp),
           expensesGbp: round2(g.expensesGbp),
         })),

@@ -143,7 +143,7 @@ describe("check-in labels, edge cases", () => {
       { ...valid, id: `bad-balance-${Date.now()}`, balance: "not a number" },
     ];
     for (const account of broken) {
-      accounts.push(account as (typeof accounts)[number]);
+      accounts.push(account);
       try {
         expect(checkInAccountsFor("renter")).toHaveLength(before);
       } finally {
@@ -152,6 +152,20 @@ describe("check-in labels, edge cases", () => {
     }
   });
 });
+
+const clearField = () =>
+  fireEvent.change(screen.getByLabelText("New balance"), { target: { value: "" } });
+
+const status = () => screen.getByRole("status").textContent;
+
+const step = (testId: string) => {
+  fireEvent.click(screen.getByTestId(testId));
+  act(() => {
+    vi.advanceTimersByTime(600);
+  });
+};
+
+const input = () => screen.getByLabelText("New balance");
 
 describe("CheckInPreview steps", () => {
   const renter = checkInAccountsFor("renter");
@@ -186,7 +200,6 @@ describe("CheckInPreview steps", () => {
 
   it("shows the empty balance message only after Update, and hides it once a figure is typed", () => {
     render(<CheckInPreview household="renter" id="t" />);
-    const input = () => screen.getByLabelText("New balance");
     // Clearing the field alone shows nothing.
     fireEvent.change(input(), { target: { value: "" } });
     expect(screen.queryByText(CHECK_IN_EMPTY_BALANCE_ERROR)).toBeNull();
@@ -201,7 +214,6 @@ describe("CheckInPreview steps", () => {
 
   it("keeps the empty balance message while the field holds no readable figure", () => {
     render(<CheckInPreview household="renter" id="t" />);
-    const input = () => screen.getByLabelText("New balance");
     fireEvent.change(input(), { target: { value: "" } });
     fireEvent.click(screen.getByTestId("t-update"));
     // A lone minus sign is not a figure yet, so the field is still empty for saving.
@@ -211,8 +223,6 @@ describe("CheckInPreview steps", () => {
 
   it("starts each step without the message, after moving on or going back", () => {
     render(<CheckInPreview household="renter" id="t" />);
-    const clearField = () =>
-      fireEvent.change(screen.getByLabelText("New balance"), { target: { value: "" } });
     const fail = () => {
       clearField();
       fireEvent.click(screen.getByTestId("t-update"));
@@ -249,7 +259,7 @@ describe("CheckInPreview steps", () => {
     fireEvent.click(screen.getByTestId("t-no-change"));
     fireEvent.click(screen.getByTestId("t-reset"));
     // The first field shows the saved balance again, not the typed 1234.
-    expect((screen.getByLabelText("New balance") as HTMLInputElement).value).not.toMatch(/1,?234/);
+    expect(screen.getByLabelText<HTMLInputElement>("New balance").value).not.toMatch(/1,?234/);
     for (let i = 0; i < renter.length; i++) {
       fireEvent.click(screen.getByTestId("t-no-change"));
     }
@@ -276,13 +286,6 @@ describe("CheckInPreview steps", () => {
     vi.useFakeTimers();
     try {
       render(<CheckInPreview household="renter" id="t" />);
-      const status = () => screen.getByRole("status").textContent;
-      const step = (testId: string) => {
-        fireEvent.click(screen.getByTestId(testId));
-        act(() => {
-          vi.advanceTimersByTime(600);
-        });
-      };
       // The first message is the live region's silent baseline.
       step("t-no-change");
       step("t-no-change");

@@ -351,6 +351,8 @@ describe("get_balance_history: pages", () => {
   });
 });
 
+const has = (notes: Array<string>, re: RegExp) => notes.some((n) => re.test(n));
+
 describe("get_balance_history: notes on the user's choices", () => {
   const ACC = {
     house: { id: "h", name: "Home", type: "Property", balance: 300_000 },
@@ -375,7 +377,6 @@ describe("get_balance_history: notes on the user's choices", () => {
       await h.close();
     }
   };
-  const has = (notes: Array<string>, re: RegExp) => notes.some((n) => re.test(n));
 
   it("says student loans are left out only when the user has one and does not count them", async () => {
     expect(

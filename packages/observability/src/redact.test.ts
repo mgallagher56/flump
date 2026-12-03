@@ -203,9 +203,9 @@ describe("redactDeep arrays", () => {
   });
 });
 
-describe("cutAtBoundary", () => {
-  const isSpace = (char: string) => char === " ";
+const isSpace = (char: string) => char === " ";
 
+describe("cutAtBoundary", () => {
   it("keeps text that is exactly at the limit whole", () => {
     // "abcd" is 4 characters and the limit is 4, so nothing is cut.
     expect(cutAtBoundary("abcd", 4, isSpace)).toBe("abcd");

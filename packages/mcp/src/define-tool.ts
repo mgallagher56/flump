@@ -73,13 +73,13 @@ function onSdkSchemaRejection(server: McpServer, name: string, hook: (err: unkno
     target.validateToolInput = async function (this: unknown, tool, args, toolName) {
       try {
         return await original.call(this, tool, args, toolName);
-      } catch (err) {
+      } catch (error) {
         try {
-          registry.get(toolName)?.(err);
+          registry.get(toolName)?.(error);
         } catch {
           // Swallowed: auditing must never change the SDK's answer.
         }
-        throw err;
+        throw error;
       }
     };
     hooks = registry;
@@ -130,11 +130,11 @@ export function defineFlumpTool<I extends z.ZodRawShape, R extends z.ZodType>(
           fireAudit(ctx.audit, {
             tool: definition.name,
             outcome,
-            ...(errorCode ? { errorCode } : {}),
+            ...(errorCode && { errorCode }),
             durationMs: Date.now() - started,
             responseBytes: Buffer.byteLength(responseText, "utf8"),
             scopesUsed,
-            ...(argsFingerprint ? { argsFingerprint } : {}),
+            ...(argsFingerprint && { argsFingerprint }),
           });
         const fail = (body: FlumpErrorBody) => {
           const result = errorResult(body);
@@ -163,7 +163,7 @@ export function defineFlumpTool<I extends z.ZodRawShape, R extends z.ZodType>(
             message: issue?.message ?? "The arguments do not match the input schema.",
             hint: "Check the input schema and try again.",
             retryable: false,
-            ...(issue?.path.length ? { field: issue.path.join(".") } : {}),
+            ...(issue?.path.length && { field: issue.path.join(".") }),
           });
         }
 
@@ -200,9 +200,9 @@ export function defineFlumpTool<I extends z.ZodRawShape, R extends z.ZodType>(
             content: [{ type: "text", text: fitted.text }],
             structuredContent: fitted.envelope,
           };
-        } catch (err) {
-          if (err instanceof FlumpToolError) {
-            return fail(err.toBody());
+        } catch (error) {
+          if (error instanceof FlumpToolError) {
+            return fail(error.toBody());
           }
           // No message, stack or input leaves the handler: only a correlation id.
           const body = internalErrorBody(randomUUID());
@@ -253,14 +253,14 @@ export function defineFlumpTool<I extends z.ZodRawShape, R extends z.ZodType>(
       );
 
       const originalUpdate = registered.update.bind(registered);
-      registered.update = ((updates: { callback?: unknown }) => {
+      registered.update = (updates: { callback?: unknown }) => {
         if (updates.callback) {
           throw new Error(
             `MCP tool "${definition.name}": replacing the callback would bypass scope checks.`,
           );
         }
         return originalUpdate(updates as never);
-      }) as typeof registered.update;
+      };
 
       return registered;
     },

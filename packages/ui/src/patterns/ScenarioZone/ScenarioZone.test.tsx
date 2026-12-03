@@ -18,6 +18,18 @@ const CountedTool = () => {
   return <input aria-label="Extra each month" defaultValue="" />;
 };
 
+const zone = (props: Partial<Parameters<typeof ScenarioZone>[0]> = {}) => (
+  <ScenarioZone
+    basis="Starting from your saved plan."
+    collapsible
+    showLabel="Show what-if: change your plan"
+    summary="Starts from your pot of £50,000."
+    {...props}
+  >
+    <p>Tool inputs</p>
+  </ScenarioZone>
+);
+
 describe("ScenarioZone", () => {
   it("is a section labelled by its heading, defaulting to 'Model a change'", () => {
     render(<ScenarioZone>content</ScenarioZone>);
@@ -249,18 +261,6 @@ describe("ScenarioZone", () => {
   });
 
   describe("collapsible", () => {
-    const zone = (props: Partial<Parameters<typeof ScenarioZone>[0]> = {}) => (
-      <ScenarioZone
-        basis="Starting from your saved plan."
-        collapsible
-        showLabel="Show what-if: change your plan"
-        summary="Starts from your pot of £50,000."
-        {...props}
-      >
-        <p>Tool inputs</p>
-      </ScenarioZone>
-    );
-
     it("mounts its tools on first open, not before, and keeps them mounted after closing", () => {
       toolMounts = 0;
       render(
@@ -272,12 +272,12 @@ describe("ScenarioZone", () => {
       expect(toolMounts).toBe(0);
       expect(screen.queryByLabelText("Extra each month")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Show what-if" }));
-      const input = screen.getByLabelText("Extra each month") as HTMLInputElement;
+      const input = screen.getByLabelText<HTMLInputElement>("Extra each month");
       fireEvent.change(input, { target: { value: "200" } });
       fireEvent.click(screen.getByRole("button", { name: "Hide what-if" }));
       fireEvent.click(screen.getByRole("button", { name: "Show what-if" }));
       // Still the same input, with what was typed.
-      expect((screen.getByLabelText("Extra each month") as HTMLInputElement).value).toBe("200");
+      expect(screen.getByLabelText<HTMLInputElement>("Extra each month").value).toBe("200");
     });
 
     it("is not collapsible by default: no disclosure button, content shown", () => {

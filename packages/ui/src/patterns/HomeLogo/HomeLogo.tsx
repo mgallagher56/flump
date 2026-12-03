@@ -64,7 +64,7 @@ export const HomeLogo: FC<HomeLogoProps> = ({
         : {
             className: homeLogoLink({ markBelowInlineOnly }),
             "aria-label": label,
-            ...(current ? { "aria-current": "page" as const } : {}),
+            ...(current && { "aria-current": "page" as const }),
             children: <FlumpLogo size="md" />,
           },
     )}

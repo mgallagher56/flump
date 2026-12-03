@@ -27,6 +27,11 @@ const DIRECTION_CLASSES = (APP_LOOK_CSS.match(/:where\(:not\(([^)]*)\)\)/)?.[1] 
   .split(",")
   .map((name) => name.trim().slice(1));
 
+const classOf = (glyph: typeof Info) =>
+  [...(render(<Icon icon={glyph} />).container.querySelector("svg")?.classList ?? [])].find(
+    (name) => name.startsWith("lucide-"),
+  ) ?? "";
+
 describe("Icon", () => {
   it("is aria-hidden when it has no label", () => {
     const { container } = render(<Icon icon={TrendingUp} />);
@@ -120,10 +125,6 @@ describe("Icon", () => {
 
   it("lists exactly the twelve direction glyphs", () => {
     expect(DIRECTION_CLASSES).toHaveLength(12);
-    const classOf = (glyph: typeof Info) =>
-      [...(render(<Icon icon={glyph} />).container.querySelector("svg")?.classList ?? [])].find(
-        (name) => name.startsWith("lucide-"),
-      ) ?? "";
     expect(DIRECTION_CLASSES).not.toContain(classOf(Info));
     // Lucide's own aliases draw the canonical class, so they stay plain too.
     expect(DIRECTION_CLASSES).toContain(classOf(ChevronDownIcon));

@@ -172,7 +172,7 @@ export const ButtonItem: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const items = Array.from(canvasElement.querySelectorAll("nav li > *")) as Array<HTMLElement>;
+    const items = Array.from(canvasElement.querySelectorAll<HTMLElement>("nav li > *"));
     await expect(items.at(-1)).toBe(canvas.getByRole("button", { name: sampleNavItems[4]?.label }));
     const boxes = items.map((el) => el.getBoundingClientRect());
     const widths = new Set(boxes.map((box) => Math.round(box.width)));

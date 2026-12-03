@@ -77,6 +77,9 @@ function rowsOf(data: BuildContextPackInput): Array<AccountSnapshotRow> {
   );
 }
 
+// Compare the date part only, so a timestamp form ("2026-03-31T00:00:00Z") still matches.
+const day = (d: string | null | undefined) => (d ? String(d).slice(0, 10) : null);
+
 /**
  * The ranged provider methods over an already-loaded data set. Used by the stdio transport (which
  * only has the context pack) and by tests. The backend implements them in SQL instead.
@@ -135,7 +138,7 @@ export function inMemoryQueries(load: (userId: string) => Promise<BuildContextPa
         out.push({
           accountId,
           firstMonth: monthLabel(months[0] as number),
-          lastMonth: monthLabel(months[months.length - 1] as number),
+          lastMonth: monthLabel(months.at(-1) as number),
           recordedMonths: months.length,
           gaps,
           sources: [...new Set(list.map((r) => r.source))].sort(),
@@ -145,8 +148,6 @@ export function inMemoryQueries(load: (userId: string) => Promise<BuildContextPa
     },
     async getTaxRecords(userId, { fromDate, toDate }) {
       const records = ((await load(userId)).taxRecords ?? []) as unknown as Array<McpTaxRecord>;
-      // Compare the date part only, so a timestamp form ("2026-03-31T00:00:00Z") still matches.
-      const day = (d: string | null | undefined) => (d ? String(d).slice(0, 10) : null);
       return records.filter((r) => {
         const date = day(r.date) as string;
         if (date > toDate) {

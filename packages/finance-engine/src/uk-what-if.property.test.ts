@@ -44,7 +44,7 @@ function genScenario(r: () => number, opts: { children?: boolean } = {}): UkInco
   let taxYear: UkTaxYear;
   let region: UkTaxRegion;
   do {
-    taxYear = pick(SUPPORTED_UK_TAX_YEARS) as UkTaxYear;
+    taxYear = pick<UkTaxYear>(SUPPORTED_UK_TAX_YEARS);
     region = pick<UkTaxRegion>(["ENGLAND_NI_WALES", "SCOTLAND"]);
   } while (isRefusedYearRegion(taxYear, region));
   const rules = getUkTaxYearRules(taxYear);

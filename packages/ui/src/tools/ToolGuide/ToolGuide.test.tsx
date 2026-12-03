@@ -84,6 +84,8 @@ describe("ToolGuide", () => {
   });
 });
 
+const filled = (s: unknown) => typeof s === "string" && s.trim().length > 0;
+
 describe("TOOL_GUIDES copy", () => {
   const BANNED = [
     /tax trap/i,
@@ -107,7 +109,6 @@ describe("TOOL_GUIDES copy", () => {
   });
 
   it("gives every section a heading and text, and every question an answer", () => {
-    const filled = (s: unknown) => typeof s === "string" && s.trim().length > 0;
     for (const slug of TOOL_SLUGS) {
       for (const section of TOOL_GUIDES[slug].guideSections) {
         expect(filled(section.heading), `${slug} heading`).toBe(true);

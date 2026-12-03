@@ -167,7 +167,9 @@ describe("Dialog primitive", () => {
     fireEvent.click(opener);
     const overlay = screen.getByRole("dialog").parentElement as HTMLElement;
     // Radix registers its outside-pointer listener on the next tick.
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     fireEvent.pointerDown(overlay);
     fireEvent.click(overlay);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -182,7 +184,9 @@ describe("Dialog primitive", () => {
     fireEvent.click(opener);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape", code: "Escape" });
     other.focus();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     expect(document.activeElement).toBe(other);
   });
 

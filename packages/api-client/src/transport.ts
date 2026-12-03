@@ -262,8 +262,8 @@ export async function callBackend<T>(
       // Awaited only when async, so a call with sync headers reaches fetch in the same tick.
       const given = cfg.headers?.();
       headers = { ...((given instanceof Promise ? await given : given) ?? {}) };
-    } catch (cause) {
-      throw new BackendError("unavailable", endpoint, undefined, { cause });
+    } catch (error) {
+      throw new BackendError("unavailable", endpoint, undefined, { cause: error });
     }
     if (body !== undefined) {
       headers["Content-Type"] = "application/json";
@@ -283,13 +283,13 @@ export async function callBackend<T>(
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
-        ...(cfg.credentials ? { credentials: cfg.credentials } : {}),
+        ...(cfg.credentials && { credentials: cfg.credentials }),
       });
-    } catch (cause) {
+    } catch (error) {
       if (signal?.aborted) {
-        throw cause;
+        throw error;
       }
-      throw new BackendError("unavailable", endpoint, undefined, { cause });
+      throw new BackendError("unavailable", endpoint, undefined, { cause: error });
     }
 
     if (!res.ok) {
@@ -303,7 +303,7 @@ export async function callBackend<T>(
       nextCursor: nextCursor || null,
       etag: res.headers.get(ETAG_HEADER),
       status: res.status,
-      ...(requestId ? { requestId } : {}),
+      ...(requestId && { requestId }),
     });
     const badResponse = (issuePaths?: Array<string>) => {
       const error = new BackendError("bad-response", endpoint, res.status);
@@ -320,12 +320,12 @@ export async function callBackend<T>(
     if (res.status !== 204) {
       try {
         text = await res.text();
-      } catch (cause) {
+      } catch (error) {
         if (signal?.aborted) {
-          throw cause;
+          throw error;
         }
         if (controller.signal.aborted) {
-          throw new BackendError("unavailable", endpoint, res.status, { cause });
+          throw new BackendError("unavailable", endpoint, res.status, { cause: error });
         }
         throw badResponse();
       }

@@ -60,10 +60,8 @@ function userWith(
         name: `Test Debt ${i + 1}`,
         type: d.type ?? "Loan",
         balance: d.balance,
-        ...(d.interestRate === undefined ? {} : { interestRate: d.interestRate }),
-        ...(d.monthlyContribution === undefined
-          ? {}
-          : { monthlyContribution: d.monthlyContribution }),
+        ...(d.interestRate !== undefined && { interestRate: d.interestRate }),
+        ...(d.monthlyContribution !== undefined && { monthlyContribution: d.monthlyContribution }),
       })),
     ],
   };
@@ -74,6 +72,16 @@ const zeroRateLoan = (balance: number, minimum: number): DebtSpec => ({
   interestRate: 0,
   monthlyContribution: minimum,
 });
+
+// D1: £1,200 at 12% APR (1% a month), minimum £100. D2: £100 at 0%, minimum £50. Extra £100.
+// Month 1 either way: D1 interest 1,200 x 1% = 12.00; minimums take D1 to 1,112 and D2 to 50.
+//   Avalanche puts the £100 extra on D1 (higher rate): D1 1,012, D2 50; left 1,062.
+//   Snowball puts it on D2 (smaller balance): D2 clears with 50, the other 50 goes to D1: 1,062.
+// Month 2, avalanche: D1 interest 1,012 x 1% = 10.12; D1 pays 100 + 100 extra and D2 its
+//   last 50: paid 250, left 1,022.12 - 200 = 822.12.
+// Month 2, snowball: D1 interest 1,062 x 1% = 10.62.
+const twoDebts = () =>
+  userWith([{ balance: 1200, interestRate: 12, monthlyContribution: 100 }, zeroRateLoan(100, 50)]);
 
 describe("simulate_debt_payoff behaviour", () => {
   let h: TestHarness | undefined;
@@ -202,19 +210,6 @@ describe("simulate_debt_payoff behaviour", () => {
   });
 
   describe("orderings", () => {
-    // D1: £1,200 at 12% APR (1% a month), minimum £100. D2: £100 at 0%, minimum £50. Extra £100.
-    // Month 1 either way: D1 interest 1,200 x 1% = 12.00; minimums take D1 to 1,112 and D2 to 50.
-    //   Avalanche puts the £100 extra on D1 (higher rate): D1 1,012, D2 50; left 1,062.
-    //   Snowball puts it on D2 (smaller balance): D2 clears with 50, the other 50 goes to D1: 1,062.
-    // Month 2, avalanche: D1 interest 1,012 x 1% = 10.12; D1 pays 100 + 100 extra and D2 its
-    //   last 50: paid 250, left 1,022.12 - 200 = 822.12.
-    // Month 2, snowball: D1 interest 1,062 x 1% = 10.62.
-    const twoDebts = () =>
-      userWith([
-        { balance: 1200, interestRate: 12, monthlyContribution: 100 },
-        zeroRateLoan(100, 50),
-      ]);
-
     it("puts the extra on the highest rate first under avalanche", async () => {
       h = await connectTestClient(twoDebts());
       const e = await call({

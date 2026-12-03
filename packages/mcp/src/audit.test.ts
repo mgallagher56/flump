@@ -143,20 +143,22 @@ describe("audit helpers", () => {
   });
 });
 
+const fakeServer = () => ({
+  name: "fake",
+  resource: (..._args: Array<unknown>) => _args.at(-1),
+  prompt: (..._args: Array<unknown>) => _args.at(-1),
+  other: (cb: unknown) => cb,
+});
+
+const ctxWith = (events: Array<McpAuditEvent>) =>
+  ({
+    token: TEST_TOKEN,
+    dataProvider: createFakeProvider(emptyUser),
+    audit: (e: McpAuditEvent) => void events.push(e),
+  }) as never;
+
 describe("withPrimitiveAudit on a stand-in server", () => {
-  const fakeServer = () => ({
-    name: "fake",
-    resource: (..._args: Array<unknown>) => _args[_args.length - 1],
-    prompt: (..._args: Array<unknown>) => _args[_args.length - 1],
-    other: (cb: unknown) => cb,
-  });
   type Handler = (...a: Array<unknown>) => Promise<unknown>;
-  const ctxWith = (events: Array<McpAuditEvent>) =>
-    ({
-      token: TEST_TOKEN,
-      dataProvider: createFakeProvider(emptyUser),
-      audit: (e: McpAuditEvent) => void events.push(e),
-    }) as never;
 
   afterEach(() => {
     vi.useRealTimers();
@@ -165,13 +167,10 @@ describe("withPrimitiveAudit on a stand-in server", () => {
   it("is a no-op without an audit sink", () => {
     const server = fakeServer();
     expect(
-      withPrimitiveAudit(
-        server as never,
-        {
-          token: TEST_TOKEN,
-          dataProvider: createFakeProvider(emptyUser),
-        } as never,
-      ),
+      withPrimitiveAudit(server as never, {
+        token: TEST_TOKEN,
+        dataProvider: createFakeProvider(emptyUser),
+      }),
     ).toBe(server);
   });
 

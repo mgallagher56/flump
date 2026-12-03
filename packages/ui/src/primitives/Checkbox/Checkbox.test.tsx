@@ -6,7 +6,7 @@ import { Checkbox } from "./Checkbox";
 describe("Checkbox", () => {
   it("is a real checkbox named by its label", () => {
     render(<Checkbox label="Include overpayments" />);
-    const box = screen.getByRole("checkbox", { name: "Include overpayments" }) as HTMLInputElement;
+    const box = screen.getByRole<HTMLInputElement>("checkbox", { name: "Include overpayments" });
     expect(box.tagName).toBe("INPUT");
     expect(box.type).toBe("checkbox");
   });
@@ -14,7 +14,7 @@ describe("Checkbox", () => {
   it("toggles and calls onChange", () => {
     const onChange = vi.fn();
     render(<Checkbox label="Remember me" onChange={onChange} />);
-    const box = screen.getByRole("checkbox") as HTMLInputElement;
+    const box = screen.getByRole<HTMLInputElement>("checkbox");
     fireEvent.click(box);
     expect(box.checked).toBe(true);
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -29,14 +29,14 @@ describe("Checkbox", () => {
 
   it("sets the indeterminate DOM property", () => {
     const { rerender } = render(<Checkbox indeterminate label="All accounts" />);
-    expect((screen.getByRole("checkbox") as HTMLInputElement).indeterminate).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>("checkbox").indeterminate).toBe(true);
     rerender(<Checkbox indeterminate={false} label="All accounts" />);
-    expect((screen.getByRole("checkbox") as HTMLInputElement).indeterminate).toBe(false);
+    expect(screen.getByRole<HTMLInputElement>("checkbox").indeterminate).toBe(false);
   });
 
   it("supports invalid and disabled", () => {
     render(<Checkbox disabled invalid label="Agree" />);
-    const box = screen.getByRole("checkbox") as HTMLInputElement;
+    const box = screen.getByRole<HTMLInputElement>("checkbox");
     expect(box.disabled).toBe(true);
     expect(box.getAttribute("aria-invalid")).toBe("true");
   });
@@ -55,10 +55,15 @@ describe("Checkbox", () => {
   });
 });
 
+const hintOf = (name: string) => {
+  const ref = screen.getByRole("checkbox", { name }).getAttribute("aria-describedby");
+  return document.getElementById(ref ?? "")?.textContent;
+};
+
 describe("Checkbox defaults and ids", () => {
   it("is neither indeterminate nor invalid by default, and has no description", () => {
     render(<Checkbox label="Agree" />);
-    const box = screen.getByRole("checkbox") as HTMLInputElement;
+    const box = screen.getByRole<HTMLInputElement>("checkbox");
     expect(box.indeterminate).toBe(false);
     expect(box.hasAttribute("aria-invalid")).toBe(false);
     expect(box.hasAttribute("aria-describedby")).toBe(false);
@@ -71,10 +76,6 @@ describe("Checkbox defaults and ids", () => {
         <Checkbox hint="Second hint" label="Two" />
       </>,
     );
-    const hintOf = (name: string) => {
-      const ref = screen.getByRole("checkbox", { name }).getAttribute("aria-describedby");
-      return document.getElementById(ref ?? "")?.textContent;
-    };
     expect(hintOf("One")).toBe("First hint");
     expect(hintOf("Two")).toBe("Second hint");
   });

@@ -313,7 +313,9 @@ describe("ChartFigure Pattern", () => {
           </button>
         </ChartFigure>,
       );
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 20);
+      });
       // One write each for the button, input and link, plus React's own write for the element
       // rendered with tabIndex={-1}; none from the sweep for that one, and none from the observer
       // re-firing on its own writes.
@@ -337,7 +339,7 @@ describe("ChartFigure, later changes", () => {
       </ChartFigure>,
     );
     const added = document.createElement("button");
-    screen.getByTestId("chart").parentElement?.appendChild(added);
+    screen.getByTestId("chart").parentElement?.append(added);
     await waitFor(() => expect(added.getAttribute("tabindex")).toBe("-1"));
   });
 

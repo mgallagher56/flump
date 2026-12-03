@@ -26,7 +26,7 @@ const alphaOf = (colour: string): number => {
   if (parts.length < 4) {
     return 1;
   }
-  const alpha = parts[parts.length - 1] as string;
+  const alpha = parts.at(-1) as string;
   return alpha.endsWith("%") ? Number.parseFloat(alpha) / 100 : Number.parseFloat(alpha);
 };
 

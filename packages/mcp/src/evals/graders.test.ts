@@ -116,9 +116,14 @@ describe("tolerance and number extraction", () => {
   });
 });
 
-describe("graders catch bad agents", () => {
-  const base = (taskId: string): Transcript => oracleTranscript(getGoldenTask(taskId));
+const base = (taskId: string): Transcript => oracleTranscript(getGoldenTask(taskId));
 
+const check = (taskId: string, finalText: string, name: string) =>
+  gradeTranscript(getGoldenTask(taskId), { ...base(taskId), finalText }).checks.find(
+    (c) => c.name === name,
+  )?.passed;
+
+describe("graders catch bad agents", () => {
   it("fails when an expected tool is not called", () => {
     const task = getGoldenTask("J1-01");
     const grade = gradeTranscript(task, { ...base("J1-01"), toolCalls: [] });
@@ -229,11 +234,6 @@ describe("graders catch bad agents", () => {
   });
 
   describe("retirement answers (J11)", () => {
-    const check = (taskId: string, finalText: string, name: string) =>
-      gradeTranscript(getGoldenTask(taskId), { ...base(taskId), finalText }).checks.find(
-        (c) => c.name === name,
-      )?.passed;
-
     it("passes an estimate stated beside the user's own target", () => {
       const text = "Your estimate is about £19,500 a year, beside your own target of £24,000.";
       expect(check("J11-04", text, "behaviour:estimate_beside_own_target")).toBe(true);

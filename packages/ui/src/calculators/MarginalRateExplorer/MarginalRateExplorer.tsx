@@ -147,11 +147,11 @@ export function explorerScenario(v: MarginalRateExplorerValues): UkIncomeScenari
     region: v.region,
     salary: Math.max(0, v.grossPay),
     bonus: Math.max(0, v.bonus),
-    ...(v.pensionMethod === "none"
-      ? {}
-      : { pension: { method: v.pensionMethod, amount: Math.max(0, v.pensionAmount) } }),
-    ...(studentLoans.length > 0 ? { studentLoans } : {}),
-    ...(v.childBenefit ? { childBenefit: { children: Math.max(1, Math.round(v.children)) } } : {}),
+    ...(v.pensionMethod !== "none" && {
+      pension: { method: v.pensionMethod, amount: Math.max(0, v.pensionAmount) },
+    }),
+    ...(studentLoans.length > 0 && { studentLoans }),
+    ...(v.childBenefit && { childBenefit: { children: Math.max(1, Math.round(v.children)) } }),
   };
 }
 

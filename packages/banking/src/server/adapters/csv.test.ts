@@ -98,8 +98,8 @@ ${badRow}`;
     let error: unknown;
     try {
       parseBankCsvContent(csv);
-    } catch (e) {
-      error = e;
+    } catch (error_) {
+      error = error_;
     }
     expect(error).toBeInstanceOf(CsvAmountError);
     expect((error as CsvAmountError).row).toBe(2);

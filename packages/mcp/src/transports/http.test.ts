@@ -176,7 +176,9 @@ describe("HttpMcpHandler hardening", () => {
     const burst = Array.from({ length: 20 }, () =>
       h.handleWebRequest(webReq(`Bearer ${PAT}`, "8.8.8.8")),
     );
-    await new Promise((r) => setTimeout(r, 10));
+    await new Promise((r) => {
+      setTimeout(r, 10);
+    });
     release();
     const statuses = (await Promise.all(burst)).map((r) => r.status);
     expect(statuses.filter((s) => s === 401)).toHaveLength(3);
@@ -255,6 +257,11 @@ describe("HttpMcpHandler hardening", () => {
   });
 });
 
+const rpc = (method: string, id = 1) => ({ jsonrpc: "2.0", id, method, params: {} });
+
+const expressReq = (body: unknown) =>
+  nodeReq({ headers: { authorization: `Bearer ${PAT}` }, body });
+
 describe("usage counted per tools/call", () => {
   const record = (id: string) => ({
     id,
@@ -286,7 +293,6 @@ describe("usage counted per tools/call", () => {
     });
     return { handler, calls, keys };
   };
-  const rpc = (method: string, id = 1) => ({ jsonrpc: "2.0", id, method, params: {} });
   const init = {
     jsonrpc: "2.0",
     id: 1,
@@ -313,8 +319,6 @@ describe("usage counted per tools/call", () => {
     setHeader: () => expressRes,
     json: () => expressRes,
   };
-  const expressReq = (body: unknown) =>
-    nodeReq({ headers: { authorization: `Bearer ${PAT}` }, body });
 
   it("countToolCalls handles single, batch and junk bodies", () => {
     expect(countToolCalls(rpc("tools/call"))).toBe(1);
@@ -468,8 +472,8 @@ describe("HttpMcpHandler kill switch and Origin validation (E20-N18)", () => {
     new Request("http://localhost/mcp", {
       method: "POST",
       headers: {
-        ...(origin ? { origin } : {}),
-        ...(auth ? { authorization: auth } : {}),
+        ...(origin && { origin }),
+        ...(auth && { authorization: auth }),
       },
     });
   const expressRes = () => {
@@ -777,6 +781,9 @@ describe("authenticateExpress (the checks every PAT route shares)", () => {
   });
 });
 
+const onlyFriends = (name: string, v: { userId: string }) =>
+  name !== "simulate_retirement" || v.userId === "friend";
+
 describe("isToolAvailable per verified caller", () => {
   const record = (userId: string) => ({
     id: `tok-${userId}`,
@@ -794,7 +801,7 @@ describe("isToolAvailable per verified caller", () => {
     new HttpMcpHandler({
       dataProvider: {} as McpUserDataProvider,
       tokenStore: { findTokenByHash: async () => record(userId), recordRequest: async () => {} },
-      ...(isToolAvailable ? { isToolAvailable } : {}),
+      ...(isToolAvailable && { isToolAvailable }),
     });
   const post = (body: unknown) =>
     new Request("http://localhost/mcp", {
@@ -823,8 +830,6 @@ describe("isToolAvailable per verified caller", () => {
     );
     return res.text();
   };
-  const onlyFriends = (name: string, v: { userId: string }) =>
-    name !== "simulate_retirement" || v.userId === "friend";
 
   it("lists every tool when the option is absent", async () => {
     expect(await listTools(handlerFor("stranger"))).toContain('"simulate_retirement"');
@@ -844,6 +849,22 @@ describe("isToolAvailable per verified caller", () => {
   });
 });
 
+const spyLimiter = (blocked = false) => ({
+  attempt: vi.fn(async () => ({ blocked, retryAfterSeconds: blocked ? 30 : 0 })),
+  forgive: vi.fn(async () => undefined),
+  recordSuccess: vi.fn(async () => undefined),
+});
+
+const quietLogger = () => ({ warn: vi.fn(), error: vi.fn() });
+
+const expectJson = async (res: Response, status: number, error: string) => {
+  expect(res.status).toBe(status);
+  expect(res.headers.get("content-type")).toBe("application/json");
+  const body = await res.json();
+  expect(body.error).toBe(error);
+  return body;
+};
+
 describe("HttpMcpHandler responses and limiter wiring", () => {
   // Built at run time so no token-shaped literal sits in the file.
   const pat = ["flump", "pat", "b".repeat(32)].join("_");
@@ -855,11 +876,6 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
     anonymizeInstitutions: true,
     expiresAt: new Date(Date.now() + 86_400_000),
     revokedAt: null,
-  });
-  const spyLimiter = (blocked = false) => ({
-    attempt: vi.fn(async () => ({ blocked, retryAfterSeconds: blocked ? 30 : 0 })),
-    forgive: vi.fn(async () => undefined),
-    recordSuccess: vi.fn(async () => undefined),
   });
   const refusingRateLimiter = {
     checkLimit: async () => ({
@@ -875,20 +891,12 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       throw new Error("limiter broke");
     },
   };
-  const quietLogger = () => ({ warn: vi.fn(), error: vi.fn() });
   const post = (headers: Record<string, string> = {}, body?: BodyInit) =>
     new Request("http://localhost/mcp", {
       method: "POST",
       headers: { authorization: `Bearer ${pat}`, ...headers },
-      ...(body === undefined ? {} : { body }),
+      ...(body !== undefined && { body }),
     });
-  const expectJson = async (res: Response, status: number, error: string) => {
-    expect(res.status).toBe(status);
-    expect(res.headers.get("content-type")).toBe("application/json");
-    const body = await res.json();
-    expect(body.error).toBe(error);
-    return body;
-  };
 
   it("normalises origins: trimmed, lower-cased, with every trailing slash removed", async () => {
     const { normalizeOrigin } = await import("./http.js");
@@ -1211,10 +1219,12 @@ describe("express: the client name reaches the audit sink", () => {
       req.on("data", (c: Buffer) => chunks.push(c));
       req.on("end", () => {
         const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-        void handler.handleExpressRequest(req as never, res as never, parsed);
+        void handler.handleExpressRequest(req, res as never, parsed);
       });
     });
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) => {
+      server.listen(0, "127.0.0.1", resolve);
+    });
     const { port } = server.address() as { port: number };
     try {
       const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
@@ -1235,7 +1245,9 @@ describe("express: the client name reaches the audit sink", () => {
       await res.text();
       expect(callers).toEqual([expect.objectContaining({ clientName: "express-client/2.0" })]);
     } finally {
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await new Promise<void>((resolve) => {
+        server.close(() => resolve());
+      });
     }
   });
 });

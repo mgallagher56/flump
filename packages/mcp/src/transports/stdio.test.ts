@@ -105,6 +105,50 @@ const okInput = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
+/** Runs the server against `body` and returns a connected client. */
+const connectClient = async (body: unknown) => {
+  const client = new Client({ name: "stdio-test", version: "0.0.0" });
+  const fetchImpl = vi.fn(async () => json(body));
+  const clock = { now: 1_000_000 };
+  await runStdio(
+    { FLUMP_PAT: PAT },
+    fetchImpl,
+    async (server) => {
+      const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+      await server.connect(serverSide);
+      await client.connect(clientSide);
+    },
+    undefined,
+    () => clock.now,
+  );
+  return { client, fetchImpl, clock };
+};
+
+const textOf = (result: unknown) =>
+  ((result as { content?: Array<{ text?: string }> }).content ?? [])
+    .map((block) => block.text ?? "")
+    .join("\n");
+
+const names = async (body: unknown) => {
+  const { client } = await connectClient(body);
+  return (await client.listTools()).tools.map((tool) => tool.name);
+};
+
+const figures = async (call: (name: string) => Promise<unknown>) => {
+  const snapshot = (await call("get_financial_snapshot")) as {
+    result: { netWorthGbp: number };
+  };
+  const picture = (await call("get_retirement_picture")) as {
+    result: Record<string, unknown>;
+    missing: Array<unknown>;
+  };
+  return {
+    netWorth: snapshot.result.netWorthGbp,
+    retirement: picture.result,
+    missing: picture.missing,
+  };
+};
+
 describe("runStdio", () => {
   it("rejects a missing FLUMP_PAT without calling the API", async () => {
     const fetchImpl = vi.fn();
@@ -199,9 +243,9 @@ describe("runStdio", () => {
     ];
     for (const body of bodies) {
       const connect = vi.fn();
-      await expect(
-        runStdio({ FLUMP_PAT: PAT }, (async () => json(body)) as unknown as typeof fetch, connect),
-      ).rejects.toThrow(/does not match the contract/);
+      await expect(runStdio({ FLUMP_PAT: PAT }, async () => json(body), connect)).rejects.toThrow(
+        /does not match the contract/,
+      );
       expect(connect).not.toHaveBeenCalled();
     }
   });
@@ -236,29 +280,6 @@ describe("runStdio", () => {
     ]);
   });
 
-  /** Runs the server against `body` and returns a connected client. */
-  const connectClient = async (body: unknown) => {
-    const client = new Client({ name: "stdio-test", version: "0.0.0" });
-    const fetchImpl = vi.fn(async () => json(body));
-    const clock = { now: 1_000_000 };
-    await runStdio(
-      { FLUMP_PAT: PAT },
-      fetchImpl as unknown as typeof fetch,
-      async (server) => {
-        const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-        await server.connect(serverSide);
-        await client.connect(clientSide);
-      },
-      undefined,
-      () => clock.now,
-    );
-    return { client, fetchImpl, clock };
-  };
-  const textOf = (result: unknown) =>
-    ((result as { content?: Array<{ text?: string }> }).content ?? [])
-      .map((block) => block.text ?? "")
-      .join("\n");
-
   it("answers read tools from the fetched input, one request per few seconds", async () => {
     const { client, fetchImpl, clock } = await connectClient(okInput);
     const result = await client.callTool({ name: "list_accounts", arguments: {} });
@@ -290,7 +311,7 @@ describe("runStdio", () => {
       .mockResolvedValue(json(okInput));
     await runStdio(
       { FLUMP_PAT: PAT },
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
       async (server) => {
         const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
         await server.connect(serverSide);
@@ -309,10 +330,6 @@ describe("runStdio", () => {
 
   // The 20 s limit covers CI machine load (three in-process servers, each its own input), not the code.
   it("lists the retirement tools for everyone, whatever retirementAvailable says (owner, 20 Nov 2026)", async () => {
-    const names = async (body: unknown) => {
-      const { client } = await connectClient(body);
-      return (await client.listTools()).tools.map((tool) => tool.name);
-    };
     const absent = await names(okInput);
     expect(absent).toContain("list_accounts");
     expect(absent).toContain("get_retirement_picture");
@@ -337,15 +354,15 @@ describe("runStdio", () => {
 
   it("never includes the PAT in thrown errors", async () => {
     const failures: Array<typeof fetch> = [
-      (async () => {
+      async () => {
         throw new Error(`boom ${PAT}`);
-      }) as unknown as typeof fetch,
-      (async () => json({}, 401)) as unknown as typeof fetch,
-      (async () => new Response("nope", { status: 200 })) as unknown as typeof fetch,
-      (async () => json({ baseline: {} })) as unknown as typeof fetch,
+      },
+      async () => json({}, 401),
+      async () => new Response("nope", { status: 200 }),
+      async () => json({ baseline: {} }),
     ];
     for (const fetchImpl of failures) {
-      const err = await runStdio({ FLUMP_PAT: PAT }, fetchImpl, vi.fn()).catch((e) => e);
+      const err = await runStdio({ FLUMP_PAT: PAT }, fetchImpl, vi.fn()).catch((error) => error);
       expect(err).toBeInstanceOf(Error);
       expect(String(err.message)).not.toContain(PAT);
     }
@@ -399,20 +416,6 @@ describe("runStdio", () => {
     const direct = await connectTestClient(wireInput as BuildContextPackInput, {
       token: { ...TEST_TOKEN, scopes: token.scopes as never, anonymizeInstitutions: false },
     });
-    const figures = async (call: (name: string) => Promise<unknown>) => {
-      const snapshot = (await call("get_financial_snapshot")) as {
-        result: { netWorthGbp: number };
-      };
-      const picture = (await call("get_retirement_picture")) as {
-        result: Record<string, unknown>;
-        missing: Array<unknown>;
-      };
-      return {
-        netWorth: snapshot.result.netWorthGbp,
-        retirement: picture.result,
-        missing: picture.missing,
-      };
-    };
     const viaWire = await figures(async (name) =>
       JSON.parse(textOf(await local.client.callTool({ name, arguments: {} }))),
     );
@@ -428,31 +431,32 @@ describe("runStdio", () => {
   });
 });
 
-describe("runStdio details", () => {
-  const connectWith = async (
-    fetchImpl: typeof fetch,
-    clock = { now: 1_000_000 },
-    env: Record<string, string> = { FLUMP_PAT: PAT },
-  ) => {
-    const client = new Client({ name: "stdio-test", version: "0.0.0" });
-    await runStdio(
-      env,
-      fetchImpl,
-      async (server) => {
-        const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-        await server.connect(serverSide);
-        await client.connect(clientSide);
-      },
-      undefined,
-      () => clock.now,
-    );
-    return client;
-  };
-  const listText = async (client: Client) => {
-    const result = await client.callTool({ name: "list_accounts", arguments: {} });
-    return ((result.content ?? []) as Array<{ text?: string }>).map((b) => b.text ?? "").join("");
-  };
+const connectWith = async (
+  fetchImpl: typeof fetch,
+  clock = { now: 1_000_000 },
+  env: Record<string, string> = { FLUMP_PAT: PAT },
+) => {
+  const client = new Client({ name: "stdio-test", version: "0.0.0" });
+  await runStdio(
+    env,
+    fetchImpl,
+    async (server) => {
+      const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+      await server.connect(serverSide);
+      await client.connect(clientSide);
+    },
+    undefined,
+    () => clock.now,
+  );
+  return client;
+};
 
+const listText = async (client: Client) => {
+  const result = await client.callTool({ name: "list_accounts", arguments: {} });
+  return ((result.content ?? []) as Array<{ text?: string }>).map((b) => b.text ?? "").join("");
+};
+
+describe("runStdio details", () => {
   it("names its rejection error PatRejectedError, the name a log line shows", () => {
     expect(new PatRejectedError().name).toBe("PatRejectedError");
   });
@@ -475,18 +479,18 @@ describe("runStdio details", () => {
       { FLUMP_PAT: PAT },
       fetchImpl as unknown as typeof fetch,
       vi.fn(),
-    ).catch((e) => e);
+    ).catch((error) => error);
     expect(err.message).toContain("req-42");
   });
 
   it("keys short ids on the token id, as the remote server does", async () => {
-    const client = await connectWith((async () => json(okInput)) as unknown as typeof fetch);
+    const client = await connectWith(async () => json(okInput));
     expect(await listText(client)).toContain(shortId(TOKEN_ID, "acc", ACCOUNT_ID));
   });
 
   it("keys short ids on the local user when the token has no id", async () => {
     const body = { ...okInput, token: { ...okInput.token, id: null } };
-    const client = await connectWith((async () => json(body)) as unknown as typeof fetch);
+    const client = await connectWith(async () => json(body));
     expect(await listText(client)).toContain(
       shortId(shortIdKey({ userId: "local-user" }), "acc", ACCOUNT_ID),
     );
@@ -514,7 +518,7 @@ describe("runStdio details", () => {
       }
       return json(okInput);
     });
-    const client = await connectWith(fetchImpl as unknown as typeof fetch, clock);
+    const client = await connectWith(fetchImpl, clock);
     clock.now += INPUT_REUSE_MS;
     const second = client.callTool({ name: "list_accounts", arguments: {} });
     await started;

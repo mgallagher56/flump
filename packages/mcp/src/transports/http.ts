@@ -182,17 +182,17 @@ export class HttpMcpHandler {
     const { audit, imports, fingerprintArgs, isToolAvailable } = this.options;
     const caller: McpAuditCaller = {
       token: verified,
-      ...(typeof userAgent === "string" ? { clientName: userAgent } : {}),
+      ...(typeof userAgent === "string" && { clientName: userAgent }),
     };
     return createFlumpMcpServer({
       token: verified,
       dataProvider: this.dataProvider,
-      ...(imports ? { imports } : {}),
-      ...(audit ? { audit: (event: McpAuditEvent) => audit(caller, event) } : {}),
-      ...(fingerprintArgs ? { fingerprintArgs } : {}),
-      ...(isToolAvailable
-        ? { isToolAvailable: (toolName: string) => isToolAvailable(toolName, verified) }
-        : {}),
+      ...(imports && { imports }),
+      ...(audit && { audit: (event: McpAuditEvent) => audit(caller, event) }),
+      ...(fingerprintArgs && { fingerprintArgs }),
+      ...(isToolAvailable && {
+        isToolAvailable: (toolName: string) => isToolAvailable(toolName, verified),
+      }),
       logger: this.logger,
     });
   }
@@ -204,8 +204,8 @@ export class HttpMcpHandler {
     }
     try {
       await this.verifier.recordRequest(verified.tokenId, countToolCalls(body));
-    } catch (err) {
-      this.logger.error(`Failed to record MCP token usage: ${errorName(err)}`);
+    } catch (error) {
+      this.logger.error(`Failed to record MCP token usage: ${errorName(error)}`);
     }
   }
 
@@ -280,21 +280,21 @@ export class HttpMcpHandler {
 
       await this.recordUsage(verified, usageBody);
       return { ok: true, token: verified };
-    } catch (err) {
-      if (err instanceof AuthenticationError) {
+    } catch (error) {
+      if (error instanceof AuthenticationError) {
         // Already counted by attempt(): a failed guess keeps its count.
         return {
           ok: false,
           status: 401,
           headers: { "WWW-Authenticate": WWW_AUTHENTICATE },
-          body: { error: "mcp_auth_error", message: err.message },
+          body: { error: "mcp_auth_error", message: error.message },
         };
       }
       // Not a guess: the verifier or a later step failed for another reason.
       if (!verifiedOk) {
         await this.failedAuthLimiter.forgive(ip);
       }
-      this.logger.error(`MCP request failed: ${errorName(err)}`);
+      this.logger.error(`MCP request failed: ${errorName(error)}`);
       return { ok: false, status: 400, body: GENERIC_BAD_REQUEST };
     }
   }
@@ -324,8 +324,8 @@ export class HttpMcpHandler {
       await mcpServer.connect(transport);
 
       await transport.handleRequest(req, res, parsedBody ?? req.body);
-    } catch (err) {
-      this.logger.error(`MCP request failed: ${errorName(err)}`);
+    } catch (error) {
+      this.logger.error(`MCP request failed: ${errorName(error)}`);
       res.status(400).json(GENERIC_BAD_REQUEST);
     }
   }
@@ -411,10 +411,10 @@ export class HttpMcpHandler {
       await mcpServer.connect(transport);
 
       return await transport.handleRequest(request);
-    } catch (err) {
-      if (err instanceof AuthenticationError) {
+    } catch (error) {
+      if (error instanceof AuthenticationError) {
         // Already counted by attempt(): a failed guess keeps its count.
-        return new Response(JSON.stringify({ error: "mcp_auth_error", message: err.message }), {
+        return new Response(JSON.stringify({ error: "mcp_auth_error", message: error.message }), {
           status: 401,
           headers: { "Content-Type": "application/json", "WWW-Authenticate": WWW_AUTHENTICATE },
         });
@@ -423,7 +423,7 @@ export class HttpMcpHandler {
       if (!verifiedOk) {
         await this.failedAuthLimiter.forgive(ip);
       }
-      this.logger.error(`MCP request failed: ${errorName(err)}`);
+      this.logger.error(`MCP request failed: ${errorName(error)}`);
       return new Response(JSON.stringify(GENERIC_BAD_REQUEST), {
         status: 400,
         headers: { "Content-Type": "application/json" },
