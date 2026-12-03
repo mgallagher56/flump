@@ -227,6 +227,7 @@ describe("<OnboardingFlow />", () => {
     expect(progressCard.getAttribute("data-grain")).toBe("standard");
     expect(within(progressCard).getByRole("list", { name: /setup progress/i })).toBeDefined();
     expect(container.querySelectorAll("[data-step-enter]").length).toBeGreaterThanOrEqual(2);
+    expect(onboardingFlowRecipe().stepStage).toContain("anim-n_sheetUp");
     unmount();
 
     document.documentElement.setAttribute("data-motion", "reduce");

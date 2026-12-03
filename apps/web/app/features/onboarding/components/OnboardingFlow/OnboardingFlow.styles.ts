@@ -3,19 +3,20 @@ import { sva } from "@repo/ui/styled-system/css";
 const WIDE_ONBOARDING = "@media (min-width: 70rem)";
 const NARROW_PHONE = "@media (max-width: 22.5rem)";
 
-const stepEnterAnimation = {
-  "&[data-step-enter]": {
-    _motionSafe: {
-      "html:not([data-motion=reduce]) &": {
-        animationName: "slideUp",
-        animationDuration: "step",
-        animationTimingFunction: "enter",
-        animationFillMode: "both",
+const stepEnterAnimation = (animationName: "slideUp" | "sheetUp") =>
+  ({
+    "&[data-step-enter]": {
+      _motionSafe: {
+        "html:not([data-motion=reduce]) &": {
+          animationName,
+          animationDuration: "step",
+          animationTimingFunction: "enter",
+          animationFillMode: "both",
+        },
       },
+      _motionReduce: { animation: "none" },
     },
-    _motionReduce: { animation: "none" },
-  },
-} as const;
+  }) as const;
 
 export const onboardingFlowRecipe = sva({
   slots: [
@@ -160,7 +161,7 @@ export const onboardingFlowRecipe = sva({
         right: "9",
         bottom: "9",
       },
-      ...stepEnterAnimation,
+      ...stepEnterAnimation("slideUp"),
     },
     artStepCount: {
       textStyle: "label.md",
@@ -189,7 +190,7 @@ export const onboardingFlowRecipe = sva({
         width: "340px",
         marginLeft: "0",
       },
-      ...stepEnterAnimation,
+      ...stepEnterAnimation("slideUp"),
     },
     inner: {
       width: "100%",
@@ -226,7 +227,7 @@ export const onboardingFlowRecipe = sva({
       display: "flex",
       flexDirection: "column",
       gap: "5",
-      ...stepEnterAnimation,
+      ...stepEnterAnimation("sheetUp"),
     },
   },
 });
