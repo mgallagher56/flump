@@ -70,6 +70,8 @@ const debtWorkings: DebtPageFigures["workings"] = {
       { labelKey: "l1", label: "Car loan", sign: "+", amount: 5000 },
     ],
     total: 8400,
+    // As the engine's consumer debt working writes it (buildConsumerDebtWorking).
+    resultLabel: "you owe in total",
     notes: ["Student loans and mortgages are left out."],
   },
   debtFreeDate: {
@@ -98,7 +100,7 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
   await expect(dialog).toHaveTextContent("£3,400 Everyday card");
-  await expect(dialog).toHaveTextContent("£8,400 total you owe");
+  await expect(dialog).toHaveTextContent("£8,400 you owe in total");
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
 };
