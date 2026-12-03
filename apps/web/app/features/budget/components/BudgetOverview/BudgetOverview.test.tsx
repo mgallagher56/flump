@@ -82,11 +82,9 @@ describe("<BudgetOverview />", () => {
     expect(screen.queryByText("Each month")).toBeNull();
   });
 
-  it("spells out how the hero is worked out, with no figures in the line", () => {
+  it("draws no equation line under the figures; the hero's tip explains how it is worked out", () => {
     customRender(<BudgetOverview entries={entries} />);
-    const equation = screen.getByTestId("budget-equation");
-    expect(equation.textContent).toBe("Money in− minus Going out= equals Left over");
-    expect(equation.textContent).not.toMatch(/\d/);
+    expect(screen.queryByTestId("budget-equation")).toBeNull();
   });
 
   it("shows 4 figures: the hero, the monthly figure after essentials, money in and going out", () => {
