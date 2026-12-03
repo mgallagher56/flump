@@ -37,6 +37,7 @@
     "@pandacss/dev": "2.6.0",
     "@pandacss/preset-base": "2.6.0",
     "@pandacss/preset-panda": "2.6.0",
+    "@storybook/react": "10.6.8",
     "@testing-library/react": "16.3.3",
     "@types/compression": "1.8.1",
     "@types/express": "5.0.6",
@@ -46,6 +47,7 @@
     "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.3.0",
     "happy-dom": "21.0.4",
+    "storybook": "10.6.8",
     "typescript": "7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"

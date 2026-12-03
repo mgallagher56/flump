@@ -13,7 +13,7 @@
     }
   },
   "scripts": {
-    "build": "tsrs",
+    "build": "tsrs -p tsconfig.build.json",
     "lint": "vp check .",
     "check-types": "tsrs --noEmit",
     "openapi": "bun run openapi:write",

@@ -33,7 +33,7 @@
   "scripts": {
     "generate": "panda codegen",
     "prepare": "panda codegen",
-    "build": "bun run generate && tsrs",
+    "build": "bun run generate && tsrs -p tsconfig.build.json",
     "lint": "vp check .",
     "check-types": "tsrs --noEmit",
     "test": "vp test run",
@@ -58,12 +58,14 @@
     "@pandacss/preset-base": "2.6.0",
     "@pandacss/preset-panda": "2.6.0",
     "@repo/typescript-config": "workspace:*",
+    "@storybook/react": "10.6.8",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/react": "19.3.1",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "happy-dom": "21.0.4",
+    "storybook": "10.6.8",
     "typescript": "7.0.2",
     "vite-plus": "catalog:"
   },
