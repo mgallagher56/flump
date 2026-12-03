@@ -87,15 +87,23 @@ export function renderCharacterChapter(_tokens: BrandTokens): string {
 
     <div class="spread">
       <div class="spread-inner">
-        <article class="card-subtle">
-          <h3 class="card-title">Guidance, not advice, and five no-shaming tests</h3>
-          <p class="prose">
-            Flump provides calculations and estimates, never financial recommendations. Any encouragement feature must pass all five tests: no points, scores or financial ranks; no comparison with other people; no guilt-driven streaks or "missed" months; acknowledge the check-in action rather than the amount; and equal warmth for every starting point.
-          </p>
-        </article>
+        <div class="grid-2">
+          <article class="card-subtle">
+            <h3 class="card-title">Guidance, not advice, and five no-shaming tests</h3>
+            <p class="prose">
+              Flump provides calculations and estimates, never financial recommendations. Any encouragement feature must pass all five tests: no points, scores or financial ranks; no comparison with other people; no guilt-driven streaks or "missed" months; acknowledge the check-in action rather than the amount; and equal warmth for every starting point.
+            </p>
+          </article>
+          <article class="card-subtle">
+            <h3 class="card-title">Always able to show its working</h3>
+            <p class="prose">
+              Every worked-out number comes from one shared finance-engine builder and explains itself in one plain en-GB sentence behind a small-stamped trigger ("How this is worked out"), naming only the inputs, assumptions and what choices or missing facts leave out.
+            </p>
+          </article>
+        </div>
       </div>
     </div>
 
-    ${renderProvenanceComment("STYLE-GUIDE 1; UX-GUIDELINES 1, 9, 11; COPY-GUIDE 1, 2.1, 2.3, 2.5")}
+    ${renderProvenanceComment("STYLE-GUIDE 1, 7.2; UX-GUIDELINES 1, 9, 11, G15; COPY-GUIDE 1, 2.1, 2.3, 2.5")}
   </section>`;
 }
