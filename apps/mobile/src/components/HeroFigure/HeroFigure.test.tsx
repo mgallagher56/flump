@@ -1,13 +1,32 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
-import { render, screen, userEvent } from "@testing-library/react-native";
-import { Dimensions, StyleSheet, type TextStyle } from "react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import {
+  AccessibilityInfo,
+  Dimensions,
+  StyleSheet,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { HeroFigure } from "./HeroFigure";
 import { heroFigureStates } from "./HeroFigure.states";
 
+// Jest turns every image into the number 1, so each tile gets a name the tests can tell apart.
+jest.mock("../../../assets/grain/grain-standard-light.webp", () => "standard-light");
+jest.mock("../../../assets/grain/grain-figure-light.webp", () => "figure-light");
+
+const HIDDEN = { includeHiddenElements: true } as const;
 const textOf = (words: string) =>
   StyleSheet.flatten(screen.getByText(words).props.style) as TextStyle;
+const boxOf = (testID: string) =>
+  StyleSheet.flatten(screen.getByTestId(testID, HIDDEN).props.style) as ViewStyle;
+
+beforeEach(() => {
+  jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
+  jest.spyOn(AccessibilityInfo, "isHighTextContrastEnabled").mockResolvedValue(false);
+});
+afterEach(() => jest.restoreAllMocks());
 
 describe("HeroFigure", () => {
   it("shows the label, the figure in whole pounds and the caption", async () => {
@@ -45,22 +64,114 @@ describe("HeroFigure", () => {
     expect(screen.getByLabelText("Net worth, Not set").props.accessible).toBe(true);
   });
 
+  // Expected colours copied from native.generated.ts, so a wrong token shows as a wrong colour.
   it.each([
-    ["light", light],
-    ["dark", dark],
+    ["light", "#0f2a2a", "#0f2a2a"],
+    // Midnight: the figure is mint (owner ruling A1), the words the hero's light ink.
+    ["dark", "#f1eee8", "#6fd0ba"],
   ] as const)(
-    "label and caption are secondary, the figure primary, in %s",
-    async (scheme, tokens) => {
+    "in %s, the label and caption take the hero ink %s and the figure %s",
+    async (scheme, ink, figure) => {
       await render(
         <ThemeProvider scheme={scheme}>
           <HeroFigure label="Net worth" value={-6400} caption="Recorded in October" />
         </ThemeProvider>,
       );
-      expect(textOf("Net worth").color).toBe(tokens.colors["text.secondary"]);
-      expect(textOf("Recorded in October").color).toBe(tokens.colors["text.secondary"]);
-      expect(textOf("-£6,400").color).toBe(tokens.colors["text.primary"]);
+      expect(textOf("Net worth").color).toBe(ink);
+      expect(textOf("Recorded in October").color).toBe(ink);
+      expect(textOf("-£6,400").color).toBe(figure);
     },
   );
+
+  it.each([
+    ["light", "#6fd0ba", "#6fd0ba"],
+    ["dark", "#1d2128", "#3a424e"],
+  ] as const)(
+    "in %s, a known figure sits on the hero card: fill %s, edge %s, 24 point corners, the glow",
+    async (scheme, fill, edge) => {
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <HeroFigure label="Net worth" value={48250} testID="h" />
+        </ThemeProvider>,
+      );
+      const card = boxOf("h");
+      expect(card).toMatchObject({
+        backgroundColor: fill,
+        borderColor: edge,
+        borderWidth: 1,
+        // radii.tray and spacing 5 in the tokens (web's hero radius and padding).
+        borderRadius: 24,
+        padding: 20,
+      });
+      // heroGlow's mint glow, the shadow that no other card has.
+      expect(card.boxShadow).toEqual(expect.stringContaining("0 18px 36px -18px"));
+      expect(card.overflow).toBeUndefined();
+    },
+  );
+
+  it("the hero carries the figure grain, clipped to its corners and never read", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure label="Net worth" value={48250} caption="Recorded in October" testID="h" />
+      </ThemeProvider>,
+    );
+    const card = screen.getByTestId("h", HIDDEN);
+    const clip = screen.getByTestId("h-grain-clip", HIDDEN);
+    // The clip is the card's first child, so the words paint over it.
+    expect(card.children[0]).toBe(clip);
+    expect(StyleSheet.flatten(clip.props.style)).toMatchObject({
+      position: "absolute",
+      overflow: "hidden",
+      borderRadius: 23,
+    });
+    expect(clip.props.pointerEvents).toBe("none");
+    expect(clip.props.accessibilityElementsHidden).toBe(true);
+    expect(clip.props.importantForAccessibility).toBe("no-hide-descendants");
+    expect(screen.queryByTestId("h-grain-clip")).toBeNull();
+    const layer = screen.getByTestId("h-grain", HIDDEN);
+    await act(async () => {
+      fireEvent(layer, "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 100, height: 80 } },
+      });
+    });
+    expect((layer.children[0] as unknown as { props: { source: unknown } }).props.source).toBe(
+      "figure-light",
+    );
+  });
+
+  it.each([
+    ["no prompt", { label: "Net worth", value: null }],
+    [
+      "a prompt",
+      { label: "Net worth", value: null, emptyPrompt: "Add an account to see your net worth." },
+    ],
+    ["loading", { label: "Net worth", value: null, loading: true }],
+  ] as const)(
+    "an unknown figure with %s is the ordinary card, never the hero",
+    async (_name, props) => {
+      await render(
+        <ThemeProvider scheme="light">
+          <HeroFigure {...props} testID="h" />
+        </ThemeProvider>,
+      );
+      expect(boxOf("h")).toMatchObject({ backgroundColor: "#f8fcfa", borderRadius: 20 });
+      expect(boxOf("h").boxShadow).not.toEqual(expect.stringContaining("0 18px 36px -18px"));
+    },
+  );
+
+  it("an unknown figure's words take the lifted card ink in Midnight", async () => {
+    await render(
+      <ThemeProvider scheme="dark">
+        <HeroFigure
+          label="Net worth"
+          value={null}
+          emptyPrompt="Add an account to see your net worth."
+        />
+      </ThemeProvider>,
+    );
+    expect(textOf("Net worth").color).toBe("#dddedf");
+    expect(textOf("Add an account to see your net worth.").color).toBe("#dddedf");
+  });
 
   it("speaks a minus as minus", async () => {
     await render(
@@ -93,7 +204,7 @@ describe("HeroFigure", () => {
           />
         </ThemeProvider>,
       );
-      expect(textOf("£320 since October").color).toBe(dark.colors["text.primary"]);
+      expect(textOf("£320 since October").color).toBe(dark.colors["text.onHero"]);
       expect(textOf("£320 since October").fontVariant).toEqual(["tabular-nums"]);
       expect(
         screen.getByLabelText(`Net worth, £52,100, ${direction} £320 since October`).props

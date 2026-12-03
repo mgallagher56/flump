@@ -16,7 +16,8 @@ export type IconColor =
   | "sage"
   | "apricot"
   | "sky"
-  | "decor";
+  | "decor"
+  | "onHero";
 
 /** The redesign's small stamp behind a glyph (spec 3.4; web's W1 `Icon` API). */
 export type IconStamp = "none" | "small";
@@ -96,6 +97,8 @@ export const createStyles = (theme: Theme) => ({
     apricot: theme.colors["chart.debt"],
     sky: theme.colors["chart.accentCyan"],
     decor: theme.colors.accent,
+    /** The hero card's ink (`text.onHero`), for the change arrow beside its words. */
+    onHero: theme.colors["text.onHero"],
   } satisfies Record<IconColor, string>,
   paper: {
     highlight: theme.colors["material.stamp.highlight"],

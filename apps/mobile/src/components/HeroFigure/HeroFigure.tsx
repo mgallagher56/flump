@@ -2,6 +2,8 @@ import { type ReactNode, useMemo } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../Button";
+import { Card } from "../Card";
+import { GrainLayer } from "../GrainLayer";
 import { Icon } from "../Icon";
 import { Money, spokenPounds } from "../Money/Money";
 import { Text } from "../Text";
@@ -54,8 +56,12 @@ export interface HeroFigureProps {
 /**
  * The one headline figure on a screen, as web's `HeroFigure`: a label, the figure in whole pounds,
  * and one change or one caption, read out as one item ("Net worth, £52,100, up £320 since
- * October"). A negative figure and a fall keep the ordinary text colour. With no figure it shows
- * "Not set" with a prompt and one action; while loading, still blocks of the same height.
+ * October"). A negative figure and a fall keep the hero's own ink, never a warning colour.
+ *
+ * A known figure sits on the hero card (W1 spec 2.3): `surface.hero` with its edge, 24 point
+ * corners, the `heroGlow` shadow and the figure grain, the figure in `text.heroFigure` (mint in
+ * Midnight, owner ruling A1). With no figure it is the ordinary figure card with "Not set", a
+ * prompt and one action, never the hero; while loading, still blocks on that card.
  */
 export function HeroFigure({
   label,
@@ -81,7 +87,7 @@ export function HeroFigure({
     // Keyed apart from the loaded hero, so the loaded one is a new view: Android kept the busy
     // state on the reused view and read the loaded figure out as "busy" (device check, S6).
     return (
-      <View key="loading" style={styles.base} testID={testID}>
+      <Card key="loading" testID={testID} style={styles.plain}>
         <View
           accessible
           accessibilityLabel={loadingLabel ?? label}
@@ -106,15 +112,15 @@ export function HeroFigure({
             style={[styles.block, styles.slotBlock, { height: loadingSlotHeight }]}
           />
         ) : null}
-      </View>
+      </Card>
     );
   }
 
   // With no figure the action must stay its own control, so the block is not one item.
   if (value === null && (emptyPrompt || emptyAction)) {
     return (
-      <View style={styles.base} testID={testID}>
-        <Text textStyle="label.md" color="secondary">
+      <Card testID={testID} style={styles.plain}>
+        <Text textStyle="label.md" color="onCardSecondary">
           {label}
         </Text>
         {notSetLabel ? (
@@ -124,7 +130,7 @@ export function HeroFigure({
         ) : (
           <Money value={null} size="lg" color="secondary" />
         )}
-        {emptyPrompt ? <Text color="secondary">{emptyPrompt}</Text> : null}
+        {emptyPrompt ? <Text color="onCardSecondary">{emptyPrompt}</Text> : null}
         {emptyAction ? (
           <Button
             label={emptyAction.label}
@@ -134,14 +140,16 @@ export function HeroFigure({
             onPress={emptyAction.onPress}
           />
         ) : null}
-      </View>
+      </Card>
     );
   }
 
   const line = change ? change.spoken : caption;
   const spoken = [label, spokenPounds(value, signed), line].filter(Boolean).join(", ");
-  return (
-    <View key="loaded" style={styles.base} testID={testID}>
+  // "Not set" is no headline: an unknown figure takes the ordinary card, as on web.
+  const known = value !== null;
+  const content = (
+    <>
       {/* Busy is cleared outright as well: a screen reader never hears a loaded figure as busy. */}
       <View
         accessible
@@ -149,24 +157,60 @@ export function HeroFigure({
         accessibilityState={{ busy: false }}
         style={styles.group}
       >
-        <Text textStyle="label.md" color="secondary">
+        <Text textStyle="label.md" color={known ? "onHero" : "onCardSecondary"}>
           {label}
         </Text>
-        <Money value={value} size="lg" signed={signed} />
+        <Money
+          value={value}
+          size="lg"
+          signed={signed}
+          color={known ? "heroFigure" : "secondary"}
+          testID={testID ? `${testID}-figure` : undefined}
+        />
         {change ? (
           <View style={styles.change} testID={testID ? `${testID}-change` : undefined}>
-            <Icon name={CHANGE_ICON[change.direction]} size="sm" color="primary" />
-            <Text textStyle="body.sm" tabular style={styles.changeText}>
+            <Icon
+              name={CHANGE_ICON[change.direction]}
+              size="sm"
+              color={known ? "onHero" : "primary"}
+            />
+            <Text
+              textStyle="body.sm"
+              tabular
+              color={known ? "onHero" : "primary"}
+              style={styles.changeText}
+            >
               {change.text}
             </Text>
           </View>
         ) : caption ? (
-          <Text textStyle="body.sm" color="secondary">
+          <Text textStyle="body.sm" color={known ? "onHero" : "onCardSecondary"}>
             {caption}
           </Text>
         ) : null}
       </View>
       {children}
+    </>
+  );
+  if (!known) {
+    return (
+      <Card key="loaded" testID={testID} style={styles.plain}>
+        {content}
+      </Card>
+    );
+  }
+  return (
+    <View key="loaded" style={styles.hero} testID={testID}>
+      <View
+        testID={testID ? `${testID}-grain-clip` : undefined}
+        style={styles.grainClip}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <GrainLayer strength="figure" testID={testID ? `${testID}-grain` : undefined} />
+      </View>
+      {content}
     </View>
   );
 }

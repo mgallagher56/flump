@@ -10,6 +10,10 @@ const TEXT_COLORS = {
   muted: "text.muted",
   onContrast: "text.onContrast",
   onHero: "text.onHero",
+  /** The hero's figure (web's `text.heroFigure`): the dark ink on the light mint, mint in Midnight. */
+  heroFigure: "text.heroFigure",
+  /** Secondary text on a grained card (W1 spec 6, ruling 5): lifted in Midnight. */
+  onCardSecondary: "text.onCard.secondary",
   positive: "status.positive.text",
   warning: "status.warning.text",
   danger: "status.danger.text",
@@ -26,6 +30,8 @@ export const createStyles = (theme: Theme) =>
     muted: { color: theme.colors[TEXT_COLORS.muted] },
     onContrast: { color: theme.colors[TEXT_COLORS.onContrast] },
     onHero: { color: theme.colors[TEXT_COLORS.onHero] },
+    heroFigure: { color: theme.colors[TEXT_COLORS.heroFigure] },
+    onCardSecondary: { color: theme.colors[TEXT_COLORS.onCardSecondary] },
     positive: { color: theme.colors[TEXT_COLORS.positive] },
     warning: { color: theme.colors[TEXT_COLORS.warning] },
     danger: { color: theme.colors[TEXT_COLORS.danger] },
