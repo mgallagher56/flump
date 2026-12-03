@@ -36,10 +36,11 @@ appId: app.flump.mobile
       id: "account-chart"
     direction: DOWN
     timeout: 15000
+# Edit sits under the title, above the hero (M1), so it is back up from the chart.
 - scrollUntilVisible:
     element:
       id: "account-edit"
-    direction: DOWN
+    direction: UP
     timeout: 15000
 - takeScreenshot: account-joint-mortgage-${THEME}
 - tapOn:

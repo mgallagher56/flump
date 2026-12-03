@@ -229,6 +229,16 @@ function Loaded({
           {typeSubtitle}
         </Text>
       ) : null}
+      {/* Edit under the title, as the prototype's account page. */}
+      {offline ? null : (
+        <Button
+          label={ACCOUNT_FORM.edit}
+          variant="outline"
+          style={styles.action}
+          testID="account-edit"
+          onPress={onEdit}
+        />
+      )}
       <HeroFigure
         label={owed ? ACCOUNT.owedLabel : ACCOUNT.balanceLabel}
         value={hero.balance}
@@ -256,15 +266,6 @@ function Loaded({
           return saveFailedMessage(result.status === "failed" ? result.kind : "client");
         }}
       />
-      {offline ? null : (
-        <Button
-          label={ACCOUNT_FORM.edit}
-          variant="outline"
-          style={styles.action}
-          testID="account-edit"
-          onPress={onEdit}
-        />
-      )}
       {/* Web's HistorySection: the history tile, the title and its line on the rule. */}
       <SectionHeader
         title={ACCOUNT.historyTitle}

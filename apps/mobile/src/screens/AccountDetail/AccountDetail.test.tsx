@@ -95,6 +95,21 @@ describe("AccountDetail", () => {
     ).toHaveTextContent("£186,000");
   });
 
+  it("Edit sits under the title, before the hero, as the prototype's account page", async () => {
+    const h = personaHousehold(HOMEOWNER);
+    await detail(fakeApi(routes(h)), h.idOf("Residential mortgage"));
+    await screen.findByTestId("account-detail-hero");
+    const ids: string[] = [];
+    const walk = (node: { props?: { testID?: string }; children?: unknown[] } | string) => {
+      if (typeof node === "string") return;
+      if (node.props?.testID) ids.push(node.props.testID);
+      for (const child of node.children ?? []) walk(child as typeof node);
+    };
+    walk(screen.toJSON() as never);
+    expect(ids.indexOf("account-edit")).toBeGreaterThan(-1);
+    expect(ids.indexOf("account-edit")).toBeLessThan(ids.indexOf("account-detail-hero"));
+  });
+
   it("the type under the name, as web's subline: a Barclaycard reads Credit card", async () => {
     const h = household([{ name: "Barclaycard", type: "Credit Card", balance: -1200, nov: -1200 }]);
     await detail(fakeApi(routes(h)), h.idOf("Barclaycard"));
