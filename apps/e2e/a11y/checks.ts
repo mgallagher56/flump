@@ -72,21 +72,19 @@ export async function runRender(page: Page): Promise<CheckResult> {
   };
 }
 
-const border = (style: CSSStyleDeclaration, side: "Top" | "Right" | "Bottom" | "Left") =>
-  style[`border${side}Style`] !== "none" && Number.parseFloat(style[`border${side}Width`]) > 0
-    ? style[`border${side}Color`]
-    : "-";
-
-// Only what can be seen counts: an outline-offset change under `outline: none`, or a border
-// colour change on a zero-width border, is not an indicator.
-const transparent = (colour: string) => /rgba\([^)]*,\s*0\)|transparent/.test(colour);
-
 /** What a focus indicator can change, on the element, its two nearest ancestors and pseudos. */
 function focusSignature(el: Element): { signature: string; hasOutline: boolean } {
+  // Only what can be seen counts: an outline-offset change under `outline: none`, or a border
+  // colour change on a zero-width border, is not an indicator.
+  const transparent = (colour: string) => /rgba\([^)]*,\s*0\)|transparent/.test(colour);
   const visibleOutline = (style: CSSStyleDeclaration) =>
     style.outlineStyle !== "none" &&
     Number.parseFloat(style.outlineWidth) > 0 &&
     !transparent(style.outlineColor);
+  const border = (style: CSSStyleDeclaration, side: "Top" | "Right" | "Bottom" | "Left") =>
+    style[`border${side}Style`] !== "none" && Number.parseFloat(style[`border${side}Width`]) > 0
+      ? style[`border${side}Color`]
+      : "-";
   const read = (style: CSSStyleDeclaration) =>
     [
       visibleOutline(style)
