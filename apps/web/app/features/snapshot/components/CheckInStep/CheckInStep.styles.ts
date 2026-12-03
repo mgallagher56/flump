@@ -103,15 +103,20 @@ export const actions = cva({
   },
 });
 
+/**
+ * The check-in's choices (A10, prototype r4 section 8): teal outline buttons whose hover is a soft
+ * mint fill, never black. Every rule sits under `&[data-variant='outline']` so it outranks
+ * Button's own outline rules instead of racing them in stylesheet order. Hover inks are tokens
+ * whose pairs the contrast matrix proves: primary on primary.subtle (no hand-mixed fills).
+ * A disabled Update is dashed and grey and does not change on hover or focus.
+ */
 export const checkInButton = cva({
   base: {
-    borderRadius: "lg",
-    px: "3.5",
-    fontWeight: "semibold",
-    borderWidth: "1px",
-    _highContrast: {
-      borderColor: "ButtonText",
-      color: "ButtonText",
+    "&[data-variant='outline']": {
+      borderRadius: "lg",
+      px: "3.5",
+      fontWeight: "semibold",
+      borderWidth: "1px",
     },
   },
   variants: {
@@ -126,7 +131,7 @@ export const checkInButton = cva({
             _hover: {
               bg: "primary.subtle",
               borderColor: "primary",
-              color: "primary.emphasis",
+              color: "primary",
             },
           },
         },
@@ -134,11 +139,6 @@ export const checkInButton = cva({
     },
     isDisabled: {
       true: {
-        bg: "transparent",
-        borderStyle: "dashed",
-        borderColor: "border.strong",
-        color: "text.secondary",
-        transform: "none",
         "&[data-variant='outline']:disabled, &[data-variant='outline']:disabled:hover, &[data-variant='outline']:disabled:focus, &[data-variant='outline']:disabled:focus-visible, &[data-variant='outline']:disabled:active":
           {
             bg: "transparent",
@@ -150,8 +150,11 @@ export const checkInButton = cva({
             outline: "none",
             boxShadow: "none",
           },
+        _highContrast: { borderColor: "GrayText", color: "GrayText" },
       },
-      false: {},
+      false: {
+        _highContrast: { borderColor: "ButtonText", color: "ButtonText" },
+      },
     },
   },
   compoundVariants: [
@@ -159,16 +162,14 @@ export const checkInButton = cva({
       emphasis: "update",
       isDisabled: false,
       css: {
-        bg: "primary.subtle",
         "&[data-variant='outline']": {
           bg: "primary.subtle",
           borderColor: "primary.border",
-          color: "primary.emphasis",
+          color: "primary",
+          fontWeight: "bold",
           _enabled: {
             _hover: {
-              bg: "color-mix(in oklab, token(colors.primary.subtle) 85%, token(colors.primary.border) 15%)",
               borderColor: "primary",
-              color: "primary.emphasis",
             },
           },
         },

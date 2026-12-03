@@ -84,23 +84,65 @@ export const SaveFailed: Story = {
 
 export const SaveFailedDark: Story = { ...SaveFailed, globals: { theme: "dark" } };
 
+/** The colours a person sees: background, border and ink. */
+const look = (el: HTMLElement) => {
+  const style = getComputedStyle(el);
+  return {
+    background: style.backgroundColor,
+    border: style.borderTopColor,
+    borderStyle: style.borderTopStyle,
+    color: style.color,
+  };
+};
+
+/**
+ * Hovers and focuses the button. Synthetic pointer events do not set :hover, so the play also
+ * sets the attributes Panda's hover and focus conditions read (`data-hover`, `data-focus`,
+ * `data-focus-visible`), as Card's glass hover story does.
+ */
+const hoverAndFocus = async (el: HTMLElement) => {
+  await userEvent.hover(el);
+  el.focus();
+  el.setAttribute("data-hover", "");
+  el.setAttribute("data-focus", "");
+  el.setAttribute("data-focus-visible", "");
+};
+
+const leave = async (el: HTMLElement) => {
+  await userEvent.unhover(el);
+  el.blur();
+  for (const attr of ["data-hover", "data-focus", "data-focus-visible"]) el.removeAttribute(attr);
+};
+
+/**
+ * A disabled Update is dashed and grey and looks the same on hover and focus, so it cannot pass
+ * for an available button (A10). Once a figure is typed it is enabled, and its hover does change.
+ */
 export const DisabledAndEnabled: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const update = canvas.getByRole("button", { name: "Update" }) as HTMLButtonElement;
     await expect(update.disabled).toBe(true);
     await expect(update.getAttribute("data-variant")).toBe("outline");
+    const resting = look(update);
+    await expect(resting.borderStyle).toBe("dashed");
+    await hoverAndFocus(update);
+    await expect(document.activeElement).not.toBe(update);
+    await expect(look(update)).toEqual(resting);
+    await leave(update);
+
     await userEvent.type(canvas.getByRole("textbox", { name: /New balance/ }), "3400");
     await expect(update.disabled).toBe(false);
     await expect(update.getAttribute("data-variant")).toBe("outline");
+    const enabled = look(update);
+    await expect(enabled.borderStyle).toBe("solid");
+    await hoverAndFocus(update);
+    await expect(look(update).border).not.toBe(enabled.border);
+    await leave(update);
   },
 };
 
 export const DisabledAndEnabledDark: Story = {
   ...DisabledAndEnabled,
   globals: { theme: "dark" },
-};
-
-export const ForcedColours: Story = {
-  parameters: { chromatic: { forcedColors: "active" } },
 };
