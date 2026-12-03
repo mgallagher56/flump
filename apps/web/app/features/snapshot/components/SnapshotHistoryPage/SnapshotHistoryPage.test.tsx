@@ -74,6 +74,15 @@ describe("comparedMonthsText", () => {
     previousNetWorth: 0,
     netWorthChange: 0,
     consecutive: false,
+    working: {
+      kind: "sum" as const,
+      figureLabel: "net worth change",
+      parts: [
+        { labelKey: "to", label: to.name, sign: "+" as const, amount: 0 },
+        { labelKey: "from", label: from.name, sign: "-" as const, amount: 0 },
+      ],
+      total: 0,
+    },
   });
 
   it("names both months, with the year once when they share it", () => {
