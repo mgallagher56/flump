@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { render, screen, within } from "@testing-library/react-native";
 import { StyleSheet, type ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -50,6 +50,27 @@ describe("AccountGroup", () => {
     const style = StyleSheet.flatten(screen.getByTestId("g-card").props.style) as ViewStyle;
     expect(style.backgroundColor).toBe("#1d2128");
     expect(style.borderColor).toBe("#303740");
+  });
+
+  it("the rows touch, with web's fine line between them and none above the first (step 5 r2, D)", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <AccountGroup {...accountGroupStates.withTotal} testID="g" />
+      </ThemeProvider>,
+    );
+    const rows = screen.getByTestId("g-rows");
+    // No gap: a tap anywhere between two rows lands on one of them.
+    expect(StyleSheet.flatten(rows.props.style)).toMatchObject({ gap: 0 });
+    // The Card's own children gap would part the rows; they and the total sit in one block inside it.
+    expect(within(rows).getAllByRole("link")).toHaveLength(2);
+    expect(within(rows).getByTestId("g-total")).toBeOnTheScreen();
+    const kids = rows.children as unknown as { props: { style: ViewStyle } }[];
+    // border.subtle in light, copied from native.generated.ts.
+    expect(StyleSheet.flatten(kids[0]?.props.style).borderTopWidth).toBeUndefined();
+    expect(StyleSheet.flatten(kids[1]?.props.style)).toMatchObject({
+      borderTopWidth: 1,
+      borderTopColor: "#d5e5e0",
+    });
   });
 
   it.each(Object.entries(accountGroupStates))("%s holds at 200%% text", async (_name, props) => {
