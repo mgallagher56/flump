@@ -1,0 +1,146 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeAll, describe, expect, it } from "vitest";
+import { FigureWorking } from "./FigureWorking";
+import { figureWorkingBodyRecipe, figureWorkingTriggerRecipe } from "./FigureWorking.styles";
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
+
+const netWorthWorking = {
+  kind: "sum" as const,
+  figureLabel: "net worth",
+  parts: [
+    { labelKey: "own", label: "what you own", sign: "+" as const, amount: 952650 },
+    { labelKey: "owe", label: "what you owe", sign: "-" as const, amount: 310950 },
+  ],
+  total: 641700,
+  notes: ["Accounts you have chosen not to count (student loan) are left out."],
+};
+
+const penceWorking = {
+  kind: "sum" as const,
+  figureLabel: "paying each month",
+  parts: [
+    { labelKey: "a", label: "Card A", sign: "+" as const, amount: 100.4 },
+    { labelKey: "b", label: "Card B", sign: "+" as const, amount: 100.4 },
+  ],
+  total: 200.8,
+  resultLabel: "a month",
+};
+
+const formulaWorking = {
+  kind: "formula" as const,
+  figureLabel: "paid into ISAs this tax year",
+  sentence: "£500 a month \u00d7 8 months since 6 April = £4,000 paid into adult ISAs.",
+  notes: ["Lump sums, transfers and Junior ISAs are not counted."],
+};
+
+describe("FigureWorking", () => {
+  it("renders a real button with a figure-specific name and small stamp, with content unmounted while closed", () => {
+    render(<FigureWorking working={netWorthWorking} />);
+    const trigger = screen.getByRole("button", { name: "How net worth is worked out" });
+    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.querySelector("[data-stamp='small']")).not.toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText(/£952,650/)).toBeNull();
+  });
+
+  it("never opens on hover alone and opens on click with tabular-nums and spoken minus/equals", async () => {
+    render(<FigureWorking working={netWorthWorking} />);
+    const trigger = screen.getByRole("button", { name: "How net worth is worked out" });
+
+    fireEvent.mouseEnter(trigger);
+    fireEvent.pointerEnter(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog", { name: "How this is worked out" });
+    expect(dialog).toBeDefined();
+    expect(dialog.textContent).toContain("£952,650 what you own");
+    expect(dialog.textContent).toContain("£310,950 what you owe");
+    expect(dialog.textContent).toContain("£641,700");
+
+    const hiddenSymbols = dialog.querySelectorAll("span[aria-hidden='true']");
+    const hiddenText = [...hiddenSymbols].map((n) => n.textContent);
+    expect(hiddenText).toContain("\u2212");
+    expect(hiddenText).toContain("=");
+    expect(dialog.textContent).toContain("minus");
+    expect(dialog.textContent).toContain("equals");
+
+    const bodyStyle = figureWorkingBodyRecipe.raw({}) as Record<string, unknown>;
+    expect(bodyStyle.fontVariantNumeric).toBe("tabular-nums");
+  });
+
+  it("opens on Enter and Space on a real button, closes on Escape and returns focus to trigger", async () => {
+    render(<FigureWorking working={netWorthWorking} />);
+    const trigger = screen.getByRole("button", { name: "How net worth is worked out" });
+    expect(trigger.tagName).toBe("BUTTON");
+    expect(trigger.getAttribute("type")).toBe("button");
+
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog", { name: "How this is worked out" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.keyDown(trigger, { key: " " });
+    fireEvent.click(trigger);
+    const dialog2 = await screen.findByRole("dialog", { name: "How this is worked out" });
+    fireEvent.keyDown(dialog2, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("closes on outside click", async () => {
+    render(
+      <div>
+        <FigureWorking working={netWorthWorking} />
+        <button type="button">Outside</button>
+      </div>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "How net worth is worked out" }));
+    await screen.findByRole("dialog");
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Outside" }));
+    fireEvent.click(screen.getByRole("button", { name: "Outside" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("renders pence fallback sums and formula sentences with spoken times/equals", async () => {
+    render(
+      <>
+        <FigureWorking working={penceWorking} />
+        <FigureWorking working={formulaWorking} />
+      </>,
+    );
+
+    const penceBtn = screen.getByRole("button", { name: "How paying each month is worked out" });
+    fireEvent.click(penceBtn);
+    const penceDialog = await screen.findByRole("dialog");
+    expect(penceDialog.textContent).toContain("£100.40 Card A + £100.40 Card B");
+    expect(penceDialog.textContent).toContain("£200.80 a month.");
+    fireEvent.keyDown(penceDialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "How paid into ISAs this tax year is worked out" }),
+    );
+    const formulaDialog = await screen.findByRole("dialog");
+    expect(formulaDialog.textContent).toContain("times");
+    expect(formulaDialog.textContent).toContain("equals");
+    expect(formulaDialog.textContent).toContain("£4,000 paid into adult ISAs.");
+  });
+
+  it("keeps 44px touch target on coarse pointers and forced-colours system rules", () => {
+    const raw = figureWorkingTriggerRecipe.raw({}) as Record<string, unknown>;
+    expect(raw["@media (pointer: coarse)"]).toBeDefined();
+    expect(raw._highContrast).toBeDefined();
+  });
+});

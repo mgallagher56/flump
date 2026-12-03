@@ -387,4 +387,33 @@ describe("KpiCard surface (G1; app redesign 2.2, 2.3, 6)", () => {
       color: "var(--colors-text-on-card-secondary)",
     });
   });
+
+  it("renders FigureWorking when known, takes precedence over explain, and hides when empty", () => {
+    const sampleWorking = {
+      kind: "sum" as const,
+      figureLabel: "money in each month",
+      parts: [{ labelKey: "salary", label: "Salary", sign: "+" as const, amount: 4000 }],
+      total: 4000,
+      resultLabel: "money in each month",
+    };
+    const { rerender } = render(
+      <KpiCard
+        explain="Fallback text"
+        label="Money in each month"
+        value={4000}
+        working={sampleWorking}
+      />,
+    );
+    const btn = screen.getByRole("button", { name: "How money in each month is worked out" });
+    expect(screen.queryByRole("button", { name: "About Money in each month" })).toBeNull();
+    fireEvent.click(btn);
+    expect(screen.getByRole("dialog", { name: "How this is worked out" }).textContent).toContain(
+      "£4,000",
+    );
+
+    rerender(<KpiCard label="Money in each month" value={null} working={sampleWorking} />);
+    expect(
+      screen.queryByRole("button", { name: "How money in each month is worked out" }),
+    ).toBeNull();
+  });
 });

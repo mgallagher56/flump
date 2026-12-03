@@ -79,7 +79,13 @@ export const heroFigure = sva({
       minWidth: "0",
     },
     aside: { flexShrink: "0", minWidth: "0" },
-    labelRow: { display: "flex", alignItems: "center", gap: "1", minWidth: "0" },
+    labelRow: {
+      display: "flex",
+      alignItems: "center",
+      gap: "1",
+      minWidth: "0",
+      minHeight: "6",
+    },
     label: {
       textStyle: "label.md",
       margin: "0",

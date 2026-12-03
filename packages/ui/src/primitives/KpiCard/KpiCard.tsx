@@ -1,14 +1,13 @@
-import { ArrowDown, ArrowUp, Minus } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine";
+import { ArrowDown, ArrowUp, type LucideIcon, Minus } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { FigureWorking } from "../FigureWorking/FigureWorking";
 import { Icon } from "../Icon/Icon";
 import { InfoTip } from "../InfoTip/InfoTip";
-import { Money } from "../Money/Money";
-import type { MoneyProps } from "../Money/Money";
+import { Money, type MoneyProps } from "../Money/Money";
 import { Skeleton } from "../Skeleton/Skeleton";
-import { StatusBadge } from "../StatusBadge/StatusBadge";
-import type { StatusBadgeVariants } from "../StatusBadge/StatusBadge";
+import { StatusBadge, type StatusBadgeVariants } from "../StatusBadge/StatusBadge";
 import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import {
   kpiAction,
@@ -78,6 +77,8 @@ export interface KpiCardProps {
    * on computed figures only; a balance the user typed in needs none.
    */
   explain?: ReactNode;
+  /** Engine-built working (W5 / G15). Takes precedence over free-text `explain`. */
+  working?: FigureWorkingModel;
   /** Shows a skeleton in place of the value and marks the card busy. */
   loading?: boolean;
   /** Label used when `value` is null or undefined. */
@@ -114,12 +115,8 @@ const DELTA_SPOKEN: Record<KpiDeltaDirection, string> = {
 export const isKpiCardUnset = (
   props: Pick<KpiCardProps, "value" | "loading" | "unset">,
 ): boolean => {
-  if (props.unset !== undefined) {
-    return props.unset;
-  }
-  if (props.loading) {
-    return false;
-  }
+  if (props.unset !== undefined) return props.unset;
+  if (props.loading) return false;
   const { value } = props;
   return (
     value === null || value === undefined || (typeof value === "number" && !Number.isFinite(value))
@@ -130,9 +127,7 @@ export const deltaTone = (
   direction: KpiDeltaDirection,
   polarity: KpiDeltaPolarity = "asset",
 ): NonNullable<StatusBadgeVariants["variant"]> => {
-  if (direction === "flat") {
-    return "neutral";
-  }
+  if (direction === "flat") return "neutral";
   const good = polarity === "liability" ? direction === "down" : direction === "up";
   return good ? "positive" : "danger";
 };
@@ -177,6 +172,7 @@ export const KpiCard: FC<KpiCardProps> = ({
   subtext,
   action,
   explain,
+  working,
   loading = false,
   notSetLabel = "Not set",
   emptyAction,
@@ -207,7 +203,11 @@ export const KpiCard: FC<KpiCardProps> = ({
       <div className={kpiEyebrow()} data-kpi-eyebrow="">
         <span className={kpiLabel({ tone: cardTone })} data-kpi-label="">
           <span>{label}</span>
-          {explain ? <InfoTip term={label}>{explain}</InfoTip> : null}
+          {!isEmpty && !loading && working ? (
+            <FigureWorking working={working} />
+          ) : explain ? (
+            <InfoTip term={label}>{explain}</InfoTip>
+          ) : null}
         </span>
         {action && <div className={kpiAction()}>{action}</div>}
       </div>
