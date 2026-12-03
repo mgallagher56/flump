@@ -2,9 +2,11 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
 import { AlertTriangle, BarChart3, PiggyBank } from "lucide-react";
 import { css } from "../../../styled-system/css";
+import { clearSceneSettled } from "../../hooks/useSceneSettle";
 import { Button } from "../../primitives/Button/Button";
 import { Icon } from "../../primitives/Icon/Icon";
 import { Illustration as SceneIllustration } from "../../primitives/Illustration/Illustration";
+import { OrbAreaProvider } from "../OrbGroup/OrbGroup";
 import { EmptyState } from "./EmptyState";
 
 const onAction = fn();
@@ -182,4 +184,39 @@ export const LongContent: Story = {
     illustration: <SceneIllustration scene="empty-accounts" />,
   },
   globals: { theme: "light" },
+};
+
+export const DocumentAreaDebt: Story = {
+  globals: { theme: "light" },
+  render: () => {
+    clearSceneSettled();
+    return (
+      <OrbAreaProvider value="debt">
+        <EmptyState
+          action={<Button type="button">Add a debt</Button>}
+          description="Add a credit card, loan or overdraft to see when it would be paid off at your minimum payments."
+          id="debt-empty"
+          title="No debts added"
+        />
+      </OrbAreaProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector('svg[data-variant="document"]');
+    await expect(svg?.getAttribute("data-scene")).toBe("empty-debt");
+    await expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    await expect(canvasElement.querySelectorAll('[data-orb-emphasis="quiet"]')).toHaveLength(2);
+  },
+};
+
+export const DocumentAreaDebtDark: Story = {
+  ...DocumentAreaDebt,
+  globals: { theme: "dark" },
+  parameters: { backgrounds: { default: "dark" } },
+};
+
+export const DocumentAreaDebtForcedColours: Story = {
+  ...DocumentAreaDebt,
+  globals: { theme: "light" },
+  parameters: { forcedColors: "active" },
 };
