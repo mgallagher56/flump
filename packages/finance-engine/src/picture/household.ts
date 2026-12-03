@@ -1,4 +1,5 @@
 import { categorizeAccountType, isLiabilityCategory } from "../account-category.js";
+import type { FigureWorking } from "../figure-working.js";
 import { resolveAccountOwnership, resolveAccountSharePercent } from "../joint-share.js";
 import { DEFAULT_NET_WORTH_BASIS } from "../net-worth-basis.js";
 import type { NetWorthBasis } from "../net-worth-basis.js";
@@ -274,6 +275,25 @@ export function selectHouseholdTakeHome(
   return figureKnown(value, assumptions.length > 0 ? "assumption" : "derived", assumptions);
 }
 
+/**
+ * A working over the combined rows, made the same whichever person is first (G3): the parts are
+ * put in one fixed order and their per-person ids ("a:", "b:") become plain item keys. The amounts
+ * and the total are unchanged.
+ */
+function householdWorking<W extends FigureWorking | null>(working: W): W {
+  if (working === null || working.kind !== "sum") return working;
+  if (!working.parts.some((p) => /^[ab]:/.test(p.labelKey))) return working;
+  const parts = [...working.parts]
+    .sort(
+      (x, y) =>
+        (x.label ?? "").localeCompare(y.label ?? "", "en-GB") ||
+        x.amount - y.amount ||
+        x.sign.localeCompare(y.sign),
+    )
+    .map((p, i) => (/^[ab]:/.test(p.labelKey) ? { ...p, labelKey: `item-${i + 1}` } : p));
+  return { ...working, parts };
+}
+
 /** The household picture: totals of two people's shared rows, each joint item once. */
 export function buildHouseholdPicture(
   input: HouseholdPictureInput,
@@ -285,9 +305,18 @@ export function buildHouseholdPicture(
     input.jointAccounts,
   );
   const snapshot = new PortfolioSnapshot(accounts);
+  const netWorth = selectNetWorth(snapshot, input.netWorthBasis ?? DEFAULT_NET_WORTH_BASIS);
+  const debt = selectDebtTotals(snapshot);
   return {
-    netWorth: selectNetWorth(snapshot, input.netWorthBasis ?? DEFAULT_NET_WORTH_BASIS),
-    debt: selectDebtTotals(snapshot),
+    netWorth: {
+      ...netWorth,
+      workings: {
+        netWorth: householdWorking(netWorth.workings.netWorth),
+        totalAssets: householdWorking(netWorth.workings.totalAssets),
+        totalLiabilities: householdWorking(netWorth.workings.totalLiabilities),
+      },
+    },
+    debt: { ...debt, consumerDebtWorking: householdWorking(debt.consumerDebtWorking) },
     takeHome: selectHouseholdTakeHome(input.a.profile, input.b.profile, opts),
     jointItems,
   };
