@@ -6,7 +6,7 @@ import { TAB_BAR_LABEL, tabPosition } from "../../copy/navigation";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
-import { Icon } from "../Icon";
+import { IconTile } from "../IconTile";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import {
@@ -14,6 +14,7 @@ import {
   LABEL_FIT_EPSILON,
   LABEL_STYLE,
   overflowCues,
+  SEAL_SIZE,
   scrollTargetForTab,
   tabLayout,
 } from "./TabBar.styles";
@@ -68,8 +69,9 @@ function EdgeFade({
 }
 
 /**
- * The phone navigation (E12 S4, plan 9.7), drawn as web's bottom bar: icon over label, the current
- * tab on a teal pill. A `tablist` of `tab`s with the current one announced as selected; every tab
+ * The phone navigation (E12 S4, plan 9.7), drawn as web's W1 bottom bar (spec 2.12): each glyph in
+ * a 32 point full stamp inked in the label's colour over the label, and the current tab on the raised
+ * pill with its stamp as the mint seal (primary ink). A `tablist` of `tab`s with the current one announced as selected; every tab
  * is at least 48 by 48 (Pressable). At large text the icons go; cells stay equal while the longest
  * label fits every cell, share space by label width when the sum fits, and scroll horizontally
  * with content-sized cells, an edge fade cue and the active tab scrolled into view otherwise.
@@ -216,9 +218,10 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
               }}
             >
               {layout.showIcons ? (
-                <Icon
+                <IconTile
                   name={item.icon}
-                  color={selected ? "accent" : "secondary"}
+                  tone={selected ? "neutral" : "secondary"}
+                  size={SEAL_SIZE}
                   testID={`tab-${item.key}-icon`}
                 />
               ) : null}
