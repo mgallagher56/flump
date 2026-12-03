@@ -22,7 +22,8 @@ export interface ListRowProps {
 }
 
 /**
- * A row in a list of places, as a row of web's phone drawer: icon, then label, at least 48 high.
+ * A row in a list of places, as a row of web's phone drawer: icon or the 40 point stamp tile, then
+ * the label 12 points on, 16 points in from the edge, at least 48 high.
  * A row that opens a page ends in a chevron; an action does not.
  */
 export function ListRow({
@@ -43,7 +44,7 @@ export function ListRow({
       onPress={onPress}
     >
       {tile ? (
-        <IconTile name={tile.name} tone={tile.tone} size={32} testID={testID && `${testID}-tile`} />
+        <IconTile name={tile.name} tone={tile.tone} testID={testID && `${testID}-tile`} />
       ) : icon ? (
         <Icon name={icon} />
       ) : null}

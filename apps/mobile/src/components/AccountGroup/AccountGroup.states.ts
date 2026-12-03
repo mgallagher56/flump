@@ -14,6 +14,13 @@ export const accountGroupStates = {
     children: rows("nameSaysType", "asset"),
     total: { label: "Total you own", value: 11000 },
   },
+  withTile: {
+    title: "What you own",
+    description: "Money and property you own, from your saved balances.",
+    tile: { name: "wallet", tone: "accent" },
+    children: rows("nameSaysType", "asset"),
+    total: { label: "Total you own", value: 11000 },
+  },
   oneRow: {
     title: "What you owe",
     description: "Your debts, from your saved balances.",
