@@ -26,3 +26,26 @@ export const Default: Story = {
 };
 
 export const DefaultDark: Story = { ...Default, globals: { theme: "dark" } };
+
+/**
+ * A 320px phone (mobile1): the heading sits above the switch, and the card, its long hint included,
+ * fits the screen with no sideways scroll.
+ */
+export const Phone320: Story = {
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+  play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBeLessThanOrEqual(320);
+    const canvas = within(canvasElement);
+    const section = canvas.getByRole("region", { name: "Motion" });
+    const heading = canvas.getByRole("heading", { name: "Motion" });
+    const toggle = canvas.getByRole("switch", { name: "Reduce motion" });
+    await expect(section.scrollWidth).toBeLessThanOrEqual(section.clientWidth);
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    await expect(section.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
+    await expect(toggle.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      heading.getBoundingClientRect().bottom,
+    );
+  },
+};
+
+export const Phone320Dark: Story = { ...Phone320, globals: { theme: "dark" } };
