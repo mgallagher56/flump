@@ -58,6 +58,7 @@
     "expo-doctor": "1.21.8",
     "jest": "30.5.2",
     "jest-expo": "58.0.16",
+    "tsrs": "7.1.0-beta.tsrs4",
     "typescript": "7.0.2"
   },
   "expo": {

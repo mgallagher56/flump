@@ -173,7 +173,7 @@ export const TYPECHECKED_PROJECTS = [
 ] as const;
 
 /**
- * Repo-relative files a project covers, from `tsc --listFilesOnly` output: only files inside the
+ * Repo-relative files a project covers, from `tsrs --listFilesOnly` output: only files inside the
  * project's own folder count (its imports from other workspaces are covered by their own project),
  * and nothing under node_modules.
  */
