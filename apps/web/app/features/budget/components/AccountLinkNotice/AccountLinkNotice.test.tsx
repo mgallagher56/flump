@@ -39,11 +39,17 @@ describe("AccountLinkNotice", () => {
     );
   });
 
-  it("gives its two choices equal weight (P69)", () => {
+  it("keeps its two actions in order with Link outlined, Keep quiet ghost, and 44px touch targets", () => {
     renderNotice();
-    const link = screen.getByRole("button", { name: "Link to Car loan" });
-    const keep = screen.getByRole("button", { name: "Keep my own figure" });
-    expect(keep.className).toBe(link.className);
+    const note = screen.getByRole("note");
+    const buttons = Array.from(note.querySelectorAll("button"));
+    expect(buttons.map((b) => b.textContent)).toEqual(["Link to Car loan", "Keep my own figure"]);
+    const [link, keep] = buttons;
+    expect(link?.getAttribute("data-variant")).toBe("outline");
+    expect(keep?.getAttribute("data-variant")).toBe("ghost");
+    expect(link?.className).toContain("min-h_touch");
+    expect(keep?.className).toContain("min-h_touch");
+    expect(note.className).toContain("bg_surface.subtle");
   });
 
   it("Link calls onLink", async () => {

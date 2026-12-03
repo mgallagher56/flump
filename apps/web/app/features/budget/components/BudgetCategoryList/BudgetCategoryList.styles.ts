@@ -25,7 +25,7 @@ export const categoryList = sva({
       alignItems: "center",
       gap: "2",
       width: "100%",
-      py: "3",
+      py: "3.5",
       px: "2",
       mx: "-2",
       boxSizing: "content-box",
@@ -54,7 +54,6 @@ export const categoryList = sva({
       display: "inline-flex",
       alignItems: "center",
       justifyContent: "center",
-      color: "text.secondary",
       flexShrink: 0,
     },
     text: { display: "flex", alignItems: "center", gap: "3", minWidth: 0, flex: 1 },
@@ -68,10 +67,17 @@ export const rowEnd = cva({
   base: {
     display: "inline-flex",
     alignItems: "center",
-    gap: "2",
+    gap: "2.5",
     flexShrink: 0,
     fontVariantNumeric: "tabular-nums",
-    fontWeight: "semibold",
+    fontWeight: "bold",
+  },
+});
+
+export const rowAmount = cva({
+  base: {
+    fontWeight: "bold",
+    fontVariantNumeric: "tabular-nums",
   },
 });
 

@@ -43,19 +43,27 @@ export const AccountLinkNotice: FC<AccountLinkNoticeProps> = ({ offer, onLink, o
 
   return (
     <div aria-label={`About ${offer.rowName}`} className={slots.root} role="note">
-      <p className={slots.entry}>{offer.rowName}</p>
-      <p className={slots.text}>
-        This matches the {AMOUNT_NAME[offer.link]} of{" "}
-        <span className={slots.amount}>
-          {formatCurrency(offer.monthly, { maximumFractionDigits: 0 })}
-        </span>{" "}
-        a month on {offer.accountName}. Link it and it changes when the account does.
-      </p>
+      <div className={slots.copy}>
+        <p className={slots.entry}>{offer.rowName}</p>
+        <p className={slots.text}>
+          This matches the {AMOUNT_NAME[offer.link]} of{" "}
+          <span className={slots.amount}>
+            {formatCurrency(offer.monthly, { maximumFractionDigits: 0 })}
+          </span>{" "}
+          a month on {offer.accountName}. Link it and it changes when the account does.
+        </p>
+      </div>
       <div className={slots.actions}>
         <Button pending={linking} size="sm" variant="outline" onClick={() => void link()}>
           Link to {offer.accountName}
         </Button>
-        <Button disabled={linking} size="sm" variant="outline" onClick={onKeep}>
+        <Button
+          className={slots.keepButton}
+          disabled={linking}
+          size="sm"
+          variant="ghost"
+          onClick={onKeep}
+        >
           Keep my own figure
         </Button>
       </div>
