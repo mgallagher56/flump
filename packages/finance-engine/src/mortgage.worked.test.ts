@@ -490,4 +490,10 @@ describe("calculateMortgageAmortization payoff month from London day 31", () => 
     const res = calculateMortgageAmortization(input, new Date("2026-03-30T23:30:00Z"));
     expect(res.payoffDate).toBe("April 2026");
   });
+
+  it("uses the London date: 00:30 BST on 1 May is a 1 May start, paid off in June", () => {
+    // 23:30 UTC on 30 April is 00:30 on 1 May in London; 1 May plus 1 month is 1 June.
+    const res = calculateMortgageAmortization(input, new Date("2026-04-30T23:30:00Z"));
+    expect(res.payoffDate).toBe("June 2026");
+  });
 });
