@@ -2,6 +2,7 @@ import { selectNetWorthTrend } from "@flump/finance-engine";
 import type { NetWorthTrend } from "@flump/finance-engine";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+import { netWorthDelta } from "../../netWorthDelta";
 import { NetWorthTrendBars, todayLine } from "./NetWorthTrendBars";
 
 const rec = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });
@@ -20,7 +21,7 @@ const rects = (container: HTMLElement) => [...container.querySelectorAll("rect")
 const gapDots = (container: HTMLElement) => [...container.querySelectorAll("[data-gap-dot]")];
 
 describe("NetWorthTrendBars", () => {
-  it("draws solid rounded bars at the engine's fitted heights, with the latest full ink and earlier 58%", () => {
+  it("draws solid rounded bars at the engine's fitted heights, with the latest full ink and earlier 60%", () => {
     // Values 10,000, 12,000, 15,000 -> fittedHeight: 30, 58, 100.
     // Plot height = 82 (TOP 10 to BASE 92):
     //   30% -> h = 24.6, y = 67.4
@@ -38,7 +39,7 @@ describe("NetWorthTrendBars", () => {
       ["44.44", "47.56"],
       ["10", "82"],
     ]);
-    // Width 18, rx 7, solid fill="currentColor", latest opacity 1, earlier 0.58.
+    // Width 18, rx 7, solid fill="currentColor", latest opacity 1, earlier 0.6.
     expect(bars.map((r) => r.getAttribute("width"))).toEqual(["18", "18", "18"]);
     expect(bars.map((r) => r.getAttribute("rx"))).toEqual(["7", "7", "7"]);
     expect(bars.map((r) => r.getAttribute("fill"))).toEqual([
@@ -46,12 +47,14 @@ describe("NetWorthTrendBars", () => {
       "currentColor",
       "currentColor",
     ]);
-    expect(bars.map((r) => r.getAttribute("opacity"))).toEqual(["0.58", "0.58", "1"]);
+    expect(bars.map((r) => r.getAttribute("opacity"))).toEqual(["0.6", "0.6", "1"]);
     expect(bars.map((r) => r.dataset.latest)).toEqual(["false", "false", "true"]);
     expect(bars[2]?.getAttribute("class")).toContain("text.heroFigure");
     expect(bars[0]?.getAttribute("class")).toContain("text.onHero");
     expect(screen.getByTestId("net-worth-trend-plot").getAttribute("viewBox")).toBe("0 0 280 100");
-    expect(container.querySelector("[data-zero-line]")?.getAttribute("y1")).toBe("94");
+    const zeroLine = container.querySelector("[data-zero-line]");
+    expect(zeroLine?.getAttribute("y1")).toBe("94");
+    expect(zeroLine?.getAttribute("opacity")).toBe("0.6");
   });
 
   it("draws level bars at 60% height when months are within the level threshold", () => {
@@ -151,6 +154,7 @@ describe("NetWorthTrendBars", () => {
     expect(gapDots(container)).toHaveLength(2);
     for (const dot of gapDots(container)) {
       expect(dot.getAttribute("cy")).toBe("90");
+      expect(dot.getAttribute("opacity")).toBe("0.6");
     }
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "June 2026: £1,000",
@@ -233,5 +237,227 @@ describe("NetWorthTrendBars", () => {
       />,
     );
     expect(container.querySelector("[style]")).toBeNull();
+  });
+
+  describe("hidden sentences and drawing agree across every engine case (W2)", () => {
+    const cases: Array<{
+      name: string;
+      points: Parameters<typeof selectNetWorthTrend>[0];
+      now?: { month: string; netWorth: number } | null;
+      expectedRectCount: number;
+      expectedDots: number;
+      expectedItems: string[];
+    }> = [
+      {
+        name: "rising run without today",
+        points: [rec("2026-09", 10000), rec("2026-10", 12000), rec("2026-11", 15000)],
+        expectedRectCount: 3,
+        expectedDots: 0,
+        expectedItems: [
+          "September 2026: £10,000",
+          "October 2026: £12,000",
+          "November 2026, the latest: £15,000",
+        ],
+      },
+      {
+        name: "falling run without today",
+        points: [rec("2026-09", 50000), rec("2026-10", 52000), rec("2026-11", 48000)],
+        expectedRectCount: 3,
+        expectedDots: 0,
+        expectedItems: [
+          "September 2026: £50,000",
+          "October 2026: £52,000",
+          "November 2026, the latest: £48,000",
+        ],
+      },
+      {
+        name: "level by share (< 0.5%, R7 allows level bars with up delta)",
+        points: [rec("2026-09", 99501), rec("2026-10", 99800), rec("2026-11", 100000)],
+        expectedRectCount: 3,
+        expectedDots: 0,
+        expectedItems: [
+          "September 2026: £99,501",
+          "October 2026: £99,800",
+          "November 2026, the latest: £100,000",
+        ],
+      },
+      {
+        name: "level by pounds (< £100, R7 allows level bars with up delta)",
+        points: [rec("2026-09", 4901), rec("2026-10", 4950), rec("2026-11", 5000)],
+        expectedRectCount: 3,
+        expectedDots: 0,
+        expectedItems: [
+          "September 2026: £4,901",
+          "October 2026: £4,950",
+          "November 2026, the latest: £5,000",
+        ],
+      },
+      {
+        name: "one month only",
+        points: [rec("2026-11", 42000)],
+        expectedRectCount: 1,
+        expectedDots: 0,
+        expectedItems: ["November 2026, the latest: £42,000"],
+      },
+      {
+        name: "gaps with 1 missed month and 5 missed months (capped at 3 dots)",
+        points: [
+          rec("2026-01", 1000),
+          carried("2026-02", 1000),
+          carried("2026-03", 1000),
+          carried("2026-04", 1000),
+          carried("2026-05", 1000),
+          carried("2026-06", 1000),
+          rec("2026-07", 2000),
+          carried("2026-08", 2000),
+          rec("2026-09", 3000),
+        ],
+        expectedRectCount: 3,
+        expectedDots: 4,
+        expectedItems: [
+          "January 2026: £1,000",
+          "No check-ins from February 2026 to June 2026",
+          "July 2026: £2,000",
+          "No check-in for August 2026",
+          "September 2026, the latest: £3,000",
+        ],
+      },
+      {
+        name: "with today unchanged (Same as -> equal last two bars)",
+        points: [rec("2026-10", 630000), rec("2026-11", 641700)],
+        now: { month: "2026-12", netWorth: 641700 },
+        expectedRectCount: 3,
+        expectedDots: 0,
+        expectedItems: ["October 2026: £630,000", "November 2026: £641,700", "Today: £641,700"],
+      },
+      {
+        name: "with today risen",
+        points: [rec("2026-10", 630000), rec("2026-11", 641700)],
+        now: { month: "2026-12", netWorth: 650000 },
+        expectedRectCount: 3,
+        expectedDots: 0,
+        expectedItems: ["October 2026: £630,000", "November 2026: £641,700", "Today: £650,000"],
+      },
+      {
+        name: "with today fallen",
+        points: [rec("2026-10", 630000), rec("2026-11", 641700)],
+        now: { month: "2026-12", netWorth: 635000 },
+        expectedRectCount: 3,
+        expectedDots: 0,
+        expectedItems: ["October 2026: £630,000", "November 2026: £641,700", "Today: £635,000"],
+      },
+      {
+        name: "without today when this month is checked in",
+        points: [rec("2026-10", 630000), rec("2026-11", 641700), rec("2026-12", 645000)],
+        now: { month: "2026-12", netWorth: 645000 },
+        expectedRectCount: 3,
+        expectedDots: 0,
+        expectedItems: [
+          "October 2026: £630,000",
+          "November 2026: £641,700",
+          "December 2026, the latest: £645,000",
+        ],
+      },
+      {
+        name: "zero-line crossing with gap",
+        points: [
+          rec("2026-07", -1000),
+          carried("2026-08", -1000),
+          rec("2026-09", 1000),
+          rec("2026-10", 3000),
+        ],
+        expectedRectCount: 3,
+        expectedDots: 1,
+        expectedItems: [
+          "July 2026: minus £1,000",
+          "No check-in for August 2026",
+          "September 2026: £1,000",
+          "October 2026, the latest: £3,000",
+        ],
+      },
+      {
+        name: "all negative",
+        points: [rec("2026-09", -4000), rec("2026-10", -2000), rec("2026-11", -1000)],
+        expectedRectCount: 3,
+        expectedDots: 0,
+        expectedItems: [
+          "September 2026: minus £4,000",
+          "October 2026: minus £2,000",
+          "November 2026, the latest: minus £1,000",
+        ],
+      },
+      {
+        name: "month at exactly zero",
+        points: [rec("2026-09", 0), rec("2026-10", 1000), rec("2026-11", 2000)],
+        expectedRectCount: 2,
+        expectedDots: 0,
+        expectedItems: [
+          "September 2026: £0",
+          "October 2026: £1,000",
+          "November 2026, the latest: £2,000",
+        ],
+      },
+    ];
+
+    it.each(cases)(
+      "$name",
+      ({ points, now = null, expectedRectCount, expectedDots, expectedItems }) => {
+        const trend = trendOf(points, { fitted: true, now });
+        const { container } = render(<NetWorthTrendBars trend={trend} />);
+
+        const bars = rects(container);
+        const dots = gapDots(container);
+        const listItems = screen.getAllByRole("listitem").map((li) => li.textContent);
+
+        expect(bars).toHaveLength(expectedRectCount);
+        expect(dots).toHaveLength(expectedDots);
+        expect(listItems).toEqual(expectedItems);
+
+        // Today appears last if and only if data-today="true" is on the final bar.
+        const hasTodayItem = listItems.at(-1)?.startsWith("Today:") ?? false;
+        expect(hasTodayItem).toBe(trend.today !== null);
+        expect(bars.at(-1)?.dataset.today).toBe(trend.today ? "true" : "false");
+
+        // Zero-line dots sit directly on the zero line.
+        const zeroY = container.querySelector("[data-zero-line]")?.getAttribute("y1");
+        if (trend.scale === "zero-line") {
+          for (const dot of dots) expect(dot.getAttribute("cy")).toBe(zeroY);
+        }
+
+        // Check agreement between the delta sentence and the last two drawn bars.
+        const checkIns = trend.bars.filter((b) => !b.isToday);
+        const currentMonth = trend.today
+          ? trend.today.month
+          : (checkIns.at(-1)?.month ?? "2026-11");
+        const currentValue = trend.today
+          ? trend.today.netWorth
+          : (checkIns.at(-1)?.netWorth ?? null);
+        const priorBar = trend.today ? checkIns.at(-1) : checkIns.at(-2);
+        const delta = netWorthDelta(
+          currentValue,
+          priorBar ? { month: priorBar.month, netWorth: priorBar.netWorth } : null,
+          currentMonth,
+        );
+
+        if (bars.length >= 2 && delta) {
+          const prevBar = bars.at(-2)!;
+          const lastBar = bars.at(-1)!;
+          if (delta.direction === "flat") {
+            expect(delta.text).toMatch(/^Same as /);
+            expect(lastBar.getAttribute("height")).toBe(prevBar.getAttribute("height"));
+            expect(lastBar.getAttribute("y")).toBe(prevBar.getAttribute("y"));
+          } else if (!trend.level) {
+            expect(delta.text).toMatch(/ since /);
+            const sameGeom =
+              lastBar.getAttribute("height") === prevBar.getAttribute("height") &&
+              lastBar.getAttribute("y") === prevBar.getAttribute("y");
+            expect(sameGeom).toBe(false);
+          } else {
+            // Under R7, level bars stay equal even when the sentence names a small change.
+            expect(lastBar.getAttribute("height")).toBe(prevBar.getAttribute("height"));
+          }
+        }
+      },
+    );
   });
 });
