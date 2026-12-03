@@ -35,7 +35,7 @@ function mockMedia(initial: MockQueries) {
   const update = (next: Partial<MockQueries>) => {
     Object.assign(state, next);
     for (const set of listeners.values()) {
-      for (const fn of [...set]) {
+      for (const fn of set) {
         fn();
       }
     }
@@ -52,8 +52,16 @@ function TestCard({ enabled = true }: { enabled?: boolean }) {
 
 const box = { left: 100, top: 200, width: 200, height: 100 };
 
-function pointer(el: HTMLElement, type: "pointermove" | "pointerleave", init: object) {
+function pointer(el: HTMLElement, type: "pointermove" | "pointerleave", init: PointerEventInit) {
   fireEvent(el, new PointerEvent(type, { bubbles: true, ...init }));
+}
+
+function setup(enabled = true) {
+  render(<TestCard enabled={enabled} />);
+  const card = screen.getByTestId("card");
+  card.getBoundingClientRect = () =>
+    ({ ...box, right: 300, bottom: 300, x: 100, y: 200 }) as DOMRect;
+  return card;
 }
 
 describe("usePointerLight", () => {
@@ -67,14 +75,6 @@ describe("usePointerLight", () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
-
-  function setup(enabled = true) {
-    render(<TestCard enabled={enabled} />);
-    const card = screen.getByTestId("card");
-    card.getBoundingClientRect = () =>
-      ({ ...box, right: 300, bottom: 300, x: 100, y: 200 }) as DOMRect;
-    return card;
-  }
 
   it("writes --light-x and --light-y once per animation frame with a passive listener for mouse and pen", () => {
     mockMedia({ fineHover: true, reduced: false });

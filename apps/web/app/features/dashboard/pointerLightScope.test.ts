@@ -34,30 +34,29 @@ describe("pointerLightScope (G14)", () => {
   }));
 
   it("attaches usePointerLight and data-pointer-light only to WidgetCard and CheckInRow", () => {
-    const hookUsers = all
-      .filter(
-        ({ file, content }) =>
-          content.includes("usePointerLight") && !file.startsWith("packages/ui/src/hooks/"),
-      )
-      .map(({ file }) => file);
+    const hookUsers = all.flatMap(({ file, content }) =>
+      content.includes("usePointerLight") && !file.startsWith("packages/ui/src/hooks/")
+        ? [file]
+        : [],
+    );
 
     expect(hookUsers.filter((f) => !f.endsWith("packages/ui/src/index.tsx"))).toEqual([
       "apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.tsx",
       "apps/web/app/features/dashboard/components/WidgetCard/WidgetCard.tsx",
     ]);
 
-    const attrUsers = all
-      .filter(({ content }) => content.includes("data-pointer-light"))
-      .map(({ file }) => file);
+    const attrUsers = all.flatMap(({ file, content }) =>
+      content.includes("data-pointer-light") ? [file] : [],
+    );
 
     expect(attrUsers).toEqual([
       "apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.tsx",
       "apps/web/app/features/dashboard/components/WidgetCard/WidgetCard.tsx",
     ]);
 
-    const styleUsers = all
-      .filter(({ content }) => /\bgradients-pointer-light\b|\bpointerLight\b/.test(content))
-      .map(({ file }) => file);
+    const styleUsers = all.flatMap(({ file, content }) =>
+      /\bgradients-pointer-light\b|\bpointerLight\b/.test(content) ? [file] : [],
+    );
 
     expect(styleUsers).toEqual([
       "apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.styles.ts",

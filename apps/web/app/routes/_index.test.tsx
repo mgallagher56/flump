@@ -5,6 +5,7 @@ import {
 } from "@flump/finance-engine";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
+import type { LoaderFunctionArgs } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
 import { default as Index, loader } from "./_index";
@@ -330,16 +331,14 @@ describe("_index route", () => {
         taxRecords: [],
         userProfile: { onboardingCompleted: true },
       } as any);
-      const twoRecorded = (await loader({
+      const twoRecorded = await loader({
         request: new Request("http://localhost/"),
         params: {},
         context: {},
-      } as any)) as any;
-      expect(twoRecorded.netWorthTrend.bars.map((b: any) => b.month)).toEqual([
-        "2026-09",
-        "2026-10",
-        "2026-11",
-      ]);
+      } as LoaderFunctionArgs);
+      expect(twoRecorded).toMatchObject({
+        netWorthTrend: { bars: [{ month: "2026-09" }, { month: "2026-10" }, { month: "2026-11" }] },
+      });
 
       mockWorkspace({
         user: { id: "u1", email: "real@example.com" },
@@ -348,13 +347,13 @@ describe("_index route", () => {
         budgetEntries: [],
         taxRecords: [],
         userProfile: { onboardingCompleted: true },
-      } as any);
-      const noneRecorded = (await loader({
+      });
+      const noneRecorded = await loader({
         request: new Request("http://localhost/"),
         params: {},
         context: {},
-      } as any)) as any;
-      expect(noneRecorded.netWorthTrend).toBeNull();
+      } as LoaderFunctionArgs);
+      expect(noneRecorded).toMatchObject({ netWorthTrend: null });
     } finally {
       vi.useRealTimers();
     }

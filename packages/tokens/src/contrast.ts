@@ -92,20 +92,31 @@ function atAlpha(value: string, alpha: number): string {
   return `rgba(${rgb.join(",")},${own * alpha})`;
 }
 
+/** The layers under a pair's bg, bottom first: a string `under` is one layer, none is surface.card. */
+function layerStack(pair: Pair): ReadonlyArray<string | AlphaLayer> {
+  if (pair.under === undefined) {
+    return ["surface.card"];
+  }
+  return typeof pair.under === "string" ? [pair.under] : pair.under;
+}
+
 /** Contrast of a pair, given a resolver from a semantic path to a colour for a theme. */
 export function pairContrast(
   pair: Pair,
   theme: Theme,
   resolveColor: (path: string, theme: Theme) => string,
 ): number {
-  const layers = Array.isArray(pair.under) ? pair.under : [pair.under ?? "surface.card"];
+  const [base, ...overlays] = layerStack(pair);
+  if (base === undefined) {
+    throw new Error(`${pairLabel(pair, theme)}: the layer stack under the bg is empty`);
+  }
   const layerColor = (layer: string | AlphaLayer): string =>
     typeof layer === "string"
       ? resolveColor(layer, theme)
       : atAlpha(resolveColor(layer.path, theme), layer.alpha);
-  let under = layerColor(layers[0]);
-  for (let i = 1; i < layers.length; i++) {
-    const rgb = toRgb(layerColor(layers[i]), under);
+  let under = layerColor(base);
+  for (const layer of overlays) {
+    const rgb = toRgb(layerColor(layer), under);
     under = `rgb(${rgb.join(",")})`;
   }
   let bg = resolveColor(pair.bg, theme);
@@ -122,7 +133,7 @@ export function pairContrast(
 export function pairLabel(pair: Pair, theme: Theme): string {
   const veil = pair.veil ? ` under ${pair.veil.path} at ${pair.veil.alpha}` : "";
   const fg = pair.alpha === undefined ? pair.fg : `${pair.fg} at ${pair.alpha}`;
-  const layers = Array.isArray(pair.under) ? pair.under : [];
+  const layers = typeof pair.under === "string" || pair.under === undefined ? [] : pair.under;
   const over = layers.length
     ? ` over ${layers.map((l) => (typeof l === "string" ? l : `${l.path} at ${l.alpha}`)).join(" + ")}`
     : "";

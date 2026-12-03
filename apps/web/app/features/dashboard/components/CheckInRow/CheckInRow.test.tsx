@@ -32,7 +32,7 @@ const mockMedia = (fineHover: boolean, reduced = false) => {
   });
 };
 
-const BOX = {
+const BOX: DOMRect = {
   left: 100,
   top: 200,
   width: 200,
@@ -41,6 +41,7 @@ const BOX = {
   bottom: 300,
   x: 100,
   y: 200,
+  toJSON: () => ({}),
 };
 
 describe("CheckInRow", () => {
@@ -147,7 +148,7 @@ describe("CheckInRow", () => {
     expect(row.className).toContain("[@media_print]:[&[data-card]]:bg-i_none");
     expect(row.className).toContain("before:highContrast:d_none");
 
-    row.getBoundingClientRect = () => BOX as DOMRect;
+    row.getBoundingClientRect = () => BOX;
     fireEvent(
       row,
       new PointerEvent("pointermove", {
@@ -157,7 +158,9 @@ describe("CheckInRow", () => {
         clientY: 250,
       }),
     );
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(row.dataset.pointerLit).toBe("true");
     expect(row.style.getPropertyValue("--light-x")).toBe("75%");
     expect(row.style.getPropertyValue("--light-y")).toBe("50%");
@@ -221,7 +224,7 @@ describe("CheckInRow", () => {
     mockMedia(false, false);
     const coarseRender = renderRow({ currentMonth: "2026-11", lastCheckInMonth: "2026-10" });
     const coarseRow = screen.getByTestId("monthly-check-in-card");
-    coarseRow.getBoundingClientRect = () => BOX as DOMRect;
+    coarseRow.getBoundingClientRect = () => BOX;
     fireEvent(
       coarseRow,
       new PointerEvent("pointermove", {
@@ -231,14 +234,16 @@ describe("CheckInRow", () => {
         clientY: 250,
       }),
     );
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(coarseRow.dataset.pointerLit).toBeUndefined();
     coarseRender.unmount();
 
     mockMedia(true, true);
     renderRow({ currentMonth: "2026-11", lastCheckInMonth: "2026-10" });
     const reducedRow = screen.getByTestId("monthly-check-in-card");
-    reducedRow.getBoundingClientRect = () => BOX as DOMRect;
+    reducedRow.getBoundingClientRect = () => BOX;
     fireEvent(
       reducedRow,
       new PointerEvent("pointermove", {
@@ -248,7 +253,9 @@ describe("CheckInRow", () => {
         clientY: 250,
       }),
     );
-    act(() => vi.advanceTimersByTime(16));
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
     expect(reducedRow.dataset.pointerLit).toBeUndefined();
   });
 });
