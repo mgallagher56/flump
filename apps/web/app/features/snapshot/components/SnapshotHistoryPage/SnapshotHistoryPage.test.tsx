@@ -304,6 +304,9 @@ describe("SnapshotHistoryPage", () => {
     expect(hero.textContent).toContain(
       "September to October 2026. November check-in not done yet.",
     );
+    expect(
+      screen.getByRole("button", { name: "How net worth change is worked out" }),
+    ).toBeDefined();
     expect(screen.getByText(fewMonthsPrompt(2))).toBeDefined();
     expect(screen.queryByTestId("net-worth-history-chart")).toBeNull();
     expect(screen.queryByText(/Next check-in/)).toBeNull();

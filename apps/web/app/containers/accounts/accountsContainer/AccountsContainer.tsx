@@ -157,6 +157,7 @@ const AccountsContainer: FC = () => {
             rows={rows}
             totalOwe={netWorth.totalLiabilities}
             totalOwn={netWorth.totalAssets}
+            workings={netWorth.workings}
           />
           <CheckInSheet
             accountDetails={accountDetails as Array<RawAccountDetail>}
