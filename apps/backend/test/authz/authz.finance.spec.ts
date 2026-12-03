@@ -1,9 +1,11 @@
 import "reflect-metadata";
+import { ErrorResponse } from "@flump/api-contract";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Account } from "../../src/entities/account.entity";
 import { BankConnection } from "../../src/entities/bank-connection.entity";
 import { Transaction } from "../../src/entities/transaction.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
 import {
   bootAuthzHarness,
@@ -416,7 +418,7 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
       });
       // The strict body refuses the smuggled ids, nested under `mortgage`.
       expect(probe.status).toBe(400);
-      const paths = (probe.body.issues as Array<{ path: string }>).map((i) => i.path).sort();
+      const paths = (parseBody(ErrorResponse, probe.body).issues ?? []).map((i) => i.path).sort();
       expect(paths).toEqual(["body.mortgage.id", "body.mortgage.userId"]);
       await expectAccountUntouched();
 

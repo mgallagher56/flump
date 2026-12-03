@@ -55,6 +55,7 @@ import {
   historySourceLabel,
   nextCheckInDate,
 } from "~/features/snapshot/snapshotModel";
+import { stringRecord } from "~/test/parse-body";
 
 /**
  * The mobile app's accounts list, account page and net worth history say what web's say (E12 S6,
@@ -64,9 +65,11 @@ import {
  */
 const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 /** Web's i18n strings, where the add button's words live. */
-const COMMON = JSON.parse(
-  readFileSync(new URL("../../../public/locales/en/common.json", import.meta.url), "utf8"),
-) as Record<string, string>;
+const COMMON = stringRecord(
+  JSON.parse(
+    readFileSync(new URL("../../../public/locales/en/common.json", import.meta.url), "utf8"),
+  ),
+);
 
 type Fn<A extends Array<unknown>, R> = (...args: A) => R;
 interface MobileAccounts {

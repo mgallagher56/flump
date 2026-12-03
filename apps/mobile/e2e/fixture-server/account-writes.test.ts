@@ -8,6 +8,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { AccountDetailListResponse, AccountListResponse, etagFor } from "@flump/api-contract";
+import { stringField } from "./parse-body";
 import { startFixtureServer } from "./server";
 import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
@@ -54,7 +55,7 @@ async function signedIn() {
       code_verifier: verifier,
     }),
   });
-  const { access_token } = (await tokens.json()) as { access_token: string };
+  const access_token = stringField(await tokens.json(), "access_token");
   return (path: string, init: { method?: string; body?: unknown; ifMatch?: string } = {}) =>
     fetch(`${server.origin}${path}`, {
       method: init.method ?? "GET",

@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { CreateAccountResponse } from "@flump/api-contract";
 import { calculateCheckInBalance } from "@flump/finance-engine";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AccountDetail } from "../../src/entities/account-detail.entity";
@@ -7,6 +8,7 @@ import { SnapshotCheckin } from "../../src/entities/snapshot-checkin.entity";
 import { writeConnectedSnapshot } from "../../src/modules/snapshots/connected-write";
 import { londonDate, londonYearMonth, monthKey } from "../../src/modules/snapshots/london-date";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
 import {
   bootAuthzHarness,
@@ -71,7 +73,7 @@ describe.skipIf(dbMode === "skip")("authz: snapshots controller (real Postgres)"
     const create = async (token: string, name: string, balance: number) => {
       const res = await h.call("post", "/accounts", token, { name, type: "Saving", balance });
       expect(res.status).toBe(201);
-      return res.body.id as string;
+      return parseBody(CreateAccountResponse, res.body).id;
     };
     accountA = await create(h.tokens.a, "A Saver", 100);
     accountA2 = await create(h.tokens.a, "A Second", 50);
@@ -209,7 +211,7 @@ describe.skipIf(dbMode === "skip")("authz: snapshots controller (real Postgres)"
       monthlyContribution: 1250,
     });
     expect(created.status).toBe(201);
-    const mortgage = created.body.id as string;
+    const mortgage = parseBody(CreateAccountResponse, created.body).id;
     // Without the first-month row the create writes, so 2001-01 is the newest record below.
     await details().delete({ accountId: mortgage });
     expect(
@@ -253,7 +255,7 @@ describe.skipIf(dbMode === "skip")("authz: snapshots controller (real Postgres)"
       monthlyContribution: 265,
     });
     expect(created.status).toBe(201);
-    const loan = created.body.id as string;
+    const loan = parseBody(CreateAccountResponse, created.body).id;
     await details().delete({ accountId: loan });
     // 2001-01 is now the newest record, so the saved balance moves to it (decision 8 option A,
     // system audit slice 4): saved and record no longer drift apart through the API.
@@ -288,7 +290,7 @@ describe.skipIf(dbMode === "skip")("authz: snapshots controller (real Postgres)"
       monthlyContribution: 265,
     });
     expect(created.status).toBe(201);
-    const loan = created.body.id as string;
+    const loan = parseBody(CreateAccountResponse, created.body).id;
     const [y, m] = THIS_MONTH.split("-").map(Number) as [number, number];
     const previous = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
     expect(
@@ -338,7 +340,7 @@ describe.skipIf(dbMode === "skip")("authz: snapshots controller (real Postgres)"
       type: "Credit Card",
       balance: -300,
     });
-    const id = card.body.id as string;
+    const id = parseBody(CreateAccountResponse, card.body).id;
     await put(THIS_MONTH, h.tokens.a, { values: [{ accountId: id, value: 450 }] });
     expect(Number((await rowsFor(id))[0]?.value)).toBe(-450);
     expect(Number((await accounts().findOneBy({ id }))?.balance)).toBe(-450);
@@ -350,7 +352,7 @@ describe.skipIf(dbMode === "skip")("authz: snapshots controller (real Postgres)"
       type: "Credit Card",
       balance: -10,
     });
-    const id = card.body.id as string;
+    const id = parseBody(CreateAccountResponse, card.body).id;
     const batch = await put(THIS_MONTH, h.tokens.a, {
       values: [{ accountId: id.toUpperCase(), value: 700 }],
     });

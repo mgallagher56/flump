@@ -1,6 +1,11 @@
 import "reflect-metadata";
 import { createHash, randomBytes } from "node:crypto";
-import { HOUSEHOLD_INVITATION_TTL_HOURS } from "@flump/api-contract";
+import {
+  AccountExportDocument,
+  CreateHouseholdInvitationResponse,
+  CreateMcpTokenResponse,
+  HOUSEHOLD_INVITATION_TTL_HOURS,
+} from "@flump/api-contract";
 import { Logger } from "@nestjs/common";
 import request from "supertest";
 import {
@@ -24,6 +29,13 @@ import {
 } from "../../src/security/signed-client-ip";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { seedTermsAcceptance } from "../../src/testing/seedTermsAcceptance";
+import {
+  arrayField,
+  numberField,
+  objectField,
+  parseBody,
+  stringField,
+} from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
 import {
   bootAuthzHarness,
@@ -168,7 +180,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
   const createLink = async (token: string) => {
     const res = await h.call("post", "/household/invitations", token, {});
     expect(res.status).toBe(201);
-    return res.body as { token: string; expiresAt: string };
+    return parseBody(CreateHouseholdInvitationResponse, res.body);
   };
   const accept = (token: string, link: string) =>
     h.call("post", "/household/invitations/accept", token, { token: link });
@@ -737,7 +749,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       const res = await h.call("get", "/user-profile/export", h.tokens.b).buffer(true);
       expect(res.status).toBe(200);
       const text = res.text;
-      const doc = JSON.parse(text) as { notes: Array<string> };
+      const doc = parseBody(AccountExportDocument, JSON.parse(text));
       const today = new Date().toISOString().slice(0, 10);
       expect(doc.notes).toContain(
         `Household: you joined a household on ${today}. You do not show your accounts in its summary.`,
@@ -778,7 +790,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
   const mint = async (token: string) => {
     const res = await h.call("post", "/mcp-tokens", token, { name: "agent", expiryDays: 30 });
     expect(res.status).toBe(201);
-    return res.body.rawToken as string;
+    return parseBody(CreateMcpTokenResponse, res.body).rawToken;
   };
 
   const mcpCall = (pat: string, body: object) =>
@@ -792,8 +804,10 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
   const toolNames = async (pat: string): Promise<Array<string>> => {
     const res = await mcpCall(pat, { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
     expect(res.status).toBe(200);
-    const rpc = JSON.parse(rpcText(res)) as { result: { tools: Array<{ name: string }> } };
-    return rpc.result.tools.map((t) => t.name).sort();
+    const rpc: unknown = JSON.parse(rpcText(res));
+    return arrayField(objectField(rpc, "result"), "tools")
+      .map((t) => stringField(t, "name"))
+      .sort();
   };
 
   describe("AI connections see nothing new (G9)", () => {
@@ -838,12 +852,13 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       });
       // Exactly one account, B's own: its £10 counted at the default joint share of 50% is £5
       // (10 x 0.5). A's £4,321.09 at 50% would be £2,160.55 (2,160.545 to the penny): not there.
-      const listed = JSON.parse(
-        (JSON.parse(rpcText(accounts)) as { result: { content: Array<{ text: string }> } }).result
-          .content[0]?.text ?? "{}",
-      ) as { result: { accounts: Array<{ balanceGbp: number }>; returnedCount: number } };
-      expect(listed.result.returnedCount).toBe(1);
-      expect(listed.result.accounts.map((a) => a.balanceGbp)).toEqual([5]);
+      const first = arrayField(objectField(JSON.parse(rpcText(accounts)), "result"), "content")[0];
+      const listed = objectField(
+        JSON.parse(first === undefined ? "{}" : stringField(first, "text")),
+        "result",
+      );
+      expect(numberField(listed, "returnedCount")).toBe(1);
+      expect(arrayField(listed, "accounts").map((a) => numberField(a, "balanceGbp"))).toEqual([5]);
       expect(rpcText(accounts)).not.toContain("2160.55");
     });
   });

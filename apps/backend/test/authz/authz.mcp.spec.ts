@@ -1,5 +1,10 @@
 import "reflect-metadata";
-import { McpInputResponse } from "@flump/api-contract";
+import {
+  CreateAccountResponse,
+  CreateMcpTokenResponse,
+  McpInputResponse,
+  TaxRecordResponse,
+} from "@flump/api-contract";
 import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import { inMemoryQueries } from "@flump/mcp";
 import request from "supertest";
@@ -11,6 +16,14 @@ import { OWNER_KEY } from "../../src/migrations/AccountDetailsOwnerKey1795510000
 import { AgentDataService } from "../../src/modules/agent/agent-data.service";
 import { McpService } from "../../src/modules/agent/mcp.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import {
+  arrayField,
+  booleanField,
+  hasField,
+  objectField,
+  parseBody,
+  stringField,
+} from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
 import { bootAuthzHarness, truncateAll, USER_A, USER_B } from "./support";
 import type { AuthzHarness } from "./support";
@@ -59,7 +72,8 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
   const mint = async (token: string, name: string) => {
     const res = await h.call("post", "/mcp-tokens", token, { name, expiryDays: 30 });
     expect(res.status).toBe(201);
-    return { id: res.body.id as string, rawToken: res.body.rawToken as string };
+    const { id, rawToken } = parseBody(CreateMcpTokenResponse, res.body);
+    return { id, rawToken };
   };
 
   beforeAll(async () => {
@@ -170,11 +184,16 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
           .split("\n")
           .find((l) => l.startsWith("data:"))
           ?.slice(5) ?? "{}");
-    const rpc = JSON.parse(raw) as {
-      result?: { content?: Array<{ text: string }>; isError?: boolean };
-    };
-    const text = rpc.result?.content?.[0]?.text ?? "";
-    return { text, isError: rpc.result?.isError === true, body: JSON.parse(text || "{}") };
+    const rpc: unknown = JSON.parse(raw);
+    const result = hasField(rpc, "result") ? objectField(rpc, "result") : undefined;
+    const first =
+      result !== undefined && hasField(result, "content")
+        ? arrayField(result, "content")[0]
+        : undefined;
+    const text = first === undefined ? "" : stringField(first, "text");
+    const isError =
+      result !== undefined && hasField(result, "isError") && booleanField(result, "isError");
+    return { text, isError, body: JSON.parse(text || "{}") };
   };
 
   const READ_CALLS: Array<[string, Record<string, unknown>]> = [
@@ -222,7 +241,7 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
   const createAccount = async (token: string, body: object) => {
     const res = await h.call("post", "/accounts", token, body);
     expect(res.status).toBe(201);
-    return res.body.id as string;
+    return parseBody(CreateAccountResponse, res.body).id;
   };
 
   it("B's PAT cannot read A's data; A's PAT can", async () => {
@@ -619,7 +638,7 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       ...body,
     });
     expect(res.status).toBe(201);
-    return res.body.id as string;
+    return parseBody(TaxRecordResponse, res.body).id;
   };
 
   const provider = () => h.app.get(AgentDataService);
@@ -786,7 +805,8 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
     });
     expect(res.status).toBe(201);
     expect(res.body.scopes).toContain("write:stage");
-    return { id: res.body.id as string, rawToken: res.body.rawToken as string };
+    const { id, rawToken } = parseBody(CreateMcpTokenResponse, res.body);
+    return { id, rawToken };
   };
 
   /** Audit writes are fire-and-forget; wait until `n` rows have landed. */
