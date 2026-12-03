@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { CreateAccountResponse, ImportBatchResponse } from "@flump/api-contract";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AccountDetail } from "../../src/entities/account-detail.entity";
 import { Account } from "../../src/entities/account.entity";
@@ -10,6 +11,7 @@ import { writeConnectedSnapshot } from "../../src/modules/snapshots/connected-wr
 import { londonDate, londonYearMonth, monthKey } from "../../src/modules/snapshots/london-date";
 import { writeSnapshotRows } from "../../src/modules/snapshots/snapshot-write";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
 import { bootAuthzHarness, MISSING_ID, sansRequestId, truncateAll, USER_A } from "./support";
 import type { AuthzHarness } from "./support";
@@ -113,7 +115,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     const create = async (token: string, name: string, balance: number) => {
       const res = await h.call("post", "/accounts", token, { name, type: "Saving", balance });
       expect(res.status).toBe(201);
-      return res.body.id as string;
+      return parseBody(CreateAccountResponse, res.body).id;
     };
     accountA = await create(h.tokens.a, "A Saver", 100);
     accountB = await create(h.tokens.b, "B Saver", 900);
@@ -203,7 +205,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
 
   it("another user's batch is the same 404 as a missing one on every route", async () => {
     const a = await stage(h.tokens.a, simple());
-    const id = a.body.batchId as string;
+    const id = parseBody(ImportBatchResponse, a.body).batchId;
     const pairs = [
       [await getBatch(h.tokens.b, id), await getBatch(h.tokens.b, MISSING_ID)],
       [await preview(h.tokens.b, id), await preview(h.tokens.b, MISSING_ID)],
@@ -276,7 +278,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
         { accountRef: "card", month: "2020-01", value: 300 },
       ],
     });
-    const id = res.body.batchId as string;
+    const id = parseBody(ImportBatchResponse, res.body).batchId;
     const before = await details().count();
 
     const unmapped = await preview(h.tokens.a, id);
@@ -379,7 +381,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
 
   it("preview refuses another user's account (404), a bad map (400) and closed batches (409)", async () => {
     const a = await stage(h.tokens.a, simple());
-    const id = a.body.batchId as string;
+    const id = parseBody(ImportBatchResponse, a.body).batchId;
     expect((await preview(h.tokens.a, id, { accountMap: { isa: accountB } })).status).toBe(404);
     expect((await preview(h.tokens.a, id, { accountMap: { nope: null } })).status).toBe(400);
     expect((await preview(h.tokens.a, id, { accountMap: { isa: "not-a-uuid" } })).status).toBe(400);
@@ -450,7 +452,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
         { accountRef: "mine", month: THIS_MONTH, value: 4321 },
       ],
     });
-    const id = res.body.batchId as string;
+    const id = parseBody(ImportBatchResponse, res.body).batchId;
     const done = await commit(h.tokens.a, id, { accountMap: { mine: accountA, isa: null } });
     expect(done.status).toBe(200);
     expect(done.body).toMatchObject({
@@ -557,7 +559,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
         { accountRef: "kept", month: "2020-01", value: 8 },
       ],
     });
-    const id = res.body.batchId as string;
+    const id = parseBody(ImportBatchResponse, res.body).batchId;
     await commit(h.tokens.a, id, {
       accountMap: { isa: accountA },
       overwriteManual: ["isa:2020-01"],
@@ -716,7 +718,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
         ],
       }),
     );
-    const id = res.body.batchId as string;
+    const id = parseBody(ImportBatchResponse, res.body).batchId;
     expect(
       (await commit(h.tokens.a, id, { accountMap: { isa: accountA, two: accountA } })).status,
     ).toBe(400);

@@ -46,6 +46,7 @@ import {
   RENTER_FACTS,
 } from "./fixtures";
 import type { PersonaAccount, PersonaBudgetRow } from "./fixtures";
+import { fieldType, hasField, jsonArray, parseBody, stringField } from "./parse-body";
 import { startFixtureServer } from "./server";
 import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
@@ -101,7 +102,7 @@ async function signedIn() {
       code_verifier: verifier,
     }),
   });
-  const { access_token } = (await tokens.json()) as { access_token: string };
+  const access_token = stringField(await tokens.json(), "access_token");
   return (path: string) =>
     fetch(`${server.origin}${path}`, { headers: { authorization: `Bearer ${access_token}` } });
 }
@@ -114,7 +115,7 @@ async function heroFor(data: "owner" | "renter" | "everything") {
   const checkIns = SnapshotCheckInsResponse.parse(
     await (await api("/v1/snapshots/check-ins")).json(),
   );
-  const profile = (await (await api("/v1/user-profile")).json()) as Record<string, unknown>;
+  const profile = parseBody(UserProfileResponse, await (await api("/v1/user-profile")).json());
   // The same engine calls as web's Home loader and the app's useHomeData.
   const basis = netWorthBasisFromProfile(profile);
   const totals = selectNetWorth(new PortfolioSnapshot(accounts, details), basis);
@@ -222,10 +223,11 @@ describe("Home's households", () => {
   it("malformed: GET /accounts has an account with no balance, which the contract refuses", async () => {
     server.setScenario({ data: "malformed" });
     const api = await signedIn();
-    const body = (await (await api("/v1/accounts")).json()) as Array<Record<string, unknown>>;
+    // Deliberately outside the contract, so read with guards rather than the schema.
+    const body = jsonArray(await (await api("/v1/accounts")).json());
     expect(body).toHaveLength(6);
-    expect("balance" in (body[0] ?? {})).toBe(false);
-    expect(body.slice(1).every((a) => typeof a.balance === "number")).toBe(true);
+    expect(hasField(body[0], "balance")).toBe(false);
+    expect(body.slice(1).every((a) => fieldType(a, "balance") === "number")).toBe(true);
     expect(AccountListResponse.safeParse(body).success).toBe(false);
   });
 });
@@ -410,7 +412,7 @@ async function accountsFor(data: "joint" | "twoMonths") {
   const api = await signedIn();
   const accounts = AccountListResponse.parse(await (await api("/v1/accounts")).json());
   const details = AccountDetailListResponse.parse(await (await api("/v1/account-details")).json());
-  const profile = (await (await api("/v1/user-profile")).json()) as Record<string, unknown>;
+  const profile = parseBody(UserProfileResponse, await (await api("/v1/user-profile")).json());
   const basis = netWorthBasisFromProfile(profile);
   const totals = selectNetWorth(new PortfolioSnapshot(accounts, details), basis);
   const rows = accounts.map((a) => ({

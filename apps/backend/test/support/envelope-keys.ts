@@ -34,11 +34,15 @@ export function assertNoLeakedKeys(envelopes: Array<string>): void {
     }
   }
   for (const envelope of envelopes) {
-    const header = JSON.parse(envelope.split("\n")[0] ?? "{}") as Record<string, unknown>;
+    const header: unknown = JSON.parse(envelope.split("\n")[0] ?? "{}");
+    if (typeof header !== "object" || header === null) {
+      throw new Error(`envelope header is not an object: ${JSON.stringify(header)}`);
+    }
     if ("trace" in header) {
       throw new Error("envelope header carries a dynamic sampling context");
     }
-    const sdkKeys = Object.keys(header.sdk ?? {}).sort();
+    const sdk = "sdk" in header ? header.sdk : undefined;
+    const sdkKeys = Object.keys(typeof sdk === "object" && sdk !== null ? sdk : {}).sort();
     if (sdkKeys.join() !== "name,version") {
       throw new Error(`envelope sdk header has unexpected keys: ${sdkKeys.join()}`);
     }

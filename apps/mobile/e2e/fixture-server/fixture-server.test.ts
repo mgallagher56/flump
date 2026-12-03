@@ -16,6 +16,16 @@ import {
 } from "@flump/api-contract";
 import { calculateCheckInBalance } from "@flump/finance-engine";
 import { buildCheckInStore, checkInStepsFor } from "./fixtures";
+import {
+  arrayField,
+  hasField,
+  jsonObject,
+  numberField,
+  objectField,
+  parseBody,
+  stringField,
+  tokenPair,
+} from "./parse-body";
 import { EMULATOR_HOST, FIXTURE_PORT, startFixtureServer } from "./server";
 import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
@@ -84,8 +94,7 @@ async function signIn() {
     code,
     code_verifier: verifier,
   });
-  const json = (await tokens.json()) as { access_token: string; refresh_token: string };
-  return json;
+  return tokenPair(await tokens.json());
 }
 
 function getProfile(token?: string) {
@@ -105,7 +114,7 @@ describe("canned /v1", () => {
   it("refuses the profile without a token, with the one error body", async () => {
     const res = await getProfile();
     expect(res.status).toBe(401);
-    const body = (await res.json()) as { code: string; requestId: string };
+    const body = parseBody(ErrorResponse, await res.json());
     expect(body.code).toBe("unauthorized");
     expect(body.requestId).toBe(res.headers.get("x-request-id"));
   });
@@ -134,7 +143,7 @@ describe("canned /v1", () => {
       headers: { authorization: `Bearer ${access_token}` },
     });
     expect(res.status).toBe(404);
-    expect(((await res.json()) as { code: string }).code).toBe("not_found");
+    expect(parseBody(ErrorResponse, await res.json()).code).toBe("not_found");
   });
 
   it("rejects an access token once it has expired, and accepts it the second before", async () => {
@@ -233,20 +242,16 @@ describe("WorkOS stand-in: code exchange", () => {
     const { access_token, refresh_token } = await signIn();
     expect(refresh_token.length).toBeGreaterThanOrEqual(32);
     const [h, p, s] = access_token.split(".") as [string, string, string];
-    const header = JSON.parse(Buffer.from(h, "base64url").toString()) as {
-      alg: string;
-      kid: string;
-    };
-    const payload = JSON.parse(Buffer.from(p, "base64url").toString()) as Record<string, unknown>;
-    expect(header.alg).toBe("RS256");
-    expect(payload.iss).toBe(`${server.publicOrigin}/user_management/${CLIENT_ID}`);
-    expect(payload.client_id).toBe(CLIENT_ID);
-    expect(payload.exp).toBe(clock / 1000 + 300);
+    const header: unknown = JSON.parse(Buffer.from(h, "base64url").toString());
+    const payload: unknown = JSON.parse(Buffer.from(p, "base64url").toString());
+    expect(stringField(header, "alg")).toBe("RS256");
+    expect(stringField(payload, "iss")).toBe(`${server.publicOrigin}/user_management/${CLIENT_ID}`);
+    expect(stringField(payload, "client_id")).toBe(CLIENT_ID);
+    expect(numberField(payload, "exp")).toBe(clock / 1000 + 300);
 
-    const jwks = (await (await fetch(url(`/sso/jwks/${CLIENT_ID}`))).json()) as {
-      keys: Array<{ kid: string }>;
-    };
-    const jwk = jwks.keys.find((k) => k.kid === header.kid);
+    const jwks: unknown = await (await fetch(url(`/sso/jwks/${CLIENT_ID}`))).json();
+    const kid = stringField(header, "kid");
+    const jwk = arrayField(jwks, "keys").find((k) => stringField(k, "kid") === kid);
     expect(jwk).toMatchObject({ kty: "RSA", alg: "RS256", use: "sig" });
     const key = createPublicKey({ key: jwk as never, format: "jwk" });
     expect(verify("RSA-SHA256", Buffer.from(`${h}.${p}`), key, Buffer.from(s, "base64url"))).toBe(
@@ -264,7 +269,7 @@ describe("WorkOS stand-in: code exchange", () => {
       code_verifier: pkcePair().verifier,
     });
     expect(tokens.status).toBe(400);
-    expect(((await tokens.json()) as { error: string }).error).toBe("invalid_grant");
+    expect(stringField(await tokens.json(), "error")).toBe("invalid_grant");
   });
 
   it("accepts a code once only", async () => {
@@ -302,7 +307,7 @@ describe("WorkOS stand-in: code exchange", () => {
       client_secret: randomBytes(8).toString("hex"),
     });
     expect(tokens.status).toBe(400);
-    expect(((await tokens.json()) as { error: string }).error).toBe("invalid_client");
+    expect(stringField(await tokens.json(), "error")).toBe("invalid_client");
   });
 
   it("accepts a form-encoded body as well as JSON", async () => {
@@ -331,7 +336,7 @@ describe("WorkOS stand-in: refresh", () => {
     const first = await signIn();
     const res = await refresh(first.refresh_token);
     expect(res.status).toBe(200);
-    const next = (await res.json()) as { access_token: string; refresh_token: string };
+    const next = tokenPair(await res.json());
     expect(next.refresh_token).not.toBe(first.refresh_token);
     expect((await getProfile(next.access_token)).status).toBe(200);
     // 29.999 seconds later: inside the grace period, the same pair comes back.
@@ -343,7 +348,7 @@ describe("WorkOS stand-in: refresh", () => {
     clock += 1;
     const late = await refresh(first.refresh_token);
     expect(late.status).toBe(400);
-    expect(((await late.json()) as { error: string }).error).toBe("invalid_grant");
+    expect(stringField(await late.json(), "error")).toBe("invalid_grant");
     // The replacement still works: no reuse detection ends the session.
     expect((await refresh(next.refresh_token)).status).toBe(200);
   });
@@ -360,7 +365,7 @@ describe("WorkOS stand-in: refresh", () => {
     server.setScenario({ refresh: "rejected" });
     const res = await refresh(refresh_token);
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toBe("invalid_grant");
+    expect(stringField(await res.json(), "error")).toBe("invalid_grant");
   });
 
   it("answers 503 in the unavailable scenario and keeps the refresh token usable", async () => {
@@ -446,10 +451,9 @@ describe("where it listens", () => {
   });
 
   it("the e2e build profile points the app at the fixture server's emulator address", () => {
-    const eas = JSON.parse(readFileSync(join(__dirname, "../../eas.json"), "utf8")) as {
-      build: { e2e: { env: { EXPO_PUBLIC_API_URL: string } } };
-    };
-    expect(eas.build.e2e.env.EXPO_PUBLIC_API_URL).toBe(`http://${EMULATOR_HOST}:${FIXTURE_PORT}`);
+    const eas: unknown = JSON.parse(readFileSync(join(__dirname, "../../eas.json"), "utf8"));
+    const env = objectField(objectField(objectField(eas, "build"), "e2e"), "env");
+    expect(stringField(env, "EXPO_PUBLIC_API_URL")).toBe(`http://${EMULATOR_HOST}:${FIXTURE_PORT}`);
   });
 });
 
@@ -752,7 +756,7 @@ describe("check-in routes (S3)", () => {
   });
 
   it("stats give the current month in London, not UTC", async () => {
-    expect((await (await fetch(url("/__fixture/stats"))).json()) as object).toMatchObject({
+    expect(jsonObject(await (await fetch(url("/__fixture/stats"))).json())).toMatchObject({
       currentMonth: "2026-11",
       latestStartedMonth: "2026-10",
       latestCompletedMonth: "2026-10",
@@ -859,9 +863,9 @@ describe("WorkOS stand-in: max_age", () => {
 });
 
 const stats = (query = "") =>
-  fetch(url(`/__fixture/stats${query}`)).then(
-    async (r) => (await r.json()) as { signOuts: number },
-  );
+  fetch(url(`/__fixture/stats${query}`)).then(async (r) => ({
+    signOuts: numberField(await r.json(), "signOuts"),
+  }));
 
 describe("fixture stats: waiting for a sign-out", () => {
   it("with signOutsAtLeast, answers only once the sign-out has landed", async () => {
@@ -900,8 +904,9 @@ describe("canned /v1: version skew (PR #951)", () => {
   ] as const)("the %s backend's profile", async (backend, hasPartnerMode, hasExtra) => {
     server.setScenario({ backend });
     const { access_token } = await signIn();
-    const body = (await (await getProfile(access_token)).json()) as Record<string, unknown>;
-    expect("partnerMode" in body).toBe(hasPartnerMode);
-    expect("fieldFromALaterBackend" in body).toBe(hasExtra);
+    // Older and newer backends differ from this contract on purpose, so read with guards.
+    const body = jsonObject(await (await getProfile(access_token)).json());
+    expect(hasField(body, "partnerMode")).toBe(hasPartnerMode);
+    expect(hasField(body, "fieldFromALaterBackend")).toBe(hasExtra);
   });
 });

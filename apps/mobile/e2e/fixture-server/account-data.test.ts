@@ -7,6 +7,14 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { ErrorResponse } from "@flump/api-contract";
+import {
+  fieldType,
+  jsonObject,
+  numberField,
+  objectField,
+  stringField,
+  tokenPair,
+} from "./parse-body";
 import { startFixtureServer } from "./server";
 import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
@@ -53,7 +61,7 @@ async function signIn() {
       code_verifier: verifier,
     }),
   });
-  return (await res.json()) as { access_token: string; refresh_token: string };
+  return tokenPair(await res.json());
 }
 
 async function refresh(token: string) {
@@ -69,10 +77,7 @@ async function refresh(token: string) {
 }
 
 const claims = (token: string) =>
-  JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()) as Record<
-    string,
-    unknown
-  >;
+  jsonObject(JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString()));
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
@@ -91,11 +96,13 @@ describe("auth_time", () => {
   it("is the sign-in time, in seconds, and a refresh carries it unchanged", async () => {
     const tokens = await signIn();
     const signedInAt = Math.floor(clock / 1000);
-    expect(claims(tokens.access_token).auth_time).toBe(signedInAt);
+    expect(numberField(claims(tokens.access_token), "auth_time")).toBe(signedInAt);
     clock += 5 * 60 * 1000;
-    const next = (await (await refresh(tokens.refresh_token)).json()) as { access_token: string };
-    expect(claims(next.access_token).auth_time).toBe(signedInAt);
-    expect(claims(next.access_token).iat).toBe(signedInAt + 300);
+    const next = {
+      access_token: stringField(await (await refresh(tokens.refresh_token)).json(), "access_token"),
+    };
+    expect(numberField(claims(next.access_token), "auth_time")).toBe(signedInAt);
+    expect(numberField(claims(next.access_token), "iat")).toBe(signedInAt + 300);
   });
 });
 
@@ -110,8 +117,9 @@ describe("GET /v1/user-profile/export", () => {
       'attachment; filename="flump-export-2026-11-27.json"',
     );
     expect(res.headers.get("cache-control")).toBe("no-store");
-    const body = (await res.json()) as { profile: { email: string } };
-    expect(typeof body.profile.email).toBe("string");
+    // The fixture's export carries the email, which the strict export schema has no field for.
+    const profile = objectField(await res.json(), "profile");
+    expect(fieldType(profile, "email")).toBe("string");
     expect(server.stats().exports).toBe(1);
     expect((await fetch(url("/v1/user-profile/export"))).status).toBe(401);
     expect(server.stats().exports).toBe(1);
@@ -188,7 +196,9 @@ describe("DELETE /v1/user-profile", () => {
   it("a sign-in more than 15 minutes old is refused, at any scenario", async () => {
     const tokens = await signIn();
     clock += FIFTEEN_MINUTES + 1000;
-    const next = (await (await refresh(tokens.refresh_token)).json()) as { access_token: string };
+    const next = {
+      access_token: stringField(await (await refresh(tokens.refresh_token)).json(), "access_token"),
+    };
     const res = await deleteAccount(next.access_token);
     expect(res.status).toBe(403);
     expect(await errorCode(res)).toBe("recent_login_required");
@@ -219,7 +229,9 @@ describe("signing in as a different person", () => {
     const first = await signIn();
     server.setScenario({ signInAs: "other" });
     const second = await signIn();
-    expect(claims(second.access_token).sub).not.toBe(claims(first.access_token).sub);
-    expect(String(claims(second.access_token).sub)).toMatch(/^user_/);
+    expect(stringField(claims(second.access_token), "sub")).not.toBe(
+      stringField(claims(first.access_token), "sub"),
+    );
+    expect(stringField(claims(second.access_token), "sub")).toMatch(/^user_/);
   });
 });

@@ -1,8 +1,10 @@
 import "reflect-metadata";
+import { CreateAccountResponse } from "@flump/api-contract";
 import { decryptReceiptData } from "@flump/banking/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { TaxRecord } from "../../src/entities/tax-record.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
 import {
   bootAuthzHarness,
@@ -337,7 +339,7 @@ describe.skipIf(dbMode === "skip")("authz: tax controller (real Postgres)", () =
       balance: 250_000,
     });
     expect(res.status).toBe(201);
-    return res.body.id as string;
+    return parseBody(CreateAccountResponse, res.body).id;
   };
 
   describe("accountId links (slice 7)", () => {

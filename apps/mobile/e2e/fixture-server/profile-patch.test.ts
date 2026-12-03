@@ -7,12 +7,20 @@
  * keeps the change until a reset, so Home's figure follows it in the Maestro flow.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { AccountDetailListResponse, AccountListResponse, etagFor } from "@flump/api-contract";
+import {
+  AccountDetailListResponse,
+  AccountListResponse,
+  ErrorResponse,
+  etagFor,
+  UpdateProfileResponse,
+  UserProfileResponse,
+} from "@flump/api-contract";
 import {
   netWorthBasisFromProfile,
   PortfolioSnapshot,
   selectNetWorth,
 } from "@flump/finance-engine/net-worth";
+import { parseBody, stringField } from "./parse-body";
 import { startFixtureServer } from "./server";
 import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
@@ -59,7 +67,7 @@ async function signedIn() {
       code_verifier: verifier,
     }),
   });
-  const { access_token } = (await tokens.json()) as { access_token: string };
+  const access_token = stringField(await tokens.json(), "access_token");
   return (path: string, init: { method?: string; body?: unknown; ifMatch?: string } = {}) =>
     fetch(`${server.origin}${path}`, {
       method: init.method ?? "GET",
@@ -74,9 +82,7 @@ async function signedIn() {
 
 type Api = Awaited<ReturnType<typeof signedIn>>;
 const profileOf = async (api: Api) =>
-  (await (await api("/v1/user-profile")).json()) as Record<string, unknown> & {
-    updatedAt: string;
-  };
+  parseBody(UserProfileResponse, await (await api("/v1/user-profile")).json());
 
 describe("PATCH /v1/user-profile", () => {
   it("saves a change sent with the current version, moves the version on, and GET returns it", async () => {
@@ -89,7 +95,7 @@ describe("PATCH /v1/user-profile", () => {
       ifMatch: etagFor(before.updatedAt),
     });
     expect(res.status).toBe(200);
-    const saved = (await res.json()) as Record<string, unknown>;
+    const saved = parseBody(UpdateProfileResponse, await res.json());
     expect(saved.netWorthCountsProperty).toBe(false);
     // One millisecond on: always later than the version it replaced.
     expect(saved.updatedAt).toBe(new Date(NOW + 1).toISOString());
@@ -107,9 +113,7 @@ describe("PATCH /v1/user-profile", () => {
     const figure = async () =>
       selectNetWorth(
         new PortfolioSnapshot(accounts, details),
-        netWorthBasisFromProfile(
-          (await profileOf(api)) as Parameters<typeof netWorthBasisFromProfile>[0],
-        ),
+        netWorthBasisFromProfile(await profileOf(api)),
       ).netWorth;
     const counted = await figure();
     await api("/v1/user-profile", { method: "PATCH", body: { netWorthCountsProperty: false } });
@@ -130,7 +134,7 @@ describe("PATCH /v1/user-profile", () => {
       ifMatch: etagFor("2026-01-01T00:00:00.000Z"),
     });
     expect(res.status).toBe(412);
-    expect(((await res.json()) as { code: string }).code).toBe("precondition_failed");
+    expect(parseBody(ErrorResponse, await res.json()).code).toBe("precondition_failed");
     expect((await profileOf(api)).checkInDay).toBeNull();
   });
 
@@ -141,7 +145,7 @@ describe("PATCH /v1/user-profile", () => {
     const api = await signedIn();
     const res = await api("/v1/user-profile", { method: "PATCH", body });
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { code: string }).code).toBe("validation_failed");
+    expect(parseBody(ErrorResponse, await res.json()).code).toBe("validation_failed");
   });
 
   it("a reset forgets the change", async () => {

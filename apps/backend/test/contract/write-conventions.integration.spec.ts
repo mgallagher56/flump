@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { PAGE_LIMITS } from "@flump/api-contract";
+import { AccountResponse, CreateAccountResponse, PAGE_LIMITS } from "@flump/api-contract";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { claimVersion, expectedVersion } from "../../src/contract/etag";
 import { Account } from "../../src/entities/account.entity";
@@ -8,6 +8,7 @@ import { IdempotencyKey } from "../../src/entities/idempotency-key.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { bootAuthzHarness, sansRequestId, truncateAll, USER_A } from "../authz/support";
 import type { AuthzHarness } from "../authz/support";
+import { idField, jsonArray, parseBody } from "../support/parse-body";
 
 // Migrations run on boot; see test/authz/support.ts.
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
@@ -48,7 +49,7 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
   const createAccount = async (name: string, token = h.tokens.a) => {
     const res = await h.call("post", "/accounts", token, { name, type: "Saving", balance: 100 });
     expect(res.status).toBe(201);
-    return res.body as { id: string; updatedAt: string };
+    return parseBody(CreateAccountResponse, res.body);
   };
 
   /** Follows X-Next-Cursor from `path` until the last page; returns each page's ids. */
@@ -61,7 +62,7 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
       const res = await h.call("get", url, h.tokens.a);
       expect(res.status, url).toBe(200);
       expect(Array.isArray(res.body)).toBe(true);
-      pages.push((res.body as Array<{ id: string | number }>).map((r) => String(r.id)));
+      pages.push(jsonArray(res.body).map((r) => String(idField(r))));
       cursor = res.headers["x-next-cursor"];
       if (!cursor) {
         return pages;
@@ -436,7 +437,10 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
         return claimVersion(em.getRepository(Account), { id, user_id: USER_A }, expected);
       });
       expect(claim).toBe("updated");
-      const bumped = (await h.call("get", `/accounts/${id}`, h.tokens.a)).body.updatedAt as string;
+      const bumped = parseBody(
+        AccountResponse,
+        (await h.call("get", `/accounts/${id}`, h.tokens.a)).body,
+      ).updatedAt;
       // A bump written in Auckland wall-clock time would be about 13 hours ahead.
       expect(Math.abs(new Date(bumped).getTime() - before)).toBeLessThan(60_000);
       // And the old version no longer matches under a non-UTC session either.

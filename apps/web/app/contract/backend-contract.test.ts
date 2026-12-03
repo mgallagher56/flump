@@ -28,6 +28,7 @@ import {
   BudgetEntryResponse,
   CreateAccountResponse,
   DeleteBudgetEntryResponse,
+  TermsStatusResponse,
 } from "@flump/api-contract";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
@@ -44,6 +45,7 @@ import type { ContractSchema } from "@flump/api-client";
 import { apiConfig } from "~/config.server";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { buildOnboardingSeedJobs } from "~/services/onboarding-seed";
+import { parseBody } from "~/test/parse-body";
 import { action as accountsAction } from "../routes/app.accounts._index";
 import { action as debtAction } from "../routes/app.debt";
 
@@ -185,10 +187,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           // acceptance page does: every other route answers 403 terms_not_accepted until then.
           const res = await fetch(`${baseUrl}/v1/user-profile/terms-acceptance`, { headers: auth });
           if (res.ok) {
-            const status = (await res.json()) as {
-              terms: { version: string };
-              privacyNotice: { version: string };
-            };
+            const status = parseBody(TermsStatusResponse, await res.json());
             const agreed = await fetch(`${baseUrl}/v1/user-profile/terms-acceptance`, {
               method: "POST",
               headers: { ...auth, "Content-Type": "application/json" },

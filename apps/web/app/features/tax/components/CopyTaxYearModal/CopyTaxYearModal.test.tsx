@@ -2,6 +2,7 @@ import type { TaxRecord } from "@flump/finance-engine";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, test, vi } from "vite-plus/test";
+import { jsonArray, stringField } from "~/test/parse-body";
 import customRender from "~/testUtils/customRender";
 import { CopyTaxYearModal } from "./CopyTaxYearModal";
 import type { CopyTaxYearModalProps } from "./CopyTaxYearModal";
@@ -154,8 +155,8 @@ describe("<CopyTaxYearModal />", () => {
       ),
     ).toBeDefined();
     fireEvent.click(screen.getByText("Copy records"));
-    const copied = JSON.parse(String(mockSubmit.mock.calls[0][0].records)) as Array<TaxRecord>;
-    expect(copied.map((r) => r.category)).toEqual(["rental_income"]);
+    const copied = jsonArray(JSON.parse(String(mockSubmit.mock.calls[0][0].records)));
+    expect(copied.map((r) => stringField(r, "category"))).toEqual(["rental_income"]);
   });
 
   test("leaves salary records out of the copy and says so once", () => {
@@ -175,8 +176,8 @@ describe("<CopyTaxYearModal />", () => {
       screen.getAllByText("Salary records are not copied. Your salary comes from your profile."),
     ).toHaveLength(1);
     fireEvent.click(screen.getByText("Copy records"));
-    const copied = JSON.parse(String(mockSubmit.mock.calls[0][0].records)) as Array<TaxRecord>;
-    expect(copied.map((r) => r.category)).toEqual(["rental_income"]);
+    const copied = jsonArray(JSON.parse(String(mockSubmit.mock.calls[0][0].records)));
+    expect(copied.map((r) => stringField(r, "category"))).toEqual(["rental_income"]);
   });
 
   test("says nothing about salary records when there are none", () => {
