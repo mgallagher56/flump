@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import {
   bridgePayoffMonth,
   calculateAvalanche,
@@ -418,5 +418,121 @@ describe("debt-payoff module", () => {
       expect(bridgePayoffMonth(single)).toBe(40);
       expect(compareAvalancheAndSnowball([card], 0).avalanche.months).toBe(40);
     });
+  });
+
+  describe("London calendar month labels and sequences", () => {
+    const originalTz = process.env.TZ;
+
+    afterAll(() => {
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
+      vi.resetModules();
+    });
+
+    async function loadDebtPayoffUnder(tz?: string) {
+      if (tz === undefined) {
+        if (originalTz === undefined) delete process.env.TZ;
+        else process.env.TZ = originalTz;
+      } else {
+        process.env.TZ = tz;
+      }
+      vi.resetModules();
+      return import("./debt-payoff.js");
+    }
+
+    const sixMonthDebt: DebtItem = {
+      id: "seq-card",
+      name: "Sequence Card",
+      balanceGbp: 600,
+      interestRateApr: 0,
+      minimumPaymentGbp: 100,
+      debtType: "credit_card",
+      promoAprExpiryDate: "2028-01-01",
+    };
+
+    for (const tz of [undefined, "America/Los_Angeles", "Pacific/Auckland"]) {
+      const tzLabel = tz ?? "default";
+
+      it(`uses London calendar month at GMT boundary (31 Jan / 1 Feb) in ${tzLabel}`, async () => {
+        const mod = await loadDebtPayoffUnder(tz);
+        // 31 Jan 2027 23:30 GMT -> January 2027 in London (1 Feb in Auckland)
+        const jan31Late = new Date("2027-01-31T23:30:00Z");
+        const resJan = mod.calculateDebtSchedule([], 100, "AVALANCHE", {
+          referenceDate: jan31Late,
+        });
+        expect(resJan.debtFreeDate).toBe("January 2027");
+
+        // 1 Feb 2027 00:30 GMT -> February 2027 in London (31 Jan in Los Angeles)
+        const feb1Early = new Date("2027-02-01T00:30:00Z");
+        const resFeb = mod.calculateDebtSchedule([], 100, "AVALANCHE", {
+          referenceDate: feb1Early,
+        });
+        expect(resFeb.debtFreeDate).toBe("February 2027");
+        expect(resFeb.crossoverProjection.slice(0, 3).map((m) => m.calendarDate)).toEqual([
+          "2027-03",
+          "2027-04",
+          "2027-05",
+        ]);
+      });
+
+      it(`uses London calendar month and consecutive sequence at BST boundary (30 Apr / 1 May) in ${tzLabel}`, async () => {
+        const mod = await loadDebtPayoffUnder(tz);
+        // 30 Apr 2027 23:30 BST (22:30 UTC) -> April 2027 in London
+        const apr30Late = new Date("2027-04-30T22:30:00Z");
+        const resApr0 = mod.calculateDebtSchedule([], 100, "AVALANCHE", {
+          referenceDate: apr30Late,
+        });
+        expect(resApr0.debtFreeDate).toBe("April 2027");
+
+        const resApr6 = mod.calculateDebtSchedule([sixMonthDebt], 0, "AVALANCHE", {
+          referenceDate: apr30Late,
+        });
+        expect(resApr6.schedule.map((m) => m.calendarDate)).toEqual([
+          "2027-05",
+          "2027-06",
+          "2027-07",
+          "2027-08",
+          "2027-09",
+          "2027-10",
+        ]);
+
+        // 1 May 2027 00:30 BST (30 Apr 23:30 UTC) -> May 2027 in London
+        const may1Early = new Date("2027-04-30T23:30:00Z");
+        const resMay0 = mod.calculateDebtSchedule([], 100, "AVALANCHE", {
+          referenceDate: may1Early,
+        });
+        expect(resMay0.debtFreeDate).toBe("May 2027");
+        expect(resMay0.crossoverProjection.slice(0, 4).map((m) => m.calendarDate)).toEqual([
+          "2027-06",
+          "2027-07",
+          "2027-08",
+          "2027-09",
+        ]);
+
+        const resMay6 = mod.calculateDebtSchedule([sixMonthDebt], 0, "AVALANCHE", {
+          referenceDate: may1Early,
+        });
+        expect(resMay6.schedule.map((m) => m.calendarDate)).toEqual([
+          "2027-06",
+          "2027-07",
+          "2027-08",
+          "2027-09",
+          "2027-10",
+          "2027-11",
+        ]);
+        expect(resMay6.firstQuickWinDate).toBe("November 2027");
+
+        const cliff = mod.analyzePromoCliff(sixMonthDebt, 2, may1Early);
+        expect(cliff?.projectedPayoffDate).toBe("July 2027");
+
+        const crossover = mod.projectCrossoverWealth(100, may1Early);
+        expect(crossover.slice(0, 4).map((m) => m.calendarDate)).toEqual([
+          "2027-06",
+          "2027-07",
+          "2027-08",
+          "2027-09",
+        ]);
+      });
+    }
   });
 });
