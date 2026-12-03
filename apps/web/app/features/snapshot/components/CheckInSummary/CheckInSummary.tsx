@@ -1,4 +1,4 @@
-import { Button, Illustration, OrbImage, StatusBadge } from "@repo/ui";
+import { Button, Illustration, OrbImage, StatusBadge, useMotionPreference } from "@repo/ui";
 import { type FC, useEffect, useRef, useState } from "react";
 import type { CheckInSummary as CheckInSummaryModel } from "../../checkInModel";
 import {
@@ -27,6 +27,7 @@ import {
   summaryLine,
   summaryOrbLeft,
   summaryOrbRight,
+  summaryPicture,
   summaryRoot,
   summaryScene,
   summarySubheading,
@@ -65,17 +66,23 @@ export const CheckInSummary: FC<CheckInSummaryProps> = ({
   }, []);
   const visible = showAll ? summary.changed : summary.changed.slice(0, SUMMARY_VISIBLE);
   const brief = formatMonthInBrief(month, summary);
+  // The finished picture settles once (prototype tier B), unless the device or Flump's own motion
+  // choice asks for reduced motion. The orbs beside it never move.
+  const { system, chosen } = useMotionPreference();
+  const settle = !system && !chosen;
 
   return (
     <div className={summaryRoot()} data-testid="checkin-summary" id="checkin-summary">
-      <div className={summaryScene()}>
+      <div className={summaryScene()} data-checkin-scene="">
         <OrbImage className={summaryOrbLeft()} emphasis="quiet" size={40} tone="sky" />
-        <Illustration
-          id="checkin-summary-scene"
-          scene="check-in-done"
-          size="sm"
-          variant="document"
-        />
+        <span className={summaryPicture()} data-settle={settle ? "" : undefined}>
+          <Illustration
+            id="checkin-summary-scene"
+            scene="check-in-done"
+            size="sm"
+            variant="document"
+          />
+        </span>
         <OrbImage className={summaryOrbRight()} emphasis="quiet" size={24} tone="violet" />
       </div>
       <h3 className={summaryHeading()} ref={heading} tabIndex={-1}>
