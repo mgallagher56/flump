@@ -28,6 +28,11 @@ import { colourReference } from "./lib/colourReference";
 
 export const GRAIN_DIR = resolve(import.meta.dir, "../packages/ui/src/assets/grain");
 export const GRAIN_MANIFEST = join(GRAIN_DIR, "grain.manifest.json");
+/**
+ * The same tiles for the mobile app (E12 M1), whose bundler takes images from its own folder: byte
+ * for byte copies of the ones above, written by this script and checked by its test.
+ */
+export const MOBILE_GRAIN_DIR = resolve(import.meta.dir, "../apps/mobile/assets/grain");
 /** Bump when anything below changes what the tiles look like. */
 const GRAIN_SCENE_VERSION = 1;
 const GRAIN_TILE_PX = 160;
@@ -78,6 +83,34 @@ export const grainInputHash = () =>
 
 export const grainFileName = (strength: GrainStrength, theme: GrainTheme) =>
   `grain-${strength}-${theme}.webp`;
+
+/** The mobile tiles that are missing or differ from the generated ones; empty when in step. */
+export function mobileGrainDrift(): string[] {
+  const drift: string[] = [];
+  for (const strength of GRAIN_STRENGTHS) {
+    for (const theme of GRAIN_THEMES) {
+      const name = grainFileName(strength, theme);
+      const source = readFileSync(join(GRAIN_DIR, name));
+      let copy: Buffer | null = null;
+      try {
+        copy = readFileSync(join(MOBILE_GRAIN_DIR, name));
+      } catch {
+        // Missing: reported below.
+      }
+      if (!copy || !copy.equals(source)) drift.push(name);
+    }
+  }
+  return drift;
+}
+
+/** Writes the mobile copies of every tile; returns the names it had to change. */
+function syncMobileGrainTiles(): string[] {
+  const changed = mobileGrainDrift();
+  for (const name of changed) {
+    writeFileSync(join(MOBILE_GRAIN_DIR, name), readFileSync(join(GRAIN_DIR, name)));
+  }
+  return changed;
+}
 
 /** Resolves a token reference such as `{colors.mint.950}` to its stored colour. */
 const resolveColour = (value: string): string => {
@@ -191,6 +224,8 @@ async function main() {
       2,
     )}\n`,
   );
+  for (const name of syncMobileGrainTiles())
+    console.log(`apps/mobile/assets/grain/${name}: written`);
   for (const strength of GRAIN_STRENGTHS) {
     for (const theme of GRAIN_THEMES) {
       const bytes = readFileSync(join(GRAIN_DIR, grainFileName(strength, theme))).length;
