@@ -64,3 +64,8 @@ export const NothingChanged: Story = {
 };
 
 export const NothingChangedDark: Story = { ...NothingChanged, globals: { theme: "dark" } };
+
+export const ForcedColours: Story = {
+  ...Saved,
+  parameters: { chromatic: { forcedColors: "active" } },
+};

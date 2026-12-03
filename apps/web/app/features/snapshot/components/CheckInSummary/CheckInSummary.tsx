@@ -1,6 +1,5 @@
-import { Button, Illustration, StatusBadge } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
-import type { FC } from "react";
+import { Button, Illustration, OrbImage, StatusBadge } from "@repo/ui";
+import { type FC, useEffect, useRef, useState } from "react";
 import type { CheckInSummary as CheckInSummaryModel } from "../../checkInModel";
 import {
   CHECK_IN_COPY,
@@ -18,12 +17,16 @@ import {
   changeName,
   changeRow,
   changesList,
+  changesSection,
   netWorthBlock,
+  netWorthChange,
   netWorthFigure,
   netWorthLabel,
   summaryActions,
   summaryHeading,
   summaryLine,
+  summaryOrbLeft,
+  summaryOrbRight,
   summaryRoot,
   summaryScene,
   summarySubheading,
@@ -66,7 +69,14 @@ export const CheckInSummary: FC<CheckInSummaryProps> = ({
   return (
     <div className={summaryRoot()} data-testid="checkin-summary" id="checkin-summary">
       <div className={summaryScene()}>
-        <Illustration id="checkin-summary-scene" scene="check-in-done" settle={false} size="sm" />
+        <OrbImage className={summaryOrbLeft()} emphasis="quiet" size={40} tone="sky" />
+        <Illustration
+          id="checkin-summary-scene"
+          scene="check-in-done"
+          size="sm"
+          variant="document"
+        />
+        <OrbImage className={summaryOrbRight()} emphasis="quiet" size={24} tone="violet" />
       </div>
       <h3 className={summaryHeading()} ref={heading} tabIndex={-1}>
         {formatWarmConfirmation({ kind: "checkInFinished", month })}
@@ -87,7 +97,7 @@ export const CheckInSummary: FC<CheckInSummaryProps> = ({
       ) : null}
 
       {summary.changed.length > 0 ? (
-        <section aria-labelledby="checkin-changes-heading">
+        <section aria-labelledby="checkin-changes-heading" className={changesSection()}>
           <h4 className={summarySubheading()} id="checkin-changes-heading">
             {CHECK_IN_COPY.whatChanged}
           </h4>
@@ -124,7 +134,7 @@ export const CheckInSummary: FC<CheckInSummaryProps> = ({
           <p className={netWorthLabel()}>{CHECK_IN_COPY.netWorth}</p>
           <p className={netWorthFigure()}>{checkInWholeTotal(summary.netWorth)}</p>
           {summary.change !== null ? (
-            <p className={summaryLine()}>
+            <p className={netWorthChange()}>
               {checkInNetWorthChange(summary.change, summary.previousMonth)}
             </p>
           ) : null}
