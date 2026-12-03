@@ -1,5 +1,5 @@
 import { light } from "@flump/tokens/native";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { Dimensions, StyleSheet, type TextStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -111,5 +111,53 @@ describe("AccountRow", () => {
     expect(
       screen.getByRole("link", { name: "Residential mortgage, Mortgage, Joint, 50%, £93,000" }),
     ).toBeOnTheScreen();
+  });
+  describe('at the largest text size (M1 step 5 round 2, iOS: "Persona / l current")', () => {
+    const at = (textScale: number) =>
+      render(
+        <ThemeProvider scheme="light" textScale={textScale}>
+          <AccountRow {...accountRowStates.debtWithTile} testID="r" />
+        </ThemeProvider>,
+      );
+    const hidden = { includeHiddenElements: true };
+
+    it("from 150% the balance sits under the name and type, never on the name's line", async () => {
+      await at(1.5);
+      const words = screen.getByTestId("r-words");
+      expect(within(words).getByTestId("r-balance")).toBeOnTheScreen();
+      // Last in the words column: name, type line, then the figure.
+      const kids = words.children as { props: { testID?: string } }[];
+      expect(kids[kids.length - 1]?.props.testID).toBe("r-balance");
+      expect(StyleSheet.flatten(screen.getByTestId("r").props.style)).toMatchObject({
+        flexDirection: "row",
+        alignItems: "flex-start",
+      });
+      // The figure keeps its one line and its floor (Money's fitScale: numeric.sm 14 / body.md 16).
+      const balance = screen.getByTestId("r-balance").props;
+      expect(balance.numberOfLines).toBe(1);
+      expect(balance.minimumFontScale).toBe(0.875);
+    });
+
+    it("below 150% the balance sits beside the words, as web's row", async () => {
+      await at(1.4);
+      expect(within(screen.getByTestId("r-words")).queryByTestId("r-balance")).toBeNull();
+      expect(screen.getByTestId("r-balance")).toBeOnTheScreen();
+      expect(StyleSheet.flatten(screen.getByTestId("r").props.style)).toMatchObject({
+        alignItems: "center",
+      });
+    });
+
+    it("the tile stays at web's 40 points, so it takes no width from the name", async () => {
+      await at(2);
+      const tile = screen.getByTestId("r-tile", hidden);
+      expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ width: 40, height: 40 });
+    });
+
+    it("the type line breaks only between words", async () => {
+      await at(2);
+      const type = screen.getByText("Credit card · Rate not added").props;
+      expect(type.numberOfLines).toBe(6);
+      expect(type.adjustsFontSizeToFit).toBe(true);
+    });
   });
 });

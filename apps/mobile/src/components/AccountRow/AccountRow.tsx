@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Icon } from "../Icon";
 import { IconTile } from "../IconTile";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
@@ -40,6 +41,9 @@ export interface AccountRowProps {
  * from the card's edge, 12 between tile and words, secondary words lifted on the grained card): the name, the type line under it and
  * one balance, opening the account's page. One element for a screen reader ("Residential mortgage,
  * Mortgage, £186,000"), at least 48 high. A debt is the amount owed, in the ordinary text colour.
+ * From 150% text the balance goes under the name and type at the words' full width, and the tile
+ * stays at 40 points, so the name never shares its line with the figure and splits mid-word
+ * (M1 step 5, iOS at the largest text size: "Persona / l current", "Joint, 5/0/%").
  */
 export function AccountRow({
   name,
@@ -54,6 +58,7 @@ export function AccountRow({
 }: AccountRowProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const stacked = useLargeText();
   const figure = balance === undefined ? null : balance;
   // The type line's "·" is sight only; a screen reader hears commas.
   const spoken = [
@@ -64,15 +69,23 @@ export function AccountRow({
   ]
     .filter(Boolean)
     .join(", ");
+  const balanceFigure = (
+    <Money value={figure} size="md" testID={testID ? `${testID}-balance` : undefined} />
+  );
   const content = (
     <>
       {tile ? (
-        <IconTile name={tile.name} tone={tile.tone} testID={testID && `${testID}-tile`} />
+        <IconTile
+          name={tile.name}
+          tone={tile.tone}
+          growWithText={!stacked}
+          testID={testID && `${testID}-tile`}
+        />
       ) : null}
-      <View style={styles.text}>
+      <View style={styles.text} testID={testID && `${testID}-words`}>
         <Text wholeWords>{name}</Text>
         {typeLine ? (
-          <Text textStyle="body.sm" color="onCardSecondary">
+          <Text textStyle="body.sm" color="onCardSecondary" wholeWords>
             {typeLine}
           </Text>
         ) : null}
@@ -85,13 +98,19 @@ export function AccountRow({
             {note}
           </Text>
         ) : null}
+        {stacked ? balanceFigure : null}
       </View>
-      <Money value={figure} size="md" testID={testID ? `${testID}-balance` : undefined} />
+      {stacked ? null : balanceFigure}
     </>
   );
   if (!onPress) {
     return (
-      <View accessible accessibilityLabel={spoken} testID={testID} style={styles.row}>
+      <View
+        accessible
+        accessibilityLabel={spoken}
+        testID={testID}
+        style={[styles.row, stacked ? styles.rowStacked : null]}
+      >
         {content}
       </View>
     );
@@ -102,7 +121,11 @@ export function AccountRow({
       accessibilityLabel={spoken}
       accessibilityHint={accessibilityHint}
       testID={testID}
-      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [
+        styles.row,
+        stacked ? styles.rowStacked : null,
+        pressed ? styles.pressed : null,
+      ]}
       onPress={onPress}
     >
       {content}
