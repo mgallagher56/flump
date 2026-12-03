@@ -1,4 +1,4 @@
-import { Button, Icon, VisuallyHidden } from "@repo/ui";
+import { Button, Icon, usePointerLight, VisuallyHidden } from "@repo/ui";
 import { CalendarCheck } from "lucide-react";
 import { useId } from "react";
 import type { FC } from "react";
@@ -41,16 +41,18 @@ export const checkInLine = ({ currentMonth, lastCheckInMonth }: CheckInRowProps)
  */
 export const CheckInRow: FC<CheckInRowProps> = (props) => {
   const headingId = useId();
-  if (!isCheckInDue(props)) {
-    return null;
-  }
+  const lightRef = usePointerLight<HTMLElement>();
+  if (!isCheckInDue(props)) return null;
 
   return (
     <section
       aria-labelledby={headingId}
       className={row()}
+      data-grain="standard"
+      data-pointer-light=""
       data-testid="monthly-check-in-card"
       id="monthly-check-in-card"
+      ref={lightRef}
     >
       <VisuallyHidden>
         <h2 id={headingId}>Monthly check-in</h2>

@@ -1,8 +1,8 @@
 import { appLookRule } from "@repo/ui/testing/app-look";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { PiggyBank } from "lucide-react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
 import { SECTION_PRIORITY } from "../../sectionOrder";
 import { WidgetCard } from "./WidgetCard";
@@ -30,7 +30,43 @@ const renderCard = (overrides: Partial<WidgetCardProps> = {}, sample = false) =>
     </MemoryRouter>,
   );
 
+const mockMedia = (fineHover: boolean, reduced = false) => {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({
+      matches: query.includes("prefers-reduced-motion")
+        ? reduced
+        : query.includes("hover: hover") && query.includes("pointer: fine")
+          ? fineHover
+          : false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }),
+  });
+};
+
+const BOX = {
+  left: 100,
+  top: 200,
+  width: 200,
+  height: 100,
+  right: 300,
+  bottom: 300,
+  x: 100,
+  y: 200,
+};
+
 describe("WidgetCard", () => {
+  beforeEach(() => {
+    document.documentElement.removeAttribute("data-motion");
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-motion");
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
   it("shows one figure, one line and one link under the section heading", () => {
     renderCard();
     expect(screen.getByRole("heading", { level: 3, name: "Savings" })).toBeTruthy();
@@ -84,5 +120,94 @@ describe("WidgetCard", () => {
       expect(card.className).not.toMatch(/chart\.(series7|warning)|status\./);
       unmount();
     }
+  });
+
+  it("adds figure grain, panel radius, depth shadow and tracks fine-pointer light when interactive", () => {
+    mockMedia(true, false);
+    renderCard({}, false);
+    const card = screen.getByTestId("widget-card-savings");
+    expect(card.getAttribute("data-grain")).toBe("figure");
+    expect(card.getAttribute("data-pointer-light")).toBe("");
+    expect(card.className).toContain("bdr_panel");
+    expect(card.className).toContain("bx-sh_depth");
+    expect(card.className).toContain("highContrast:bg-i_none");
+
+    card.getBoundingClientRect = () => BOX as DOMRect;
+    fireEvent(
+      card,
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        pointerType: "mouse",
+        clientX: 250,
+        clientY: 225,
+      }),
+    );
+    act(() => vi.advanceTimersByTime(16));
+    expect(card.dataset.pointerLit).toBe("true");
+    expect(card.style.getPropertyValue("--light-x")).toBe("75%");
+    expect(card.style.getPropertyValue("--light-y")).toBe("25%");
+
+    fireEvent(card, new PointerEvent("pointerleave", { bubbles: true, pointerType: "mouse" }));
+    expect(card.dataset.pointerLit).toBeUndefined();
+    expect(card.style.getPropertyValue("--light-x")).toBe("");
+    expect(card.style.getPropertyValue("--light-y")).toBe("");
+  });
+
+  it("does not track pointer light in sandbox mode, on touch/coarse pointers, or under reduced motion", async () => {
+    mockMedia(true, false);
+    const sampleRender = renderCard({}, true);
+    const sampleCard = screen.getByTestId("widget-card-savings");
+    expect(sampleCard.getAttribute("data-grain")).toBe("figure");
+    expect(sampleCard.getAttribute("data-pointer-light")).toBeNull();
+    sampleCard.getBoundingClientRect = () => BOX as DOMRect;
+    fireEvent(
+      sampleCard,
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        pointerType: "mouse",
+        clientX: 200,
+        clientY: 250,
+      }),
+    );
+    act(() => vi.advanceTimersByTime(16));
+    expect(sampleCard.dataset.pointerLit).toBeUndefined();
+    sampleRender.unmount();
+
+    mockMedia(false, false);
+    const coarseRender = renderCard({}, false);
+    const coarseCard = screen.getByTestId("widget-card-savings");
+    coarseCard.getBoundingClientRect = () => BOX as DOMRect;
+    fireEvent(
+      coarseCard,
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        pointerType: "mouse",
+        clientX: 200,
+        clientY: 250,
+      }),
+    );
+    act(() => vi.advanceTimersByTime(16));
+    expect(coarseCard.dataset.pointerLit).toBeUndefined();
+    coarseRender.unmount();
+
+    mockMedia(true, false);
+    await act(async () => {
+      document.documentElement.setAttribute("data-motion", "reduce");
+      await Promise.resolve();
+    });
+    renderCard({}, false);
+    const reducedCard = screen.getByTestId("widget-card-savings");
+    reducedCard.getBoundingClientRect = () => BOX as DOMRect;
+    fireEvent(
+      reducedCard,
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        pointerType: "mouse",
+        clientX: 200,
+        clientY: 250,
+      }),
+    );
+    act(() => vi.advanceTimersByTime(16));
+    expect(reducedCard.dataset.pointerLit).toBeUndefined();
   });
 });
