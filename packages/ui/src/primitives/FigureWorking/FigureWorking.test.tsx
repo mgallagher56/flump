@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { FigureWorking } from "./FigureWorking";
+import { FigureWorking, setFigureWorkingHiddenReporter } from "./FigureWorking";
 import { figureWorkingBodyRecipe, figureWorkingTriggerRecipe } from "./FigureWorking.styles";
 
 beforeAll(() => {
@@ -165,6 +165,7 @@ describe("FigureWorking", () => {
     const env = process.env.NODE_ENV;
     afterEach(() => {
       process.env.NODE_ENV = env;
+      setFigureWorkingHiddenReporter(null);
       vi.restoreAllMocks();
     });
 
@@ -180,6 +181,31 @@ describe("FigureWorking", () => {
       expect(container.innerHTML).toBe("");
       expect(screen.queryByRole("button")).toBeNull();
       expect(errors).not.toHaveBeenCalled();
+    });
+
+    it("in production reports the hidden working by id and gap size only, with no amounts", () => {
+      process.env.NODE_ENV = "production";
+      const report = vi.fn();
+      setFigureWorkingHiddenReporter(report);
+      render(<FigureWorking id="budget-left-over-working" working={broken} />);
+      expect(report).toHaveBeenCalledExactlyOnceWith({
+        workingId: "budget-left-over-working",
+        gap: "pence",
+      });
+      const payload = JSON.stringify(report.mock.calls[0]?.[0]);
+      // No figure of the working, and no digit at all, can be in what is sent.
+      expect(payload).not.toMatch(/\d/);
+      expect(payload).not.toContain("left over");
+    });
+
+    it("reports nothing when the working adds up, or in tests and development", () => {
+      const report = vi.fn();
+      setFigureWorkingHiddenReporter(report);
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(() => render(<FigureWorking working={broken} />)).toThrow(/sum mismatch/);
+      process.env.NODE_ENV = "production";
+      render(<FigureWorking id="net-worth-working" working={netWorthWorking} />);
+      expect(report).not.toHaveBeenCalled();
     });
   });
 

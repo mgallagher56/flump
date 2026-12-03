@@ -1,4 +1,5 @@
 import { PRIVATE_DATA_COLLECTION, scrubBreadcrumb } from "@flump/observability";
+import { type FigureWorkingHiddenReport, setFigureWorkingHiddenReporter } from "@repo/ui";
 import * as Sentry from "@sentry/react";
 import { beforeSend } from "./withhold";
 
@@ -67,10 +68,25 @@ export function init(env: ClientSentryEnv | undefined): boolean {
     beforeSend: beforeSend as never,
     beforeBreadcrumb: scrubBreadcrumb as never,
   });
+  setFigureWorkingHiddenReporter(captureFigureWorkingHidden);
   return true;
 }
 
 /** Reports a route or render error caught by React Router's `onError`. */
 export function captureClientError(error: unknown): void {
   Sentry.captureException(error);
+}
+
+/**
+ * Reports a "How this is worked out" working that production hid because its parts did not add up
+ * (a builder bug). Only the working's id and the gap's size class are sent, as tags; the error has
+ * no figures, and beforeSend withholds its message anyway. Tag keys avoid the scrubber's sensitive
+ * words (such as "name", "value" and "amount"), so the tags are kept.
+ */
+export function captureFigureWorkingHidden(report: FigureWorkingHiddenReport): void {
+  const error = new Error("A figure working was hidden because its parts do not add up");
+  error.name = "FigureWorkingHidden";
+  Sentry.captureException(error, {
+    tags: { figure_working: report.workingId, figure_working_gap: report.gap },
+  });
 }
