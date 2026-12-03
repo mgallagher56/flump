@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { KNOWN_FAILURES, PASSING_PAIRS, type Pair, pairContrast, type Theme } from "./contrast.js";
+import { MAIN_PAIR_RATIOS } from "./contrast.main.fixture.js";
 import { W1_PAIR_RATIOS } from "./contrast.w1.fixture.js";
 import * as native from "./native.generated.js";
 
@@ -8,7 +9,8 @@ import * as native from "./native.generated.js";
 // stack changed pairContrast's resolver. Every pair that existed on W1 (4682cf4bf) must still be in
 // the matrix and give exactly the ratio it gave then. The fixture was captured by running W1's own
 // resolver; see contrast.w1.fixture.ts. Colours come from the generated native theme, which
-// native.test.ts keeps byte for byte in step with the authored tokens.
+// native.test.ts keeps byte for byte in step with the authored tokens. The same holds for every
+// pair on main after W1 merged (7b4e02c5c), including the veiled pairs: see contrast.main.fixture.ts.
 
 const themes = { light: native.light, dark: native.dark };
 const nativeColor = (path: string, theme: Theme): string => {
@@ -37,4 +39,29 @@ describe("contrast pairs from W1 after the layer-stack change", () => {
     // difference at all means the resolver changed what a W1 pair composites over.
     expect(pairContrast(pair as Pair, theme, nativeColor)).toBe(ratio);
   });
+});
+
+const veilKey = (pair: Pair): string | null =>
+  pair.veil ? `${pair.veil.path}@${pair.veil.alpha}` : null;
+
+describe("contrast pairs from main after the layer-stack change", () => {
+  it("captured every pair on main", () => {
+    expect(MAIN_PAIR_RATIOS).toHaveLength(503);
+  });
+
+  it.each(MAIN_PAIR_RATIOS)(
+    "%s on %s over %s (veil %s, %s) keeps ratio %s",
+    (fg, bg, under, veil, theme, ratio) => {
+      const pair = current.find(
+        (p) =>
+          p.fg === fg &&
+          p.bg === bg &&
+          (p.under ?? "surface.card") === under &&
+          veilKey(p) === veil &&
+          p.themes.includes(theme),
+      );
+      expect(pair, "the pair from main is still in the matrix").toBeDefined();
+      expect(pairContrast(pair as Pair, theme, nativeColor)).toBe(ratio);
+    },
+  );
 });
