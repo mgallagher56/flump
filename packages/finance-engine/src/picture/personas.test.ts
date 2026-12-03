@@ -52,12 +52,22 @@ afterEach(() => {
 
 const NAMES = Object.keys(PERSONAS) as Array<PersonaName>;
 
-function takeHomeValue(fixture: PersonaFixture): TakeHome {
+type WorkedOutTakeHome = Extract<TakeHome, { basis: "worked-out" }>;
+
+/** The take-home worked out from a saved salary, or a clear failure when it was typed. */
+function workedOut(value: TakeHome): WorkedOutTakeHome {
+  if (value.basis !== "worked-out") {
+    throw new Error(`expected a worked-out take-home: ${JSON.stringify(value)}`);
+  }
+  return value;
+}
+
+function takeHomeValue(fixture: PersonaFixture): WorkedOutTakeHome {
   const fig = selectTakeHome(fixture.profile, OPTS);
   if (!isFigureKnown(fig)) {
     throw new Error(`expected known take-home: ${JSON.stringify(fig)}`);
   }
-  return fig.value;
+  return workedOut(fig.value);
 }
 
 function snapshot(fixture: PersonaFixture): PortfolioSnapshot {
@@ -107,7 +117,7 @@ describe.each(NAMES)("persona %s: take-home", (name) => {
     }
     expect(fig.provenance).toBe(th.provenance);
     expect(fig.assumptions ?? []).toEqual(th.assumptions);
-    const v = fig.value;
+    const v = workedOut(fig.value);
     expect(v.region).toBe(th.region);
     expect(v.taxYear).toBe(TAX_YEAR);
     expect(v.pension).toBe(th.pensionDeduction);

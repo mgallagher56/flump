@@ -18,6 +18,13 @@ import type { Context, Evidence } from "./lib/launch-readiness";
 
 const repoRoot = resolve(import.meta.dir, "..");
 
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 function fixtureContext(exitCodes: Record<string, number> = {}): Context {
   const root = mkdtempSync(join(tmpdir(), "launch-readiness-"));
   mkdirSync(join(root, "src"));
@@ -189,7 +196,7 @@ describe("docs/launch/readiness.json", () => {
       readiness.items.find((i) => i.id === "no-placeholders")!,
       defaultContext(repoRoot),
     );
-    const absent = result.results[1];
+    const absent = defined(result.results[1]);
     expect(absent.status).toBe("fail");
     expect(absent.detail).toContain("business-details");
     expect(absent.detail).not.toContain("HomeFooter");
@@ -199,7 +206,7 @@ describe("docs/launch/readiness.json", () => {
     for (const item of readiness.items) {
       for (const e of item.evidence) {
         if (e.kind === "present" && e.paths.length === 1) {
-          expect(existsSync(resolve(repoRoot, e.paths[0]))).toBe(true);
+          expect(existsSync(resolve(repoRoot, defined(e.paths[0])))).toBe(true);
         }
       }
     }
@@ -257,8 +264,9 @@ describe("docs/launch/readiness.json", () => {
       for (const e of item.evidence) {
         if (e.kind === "absent" || e.kind === "present") {
           expect(() => new RegExp(e.pattern, "im")).not.toThrow();
-          if (e.exclude) {
-            expect(() => new RegExp(e.exclude)).not.toThrow();
+          const exclude = e.exclude;
+          if (exclude) {
+            expect(() => new RegExp(exclude)).not.toThrow();
           }
         }
       }

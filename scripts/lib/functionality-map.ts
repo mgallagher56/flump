@@ -178,8 +178,9 @@ export function discoverMarketingRoutes(repo: FmRepoView): Array<string> {
   const importMap = new Map<string, string>();
   const importRe = /import\s+\{\s*([^}]+)\s*\}\s+from\s+["']\.\/pages\/([^"']+)["']/g;
   for (const match of text.matchAll(importRe)) {
-    const names = match[1].split(",").map((s) => s.trim());
-    const pageDir = match[2].trim();
+    // Both groups always take part in a match; the `?? ""` fallbacks never apply.
+    const names = (match[1] ?? "").split(",").map((s) => s.trim());
+    const pageDir = (match[2] ?? "").trim();
     for (const name of names) {
       if (name) {
         importMap.set(name, pageDir);
@@ -190,12 +191,12 @@ export function discoverMarketingRoutes(repo: FmRepoView): Array<string> {
   const routeElementRe = /element=\{\s*<([A-Z][A-Za-z0-9]*)\b/g;
   const discovered = new Set<string>();
   for (const match of text.matchAll(routeElementRe)) {
-    const componentName = match[1];
+    const componentName = match[1] ?? ""; // the group always takes part in a match
     const pageDir = importMap.get(componentName);
     if (!pageDir) {
       continue;
     }
-    const candidates = [
+    const candidates: [string, string, string] = [
       `apps/marketing/src/pages/${pageDir}/${pageDir}.tsx`,
       `apps/marketing/src/pages/${pageDir}/index.ts`,
       `apps/marketing/src/pages/${pageDir}.tsx`,

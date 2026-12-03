@@ -86,6 +86,9 @@ describe("getUkIncomeThresholds", () => {
 
   it("lists every Scottish band start and no HICBC without Child Benefit", () => {
     const rules = getUkTaxYearRules("2026/27");
+    if (rules.scotland === null) {
+      throw new Error("expected Scottish rates for 2026/27");
+    }
     const ts = getUkIncomeThresholds(rules, { region: "SCOTLAND", salary: 0 });
     const bands = byKind(ts, "scottishBand");
     expect(bands.map((t) => t.band?.name)).toEqual(

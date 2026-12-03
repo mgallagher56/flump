@@ -396,7 +396,7 @@ export function tableRefs(
   if (!head) {
     return [];
   }
-  const [, table, column] = head;
+  const [, table = "", column] = head; // group 1 always takes part; the default never applies
   if (!column) {
     return tables.has(table) || table.includes("_") ? [{ table }] : [];
   }
@@ -406,10 +406,12 @@ export function tableRefs(
     if (!word) {
       continue;
     }
+    // Group 1 always takes part in a match; the `?? ""` fallback never applies.
+    const first = word[1] ?? "";
     if (word[2]) {
-      refs.push({ table: word[1], column: word[2] });
+      refs.push({ table: first, column: word[2] });
     } else {
-      refs.push({ table, column: word[1] });
+      refs.push({ table, column: first });
     }
   }
   return refs;

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import { payeSalaryForTax } from "./paye-salary-for-tax.js";
 import { calculateUKTax } from "./tax-calculator.js";
-import type { TaxRecord } from "./tax-calculator.js";
+import type { TaxRecordFields } from "./tax-calculator.js";
 
-const tradingIncome: TaxRecord = {
+const tradingIncome: TaxRecordFields = {
   id: "se1",
   type: "income",
   source: "self-employed",
@@ -12,6 +12,8 @@ const tradingIncome: TaxRecord = {
   amount: 40_000,
   date: "2026-05-01",
   frequency: "annual",
+  endDate: null,
+  notes: null,
 };
 
 describe("payeSalaryForTax (SA-1)", () => {

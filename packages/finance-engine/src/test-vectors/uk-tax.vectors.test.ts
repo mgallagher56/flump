@@ -9,6 +9,14 @@ import {
 } from "./uk-tax.vectors.js";
 import type { UkTaxVectorKind } from "./uk-tax.vectors.js";
 
+/** The value, or a clear failure when it is missing. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 /**
  * Signed vectors are read from `signedOffBy`; no second list of ids is kept. The hash check in
  * `evaluateSignoff` catches an edit made after signing: a version 2 signature binds the id, year,
@@ -138,7 +146,8 @@ describe("runUkTaxVectors", () => {
   });
 
   it("reports mismatches beyond half a penny", () => {
-    const [first, second] = UK_TAX_VECTORS;
+    const first = defined(UK_TAX_VECTORS[0]);
+    const second = defined(UK_TAX_VECTORS[1]);
     const result = runUkTaxVectors([first, second], (v) =>
       v.id === first.id ? v.expected + 0.01 : v.expected + 0.004,
     );

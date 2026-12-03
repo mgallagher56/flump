@@ -17,12 +17,21 @@ import {
   TEST_DATABASE_URL,
   withClient,
 } from "./db-test-support";
+import type { PgClient, PgClientConfig } from "./pg-client";
 import { buildSyntheticDatabase, OWNER, tableCounts } from "./seed-fixtures";
 
 const RESTORE = resolve(import.meta.dir, "restore-to-staging.sh");
 const BACKUP = resolve(import.meta.dir, "backup-dump.sh");
 const LIB = resolve(import.meta.dir, "lib-staging.sh");
 const VERIFY_SQL = readFileSync(resolve(import.meta.dir, "verify-restore.sql"), "utf8");
+
+function firstRow<Row>(rows: ReadonlyArray<Row>): Row {
+  const row = rows[0];
+  if (row === undefined) {
+    throw new Error("expected at least one row");
+  }
+  return row;
+}
 
 const PROD = "postgres://prod_user:s3cretprod@prod.example.com:5432/flump";
 const STAGING = "postgres://stg_user:s3cretstg@stg.example.com:5432/flump_staging";
@@ -363,13 +372,13 @@ describe.skipIf(!DB_TESTS_ENABLED)("backup-dump + restore-to-staging (real Postg
 
   const pg = async (url: string) => {
     const { Client } = (await import("../../apps/backend/node_modules/pg")) as {
-      Client: new (config: { connectionString: string }) => import("pg").Client;
+      Client: new (config: PgClientConfig) => PgClient;
     };
     const client = new Client({ connectionString: url });
     await client.connect();
     return client;
   };
-  const staging = async <T>(fn: (c: import("pg").Client) => Promise<T>): Promise<T> => {
+  const staging = async <T>(fn: (c: PgClient) => Promise<T>): Promise<T> => {
     const client = await pg(stagingUrl);
     try {
       return await fn(client);
@@ -418,8 +427,8 @@ describe.skipIf(!DB_TESTS_ENABLED)("backup-dump + restore-to-staging (real Postg
   beforeAll(async () => {
     sourceUrl = guardTestDatabase();
     const serverVersion = await withClient(async (c) => {
-      const r = await c.query("SHOW server_version_num");
-      return Number(r.rows[0].server_version_num);
+      const r = await c.query<{ server_version_num: string }>("SHOW server_version_num");
+      return Number(firstRow(r.rows).server_version_num);
     });
     tools = resolveTools(Math.floor(serverVersion / 10_000));
 
@@ -472,10 +481,10 @@ describe.skipIf(!DB_TESTS_ENABLED)("backup-dump + restore-to-staging (real Postg
     expect(existsSync(counts)).toBe(true);
     expect(existsSync(value("sha256_file"))).toBe(true);
     const tables = await withClient(async (c) => {
-      const r = await c.query(
+      const r = await c.query<{ n: number }>(
         "SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
       );
-      return r.rows[0].n as number;
+      return firstRow(r.rows).n;
     });
     expect(Number(value("table_data_entries"))).toBe(tables);
   });
@@ -517,9 +526,9 @@ describe.skipIf(!DB_TESTS_ENABLED)("backup-dump + restore-to-staging (real Postg
     expect(r.out).toContain("counts_diff: clean");
     expect(await staging(tableCounts)).toEqual(await withClient(tableCounts));
     const leftover = await staging((c) =>
-      c.query("SELECT to_regclass('public.leftover_from_before') AS t"),
+      c.query<{ t: string | null }>("SELECT to_regclass('public.leftover_from_before') AS t"),
     );
-    expect(leftover.rows[0].t).toBeNull();
+    expect(firstRow(leftover.rows).t).toBeNull();
   });
 
   test("a wrong expected migration count fails verify-restore and the run", () => {

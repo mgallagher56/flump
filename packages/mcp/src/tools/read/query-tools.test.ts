@@ -1,5 +1,10 @@
-import { calculateUKTax, getUkCalendarDate } from "@flump/finance-engine";
-import type { BuildContextPackInput, ProfileFacts, TaxRecord } from "@flump/finance-engine";
+import { calculateUKTax, DEFAULT_NET_WORTH_BASIS, getUkCalendarDate } from "@flump/finance-engine";
+import type {
+  BuildContextPackInput,
+  ProfileFacts,
+  TaxRecord,
+  TaxSource,
+} from "@flump/finance-engine";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../../auth/token-verifier.js";
 import { collectToolOutputViolations } from "../../policy/output-policy.js";
@@ -98,6 +103,7 @@ const facts = (over: Partial<ProfileFacts> = {}): ProfileFacts => ({
 });
 
 const persona: BuildContextPackInput = {
+  netWorthBasis: { ...DEFAULT_NET_WORTH_BASIS },
   profileFacts: facts({ annualSalary: 98_000, employmentType: "employed", taxRegion: "ENGLAND" }),
   baseline: {
     ...emptyUser.baseline,
@@ -866,7 +872,13 @@ describe("query reads (re-plan PR B)", () => {
       // Saved 58,000; rent 12,000 less repairs 2,000 is a profit of 10,000, all above the 50,270
       // basic-rate limit: 10,000 x 40% = £4,000. With the old £40,000 record standing in for the
       // salary the tool gave 40,000 + 10,000 = 50,000, all basic rate: £2,000.
-      const rec = (id: string, source: string, category: string, amount: number, type = "income") =>
+      const rec = (
+        id: string,
+        source: TaxSource,
+        category: string,
+        amount: number,
+        type: TaxRecord["type"] = "income",
+      ) =>
         taxRecord({ id, type, source, category, amount, frequency: "annual", date: "2026-05-01" });
       const legacy = await connectTestClient({
         ...emptyUser,

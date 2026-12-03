@@ -12,6 +12,14 @@ const CODE = SOURCE.split("\n")
   .filter((line) => !line.trimStart().startsWith("//"))
   .join("\n");
 
+function firstRow<Row>(rows: ReadonlyArray<Row>): Row {
+  const row = rows[0];
+  if (row === undefined) {
+    throw new Error("expected at least one row");
+  }
+  return row;
+}
+
 describe("wellbeing-measures (static)", () => {
   test("holds no write and reads nothing of the removed wellbeing questions (removed 28 Nov 2026)", () => {
     expect(CODE).not.toMatch(/\b(UPDATE|DELETE|INSERT|DROP|TRUNCATE|ALTER|CREATE)\s/);
@@ -59,7 +67,8 @@ describe.skipIf(!DB_TESTS_ENABLED)("wellbeing-measures (real Postgres, all migra
       for (const Migration of await discoverMigrations()) {
         await runInTransaction(client, new (Migration as new () => never)());
       }
-      const q = (sql: string, params: Array<unknown> = []) => client.query(sql, params);
+      const q = <Row extends object = object>(sql: string, params: Array<unknown> = []) =>
+        client.query<Row>(sql, params);
       for (const user of ["user_w1", "user_w2", "user_w3"]) {
         await q("INSERT INTO user_profiles (user_id) VALUES ($1)", [user]);
       }
@@ -76,13 +85,13 @@ describe.skipIf(!DB_TESTS_ENABLED)("wellbeing-measures (real Postgres, all migra
         );
       }
       const account = async (user: string, type: string, balance: number, created: string) => {
-        const { rows } = await q(
+        const { rows } = await q<{ id: string }>(
           `INSERT INTO accounts (user_id, name, type, balance, currency, created_at)
            VALUES ($1, 'Acct', $2, $3, 'GBP', $4::timestamptz) RETURNING id`,
           [user, type, balance, created],
         );
-        ids.push(rows[0].id);
-        return rows[0].id as string;
+        ids.push(firstRow(rows).id);
+        return firstRow(rows).id;
       };
       const saver = await account("user_w1", "Saving", 150, "2026-10-05T10:00:00Z");
       const loan = await account("user_w1", "Loan", -800, "2026-09-10T10:00:00Z");

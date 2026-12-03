@@ -28,6 +28,7 @@ const facts = (over: Partial<ProfileFacts> = {}): ProfileFacts => ({
 
 const takeHome = (monthly: number): Figure<TakeHome> =>
   figureKnown<TakeHome>({
+    basis: "worked-out",
     monthly,
     annual: monthly * 12,
     incomeTax: 0,

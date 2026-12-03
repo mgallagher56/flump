@@ -5,6 +5,7 @@ import { PortfolioSnapshot } from "../portfolio.js";
 import type { RawAccount } from "../portfolio.js";
 import type { TaxRecord } from "../tax-calculator.js";
 import type { UkTaxYear } from "../types.js";
+import type { BudgetRowLike } from "./budget-rows.js";
 import {
   budgetEntryFromRow,
   buildFinancialPicture,
@@ -97,6 +98,7 @@ describe("linkedBudgetRowsFor", () => {
     // No salary saved, but the caller's take-home is £2,500 a month: with no income row in the
     // budget, the linked take-home line is added at £2,500.
     const passed = figureKnown<TakeHome>({
+      basis: "worked-out",
       monthly: 2500,
       annual: 30_000,
       incomeTax: 0,
@@ -165,7 +167,9 @@ describe("budgetEntryFromRow", () => {
 
   it("never carries the stored primary income flag (system audit leftovers, item 5)", () => {
     for (const flag of [true, false, undefined, "true"]) {
-      expect(budgetEntryFromRow({ isPrimaryIncome: flag })).not.toHaveProperty("isPrimaryIncome");
+      // A stored row can still carry the old column; the mapper must drop it.
+      const stored: BudgetRowLike & { isPrimaryIncome: unknown } = { isPrimaryIncome: flag };
+      expect(budgetEntryFromRow(stored)).not.toHaveProperty("isPrimaryIncome");
     }
   });
 

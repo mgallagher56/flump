@@ -113,9 +113,10 @@ export function jobText(workflow: string): string {
   }
   let end = start + 1;
   const header = /^ {2}[\w-]+:\s*$/;
+  // `end < lines.length` keeps lines[end] in range; the `?? ""` fallback never applies.
   while (
     end < lines.length &&
-    (!header.test(lines[end]) || lines[end].startsWith("  mobile-e2e-android-"))
+    (!header.test(lines[end] ?? "") || (lines[end] ?? "").startsWith("  mobile-e2e-android-"))
   ) {
     end++;
   }

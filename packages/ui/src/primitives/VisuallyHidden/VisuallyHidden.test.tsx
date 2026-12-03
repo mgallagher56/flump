@@ -6,23 +6,30 @@ import { VisuallyHidden } from "./VisuallyHidden";
 // WCAG 2.x relative luminance / contrast, computed from the token values.
 function luminance(hex: string): number {
   const c = hex.replace("#", "");
-  const [r, g, b] = [0, 2, 4].map((i) => {
+  const channel = (i: number) => {
     const v = Number.parseInt(c.slice(i, i + 2), 16) / 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  return r * 0.2126 + g * 0.7152 + b * 0.0722;
+  };
+  return channel(0) * 0.2126 + channel(2) * 0.7152 + channel(4) * 0.0722;
 }
 function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  const hi = Math.max(luminance(a), luminance(b));
+  const lo = Math.min(luminance(a), luminance(b));
   return (hi + 0.05) / (lo + 0.05);
 }
 function resolve(value: string): string {
   const m = value.match(/^\{colors\.(\w+)\.(\w+)\}$/);
-  if (!m) {
+  const name = m?.[1];
+  const step = m?.[2];
+  if (name === undefined || step === undefined) {
     return value;
   }
-  const scale = (colors as Record<string, Record<string, { value: string }>>)[m[1]];
-  return scale[m[2]].value;
+  const scale = (colors as Record<string, Record<string, { value: string }>>)[name];
+  const token = scale?.[step];
+  if (token === undefined) {
+    throw new Error(`no colour token ${name}.${step}`);
+  }
+  return token.value;
 }
 
 describe("VisuallyHidden Primitive", () => {

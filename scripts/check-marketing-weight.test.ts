@@ -247,7 +247,8 @@ describe("measureClientBuild", () => {
   });
 
   it("names every page with no live scene: S0 and the legal pages, none of the scene pages", () => {
-    expect([...NO_SCENE_PAGES].sort()).toEqual(
+    const noScenePages: Array<string> = [...NO_SCENE_PAGES].sort();
+    expect(noScenePages).toEqual(
       PAGE_NAMES.filter(
         (page) => !["HomePage", "FeaturesIndexPage", "AreaPage", "AiConnectionPage"].includes(page),
       ).sort(),

@@ -60,6 +60,9 @@ function nonSavingsBands(r: UkTaxYearRules, region: UkTaxRegion, ext: number): A
   if (region !== "SCOTLAND") {
     return ukBands(r, ext, [r.ewni.basicRate, r.ewni.higherRate, r.ewni.additionalRate]);
   }
+  if (r.scotland === null) {
+    throw new Error("expected Scottish rates");
+  }
   const bands = r.scotland.bands;
   const basic = bands.findIndex((x) => x.rate === 0.2);
   return bands.map((x, k) => ({

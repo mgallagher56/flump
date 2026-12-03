@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { evaluateUkStudentLoan } from "./debt-payoff.js";
+import type { UkTaxYear } from "./types.js";
 import { computeUkTakeHome } from "./uk-take-home.js";
 import { getUkIncomeThresholds } from "./uk-tax-thresholds.js";
 import {
@@ -15,7 +16,7 @@ import {
 // So Plan 5 collects nothing in 2023/24, 2024/25 and 2025/26; collection starts in 2026/27.
 describe("Plan 5 repayments start in 2026/27 (SI 2009/470 reg 15(2BA))", () => {
   it("charges nothing on Plan 5 before 2026/27, and 9% over 25,000 from 2026/27", () => {
-    for (const year of ["2023/24", "2024/25", "2025/26"]) {
+    for (const year of ["2023/24", "2024/25", "2025/26"] as const) {
       // Nothing is due in the year, whatever the pay.
       expect(calculateStudentLoanRepayment(35_000, "plan5", getUkTaxYearRules(year)), year).toBe(0);
     }
@@ -42,7 +43,7 @@ describe("Plan 5 repayments start in 2026/27 (SI 2009/470 reg 15(2BA))", () => {
       salary: 35_000,
       studentLoans: ["plan5" as const],
     };
-    const loanEdges = (year: string) =>
+    const loanEdges = (year: UkTaxYear) =>
       getUkIncomeThresholds(getUkTaxYearRules(year), scenario).filter(
         (t) => t.kind === "studentLoan",
       );

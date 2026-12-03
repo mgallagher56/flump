@@ -12,6 +12,14 @@ const flat = {
 };
 const band = (n: number) => ({ lower: n, middle: n, higher: n });
 
+/** The value, or a clear failure when the plan left it out. */
+function present<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 function plan(overrides: Partial<RetirementPlanInput>): ReturnType<typeof calculateRetirementPlan> {
   return calculateRetirementPlan({
     currentAge: 60,
@@ -100,14 +108,14 @@ describe("UFPLS across the lump sum allowance", () => {
   const result = plan({ accounts: [{ type: "Pension", balanceGbp: 1_200_000 }] });
 
   it("stops the tax-free part once the allowance is used", () => {
-    const taxFree = result.yearlySchedule.map((r) => r.taxFreePensionYearly.middle);
+    const taxFree = result.yearlySchedule.map((r) => present(r.taxFreePensionYearly).middle);
     expect(taxFree).toEqual([
       30_000, 30_000, 30_000, 30_000, 30_000, 30_000, 30_000, 30_000, 28_275, 0,
     ]);
   });
 
   it("taxes each year on what is left after the tax-free part", () => {
-    const tax = result.yearlySchedule.map((r) => r.incomeTaxYearly.middle);
+    const tax = result.yearlySchedule.map((r) => present(r.incomeTaxYearly).middle);
     // 90,000 taxable: (90,000 - 12,570) = 77,430; 7,540 + 39,730 x 40% = 23,432.
     expect(tax[0]).toBe(23_432);
     // 91,725 taxable: 79,155; 7,540 + 41,455 x 40% = 24,122.
@@ -124,8 +132,11 @@ describe("the allowance reached exactly", () => {
   const result = plan({ accounts: [{ type: "Pension", balanceGbp: 1_073_100 }] });
 
   it("gives the full 25% in the last year", () => {
-    expect(result.yearlySchedule[9]?.taxFreePensionYearly.middle).toBe(26_827.5);
-    const total = result.yearlySchedule.reduce((s, r) => s + r.taxFreePensionYearly.middle, 0);
+    expect(present(result.yearlySchedule[9]?.taxFreePensionYearly).middle).toBe(26_827.5);
+    const total = result.yearlySchedule.reduce(
+      (s, r) => s + present(r.taxFreePensionYearly).middle,
+      0,
+    );
     expect(total).toBe(268_275);
   });
 });
@@ -228,8 +239,8 @@ describe("edges", () => {
       accounts: [{ type: "Pension", balanceGbp: 200_000 }],
       statePension: { statePensionAge: 66, annualForecastGbp: 15_000 },
     });
-    expect(result.incomeAfterTaxBySource.statePensionGbp).toBe(14_514);
-    expect(result.incomeAfterTaxBySource.pensionsGbp).toEqual(band(17_000));
+    expect(present(result.incomeAfterTaxBySource).statePensionGbp).toBe(14_514);
+    expect(present(result.incomeAfterTaxBySource).pensionsGbp).toEqual(band(17_000));
   });
 
   it("a State Pension that starts after the plan still gets a from-State-Pension-age figure", () => {
@@ -242,7 +253,7 @@ describe("edges", () => {
     });
     expect(result.yearlySchedule).toHaveLength(5);
     expect(result.estimatedYearlyIncomeFromStatePensionAgeAfterTaxGbp).toEqual(band(29_552.08));
-    expect(result.incomeAfterTaxBySource.age).toBe(67);
+    expect(present(result.incomeAfterTaxBySource).age).toBe(67);
   });
 
   it("a State Pension after the plan is taxed with the allowance left at the plan's end", () => {

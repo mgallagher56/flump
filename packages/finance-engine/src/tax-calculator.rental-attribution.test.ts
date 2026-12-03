@@ -311,7 +311,7 @@ describe.each(YEARS)("finance costs carried forward, %s", (year) => {
  * record is filed in; it is not a cost; and the property allowance route ignores it.
  */
 describe.each(YEARS)("finance costs brought forward as a record, %s", (year) => {
-  const bfRecord = (amount: number, inYear = year) =>
+  const bfRecord = (amount: number, inYear: string = year) =>
     rental(inYear, "finance_costs_brought_forward", amount);
   const base = (rent: number, interest: number, costs: number) => [
     rental(year, "rental_income", rent),

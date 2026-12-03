@@ -3,6 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
+/** The value, or a clear failure when the test expected one. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 /**
  * Grain page rule (G1; docs/design/app-redesign/PRODUCTION-PLAN.md W1). Every card in the app
  * names its grain, and a card that holds a headline figure takes the fainter `figure` tile, so the
@@ -122,17 +130,19 @@ describe("Grain page rule", () => {
       [2, "figure"],
       [3, "none"],
     ]);
-    expect(cards[0].body).toContain('<Card grain="none" />');
-    expect(cards[1].body).toBe('<span data-figure="x">1</span>');
-    expect(cards[2].body).toBe("");
+    expect(defined(cards[0]).body).toContain('<Card grain="none" />');
+    expect(defined(cards[1]).body).toBe('<span data-figure="x">1</span>');
+    expect(defined(cards[2]).body).toBe("");
     expect(grainOf('<Card padding="lg">')).toBeNull();
   });
 
   it("flags a figure in a card that is not on the figure tile", () => {
-    const [card] = cardsIn('<Card grain="standard"><HeroFigure label="a" value={1} /></Card>');
+    const card = defined(
+      cardsIn('<Card grain="standard"><HeroFigure label="a" value={1} /></Card>')[0],
+    );
     expect(FIGURE.test(card.body)).toBe(true);
     expect(grainOf(card.tag)).not.toBe("figure");
-    const [plain] = cardsIn('<Card grain="standard"><Money value={1} /></Card>');
+    const plain = defined(cardsIn('<Card grain="standard"><Money value={1} /></Card>')[0]);
     // A list amount (Money) is not a headline figure: list cards stay on the standard tile.
     expect(FIGURE.test(plain.body)).toBe(false);
   });

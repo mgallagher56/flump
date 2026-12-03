@@ -219,7 +219,8 @@ describe("MCP surface output policy (E29-T6)", () => {
           for (const v of collectDescriptionViolations(p.description ?? "")) {
             found.push({ surface: `prompt-desc:${p.name}`, v });
           }
-          for (const args of [{}, { month: "2026-01" }]) {
+          const argSets: Array<Record<string, string>> = [{}, { month: "2026-01" }];
+          for (const args of argSets) {
             if (p.name === "import-spreadsheet" && "month" in args) {
               continue;
             }

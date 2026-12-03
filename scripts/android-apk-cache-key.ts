@@ -68,12 +68,24 @@ export interface BunLock {
   packages: Record<string, LockEntry>;
 }
 
+/**
+ * An indexed read the code already relies on being present. Where it is not, this throws in place
+ * of the TypeError the next property access would have thrown.
+ */
+function present<T>(value: T | undefined, what: string): T {
+  if (value === undefined) {
+    throw new Error(`missing ${what}`);
+  }
+  return value;
+}
+
 /** "a/@s/b/c" -> ["a", "@s/b", "c"]: a scoped name is one segment. */
 const segments = (key: string): Array<string> => {
   const parts = key.split("/");
   const out: Array<string> = [];
   for (let i = 0; i < parts.length; i++) {
-    out.push(parts[i].startsWith("@") ? `${parts[i]}/${parts[++i]}` : parts[i]);
+    const part = present(parts[i], "path segment");
+    out.push(part.startsWith("@") ? `${part}/${parts[++i]}` : part);
   }
   return out;
 };
@@ -131,7 +143,7 @@ export function lockClosure(lock: BunLock, dir: string): Array<string> {
       if (seen.has(key)) {
         continue;
       }
-      const [spec, , info, integrity] = lock.packages[key];
+      const [spec, , info, integrity] = present(lock.packages[key], `bun.lock entry ${key}`);
       seen.set(key, `${key}=${spec} ${integrity ?? ""}`.trim());
       const at = spec.lastIndexOf("@");
       if (spec.slice(at + 1).startsWith("workspace:")) {
@@ -139,7 +151,7 @@ export function lockClosure(lock: BunLock, dir: string): Array<string> {
         if (!wsDir) {
           throw new Unsure(`bun.lock has no workspace for ${spec}`);
         }
-        visit(key, lock.workspaces[wsDir]);
+        visit(key, present(lock.workspaces[wsDir], `bun.lock workspace ${wsDir}`));
       } else if (info) {
         visit(key, info);
       }
@@ -154,7 +166,9 @@ export function checkAutolinked(
   autolinked: ReadonlyArray<{ name: string; version: string }>,
   closure: ReadonlyArray<string>,
 ): void {
-  const versions = new Set(closure.map((line) => line.split("=")[1].split(" ")[0]));
+  const versions = new Set(
+    closure.map((line) => present(line.split("=")[1], "closure version").split(" ")[0]),
+  );
   for (const { name, version } of autolinked) {
     if (!versions.has(`${name}@${version}`)) {
       throw new Unsure(`autolinked ${name}@${version} is not in the app's lockfile set`);
@@ -169,10 +183,10 @@ export function workflowStep(workflow: string, name: string): string {
   if (at === -1) {
     throw new Unsure(`the workflow has no step named ${name}`);
   }
-  const indent = lines[at].indexOf("-");
+  const indent = present(lines[at], "step line").indexOf("-");
   let end = at + 1;
   while (end < lines.length) {
-    const line = lines[end];
+    const line = present(lines[end], "workflow line");
     const lead = line.length - line.trimStart().length;
     if (line.trim() !== "" && lead <= indent) {
       break;

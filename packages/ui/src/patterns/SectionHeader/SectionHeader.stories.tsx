@@ -5,6 +5,14 @@ import { css } from "../../../styled-system/css";
 import { Button } from "../../primitives/Button/Button";
 import { SectionHeader } from "./SectionHeader";
 
+/** The value, or a clear failure when the story expected one. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 const meta: Meta<typeof SectionHeader> = {
   title: "3. Patterns/SectionHeader",
   component: SectionHeader,
@@ -90,7 +98,7 @@ const titlePlay =
   (base: Story): Story["play"] =>
   async (ctx) => {
     await base.play?.(ctx);
-    const title = within(ctx.canvasElement).getAllByRole("heading", { level: 2 })[0];
+    const title = defined(within(ctx.canvasElement).getAllByRole("heading", { level: 2 })[0]);
     const size = getComputedStyle(title).fontSize;
     await expect(window.innerWidth >= 1024 ? "24px" : "20px").toBe(size);
   };

@@ -27,6 +27,13 @@ import { SHARED_PACKAGES } from "./mobile-e2e-scope";
 
 const repoRoot = resolve(import.meta.dir, "..");
 
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 function readJson(file: string) {
   return JSON.parse(readFileSync(resolve(repoRoot, file), "utf8"));
 }
@@ -133,7 +140,7 @@ type Job = {
   name?: string;
   if?: string;
   "continue-on-error"?: unknown;
-  strategy?: { matrix?: { include?: Array<Record<string, unknown>> } };
+  strategy?: { matrix?: { include?: Array<Record<string, unknown>>; specs?: unknown } };
 };
 type Workflow = { on: Record<string, unknown>; jobs: Record<string, Job> };
 
@@ -192,6 +199,9 @@ describe("merge gate (BE-01)", () => {
       expect(Object.keys(wf.on)).toContain("pull_request");
       const job = wf.jobs[check.job];
       expect(job).toBeDefined();
+      if (job === undefined) {
+        throw new Error(`no job ${check.job}`); // unreachable: the expect above has failed
+      }
       expect(renderedNames(check.job, job)).toContain(check.name);
       expect(runsOnPullRequest(job.if)).toBe(true);
       expect(job["continue-on-error"]).toBeUndefined();
@@ -909,8 +919,8 @@ describe("mobile e2e job (E12 S2c)", () => {
       "🤖 Expo prebuild (Android)",
       "🤖 Debug APK (Gradle, unless cached)",
     ]);
-    expect(step(KEYED_STEPS[0])).toContain("bunx expo prebuild --platform android");
-    expect(step(KEYED_STEPS[1])).toContain("./gradlew :app:assembleDebug");
+    expect(step(defined(KEYED_STEPS[0]))).toContain("bunx expo prebuild --platform android");
+    expect(step(defined(KEYED_STEPS[1]))).toContain("./gradlew :app:assembleDebug");
   });
 
   test("the APK is restored only on an exact, non-empty key and never on the nightly run", () => {
@@ -928,7 +938,7 @@ describe("mobile e2e job (E12 S2c)", () => {
   });
 
   test("Gradle runs unless the APK was restored, and the APK is saved only when built under a key", () => {
-    expect(step(KEYED_STEPS[1])).toContain("steps.apk-cache.outputs.cache-hit != 'true'");
+    expect(step(defined(KEYED_STEPS[1]))).toContain("steps.apk-cache.outputs.cache-hit != 'true'");
     const save = step("📦 Save the debug APK");
     expect(save).toContain("uses: actions/cache/save@");
     expect(save).toContain("steps.apk-cache.outputs.cache-hit != 'true'");
@@ -937,7 +947,7 @@ describe("mobile e2e job (E12 S2c)", () => {
   });
 
   test("prebuild and the backup check run on a cache hit too, and the summary names the APK's source", () => {
-    for (const name of [KEYED_STEPS[0], "🔒 Backup leaves out the secure store"]) {
+    for (const name of [defined(KEYED_STEPS[0]), "🔒 Backup leaves out the secure store"]) {
       expect(step(name)).toContain("if: steps.changed.outputs.run == 'true'\n");
     }
     const summary = step("🧾 Say where the APK came from");

@@ -15,6 +15,7 @@ import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/
 import { figureKnown, figureRefused, figureUnknown } from "./picture/figure.js";
 import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
 import type { TakeHome } from "./picture/selectors/take-home.js";
+import type { UserProfileData } from "./profile.js";
 import { getUkTaxYearContext } from "./uk-tax-year-calendar.js";
 import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
 
@@ -373,7 +374,8 @@ describe("the budget rules", () => {
       homeStripBudget({
         budget: unknown,
         takeHome: refused,
-        budgetRows: linkedNotSet,
+        // The amount is never read here: an unknown budget returns before any row is counted.
+        budgetRows: [{ linked: "take_home", notSet: true, amount: 0, frequency: "monthly" }],
         savedRows: [],
       }),
     ).toEqual({ status: "refused", notice: "No Scottish rates." });
@@ -443,7 +445,7 @@ describe("selectHomeStripFromRows", () => {
     studentLoanPlans: [],
     pensionPercent: 5,
     isSalarySacrifice: false,
-  } as const;
+  } satisfies Partial<UserProfileData>;
   const TAKE_HOME_ROW = row("Salary after tax", "income", 1, {
     isIncome: true,
     linkKind: "take_home",

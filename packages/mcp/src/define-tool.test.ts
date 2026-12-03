@@ -7,6 +7,7 @@ import { requirementFor } from "./auth/scopes.js";
 import { defineFlumpTool } from "./define-tool.js";
 import type { FlumpToolDefinition } from "./define-tool.js";
 import { FlumpToolError } from "./errors.js";
+import type { FlumpErrorCode, FlumpToolErrorInit } from "./errors.js";
 import { FLUMP_TOOLS } from "./server.js";
 import { connectTestClient } from "./testing/client.js";
 import { createFakeProvider } from "./testing/fake-provider.js";
@@ -49,8 +50,19 @@ async function connect(
   return { client, server, registered, call };
 }
 
-const text = (res: { content?: unknown }) =>
-  (res.content as Array<{ text: string }>)[0]?.text ?? "";
+/** What the MCP client returns from a tool call. */
+type ToolCallOutput = Awaited<ReturnType<Client["callTool"]>>;
+
+const text = (res: ToolCallOutput): string => {
+  const first: unknown =
+    "content" in res && Array.isArray(res.content) ? res.content[0] : undefined;
+  return typeof first === "object" &&
+    first !== null &&
+    "text" in first &&
+    typeof first.text === "string"
+    ? first.text
+    : "";
+};
 
 describe("defineFlumpTool envelope", () => {
   it("returns structuredContent and a compact text copy of the same envelope", async () => {
@@ -249,7 +261,7 @@ describe("defineFlumpTool error contract", () => {
     });
   });
 
-  it.each([
+  it.each<[FlumpErrorCode, FlumpToolErrorInit]>([
     ["UNSUPPORTED_TAX_YEAR", { supportedYears: ["2025/26", "2026/27"] }],
     ["NOT_FOUND", {}],
     ["CALCULATION_UNVERIFIED_BLOCKED", {}],
@@ -258,7 +270,7 @@ describe("defineFlumpTool error contract", () => {
     ["CONFLICT", {}],
     ["LIMIT_EXCEEDED", {}],
     ["UNAVAILABLE", {}],
-  ] as const)("returns %s", async (code, init) => {
+  ])("returns %s", async (code, init) => {
     const { call } = await connect(
       def({
         handler: () => {

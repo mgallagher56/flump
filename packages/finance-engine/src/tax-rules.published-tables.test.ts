@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { UK_NATIONAL_INSURANCE } from "./tax-rules.js";
+import { isSupportedUkTaxYear } from "./uk-tax-year-calendar.js";
 import { calculateIncomeTaxOnTaxable, getUkTaxYearRules } from "./uk-tax-year.js";
 
 /**
@@ -27,7 +28,13 @@ describe("Scottish income tax band names per year", () => {
 
   for (const [year, names] of Object.entries(expected)) {
     it(`names the ${names.length} Scottish bands in order for ${year}`, () => {
+      if (!isSupportedUkTaxYear(year)) {
+        throw new Error(`expected a supported tax year: ${year}`);
+      }
       const rules = getUkTaxYearRules(year);
+      if (rules.scotland === null) {
+        throw new Error(`expected Scottish rates for ${year}`);
+      }
       expect(rules.scotland.bands.map((b) => b.name)).toEqual(names);
       // The engine's band breakdown carries the same names, in the same order.
       const result = calculateIncomeTaxOnTaxable(200_000, rules, "SCOTLAND");

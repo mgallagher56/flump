@@ -12,9 +12,10 @@ const STAGING_MARKER_SQL =
   "SELECT coalesce(shobj_description(d.oid, 'pg_database'), '') AS comment " +
   "FROM pg_database d WHERE d.datname = current_database()";
 
-// The slice of a pg Client / Pool this helper needs (so no pg import is required here).
+// The slice of a pg Client / Pool this helper needs (so no pg import is required here). The
+// comment is read as unknown so a client typed for any row shape (SeedClient) still fits.
 export interface MarkerQueryable {
-  query(sql: string): Promise<{ rows: Array<{ comment: string }> }>;
+  query(sql: string): Promise<{ rows: Array<{ comment?: unknown }> }>;
 }
 
 export async function assertStagingMarker(db: MarkerQueryable): Promise<void> {

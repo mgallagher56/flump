@@ -13,6 +13,10 @@ import {
 
 // The marketing calm scale (packages/tokens motion.ts): entry 1540ms, disclosure 980ms.
 
+// The sample moment's fake output. This test runs without a DOM, so plain strings stand in for
+// the elements a moment returns (coordinator ruling, 3 Dec 2026: this one assertion only).
+const sampleCards = ["card"] as unknown as Array<Element>;
+
 const fakeKit = () => {
   const tl = {
     fromTo: vi.fn(),
@@ -40,7 +44,7 @@ describe("pairArrive", () => {
     const { kit, tl, gsap } = fakeKit();
     const sides = ["text", "sample"];
     const lines = ["kicker", "title"];
-    const moment = vi.fn(() => ["card"]);
+    const moment = vi.fn(() => sampleCards);
     pairArrive(kit, {
       sides: sides as unknown as Array<Element>,
       lines: lines as unknown as Array<Element>,
@@ -88,7 +92,7 @@ describe("pairArrive", () => {
 describe("sampleArrive", () => {
   it("plays only the sample's moment, paused until scroll starts it, on the arrive's calm duration", () => {
     const { kit, tl, gsap } = fakeKit();
-    const moment = vi.fn(() => ["card"]);
+    const moment = vi.fn(() => sampleCards);
     sampleArrive(kit, { root: {} as HTMLElement, moment });
     expect(gsap.timeline).toHaveBeenCalledWith({ paused: true, defaults: { ease: "calm" } });
     // No rise or fade of the sides: the cards are never hidden in this mode.

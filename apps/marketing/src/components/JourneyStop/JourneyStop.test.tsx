@@ -31,7 +31,7 @@ const fakeKit = () => {
   const triggers: Array<Record<string, unknown>> = [];
   const timeline = () => {
     const tl = {
-      fromTo: vi.fn(() => tl),
+      fromTo: vi.fn((..._args: Array<unknown>) => tl),
       set: vi.fn(() => tl),
       add: vi.fn(() => tl),
       timeScale: vi.fn(() => tl),

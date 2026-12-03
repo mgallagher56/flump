@@ -684,7 +684,9 @@ describe("calculateUkTax result-boundary rounding (I7, D5-a)", () => {
       giftAidContributionsGbp: 77.777,
       isSalarySacrifice: false,
     });
-    const isPence = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
+    // A missing figure is not pence, so it fails as before.
+    const isPence = (n: number | undefined) =>
+      n !== undefined && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
     for (const key of [
       "grossIncomeGbp",
       "adjustedNetIncomeGbp",

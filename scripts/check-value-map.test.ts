@@ -30,6 +30,13 @@ import {
 const FIXTURES = join(import.meta.dir, "__fixtures__/value-map");
 const fixture = (name: string) => readFileSync(join(FIXTURES, name), "utf8");
 
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 /** The fixture map's virtual paths, served from the fixture files. */
 const FILES: Record<string, string> = {
   "apps/backend/src/entities/account.entity.ts": fixture("account.entity.ts"),
@@ -89,7 +96,7 @@ describe("one home per value: the fixture map", () => {
         ],
       },
     ]);
-    const [entry] = readRegistry("user-data-registry.ts", registryText);
+    const entry = defined(readRegistry("user-data-registry.ts", registryText)[0]);
     expect(entry.entity).toBe("Account");
     expect([...entry.facts]).toEqual([
       ["name", "account-name"],
@@ -108,26 +115,28 @@ describe("malformed", () => {
     (map.facts[0] as { verdict: string }).verdict = "fine";
     const problems = problemsOf(map);
     expect(rulesOf(problems)).toEqual([RULES.malformed]);
-    expect(problems[0].message).toContain("Use one of: holds, manual");
+    expect(defined(problems[0]).message).toContain("Use one of: holds, manual");
   });
 
   test("an unknown store status fails", () => {
     const map = freshMap();
-    map.facts[0].other_stores = [{ ...(map.facts[0].other_stores?.[0] as never), status: "copy" }];
+    const fact = defined(map.facts[0]);
+    // A status the map does not allow: the deliberately invalid input this test feeds in.
+    fact.other_stores = [{ ...defined(fact.other_stores?.[0]), status: "copy" as never }];
     expect(rulesOf(problemsOf(map))).toEqual([RULES.malformed]);
   });
 
   test("a duplicate id fails, across facts and figures", () => {
     const map = freshMap();
-    map.figures[0].id = "account-balance";
+    defined(map.figures[0]).id = "account-balance";
     const problems = problemsOf(map);
     expect(rulesOf(problems)).toEqual([RULES.malformed]);
-    expect(problems[0].message).toContain('duplicate id "account-balance"');
+    expect(defined(problems[0]).message).toContain('duplicate id "account-balance"');
   });
 
   test("a browser key that holds user data must name its fact", () => {
     const map = freshMap();
-    delete map.browser_storage[0].fact;
+    delete defined(map.browser_storage[0]).fact;
     expect(problemsOf(map).map((p) => p.message)).toEqual([
       "browser key flump_fixture_baseline: holds user data but names no fact. Add fact: with the id of the fact it copies",
     ]);
@@ -148,12 +157,12 @@ describe("no-source-of-truth", () => {
     (map.facts[1] as { source_of_truth?: unknown }).source_of_truth = undefined;
     const problems = problemsOf(map);
     expect(rulesOf(problems)).toEqual([RULES.noSourceOfTruth]);
-    expect(problems[0].subject).toBe("account-name");
+    expect(defined(problems[0]).subject).toBe("account-name");
   });
 
   test("a fact that is not stored anywhere fails", () => {
     const map = freshMap();
-    map.facts[1].source_of_truth = {
+    defined(map.facts[1]).source_of_truth = {
       ref: "not stored: inferred from the name",
       path: "apps/backend/src/entities/account.entity.ts",
     };
@@ -164,18 +173,18 @@ describe("no-source-of-truth", () => {
 describe("figure-outside-engine", () => {
   test("a figure computed outside packages/finance-engine fails", () => {
     const map = freshMap();
-    map.figures[0].computed_by = {
+    defined(map.figures[0]).computed_by = {
       function: "Dashboard",
       path: "apps/web/app/routes/dashboard.tsx",
     };
     const problems = problemsOf(map);
     expect(rulesOf(problems)).toEqual([RULES.figureOutsideEngine]);
-    expect(problems[0].message).toContain("Move the arithmetic into an engine function");
+    expect(defined(problems[0]).message).toContain("Move the arithmetic into an engine function");
   });
 
   test("a figure described in words rather than named by one function fails", () => {
     const map = freshMap();
-    map.figures[0].computed_by.function = "balances summed on the page";
+    defined(map.figures[0]).computed_by.function = "balances summed on the page";
     expect(rulesOf(problemsOf(map))).toEqual([RULES.figureOutsideEngine]);
   });
 });
@@ -183,15 +192,17 @@ describe("figure-outside-engine", () => {
 describe("dead-path, dead-symbol and dead-column", () => {
   test("a path to a file that no longer exists fails", () => {
     const map = freshMap();
-    map.facts[0].readers = [{ surface: "dashboard", path: "apps/web/app/routes/gone.tsx:12" }];
+    defined(map.facts[0]).readers = [
+      { surface: "dashboard", path: "apps/web/app/routes/gone.tsx:12" },
+    ];
     const problems = problemsOf(map);
     expect(rulesOf(problems)).toEqual([RULES.deadPath]);
-    expect(problems[0].message).toContain("no such file apps/web/app/routes/gone.tsx:12");
+    expect(defined(problems[0]).message).toContain("no such file apps/web/app/routes/gone.tsx:12");
   });
 
   test("a function that is no longer in its file fails", () => {
     const map = freshMap();
-    map.figures[0].computed_by.function = "selectNetWorthToday";
+    defined(map.figures[0]).computed_by.function = "selectNetWorthToday";
     expect(rulesOf(problemsOf(map))).toEqual([RULES.deadSymbol]);
   });
 
@@ -207,15 +218,17 @@ describe("dead-path, dead-symbol and dead-column", () => {
 
   test("a column that no longer exists fails, in a list of columns too", () => {
     const map = freshMap();
-    map.facts[1].source_of_truth.ref = "accounts.name, nickname";
+    defined(map.facts[1]).source_of_truth.ref = "accounts.name, nickname";
     const problems = problemsOf(map);
     expect(rulesOf(problems)).toEqual([RULES.deadColumn]);
-    expect(problems[0].subject).toBe("fact account-name source of truth -> accounts.nickname");
+    expect(defined(problems[0]).subject).toBe(
+      "fact account-name source of truth -> accounts.nickname",
+    );
   });
 
   test("a table that no longer exists fails", () => {
     const map = freshMap();
-    map.facts[1].source_of_truth.ref = "account_rows.name";
+    defined(map.facts[1]).source_of_truth.ref = "account_rows.name";
     expect(rulesOf(problemsOf(map))).toEqual([RULES.deadColumn]);
   });
 
@@ -244,8 +257,8 @@ describe("unmapped-column", () => {
     const registry = registryText.replace(", createdAt: WRITTEN_AT", "");
     const problems = problemsOf(freshMap(), { registry });
     expect(rulesOf(problems)).toEqual([RULES.unmappedColumn]);
-    expect(problems[0].subject).toBe("accounts.created_at");
-    expect(problems[0].message).toContain("add it to valueMap.facts");
+    expect(defined(problems[0]).subject).toBe("accounts.created_at");
+    expect(defined(problems[0]).message).toContain("add it to valueMap.facts");
   });
 
   test("a table with no valueMap at all fails", () => {
@@ -257,7 +270,7 @@ describe("unmapped-column", () => {
     const registry = registryText.replace('"account-name"', '"account-label"');
     const problems = problemsOf(freshMap(), { registry });
     expect(rulesOf(problems)).toEqual([RULES.unmappedColumn]);
-    expect(problems[0].message).toContain('fact "account-label"');
+    expect(defined(problems[0]).message).toContain('fact "account-label"');
   });
 
   const noUserFacts = (body: string) =>
@@ -282,7 +295,7 @@ describe("unmapped-column", () => {
     );
     const problems = problemsOf(freshMap(), { registry });
     expect(rulesOf(problems)).toEqual([RULES.unmappedColumn]);
-    expect(problems[0].message).toContain("add the column to its columns list");
+    expect(defined(problems[0]).message).toContain("add the column to its columns list");
   });
 
   test("a notFacts reason that says nothing fails", () => {
@@ -299,7 +312,7 @@ describe("browser storage keys", () => {
     };
     const problems = problemsOf(freshMap(), { files });
     expect(rulesOf(problems)).toEqual([RULES.unmappedStorageKey]);
-    expect(problems[0].message).toContain("apps/web/app/state/more.ts:1");
+    expect(defined(problems[0]).message).toContain("apps/web/app/state/more.ts:1");
   });
 
   test("a listed key that no code writes any more fails", () => {
@@ -391,11 +404,11 @@ describe("stale-views", () => {
   });
 
   test("a view edited by hand, or a map changed without regenerating, fails", () => {
-    expect(staleViews(map, (name) => (name === "links.md" ? "edited" : views[name]), same)).toEqual(
-      ["links.md"],
-    );
+    expect(
+      staleViews(map, (name) => (name === "links.md" ? "edited" : (views[name] ?? null)), same),
+    ).toEqual(["links.md"]);
     const changed = freshMap();
-    changed.facts[1].name = "Account nickname";
+    defined(changed.facts[1]).name = "Account nickname";
     expect(staleViews(changed, (name) => views[name] ?? null, same)).toContain("by-fact.md");
   });
 });
@@ -439,7 +452,7 @@ describe("baseline", () => {
         "apps/web/x.ts": { counts: { "share-arithmetic": 1 }, findings: ["JO-2"] },
       },
     });
-    const more = [...hits, { ...hits[0], line: 2 }, { ...hits[0], line: 3 }];
+    const more = [...hits, { ...defined(hits[0]), line: 2 }, { ...defined(hits[0]), line: 3 }];
     expect(lowerBaseline(baseline, [], more)).toEqual({
       problems: {},
       secondFormulas: {
@@ -491,8 +504,8 @@ describe("second formulas (warning only)", () => {
     const empty: Baseline = { problems: {}, secondFormulas: {} };
     const fresh = compareWarnings([hit], empty, map).fresh;
     expect(fresh).toHaveLength(1);
-    expect(fresh[0].message).toContain("net-worth: selectNetWorth");
-    expect(fresh[0].message).toContain("this rule only warns");
+    expect(defined(fresh[0]).message).toContain("net-worth: selectNetWorth");
+    expect(defined(fresh[0]).message).toContain("this rule only warns");
 
     const baseline: Baseline = {
       problems: {},

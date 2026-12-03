@@ -1,4 +1,4 @@
-import { definePreset } from "@pandacss/dev";
+import type { Preset } from "@pandacss/dev";
 import {
   colorSchemeConditions,
   colors,
@@ -29,19 +29,25 @@ import {
 // Re-exported so each app's panda.config.ts declares the same dark conditions (D30).
 export { colorSchemeConditions };
 
-type TokenTree = Record<string, unknown>;
-const omit = (tree: TokenTree, keys: ReadonlyArray<string>): TokenTree =>
+// Generic over the leaf type, so each subtree keeps the token type Panda checks it against.
+const omit = <V>(
+  tree: Readonly<Record<string, V>>,
+  keys: ReadonlyArray<string>,
+): Record<string, V> =>
   Object.fromEntries(Object.entries(tree).filter(([key]) => !keys.includes(key)));
-const pick = (tree: TokenTree, keys: ReadonlyArray<string>): TokenTree =>
+const pick = <V>(
+  tree: Readonly<Record<string, V>>,
+  keys: ReadonlyArray<string>,
+): Record<string, V> =>
   Object.fromEntries(Object.entries(tree).filter(([key]) => keys.includes(key)));
 
-const colours = semanticTokens.colors as TokenTree;
-const materialColours = colours.material as TokenTree;
-const textColours = colours.text as TokenTree;
-const semanticShadows = semanticTokens.shadows as TokenTree;
-const { drift: driftKeyframes, ...sharedKeyframes } = motionKeyframes as TokenTree;
-const { drift: driftDuration, ...sharedDurations } = durations as TokenTree;
-const { drift: driftEasing, ...sharedEasings } = easings as TokenTree;
+const colours = semanticTokens.colors;
+const materialColours = colours.material;
+const textColours = colours.text;
+const semanticShadows = semanticTokens.shadows;
+const { drift: driftKeyframes, ...sharedKeyframes } = motionKeyframes;
+const { drift: driftDuration, ...sharedDurations } = durations;
+const { drift: driftEasing, ...sharedEasings } = easings;
 
 /**
  * The tokens only the web app's look uses (app redesign W1): the stamp and grain colours, the
@@ -74,7 +80,9 @@ const sharedSemanticTokens = {
   shadows: omit(semanticShadows, MEDIUM_DEPTH_KEYS),
 };
 
-export const flumpPreset = definePreset({
+export const flumpPreset = {
+  // Panda reads a preset's name only to label it in hooks and debug output.
+  name: "@flump/ui",
   // `compact` density: set data-density="compact" on any ancestor (see layout.ts in @flump/tokens).
   conditions: {
     extend: {
@@ -108,13 +116,14 @@ export const flumpPreset = definePreset({
       keyframes: sharedKeyframes,
     },
   },
-});
+} satisfies Preset;
 /**
  * The marketing site's calm motion scale (STYLE-GUIDE 11), as `durations.marketing.*` and
  * `easings.marketing.*`. Only `apps/marketing` adds this preset: the web app never gets the calm
  * scale (UX-GUIDELINES M2), so its generated token types and CSS variables never include it.
  */
-export const flumpMarketingPreset = definePreset({
+export const flumpMarketingPreset = {
+  name: "@flump/ui/marketing",
   theme: {
     extend: {
       tokens: {
@@ -123,6 +132,6 @@ export const flumpMarketingPreset = definePreset({
       },
     },
   },
-});
+} satisfies Preset;
 
 export default flumpPreset;

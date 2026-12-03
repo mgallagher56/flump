@@ -8,6 +8,13 @@ import type { AllowEntry } from "./lib/audit";
 
 const here = import.meta.dir;
 const today = "2026-11-11";
+
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
 const real = JSON.parse(readFileSync(join(here, "__fixtures__/audit/real-sample.json"), "utf8"));
 
 const adv = (severity: string, id = 1, ghsa = "GHSA-aaaa-bbbb-cccc") => ({
@@ -116,7 +123,7 @@ describe("check-audit CLI", () => {
     const sleeps: Array<number> = [];
     let calls = 0;
     const code = run({
-      runner: () => outputs[calls++],
+      runner: () => defined(outputs[calls++]),
       allowFile,
       today,
       log: () => {},
