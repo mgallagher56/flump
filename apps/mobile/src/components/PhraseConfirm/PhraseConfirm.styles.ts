@@ -1,4 +1,5 @@
 import { StyleSheet } from "react-native";
+import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
 import type { Theme } from "../../theme/ThemeProvider";
 import { scaledTextStyle } from "../Text/Text.styles";
 
@@ -10,7 +11,7 @@ export const createStyles = (theme: Theme) =>
       minHeight: theme.sizes["control.lg"],
       paddingHorizontal: theme.spacing["density.controlPadX"],
       paddingVertical: theme.spacing["density.controlPadY"],
-      borderWidth: 1.5,
+      borderWidth: CONTROL_BORDER_WIDTH,
       borderRadius: theme.radii.control,
       borderColor: theme.colors["border.input"],
       backgroundColor: theme.colors["surface.card"],
