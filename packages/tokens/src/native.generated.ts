@@ -135,14 +135,43 @@ export type ShadowKey =
   | "paper"
   | "radioChecked"
   | "raised"
+  | "stamp"
+  | "stampSmall"
   | "tabCurrent"
   | "tabTrack"
   | "topBar"
   | "xs";
 
+export type GradientKey = "buttonPrimary" | "stampDisc" | "tabCurrent";
+
+/** A colour stop: where it sits along the gradient (0 to 1) and its colour, hex or rgba. */
+export interface NativeGradientStop {
+  readonly offset: number;
+  readonly color: string;
+}
+
+/**
+ * A material gradient as a native gradient draws it. Linear: the CSS angle in degrees (180 runs top
+ * to bottom). Radial: a circle's centre and radius in fractions of the (square) box.
+ */
+export type NativeGradient =
+  | {
+      readonly type: "linear";
+      readonly angle: number;
+      readonly stops: readonly NativeGradientStop[];
+    }
+  | {
+      readonly type: "radial";
+      readonly cx: number;
+      readonly cy: number;
+      readonly r: number;
+      readonly stops: readonly NativeGradientStop[];
+    };
+
 export interface NativeTheme {
   readonly colors: Readonly<Record<ColorKey, string>>;
   readonly shadows: Readonly<Record<ShadowKey, string>>;
+  readonly gradients: Readonly<Record<GradientKey, NativeGradient>>;
 }
 
 export const light: NativeTheme = {
@@ -282,10 +311,42 @@ export const light: NativeTheme = {
     radioChecked:
       "inset 0 0 0 1px #14171c, inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 4px 12px -6px rgba(15, 42, 42, 0.25)",
     raised: "0 2px 8px -2px rgba(15, 42, 42, 0.12), 0 1px 2px rgba(15, 42, 42, 0.06)",
+    stamp:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 -2px 3px 0 rgba(15, 42, 42, 0.16), 0 1px 2px 0 rgba(15, 42, 42, 0.18)",
+    stampSmall:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.85), inset 0 -1px 2px 0 rgba(15, 42, 42, 0.18), 0 1px 1px 0 rgba(15, 42, 42, 0.18)",
     tabCurrent: "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 3px 0 rgba(15, 42, 42, 0.14)",
     tabTrack: "inset 0 1px 3px 0 rgba(15, 42, 42, 0.08)",
     topBar: "inset 0 -1px 0 0 rgba(255, 255, 255, 0.4), 0 10px 24px -20px rgba(15, 42, 42, 0.5)",
     xs: "0 1px 2px rgba(15, 42, 42, 0.07)",
+  },
+  gradients: {
+    buttonPrimary: {
+      type: "linear",
+      angle: 180,
+      stops: [
+        { offset: 0, color: "rgba(248, 252, 250, 0.12)" },
+        { offset: 0.6, color: "rgba(248, 252, 250, 0)" },
+      ],
+    },
+    stampDisc: {
+      type: "radial",
+      cx: 0.4,
+      cy: 0.3,
+      r: 0.922,
+      stops: [
+        { offset: 0, color: "#f9fcfb" },
+        { offset: 0.72, color: "#f8fcfa" },
+      ],
+    },
+    tabCurrent: {
+      type: "linear",
+      angle: 180,
+      stops: [
+        { offset: 0, color: "rgba(248, 252, 250, 0.32)" },
+        { offset: 1, color: "rgba(248, 252, 250, 0)" },
+      ],
+    },
   },
 };
 
@@ -428,10 +489,42 @@ export const dark: NativeTheme = {
       "inset 0 0 0 1px #6fd0ba, inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 4px 12px -6px rgba(0, 0, 0, 0.25)",
     raised:
       "inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.24)",
+    stamp:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.12), inset 0 -2px 3px 0 rgba(0, 0, 0, 0.4), 0 1px 2px 0 rgba(0, 0, 0, 0.4)",
+    stampSmall:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.4), 0 1px 1px 0 rgba(0, 0, 0, 0.4)",
     tabCurrent: "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 3px 0 rgba(0, 0, 0, 0.14)",
     tabTrack: "inset 0 1px 3px 0 rgba(0, 0, 0, 0.08)",
     topBar: "inset 0 -1px 0 0 rgba(255, 255, 255, 0.05), 0 10px 24px -20px rgba(0, 0, 0, 0.5)",
     xs: "inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05)",
+  },
+  gradients: {
+    buttonPrimary: {
+      type: "linear",
+      angle: 180,
+      stops: [
+        { offset: 0, color: "rgba(248, 252, 250, 0.12)" },
+        { offset: 0.6, color: "rgba(248, 252, 250, 0)" },
+      ],
+    },
+    stampDisc: {
+      type: "radial",
+      cx: 0.4,
+      cy: 0.3,
+      r: 0.922,
+      stops: [
+        { offset: 0, color: "#3a414b" },
+        { offset: 0.72, color: "#2a3038" },
+      ],
+    },
+    tabCurrent: {
+      type: "linear",
+      angle: 180,
+      stops: [
+        { offset: 0, color: "rgba(248, 252, 250, 0.04)" },
+        { offset: 1, color: "rgba(248, 252, 250, 0)" },
+      ],
+    },
   },
 };
 

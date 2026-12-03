@@ -8,6 +8,7 @@ import {
   resolve,
   toBezier,
   toNativeColour,
+  toNativeGradient,
   toNumber,
   toSize,
 } from "../scripts/native-theme.js";
@@ -49,6 +50,7 @@ describe("native.generated.ts", () => {
   it("light and dark have identical key sets", () => {
     expect(Object.keys(native.dark.colors)).toEqual(Object.keys(native.light.colors));
     expect(Object.keys(native.dark.shadows)).toEqual(Object.keys(native.light.shadows));
+    expect(Object.keys(native.dark.gradients)).toEqual(Object.keys(native.light.gradients));
   });
 
   it("has every semantic colour path, with Panda's DEFAULT folding", () => {
@@ -74,7 +76,48 @@ describe("native.generated.ts", () => {
         expect(value, key).toMatch(/^(#[0-9a-f]{6}|rgba\(\d+, \d+, \d+, [\d.]+\))$/i);
       }
       for (const value of Object.values(theme.shadows)) expect(value).not.toContain("{");
+      for (const [key, gradient] of Object.entries(theme.gradients)) {
+        for (const stop of gradient.stops) {
+          expect(stop.color, key).toMatch(/^(#[0-9a-f]{6}|rgba\(\d+, \d+, \d+, [\d.]+\))$/i);
+        }
+      }
     }
+  });
+
+  it("emits the stamp shadows and the material gradients mobile draws (M1)", () => {
+    expect(native.light.shadows.stamp).toBe(
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 -2px 3px 0 rgba(15, 42, 42, 0.16), 0 1px 2px 0 rgba(15, 42, 42, 0.18)",
+    );
+    expect(native.dark.shadows.stampSmall).toBe(
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.4), 0 1px 1px 0 rgba(0, 0, 0, 0.4)",
+    );
+    // stampSeal is web only: its ring is currentColor, which no token can hold.
+    expect(Object.keys(native.light.gradients)).toEqual([
+      "buttonPrimary",
+      "stampDisc",
+      "tabCurrent",
+    ]);
+    // By hand: text.onContrast #f8fcfa is 248, 252, 250; 32% is alpha 0.32; transparent takes its
+    // neighbour's colour at 0, as CSS's premultiplied fade does.
+    expect(native.light.gradients.tabCurrent).toEqual({
+      type: "linear",
+      angle: 180,
+      stops: [
+        { offset: 0, color: "rgba(248, 252, 250, 0.32)" },
+        { offset: 1, color: "rgba(248, 252, 250, 0)" },
+      ],
+    });
+    // circle at 40% 30% reaches its farthest corner (1, 1) at hypot(0.6, 0.7) = 0.922.
+    expect(native.dark.gradients.stampDisc).toEqual({
+      type: "radial",
+      cx: 0.4,
+      cy: 0.3,
+      r: 0.922,
+      stops: [
+        { offset: 0, color: "#3a414b" },
+        { offset: 0.72, color: "#2a3038" },
+      ],
+    });
   });
 
   it("keeps the authored values, alpha included", () => {
@@ -103,6 +146,8 @@ describe("native.generated.ts", () => {
       "paper",
       "radioChecked",
       "raised",
+      "stamp",
+      "stampSmall",
       "tabCurrent",
       "tabTrack",
       "topBar",
@@ -190,6 +235,24 @@ describe("generator helpers reject what they cannot translate", () => {
   it("easings", () => {
     expect(() => toBezier("ease-in")).toThrow(/bezier/);
     expect(() => toBezier("cubic-bezier(0, 1)")).toThrow(/bezier/);
+  });
+
+  it("gradients", () => {
+    expect(() =>
+      toNativeGradient(
+        "linear-gradient(180deg, #ffffff, transparent), linear-gradient(0deg, #ffffff, #000000)",
+      ),
+    ).toThrow(/one gradient layer/);
+    expect(() =>
+      toNativeGradient("radial-gradient(circle, transparent 0 60%, #ffffff 61% 63%)"),
+    ).toThrow(/shape/);
+    expect(() => toNativeGradient("linear-gradient(to bottom, #ffffff, #000000)")).toThrow(/angle/);
+    expect(() => toNativeGradient("linear-gradient(180deg, currentColor, #000000)")).toThrow(
+      /stop/,
+    );
+    expect(() => toNativeGradient("linear-gradient(180deg, #ffffff, #888888, #000000)")).toThrow(
+      /position/,
+    );
   });
 
   it("references", () => {

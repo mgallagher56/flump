@@ -10,12 +10,14 @@ import {
   easings,
   fontFamilies,
   fontSizes,
+  materialGradients,
   NAV_BREAKPOINT,
   radii,
   semanticTokens,
   shadows,
   sizes,
   spacing,
+  stampShadows,
   textStyles,
   zIndex,
 } from "../src/index.js";
@@ -222,6 +224,130 @@ function themeShadows(theme: Theme): Record<string, string> {
   );
 }
 
+/**
+ * The stamp's shadows (gradients.ts) mobile draws too (M1). The bottom bar's pill stays web only:
+ * the mobile tab bar draws its own current tab.
+ */
+const NATIVE_STAMP_SHADOWS = ["stamp", "stampSmall"] as const;
+
+function themeStampShadows(theme: Theme): Record<string, string> {
+  return Object.fromEntries(
+    NATIVE_STAMP_SHADOWS.map((key) => [
+      key,
+      toNativeColour(resolve(stampShadows[key].value, theme)),
+    ]),
+  );
+}
+
+/**
+ * The material gradients mobile draws (M1), as data a native gradient can draw. `stampSeal` is
+ * not among them: its pressed ring is the glyph's ink (`currentColor`), which only the element
+ * that draws the layer knows, so no token can hold it as a colour.
+ */
+const NATIVE_GRADIENTS = ["buttonPrimary", "stampDisc", "tabCurrent"] as const;
+
+interface NativeGradientStop {
+  offset: number;
+  color: string;
+}
+export type NativeGradient =
+  | { type: "linear"; angle: number; stops: NativeGradientStop[] }
+  | { type: "radial"; cx: number; cy: number; r: number; stops: NativeGradientStop[] };
+
+const round4 = (n: number): number => Math.round(n * 10000) / 10000;
+
+/** "#rrggbb" or "rgba(r, g, b, a)" as its channels; anything else is an error. */
+function channels(colour: string): [number, number, number] {
+  const hex = /^#([0-9a-f]{6})$/i.exec(colour);
+  if (hex?.[1]) {
+    const h = hex[1];
+    return [0, 2, 4].map((i) => Number.parseInt(h.substring(i, i + 2), 16)) as [
+      number,
+      number,
+      number,
+    ];
+  }
+  const rgba = /^rgba\((\d+), (\d+), (\d+), [\d.]+\)$/.exec(colour);
+  if (rgba) return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3])];
+  throw new Error(`Not a hex or rgba colour: ${colour}`);
+}
+
+/** Split on top-level commas (not those inside rgba(...)). */
+function splitTop(value: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < value.length; i++) {
+    const c = value[i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if (c === "," && depth === 0) {
+      parts.push(value.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(value.slice(start).trim());
+  return parts;
+}
+
+/**
+ * Colour stops: a first stop without a position sits at 0, a last at 1; any other stop must say
+ * where it sits. `transparent` takes its neighbour's colour at alpha 0, as CSS interpolates (in
+ * premultiplied alpha, so a fade to transparent never greys); SVG would fade through black.
+ */
+function toStops(parts: string[]): NativeGradientStop[] {
+  const raw = parts.map((part, i) => {
+    const m = /^(#[0-9a-f]{6}|rgba\([^)]*\)|transparent)(?: ([\d.]+)%)?$/i.exec(part);
+    if (!m?.[1]) throw new Error(`Cannot write the stop "${part}" for native`);
+    const at = m[2] ?? (i === 0 ? "0" : i === parts.length - 1 ? "100" : undefined);
+    if (at === undefined) throw new Error(`The stop "${part}" needs a position for native`);
+    return { offset: round4(Number(at) / 100), color: m[1] };
+  });
+  return raw.map((stop, i) => {
+    if (stop.color !== "transparent") return stop;
+    const near = [...raw.slice(i + 1), ...raw.slice(0, i).reverse()].find(
+      (s) => s.color !== "transparent",
+    );
+    if (!near) throw new Error("A gradient needs a colour that is not transparent");
+    return { offset: stop.offset, color: `rgba(${channels(near.color).join(", ")}, 0)` };
+  });
+}
+
+/**
+ * One CSS gradient layer as native data. Linear: the CSS angle in degrees. Radial: only
+ * `circle at X% Y%` (farthest-corner), as its centre and radius in fractions of the box; the
+ * stamps it draws are square, where a circle of radius r in box fractions is exactly CSS's.
+ * Any other form (several layers, sizes, keywords, currentColor) is an error.
+ */
+export function toNativeGradient(value: string): NativeGradient {
+  const m = /^(linear|radial)-gradient\((.*)\)$/.exec(value.trim());
+  if (!m?.[2]) throw new Error(`Cannot write ${value} for native: one gradient layer only`);
+  const [shape = "", ...rest] = splitTop(m[2]);
+  if (rest.some((p) => /gradient\(/.test(p))) {
+    throw new Error(`Cannot write ${value} for native: one gradient layer only`);
+  }
+  if (m[1] === "linear") {
+    const angle = /^(-?[\d.]+)deg$/.exec(shape);
+    if (!angle?.[1]) throw new Error(`Cannot write the linear gradient angle "${shape}"`);
+    return { type: "linear", angle: Number(angle[1]), stops: toStops(rest) };
+  }
+  const at = /^circle at ([\d.]+)% ([\d.]+)%$/.exec(shape);
+  if (!at?.[1] || !at[2]) throw new Error(`Cannot write the radial gradient shape "${shape}"`);
+  const cx = Number(at[1]) / 100;
+  const cy = Number(at[2]) / 100;
+  const r = Math.hypot(Math.max(cx, 1 - cx), Math.max(cy, 1 - cy));
+  return { type: "radial", cx: round4(cx), cy: round4(cy), r: round4(r), stops: toStops(rest) };
+}
+
+function themeGradients(theme: Theme): Record<string, NativeGradient> {
+  return Object.fromEntries(
+    NATIVE_GRADIENTS.map((key) => [
+      key,
+      toNativeGradient(toNativeColour(resolve(materialGradients[key].value, theme))),
+    ]),
+  );
+}
+
 /** Primitive scale merged with the comfortable semantic values of the same category. */
 function lengths(category: "spacing" | "radii" | "sizes"): Record<string, number> {
   const merged = new Map<string, number>();
@@ -243,8 +369,20 @@ const numbers = (tree: Node, convert: (v: string) => number): Record<string, num
 
 function buildTheme() {
   return {
-    light: { colors: themeColors("light"), shadows: themeShadows("light") },
-    dark: { colors: themeColors("dark"), shadows: themeShadows("dark") },
+    light: {
+      colors: themeColors("light"),
+      shadows: Object.fromEntries(
+        sorted(Object.entries({ ...themeShadows("light"), ...themeStampShadows("light") })),
+      ),
+      gradients: themeGradients("light"),
+    },
+    dark: {
+      colors: themeColors("dark"),
+      shadows: Object.fromEntries(
+        sorted(Object.entries({ ...themeShadows("dark"), ...themeStampShadows("dark") })),
+      ),
+      gradients: themeGradients("dark"),
+    },
     spacing: lengths("spacing"),
     radii: lengths("radii"),
     sizes: lengths("sizes"),
@@ -276,11 +414,25 @@ function buildTheme() {
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 const LINE_WIDTH = 100;
 
+const isPlainObject = (v: unknown): v is Node =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+function inlineObject(value: Node): string {
+  const parts = Object.entries(value).map(
+    ([k, v]) => `${IDENT.test(k) ? k : JSON.stringify(k)}: ${literal(v, "")}`,
+  );
+  return `{ ${parts.join(", ")} }`;
+}
+
 function literal(value: unknown, indent: string): string {
   if (typeof value === "string") return JSON.stringify(value);
   if (typeof value === "number") return String(value);
-  if (Array.isArray(value)) return `[${value.map((v) => literal(v, indent)).join(", ")}]`;
   const inner = `${indent}  `;
+  // An array of objects breaks one element a line, each object on one line, as Biome prints it.
+  if (Array.isArray(value) && value.length > 0 && value.every(isPlainObject)) {
+    return `[\n${value.map((v) => `${inner}${inlineObject(v)},`).join("\n")}\n${indent}]`;
+  }
+  if (Array.isArray(value)) return `[${value.map((v) => literal(v, indent)).join(", ")}]`;
   const lines = Object.entries(value as Node).map(([k, v]) => {
     const key = IDENT.test(k) ? k : JSON.stringify(k);
     const line = `${inner}${key}: ${literal(v, inner)},`;
@@ -302,11 +454,15 @@ function union(name: string, keys: string[]): string {
 export function renderNativeTokens(): string {
   const theme = buildTheme();
   const shadowKeys = Object.keys(theme.light.shadows);
+  const gradientKeys = Object.keys(theme.light.gradients);
   const sections = [
     `/**\n * Flump native theme: generated, do not edit.\n *\n * Source: packages/tokens/src (the same tokens the Panda preset reads).\n * Regenerate: bun run --cwd packages/tokens generate:tokens\n * Rules: docs/ux/CROSS-PLATFORM.md section 2. Comfortable density only.\n */`,
     union("ColorKey", colorKeys),
     union("ShadowKey", shadowKeys),
-    `export interface NativeTheme {\n  readonly colors: Readonly<Record<ColorKey, string>>;\n  readonly shadows: Readonly<Record<ShadowKey, string>>;\n}`,
+    union("GradientKey", gradientKeys),
+    `/** A colour stop: where it sits along the gradient (0 to 1) and its colour, hex or rgba. */\nexport interface NativeGradientStop {\n  readonly offset: number;\n  readonly color: string;\n}`,
+    `/**\n * A material gradient as a native gradient draws it. Linear: the CSS angle in degrees (180 runs top\n * to bottom). Radial: a circle's centre and radius in fractions of the (square) box.\n */\nexport type NativeGradient =\n  | {\n      readonly type: "linear";\n      readonly angle: number;\n      readonly stops: readonly NativeGradientStop[];\n    }\n  | {\n      readonly type: "radial";\n      readonly cx: number;\n      readonly cy: number;\n      readonly r: number;\n      readonly stops: readonly NativeGradientStop[];\n    };`,
+    `export interface NativeTheme {\n  readonly colors: Readonly<Record<ColorKey, string>>;\n  readonly shadows: Readonly<Record<ShadowKey, string>>;\n  readonly gradients: Readonly<Record<GradientKey, NativeGradient>>;\n}`,
     `export const light: NativeTheme = ${literal(theme.light, "")};`,
     `export const dark: NativeTheme = ${literal(theme.dark, "")};`,
     ...(
