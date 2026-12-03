@@ -34,9 +34,13 @@ describe("DebtList", () => {
     expect(JSON.stringify(screen.toJSON())).not.toContain(light.colors["status.danger.text"]);
   });
 
-  it("each row's tile is apricot, the debt colour", async () => {
+  it("the heading's tile is apricot, the debt colour; the rows carry no tile, as web's", async () => {
     await draw(debtListStates.owner);
-    const tile = screen.getByTestId("debt-list-row-car-tile", { includeHiddenElements: true });
+    const tile = screen.getByTestId("debt-list-header-tile", { includeHiddenElements: true });
+    expect(tile).toBeTruthy();
+    expect(
+      screen.queryByTestId("debt-list-row-car-tile", { includeHiddenElements: true }),
+    ).toBeNull();
     // The stamp's ring and glyph in the debt ink, chart.series3 (IconTile), as native's ARGB brush.
     const apricot =
       (0xff000000 | Number.parseInt(light.colors["chart.series3"].slice(1), 16)) >>> 0;
