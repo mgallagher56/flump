@@ -8,7 +8,6 @@ import path from "node:path";
 const ALLOWLIST: ReadonlySet<string> = new Set<string>([]);
 
 const APP_DIR = path.resolve(__dirname, "..");
-const BUTTON_TAG = /^(button|FLP\w*Button|\w*IconButton)$/;
 
 const walk = (dir: string, files: Array<string> = []): Array<string> => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

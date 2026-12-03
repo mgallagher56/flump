@@ -33,8 +33,8 @@ const respond = (status: number, body: unknown = {}) =>
 async function caught(p: Promise<unknown>) {
   try {
     await p;
-  } catch (e) {
-    return e as any;
+  } catch (error) {
+    return error as any;
   }
   throw new Error("expected rejection");
 }
@@ -149,20 +149,20 @@ describe("app index loader", () => {
 
   it("redirects to onboarding when not completed", async () => {
     globalThis.fetch = respond(200, { ...profileFixture, onboardingCompleted: false });
-    const res: Response = (await appIndexLoader(args())) as any;
+    const res: Response = await appIndexLoader(args());
     expect(res.headers.get("Location")).toBe("/app/onboarding");
   });
 
   it("redirects home when completed", async () => {
     globalThis.fetch = respond(200, { ...profileFixture, onboardingCompleted: true });
-    const res: Response = (await appIndexLoader(args())) as any;
+    const res: Response = await appIndexLoader(args());
     expect(res.headers.get("Location")).toBe("/");
   });
 
   it("redirects to /login without reading the token when there is no user", async () => {
     getAuthSession.mockResolvedValue({ user: null, accessToken: undefined });
     globalThis.fetch = vi.fn();
-    const res: Response = (await appIndexLoader(args())) as any;
+    const res: Response = await appIndexLoader(args());
     expect(res.headers.get("Location")).toBe("/login");
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });

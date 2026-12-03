@@ -30,7 +30,7 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const isa = canvas.getByLabelText("Stocks ISA") as HTMLSelectElement;
-    await userEvent.selectOptions(isa, EXISTING_ACCOUNTS[0]?.id as string);
+    await userEvent.selectOptions(isa, EXISTING_ACCOUNTS[0]?.id);
     await expect(isa.value).toBe(EXISTING_ACCOUNTS[0]?.id);
   },
 };

@@ -50,7 +50,7 @@ export const moveSection = (
   if (from < 0 || to < 0 || to >= next.length) {
     return next;
   }
-  next[from] = next[to] as DashboardWidgetKey;
+  next[from] = next[to];
   next[to] = key;
   return next;
 };

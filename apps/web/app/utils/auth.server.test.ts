@@ -52,10 +52,10 @@ describe("requireAccessToken", () => {
     try {
       requireAccessToken({ accessToken: null });
       expect.unreachable();
-    } catch (e) {
-      expect(e).toBeInstanceOf(Response);
-      expect((e as Response).status).toBe(302);
-      expect((e as Response).headers.get("Location")).toBe("/login");
+    } catch (error) {
+      expect(error).toBeInstanceOf(Response);
+      expect((error as Response).status).toBe(302);
+      expect((error as Response).headers.get("Location")).toBe("/login");
     }
   });
 });
@@ -156,7 +156,7 @@ describe("ensureSessionStorage", () => {
         headers: { cookie: "wos-session=sealed" },
       }),
     );
-    const [args, options] = mockAuthkitLoader.mock.calls.at(-1) as Array<any>;
+    const [args, options] = mockAuthkitLoader.mock.calls.at(-1);
     expect(args.request.headers.get("cookie")).toBeNull();
     expect(options).toEqual({ ensureSignedIn: false });
   });

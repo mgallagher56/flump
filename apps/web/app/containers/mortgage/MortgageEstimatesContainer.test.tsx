@@ -14,6 +14,14 @@ vi.mock("react-router", async (importOriginal) => {
   };
 });
 
+const setField = (name: string | RegExp, value: string) => {
+  const input = screen.getByRole("textbox", { name });
+  fireEvent.change(input, { target: { value } });
+  fireEvent.blur(input);
+};
+
+const notice = () => screen.getByRole("note", { name: "Guidance, not advice" }).textContent ?? "";
+
 describe("MortgageEstimatesContainer", () => {
   afterEach(() => {
     cleanup();
@@ -151,8 +159,6 @@ describe("MortgageEstimatesContainer", () => {
         <MortgageEstimatesContainer />
       </MemoryRouter>,
     );
-    const notice = () =>
-      screen.getByRole("note", { name: "Guidance, not advice" }).textContent ?? "";
     expect(notice().startsWith("Unverified estimate.")).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Stamp duty estimate" }));
@@ -182,11 +188,6 @@ describe("MortgageEstimatesContainer", () => {
         <MortgageEstimatesContainer />
       </MemoryRouter>,
     );
-    const setField = (name: string | RegExp, value: string) => {
-      const input = screen.getByRole("textbox", { name });
-      fireEvent.change(input, { target: { value } });
-      fireEvent.blur(input);
-    };
     setField("Monthly payment input", "750");
     setField("Interest rate input", "0");
     fireEvent.click(screen.getByRole("button", { name: "Deposit and buying costs" }));

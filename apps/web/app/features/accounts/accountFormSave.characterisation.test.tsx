@@ -84,7 +84,7 @@ describe("an add sends the fields its type shows", () => {
     fireEvent.change(getByLabelText(owed ? "Amount owed" : "Balance"), {
       target: { value: "500" },
     });
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(submitted()).toEqual({
       intent: "create",
       requestId: expect.any(String),
@@ -101,7 +101,7 @@ describe("an add sends the fields its type shows", () => {
     await user.type(getByLabelText("Name"), "X");
     await user.selectOptions(getByLabelText("Repayment plan"), "PLAN_2");
     fireEvent.change(getByLabelText("Amount owed"), { target: { value: "500" } });
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(submitted()).toEqual({
       intent: "create",
       requestId: expect.any(String),
@@ -118,7 +118,7 @@ describe("an add sends the fields its type shows", () => {
     await user.selectOptions(getByLabelText("Account type"), "Loan");
     await user.type(getByLabelText("Name"), "X");
     fireEvent.change(getByLabelText("Amount owed"), { target: { value: "0" } });
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     // |0| = 0, sent as "0" (String(-0) would also be "0", but the rule says so outright).
     expect(submitted().balance).toBe("0");
   });
@@ -127,7 +127,7 @@ describe("an add sends the fields its type shows", () => {
     const { getByLabelText, getAllByText, user } = await openAdd();
     await user.selectOptions(getByLabelText("Account type"), "Loan");
     await user.type(getByLabelText("Name"), "X");
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(submitted()).not.toHaveProperty("balance");
   });
 
@@ -137,7 +137,7 @@ describe("an add sends the fields its type shows", () => {
     await user.type(getByLabelText("Name"), "X");
     await user.selectOptions(getByLabelText("Ownership"), "joint");
     fireEvent.change(getByLabelText("Your share"), { target: { value: "40" } });
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     // Joint with 40 typed: the share is whole and 1 to 99, so 40 stays "40".
     expect(submitted()).toEqual({
       intent: "create",
@@ -153,7 +153,7 @@ describe("an add sends the fields its type shows", () => {
     const { getByLabelText, getAllByText, getByText, user } = await openAdd();
     await user.selectOptions(getByLabelText("Account type"), "Student Loan");
     await user.type(getByLabelText("Name"), "X");
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(mocks.mockFetcherSubmit).not.toHaveBeenCalled();
     expect(getByText("Choose a repayment plan")).toBeDefined();
   });
@@ -280,7 +280,7 @@ describe("linking a mortgage and the home value", () => {
     fireEvent.change(getByLabelText("What your home is worth (optional)"), {
       target: { value: "350000" },
     });
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(submitted()).toEqual({
       intent: "create",
       requestId: expect.any(String),
@@ -309,7 +309,7 @@ describe("linking a mortgage and the home value", () => {
     expect([...link.options].map((o) => o.value)).toEqual(["", "p2"]);
     expect(link.value).toBe("p2");
     expect(queryByLabelText(/What your home is worth/)).toBeNull();
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(submitted()).toEqual({
       intent: "create",
       requestId: expect.any(String),
@@ -326,7 +326,7 @@ describe("linking a mortgage and the home value", () => {
     await user.selectOptions(getByLabelText("Account type"), "Mortgage");
     await user.type(getByLabelText("Name"), "Mortgage");
     await user.selectOptions(getByLabelText("Which property is this mortgage on"), "");
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(submitted()).not.toHaveProperty("linkedAccountId");
   });
 

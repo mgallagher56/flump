@@ -123,10 +123,11 @@ describe("PensionAccountsList", () => {
       );
     });
 
+    const ui = () => <PensionAccountsList accounts={pots} />;
+
     it("a failed delete shows the error inline and keeps the dialog open; success closes it", () => {
       mockSubmit.mockClear();
       fetcherData.current = null;
-      const ui = () => <PensionAccountsList accounts={pots as any} />;
       const { rerender } = render(ui());
       openDelete();
       fireEvent.click(screen.getByRole("button", { name: "Delete pot" }));

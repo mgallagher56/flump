@@ -14,12 +14,7 @@ import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import AccountsContainer from "~/containers/accounts/accountsContainer/AccountsContainer";
-import {
-  backendFetch,
-  backendFetchAll,
-  loadWorkspacePicture,
-} from "~/services/backend-client.server";
-import type { HttpMethod } from "~/services/backend-client.server";
+import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse } from "~/services/route-error.server";
@@ -146,10 +141,10 @@ export const action = async (args: ActionFunctionArgs) => {
           institutionId,
           token: bankToken ? String(bankToken) : undefined,
         });
-      } catch (connectErr) {
+      } catch (error) {
         // OAuth connections may be completed through the provider redirect even if this call fails.
-        if (!isOAuth || !(connectErr instanceof BackendError)) {
-          throw connectErr;
+        if (!isOAuth || !(error instanceof BackendError)) {
+          throw error;
         }
       }
 

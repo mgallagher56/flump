@@ -327,15 +327,15 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
             }
           : { intent: "create", requestId }),
         ...toSend,
-        ...(showHomeValue && homeValue !== null && homeValue > 0
-          ? { homeValue: String(homeValue) }
-          : {}),
-        ...(!isEditAccount && linkMortgage && accountType === PROPERTY
-          ? {
-              linkMortgageId: linkMortgage.id,
-              ...versionField(linkMortgage, "linkMortgageVersion"),
-            }
-          : {}),
+        ...(showHomeValue &&
+          homeValue !== null &&
+          homeValue > 0 && { homeValue: String(homeValue) }),
+        ...(!isEditAccount &&
+          linkMortgage &&
+          accountType === PROPERTY && {
+            linkMortgageId: linkMortgage.id,
+            ...versionField(linkMortgage, "linkMortgageVersion"),
+          }),
       },
       { method: "POST" },
     );
@@ -518,7 +518,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                   onChange={(e) =>
                     setFormInput((prev) => ({
                       ...prev,
-                      type: e.target.value as AccountType,
+                      type: e.target.value,
                       accountSubtype: "",
                     }))
                   }

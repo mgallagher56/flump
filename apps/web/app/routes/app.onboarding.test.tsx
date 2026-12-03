@@ -70,6 +70,22 @@ const posts = (fetchMock: ReturnType<typeof vi.fn>, suffix: string) =>
     ([u, init]) => String(u).endsWith(suffix) && (init as RequestInit)?.method === "POST",
   );
 
+const fillAndFinish = (opts: { cash?: string; pot?: string } = { cash: "5000", pot: "15000" }) => {
+  render(<OnboardingRoute />);
+  typeInto(/yearly salary before tax/i, "45000");
+  chooseRegion();
+  next();
+  next();
+  if (opts.cash) {
+    typeInto(/cash and isa savings/i, opts.cash);
+  }
+  if (opts.pot) {
+    typeInto(/^pension pot/i, opts.pot);
+  }
+  next();
+  clickFinish();
+};
+
 describe("OnboardingRoute (4-step flow)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -335,24 +351,6 @@ describe("OnboardingRoute (4-step flow)", () => {
     render(<OnboardingRoute />);
     expect(screen.getByTestId("onboarding-take-home").textContent).toBe("Not set");
   });
-
-  const fillAndFinish = (
-    opts: { cash?: string; pot?: string } = { cash: "5000", pot: "15000" },
-  ) => {
-    render(<OnboardingRoute />);
-    typeInto(/yearly salary before tax/i, "45000");
-    chooseRegion();
-    next();
-    next();
-    if (opts.cash) {
-      typeInto(/cash and isa savings/i, opts.cash);
-    }
-    if (opts.pot) {
-      typeInto(/^pension pot/i, opts.pot);
-    }
-    next();
-    clickFinish();
-  };
 
   it("shows an alert and does not navigate when saving the profile fails", async () => {
     mockUpdateProfile.mockRejectedValueOnce(new Error("503"));

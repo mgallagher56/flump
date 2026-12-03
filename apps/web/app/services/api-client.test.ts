@@ -73,7 +73,7 @@ describe("apiFetch", () => {
 
   it("exposes a server message as detail without leaking it into message", async () => {
     fetchMock.mockResolvedValue(respond(400, JSON.stringify({ message: "Weak password" })));
-    const err = (await apiFetch("/x", { schema: anyJson }).catch((e) => e)) as BackendError;
+    const err = (await apiFetch("/x", { schema: anyJson }).catch((error) => error)) as BackendError;
     expect(err.detail).toBe("Weak password");
     expect(err.message).not.toContain("Weak password");
   });
@@ -106,7 +106,9 @@ describe("apiFetch", () => {
   it("keeps detail for 4xx other than 401 and 403", async () => {
     for (const status of [400, 404, 422]) {
       fetchMock.mockResolvedValueOnce(respond(status, JSON.stringify({ message: "Nope" })));
-      const err = (await apiFetch("/x", { schema: anyJson }).catch((e) => e)) as BackendError;
+      const err = (await apiFetch("/x", { schema: anyJson }).catch(
+        (error) => error,
+      )) as BackendError;
       expect(err.detail).toBe("Nope");
     }
   });
@@ -114,7 +116,9 @@ describe("apiFetch", () => {
   it("drops detail for 401, 403 and 5xx", async () => {
     for (const status of [401, 403, 500, 503]) {
       fetchMock.mockResolvedValueOnce(respond(status, JSON.stringify({ message: "Secret" })));
-      const err = (await apiFetch("/x", { schema: anyJson }).catch((e) => e)) as BackendError;
+      const err = (await apiFetch("/x", { schema: anyJson }).catch(
+        (error) => error,
+      )) as BackendError;
       expect(err.detail).toBeUndefined();
     }
   });
@@ -130,7 +134,7 @@ describe("apiFetch", () => {
             init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
           }),
       );
-      const result = apiFetch("/x", { schema: anyJson }).catch((e) => e);
+      const result = apiFetch("/x", { schema: anyJson }).catch((error) => error);
       await vi.advanceTimersByTimeAsync(14_999);
       expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false);
       await vi.advanceTimersByTimeAsync(2);
@@ -147,7 +151,7 @@ describe("apiFetch", () => {
             init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
           }),
       );
-      const result = apiFetch("/x", { schema: anyJson, timeoutMs: 100 }).catch((e) => e);
+      const result = apiFetch("/x", { schema: anyJson, timeoutMs: 100 }).catch((error) => error);
       await vi.advanceTimersByTimeAsync(101);
       expect(((await result) as BackendError).kind).toBe("unavailable");
     });
@@ -161,7 +165,9 @@ describe("apiFetch", () => {
             init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
           }),
       );
-      const result = apiFetch("/x", { schema: anyJson, signal: controller.signal }).catch((e) => e);
+      const result = apiFetch("/x", { schema: anyJson, signal: controller.signal }).catch(
+        (error) => error,
+      );
       controller.abort(reason);
       const err = await result;
       expect(err).toBe(reason);
@@ -200,7 +206,7 @@ describe("apiFetch", () => {
       }),
     );
     const err = (await apiFetch("/budget-entries/x", { schema: BudgetEntryResponse }).catch(
-      (e) => e,
+      (error) => error,
     )) as BackendError;
     expect(err).toBeInstanceOf(BackendError);
     expect(err.kind).toBe("bad-response");

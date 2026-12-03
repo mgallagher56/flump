@@ -94,11 +94,11 @@ export const Scenario: Story = {
     const zones = await canvas.findAllByRole("region", { name: "Model a change to your debts" });
     await expect(zones.length).toBeGreaterThan(0);
     await expect(canvas.getAllByText("Illustration, not saved").length).toBeGreaterThan(0);
-    const hero = canvasElement.querySelector("[data-tone='hero']") as HTMLElement;
-    const saved = hero.parentElement as HTMLElement;
+    const hero = canvasElement.querySelector("[data-tone='hero']");
+    const saved = hero.parentElement;
     const before = saved.textContent;
     const slider = canvas.getAllByRole("slider", { name: /Extra payment each month/i })[0];
-    await fireEvent.change(slider as HTMLInputElement, { target: { value: "300" } });
+    await fireEvent.change(slider, { target: { value: "300" } });
     await expect(
       canvas.getAllByRole("button", { name: "Reset to saved figures" }).length,
     ).toBeGreaterThan(0);

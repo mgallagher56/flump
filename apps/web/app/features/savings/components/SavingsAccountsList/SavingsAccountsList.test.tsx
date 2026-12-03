@@ -78,6 +78,8 @@ describe("<SavingsAccountsList />", () => {
     expect(screen.getByRole("dialog", { name: "Edit savings account" })).toBeDefined();
   });
 
+  const ui = () => <SavingsAccountsList accounts={mockAccounts} />;
+
   describe("delete confirmation", () => {
     // Delete lives inside the account's edit dialog: Edit, then "Delete account", then confirm.
     const openDelete = () => {
@@ -101,7 +103,6 @@ describe("<SavingsAccountsList />", () => {
     });
 
     test("a failed delete shows the error inline and keeps the dialog open; success closes it", () => {
-      const ui = () => <SavingsAccountsList accounts={mockAccounts} />;
       const { rerender } = customRender(ui());
       openDelete();
       fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
@@ -170,7 +171,7 @@ describe("<SavingsAccountsList /> editing a joint account (SD-1, JO-1)", () => {
     balance: 7600,
     ownership: "joint",
     sharePercent: 40,
-  } as Account;
+  };
   const shareRow: Account = { ...saved, balance: 3040 };
 
   test("the edit form starts from the whole stored balance, not the share on the row", () => {

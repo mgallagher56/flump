@@ -128,6 +128,15 @@ const proxied = (extra: Record<string, string> = {}) =>
     ...extra,
   });
 
+const trustedApp = () =>
+  createApp({
+    build,
+    mode: "production",
+    assetsBuildDirectory: makeTmpDir(),
+    publicDir: makeTmpDir(),
+    logWrite: () => {},
+  });
+
 describe("createApp behind a TLS-terminating proxy", () => {
   let server: ReturnType<typeof express.application.listen> | undefined;
   let port = 0;
@@ -144,15 +153,6 @@ describe("createApp behind a TLS-terminating proxy", () => {
         resolve();
       });
       server = listening;
-    });
-
-  const trustedApp = () =>
-    createApp({
-      build,
-      mode: "production",
-      assetsBuildDirectory: makeTmpDir(),
-      publicDir: makeTmpDir(),
-      logWrite: () => {},
     });
 
   it("hands React Router an https request.url built from X-Forwarded-Proto and -Host", async () => {
@@ -309,7 +309,7 @@ describe("createApp default CSP for non-document responses", () => {
   it("keeps the default on a 304 (no Content-Type) so a cached file's policy is not rewritten", async () => {
     await start();
     const first = await fetchRaw(port, { path: "/data.json" });
-    const etag = first.headers.etag as string;
+    const etag = first.headers.etag;
     const res = await fetchRaw(port, { path: "/data.json", headers: { "If-None-Match": etag } });
     expect(res.status).toBe(304);
     expect(res.headers["content-security-policy"]).toBe(FRAME_ONLY);

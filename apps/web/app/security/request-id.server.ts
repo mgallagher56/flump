@@ -66,7 +66,7 @@ export function runWithRequestId<T>(
   fn: () => T,
   extra: { clientIp?: string } = {},
 ): T {
-  return storage().run({ requestId, ...(extra.clientIp ? { clientIp: extra.clientIp } : {}) }, fn);
+  return storage().run({ requestId, ...(extra.clientIp && { clientIp: extra.clientIp }) }, fn);
 }
 
 /** The current request's client address, or `undefined` outside a request or when unknown. */

@@ -17,6 +17,9 @@ const open = () => {
   return screen.getByTestId("pension-rules");
 };
 
+const gbp = (n: number) =>
+  `£${n.toLocaleString("en-GB", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })}`;
+
 describe("<PensionRules />", () => {
   it("is closed by default, so none of its figures show", () => {
     render(<PensionRules {...props} />);
@@ -28,8 +31,6 @@ describe("<PensionRules />", () => {
     render(<PensionRules {...props} />);
     const list = open();
     const rules = getUkTaxYearRules(resolveUkTaxYear());
-    const gbp = (n: number) =>
-      `£${n.toLocaleString("en-GB", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })}`;
     expect(list.textContent).toContain("At your saved figures, £6,380 a year is paid in.");
     expect(list.textContent).toContain(
       `The standard annual allowance is ${gbp(rules.pensionAnnualAllowance)} a year.`,

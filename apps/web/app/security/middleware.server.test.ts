@@ -21,6 +21,20 @@ const ok = () =>
   Promise.resolve(new Response("<html></html>", { headers: { "Content-Type": "text/html" } }));
 const APP = "https://app.flump.test";
 
+const proxied = () =>
+  Promise.resolve(new Response("{}", { headers: { "Cache-Control": "no-store" } }));
+
+const weak = () =>
+  Promise.resolve(new Response("{}", { headers: { "Cache-Control": "public, max-age=600" } }));
+
+const own = () =>
+  Promise.resolve(
+    new Response("ok", { headers: { "Set-Cookie": "a=1", "Cache-Control": "private" } }),
+  );
+
+const data = () =>
+  Promise.resolve(new Response("[]", { headers: { "Content-Type": "text/x-script" } }));
+
 describe("securityMiddleware", () => {
   it("sets the headers on a document response", async () => {
     const res = await run(new Request(`${APP}/app`), ok);
@@ -34,8 +48,6 @@ describe("securityMiddleware", () => {
   });
 
   it("sets the headers on a .data response", async () => {
-    const data = () =>
-      Promise.resolve(new Response("[]", { headers: { "Content-Type": "text/x-script" } }));
     const res = await run(new Request(`${APP}/app.data`), data);
     expect(res.headers.get("content-type")).toBe("text/x-script");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
@@ -77,20 +89,12 @@ describe("securityMiddleware", () => {
     recordRefreshedCookies(context, { "Set-Cookie": "__Host-wos-session=n; Path=/; Secure" });
     const refreshed = await run(new Request(`${APP}/tools`), ok, context);
     expect(refreshed.headers.get("cache-control")).toBe("no-store");
-    const own = () =>
-      Promise.resolve(
-        new Response("ok", { headers: { "Set-Cookie": "a=1", "Cache-Control": "private" } }),
-      );
     expect((await run(new Request(`${APP}/x`), own)).headers.get("cache-control")).toBe("no-store");
   });
 
   it("overrides a weak route Cache-Control and keeps the API proxy's no-store", async () => {
-    const weak = () =>
-      Promise.resolve(new Response("{}", { headers: { "Cache-Control": "public, max-age=600" } }));
     const res = await run(new Request(`${APP}/tools`), weak);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    const proxied = () =>
-      Promise.resolve(new Response("{}", { headers: { "Cache-Control": "no-store" } }));
     const api = await run(new Request(`${APP}/api/accounts`), proxied);
     expect(api.headers.get("cache-control")).toBe("no-store");
   });
@@ -146,6 +150,15 @@ describe("securityMiddleware", () => {
   });
 });
 
+const html = () =>
+  Promise.resolve(new Response("<html></html>", { headers: { "Content-Type": "text/html" } }));
+
+const other = () =>
+  Promise.resolve(new Response("ok", { headers: { "Set-Cookie": "flump_has_session=1" } }));
+
+const redirect = () =>
+  Promise.resolve(new Response(null, { status: 302, headers: { Location: "/app" } }));
+
 describe("securityMiddleware session refresh cookies (E20-N2)", () => {
   const NEW = "__Host-wos-session=new; Path=/; Secure; HttpOnly";
 
@@ -161,8 +174,6 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
   it("forwards on redirects and resource-route responses", async () => {
     const context = new RouterContextProvider();
     recordRefreshedCookies(context, { "Set-Cookie": NEW });
-    const redirect = () =>
-      Promise.resolve(new Response(null, { status: 302, headers: { Location: "/app" } }));
     const res = await run(new Request(`${APP}/api/accounts`), redirect, context);
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/app");
@@ -191,8 +202,6 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
   it("keeps other cookies the response sets and adds only the session cookie", async () => {
     const context = new RouterContextProvider();
     recordRefreshedCookies(context, { "Set-Cookie": NEW });
-    const other = () =>
-      Promise.resolve(new Response("ok", { headers: { "Set-Cookie": "flump_has_session=1" } }));
     const res = await run(new Request(`${APP}/app`), other, context);
     expect(res.headers.getSetCookie()).toEqual(["flump_has_session=1", NEW]);
   });
@@ -212,9 +221,6 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
   });
 
   describe("full CSP, enforced (E20-N11, BE-07 M8)", () => {
-    const html = () =>
-      Promise.resolve(new Response("<html></html>", { headers: { "Content-Type": "text/html" } }));
-
     it("enforces one full CSP with the request nonce in place of the frame-ancestors default", async () => {
       const context = new RouterContextProvider();
       const res = await run(new Request(`${APP}/app`), html, context);
@@ -267,8 +273,6 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
     });
 
     it("skips non-document responses", async () => {
-      const data = () =>
-        Promise.resolve(new Response("[]", { headers: { "Content-Type": "text/x-script" } }));
       const res = await run(new Request(`${APP}/app.data`), data);
       expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
       expect(res.headers.has("reporting-endpoints")).toBe(false);

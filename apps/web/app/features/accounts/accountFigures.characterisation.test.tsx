@@ -180,6 +180,12 @@ describe("account list rows (balance, change and favourable)", () => {
   });
 });
 
+/** Each row's text in a group's list, in the order shown. */
+const listRows = (getByRole: (role: string, o: { name: string }) => HTMLElement, name: string) =>
+  within(getByRole("list", { name }))
+    .getAllByRole("listitem")
+    .map((item) => item.textContent ?? "");
+
 describe("the accounts list groups (own, owe and not counted)", () => {
   const accounts = [
     { id: "c1", name: "Monzo", type: "Current", balance: 5000 },
@@ -194,17 +200,10 @@ describe("the accounts list groups (own, owe and not counted)", () => {
     mocks.mockUseLoaderData.mockReturnValue({
       accounts,
       accountDetails: [],
-      netWorth: buildWorkspacePicture({ accounts } as Parameters<typeof buildWorkspacePicture>[0])
-        .netWorth,
+      netWorth: buildWorkspacePicture({ accounts }).netWorth,
     });
     return customRender(<AccountsContainer />);
   };
-
-  /** Each row's text in a group's list, in the order shown. */
-  const listRows = (getByRole: (role: string, o: { name: string }) => HTMLElement, name: string) =>
-    within(getByRole("list", { name }))
-      .getAllByRole("listitem")
-      .map((item) => item.textContent ?? "");
 
   test("an overdrawn current account sits under what you owe as the positive amount owed", () => {
     const { getByRole } = renderList();
@@ -246,10 +245,11 @@ describe("the accounts list groups (own, owe and not counted)", () => {
   });
 });
 
-describe("the change line under the net worth history chart", () => {
-  const gbp = (v: number) => `£${v.toLocaleString("en-GB")}`;
-  const point = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });
+const point = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });
 
+const gbp = (v: number) => `£${v.toLocaleString("en-GB")}`;
+
+describe("the change line under the net worth history chart", () => {
   test.each([
     // 1,250.60 - 1,000.40 = 250.20, whole pounds 250.
     { first: 1000.4, last: 1250.6, line: "Up £250 since May 2026." },

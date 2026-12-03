@@ -32,7 +32,7 @@ describe("ChartDataRow", () => {
     );
     const showData = screen.getByRole("button", { name: "Show data" });
     const link = screen.getByRole("button", { name: "Add earlier months" });
-    const row = link.parentElement?.parentElement as HTMLElement;
+    const row = link.parentElement?.parentElement;
     expect(row.contains(showData)).toBe(true);
     expect(screen.queryByRole("table")).toBeNull();
     fireEvent.click(showData);

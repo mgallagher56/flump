@@ -28,6 +28,8 @@ vi.mock("react-router", async () => {
   };
 });
 
+const lastSubmit = () => mocks.mockFetcherSubmit.mock.calls.at(-1)?.[0] as Record<string, string>;
+
 describe("<EditAccountDialogBtn", () => {
   beforeAll(() => {
     cleanup();
@@ -173,8 +175,6 @@ describe("<EditAccountDialogBtn", () => {
       balance: -38_500,
       studentLoanPlan: "PLAN_2",
     };
-    const lastSubmit = () =>
-      mocks.mockFetcherSubmit.mock.calls.at(-1)?.[0] as Record<string, string>;
 
     beforeEach(() => {
       mocks.mockUseLoaderData.mockReturnValue({ accounts: [studentLoan] });
@@ -251,7 +251,7 @@ describe("<EditAccountDialogBtn", () => {
       <AddEditAccountsDialogBtn isEditAccount accountId="123456" />,
     );
     await user.click(getByText("edit"));
-    const deleteBtn = getByText("delete").closest("button") as HTMLButtonElement;
+    const deleteBtn = getByText("delete").closest("button");
     expect(deleteBtn.dataset.variant).toBe("dangerSubtle");
     expect(getByText("save").closest("button")?.dataset.variant).toBe("primary");
     expect(getByRole("button", { name: "Cancel" }).dataset.variant).toBe("ghost");

@@ -43,9 +43,7 @@ export const WithUnknownApr: Story = {
     await expect(canvas.queryAllByText("Not set").length).toBe(0);
     await expect(canvas.getAllByText("Rate not added").length).toBeGreaterThan(0);
     await expect(canvas.queryAllByRole("button", { name: /^Delete/ }).length).toBe(0);
-    await userEvent.click(
-      canvas.getAllByRole("button", { name: "Edit Car loan" })[0] as HTMLElement,
-    );
+    await userEvent.click(canvas.getAllByRole("button", { name: "Edit Car loan" })[0]);
     await userEvent.click(await body.findByRole("button", { name: "Delete debt" }));
     await expect(args.onDeleteDebt).toHaveBeenCalledWith("d2");
   },

@@ -32,7 +32,7 @@ describe("/app/invites", () => {
       user: { id: "user_admin" },
       accessToken: "tok",
       headers: undefined,
-    } as never);
+    });
   });
   afterEach(() => {
     globalThis.fetch = realFetch;
@@ -47,7 +47,7 @@ describe("/app/invites", () => {
         params: {},
         context: {},
       } as never) as Promise<unknown>
-    ).catch((e: unknown) => e);
+    ).catch((error: unknown) => error);
     expect(thrown).toMatchObject({ init: { status: 404 }, data: { kind: "not-found" } });
   });
 

@@ -25,6 +25,6 @@ describe("signed-in page titles", () => {
     ["/app/profile", profileMeta, "Settings | Flump"],
     ["/app/self-assessment (and /app/tax)", selfAssessmentMeta, "Self Assessment | Flump"],
   ])("%s has a page-specific title", (_route, meta, title) => {
-    expect(titleOf(meta as MetaFunction)).toBe(title);
+    expect(titleOf(meta)).toBe(title);
   });
 });

@@ -171,7 +171,7 @@ export const EstimateNoticeLead: FC<{
 }> = ({ scottish, shareNotice }) => {
   const share = shareNotice ? RENTAL_SHARE_NOTICE[shareNotice] : null;
   if (!scottish && !share) {
-    return <>{TAX_UNVERIFIED_LEAD}</>;
+    return TAX_UNVERIFIED_LEAD;
   }
   return (
     <>

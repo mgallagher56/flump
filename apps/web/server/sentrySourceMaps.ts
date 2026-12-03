@@ -43,7 +43,7 @@ export function sentrySourceMaps(env: Env, isSsrBuild: boolean): SentrySourceMap
         authToken: env.SENTRY_AUTH_TOKEN?.trim(),
         org: env.SENTRY_ORG?.trim(),
         project: env.SENTRY_PROJECT?.trim(),
-        ...(env.SENTRY_URL?.trim() ? { url: env.SENTRY_URL.trim() } : {}),
+        ...(env.SENTRY_URL?.trim() && { url: env.SENTRY_URL.trim() }),
         telemetry: false,
         // A Sentry outage or a bad token must not block a deploy: warn and ship without the
         // upload. Any map left behind is still never served (`server/noSourceMaps.ts`).

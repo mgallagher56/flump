@@ -254,7 +254,12 @@ describe("<ProfileTab />", () => {
   });
   it("saves once when Enter is followed by leaving the field", async () => {
     let resolve: () => void = () => {};
-    mockUpdateProfile.mockImplementationOnce(() => new Promise<void>((r) => (resolve = r)));
+    mockUpdateProfile.mockImplementationOnce(
+      () =>
+        new Promise<void>((r) => {
+          resolve = r;
+        }),
+    );
     render(<ProfileTab profile={{ ...DEFAULT_PROFILE, firstName: "John" }} />);
     const first = screen.getByTestId("first-name-input");
     fireEvent.change(first, { target: { value: "Jon" } });

@@ -8,7 +8,6 @@ import {
   DEFAULT_ENABLED_PAGES,
   isPageEnabled,
 } from "./pageConfig";
-import type { AppPageKey } from "./pageConfig";
 
 describe("page config lookups", () => {
   it("gives every page a config that names its own key and an app route", () => {
@@ -28,7 +27,7 @@ describe("page config lookups", () => {
   it("falls back to the defaults when the stored value is not a list", () => {
     // A malformed stored value (text, not a list) must not switch on the opt-in tax page.
     const stored = "tax" as unknown as Array<string>;
-    expect(isPageEnabled(stored, "tax" as AppPageKey)).toBe(false);
+    expect(isPageEnabled(stored, "tax")).toBe(false);
     expect(isPageEnabled(stored, "budget")).toBe(true);
   });
 });

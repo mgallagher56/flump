@@ -136,7 +136,9 @@ describe("accessLog middleware", () => {
     const { port } = server.address() as AddressInfo;
     const response = await fetch(`http://127.0.0.1:${port}${path}`, { headers });
     await response.text();
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => {
+      setTimeout(r, 20);
+    });
     return { lines, response };
   }
 

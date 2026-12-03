@@ -184,7 +184,7 @@ describe("account page figures", () => {
           { month: 1, year: 2026, value: 1000 },
           { month: 12, year: 2026, value: 3000 },
         ],
-        GOAL as never,
+        GOAL,
       );
       expect(getByTestId("account-goal-progress").textContent).toBe(
         "Balance changed by +£200 since January.",
@@ -200,7 +200,7 @@ describe("account page figures", () => {
           { month: 1, year: 2026, value: -10_000 },
           { month: 10, year: 2026, value: -9500 },
         ],
-        GOAL as never,
+        GOAL,
       );
       expect(getByTestId("account-goal-progress").textContent).toBe(
         "£1,000 paid off since January.",
@@ -211,7 +211,7 @@ describe("account page figures", () => {
       const { queryByTestId } = renderAccount(
         { name: "Easy saver", type: "Saving", balance: 1500 },
         [{ month: 10, year: 2026, value: 1000 }],
-        GOAL as never,
+        GOAL,
       );
       expect(queryByTestId("account-goal-progress")).toBeNull();
     });

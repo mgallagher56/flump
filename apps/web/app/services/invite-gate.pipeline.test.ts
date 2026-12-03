@@ -50,7 +50,7 @@ async function pageLoad(path: string, cookie?: string) {
       });
     },
   });
-  return { response: response as Response, context: context as StaticHandlerContext | null };
+  return { response: response as Response, context };
 }
 
 const realFetch = globalThis.fetch;

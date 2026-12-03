@@ -97,10 +97,11 @@ describe("the signing key", () => {
   });
 });
 
+const inRequest = <T>(clientIp: string, fn: () => T) =>
+  runWithRequestId("req-12345678", fn, { clientIp });
+
 describe("withClientIpHeaders (calls with no Request to hand)", () => {
   const env = { [CLIENT_IP_KEY_ENV]: KEY };
-  const inRequest = <T>(clientIp: string, fn: () => T) =>
-    runWithRequestId("req-12345678", fn, { clientIp });
 
   it("adds the signed address of the current request and keeps the caller's headers", () => {
     const out = inRequest("203.0.113.7", () =>

@@ -1,6 +1,6 @@
 import { seriesColor } from "@repo/ui";
 
-export type BudgetCategory = "housing" | "bills" | "expenses" | "savings" | "income" | string;
+type BudgetCategory = "housing" | "bills" | "expenses" | "savings" | "income" | string;
 
 export interface BudgetEntry {
   id: string;

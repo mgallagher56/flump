@@ -19,6 +19,16 @@ import {
 
 const UPDATED_AT = "2026-11-14T09:30:00.123Z";
 
+const nav = (from: string, to: string, defaultShouldRevalidate = false) =>
+  ({
+    currentUrl: new URL(`https://app.test${from}`),
+    nextUrl: new URL(`https://app.test${to}`),
+    defaultShouldRevalidate,
+  }) as never;
+
+const args = (actionStatus: number | undefined, defaultShouldRevalidate: boolean) =>
+  ({ actionStatus, defaultShouldRevalidate }) as never;
+
 describe("conditional writes on the web (BE-16)", () => {
   afterEach(() => registerSavedDataReload(null));
 
@@ -62,8 +72,6 @@ describe("conditional writes on the web (BE-16)", () => {
   });
 
   it("reloads a route's saved data after a 412, which React Router skips by default", () => {
-    const args = (actionStatus: number | undefined, defaultShouldRevalidate: boolean) =>
-      ({ actionStatus, defaultShouldRevalidate }) as never;
     expect(revalidateOnConflict(args(412, false))).toBe(true);
     expect(revalidateOnConflict(args(400, false))).toBe(false);
     expect(revalidateOnConflict(args(undefined, true))).toBe(true);
@@ -71,12 +79,6 @@ describe("conditional writes on the web (BE-16)", () => {
   });
 
   it("reloads the root's saved profile on every page change, so no page keeps an old one (slice 8)", () => {
-    const nav = (from: string, to: string, defaultShouldRevalidate = false) =>
-      ({
-        currentUrl: new URL(`https://app.test${from}`),
-        nextUrl: new URL(`https://app.test${to}`),
-        defaultShouldRevalidate,
-      }) as never;
     expect(revalidateRootData(nav("/app", "/app/pension"))).toBe(true);
     // The same page with a new query or hash is not a page change.
     expect(revalidateRootData(nav("/app/budget", "/app/budget?setup=common"))).toBe(false);

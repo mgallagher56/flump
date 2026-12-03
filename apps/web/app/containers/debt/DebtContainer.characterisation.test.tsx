@@ -262,7 +262,7 @@ function load({ profile = {}, accounts, budget = [] }: Household) {
   loader.value = {
     accounts,
     accountDetails: [],
-    debtInputs: buildDebtInputs(accounts as never, [], budget, profile),
+    debtInputs: buildDebtInputs(accounts, [], budget, profile),
     overdrawnCurrentTotal: picture.consumerDebtTotal ?? null,
     userProfile: profile,
   };

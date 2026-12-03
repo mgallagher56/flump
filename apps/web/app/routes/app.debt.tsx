@@ -34,10 +34,10 @@ const storedLiabilityBalance = (value: FormDataEntryValue | null): number => {
 const loanKindAndOwnership = (formData: FormData, { clearable }: { clearable: boolean }) => {
   const { accountSubtype, ownership, sharePercent } = accountFieldsFromForm(formData);
   return {
-    ...(accountSubtype ? { accountSubtype } : {}),
-    ...(clearable && accountSubtype === null ? { accountSubtype: null } : {}),
-    ...(ownership !== undefined ? { ownership } : {}),
-    ...(ownership !== undefined && sharePercent !== undefined ? { sharePercent } : {}),
+    ...(accountSubtype && { accountSubtype }),
+    ...(clearable && accountSubtype === null && { accountSubtype: null }),
+    ...(ownership !== undefined && { ownership }),
+    ...(ownership !== undefined && sharePercent !== undefined && { sharePercent }),
   };
 };
 
@@ -59,10 +59,8 @@ export const action = async (args: ActionFunctionArgs) => {
         interestRate: optionalNumber(formData.get("interestRate")),
         monthlyContribution: optionalNumber(formData.get("monthlyContribution")),
         // Only a card or overdraft has these, and only when the user gave them.
-        ...(creditLimit !== null ? { creditLimit } : {}),
-        ...(typeof promoRaw === "string" && promoRaw !== ""
-          ? { promoZeroPercentUntil: promoRaw }
-          : {}),
+        ...(creditLimit !== null && { creditLimit }),
+        ...(typeof promoRaw === "string" && promoRaw !== "" && { promoZeroPercentUntil: promoRaw }),
         ...loanKindAndOwnership(formData, { clearable: false }),
       };
       await backendFetch("/accounts", {

@@ -49,9 +49,9 @@ export const WithSalary: Story = {
     ).toBeDefined();
     const toggle = canvas.getAllByRole("button", {
       name: "Show what-if: change your contribution",
-    })[0] as HTMLElement;
+    })[0];
     await userEvent.click(toggle);
-    const slider = canvas.getAllByLabelText("Your contribution")[0] as HTMLElement;
+    const slider = canvas.getAllByLabelText("Your contribution")[0];
     slider.focus();
     await userEvent.keyboard("{ArrowRight}{ArrowRight}");
     // Two 0.5 steps from 5% is 6%: 3,600 a year ÷ 12 = £300 a month.

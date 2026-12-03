@@ -23,7 +23,7 @@ export function getUserInitials(nameOrEmail?: string | null): string {
 
   if (parts.length >= 2) {
     const first = parts[0][0];
-    const last = parts[parts.length - 1][0];
+    const last = parts.at(-1)[0];
     return `${first}${last}`.toUpperCase();
   }
   if (parts.length === 1 && parts[0].length > 0) {
@@ -105,13 +105,15 @@ export function resolveUserInitials(options: {
 export function processImageFile(file: File, maxSize = 512): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith("image/")) {
-      return reject(new Error("Selected file must be an image."));
+      reject(new Error("Selected file must be an image."));
+      return;
     }
 
     // Limit raw upload size before processing (5MB)
     const MAX_FILE_BYTES = 5 * 1024 * 1024;
     if (file.size > MAX_FILE_BYTES) {
-      return reject(new Error("Image size must be less than 5MB."));
+      reject(new Error("Image size must be less than 5MB."));
+      return;
     }
 
     const reader = new FileReader();

@@ -46,7 +46,9 @@ describe("request id context", () => {
   it("is undefined outside a request and set inside, across awaits", async () => {
     expect(getRequestId()).toBeUndefined();
     await runWithRequestId("req-12345678", async () => {
-      await new Promise((r) => setTimeout(r, 1));
+      await new Promise((r) => {
+        setTimeout(r, 1);
+      });
       expect(getRequestId()).toBe("req-12345678");
     });
     expect(getRequestId()).toBeUndefined();

@@ -106,10 +106,10 @@ describe("formActionOrigins", () => {
   });
 });
 
-describe("origin validation (nothing can break out of a directive)", () => {
-  const origins = (url: string) =>
-    formActionOrigins({}, url).filter((o) => o !== "https://api.workos.com");
+const origins = (url: string) =>
+  formActionOrigins({}, url).filter((o) => o !== "https://api.workos.com");
 
+describe("origin validation (nothing can break out of a directive)", () => {
   it.each([
     "https://a.com;script-src",
     "https://a.com,b",

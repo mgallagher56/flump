@@ -34,9 +34,10 @@ describe("fonts are self-hosted", () => {
     expect(hits).toEqual([]);
   });
 
+  const has = (suffix: string) =>
+    sources.some(([f, text]) => f.endsWith(suffix) && text.includes("@repo/ui/fonts.css"));
+
   it("both apps import the shared fonts.css", () => {
-    const has = (suffix: string) =>
-      sources.some(([f, text]) => f.endsWith(suffix) && text.includes("@repo/ui/fonts.css"));
     expect(has("web/app/root.tsx")).toBe(true);
     expect(has("marketing/src/entry-client.tsx")).toBe(true);
   });

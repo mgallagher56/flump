@@ -25,7 +25,7 @@ const callToken = (token: string) =>
     request: new Request(`https://app.example/invite/${token}`),
     params: { token },
     context: {},
-  } as never) as Promise<Response>;
+  } as never);
 
 const callInvite = (cookie?: string) =>
   inviteLoader({
@@ -73,7 +73,7 @@ describe("/invite", () => {
       user: { id: "user_new" },
       accessToken: "tok",
       headers: undefined,
-    } as never);
+    });
   });
   afterEach(() => {
     globalThis.fetch = realFetch;
@@ -130,7 +130,9 @@ describe("/invite", () => {
 
   it("an erased account goes to finish its deletion, not to the unusable-link page", async () => {
     backendAnswers(410, { code: "account_deleted", message: "This account has been deleted." });
-    const thrown = (await callInvite(`flump_invite=${TOKEN}`).catch((e: unknown) => e)) as Response;
+    const thrown = (await callInvite(`flump_invite=${TOKEN}`).catch(
+      (error: unknown) => error,
+    )) as Response;
     expect(thrown.status).toBe(302);
     expect(thrown.headers.get("Location")).toContain("/account-deleted");
   });

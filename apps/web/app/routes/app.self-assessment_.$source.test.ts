@@ -54,8 +54,8 @@ describe("app.self-assessment_.$source", () => {
     let thrown: unknown;
     try {
       await sourceRoute.loader(argsFor("pension"));
-    } catch (e) {
-      thrown = e;
+    } catch (error) {
+      thrown = error;
     }
     expect((thrown as { init?: { status?: number } }).init?.status).toBe(404);
     expect((thrown as { data?: { kind?: string } }).data?.kind).toBe("not-found");

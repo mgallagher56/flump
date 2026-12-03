@@ -18,7 +18,9 @@ describe("listen after binding", () => {
     const exit = vi.fn();
     const logError = vi.fn();
     const server = listen(express(), { port: 0, exit, log: () => {}, logError });
-    await new Promise((r) => server.once("listening", r));
+    await new Promise((r) => {
+      server.once("listening", r);
+    });
     server.emit("error", new Error("socket failure"));
     expect(exit).toHaveBeenCalledWith(1);
     expect(logError).toHaveBeenCalledTimes(1);

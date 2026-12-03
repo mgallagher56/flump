@@ -7,6 +7,16 @@ const keys = (routes: ReturnType<typeof filterNavRoutes>) =>
   routes.flatMap((r) => (r.children ? r.children.map((c) => c.key) : [r.key]));
 const topLevel = (routes: ReturnType<typeof filterNavRoutes>) => routes.map((r) => r.key);
 
+const enabledAll = () => true;
+
+const routesFor = (pages: Array<string>) =>
+  filterNavRoutes(AUTH_NAV_ROUTES, pages, isPageEnabled).flatMap((r) =>
+    r.children ? r.children.map((c) => c.route) : [r.route],
+  );
+
+const group = (key: string) =>
+  AUTH_NAV_ROUTES.find((r) => r.key === key)?.children?.map((c) => c.key);
+
 describe("navConfig", () => {
   it("never lists Forecast (it redirects to Savings)", () => {
     expect(keys(AUTH_NAV_ROUTES)).not.toContain("forecast");
@@ -23,18 +33,12 @@ describe("navConfig", () => {
   });
 
   it("keeps Mortgage with Debt under Debt and borrowing, not under Savings and pension", () => {
-    const group = (key: string) =>
-      AUTH_NAV_ROUTES.find((r) => r.key === key)?.children?.map((c) => c.key);
     expect(group("borrowing")).toEqual(["debt", "mortgage"]);
     expect(group("savingsAndPension")).toEqual(["savings", "pension", "retirement"]);
   });
 
   it("lists Retirement in the navigation wherever Pension is on (owner, 20 Nov 2026)", () => {
     expect(keys(AUTH_NAV_ROUTES)).toContain("retirement");
-    const routesFor = (pages: Array<string>) =>
-      filterNavRoutes(AUTH_NAV_ROUTES, pages, isPageEnabled).flatMap((r) =>
-        r.children ? r.children.map((c) => c.route) : [r.route],
-      );
     expect(routesFor(["accounts", "pension"])).toContain("/app/retirement");
     expect(routesFor(["accounts"])).not.toContain("/app/retirement");
     const routeFiles = Object.keys(import.meta.glob("../../routes/app.retirement.tsx"));
@@ -74,7 +78,6 @@ describe("navConfig", () => {
   });
 
   it("collapses to the page's own label by default and to the group's when collapseTo is group", () => {
-    const enabledAll = () => true;
     const child = { key: "a", route: "/a" };
     const [byChild] = filterNavRoutes([{ key: "g", children: [child] }], [], enabledAll);
     expect(byChild.key).toBe("a");

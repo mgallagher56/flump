@@ -160,7 +160,7 @@ describe("RetirementPlanner", () => {
         accounts: planArgs.accounts,
         budgetEntries: planArgs.budgetEntries,
         retirementPlan: unsaved,
-      } as Parameters<typeof retirementArgsFromLoader>[0],
+      },
       NOW,
     );
     renderPlanner({ planArgs: args, etag: null });

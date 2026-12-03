@@ -13,11 +13,7 @@ const loaderState = vi.hoisted(() => ({
   empty: false,
   partnerMode: false,
   accountsOverride: null as Array<unknown> | null,
-  debtInputs: { monthlySurplus: 420, liquidSavings: 2000, monthlyEssentialExpenses: 1500 } as {
-    monthlySurplus: number | null;
-    liquidSavings: number;
-    monthlyEssentialExpenses: number | null;
-  },
+  debtInputs: { monthlySurplus: 420, liquidSavings: 2000, monthlyEssentialExpenses: 1500 },
 }));
 
 const rawLoader = vi.hoisted(() => ({ use: false, value: undefined as unknown }));
@@ -137,6 +133,12 @@ const openDeleteFor = (name: string) => {
   );
 };
 
+const add = () => screen.getByRole("button", { name: "Add a debt" });
+
+const heading = () => screen.getByRole("heading", { name: "Your debts", level: 2 });
+
+const helpText = () => screen.getByRole("complementary", { name: "Debt advice" }).textContent ?? "";
+
 describe("DebtContainer", () => {
   beforeEach(() => {
     fetcherState.submit.mockReset();
@@ -145,9 +147,6 @@ describe("DebtContainer", () => {
   });
 
   it("shows the same MoneyHelper debt-help line to every user, whatever their figures (R3, R4)", () => {
-    const helpText = () =>
-      screen.getByRole("complementary", { name: "Debt advice" }).textContent ?? "";
-
     const { unmount } = render(<DebtContainer />);
     const withDebts = helpText();
     unmount();
@@ -428,7 +427,9 @@ describe("DebtContainer", () => {
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Car loan" })),
     );
     // Still there after the dialog's own focus return has run.
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Car loan" }));
   });
 
@@ -452,9 +453,10 @@ describe("DebtContainer", () => {
     ];
     fetcherState.data = { success: true };
     rerender(<DebtContainer />);
-    const heading = () => screen.getByRole("heading", { name: "Your debts", level: 2 });
     await waitFor(() => expect(document.activeElement).toBe(heading()));
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     expect(document.activeElement).toBe(heading());
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
@@ -479,9 +481,10 @@ describe("DebtContainer", () => {
     loaderState.accountsOverride = [];
     fetcherState.data = { success: true };
     rerender(<DebtContainer />);
-    const add = () => screen.getByRole("button", { name: "Add a debt" });
     await waitFor(() => expect(document.activeElement).toBe(add()));
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     expect(document.activeElement).toBe(add());
   });
 
@@ -559,13 +562,13 @@ describe("DebtContainer live region", () => {
   });
 });
 
+const savedText = (container: HTMLElement) => firstView(container).textContent;
+
 describe("DebtContainer scenario zone", () => {
   beforeEach(() => {
     fetcherState.submit.mockClear();
     loaderState.accountsOverride = null;
   });
-
-  const savedText = (container: HTMLElement) => firstView(container).textContent;
 
   it("starts closed with a one-line summary, and opens from its named button", () => {
     render(<DebtContainer />);
@@ -678,6 +681,16 @@ describe("DebtContainer editing a joint loan (SD-7)", () => {
   });
 });
 
+const kpiValue = (label: string) =>
+  Array.from(document.querySelectorAll<HTMLElement>("[data-kpi-card]"))
+    .find((card) => card.textContent?.includes(label))
+    ?.querySelector("[data-kpi-value]")?.textContent ?? "";
+
+const withRaw = (value: unknown) => {
+  rawLoader.use = true;
+  rawLoader.value = value;
+};
+
 describe("DebtContainer saved figures and loader data", () => {
   beforeEach(() => {
     fetcherState.submit.mockReset();
@@ -688,14 +701,6 @@ describe("DebtContainer saved figures and loader data", () => {
     rawLoader.use = false;
     rawLoader.value = undefined;
   });
-  const withRaw = (value: unknown) => {
-    rawLoader.use = true;
-    rawLoader.value = value;
-  };
-  const kpiValue = (label: string) =>
-    Array.from(document.querySelectorAll<HTMLElement>("[data-kpi-card]"))
-      .find((card) => card.textContent?.includes(label))
-      ?.querySelector("[data-kpi-value]")?.textContent ?? "";
 
   it("shows the empty state when the loader returns nothing", () => {
     withRaw(undefined);
@@ -972,7 +977,9 @@ describe("DebtContainer saved figures and loader data", () => {
 
   it("does not move focus when the page opens", async () => {
     render(<DebtContainer />);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     expect(document.activeElement).toBe(document.body);
   });
 
@@ -1042,6 +1049,21 @@ describe("DebtContainer headline announcement", () => {
   });
 });
 
+const cleanupAndRender = () => {
+  cleanup();
+  render(<DebtContainer />);
+};
+
+const sent = () => fetcherState.submit.mock.calls[0]?.[0] as Record<string, string>;
+
+const save = (dialog: ReturnType<typeof within>) =>
+  fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+
+const editDialog = (name: string) => {
+  fireEvent.click(screen.getByRole("button", { name: `Edit ${name}` }));
+  return within(screen.getByRole("dialog", { name: "Edit debt" }));
+};
+
 describe("DebtContainer adding and editing", () => {
   beforeEach(() => {
     fetcherState.submit.mockReset();
@@ -1072,17 +1094,6 @@ describe("DebtContainer adding and editing", () => {
     ownership: "joint",
     sharePercent: 40,
     updatedAt: "2026-11-02T10:00:00.000Z",
-  };
-  const editDialog = (name: string) => {
-    fireEvent.click(screen.getByRole("button", { name: `Edit ${name}` }));
-    return within(screen.getByRole("dialog", { name: "Edit debt" }));
-  };
-  const save = (dialog: ReturnType<typeof within>) =>
-    fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));
-  const sent = () => fetcherState.submit.mock.calls[0]?.[0] as Record<string, string>;
-  const cleanupAndRender = () => {
-    cleanup();
-    render(<DebtContainer />);
   };
 
   it("adds a debt with its rate, minimum, credit limit and 0% end date", () => {
@@ -1332,7 +1343,9 @@ describe("DebtContainer adding and editing", () => {
     // Trying again: the dialog waits for this save's own answer before it closes.
     fireEvent.change(dialog.getByLabelText(/^Name of the debt/), { target: { value: "C" } });
     save(dialog);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     expect(screen.getByRole("dialog", { name: "Edit debt" })).toBeDefined();
   });
 

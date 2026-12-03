@@ -97,7 +97,7 @@ describe("terms-acceptance loader", () => {
       firstTime: false,
     });
     const thrown = (await load("http://localhost/terms-acceptance?next=%2Fapp").catch(
-      (e: unknown) => e,
+      (error: unknown) => error,
     )) as Response;
     expect(thrown.status).toBe(302);
     expect(thrown.headers.get("Location")).toBe("/app");
@@ -106,7 +106,7 @@ describe("terms-acceptance loader", () => {
   it("sends a signed-out visitor to sign in", async () => {
     getAuthSession.mockResolvedValue({ accessToken: null, user: null });
     const thrown = (await load("http://localhost/terms-acceptance").catch(
-      (e: unknown) => e,
+      (error: unknown) => error,
     )) as Response;
     expect(thrown.headers.get("Location")).toBe("/login");
     expect(backendFetch).not.toHaveBeenCalled();
@@ -133,7 +133,7 @@ describe("terms-acceptance action", () => {
       termsVersion: "0.1",
       privacyNoticeVersion: "0.2",
       next: "/app/onboarding",
-    }).catch((e: unknown) => e)) as Response;
+    }).catch((error: unknown) => error)) as Response;
     expect(backendFetch).toHaveBeenCalledWith(
       "/user-profile/terms-acceptance",
       expect.objectContaining({
@@ -174,7 +174,7 @@ describe("terms-acceptance action", () => {
   it("finishes an erased account's deletion instead", async () => {
     backendFetch.mockRejectedValue(new BackendError("client", "/x", 410));
     const thrown = (await post({ termsVersion: "0.1", privacyNoticeVersion: "0.2" }).catch(
-      (e: unknown) => e,
+      (error: unknown) => error,
     )) as Response;
     expect(thrown.headers.get("Location")).toBe("/account-deleted?state=pending");
   });

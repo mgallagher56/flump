@@ -115,8 +115,8 @@ const DetailsForm: FC<FormProps> = ({
         methodChanged,
       });
       onEditingChange(false);
-    } catch (err) {
-      console.error("Failed to save pension details:", err);
+    } catch (error) {
+      console.error("Failed to save pension details:", error);
     } finally {
       setSaving(false);
     }

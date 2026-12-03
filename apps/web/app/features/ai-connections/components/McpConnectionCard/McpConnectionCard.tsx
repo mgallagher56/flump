@@ -217,8 +217,8 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
       ]);
       setShowGenerateForm(false);
       setAllowStaging(false);
-    } catch (e) {
-      setActionError(errorText(e, CREATE_FAILED));
+    } catch (error) {
+      setActionError(errorText(error, CREATE_FAILED));
     } finally {
       setGenerating(false);
     }
@@ -235,8 +235,8 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
       if (onRevokeToken) {
         await onRevokeToken(id);
       }
-    } catch (e) {
-      setRevokeError(errorText(e, REVOKE_FAILED));
+    } catch (error) {
+      setRevokeError(errorText(error, REVOKE_FAILED));
       return;
     } finally {
       setRevoking(false);

@@ -27,9 +27,7 @@ export function buildWorkspacePicture(
 ): FinancialPicture {
   return buildFinancialPicture(
     financialPictureInputFromRows({
-      profile: (rows.userProfile ?? null) as Parameters<
-        typeof financialPictureInputFromRows
-      >[0]["profile"],
+      profile: rows.userProfile ?? null,
       accounts: asArray(rows.accounts),
       accountDetails: asArray(rows.accountDetails),
       budgetEntries: asArray(rows.budgetEntries),

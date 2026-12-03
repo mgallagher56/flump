@@ -151,7 +151,7 @@ describe("Tools Routes", () => {
 
   it("opens the guide for the income above £100,000 tool", async () => {
     await renderTool("uk-100k-tax-trap-calculator");
-    fireEvent.click(document.querySelector("[data-tool-guide] summary") as HTMLElement);
+    fireEvent.click(document.querySelector("[data-tool-guide] summary"));
     expect(screen.getByRole("heading", { name: "What changes above £100,000" })).toBeDefined();
   });
 
@@ -183,7 +183,7 @@ describe("Tools Routes", () => {
     const thrown = await slugLoader({
       params: { slug: from },
       request: new Request(`http://localhost/tools/${from}`),
-    } as any).catch((e: unknown) => e);
+    } as any).catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(Response);
     expect((thrown as Response).status).toBe(301);
     expect((thrown as Response).headers.get("Location")).toBe(`/tools/${to}`);
@@ -193,7 +193,7 @@ describe("Tools Routes", () => {
     const thrown = await slugLoader({
       params: { slug: "mortgage-overpay-vs-isa" },
       request: new Request("http://localhost/tools/mortgage-overpay-vs-isa?utm_source=x&a=1"),
-    } as any).catch((e: unknown) => e);
+    } as any).catch((error: unknown) => error);
     expect((thrown as Response).status).toBe(301);
     expect((thrown as Response).headers.get("Location")).toBe(
       "/tools/mortgage-overpayment-vs-isa-calculator?utm_source=x&a=1",
@@ -207,7 +207,7 @@ describe("Tools Routes", () => {
     const thrown = await slugLoader({
       params: { slug: from },
       request: new Request(`http://localhost/tools/${from}?ref=1`),
-    } as any).catch((e: unknown) => e);
+    } as any).catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(Response);
     expect((thrown as Response).status).toBe(301);
     expect((thrown as Response).headers.get("Location")).toBe(`/tools/${to}?ref=1`);
@@ -226,7 +226,7 @@ describe("Tools Routes", () => {
     const thrown = await slugLoader({
       params: { slug: "unknown-calc" },
       request: new Request("http://localhost/tools/unknown-calc"),
-    } as any).catch((e: unknown) => e);
+    } as any).catch((error: unknown) => error);
     expect((thrown as Response).status).toBe(404);
     expect(await (thrown as Response).text()).toBe("We cannot find that calculator.");
   });

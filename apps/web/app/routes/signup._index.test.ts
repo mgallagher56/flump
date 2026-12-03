@@ -16,7 +16,7 @@ const call = (path: string) =>
 
 describe("signup route", () => {
   it("redirects the legacy /signUp casing to /signup with a 301", async () => {
-    const response = (await call("/signUp?ref=x")) as Response;
+    const response = await call("/signUp?ref=x");
     expect(response.status).toBe(301);
     expect(response.headers.get("Location")).toBe("/signup?ref=x");
   });
@@ -26,13 +26,13 @@ describe("signup route", () => {
     ["/SIGNUP", "/signup"],
     ["/signUp?plan=pro&ref=x", "/signup?plan=pro&ref=x"],
   ])("redirects %s to %s with a 301", async (path, expected) => {
-    const response = (await call(path)) as Response;
+    const response = await call(path);
     expect(response.status).toBe(301);
     expect(response.headers.get("Location")).toBe(expected);
   });
 
   it("sends the canonical /signup to AuthKit", async () => {
-    const response = (await call("/signup")) as Response;
+    const response = await call("/signup");
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe("https://authkit.example/sign-up");
   });
@@ -40,7 +40,7 @@ describe("signup route", () => {
   it("sends a visitor to sign in, never to sign-up, while the beta is invite-only", async () => {
     beta.inviteOnly = true;
     try {
-      const response = (await call("/signup")) as Response;
+      const response = await call("/signup");
       expect(response.status).toBe(302);
       expect(response.headers.get("Location")).toBe("/login");
     } finally {

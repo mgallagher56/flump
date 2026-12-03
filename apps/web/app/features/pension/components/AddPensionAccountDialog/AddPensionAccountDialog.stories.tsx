@@ -29,7 +29,7 @@ export const EditPastPot: Story = {
       balance: 12_000,
       interestRate: 4.5,
       isCurrent: false,
-    } as never,
+    },
   },
   play: async () => {
     const dialog = within(await within(document.body).findByRole("dialog"));

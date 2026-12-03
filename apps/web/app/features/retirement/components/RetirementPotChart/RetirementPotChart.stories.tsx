@@ -38,7 +38,7 @@ export const Default: Story = {
       await userEvent.click(toggles[0]);
     }
     const tables = canvas.getAllByRole("table");
-    await expect(within(tables[0] as HTMLElement).getByText("42")).toBeTruthy();
+    await expect(within(tables[0]).getByText("42")).toBeTruthy();
   },
 };
 

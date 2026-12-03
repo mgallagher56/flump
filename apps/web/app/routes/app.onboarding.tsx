@@ -65,9 +65,9 @@ export const action = async (args: ActionFunctionArgs) => {
         onboardingCompleted: true,
       },
     });
-  } catch (err) {
+  } catch (error) {
     // Redirecting home after a failed save would bounce straight back here: surface the error.
-    return actionErrorResponse(err);
+    return actionErrorResponse(error);
   }
 
   return redirect("/");

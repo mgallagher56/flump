@@ -1,4 +1,4 @@
-import type { LoaderFunctionArgs, MiddlewareFunction } from "react-router";
+import type { MiddlewareFunction } from "react-router";
 import { redirect } from "react-router";
 import { TERMS_ACCEPTANCE_PATH } from "~/features/settings/account";
 import { getAuthSession } from "~/utils/auth.server";
@@ -45,7 +45,7 @@ export const termsGateMiddleware: MiddlewareFunction<Response> = async (args, ne
   if (request.method !== "GET" || pathname.endsWith(".data") || isTermsExemptPath(pathname)) {
     return next();
   }
-  const session = await getAuthSession(args as unknown as LoaderFunctionArgs, {
+  const session = await getAuthSession(args, {
     ensureSignedIn: false,
   });
   if (!session.accessToken || !session.user) {

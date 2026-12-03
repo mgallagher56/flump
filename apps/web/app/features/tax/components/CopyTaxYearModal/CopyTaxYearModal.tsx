@@ -66,8 +66,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
 
   // Selected years
   const currentTaxYear = getCurrentUKTaxYear();
-  const defaultTarget =
-    initialTargetYear || availableYears[availableYears.length - 1] || currentTaxYear;
+  const defaultTarget = initialTargetYear || availableYears.at(-1) || currentTaxYear;
   const defaultSource = initialSourceYear || getPreviousTaxYear(defaultTarget);
 
   const [sourceYear, setSourceYear] = useState<string>(defaultSource);

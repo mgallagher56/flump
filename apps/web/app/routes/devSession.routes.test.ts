@@ -34,7 +34,7 @@ describe("dev session login and logout", () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("WORKOS_API_KEY", "");
     vi.stubEnv("RAILWAY_ENVIRONMENT", "");
-    const res = (await loginLoader(args("http://localhost:3000/login"))) as Response;
+    const res = await loginLoader(args("http://localhost:3000/login"));
     expect(res.headers.get("Location")).toBe("/app");
     expect(res.headers.get("Set-Cookie")).toContain("flump_dev_session=1");
     expect(mocks.getSignInUrl).not.toHaveBeenCalled();
@@ -57,7 +57,7 @@ describe("dev session login and logout", () => {
   it("login ignores the mode when the flag is off", async () => {
     vi.stubEnv("E2E_DEV_SESSION", "");
     mocks.getSignInUrl.mockResolvedValue({ url: "https://auth.example.test/x", headers: {} });
-    const res = (await loginLoader(args("http://localhost:3000/login"))) as Response;
+    const res = await loginLoader(args("http://localhost:3000/login"));
     expect(res.headers.get("Location")).toBe("https://auth.example.test/x");
     expect(res.headers.get("Set-Cookie")).toBeNull();
   });

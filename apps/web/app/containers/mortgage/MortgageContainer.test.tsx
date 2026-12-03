@@ -134,6 +134,26 @@ const btlAccounts = (): Array<Record<string, unknown>> => [
   { id: "r1", name: "Flat 2", type: "Property", accountSubtype: "rental", balance: 250_000 },
 ];
 
+const property = (id: string, name: string, balance: number) => ({
+  ...accountWithDetailsFixture,
+  id,
+  name,
+  type: "Property",
+  balance,
+});
+
+const noHome = (overrides: Record<string, unknown> = {}) => ({
+  accounts: [account({ interestRate: 4.5, termMonths: 240, ...overrides })],
+  accountDetails: [{ accountId: "m1", month: 6, year: 2026, value: -135_400 }],
+  userProfile: {},
+});
+
+const posts = (fetchSpy: ReturnType<typeof vi.spyOn>) =>
+  fetchSpy.mock.calls.filter(([, init]) => (init as RequestInit)?.method === "POST");
+
+const ltvStrip = (container: HTMLElement) =>
+  container.querySelector("#mortgage-saved")?.textContent ?? "";
+
 describe("<MortgageContainer />", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -183,7 +203,7 @@ describe("<MortgageContainer />", () => {
     });
 
     test("the prompt button opens the edit dialog", () => {
-      const { getByRole, getByLabelText } = customRender(<MortgageContainer />);
+      const { getByRole } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
       expect(getByRole("dialog", { name: "Edit your mortgage details" })).toBeDefined();
       expect(field(/^Interest rate/)).toBeDefined();
@@ -221,7 +241,7 @@ describe("<MortgageContainer />", () => {
 
     test("uses the stored account term (months) as years", () => {
       loaderData = { ...defaultLoaderData(), accounts: [account({ termMonths: 240 })] };
-      const { getByRole, getByLabelText } = customRender(<MortgageContainer />);
+      const { getByRole } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
       expect(field(/^Years left/).value).toBe("20");
     });
@@ -684,7 +704,7 @@ describe("<MortgageContainer />", () => {
     test("with no buy-to-let mortgage the tab offers to add one and makes nothing up from the profile", () => {
       loaderData = {
         ...loaded(),
-        accounts: [...loaded().accounts, btlAccounts()[1] as Record<string, unknown>],
+        accounts: [...loaded().accounts, btlAccounts()[1]],
         userProfile: OLD_BTL_PROFILE,
       };
       const { container, getByRole, getByText } = customRender(<MortgageContainer />);
@@ -752,13 +772,12 @@ describe("<MortgageContainer />", () => {
       save();
       await findByText(/property value/);
       const post = fetchSpy.mock.calls.find(
-        ([url, init]) =>
-          String(url) === "/api/accounts" && (init as RequestInit)?.method === "POST",
+        ([url, init]) => String(url) === "/api/accounts" && init?.method === "POST",
       );
       if (!post) {
         throw new Error("expected a POST of the rental property");
       }
-      expect(JSON.parse(String((post[1] as RequestInit).body))).toEqual({
+      expect(JSON.parse(String(post[1].body))).toEqual({
         name: "Buy-to-let property",
         type: "Property",
         accountSubtype: "rental",
@@ -885,7 +904,7 @@ describe("<MortgageContainer />", () => {
     test("saving stores the rate on the mortgage account and never sends unsupported profile fields", async () => {
       setApiEnv();
       const fetchSpy = okFetch();
-      const { getByLabelText, getByRole, findByText } = customRender(<MortgageContainer />);
+      const { getByRole, findByText } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.5" } });
       fireEvent.change(field(/^Years left/), { target: { value: "18" } });
@@ -994,7 +1013,7 @@ describe("<MortgageContainer />", () => {
       setApiEnv();
       loaderData = { ...defaultLoaderData(), accounts: [account({ interestRate: 4.5 })] };
       const fetchSpy = okFetch();
-      const { getByLabelText, getByRole, findByText } = customRender(<MortgageContainer />);
+      const { getByRole, findByText } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
       fireEvent.change(field(/^Years left/), { target: { value: "60" } });
       save();
@@ -1056,7 +1075,7 @@ describe("<MortgageContainer />", () => {
     });
 
     test("the term field says where it is saved", () => {
-      const { getByRole, getByLabelText } = customRender(<MortgageContainer />);
+      const { getByRole } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
       const term = field(/^Years left/);
       const hintId = term.getAttribute("aria-describedby") ?? "";
@@ -1072,9 +1091,7 @@ describe("<MortgageContainer />", () => {
           ? new Response(JSON.stringify({ message: "nope" }), { status: 500 })
           : contractFetch()(url, init),
       );
-      const { getByLabelText, getByRole, findByRole, queryByText } = customRender(
-        <MortgageContainer />,
-      );
+      const { getByRole, findByRole, queryByText } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.5" } });
       save();
@@ -1116,7 +1133,7 @@ describe("<MortgageContainer />", () => {
     });
 
     test("blanking the rate and term fields leaves them empty rather than 0 or 1", () => {
-      const { getByLabelText, getByRole } = customRender(<MortgageContainer />);
+      const { getByRole } = customRender(<MortgageContainer />);
       fireEvent.click(getByRole("button", { name: "Add mortgage details" }));
       const term = field(/^Years left/);
       const rate = field(/^Interest rate/);
@@ -1134,7 +1151,7 @@ describe("<MortgageContainer />", () => {
       setApiEnv();
       loaderData = loaded();
       const fetchSpy = okFetch();
-      const { getByLabelText, findAllByText, container } = customRender(<MortgageContainer />);
+      const { findAllByText, container } = customRender(<MortgageContainer />);
       openEdit();
       fireEvent.change(field(/^Remaining balance/), { target: { value: "130000" } });
       save();
@@ -1197,9 +1214,7 @@ describe("<MortgageContainer />", () => {
           ? new Response(JSON.stringify({ message: "nope" }), { status: 500 })
           : contractFetch()(url, init),
       );
-      const { getByLabelText, getByRole, findByRole, container } = customRender(
-        <MortgageContainer />,
-      );
+      const { getByRole, findByRole, container } = customRender(<MortgageContainer />);
       openEdit();
       fireEvent.change(field(/^Remaining balance/), { target: { value: "90000" } });
       save();
@@ -1272,8 +1287,6 @@ describe("<MortgageContainer />", () => {
       },
     ];
     const home = { id: "home", name: "Home (your estimate)", type: "Property", balance: 310_000 };
-    const ltvStrip = (container: HTMLElement) =>
-      container.querySelector("#mortgage-saved")?.textContent ?? "";
 
     test("shows 60% from the seeded home Property account and the mortgage balance", () => {
       loaderData = {
@@ -1412,14 +1425,7 @@ describe("<MortgageContainer />", () => {
   });
 
   describe("home value and equity", () => {
-    const posts = (fetchSpy: ReturnType<typeof vi.spyOn>) =>
-      fetchSpy.mock.calls.filter(([, init]) => (init as RequestInit)?.method === "POST");
     const bodyOf = (call: Array<unknown>) => JSON.parse(String((call[1] as RequestInit).body));
-    const noHome = (overrides: Record<string, unknown> = {}) => ({
-      accounts: [account({ interestRate: 4.5, termMonths: 240, ...overrides })],
-      accountDetails: [{ accountId: "m1", month: 6, year: 2026, value: -135_400 }],
-      userProfile: {},
-    });
 
     test("Your details shows the equity from the saved home and mortgage", () => {
       loaderData = loaded();
@@ -1651,13 +1657,6 @@ describe("<MortgageContainer />", () => {
       setApiEnv();
       loaderData = noHome();
       const ok = contractFetch();
-      const property = (id: string, name: string, balance: number) => ({
-        ...accountWithDetailsFixture,
-        id,
-        name,
-        type: "Property",
-        balance,
-      });
       const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
         const url = new URL(String(input), "http://web.test");
         if (url.pathname === "/api/accounts" && (init?.method ?? "GET") === "GET") {
@@ -1814,6 +1813,41 @@ describe("<MortgageContainer />", () => {
   });
 });
 
+const withSecond = () => ({
+  ...loaded(),
+  accounts: [
+    ...loaded().accounts,
+    account({
+      id: "m2",
+      name: "Second charge",
+      balance: -20_000,
+      interestRate: 3,
+      termMonths: 300,
+    }),
+  ],
+});
+
+const withPayment = () => ({
+  accounts: [
+    account({ interestRate: 4.5, termMonths: 240, monthlyContribution: 1250 }),
+    { id: "home", name: "Home", type: "Property", balance: 350_000 },
+  ],
+  accountDetails: [],
+  userProfile: {},
+});
+
+const estimate = () =>
+  within(screen.getByRole("dialog")).getByText("Monthly payment (estimate)").parentElement
+    ?.textContent ?? "";
+
+const hideZone = () => fireEvent.click(screen.getByRole("button", { name: "Hide what-if" }));
+
+const summaryLine = (container: HTMLElement) =>
+  container.querySelector("[data-testid='scenario-zone-summary']")?.textContent ?? "";
+
+const accountPatches = (fetchSpy: ReturnType<typeof vi.spyOn>, id: string) =>
+  patches(fetchSpy).filter(([url]) => String(url).endsWith(`/accounts/${id}`));
+
 describe("<MortgageContainer /> saved figures, saves and the what-if zone in detail", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -1825,13 +1859,8 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
     mockRevalidate.mockReset();
   });
 
-  const accountPatches = (fetchSpy: ReturnType<typeof vi.spyOn>, id: string) =>
-    patches(fetchSpy).filter(([url]) => String(url).endsWith(`/accounts/${id}`));
   const prompt = (container: HTMLElement) =>
     container.querySelector("#mortgage-prompt")?.textContent ?? "";
-  const summaryLine = (container: HTMLElement) =>
-    container.querySelector("[data-testid='scenario-zone-summary']")?.textContent ?? "";
-  const hideZone = () => fireEvent.click(screen.getByRole("button", { name: "Hide what-if" }));
 
   describe("saving", () => {
     test("emptied balance, rate and term fields send nothing and reload nothing", async () => {
@@ -2025,9 +2054,6 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = loaded();
       customRender(<MortgageContainer />);
       openEdit();
-      const estimate = () =>
-        within(screen.getByRole("dialog")).getByText("Monthly payment (estimate)").parentElement
-          ?.textContent ?? "";
       // 135,400 at 4.5% over 240 months: r = 0.00375, (1 + r)^240 = 2.4555,
       // 135,400 x 0.00375 x 2.4555 / 1.4555 = 856.6, shown as £857.
       expect(estimate()).toContain("£857");
@@ -2326,14 +2352,6 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
     });
 
     test("once the balance or term to try moves, the rate change tool updates payments", () => {
-      const withPayment = () => ({
-        accounts: [
-          account({ interestRate: 4.5, termMonths: 240, monthlyContribution: 1250 }),
-          { id: "home", name: "Home", type: "Property", balance: 350_000 },
-        ],
-        accountDetails: [],
-        userProfile: {},
-      });
       for (const [label, value] of [
         ["Balance to try", "100000"],
         ["Years left to try", "10"],
@@ -2354,20 +2372,6 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
   });
 
   describe("switching account or tab", () => {
-    const withSecond = () => ({
-      ...loaded(),
-      accounts: [
-        ...loaded().accounts,
-        account({
-          id: "m2",
-          name: "Second charge",
-          balance: -20_000,
-          interestRate: 3,
-          termMonths: 300,
-        }),
-      ],
-    });
-
     test("a save after choosing another account in the form goes to that account", async () => {
       setApiEnv();
       loaderData = withSecond();
@@ -2576,8 +2580,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       );
       expect(
         fetchSpy.mock.calls.some(
-          ([url, init]) =>
-            String(url) === "/api/accounts" && (init as RequestInit)?.method === "POST",
+          ([url, init]) => String(url) === "/api/accounts" && init?.method === "POST",
         ),
       ).toBe(true);
     });

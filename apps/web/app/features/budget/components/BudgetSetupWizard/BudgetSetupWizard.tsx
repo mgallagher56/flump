@@ -38,7 +38,7 @@ import type { FC } from "react";
 import { Link } from "react-router";
 import { ConfirmDialog } from "~/features/feedback/components/ConfirmDialog";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import type { BudgetCategory, BudgetEntry } from "~/types/budget";
+import type { BudgetEntry } from "~/types/budget";
 import { linkedSourceText } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
 import { missingWizardCommonItems, WIZARD_COMMON_ITEMS } from "../../wizardCommonItems";
@@ -237,7 +237,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     try {
       const isIncome = currentStep === "income";
       await onAddEntry({
-        category: currentStep as BudgetCategory,
+        category: currentStep,
         name: newName.trim(),
         amount: newAmount ?? 0,
         frequency: "monthly",
@@ -248,8 +248,8 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         isDefault: false,
       });
       resetAddForm();
-    } catch (err) {
-      console.error("Failed to add entry in wizard:", err);
+    } catch (error) {
+      console.error("Failed to add entry in wizard:", error);
     } finally {
       setAdding(false);
     }
@@ -264,8 +264,8 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         delete next[id];
         return next;
       });
-    } catch (err) {
-      console.error("Failed to delete entry in wizard:", err);
+    } catch (error) {
+      console.error("Failed to delete entry in wizard:", error);
     } finally {
       setDeletingId(null);
     }
@@ -304,8 +304,8 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
       if (next) {
         setCurrentStep(next);
       }
-    } catch (err) {
-      console.error("Failed to save budget entries during wizard step:", err);
+    } catch (error) {
+      console.error("Failed to save budget entries during wizard step:", error);
       // Advance even if saving failed so the wizard is not stuck.
       const next = steps[stepIndex + 1];
       if (next) {
@@ -355,8 +355,8 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         );
       }
       void saveAllAndProceed();
-    } catch (err) {
-      console.error(err);
+    } catch (error) {
+      console.error(error);
     } finally {
       applyingDefaults.current = false;
       setSaving(false);
@@ -456,8 +456,8 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         linkKind: link,
         linkAccountId: account.id,
       });
-    } catch (err) {
-      console.error("Failed to add a linked line in wizard:", err);
+    } catch (error) {
+      console.error("Failed to add a linked line in wizard:", error);
     } finally {
       setAddingAccount(null);
     }

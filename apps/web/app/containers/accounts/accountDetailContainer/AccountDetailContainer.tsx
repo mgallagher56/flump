@@ -16,7 +16,6 @@ import { Link, useFetcher, useLoaderData } from "react-router";
 import AccountDetails from "~/components/accounts/AccountDetails";
 import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
 import { isLiabilityType } from "~/containers/accounts/utils";
-import type { AccountType } from "~/containers/accounts/utils";
 import { AccountGoalSection } from "~/features/accounts/components/AccountGoalSection";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList";
 import { QuickBalanceUpdate } from "~/features/accounts/components/QuickBalanceUpdate";
@@ -215,7 +214,7 @@ const AccountDetailContainer: FC = () => {
             account={{
               id: String(account.id ?? ""),
               name: account.name ?? "",
-              type: account.type as AccountType | undefined,
+              type: account.type,
               accountSubtype: account.accountSubtype ?? null,
               balance:
                 account.balance === undefined || account.balance === null
@@ -302,9 +301,9 @@ const AccountDetailContainer: FC = () => {
               intent: "upsert-goal",
               accountId: String(account.id ?? ""),
               ...versionField(goal),
-              ...(input.targetAmount !== null ? { targetAmount: String(input.targetAmount) } : {}),
-              ...(input.targetDate !== null ? { targetDate: input.targetDate } : {}),
-              ...(input.label !== null ? { label: input.label } : {}),
+              ...(input.targetAmount !== null && { targetAmount: String(input.targetAmount) }),
+              ...(input.targetDate !== null && { targetDate: input.targetDate }),
+              ...(input.label !== null && { label: input.label }),
             },
             { method: "POST" },
           );

@@ -21,7 +21,7 @@ import { getAuthSession } from "~/utils/auth.server";
 import { withClientIpHeaders } from "./client-ip.server";
 import { throwRouteError } from "./route-error.server";
 
-export type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 interface BackendFetchBase {
   accessToken: string;
@@ -195,11 +195,11 @@ async function runWithRetries<T>(
         idempotencyKey,
       });
       return data;
-    } catch (err) {
-      if (!(err instanceof BackendError)) {
-        throw err;
+    } catch (error) {
+      if (!(error instanceof BackendError)) {
+        throw error;
       }
-      failure = err;
+      failure = error;
     }
     const transient =
       failure.kind === "unavailable" ||
@@ -260,11 +260,11 @@ async function pageWithRetries<T>(
     let failure: BackendError;
     try {
       return await callBackend<Array<T>>(cfg, endpoint, { ...rest, method: "GET", timeoutMs });
-    } catch (err) {
-      if (!(err instanceof BackendError)) {
-        throw err;
+    } catch (error) {
+      if (!(error instanceof BackendError)) {
+        throw error;
       }
-      failure = err;
+      failure = error;
     }
     const transient =
       failure.kind === "unavailable" ||
@@ -360,14 +360,14 @@ export async function backendFetchBytes(
       contentType: header("Content-Type") ?? "application/octet-stream",
       filename,
     };
-  } catch (err) {
-    if (err instanceof BackendError) {
-      throw err;
+  } catch (error) {
+    if (error instanceof BackendError) {
+      throw error;
     }
     if (opts.signal?.aborted) {
-      throw err;
+      throw error;
     }
-    throw new BackendError("unavailable", endpoint, undefined, { cause: err });
+    throw new BackendError("unavailable", endpoint, undefined, { cause: error });
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener("abort", onCallerAbort);
@@ -440,8 +440,8 @@ export async function loadWorkspaceSnapshot(
         ? list("/bank-connections", BankConnectionListResponse)
         : Promise.resolve([]),
     ]);
-  } catch (err) {
-    throwRouteError(err);
+  } catch (error) {
+    throwRouteError(error);
   }
 
   // Every account read carries its monthly history (M24): no separate /account-details call.
@@ -457,7 +457,7 @@ export async function loadWorkspaceSnapshot(
     budgetEntries,
     taxRecords,
     bankConnections,
-    ...(includeCheckIns ? checkInFields(checkInMonths) : {}),
+    ...(includeCheckIns && checkInFields(checkInMonths)),
   };
 }
 
@@ -584,8 +584,8 @@ export async function loadWorkspacePicture(
           })
         : Promise.resolve([]),
     ]);
-  } catch (err) {
-    throwRouteError(err);
+  } catch (error) {
+    throwRouteError(error);
   }
 
   return {
@@ -597,7 +597,7 @@ export async function loadWorkspacePicture(
     budgetEntries: loaded.rows.budgetEntries as Array<any>,
     taxRecords: loaded.rows.taxRecords as Array<any>,
     bankConnections,
-    ...(includeCheckIns ? checkInFields(await checkIns) : {}),
+    ...(includeCheckIns && checkInFields(await checkIns)),
     picture: loaded.picture,
   };
 }

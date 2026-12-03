@@ -106,8 +106,8 @@ async function homeStrip({
   };
   const picture = buildFinancialPicture(
     financialPictureInputFromRows({
-      profile: rows.userProfile as never,
-      accounts: rows.accounts as never,
+      profile: rows.userProfile,
+      accounts: rows.accounts,
       budgetEntries: rows.budgetEntries,
     }),
   );

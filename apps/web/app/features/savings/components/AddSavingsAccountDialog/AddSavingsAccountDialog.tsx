@@ -165,24 +165,20 @@ const AccountForm: FC<AccountFormProps> = ({
         intent: isEditing ? "updateSavingsAccount" : "createSavingsAccount",
         accountId: accountToEdit?.id || "",
         ...versionField(accountToEdit),
-        ...(!isEditing || name.trim() !== (accountToEdit?.name ?? "") ? { name: name.trim() } : {}),
-        ...(kindChanged ? { type: kind.type, accountSubtype: kind.subtype } : {}),
+        ...((!isEditing || name.trim() !== (accountToEdit?.name ?? "")) && { name: name.trim() }),
+        ...(kindChanged && { type: kind.type, accountSubtype: kind.subtype }),
         // Sent only when changed (a new account sends a joint choice); an ISA is always sole.
-        ...((isEditing ? ownershipChanged : effectiveOwnership === "joint")
-          ? {
-              ownership: effectiveOwnership,
-              ...(shareToSave !== null ? { sharePercent: String(shareToSave) } : {}),
-            }
-          : {}),
-        ...(changed(balance, initialBalance) ? { balance: String(Number(balance) || 0) } : {}),
-        ...(changed(interestRate, initialRate)
-          ? { interestRate: interestRate === null ? "" : String(interestRate) }
-          : {}),
-        ...(changed(monthlyContribution, initialMonthly)
-          ? {
-              monthlyContribution: monthlyContribution === null ? "" : String(monthlyContribution),
-            }
-          : {}),
+        ...((isEditing ? ownershipChanged : effectiveOwnership === "joint") && {
+          ownership: effectiveOwnership,
+          ...(shareToSave !== null && { sharePercent: String(shareToSave) }),
+        }),
+        ...(changed(balance, initialBalance) && { balance: String(Number(balance) || 0) }),
+        ...(changed(interestRate, initialRate) && {
+          interestRate: interestRate === null ? "" : String(interestRate),
+        }),
+        ...(changed(monthlyContribution, initialMonthly) && {
+          monthlyContribution: monthlyContribution === null ? "" : String(monthlyContribution),
+        }),
       },
       { method: "POST", action: "/app/savings" },
     );

@@ -301,7 +301,7 @@ describe("useUserProfile versions while a reload is pending", () => {
     api.answerWith(() => new Response(JSON.stringify({ kind: "client" }), { status: 412 }));
     let error: unknown;
     await act(async () => {
-      error = await result.current.updateProfile({ firstName: "Lost" }).catch((e) => e);
+      error = await result.current.updateProfile({ firstName: "Lost" }).catch((error_) => error_);
     });
     expect((error as { status?: number }).status).toBe(412);
     expect(reload).toHaveBeenCalledTimes(1);
@@ -310,7 +310,7 @@ describe("useUserProfile versions while a reload is pending", () => {
   it("shows the fixed message when a password reset email cannot be sent", async () => {
     const { result, api } = staleLoader({ updatedAt: V1 });
     api.answer(undefined, 503);
-    const error = await result.current.sendPasswordResetEmail().catch((e) => e);
+    const error = await result.current.sendPasswordResetEmail().catch((error_) => error_);
     expect(error).toBeInstanceOf(Error);
     expect(error.message).toBe("We could not send the password reset email. Try again.");
   });

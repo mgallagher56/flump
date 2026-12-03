@@ -22,10 +22,10 @@ describe("NonceProvider", () => {
   });
 });
 
-describe("readNonceFromDom", () => {
-  const docWith = (script: { nonce: string } | null) =>
-    ({ querySelector: () => script }) as unknown as Document;
+const docWith = (script: { nonce: string } | null) =>
+  ({ querySelector: () => script }) as unknown as Document;
 
+describe("readNonceFromDom", () => {
   it("reads the real nonce through the .nonce property (the attribute may be hidden)", () => {
     expect(readNonceFromDom(docWith({ nonce: "real-nonce_1" }))).toBe("real-nonce_1");
   });

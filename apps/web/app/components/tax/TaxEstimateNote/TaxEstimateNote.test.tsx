@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { TaxEstimateNote } from "./TaxEstimateNote";
 
+const note = () => screen.getByText(/^Estimate for 2026\/27/);
+
 describe("TaxEstimateNote", () => {
   it("states it is an estimate for the tax year, based on the user's figures", () => {
     render(<TaxEstimateNote taxYear="2026/27" />);
@@ -19,7 +21,6 @@ describe("TaxEstimateNote", () => {
 
   it("takes the hero ink on the hero and the contrast ink on the charcoal surface", () => {
     const { rerender } = render(<TaxEstimateNote taxYear="2026/27" tone="onHero" />);
-    const note = () => screen.getByText(/^Estimate for 2026\/27/);
     expect(note().className).toContain("text.onHero");
     expect(note().className).not.toContain("text.onContrast");
     rerender(<TaxEstimateNote taxYear="2026/27" tone="onContrast" />);

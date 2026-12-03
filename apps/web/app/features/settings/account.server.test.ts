@@ -114,9 +114,7 @@ describe("settings route action: delete account", () => {
   });
 
   it("refuses without the confirmation phrase and never calls the backend", async () => {
-    const res = (await deleteRequest({ intent: "delete-account", confirmation: "delete" })) as
-      | DataResult
-      | Response;
+    const res = await deleteRequest({ intent: "delete-account", confirmation: "delete" });
     expect((res as DataResult).data).toEqual({ outcome: "failed" });
     expect(backendFetch).not.toHaveBeenCalled();
   });
@@ -135,14 +133,14 @@ describe("settings route action: delete account", () => {
   });
 });
 
-describe("export route", () => {
-  const exportRequest = (headers: Record<string, string> = { "X-Flump-Request": "1" }) =>
-    ({
-      request: new Request("http://localhost/account/export", { headers }),
-      params: {},
-      context: {},
-    }) as never;
+const exportRequest = (headers: Record<string, string> = { "X-Flump-Request": "1" }) =>
+  ({
+    request: new Request("http://localhost/account/export", { headers }),
+    params: {},
+    context: {},
+  }) as never;
 
+describe("export route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getAuthSession.mockResolvedValue({ accessToken: "tok", user: { id: "u1" } });

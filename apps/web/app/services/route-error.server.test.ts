@@ -7,8 +7,8 @@ import { actionErrorResponse, throwRouteError } from "./route-error.server";
 function caught(err: unknown): { data: RouteErrorPayload; init: { status: number } } {
   try {
     throwRouteError(err);
-  } catch (thrown) {
-    return thrown as never;
+  } catch (error) {
+    return error as never;
   }
   throw new Error("throwRouteError did not throw");
 }
@@ -36,8 +36,8 @@ describe("throwRouteError", () => {
     let thrown: unknown;
     try {
       throwRouteError(new BackendError("client", "/accounts", 410));
-    } catch (e) {
-      thrown = e;
+    } catch (error) {
+      thrown = error;
     }
     expect(thrown).toBeInstanceOf(Response);
     expect((thrown as Response).status).toBe(302);
@@ -56,15 +56,15 @@ describe("throwRouteError", () => {
     let thrown: unknown;
     try {
       throwRouteError(redirect);
-    } catch (e) {
-      thrown = e;
+    } catch (error) {
+      thrown = error;
     }
     expect(thrown).toBe(redirect);
     const plain = new Error("boom");
     try {
       throwRouteError(plain);
-    } catch (e) {
-      expect(e).toBe(plain);
+    } catch (error) {
+      expect(error).toBe(plain);
     }
   });
 
@@ -105,19 +105,19 @@ describe("actionErrorResponse", () => {
   });
 });
 
-describe("terms not accepted (terms acceptance)", () => {
-  const refusal = () => {
-    const err = new BackendError("forbidden", "/accounts", 403);
-    err.code = "terms_not_accepted";
-    return err;
-  };
+const refusal = () => {
+  const err = new BackendError("forbidden", "/accounts", 403);
+  err.code = "terms_not_accepted";
+  return err;
+};
 
+describe("terms not accepted (terms acceptance)", () => {
   it("sends a loader's refusal to the terms page, not an error page", () => {
     const thrown = (() => {
       try {
         throwRouteError(refusal());
-      } catch (e) {
-        return e as Response;
+      } catch (error) {
+        return error as Response;
       }
     })();
     expect(thrown?.status).toBe(302);
@@ -128,8 +128,8 @@ describe("terms not accepted (terms acceptance)", () => {
     let thrown: unknown;
     try {
       actionErrorResponse(refusal());
-    } catch (e) {
-      thrown = e;
+    } catch (error) {
+      thrown = error;
     }
     expect((thrown as Response).headers.get("Location")).toBe("/terms-acceptance");
   });

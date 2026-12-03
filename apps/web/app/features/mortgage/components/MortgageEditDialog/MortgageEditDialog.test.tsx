@@ -33,6 +33,11 @@ const baseProps = (): MortgageEditDialogProps => ({
   onEditMonthlyPaymentChange: vi.fn(),
 });
 
+const described = (label: RegExp) =>
+  (screen.getByLabelText(label).getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent ?? "");
+
 describe("<MortgageEditDialog />", () => {
   it("holds the linked account choice and uses currency and percent inputs, never type=number", () => {
     const props = baseProps();
@@ -120,10 +125,6 @@ describe("<MortgageEditDialog />", () => {
         onEditHomeValueChange={vi.fn()}
       />,
     );
-    const described = (label: RegExp) =>
-      (screen.getByLabelText(label).getAttribute("aria-describedby") ?? "")
-        .split(" ")
-        .map((id) => document.getElementById(id)?.textContent ?? "");
     expect(described(/^Remaining balance/)).toContain("Saved on your mortgage account");
     expect(described(/^Years left/)).toContain("Saved on your mortgage account");
     expect(described(/^What your home is worth/)).toContain(

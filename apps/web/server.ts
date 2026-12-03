@@ -6,7 +6,7 @@ import { listen, resolvePort } from "./server/listen";
 import { assertProductionEnv } from "./server/requiredEnv";
 import { installShutdown } from "./server/shutdown";
 
-const mode = process.env.NODE_ENV as string;
+const mode = process.env.NODE_ENV;
 let port: number;
 try {
   // Before the build loads: a production server never starts without its required variables.

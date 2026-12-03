@@ -82,7 +82,7 @@ async function hydrationProblems(html: string, ui: React.ReactNode): Promise<Arr
   });
   const container = document.createElement("div");
   container.innerHTML = html;
-  document.body.appendChild(container);
+  document.body.append(container);
   let root: ReturnType<typeof hydrateRoot> | undefined;
   await act(async () => {
     root = hydrateRoot(container, ui, {
@@ -90,7 +90,9 @@ async function hydrationProblems(html: string, ui: React.ReactNode): Promise<Arr
         problems.push(error instanceof Error ? error.message : String(error));
       },
     });
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 60);
+    });
   });
   await act(async () => root?.unmount());
   container.remove();

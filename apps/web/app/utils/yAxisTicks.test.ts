@@ -33,7 +33,7 @@ describe("nearDataAxis", () => {
       expect(ticks.length).toBeGreaterThanOrEqual(3);
       expect(ticks.length).toBeLessThanOrEqual(MAX_Y_TICKS);
       expect(ticks[0]).toBeGreaterThanOrEqual(domain[0]);
-      expect(ticks[ticks.length - 1]).toBeLessThanOrEqual(domain[1]);
+      expect(ticks.at(-1)).toBeLessThanOrEqual(domain[1]);
     }
   });
 
