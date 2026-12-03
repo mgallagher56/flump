@@ -41,6 +41,20 @@ vi.mock("~/components/navigation/renderHomeLogoLink", () => ({
   renderHomeLogoLink: () => <div>HomeLogo</div>,
 }));
 
+/** The drawer's hover: a surface.subtle fill under text.primary; no edge, outline or mint ink. */
+function expectDrawerFillHover(classes: string[]) {
+  const hover = classes.filter((c) => c.startsWith("[@media_(hover:_hover)]"));
+  expect(
+    hover.some((c) => c.endsWith(":not([aria-current='page']):hover]:bg_surface.subtle")),
+  ).toBe(true);
+  expect(hover.some((c) => c.endsWith(":not([aria-current='page']):hover]:c_text.primary"))).toBe(
+    true,
+  );
+  for (const prop of ["bx-sh_", "bd-c_", "bd-w_", "ring", "outline", "c_primary"]) {
+    expect(hover.filter((c) => c.includes(`:hover]:${prop}`))).toEqual([]);
+  }
+}
+
 describe("<MobileNavDrawer />", () => {
   test("does not render when isOpen is false", () => {
     const { container } = customRender(<MobileNavDrawer isOpen={false} onClose={vi.fn()} />);
@@ -96,7 +110,7 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(screen.queryByText("UserLogin")).toBeNull();
   });
 
-  test("footer tiles are bordered canvas tiles with the lighter pill on hover; the current one the mint pill", () => {
+  test("footer tiles are bordered canvas tiles with a plain fill on hover; the current one the mint pill", () => {
     mockLocation.pathname = "/tools";
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     const links = Array.from(
@@ -111,9 +125,7 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(tile).toContain("min-h_11");
     expect(tile).toContain("textStyle_body.sm");
     expect(tile).toContain("fw_bold");
-    expect(
-      tile.some((c) => c.startsWith("[@media_(hover:_hover)]") && c.includes(":hover]:bg_")),
-    ).toBe(true);
+    expectDrawerFillHover(tile);
     // The label may wrap inside its tile rather than run past the border.
     const label = other.querySelector("span:not([data-tile-tone])") as HTMLElement;
     expect(label.className).toContain("min-w_0");
@@ -132,7 +144,7 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(signOut).toContain("textStyle_body.md");
     expect(signOut).toContain("fw_bold");
     expect(signOutButton.closest("form")?.className.split(" ")).toContain("mt_2");
-    expect(signOut.some((c) => c.startsWith("[@media_(hover:_hover)]"))).toBe(true);
+    expectDrawerFillHover(signOut);
     expect(signOut).not.toContain("bg_primary.subtle");
   });
 

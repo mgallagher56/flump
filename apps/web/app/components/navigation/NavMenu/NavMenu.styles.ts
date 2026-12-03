@@ -1,5 +1,5 @@
 import { cva } from "@repo/ui/styled-system/css";
-import { navPillCurrent, navPillHover } from "../navPill.styles";
+import { navPillCurrent } from "../navPill.styles";
 
 export const mobileMenuContainer = cva({
   base: { display: "flex", flexDirection: "column", gap: "2", width: "100%" },
@@ -162,7 +162,12 @@ export const mobileLink = cva({
       outlineColor: "border.focusRing",
       outlineOffset: "2px",
     },
-    ...navPillHover,
+    // Hover in the drawer is a fill only (coordinator ruling, 3 Dec 2026): surface.subtle under
+    // text.primary, a proven pair in both themes, with no edge, outline or mint ink, so it never
+    // reads as the current row's raised pill. The top bar keeps the lighter pill (navPillHover).
+    "@media (hover: hover)": {
+      "&:not([aria-current='page']):hover": { bg: "surface.subtle", color: "text.primary" },
+    },
   },
   variants: {
     active: {

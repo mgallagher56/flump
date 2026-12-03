@@ -27,6 +27,24 @@ vi.mock("react-router", async () => {
   };
 });
 
+/**
+ * The drawer's hover (coordinator ruling, 3 Dec 2026): a surface.subtle fill under text.primary,
+ * a proven pair in both themes (TEXTS x SURFACES in packages/tokens/src/contrast.ts). No edge, no
+ * outline and no mint ink, on a hover device only.
+ */
+function expectDrawerFillHover(classes: string[]) {
+  const hover = classes.filter((c) => c.startsWith("[@media_(hover:_hover)]"));
+  expect(
+    hover.some((c) => c.endsWith(":not([aria-current='page']):hover]:bg_surface.subtle")),
+  ).toBe(true);
+  expect(hover.some((c) => c.endsWith(":not([aria-current='page']):hover]:c_text.primary"))).toBe(
+    true,
+  );
+  for (const prop of ["bx-sh_", "bd-c_", "bd-w_", "ring", "outline", "c_primary"]) {
+    expect(hover.filter((c) => c.includes(`:hover]:${prop}`))).toEqual([]);
+  }
+}
+
 describe("<NavMenu />", () => {
   const groupedRoutes: NavRouteItem[] = [
     { key: "budget", route: "/app/budget" },
@@ -148,7 +166,7 @@ describe("<NavMenu />", () => {
     expect(row.className.split(" ")).toContain("fw_bold");
   });
 
-  it("mobile: the current page is the raised mint pill; other rows take a lighter one on hover", () => {
+  it("mobile: the current page is the raised mint pill; other rows take a plain fill on hover", () => {
     mocks.pathname = "/app/savings";
     customRender(<NavMenu isMobile routes={groupedRoutes} variant="mobile" />);
     const current = screen.getByRole("link", { name: "savings" }).className;
@@ -160,9 +178,9 @@ describe("<NavMenu />", () => {
       current.split(" ").some((c) => c.startsWith("highContrast:") && c.includes("Highlight")),
     ).toBe(true);
     const other = screen.getByRole("link", { name: "pension" }).className.split(" ");
-    expect(
-      other.some((c) => c.startsWith("[@media_(hover:_hover)]") && c.includes(":hover]:bg_")),
-    ).toBe(true);
+    expectDrawerFillHover(other);
+    // The current row keeps its fill, lit edge and mint ink, so the two differ by more than colour.
+    expect(current).toContain("c_primary");
     mocks.pathname = "/app/pension";
   });
 

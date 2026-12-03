@@ -1,5 +1,16 @@
 import { cva } from "@repo/ui/styled-system/css";
-import { navPillCurrent, navPillHover } from "~/components/navigation/navPill.styles";
+import { navPillCurrent } from "~/components/navigation/navPill.styles";
+
+/**
+ * Hover in the drawer is a fill only (coordinator ruling, 3 Dec 2026): surface.subtle under
+ * text.primary, a proven pair in both themes, with no edge, outline or mint ink, so it never reads
+ * as the current tile's raised pill. The top bar keeps the lighter pill.
+ */
+const drawerFillHover = {
+  "@media (hover: hover)": {
+    "&:not([aria-current='page']):hover": { bg: "surface.subtle", color: "text.primary" },
+  },
+} as const;
 
 export const footerRow = cva({
   base: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "3" },
@@ -50,7 +61,7 @@ export const footerGridLink = cva({
       outlineColor: "border.focusRing",
       outlineOffset: "2px",
     },
-    ...navPillHover,
+    ...drawerFillHover,
   },
   variants: {
     active: {
@@ -87,7 +98,7 @@ export const signOutButton = cva({
       outlineColor: "border.focusRing",
       outlineOffset: "2px",
     },
-    ...navPillHover,
+    ...drawerFillHover,
   },
 });
 

@@ -1,18 +1,19 @@
 import { cva } from "@repo/ui/styled-system/css";
 
 /**
- * The navigation pill, shared by the top bar's links and the drawer's rows and footer tiles (app
- * redesign W4, prototype r4 sections 2 and 6). The recipes that use these spread the objects, so a
- * row's own fill and the pill's merge into one class per property instead of two classes racing in
- * stylesheet order. `navPillLink` below uses both here, so Panda always extracts their classes
- * from this file, whichever files spread them.
+ * The navigation pill (app redesign W4, prototype r4 sections 2 and 6): the current page's raised
+ * pill in the top bar and the drawer, and the lighter hover pill in the top bar only (the drawer's
+ * hover is a plain fill, coordinator ruling 3 Dec 2026). The recipes that use these spread the
+ * objects, so a row's own fill and the pill's merge into one class per property instead of two
+ * classes racing in stylesheet order. `navPillLink` below uses both here, so Panda always extracts
+ * their classes from this file, whichever files spread them.
  */
 
 /**
  * Hover is a lighter pill than the current page's, on a device that hovers: the subtle surface
  * with the pill's lit edge and the mint ink. primary on surface.subtle is in the contrast matrix.
  */
-export const navPillHover = {
+const navPillHover = {
   "@media (hover: hover)": {
     "&:not([aria-current='page']):hover": {
       bg: "surface.subtle",
