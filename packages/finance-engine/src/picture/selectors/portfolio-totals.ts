@@ -2,10 +2,9 @@ import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
 import {
   countsTowardNetWorth,
   joinNetWorthLeftOut,
-  type NetWorthBasis,
-  type NetWorthLeftOut,
   resolveNetWorthScope,
 } from "../../net-worth-basis.js";
+import type { NetWorthBasis, NetWorthLeftOut } from "../../net-worth-basis.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 
 export interface NetWorthWorkings {
@@ -37,7 +36,7 @@ export interface NetWorthTotals {
   /** The basis these figures were computed under. */
   basis: NetWorthBasis;
   /** What the figure leaves out, in display order (see NetWorthLeftOut). */
-  leftOut: NetWorthLeftOut[];
+  leftOut: Array<NetWorthLeftOut>;
   /** Explained-figure workings built from the same snapshot calculation. */
   workings: NetWorthWorkings;
 }
@@ -78,7 +77,7 @@ export function resolveSnapshotNetWorthScope(snapshot: PortfolioSnapshot, basis:
   );
 }
 
-function leftOutAccountNote(leftOut: readonly NetWorthLeftOut[]): string | null {
+function leftOutAccountNote(leftOut: ReadonlyArray<NetWorthLeftOut>): string | null {
   const joined = joinNetWorthLeftOut(leftOut);
   return joined ? `Accounts you have chosen not to count (${joined}) are left out.` : null;
 }
@@ -99,7 +98,7 @@ export function selectNetWorth(snapshot: PortfolioSnapshot, basis: NetWorthBasis
   const ownAccounts = resolved.filter(
     (a) => a.isAsset && countsTowardNetWorth(a.category, basis) && a.nominalBalance > 0,
   );
-  const ownParts: FigureWorkingPart[] = ownAccounts.map((a) => ({
+  const ownParts: Array<FigureWorkingPart> = ownAccounts.map((a) => ({
     labelKey: a.id,
     label: a.name,
     sign: "+",
@@ -119,7 +118,7 @@ export function selectNetWorth(snapshot: PortfolioSnapshot, basis: NetWorthBasis
       return { account: a, amount, label };
     })
     .filter((entry) => entry.amount !== 0);
-  const oweParts: FigureWorkingPart[] = oweEntries.map((entry) => ({
+  const oweParts: Array<FigureWorkingPart> = oweEntries.map((entry) => ({
     labelKey: entry.account.id,
     label: entry.label,
     sign: "+",
@@ -191,7 +190,9 @@ export function buildConsumerDebtWorking(
     })
     .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
   const total = snapshot.getTotalConsumerDebt();
-  if (total <= 0 || entries.length === 0) return null;
+  if (total <= 0 || entries.length === 0) {
+    return null;
+  }
   const hasJoint = entries.some((entry) => entry.account.sharePercent < 100);
   return {
     kind: "sum",

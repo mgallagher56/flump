@@ -1,11 +1,9 @@
 // @vitest-environment node
 
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   FIGURE_WORKING_TITLE,
-  type FigureWorking,
-  type FigureWorkingPart,
   figureWorkingButtonLabel,
   figureWorkingGapSize,
   figureWorkingMismatch,
@@ -14,6 +12,7 @@ import {
   sumWorkingParts,
   withPenceRounding,
 } from "./figure-working.js";
+import type { FigureWorking, FigureWorkingPart } from "./figure-working.js";
 
 describe("figureWorkingGapSize names how far a working misses, never by how much", () => {
   const sum = (total: number): FigureWorking => ({
@@ -98,10 +97,10 @@ describe("figure-working core model and sentence formatter", () => {
       kind: "sum",
       figureLabel: "net worth",
       parts: [
-        { labelKey: "own", label: "what you own", sign: "+", amount: 952650 },
-        { labelKey: "owe", label: "what you owe", sign: "-", amount: 310950 },
+        { labelKey: "own", label: "what you own", sign: "+", amount: 952_650 },
+        { labelKey: "owe", label: "what you owe", sign: "-", amount: 310_950 },
       ],
-      total: 641700,
+      total: 641_700,
       notes: ["Accounts you have chosen not to count, such as a student loan, are left out."],
     };
     const netWorthFmt = formatFigureWorking(netWorth);
@@ -155,9 +154,9 @@ describe("figure-working core model and sentence formatter", () => {
       figureLabel: "total you owe",
       parts: [
         { labelKey: "a", label: "Rewards credit card", sign: "+", amount: 2650 },
-        { labelKey: "b", label: "Car finance", sign: "+", amount: 14300 },
+        { labelKey: "b", label: "Car finance", sign: "+", amount: 14_300 },
       ],
-      total: 16950,
+      total: 16_950,
       resultLabel: "you owe in total",
     };
     expect(formatFigureWorking(owe).text).toBe(
@@ -169,12 +168,12 @@ describe("figure-working core model and sentence formatter", () => {
       kind: "sum",
       figureLabel: "total savings",
       parts: [
-        { labelKey: "a", label: "Easy access savings", sign: "+", amount: 12400 },
-        { labelKey: "b", label: "Cash ISA", sign: "+", amount: 20000 },
-        { labelKey: "c", label: "Stocks and shares ISA", sign: "+", amount: 86500 },
-        { labelKey: "d", label: "General investment account", sign: "+", amount: 31200 },
+        { labelKey: "a", label: "Easy access savings", sign: "+", amount: 12_400 },
+        { labelKey: "b", label: "Cash ISA", sign: "+", amount: 20_000 },
+        { labelKey: "c", label: "Stocks and shares ISA", sign: "+", amount: 86_500 },
+        { labelKey: "d", label: "General investment account", sign: "+", amount: 31_200 },
       ],
-      total: 150100,
+      total: 150_100,
       resultLabel: "in savings in total",
     };
     expect(formatFigureWorking(savings).text).toBe(
@@ -186,10 +185,10 @@ describe("figure-working core model and sentence formatter", () => {
       kind: "sum",
       figureLabel: "total in your pots",
       parts: [
-        { labelKey: "a", label: "Workplace pension", sign: "+", amount: 241000 },
-        { labelKey: "b", label: "Personal pension", sign: "+", amount: 58700 },
+        { labelKey: "a", label: "Workplace pension", sign: "+", amount: 241_000 },
+        { labelKey: "b", label: "Personal pension", sign: "+", amount: 58_700 },
       ],
-      total: 299700,
+      total: 299_700,
       resultLabel: "in pensions in total",
     };
     expect(formatFigureWorking(pension).text).toBe(
@@ -220,7 +219,7 @@ describe("figure-working core model and sentence formatter", () => {
       figureLabel: "net worth",
       parts: [
         { labelKey: "own", label: "what you own", sign: "+", amount: 5000 },
-        { labelKey: "owe", label: "what you owe", sign: "-", amount: 12500 },
+        { labelKey: "owe", label: "what you owe", sign: "-", amount: 12_500 },
       ],
       total: -7500,
     };
@@ -379,7 +378,7 @@ describe("figure-working core model and sentence formatter", () => {
   it("property: displayed terms in rendered sentence always sum to displayed total", () => {
     const parsePounds = (token: string): number => {
       const negative = token.startsWith("\u2212") || token.startsWith("-");
-      const clean = token.replace(/^[+\u2212-]?£/, "").replace(/,/g, "");
+      const clean = token.replace(/^[+\u2212-]?£/, "").replaceAll(",", "");
       return (negative ? -1 : 1) * Number(clean);
     };
 
@@ -389,12 +388,12 @@ describe("figure-working core model and sentence formatter", () => {
           fc.record({
             labelKey: fc.constantFrom("a", "b", "c", "d"),
             sign: fc.constantFrom("+", "-") as fc.Arbitrary<"+" | "-">,
-            pence: fc.integer({ min: -100_000_00, max: 100_000_00 }),
+            pence: fc.integer({ min: -10_000_000, max: 10_000_000 }),
           }),
           { minLength: 1, maxLength: 8 },
         ),
         (rawParts) => {
-          const parts: FigureWorkingPart[] = rawParts.map((p, idx) => ({
+          const parts: Array<FigureWorkingPart> = rawParts.map((p, idx) => ({
             labelKey: `${p.labelKey}${idx}`,
             label: `Part ${idx + 1}`,
             sign: p.sign,
@@ -417,7 +416,7 @@ describe("figure-working core model and sentence formatter", () => {
 
           const firstMatch = /^([+\u2212]?£[\d,]+(?:\.\d{2})?)/.exec(lhs);
           expect(firstMatch?.[1]).toBeDefined();
-          const displayedTerms: number[] = [parsePounds(firstMatch?.[1] ?? "0")];
+          const displayedTerms: Array<number> = [parsePounds(firstMatch?.[1] ?? "0")];
           const rest = lhs.slice((firstMatch?.[0] ?? "").length);
           for (const m of rest.matchAll(/ ([+\u2212]) ([+\u2212]?£[\d,]+(?:\.\d{2})?)/g)) {
             const val = parsePounds(m[2] ?? "0");

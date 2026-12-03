@@ -769,9 +769,9 @@ describe("HomeDashboard", () => {
         },
       },
       consumerDebtWorking: w("what you owe", 8000),
-      savingsData: { ...withDebt.savingsData, working: w("savings and investments", 20000) },
-      pensionData: { ...withDebt.pensionData, potsWorking: w("pension pots", 30000) },
-      mortgageData: { ...withDebt.mortgageData, working: w("mortgage balance", 150000) },
+      savingsData: { ...withDebt.savingsData, working: w("savings and investments", 20_000) },
+      pensionData: { ...withDebt.pensionData, potsWorking: w("pension pots", 30_000) },
+      mortgageData: { ...withDebt.mortgageData, working: w("mortgage balance", 150_000) },
       taxData: { ...withDebt.taxData, working: w("tax due this tax year", 2400) },
     });
     expect(screen.getByRole("button", { name: "How net worth is worked out" })).toBeDefined();
@@ -799,7 +799,7 @@ describe("HomeDashboard", () => {
       ...noDebt,
       pensionData: {
         ...noDebt.pensionData,
-        potsWorking: w("pension pots", 30000),
+        potsWorking: w("pension pots", 30_000),
         rateShare: {
           employeePercent: 5,
           employerPercent: 3,

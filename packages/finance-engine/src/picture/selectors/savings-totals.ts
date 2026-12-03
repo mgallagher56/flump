@@ -33,7 +33,7 @@ export function selectSavingsTotals(snapshot: PortfolioSnapshot): SavingsTotals 
   const accounts = snapshot.getResolvedAccounts().filter((a) => SAVINGS_TYPES.has(a.rawType));
   const balance = accounts.reduce((sum, a) => sum + a.nominalBalance, 0);
   const monthlyContributions = accounts.reduce((sum, a) => sum + a.monthlyContribution, 0);
-  const parts: FigureWorkingPart[] = accounts.map((a) => ({
+  const parts: Array<FigureWorkingPart> = accounts.map((a) => ({
     labelKey: a.id,
     label: a.name,
     sign: "+",

@@ -1,13 +1,16 @@
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine";
-import { ArrowDown, ArrowUp, type LucideIcon, Minus } from "lucide-react";
+import { ArrowDown, ArrowUp, Minus } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { FigureWorking } from "../FigureWorking/FigureWorking";
 import { Icon } from "../Icon/Icon";
 import { InfoTip } from "../InfoTip/InfoTip";
-import { Money, type MoneyProps } from "../Money/Money";
+import { Money } from "../Money/Money";
+import type { MoneyProps } from "../Money/Money";
 import { Skeleton } from "../Skeleton/Skeleton";
-import { StatusBadge, type StatusBadgeVariants } from "../StatusBadge/StatusBadge";
+import { StatusBadge } from "../StatusBadge/StatusBadge";
+import type { StatusBadgeVariants } from "../StatusBadge/StatusBadge";
 import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import {
   kpiAction,
@@ -116,8 +119,12 @@ const DELTA_SPOKEN: Record<KpiDeltaDirection, string> = {
 export const isKpiCardUnset = (
   props: Pick<KpiCardProps, "value" | "loading" | "unset">,
 ): boolean => {
-  if (props.unset !== undefined) return props.unset;
-  if (props.loading) return false;
+  if (props.unset !== undefined) {
+    return props.unset;
+  }
+  if (props.loading) {
+    return false;
+  }
   const { value } = props;
   return (
     value === null || value === undefined || (typeof value === "number" && !Number.isFinite(value))
@@ -128,7 +135,9 @@ export const deltaTone = (
   direction: KpiDeltaDirection,
   polarity: KpiDeltaPolarity = "asset",
 ): NonNullable<StatusBadgeVariants["variant"]> => {
-  if (direction === "flat") return "neutral";
+  if (direction === "flat") {
+    return "neutral";
+  }
   const good = polarity === "liability" ? direction === "down" : direction === "up";
   return good ? "positive" : "danger";
 };

@@ -1,19 +1,23 @@
 import {
   FIGURE_WORKING_TITLE,
-  type FigureWorkingGapSize,
   FigureWorkingMismatchError,
-  type FigureWorking as FigureWorkingModel,
   figureWorkingButtonLabel,
   figureWorkingGapSize,
   figureWorkingMismatch,
   formatFigureWorking,
 } from "@flump/finance-engine";
+import type {
+  FigureWorkingGapSize,
+  FigureWorking as FigureWorkingModel,
+} from "@flump/finance-engine";
 import { Info } from "lucide-react";
-import { type FC, useEffect } from "react";
+import { useEffect } from "react";
+import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
 import { IconButton } from "../Button";
 import { Icon } from "../Icon";
-import { Popover, type PopoverProps } from "../Popover";
+import { Popover } from "../Popover";
+import type { PopoverProps } from "../Popover";
 import { VisuallyHidden } from "../VisuallyHidden";
 import { figureWorkingBodyRecipe, figureWorkingTriggerRecipe } from "./FigureWorking.styles";
 
@@ -100,10 +104,14 @@ export const FigureWorking: FC<FigureWorkingProps> = ({
   const workingId = id ?? "unnamed";
   // Reported after render, once per hidden working, so a re-render does not report it again.
   useEffect(() => {
-    if (hiddenGap) hiddenReporter?.({ workingId, gap: hiddenGap });
+    if (hiddenGap) {
+      hiddenReporter?.({ workingId, gap: hiddenGap });
+    }
   }, [hiddenGap, workingId]);
   if (mismatch) {
-    if (process.env.NODE_ENV !== "production") throw new FigureWorkingMismatchError(mismatch);
+    if (process.env.NODE_ENV !== "production") {
+      throw new FigureWorkingMismatchError(mismatch);
+    }
     return null;
   }
   return (

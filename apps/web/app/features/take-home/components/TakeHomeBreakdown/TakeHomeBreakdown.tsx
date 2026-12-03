@@ -22,7 +22,7 @@ export interface TakeHomeBreakdownProps {
   details?: ReactNode;
 }
 
-const TABLE_ORDER: readonly PayPartKey[] = [
+const TABLE_ORDER: ReadonlyArray<PayPartKey> = [
   "incomeTax",
   "nationalInsurance",
   "pension",

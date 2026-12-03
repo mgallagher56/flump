@@ -1,4 +1,5 @@
-import { ASSUMED_PROMO_REVERT_APR_PCT, type DebtPageFigures } from "@flump/finance-engine";
+import { ASSUMED_PROMO_REVERT_APR_PCT } from "@flump/finance-engine";
+import type { DebtPageFigures } from "@flump/finance-engine";
 import { Button, HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";

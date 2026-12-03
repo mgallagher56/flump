@@ -1,4 +1,5 @@
-import { type Figure, isFigureKnown, type MonthsOfCover } from "@flump/finance-engine";
+import { isFigureKnown } from "@flump/finance-engine";
+import type { Figure, MonthsOfCover } from "@flump/finance-engine";
 import { FigureWorking, InfoTip, Money, PageSection, ResultBlock } from "@repo/ui";
 import { LifeBuoy } from "lucide-react";
 import type { FC, ReactNode } from "react";

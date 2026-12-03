@@ -255,10 +255,10 @@ const heroWorking: FigureWorking = {
   kind: "sum",
   figureLabel: "net worth",
   parts: [
-    { labelKey: "own", label: "what you own", sign: "+", amount: 420000 },
-    { labelKey: "owe", label: "what you owe", sign: "-", amount: 179000 },
+    { labelKey: "own", label: "what you own", sign: "+", amount: 420_000 },
+    { labelKey: "owe", label: "what you owe", sign: "-", amount: 179_000 },
   ],
-  total: 241000,
+  total: 241_000,
 };
 
 const workingPlay: Story["play"] = async ({ canvasElement }) => {

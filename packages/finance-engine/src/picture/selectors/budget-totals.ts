@@ -1,11 +1,9 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { applyBudgetEntryShare } from "../../budget-entry-share.js";
-import {
-  type FigureWorking,
-  type FigureWorkingPart,
-  withPenceRounding,
-} from "../../figure-working.js";
-import { type Figure, figureKnown, figureUnknown } from "../figure.js";
+import { withPenceRounding } from "../../figure-working.js";
+import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
+import { figureKnown, figureUnknown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { MissingKey } from "../input.js";
 
 export interface BudgetWorkings {
@@ -66,8 +64,11 @@ export function budgetRowMonthly(
   const amount = Number(entry.amount);
   const safe = Number.isFinite(amount) ? amount : 0;
   let monthly = safe;
-  if (entry.frequency === "weekly") monthly = (safe * 52) / 12;
-  else if (entry.frequency === "annual") monthly = safe / 12;
+  if (entry.frequency === "weekly") {
+    monthly = (safe * 52) / 12;
+  } else if (entry.frequency === "annual") {
+    monthly = safe / 12;
+  }
   return entry.ownership === "joint" ? applyBudgetEntryShare(monthly, entry) : monthly;
 }
 
@@ -95,15 +96,21 @@ const BUDGET_SURPLUS_NOTE =
  * carry it as an assumption, so income and left over say what they leave out.
  */
 export function selectBudgetTotals(
-  budget: readonly BudgetEntryItem[],
-  takeHomeLeavesOut: readonly string[] = [],
+  budget: ReadonlyArray<BudgetEntryItem>,
+  takeHomeLeavesOut: ReadonlyArray<string> = [],
 ): Figure<BudgetTotals> {
-  if (budget.length === 0) return figureUnknown(["budget"], "not-set");
+  if (budget.length === 0) {
+    return figureUnknown(["budget"], "not-set");
+  }
   const notSet = new Set<MissingKey>();
   for (const row of budget) {
-    if (row.notSet && row.linked) notSet.add(NOT_SET_LINK_MISSING[row.linked]);
+    if (row.notSet && row.linked) {
+      notSet.add(NOT_SET_LINK_MISSING[row.linked]);
+    }
   }
-  if (notSet.size > 0) return figureUnknown([...notSet], "not-set");
+  if (notSet.size > 0) {
+    return figureUnknown([...notSet], "not-set");
+  }
 
   let income = 0;
   let essentials = 0;
@@ -112,7 +119,7 @@ export function selectBudgetTotals(
   let debtPayments = 0;
   let hasIncome = false;
   let hasEssentials = false;
-  const incomeParts: FigureWorkingPart[] = [];
+  const incomeParts: Array<FigureWorkingPart> = [];
   let incomeHasJoint = false;
   let incomeConverted = false;
 
@@ -127,17 +134,25 @@ export function selectBudgetTotals(
           sign: "+",
           amount: monthly,
         });
-        if (row.ownership === "joint") incomeHasJoint = true;
-        if (row.frequency === "weekly" || row.frequency === "annual") incomeConverted = true;
+        if (row.ownership === "joint") {
+          incomeHasJoint = true;
+        }
+        if (row.frequency === "weekly" || row.frequency === "annual") {
+          incomeConverted = true;
+        }
       }
       income += monthly;
       continue;
     }
-    if (row.category === DEBT_CATEGORY) debtPayments += monthly;
+    if (row.category === DEBT_CATEGORY) {
+      debtPayments += monthly;
+    }
     if (row.category === SAVINGS_CATEGORY) {
       savings += monthly;
     } else if (row.isEssential) {
-      if (monthly > 0) hasEssentials = true;
+      if (monthly > 0) {
+        hasEssentials = true;
+      }
       essentials += monthly;
     } else {
       discretionary += monthly;
@@ -157,7 +172,7 @@ export function selectBudgetTotals(
   );
   const assumptionNotes = takeHomeCounted ? [...takeHomeLeavesOut] : [];
 
-  const goingOutParts: FigureWorkingPart[] = [];
+  const goingOutParts: Array<FigureWorkingPart> = [];
   if (roundedEssentials > 0) {
     goingOutParts.push({
       labelKey: "essentials",
@@ -183,7 +198,9 @@ export function selectBudgetTotals(
     });
   }
 
-  const outgoingsParts: FigureWorkingPart[] = goingOutParts.filter((p) => p.labelKey !== "savings");
+  const outgoingsParts: Array<FigureWorkingPart> = goingOutParts.filter(
+    (p) => p.labelKey !== "savings",
+  );
 
   const isShort = hasIncome && surplus < 0;
   // Each part is rounded to the penny on its own, but left over and spending are rounded once
@@ -191,7 +208,7 @@ export function selectBudgetTotals(
   // Left over and short: money in (1 rounding), going out (essentials, other spending and savings,
   // each rounded: 3) and the total (1) are 5 roundings, so at most 2p (see withPenceRounding).
   const SURPLUS_ROUNDINGS = 5;
-  const withNote = (notes: readonly string[], note: string | null): string[] =>
+  const withNote = (notes: ReadonlyArray<string>, note: string | null): Array<string> =>
     note ? [...notes, note] : [...notes];
   const surplusSum = withPenceRounding(
     [
@@ -232,11 +249,17 @@ export function selectBudgetTotals(
   const outgoingsSum = withPenceRounding(outgoingsParts, outgoings);
   const incomeSum = withPenceRounding(incomeParts, roundedIncome);
 
-  const incomeNotes: string[] = [];
-  if (incomeConverted) incomeNotes.push("Weekly and yearly entries are shown as a monthly amount.");
-  if (incomeHasJoint) incomeNotes.push("Joint income counts your share only.");
+  const incomeNotes: Array<string> = [];
+  if (incomeConverted) {
+    incomeNotes.push("Weekly and yearly entries are shown as a monthly amount.");
+  }
+  if (incomeHasJoint) {
+    incomeNotes.push("Joint income counts your share only.");
+  }
   incomeNotes.push(...assumptionNotes);
-  if (incomeSum.note) incomeNotes.push(incomeSum.note);
+  if (incomeSum.note) {
+    incomeNotes.push(incomeSum.note);
+  }
 
   const totals: BudgetTotals = {
     income: roundedIncome,

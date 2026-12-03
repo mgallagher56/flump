@@ -10,7 +10,7 @@ import { buildWorkspacePicture } from "~/utils/financialPicture";
 import { figure, heroWorkingButton, inlineLink, overviewRoot } from "./BudgetOverview.styles";
 
 export interface BudgetOverviewProps {
-  entries: BudgetEntry[];
+  entries: Array<BudgetEntry>;
   /**
    * The engine's figures for these entries (built by the container with the same function the
    * loaders use). The overview never adds rows up itself (E23 section 2). Saved data only: no

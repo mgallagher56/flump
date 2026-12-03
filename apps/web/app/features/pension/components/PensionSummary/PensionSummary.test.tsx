@@ -97,8 +97,8 @@ describe("<PensionSummary />", () => {
           totalValue: {
             kind: "sum",
             figureLabel: "total in your pots",
-            parts: [{ labelKey: "p1", label: "Workplace", sign: "+", amount: 96000 }],
-            total: 96000,
+            parts: [{ labelKey: "p1", label: "Workplace", sign: "+", amount: 96_000 }],
+            total: 96_000,
           },
           monthlyTotal: {
             kind: "sum",

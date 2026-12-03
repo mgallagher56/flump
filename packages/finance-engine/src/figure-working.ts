@@ -20,11 +20,11 @@ export type FigureWorking =
   | {
       kind: "sum";
       figureLabel: string;
-      parts: readonly FigureWorkingPart[];
+      parts: ReadonlyArray<FigureWorkingPart>;
       total: number;
       resultLabel?: string;
       signDisplay?: "auto" | "always";
-      notes?: readonly string[];
+      notes?: ReadonlyArray<string>;
     }
   | {
       kind: "formula";
@@ -33,7 +33,7 @@ export type FigureWorking =
       total?: number;
       showPence?: boolean;
       spoken?: string;
-      notes?: readonly string[];
+      notes?: ReadonlyArray<string>;
     };
 
 export type FigureWorkingToken =
@@ -45,7 +45,7 @@ export interface FormattedFigureWorking {
   buttonLabel: string;
   text: string;
   spoken: string;
-  tokens: readonly FigureWorkingToken[];
+  tokens: ReadonlyArray<FigureWorkingToken>;
   showPence: boolean;
 }
 
@@ -81,10 +81,14 @@ const MULTIPLY = "\u00d7";
 
 /** Rounds symmetrically (half away from zero on magnitude) and removes minus zero. */
 function roundDisplay(value: number, fractionDigits: 0 | 2): number {
-  if (!Number.isFinite(value)) return 0;
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
   const factor = 10 ** fractionDigits;
   const rounded = Math.round(Math.abs(value) * factor) / factor;
-  if (rounded === 0) return 0;
+  if (rounded === 0) {
+    return 0;
+  }
   return value < 0 ? -rounded : rounded;
 }
 
@@ -95,7 +99,7 @@ export function figureWorkingButtonLabel(figureLabel: string): string {
 }
 
 /** Signed arithmetic sum of working parts. */
-export function sumWorkingParts(parts: readonly FigureWorkingPart[]): number {
+export function sumWorkingParts(parts: ReadonlyArray<FigureWorkingPart>): number {
   const raw = parts.reduce(
     (sum, part) => sum + (part.sign === "-" ? -part.amount : part.amount),
     0,
@@ -114,14 +118,20 @@ export function formatWorkingPounds(
   const dp = showPence ? 2 : 0;
   const normalised = roundDisplay(amount, dp);
   const formatted = (showPence ? penceGbp() : wholeGbp()).format(Math.abs(normalised));
-  if (normalised < 0) return `${REAL_MINUS}${formatted}`;
-  if (normalised > 0 && signDisplay === "always") return `+${formatted}`;
+  if (normalised < 0) {
+    return `${REAL_MINUS}${formatted}`;
+  }
+  if (normalised > 0 && signDisplay === "always") {
+    return `+${formatted}`;
+  }
   return formatted;
 }
 
-function appendNotes(sentence: string, notes?: readonly string[]): string {
+function appendNotes(sentence: string, notes?: ReadonlyArray<string>): string {
   const cleanNotes = (notes ?? []).map((n) => n.trim()).filter(Boolean);
-  if (cleanNotes.length === 0) return sentence;
+  if (cleanNotes.length === 0) {
+    return sentence;
+  }
   return `${sentence} ${cleanNotes.join(" ")}`;
 }
 
@@ -131,8 +141,8 @@ const OPERATOR_MAP: Record<string, "minus" | "equals" | "times"> = {
   [MULTIPLY]: "times",
 };
 
-function tokenizeOperators(text: string): FigureWorkingToken[] {
-  const tokens: FigureWorkingToken[] = [];
+function tokenizeOperators(text: string): Array<FigureWorkingToken> {
+  const tokens: Array<FigureWorkingToken> = [];
   let buffer = "";
   for (const ch of text) {
     const spoken = OPERATOR_MAP[ch];
@@ -156,13 +166,15 @@ function tokenizeOperators(text: string): FigureWorkingToken[] {
   return tokens;
 }
 
-function tokensToSpoken(tokens: readonly FigureWorkingToken[]): string {
+function tokensToSpoken(tokens: ReadonlyArray<FigureWorkingToken>): string {
   let out = "";
   for (let i = 0; i < tokens.length; i += 1) {
     const token = tokens[i];
-    if (!token) continue;
+    if (!token) {
+      continue;
+    }
     if (token.kind === "text") {
-      out += token.value.replace(/ \+ /g, " plus ");
+      out += token.value.replaceAll(" + ", " plus ");
     } else {
       const needLeadingSpace = out.length > 0 && !out.endsWith(" ");
       const next = tokens[i + 1];
@@ -185,12 +197,16 @@ function isWholePence(value: number): boolean {
  * add up: build the parts so they reach the total (see `withPenceRounding`).
  */
 export function figureWorkingMismatch(working: FigureWorking): string | null {
-  if (working.kind !== "sum" || working.parts.length === 0) return null;
+  if (working.kind !== "sum" || working.parts.length === 0) {
+    return null;
+  }
   const { parts, total } = working;
   const subPenny = !parts.every((part) => isWholePence(part.amount)) || !isWholePence(total);
   const tolerance = subPenny ? 0.015 : 1e-6;
   const sum = sumWorkingParts(parts);
-  if (Math.abs(sum - total) <= tolerance) return null;
+  if (Math.abs(sum - total) <= tolerance) {
+    return null;
+  }
   return `FigureWorking sum mismatch for "${working.figureLabel}": parts sum to ${sum}, total is ${total}`;
 }
 
@@ -203,10 +219,16 @@ export type FigureWorkingGapSize = "pence" | "pounds" | "large";
  * sending any figure.
  */
 export function figureWorkingGapSize(working: FigureWorking): FigureWorkingGapSize | null {
-  if (working.kind !== "sum" || figureWorkingMismatch(working) === null) return null;
+  if (working.kind !== "sum" || figureWorkingMismatch(working) === null) {
+    return null;
+  }
   const gap = Math.abs(sumWorkingParts(working.parts) - working.total);
-  if (gap < 1) return "pence";
-  if (gap < 100) return "pounds";
+  if (gap < 1) {
+    return "pence";
+  }
+  if (gap < 100) {
+    return "pounds";
+  }
   return "large";
 }
 
@@ -234,10 +256,10 @@ export class FigureWorkingMismatchError extends RangeError {
  * Pass a larger `roundings` when a part is itself a sum of amounts rounded on their own.
  */
 export function withPenceRounding(
-  parts: readonly FigureWorkingPart[],
+  parts: ReadonlyArray<FigureWorkingPart>,
   total: number,
   roundings: number = parts.length + 1,
-): { parts: FigureWorkingPart[]; note: string | null } {
+): { parts: Array<FigureWorkingPart>; note: string | null } {
   const rounded = parts.map((part) => ({ ...part, amount: roundDisplay(part.amount, 2) }));
   const partsPence = rounded.reduce(
     (sum, part) => sum + Math.round((part.sign === "-" ? -part.amount : part.amount) * 100),
@@ -266,12 +288,17 @@ export function withPenceRounding(
  * whole-pound total, or when a part that is not zero would read as £0 (a 20p interest part, a 1p
  * rounding part).
  */
-export function sumWorkingShowsPence(parts: readonly FigureWorkingPart[], total: number): boolean {
+export function sumWorkingShowsPence(
+  parts: ReadonlyArray<FigureWorkingPart>,
+  total: number,
+): boolean {
   const wholePartsSum = parts.reduce(
     (sum, part) => sum + roundDisplay(part.sign === "-" ? -part.amount : part.amount, 0),
     0,
   );
-  if (wholePartsSum !== roundDisplay(total, 0)) return true;
+  if (wholePartsSum !== roundDisplay(total, 0)) {
+    return true;
+  }
   return parts.some((part) => part.amount !== 0 && roundDisplay(part.amount, 0) === 0);
 }
 
@@ -281,7 +308,9 @@ function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): {
 } {
   const { parts, total, resultLabel, signDisplay = "auto", notes } = working;
   const mismatch = figureWorkingMismatch(working);
-  if (mismatch) throw new FigureWorkingMismatchError(mismatch);
+  if (mismatch) {
+    throw new FigureWorkingMismatchError(mismatch);
+  }
   const showPence = sumWorkingShowsPence(parts, total);
 
   if (parts.length === 0) {
@@ -292,7 +321,9 @@ function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): {
   let expression = "";
   for (let i = 0; i < parts.length; i += 1) {
     const part = parts[i];
-    if (!part) continue;
+    if (!part) {
+      continue;
+    }
     const labelText = part.label ? ` ${part.label}` : "";
     if (i === 0) {
       const signed = part.sign === "-" ? -part.amount : part.amount;

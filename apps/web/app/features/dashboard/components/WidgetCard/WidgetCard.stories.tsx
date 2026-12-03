@@ -144,7 +144,7 @@ const cardWorking: FigureWorking = {
     { labelKey: "s1", label: "Cash ISA", sign: "+", amount: 8000 },
     { labelKey: "s2", label: "Easy Saver", sign: "+", amount: 4000 },
   ],
-  total: 12000,
+  total: 12_000,
 };
 
 const workingPlay: Story["play"] = async ({ canvasElement }) => {
@@ -154,7 +154,9 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
     name: "How savings and investments are worked out",
   })[0];
   await expect(trigger).toHaveAttribute("data-working-id", "widget-card-savings-working");
-  if (!trigger) throw new Error("Working trigger missing");
+  if (!trigger) {
+    throw new Error("Working trigger missing");
+  }
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
   await expect(dialog).toHaveTextContent("£8,000 Cash ISA");
