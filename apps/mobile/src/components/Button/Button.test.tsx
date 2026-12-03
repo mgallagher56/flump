@@ -2,6 +2,7 @@ import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Button } from "./Button";
 import { buttonStates } from "./Button.states";
@@ -283,9 +284,6 @@ describe("Button", () => {
         <Button label="Add account" onPress={() => {}} />
       </ThemeProvider>,
     );
-    const label = screen.getByText("Add account").props;
-    expect(label.numberOfLines).toBe(2);
-    expect(label.adjustsFontSizeToFit).toBe(true);
-    expect(label.minimumFontScale).toBeGreaterThanOrEqual(0.5);
+    await expectWholeWords(() => screen.getByText("Add account"), 0.875);
   });
 });

@@ -2,6 +2,7 @@ import { light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { Dimensions, StyleSheet, type TextStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { AccountRow } from "./AccountRow";
 import { accountRowStates } from "./AccountRow.states";
@@ -97,9 +98,7 @@ describe("AccountRow", () => {
   it("the name breaks only between words, and the balance stays on one line", async () => {
     // Device check (M1 step 5, Android at font scale 2): "Busi / ness account".
     await render(ui({ ...accountRowStates.jointDebt, testID: "r" }));
-    const name = screen.getByText("Residential mortgage").props;
-    expect(name.numberOfLines).toBe(2);
-    expect(name.adjustsFontSizeToFit).toBe(true);
+    await expectWholeWords(() => screen.getByText("Residential mortgage"), 0.875);
     expect(screen.getByTestId("r-balance").props.numberOfLines).toBe(1);
   });
   it("a row that opens something has a chevron unless asked for none (web's Accounts rows)", async () => {
@@ -155,9 +154,8 @@ describe("AccountRow", () => {
 
     it("the type line breaks only between words", async () => {
       await at(2);
-      const type = screen.getByText("Credit card · Rate not added").props;
-      expect(type.numberOfLines).toBe(6);
-      expect(type.adjustsFontSizeToFit).toBe(true);
+      expect(screen.getByText("Credit card · Rate not added").props.numberOfLines).toBeUndefined();
+      expect(screen.getByText("Credit card · Rate not added").props.onTextLayout).toBeDefined();
     });
   });
 });

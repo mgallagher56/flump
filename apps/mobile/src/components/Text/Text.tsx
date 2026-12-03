@@ -1,4 +1,4 @@
-import { type ComponentRef, type Ref, useMemo } from "react";
+import { type ComponentRef, type Ref, useMemo, useState } from "react";
 // The one place raw React Native text is allowed (biome.json, apps/mobile override).
 import {
   Text as NativeText,
@@ -8,7 +8,14 @@ import {
 } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import type { TextStyleKey } from "../../theme/textStyle";
-import { createStyles, scaledTextStyle, type TextColor, wholeWordsFit } from "./Text.styles";
+import {
+  breaksInsideWord,
+  createStyles,
+  scaledTextStyle,
+  type TextColor,
+  WHOLE_WORDS_STEP,
+  wholeWordsFloor,
+} from "./Text.styles";
 
 export interface TextProps
   extends Omit<NativeTextProps, "allowFontScaling" | "maxFontSizeMultiplier" | "numberOfLines"> {
@@ -23,10 +30,10 @@ export interface TextProps
   /** At most this many lines. */
   lineClamp?: 1 | 2 | 3 | 4;
   /**
-   * Never breaks inside a word (a title, a name, a button's words): it wraps between words, and a
-   * word wider than the line shrinks the text to fit instead of splitting it ("Your accou / nts"
-   * at the largest text size). The person's text size still applies: it only shrinks what cannot
-   * fit, and never below `fontSizes.sm` at their size. Needs plain string children.
+   * Never breaks inside a word (a title, a name, a button's words): it wraps between words, and
+   * when a laid-out line breaks inside a word ("Persona / l current account" at the largest text
+   * size) the text steps smaller until it does not, never below `wholeWordsFloor`. No line limit,
+   * so nothing is cut off. The person's text size still applies.
    */
   wholeWords?: boolean;
   /** For moving screen reader focus to a heading. */
@@ -55,25 +62,43 @@ export function Text({
   const lines = truncate ? 1 : lineClamp;
   // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
   const preview = theme.textScale !== 1;
+  const base = StyleSheet.flatten([scaledTextStyle(textStyle, theme), style]) as TextStyle;
   // A style's own size (KpiStrip's words at 24) sets the floor's share, before the preview scale.
-  const ownSize = wholeWords
-    ? (StyleSheet.flatten(style) as TextStyle | undefined)?.fontSize
-    : undefined;
+  const ownSize = (StyleSheet.flatten(style) as TextStyle | undefined)?.fontSize;
   const drawnSize = typeof ownSize === "number" ? ownSize / theme.textScale : undefined;
-  const fit =
-    wholeWords && !lines ? wholeWordsFit(props.children, textStyle, theme, drawnSize) : null;
+  const fits = wholeWords === true && !lines;
+  const floor = fits ? wholeWordsFloor(textStyle, theme, drawnSize) : 1;
+  const { children, onTextLayout } = props;
+  // The step reached for these words at this size: new words or a new text size start at full size.
+  const key = `${String(children)}@${String(base.fontSize)}`;
+  const [step, setStep] = useState({ key, shrink: 1 });
+  const shrink = step.key === key ? step.shrink : 1;
+  const shrunk =
+    fits && shrink < 1 && typeof base.fontSize === "number"
+      ? {
+          fontSize: base.fontSize * shrink,
+          ...(base.lineHeight === undefined ? {} : { lineHeight: base.lineHeight * shrink }),
+        }
+      : null;
 
   return (
     <NativeText
       {...props}
       {...(lines ? { numberOfLines: lines, ellipsizeMode: "tail" as const } : {})}
-      {...(fit ?? {})}
+      onTextLayout={(event) => {
+        onTextLayout?.(event);
+        if (!fits || shrink <= floor) return;
+        if (breaksInsideWord(event.nativeEvent.lines.map((line) => line.text))) {
+          setStep({ key, shrink: Math.max(floor, shrink * WHOLE_WORDS_STEP) });
+        }
+      }}
       {...(preview ? { allowFontScaling: false } : {})}
       style={[
         scaledTextStyle(textStyle, theme),
         styles[color],
         tabular ? styles.tabular : null,
         style,
+        shrunk,
       ]}
     />
   );
