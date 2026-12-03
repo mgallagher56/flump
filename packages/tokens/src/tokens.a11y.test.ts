@@ -18,6 +18,7 @@ import {
   TEXTS,
   TREND_MARK_PAIRS,
   toRgb,
+  WASH_PAIRS,
 } from "./contrast.js";
 import type { Pair, Rgb, Theme } from "./contrast.js";
 import { colors, fontSizes, fonts, semanticTokens } from "./index.js";
@@ -1397,5 +1398,50 @@ describe("G14 pointer light contrast matrix", () => {
   it("resolves material.pointerLight to the prototype's peak alpha in both themes", () => {
     expect(resolveColor("material.pointerLight", "light")).toBe("rgba(11, 107, 93, 0.08)");
     expect(resolveColor("material.pointerLight", "dark")).toBe("rgba(111, 208, 186, 0.07)");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// W3 (app redesign): text on the onboarding and terms washes and the art panel's translucent
+// card, at each wash's peak and over the standard grain's worst pixel, both themes.
+// ---------------------------------------------------------------------------
+
+describe("W3 wash and translucent card contrast matrix", () => {
+  const grounds = (fg: string) =>
+    WASH_PAIRS.filter((p) => p.fg === fg).map((p) => [p.bg, p.under, p.min, p.themes]);
+
+  it("covers every text on the onboarding page, art panel and terms welcome panel", () => {
+    const artPanel = [
+      "surface.canvas",
+      "surface.wash.soft",
+      "surface.cardTranslucent",
+      "surface.wash.strong",
+    ];
+    const termsPanel = ["surface.canvas", "surface.wash"];
+    for (const fg of ["text.primary", "text.secondary"]) {
+      expect(grounds(fg), fg).toEqual([
+        ["surface.wash.soft", "surface.canvas", 4.5, BOTH],
+        ["material.grain.standard", artPanel, 4.5, BOTH],
+        ["material.grain.standard", termsPanel, 4.5, BOTH],
+      ]);
+    }
+    expect(grounds("primary")).toEqual([["surface.wash.soft", "surface.canvas", 4.5, BOTH]]);
+    expect(WASH_PAIRS).toHaveLength(7);
+  });
+
+  it("is part of the shared matrix, so the native theme runs it too", () => {
+    for (const pair of WASH_PAIRS) expect(PASSING_PAIRS).toContain(pair);
+  });
+
+  it("stacks translucent layers bottom up before measuring", () => {
+    // The art panel's ground is darker in light and lighter in dark than the bare canvas: each
+    // teal or mint layer moves it towards the ink, which is why the peak is the worst case.
+    const art = WASH_PAIRS[3];
+    const bare: Pair = { ...art, bg: "surface.canvas", under: "surface.canvas" };
+    for (const theme of BOTH) {
+      expect(sharedPairContrast(art, theme, resolveColor)).toBeLessThan(
+        sharedPairContrast(bare, theme, resolveColor),
+      );
+    }
   });
 });
