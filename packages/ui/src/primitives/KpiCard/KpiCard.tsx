@@ -93,6 +93,7 @@ export interface KpiCardProps {
    * is unset when `value` is null, undefined or a non-finite number and it is not loading.
    */
   unset?: boolean;
+  id?: string;
   className?: string;
 }
 
@@ -178,6 +179,7 @@ export const KpiCard: FC<KpiCardProps> = ({
   emptyAction,
   tone = "default",
   unset,
+  id,
   className,
 }) => {
   // `unset` wins when given (as `isKpiCardUnset` reads it), so a £0 can read "None".
@@ -197,14 +199,16 @@ export const KpiCard: FC<KpiCardProps> = ({
       className={cx(kpiCardContainer({ tone: cardTone }), className)}
       data-grain="figure"
       data-kpi-card=""
+      data-testid={id}
       data-tone={cardTone === "hero" ? "hero" : undefined}
       data-unset={isKpiCardUnset({ value, loading, unset }) || undefined}
+      id={id}
     >
       <div className={kpiEyebrow()} data-kpi-eyebrow="">
         <span className={kpiLabel({ tone: cardTone })} data-kpi-label="">
           <span>{label}</span>
           {!isEmpty && !loading && working ? (
-            <FigureWorking working={working} />
+            <FigureWorking id={id ? `${id}-working` : undefined} working={working} />
           ) : explain ? (
             <InfoTip term={label}>{explain}</InfoTip>
           ) : null}

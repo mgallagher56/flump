@@ -36,11 +36,9 @@ const FigureWorkingBody: FC<{ working: FigureWorkingModel }> = ({ working }) => 
     <p className={figureWorkingBodyRecipe()} data-figure-working-body="">
       {formatted.tokens.map((token, index) =>
         token.kind === "text" ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: static token list derived from one formatted sentence
-          <span key={index}>{token.value}</span>
+          <span key={`${index}-${token.kind}`}>{token.value}</span>
         ) : (
-          // biome-ignore lint/suspicious/noArrayIndexKey: static token list derived from one formatted sentence
-          <span key={index}>
+          <span key={`${index}-${token.kind}`}>
             <span aria-hidden="true">{token.visual}</span>
             <VisuallyHidden> {token.spoken} </VisuallyHidden>
           </span>
@@ -78,6 +76,9 @@ export const FigureWorking: FC<FigureWorkingProps> = ({
       <IconButton
         className={cx(figureWorkingTriggerRecipe(), className)}
         data-figure-working-trigger=""
+        data-testid={id ? `${id}-trigger` : undefined}
+        data-working-id={id}
+        id={id ? `${id}-trigger` : undefined}
         label={figureWorkingButtonLabel(working.figureLabel)}
         size="sm"
         variant="ghost"

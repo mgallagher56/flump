@@ -83,7 +83,7 @@ export const FormulaSentence: Story = {
 };
 
 export const OpensAndReturnsFocus: Story = {
-  args: { working: netWorthWorking },
+  args: { working: netWorthWorking, id: "net-worth-working" },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.tab();
@@ -91,11 +91,19 @@ export const OpensAndReturnsFocus: Story = {
       name: "How net worth is worked out",
     });
     await expect(trigger).toHaveFocus();
+    await expect(trigger).toHaveAttribute("data-working-id", "net-worth-working");
+
     await userEvent.keyboard("{Enter}");
-    const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
-    await expect(dialog).toHaveTextContent("£952,650 what you own");
-    await expect(dialog).toHaveTextContent("minus");
-    await expect(dialog).toHaveTextContent("equals");
+    const dialogAfterEnter = await body.findByRole("dialog", { name: "How this is worked out" });
+    await expect(dialogAfterEnter).toHaveTextContent("£952,650 what you own");
+    await expect(dialogAfterEnter).toHaveTextContent("minus");
+    await expect(dialogAfterEnter).toHaveTextContent("equals");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+    await expect(trigger).toHaveFocus();
+
+    await userEvent.keyboard(" ");
+    await body.findByRole("dialog", { name: "How this is worked out" });
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await expect(trigger).toHaveFocus();
@@ -106,6 +114,16 @@ export const ForcedColours: Story = {
   args: { working: budgetLeftOverWorking, defaultOpen: true },
   parameters: {
     chromatic: { forcedColors: "active" },
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+    await expect(dialog).toBeVisible();
+    const style = getComputedStyle(dialog);
+    await expect(Number.parseFloat(style.borderTopWidth)).toBeGreaterThanOrEqual(1);
+    if (window.matchMedia("(forced-colors: active)").matches) {
+      await expect(style.borderTopColor).not.toBe("rgba(0, 0, 0, 0)");
+    }
   },
 };
 
@@ -120,4 +138,25 @@ export const NarrowViewport: Story = {
   ],
 };
 
-export const Dark: Story = { ...Default, globals: { theme: "dark" } };
+export const LargeText200: Story = {
+  args: { working: budgetLeftOverWorking, defaultOpen: true },
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.ownerDocument.documentElement;
+    const prevFontSize = root.style.fontSize;
+    root.style.fontSize = "200%";
+    try {
+      const body = within(canvasElement.ownerDocument.body);
+      const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth + 1);
+    } finally {
+      root.style.fontSize = prevFontSize;
+    }
+  },
+};
+
+export const LargeText200Dark: Story = { ...LargeText200, globals: { theme: "dark" } };
+
+export const DefaultDark: Story = { ...Default, globals: { theme: "dark" } };
+
+export const Dark: Story = { ...OpensAndReturnsFocus, globals: { theme: "dark" } };

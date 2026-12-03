@@ -272,10 +272,17 @@ describe("HeroFigure surface (G1; app redesign 2.3)", () => {
     });
   });
 
-  it("renders FigureWorking when passed and takes precedence over free-text explain", () => {
+  it("renders FigureWorking with paired id, hero-ink labelRow rule, and unchanged HeroFigure labelRow minHeight", () => {
+    const rawHero = heroFigure.raw({ tone: "hero" }) as { labelRow: Style };
+    expect(rawHero.labelRow.minHeight).toBeUndefined();
+    expect(rawHero.labelRow["& button[aria-haspopup]:not([data-state='open'])"]).toEqual({
+      color: "text.onHero",
+    });
+
     render(
       <HeroFigure
         explain="Fallback text"
+        id="accounts-net-worth"
         label="Net worth"
         value={641700}
         working={{
@@ -290,10 +297,14 @@ describe("HeroFigure surface (G1; app redesign 2.3)", () => {
       />,
     );
     const btn = screen.getByRole("button", { name: "How net worth is worked out" });
+    expect(btn.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(btn.getAttribute("data-state")).toBe("closed");
+    expect(btn.getAttribute("data-working-id")).toBe("accounts-net-worth-working");
     expect(screen.queryByRole("button", { name: "About Net worth" })).toBeNull();
     fireEvent.click(btn);
     expect(screen.getByRole("dialog", { name: "How this is worked out" }).textContent).toContain(
       "£641,700",
     );
+    expect(screen.getByTestId("accounts-net-worth-working").textContent).toContain("£641,700");
   });
 });
