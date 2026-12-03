@@ -10,8 +10,11 @@ export interface PauseMotionButtonProps {
 
 /**
  * Stops the page header orbs' drift (A4, G6, R5; WCAG 2.2.2), first in the top bar's actions. A
- * real button named "Pause motion" with `aria-pressed` for its state; its tooltip says what a
- * press does next ("Pause motion" or "Play motion"). The choice is kept on this device
+ * real button named "Pause motion" with `aria-pressed` for its state; its tooltip is always
+ * that name, so the icon-only ranges show what assistive tech reads (WCAG 2.5.3). Both glyphs are
+ * in the markup; its CSS picks Pause or Play, and the pressed look, from `html[data-motion]`, which
+ * the pre-paint script sets, so a stored pause looks pressed from the first paint and hydration
+ * changes nothing on screen (only `aria-pressed`, which the server cannot know). The choice is kept on this device
  * (`flump-motion`, Q2) and applied before paint on later pages by `MOTION_INIT_SCRIPT`.
  * Absent when the device already asks for reduced motion: then nothing moves to pause.
  */
@@ -24,10 +27,16 @@ export const PauseMotionButton: FC<PauseMotionButtonProps> = ({ className }) => 
       className={className}
       data-pause-motion=""
       onClick={() => setChosen(!chosen)}
-      title={chosen ? "Play motion" : LABEL}
+      title={LABEL}
       type="button"
     >
-      <Icon icon={chosen ? Play : Pause} size="sm" stamp="small" />
+      {/* Each glyph in its own span: the Icon's display utility would beat the global rule. */}
+      <span data-glyph="pause">
+        <Icon icon={Pause} size="sm" stamp="small" />
+      </span>
+      <span data-glyph="play">
+        <Icon icon={Play} size="sm" stamp="small" />
+      </span>
       <span>{LABEL}</span>
     </button>
   );

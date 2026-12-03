@@ -33,7 +33,7 @@ const pressPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(button).toHaveAttribute("title", "Pause motion");
   await userEvent.click(button);
   await expect(button).toHaveAttribute("aria-pressed", "true");
-  await expect(button).toHaveAttribute("title", "Play motion");
+  await expect(button).toHaveAttribute("title", "Pause motion");
   await expect(root).toHaveAttribute(MOTION_ATTRIBUTE, "reduce");
   await expect(
     canvasElement.querySelector("[data-orb-group]")?.getAttribute("data-motion-state"),

@@ -1,3 +1,4 @@
+import { appLookRule } from "@repo/ui/testing/app-look";
 import { render, screen } from "@testing-library/react";
 import { PiggyBank } from "lucide-react";
 import { MemoryRouter } from "react-router";
@@ -57,10 +58,16 @@ describe("WidgetCard", () => {
     const card = screen.getByTestId("widget-card-savings");
     expect(card.getAttribute("data-section-colour")).toBe("sage");
     expect(card.className).toContain("bd-t-c_chart.series2");
-    const tile = card.querySelector('[data-tile-tone="sage"]') as HTMLElement;
-    // The stamp's ink (G5): ring and glyph in the section colour.
-    // The stamp's ink (G5) comes from app-look.css by the tile's tone.
-    expect(tile.getAttribute("data-tile-tone")).toBe("sage");
+    // The stamp's ink (G5, STYLE-GUIDE 2.4): ring and glyph in the section colour, the same
+    // chart.series2 as the top edge, through the tile's tone and --stamp-ink in the app look.
+    const tone = card.querySelector("span[data-tile-tone]")?.getAttribute("data-tile-tone");
+    expect(tone).toBe("sage");
+    expect(appLookRule(`[data-tile-tone="${tone}"] {`)["--stamp-ink"]).toBe(
+      "var(--colors-chart-series2)",
+    );
+    expect(appLookRule(':where([data-look="app"]) span[data-tile-tone] {').color).toBe(
+      "var(--stamp-ink)",
+    );
     expect(card.className).toContain("cursor_pointer");
     const link = screen.getByTestId("widget-card-savings-link");
     expect(link.className).toContain("inset_0");

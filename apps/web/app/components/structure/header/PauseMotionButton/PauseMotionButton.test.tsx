@@ -36,21 +36,29 @@ describe("PauseMotionButton (spec 5.4, R5)", () => {
     expect(b.getAttribute("aria-pressed")).toBe("false");
     expect(b.getAttribute("title")).toBe("Pause motion");
     expect(b.textContent).toBe("Pause motion");
-    expect(b.querySelector("svg")?.getAttribute("class")).toContain("lucide-pause");
-    expect(b.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-    expect(b.querySelector("svg")?.getAttribute("data-stamp")).toBe("small");
+    // Both glyphs are in the markup from the server render on; CSS shows one (see below).
+    const glyphs = [...b.querySelectorAll("[data-glyph] > svg")];
+    expect(glyphs.map((g) => g.parentElement?.getAttribute("data-glyph"))).toEqual([
+      "pause",
+      "play",
+    ]);
+    expect(glyphs[0].getAttribute("class")).toContain("lucide-pause");
+    expect(glyphs[1].getAttribute("class")).toContain("lucide-play");
+    for (const g of glyphs) {
+      expect(g.getAttribute("aria-hidden")).toBe("true");
+      expect(g.getAttribute("data-stamp")).toBe("small");
+    }
   });
 
-  it("pressed, stops motion for this page and later visits, and offers Play; pressed again, undoes both", async () => {
+  it("pressed, stops motion for this page and later visits; pressed again, undoes both", async () => {
     render(<PauseMotionButton />);
     await act(async () => fireEvent.click(button()));
     expect(root.getAttribute(MOTION_ATTRIBUTE)).toBe("reduce");
     expect(localStorage.getItem("flump-motion")).toBe("reduce");
     expect(button().getAttribute("aria-pressed")).toBe("true");
-    expect(button().getAttribute("title")).toBe("Play motion");
-    // The name stays the same; aria-pressed carries the state.
+    // The name and the tooltip stay the same (WCAG 2.5.3); aria-pressed carries the state.
+    expect(button().getAttribute("title")).toBe("Pause motion");
     expect(button().textContent).toBe("Pause motion");
-    expect(button().querySelector("svg")?.getAttribute("class")).toContain("lucide-play");
     await act(async () => fireEvent.click(button()));
     expect(root.hasAttribute(MOTION_ATTRIBUTE)).toBe(false);
     expect(localStorage.getItem("flump-motion")).toBeNull();
@@ -62,6 +70,20 @@ describe("PauseMotionButton (spec 5.4, R5)", () => {
     root.setAttribute(MOTION_ATTRIBUTE, "reduce");
     render(<PauseMotionButton />);
     expect(button().getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("takes its pressed look and its Play glyph from the pre-paint attribute in CSS, so hydration flips nothing", () => {
+    // Before script runs the server's aria-pressed is false, so the look must not read it.
+    expect(BUTTON._pressed).toBeUndefined();
+    expect(BUTTON["html[data-motion=reduce] &"]).toEqual({
+      borderColor: "primary",
+      color: "primary",
+    });
+    expect(BUTTON["& > [data-glyph]"]).toEqual({ display: "inline-flex" });
+    expect(BUTTON["html:not([data-motion=reduce]) & > [data-glyph=play]"]).toEqual({
+      display: "none",
+    });
+    expect(BUTTON["html[data-motion=reduce] & > [data-glyph=pause]"]).toEqual({ display: "none" });
   });
 
   it("is absent when the device already asks for reduced motion (R5)", () => {
@@ -89,7 +111,10 @@ describe("PauseMotionButton (spec 5.4, R5)", () => {
   });
 
   it("is the 44px round button with its label hidden from navWide to navRoomy, where every group is inline", () => {
-    const LABEL = pauseMotionGlobalCss["[data-pause-motion] > span"] as Record<string, unknown>;
+    const LABEL = pauseMotionGlobalCss["[data-pause-motion] > span:not([data-glyph])"] as Record<
+      string,
+      unknown
+    >;
     expect(BUTTON._navWide).toEqual({ width: "44px", height: "44px", paddingInline: "0" });
     expect(BUTTON._navRoomy).toEqual({ width: "auto", height: "auto", paddingInline: "3" });
     expect(LABEL._navWide).toEqual({

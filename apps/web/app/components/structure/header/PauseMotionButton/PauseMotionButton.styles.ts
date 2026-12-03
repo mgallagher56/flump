@@ -1,7 +1,10 @@
 /**
  * The header's Pause motion button (W1 spec 5.4). Under 48rem a 44px round button with its label
  * visually hidden; from 48rem a pill with the label showing, 36px high for a mouse or pen and 44px
- * on any touch screen (UX-GUIDELINES A5). Pressed, it takes the primary ink and edge.
+ * on any touch screen (UX-GUIDELINES A5). Paused, it takes the primary ink and edge and shows the
+ * Play glyph in place of Pause. Both follow `html[data-motion=reduce]`, which the pre-paint script
+ * sets from storage, not `aria-pressed`, which the server renders false: so a stored pause looks
+ * pressed from the first paint and nothing flips at hydration.
  *
  * From navWide to navRoomy (1024 to 1279px) every nav group is inline and the label's 95px is the
  * room "Debt and borrowing" needs, so there the button is the 44px round one again, its label
@@ -41,7 +44,10 @@ const pauseMotionButton = {
   _navRoomy: { width: "auto", height: "auto", paddingInline: "3" },
   // The prototype's 36px pill, for a mouse or pen only: a touch screen keeps 44px (A5).
   [FINE_POINTER_WIDE]: { minHeight: "36px" },
-  _pressed: { borderColor: "primary", color: "primary" },
+  "html[data-motion=reduce] &": { borderColor: "primary", color: "primary" },
+  "& > [data-glyph]": { display: "inline-flex" },
+  "html:not([data-motion=reduce]) & > [data-glyph=play]": { display: "none" },
+  "html[data-motion=reduce] & > [data-glyph=pause]": { display: "none" },
   _focusVisible: {
     outline: "2px solid",
     outlineColor: "border.focusRing",
@@ -51,7 +57,7 @@ const pauseMotionButton = {
   "html:not(:has([data-orb-group])) &": { display: "none" },
 };
 
-/** The label: always the accessible name; on screen from 48rem, except navWide to navRoomy. */
+/** The label (the one span with no glyph): always the accessible name; on screen from 48rem, except navWide to navRoomy. */
 const pauseMotionLabel = {
   position: "absolute",
   width: "1px",
@@ -84,5 +90,5 @@ const pauseMotionLabel = {
 
 export const pauseMotionGlobalCss = {
   "[data-pause-motion]": pauseMotionButton,
-  "[data-pause-motion] > span": pauseMotionLabel,
+  "[data-pause-motion] > span:not([data-glyph])": pauseMotionLabel,
 };
