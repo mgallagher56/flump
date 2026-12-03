@@ -1,5 +1,5 @@
 import { fireEvent } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import customRender from "~/testUtils/customRender";
 import {
   OVERPAYMENT_ERC_NOTE,
@@ -16,6 +16,15 @@ const props = {
 };
 
 describe("<OverpaymentSimulator />", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test("shows one result card with one note and one supporting row, and the chart", () => {
     const { getByText, getAllByRole, container } = customRender(
       <OverpaymentSimulator {...props} />,
@@ -82,9 +91,8 @@ describe("<OverpaymentSimulator />", () => {
     const { container, getByRole } = customRender(<OverpaymentSimulator {...props} />);
     fireEvent.click(getByRole("button", { name: /Show data/ }));
     const rows = Array.from(container.querySelectorAll("tbody th")).map((th) => th.textContent);
-    const thisYear = new Date().getFullYear();
-    expect(rows[0]).toBe(String(thisYear));
-    expect(rows.at(-1)).toBe(String(thisYear + 25));
+    expect(rows[0]).toBe("2026");
+    expect(rows.at(-1)).toBe("2051");
     expect(container.textContent).not.toMatch(/Year \d|\bNow\b/);
     expect(container.querySelectorAll("thead th")).toHaveLength(3);
   });
@@ -104,9 +112,8 @@ describe("<OverpaymentSimulator />", () => {
     );
     fireEvent.click(getByRole("button", { name: /Show data/ }));
     const rows = Array.from(container.querySelectorAll("tbody th")).map((th) => th.textContent);
-    const now = new Date();
-    const endYear = new Date(now.getFullYear(), now.getMonth() + 218, 1).getFullYear();
-    expect(rows.at(-1)).toBe(String(endYear));
+    // 2026-06 + 218 months = 2044-08
+    expect(rows.at(-1)).toBe("2044");
     expect(new Set(rows).size).toBe(rows.length);
     expect(container.textContent).not.toMatch(/Year \d/);
   });
@@ -203,5 +210,18 @@ describe("<OverpaymentSimulator />", () => {
     const popover = await findByRole("dialog", { name: "Overpayment limits" });
     expect(popover.textContent).toContain(OVERPAYMENT_ERC_NOTE);
     expect(container.querySelectorAll("[data-notice='projection']")).toHaveLength(0);
+  });
+
+  test("follows the London month at a month boundary (31 Mar 23:30 UTC / 1 Apr 00:30 BST)", () => {
+    vi.setSystemTime(new Date("2026-03-31T23:30:00Z"));
+    // 213 months from April 2026 (London) ends in Jan 2044, whereas from March 2026 (UTC) it
+    // would end in Dec 2043.
+    const { container, getByRole } = customRender(
+      <OverpaymentSimulator {...props} remainingTerm={213 / 12} />,
+    );
+    fireEvent.click(getByRole("button", { name: /Show data/ }));
+    const rows = Array.from(container.querySelectorAll("tbody th")).map((th) => th.textContent);
+    expect(rows[0]).toBe("2026");
+    expect(rows.at(-1)).toBe("2044");
   });
 });
