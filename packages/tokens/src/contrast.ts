@@ -177,13 +177,24 @@ export const PRIMARY_FOREGROUND_OK: Record<string, Array<Theme>> = {
  * W3 (app redesign): text on the onboarding and terms washes, measured at each wash's peak (the
  * radial glow's centre) and over the standard grain's worst pixel where the surface carries grain.
  * Layers are listed bottom up. The onboarding page (surface.canvas + surface.wash.soft) carries the
- * OnboardingHeader: its title, lead and the outline "Save and exit" button's `primary` ink. The
- * art panel (surface.cardTranslucent over that page, then surface.wash.strong and grain) carries
- * the step count and step title. The terms welcome panel (surface.canvas + surface.wash + grain)
- * carries the welcome title and lead.
+ * OnboardingHeader's title and lead. The art panel (surface.cardTranslucent over that page, then
+ * surface.wash.strong and grain) carries the step count and step title. The terms welcome panel
+ * (surface.canvas + surface.wash + grain) carries the welcome title and lead.
+ *
+ * The outline "Save and exit" button draws its own face over the page (app-look.css): the standard
+ * grain on top of `gradients.buttonOutline`, `color-mix(in oklab, surface.card 70%, transparent)`
+ * fading to transparent downwards, which is surface.card at alpha 0.7 to 0. Its `primary` ink is
+ * measured on that stack at the card layer's weakest point, alpha 0 (the gradient's end), because
+ * the card layer only raises the ratio in both themes. Working (sRGB blend, WCAG luminance) at the
+ * wash's peak over the grain's worst pixel, card at 0 / 0.35 / 0.7:
+ * - Light (#0b6b5d, L 0.1138): 4.73 / 5.09 / 5.46:1; at 0 the ground is (208.6,224.9,220.9),
+ *   L 0.7252, and (0.7252+0.05)/(0.1138+0.05) = 4.73:1.
+ * - Dark (#6fd0ba, L 0.5204): 6.39 / 6.60 / 6.81:1; at 0 the ground is (46.2,57.9,59.9),
+ *   L 0.0393, and (0.5204+0.05)/(0.0393+0.05) = 6.39:1. The dark card is darker than the washed
+ *   canvas, so it too only raises the ratio.
  */
 export const WASH_PAIRS: Pair[] = [
-  ...["text.primary", "text.secondary", "primary"].map(
+  ...["text.primary", "text.secondary"].map(
     (fg): Pair => ({
       fg,
       bg: "surface.wash.soft",
@@ -193,6 +204,14 @@ export const WASH_PAIRS: Pair[] = [
       role: "text",
     }),
   ),
+  {
+    fg: "primary",
+    bg: "material.grain.standard",
+    under: ["surface.canvas", "surface.wash.soft"],
+    themes: BOTH,
+    min: 4.5,
+    role: "text",
+  },
   ...["text.primary", "text.secondary"].flatMap((fg): Pair[] => [
     {
       fg,

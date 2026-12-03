@@ -1425,8 +1425,28 @@ describe("W3 wash and translucent card contrast matrix", () => {
         ["material.grain.standard", termsPanel, 4.5, BOTH],
       ]);
     }
-    expect(grounds("primary")).toEqual([["surface.wash.soft", "surface.canvas", 4.5, BOTH]]);
+    // "Save and exit": the outline button's own face, grain over the page with the card layer at
+    // its weakest (alpha 0).
+    expect(grounds("primary")).toEqual([
+      ["material.grain.standard", ["surface.canvas", "surface.wash.soft"], 4.5, BOTH],
+    ]);
     expect(WASH_PAIRS).toHaveLength(7);
+  });
+
+  it("measures Save and exit where the outline face's card layer is weakest", () => {
+    // gradients.buttonOutline is surface.card at alpha 0.7 fading to 0. The card layer only raises
+    // the ratio in both themes, so the row at alpha 0 is the worst point: full card is higher.
+    const exit = WASH_PAIRS.find((p) => p.fg === "primary") as Pair;
+    const fullCard: Pair = {
+      ...exit,
+      under: ["surface.canvas", "surface.wash.soft", "surface.card"],
+    };
+    const expected = { light: 4.73, dark: 6.39 };
+    for (const theme of BOTH) {
+      const ratio = sharedPairContrast(exit, theme, resolveColor);
+      expect(ratio).toBeCloseTo(expected[theme], 2);
+      expect(sharedPairContrast(fullCard, theme, resolveColor)).toBeGreaterThan(ratio);
+    }
   });
 
   it("is part of the shared matrix, so the native theme runs it too", () => {
