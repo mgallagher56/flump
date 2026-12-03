@@ -29,15 +29,16 @@ export const tabGrid = cva({
  * A compact section (app redesign A9, prototype r4 section 10), set by a section's `compact` prop:
  * no rule under the header, no tile and a smaller heading. The header is PageSection's own
  * SectionHeader, which has no density option yet, so these three rules reach it through the hooks
- * PageSection guarantees (`{id}-header`, `data-tile-tone`, the heading). A `density` variant on
+ * PageSection always sets (`{id}-header`, `data-tile-tone`, the heading). A `density` variant on
  * SectionHeader in packages/ui would replace them, here and on the terms screen.
  */
 export const compactSection = cva({
   base: {
     '& > [id$="-header"]': { borderBottomWidth: "0", paddingBottom: "1.5", marginBottom: "0" },
     "& [data-tile-tone]": { display: "none" },
-    // Match SectionHeader's own selector weight so the prototype's compact 16px heading wins across widths.
-    '& > [id$="-header"] h2': { fontSize: "md", lineHeight: "subheading" },
+    // SectionHeader's own selector weight, so the prototype's compact heading (1.125rem, 18px)
+    // wins at every width.
+    '& > [id$="-header"] h2': { fontSize: "lg", lineHeight: "subheading" },
   },
 });
 
