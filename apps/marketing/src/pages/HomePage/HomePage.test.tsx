@@ -305,13 +305,16 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
  * makes its band arrive taller or shorter than reserved and the page changes length as it is read:
  * measure the bands again on the production build, update the reserves, then these heights.
  */
-const RESERVES_MEASURED_WITH = { "check-in": 228, security: 212 } as const;
+const RESERVES_MEASURED_WITH = [
+  ["check-in", 228],
+  ["security", 212],
+] as const;
 
 describe("Marketing HomePage band reserves (MK11)", () => {
-  it.each(Object.entries(RESERVES_MEASURED_WITH))(
+  it.each(RESERVES_MEASURED_WITH)(
     "the %s picture is the height its band's reserve was measured with",
     (scene, height) => {
-      expect(documentDefinitions[scene as keyof typeof RESERVES_MEASURED_WITH].height).toBe(height);
+      expect(documentDefinitions[scene].height).toBe(height);
     },
   );
 });
