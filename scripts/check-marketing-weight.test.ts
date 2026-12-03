@@ -339,7 +339,7 @@ describe("the committed baseline file", () => {
     expect(budget("PricingPage")).toEqual(family(14, 80_000));
     expect(budget("NotFoundPage")).toEqual(family(47, 80_000));
     expect(budget("PrivacyPage")).toEqual(family(29, 0));
-    expect(budget("TermsPage")).toEqual(family(2_728, 0));
+    expect(budget("TermsPage")).toEqual(family(18, 0));
     expect(budget("CookiesPage")).toEqual(family(29, 0));
     expect(budget("AccessibilityPage")).toEqual(family(13, 0));
     // Raised for dependency drift (PR 995, the December non-major updates; signed by the
@@ -358,6 +358,9 @@ describe("the committed baseline file", () => {
     // measurement rounded up to the next 50 bytes: features index 158,350, preview 221,750, pricing
     // 145,700, security 154,200, contact 147,050, not found 151,950, privacy 144,150, terms 172,550,
     // cookies 143,050 and accessibility 140,750 bytes.
+    // Lowered on 3 Dec 2026 (PR 1023): Terms reads PROJECTION_NOTICE from
+    // @flump/finance-engine/disclaimers, not the package root, so it no longer loads the engine.
+    // Baseline 142,732 bytes measured; ceiling rounded up to the next 50 bytes, 142,750.
     expect(budget("FeaturesIndexPage")).toEqual(family(13, 230_000));
   });
 });
