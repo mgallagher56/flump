@@ -15,6 +15,11 @@ interface Option<T extends string> {
 export interface OptionListProps<T extends string> {
   /** The group's name, shown above it and read for the group. */
   label: string;
+  /**
+   * The name stays for a screen reader but is not shown (web's visually hidden pattern), as web's
+   * `aria-label` on its Tabs (Mortgage's "Property type"): where the options say what they choose.
+   */
+  labelHidden?: boolean;
   /** Help under the name. */
   hint?: string;
   options: readonly Option<T>[];
@@ -43,6 +48,7 @@ export interface OptionListProps<T extends string> {
  */
 export function OptionList<T extends string>({
   label,
+  labelHidden = false,
   hint,
   options,
   value,
@@ -62,7 +68,13 @@ export function OptionList<T extends string>({
       style={styles.group}
       testID={testID}
     >
-      <Text textStyle="label.md">{label}</Text>
+      <Text
+        textStyle="label.md"
+        style={labelHidden ? styles.visuallyHidden : null}
+        testID={testID ? `${testID}-label` : undefined}
+      >
+        {label}
+      </Text>
       {hint ? (
         <Text textStyle="body.sm" color="secondary">
           {hint}

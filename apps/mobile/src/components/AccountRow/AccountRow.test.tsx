@@ -102,4 +102,14 @@ describe("AccountRow", () => {
     expect(name.adjustsFontSizeToFit).toBe(true);
     expect(screen.getByTestId("r-balance").props.numberOfLines).toBe(1);
   });
+  it("a row that opens something has a chevron unless asked for none (web's Accounts rows)", async () => {
+    const hidden = { includeHiddenElements: true };
+    await render(ui({ ...accountRowStates.jointDebt, testID: "r" }));
+    expect(screen.getByTestId("r-chevron", hidden)).toBeTruthy();
+    await render(ui({ ...accountRowStates.jointDebt, chevron: false, testID: "r" }));
+    expect(screen.queryByTestId("r-chevron", hidden)).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Residential mortgage, Mortgage, Joint, 50%, £93,000" }),
+    ).toBeOnTheScreen();
+  });
 });

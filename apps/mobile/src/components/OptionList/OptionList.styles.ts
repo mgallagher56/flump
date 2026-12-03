@@ -3,6 +3,15 @@ import type { Theme } from "../../theme/ThemeProvider";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    // Web's visually hidden pattern: a 1 point clipped box out of the flow, still read.
+    visuallyHidden: {
+      position: "absolute",
+      width: 1,
+      height: 1,
+      margin: -1,
+      padding: 0,
+      overflow: "hidden",
+    },
     group: { gap: theme.spacing["1"] },
     rows: { gap: theme.spacing["1"] },
     option: {

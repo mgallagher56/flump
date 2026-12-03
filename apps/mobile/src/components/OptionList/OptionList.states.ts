@@ -55,6 +55,7 @@ export const optionListStates = {
     ],
     value: "residential",
     variant: "segmented",
+    labelHidden: true,
     onChange: noop,
   },
 } satisfies Record<string, OptionListProps<string>>;

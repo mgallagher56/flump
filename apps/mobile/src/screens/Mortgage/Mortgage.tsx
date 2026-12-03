@@ -146,6 +146,8 @@ export function Mortgage({
       {page?.showCategoryTabs ? (
         <OptionList
           label={MORTGAGE.propertyType}
+          // Web names its tabs with aria-label only: read for the group, not shown.
+          labelHidden
           options={[
             { value: "residential", label: MORTGAGE.residential },
             { value: "btl", label: MORTGAGE.btl },

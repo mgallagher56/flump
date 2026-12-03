@@ -1,7 +1,7 @@
 import type { AccountListResponse } from "@flump/api-contract";
 import { dark, light } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { Linking, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { renterHousehold } from "../../features/budget/budgetTestData";
 import { NOW, routes } from "../../features/check-in/checkInTestData";
@@ -294,6 +294,10 @@ describe("Mortgage", () => {
       });
       await mortgage(fakeApi(routes(h)));
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      // Web names the tabs with aria-label only: read as Property type, in a visually hidden box.
+      expect(
+        StyleSheet.flatten(screen.getByTestId("mortgage-tabs-label").props.style),
+      ).toMatchObject({ position: "absolute", width: 1, height: 1, overflow: "hidden" });
       await user().press(screen.getByTestId("mortgage-tabs-btl"));
       // Interest-only: 120,000 x 5% / 12 = 500 a month, worked out, not saved.
       expect(await screen.findByLabelText("Monthly payment, £500, Estimate")).toBeOnTheScreen();

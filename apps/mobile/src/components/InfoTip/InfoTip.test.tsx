@@ -1,6 +1,12 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import {
+  AccessibilityInfo,
+  Dimensions,
+  StyleSheet,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
@@ -103,5 +109,50 @@ describe("InfoTip", () => {
 
   it("open holds at 200% text", async () => {
     await expectHoldsAtDoubleText(<InfoTip {...infoTipStates.open} />);
+  });
+  it.each([
+    [1, -32],
+    [2, -16],
+  ] as const)(
+    "beside a label at %sx text: the i follows the words, taking only its glyph's width, its 48 point target reaching back %s",
+    async (textScale, marginLeft) => {
+      // Device check (M1 step 5): Loan to value's i sat at the card's far edge, and "Paying each
+      // month" wrapped beside a 48 point i. The glyph is 16 points, 32 at 200% text.
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: textScale });
+      await render(
+        <ThemeProvider scheme="light">
+          <InfoTip term="Loan to value" body="How much of the home is borrowed." testID="tip">
+            <Text>Loan to value</Text>
+          </InfoTip>
+        </ThemeProvider>,
+      );
+      const trigger = StyleSheet.flatten(
+        screen.getByRole("button", { name: "About Loan to value" }).props.style,
+      ) as ViewStyle;
+      expect(trigger).toMatchObject({
+        marginLeft,
+        alignItems: "flex-end",
+        minWidth: 48,
+        minHeight: 48,
+      });
+    },
+  );
+
+  it("the label slot shrinks to its words rather than filling the row", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <InfoTip term="Loan to value" body="How much of the home is borrowed." testID="tip">
+          <Text>Loan to value</Text>
+        </InfoTip>
+      </ThemeProvider>,
+    );
+    const row = screen.getByTestId("tip-row");
+    const slot = StyleSheet.flatten(
+      (row.children[0] as unknown as { props: { style: ViewStyle } }).props.style,
+    );
+    expect(slot?.flex).toBeUndefined();
+    expect(slot?.flexShrink).toBe(1);
   });
 });
