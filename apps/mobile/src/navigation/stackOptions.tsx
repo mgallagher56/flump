@@ -21,7 +21,7 @@ export function useStackScreenOptions() {
 interface StackHeaderProps {
   options: { title?: string };
   navigation: { goBack(): void };
-  route: { name: string; params?: object };
+  route: { key: string; name: string; params?: object };
   back?: unknown;
 }
 
@@ -46,6 +46,7 @@ export function useSignedInStackOptions() {
           title={typeof options.title === "string" ? options.title : ""}
           onBack={back ? () => navigation.goBack() : undefined}
           orbArea={orbAreaFor(route.name, pageKey(route.params))}
+          routeKey={route.key}
         />
       ),
     }),

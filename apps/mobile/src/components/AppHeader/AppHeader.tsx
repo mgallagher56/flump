@@ -1,16 +1,17 @@
-import { useMemo } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { type LayoutChangeEvent, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BACK, OPEN_MENU } from "../../copy/navigation";
+import { setScrollingTitle } from "../../navigation/scrollingTitle";
 import { useTheme, useThemeChoice } from "../../theme/ThemeProvider";
-import { useTextScale } from "../../theme/useTextScale";
+import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
 import { Icon } from "../Icon";
 import { OrbGroup } from "../OrbGroup";
 import { type OrbArea, orbsFit, showsOrbs } from "../OrbGroup/OrbGroup.styles";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { ThemeCycleButton } from "../ThemeCycleButton";
-import { createStyles } from "./AppHeader.styles";
+import { createStyles, HEADER_MAX_SHARE } from "./AppHeader.styles";
 
 export interface AppHeaderProps {
   /** The screen's name, the page title under the bar's buttons. */
@@ -21,6 +22,11 @@ export interface AppHeaderProps {
   onBack?: () => void;
   /** The screen's area: three orbs in its tones beside the title (web's `OrbGroup`). None in Settings. */
   orbArea?: OrbArea;
+  /**
+   * The route this header belongs to. Given (as the navigators do), the title moves out of the
+   * sticky header into the top of that route's page at large text, so it scrolls away.
+   */
+  routeKey?: string;
 }
 
 /**
@@ -30,20 +36,52 @@ export interface AppHeaderProps {
  * `pageTitle` size (W1 spec 4), on the canvas below the bar's border as the prototype draws it,
  * with the area's orbs at its end; at large text the title takes their room, as on web.
  * One header everywhere, not the platform's on stacked pages.
+ *
+ * The sticky part stays small: from 150% text, or wherever the header would take more than a
+ * quarter of the screen, the title leaves it for the top of the page's scroll content (`Screen`)
+ * and scrolls away under the bar, as web's page title and iOS's large title do. Only the buttons
+ * stay put. A screen reader still meets the bar's buttons, then the title as a header, then the page.
  */
-export function AppHeader({ title, onOpenMenu, onBack, orbArea }: AppHeaderProps) {
+export function AppHeader({ title, onOpenMenu, onBack, orbArea, routeKey }: AppHeaderProps) {
   const theme = useTheme();
   const { preference, setPreference } = useThemeChoice();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const textScale = useTextScale();
+  // A header measured too tall for this title, text size and window keeps its title out until one
+  // of them changes (without the title it is shorter, so measuring again would bring it back).
+  const fitKey = `${textScale}\0${width}\0${height}\0${title}`;
+  const [tooTallFor, setTooTallFor] = useState<string | null>(null);
+  const titleScrolls =
+    routeKey !== undefined &&
+    title !== "" &&
+    (textScale >= LARGE_TEXT_SCALE || tooTallFor === fitKey);
+  useEffect(() => {
+    if (routeKey === undefined) return;
+    setScrollingTitle(routeKey, titleScrolls ? title : null);
+  }, [routeKey, title, titleScrolls]);
+  useEffect(
+    () => () => {
+      if (routeKey !== undefined) setScrollingTitle(routeKey, null);
+    },
+    [routeKey],
+  );
+  const onLayout = (event: LayoutChangeEvent) => {
+    if (titleScrolls || routeKey === undefined) return;
+    if (event.nativeEvent.layout.height > height * HEADER_MAX_SHARE) setTooTallFor(fitKey);
+  };
   const titleWidth = width - 2 * theme.spacing["page.gutter.sm"];
   const orbs =
     orbArea !== undefined && showsOrbs(orbArea) && orbsFit(theme, titleWidth, textScale)
       ? orbArea
       : undefined;
   return (
-    <SafeAreaView edges={["top", "right", "left"]} style={styles.bar}>
+    <SafeAreaView
+      edges={["top", "right", "left"]}
+      style={styles.bar}
+      onLayout={onLayout}
+      testID="header-shell"
+    >
       <View testID="header-bar" style={[styles.row, onBack ? styles.rowWithBack : null]}>
         {onBack ? (
           <Pressable
@@ -71,7 +109,7 @@ export function AppHeader({ title, onOpenMenu, onBack, orbArea }: AppHeaderProps
         ) : null}
       </View>
       {/* A page with no name (an unknown link) has no heading, not an empty one. */}
-      {title ? (
+      {title && !titleScrolls ? (
         <View
           testID="header-title-block"
           style={[styles.titleBlock, orbs ? styles.titleBlockWithOrbs : null]}

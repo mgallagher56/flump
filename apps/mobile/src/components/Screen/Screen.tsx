@@ -25,7 +25,9 @@ import {
   scrollToShowField,
   useKeyboardInset,
 } from "../../device/keyboardInset";
+import { useScrollingTitle } from "../../navigation/scrollingTitle";
 import { useTheme } from "../../theme/ThemeProvider";
+import { Text } from "../Text";
 import { createStyles } from "./Screen.styles";
 
 export interface ScreenHandle {
@@ -70,7 +72,11 @@ const ALL_EDGES: readonly Edge[] = ["top", "right", "bottom", "left"];
 /** How many frames a scroll to a field is followed up for: about a third of a second. */
 const FOLLOW_FRAMES = 20;
 
-/** The page around every screen: the canvas colour, safe areas, the phone gutter and spacing. */
+/**
+ * The page around every screen: the canvas colour, safe areas, the phone gutter and spacing. At
+ * large text the header hands over the page title (`AppHeader`), drawn here first in the content
+ * so it scrolls away under the bar.
+ */
 export function Screen({
   children,
   ref,
@@ -87,6 +93,17 @@ export function Screen({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const overlayEdges = useMemo(() => edges.filter((edge) => edge !== "top"), [edges]);
   const content = [styles.content, centred ? styles.centred : null];
+  const scrollingTitle = useScrollingTitle();
+  const body = (
+    <>
+      {scrollingTitle ? (
+        <Text accessibilityRole="header" textStyle="pageTitle" wholeWords testID="page-title">
+          {scrollingTitle}
+        </Text>
+      ) : null}
+      {children}
+    </>
+  );
   const [refreshing, setRefreshing] = useState(false);
   const own = useRef<ScrollViewInstance | null>(null);
   const setScroller = useCallback(
@@ -236,10 +253,10 @@ export function Screen({
         ) : undefined
       }
     >
-      {children}
+      {body}
     </ScrollView>
   ) : (
-    <View style={content}>{children}</View>
+    <View style={content}>{body}</View>
   );
 
   return (

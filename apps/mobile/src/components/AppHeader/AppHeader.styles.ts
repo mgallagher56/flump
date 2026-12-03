@@ -2,6 +2,12 @@ import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
 import { ORB_GROUP_BOX } from "../OrbGroup/OrbGroup.styles";
 
+/**
+ * The most of the screen's height the sticky header may take; past it the title scrolls with the
+ * page instead (M1 step 5 round 2, iOS AX5: three title lines covered about 40%).
+ */
+export const HEADER_MAX_SHARE = 0.25;
+
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     // The header stays put while the page scrolls under it, so its lower edge takes web's sticky
