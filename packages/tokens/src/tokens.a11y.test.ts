@@ -1329,7 +1329,10 @@ describe("W4 check-in hover fill and its contrast rows", () => {
     for (const pair of SUBTLE_HOVER_PAIRS) {
       for (const theme of BOTH) {
         const ratio = sharedPairContrast(pair, theme, resolveColor);
-        const signed = expected.get(pair.under ?? "surface.card")?.[theme] ?? Number.NaN;
+        // W4's rows each lie on one surface; a layer stack has no signed ratio here, so NaN fails.
+        const under = pair.under ?? "surface.card";
+        const signed =
+          (typeof under === "string" ? expected.get(under)?.[theme] : undefined) ?? Number.NaN;
         expect(Math.abs(ratio - signed), pairLabel(pair, theme)).toBeLessThanOrEqual(0.002);
         expect(ratio, pairLabel(pair, theme)).toBeGreaterThanOrEqual(4.5);
       }

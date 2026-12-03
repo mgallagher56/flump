@@ -5,7 +5,6 @@ import type { Pair, Theme } from "./contrast.js";
 import { MAIN_PAIR_RATIOS } from "./contrast.main.fixture.js";
 import { W1_PAIR_RATIOS } from "./contrast.w1.fixture.js";
 import { dark, light } from "./native.generated.js";
-import type { ColorKey } from "./native.generated.js";
 
 // Guard regression (app redesign W2): widening Pair.under from one surface to a bottom-up layer
 // stack changed pairContrast's resolver. Every pair that existed on W1 (4682cf4bf) must still be in
@@ -16,7 +15,9 @@ import type { ColorKey } from "./native.generated.js";
 
 const themes = { light, dark };
 const nativeColor = (path: string, theme: Theme): string => {
-  const value = themes[theme].colors[path.replace(/\.DEFAULT$/, "") as ColorKey];
+  // Read through a string-keyed view: a token path that is not a native colour gives undefined.
+  const colors: Readonly<Record<string, string | undefined>> = themes[theme].colors;
+  const value = colors[path.replace(/\.DEFAULT$/, "")];
   if (value === undefined) {
     throw new Error(`No native colour for ${path}`);
   }
@@ -38,10 +39,12 @@ describe("contrast pairs from W1 after the layer-stack change", () => {
         (p.under ?? "surface.card") === under &&
         p.themes.includes(theme),
     );
-    expect(pair, "the W1 pair is still in the matrix").toBeDefined();
+    if (pair === undefined) {
+      throw new Error("the W1 pair is still in the matrix");
+    }
     // Exact: the same doubles go through the same arithmetic for a single-layer under, so any
     // difference at all means the resolver changed what a W1 pair composites over.
-    expect(pairContrast(pair as Pair, theme, nativeColor)).toBe(ratio);
+    expect(pairContrast(pair, theme, nativeColor)).toBe(ratio);
   });
 });
 
@@ -64,8 +67,10 @@ describe("contrast pairs from main after the layer-stack change", () => {
           veilKey(p) === veil &&
           p.themes.includes(theme),
       );
-      expect(pair, "the pair from main is still in the matrix").toBeDefined();
-      expect(pairContrast(pair as Pair, theme, nativeColor)).toBe(ratio);
+      if (pair === undefined) {
+        throw new Error("the pair from main is still in the matrix");
+      }
+      expect(pairContrast(pair, theme, nativeColor)).toBe(ratio);
     },
   );
 });
