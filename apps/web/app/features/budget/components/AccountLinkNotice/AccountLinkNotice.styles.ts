@@ -44,7 +44,9 @@ export const accountLinkNotice = sva({
       "&[data-variant='ghost']": {
         color: "primary",
         _enabled: {
-          _hover: { color: "primary.emphasis", bg: "surface.subtle" },
+          // primary on surface.subtle is in the contrast matrix; primary.emphasis is proven on the
+          // canvas and the card only.
+          _hover: { color: "primary", bg: "surface.subtle" },
         },
         _disabled: {
           color: "text.muted",

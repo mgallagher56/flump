@@ -77,7 +77,6 @@ export const rowAmount = cva({
   base: {
     minWidth: "6ch",
     textAlign: "right",
-    justifyContent: "flex-end",
   },
   variants: {
     unset: {

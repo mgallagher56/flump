@@ -139,6 +139,8 @@ describe("<BudgetCategoryList /> Not set", () => {
     expect(notSet.className).toContain("min-w_6ch");
     expect(notSet.className).toContain("ta_right");
     expect(notSet.className).not.toContain("fw_bold");
+    // The amount column carries its own hook, so stories and tests never find it by a class.
+    expect(within(row).getByTestId("budget-amount-housing")).toBe(notSet);
   });
 });
 
