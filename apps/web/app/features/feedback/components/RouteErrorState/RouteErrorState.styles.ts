@@ -17,6 +17,7 @@ export const errorStateContainer = cva({
 export const errorStateOrb = cva({
   base: {
     position: "absolute",
+    "--orb-size": "44px",
     top: "6",
     right: "6",
     pointerEvents: "none",
