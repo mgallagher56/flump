@@ -1,7 +1,7 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
 
-/** `default` is `surface.card`; `subtle` and `sunken` sit back for quiet blocks (as on web). */
+/** `default` is the foreground card; `subtle` and `sunken` sit back for quiet blocks (as on web). */
 export type CardSurface = "default" | "subtle" | "sunken";
 /**
  * The web elevations that have a native shadow token today. `interactive` and `floating` need the
@@ -11,30 +11,50 @@ export type CardSurface = "default" | "subtle" | "sunken";
 export type CardElevation = "none" | "resting";
 export type CardPadding = "none" | "sm" | "md" | "lg";
 /**
- * The redesign's card kinds (web's W1 `Card` API, docs/design/app-redesign/PRODUCTION-PLAN.md):
- * `glass` for sections, `figure` for a headline figure. Accepted now so screens are built with the
- * new API (E12 S11); until the redesign tokens land both draw as today's card.
+ * The redesign's card kinds (spec 2.1; web's W1 `Card`). `figure` is the figure and control card:
+ * `surface.overlay` in Midnight and the medium depth shadow. `glass` is the section card that holds
+ * neither a figure nor a control (Accounts' group cards, ruling 2): the glass fill and its shadow.
  */
 export type CardVariant = "glass" | "figure";
-/**
- * The redesign's paper grain over a card. Accepted and recorded now; nothing is drawn for it until
- * the redesign's grain tokens and tiles land, when this becomes a token change only.
- */
+/** The redesign's paper grain: `figure` is the fainter tile for a card holding a headline figure. */
 export type CardGrain = "none" | "standard" | "figure";
+
+/** The card's edge. The grain layer sits inside it, so its corners are this much tighter. */
+const BORDER_WIDTH = 1;
+
+/** Grain on a foreground card unless asked otherwise; a quiet block stays plain (spec 1.2). */
+export const defaultGrain = (surface: CardSurface): CardGrain =>
+  surface === "default" ? "standard" : "none";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     base: {
-      backgroundColor: theme.colors["surface.card"],
-      borderRadius: theme.radii.card,
-      borderWidth: 1,
+      borderRadius: theme.radii.panel,
+      borderWidth: BORDER_WIDTH,
       borderColor: theme.colors.border,
     },
-    default: {},
+    figure: {
+      // Spec 2.1 (a): the card surface in light, one step up (overlay) in Midnight.
+      backgroundColor: theme.colors[theme.scheme === "dark" ? "surface.overlay" : "surface.card"],
+    },
+    glass: {
+      backgroundColor: theme.colors["material.glass.fill"],
+      borderColor: theme.colors["material.glass.border"],
+    },
     subtle: { backgroundColor: theme.colors["surface.subtle"] },
     sunken: { backgroundColor: theme.colors["surface.sunken"] },
-    none: {},
-    resting: { boxShadow: theme.shadows.card },
+    figureShadow: { boxShadow: theme.shadows.depth },
+    glassShadow: { boxShadow: theme.shadows.glass },
+    /** Clips the grain to the card's corners, so the card itself needs no clip and keeps its shadow. */
+    grainClip: {
+      position: "absolute",
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      overflow: "hidden",
+      borderRadius: theme.radii.panel - BORDER_WIDTH,
+    },
     padNone: { padding: theme.spacing["0"] },
     // The web sm is 12px; lg is 20px on a phone-width screen (it grows only from md up).
     padSm: { padding: theme.spacing["3"] },

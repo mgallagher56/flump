@@ -421,7 +421,12 @@ describe("KpiStrip", () => {
         const childIds = card.children.map(
           (child) => (child as { props: { testID?: string } }).props.testID,
         );
-        expect(childIds).toEqual(["kpi-strip-first-explain", groupTestID]);
+        // The card's grain clip comes first, under the content (Card).
+        expect(childIds).toEqual([
+          "kpi-strip-first-grain-clip",
+          "kpi-strip-first-explain",
+          groupTestID,
+        ]);
 
         const row = screen.getByTestId("kpi-strip-first-explain-row");
         expect((StyleSheet.flatten(row.props.style) as ViewStyle).flexDirection).toBe("row");

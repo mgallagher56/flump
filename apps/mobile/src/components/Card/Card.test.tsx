@@ -1,17 +1,30 @@
 import { dark, light } from "@flump/tokens/native";
-import { render, screen } from "@testing-library/react-native";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, StyleSheet, type ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
 import { Card } from "./Card";
 import { cardStates } from "./Card.states";
 
+// Jest turns every image into the number 1, so each tile gets a name the tests can tell apart.
+jest.mock("../../../assets/grain/grain-standard-light.webp", () => "standard-light");
+jest.mock("../../../assets/grain/grain-figure-light.webp", () => "figure-light");
+
+const HIDDEN = { includeHiddenElements: true } as const;
 const boxOf = (testID: string) =>
-  StyleSheet.flatten(screen.getByTestId(testID).props.style) as ViewStyle;
+  StyleSheet.flatten(screen.getByTestId(testID, HIDDEN).props.style) as ViewStyle;
+
+beforeEach(() => {
+  jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
+  jest.spyOn(AccessibilityInfo, "isHighTextContrastEnabled").mockResolvedValue(false);
+});
+afterEach(() => jest.restoreAllMocks());
+
+const SETS = { light, dark } as const;
 
 describe("Card", () => {
-  it("defaults to the card surface, card radius, border, resting shadow and card padding", async () => {
+  it("defaults to the figure card: 20 point corners, border, depth shadow and card padding", async () => {
     await render(
       <ThemeProvider scheme="light">
         <Card testID="c">
@@ -23,25 +36,65 @@ describe("Card", () => {
       backgroundColor: light.colors["surface.card"],
       borderColor: light.colors.border,
       borderWidth: 1,
-      // radii.card and spacing density.cardPad in the tokens.
-      borderRadius: 16,
+      // radii.panel and spacing density.cardPad in the tokens.
+      borderRadius: 20,
       padding: 20,
-      boxShadow: light.shadows.card,
+      boxShadow: light.shadows.depth,
     });
+  });
+
+  // Expected fills copied from native.generated.ts, so a wrong token shows as a wrong colour.
+  it.each([
+    ["light", "figure", "#f8fcfa", "depth"],
+    ["dark", "figure", "#2a3039", "depth"],
+    ["light", "glass", "#f8fcfa", "glass"],
+    ["dark", "glass", "#1d2128", "glass"],
+  ] as const)(
+    "in %s, the %s card is %s with the %s shadow",
+    async (scheme, variant, fill, shadow) => {
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <Card testID="c" variant={variant}>
+            <Text>Body</Text>
+          </Card>
+        </ThemeProvider>,
+      );
+      expect(boxOf("c").backgroundColor).toBe(fill);
+      expect(boxOf("c").boxShadow).toBe(SETS[scheme].shadows[shadow]);
+    },
+  );
+
+  it("the Midnight figure card steps up from the glass card, and the shadows differ", () => {
+    expect(dark.colors["surface.overlay"]).not.toBe(dark.colors["material.glass.fill"]);
+    expect(light.shadows.depth).not.toBe(light.shadows.glass);
+  });
+
+  it("a glass card takes the glass border", async () => {
+    await render(
+      <ThemeProvider scheme="dark">
+        <Card testID="c" variant="glass">
+          <Text>Body</Text>
+        </Card>
+      </ThemeProvider>,
+    );
+    expect(boxOf("c").borderColor).toBe(dark.colors["material.glass.border"]);
   });
 
   it.each([
     ["subtle", "surface.subtle"],
     ["sunken", "surface.sunken"],
-  ] as const)("surface %s uses %s", async (surface, token) => {
-    await render(
-      <ThemeProvider scheme="dark">
-        <Card testID="c" surface={surface}>
-          <Text>Body</Text>
-        </Card>
-      </ThemeProvider>,
-    );
-    expect(boxOf("c").backgroundColor).toBe(dark.colors[token]);
+  ] as const)("surface %s uses %s whatever the kind, with no grain", async (surface, token) => {
+    for (const variant of ["figure", "glass"] as const) {
+      await render(
+        <ThemeProvider scheme="dark">
+          <Card testID="c" surface={surface} variant={variant}>
+            <Text>Body</Text>
+          </Card>
+        </ThemeProvider>,
+      );
+      expect(boxOf("c").backgroundColor).toBe(dark.colors[token]);
+      expect(screen.queryByTestId("c-grain", HIDDEN)).toBeNull();
+    }
   });
 
   it("elevation none drops the shadow", async () => {
@@ -71,23 +124,68 @@ describe("Card", () => {
   });
 
   it.each([
+    [undefined, "standard"],
+    ["standard", "standard"],
     ["figure", "figure"],
-    ["glass", "standard"],
-  ] as const)("variant %s with grain %s draws as today's card for now", async (variant, grain) => {
+  ] as const)(
+    "grain %p draws the %s tile, clipped to the corners under the children",
+    async (grain, strength) => {
+      await render(
+        <ThemeProvider scheme="light">
+          <Card testID="c" grain={grain}>
+            <Text>Body</Text>
+          </Card>
+        </ThemeProvider>,
+      );
+      const card = screen.getByTestId("c", HIDDEN);
+      const clip = screen.getByTestId("c-grain-clip", HIDDEN);
+      // The clip is the card's first child, so the children paint over it.
+      expect(card.children[0]).toBe(clip);
+      expect(StyleSheet.flatten(clip.props.style)).toMatchObject({
+        position: "absolute",
+        overflow: "hidden",
+        // The card's 20 point corner, inside its 1 point border.
+        borderRadius: 19,
+      });
+      expect(boxOf("c").overflow).toBeUndefined();
+      expect(clip.props.pointerEvents).toBe("none");
+      expect(clip.props.accessibilityElementsHidden).toBe(true);
+      const layer = screen.getByTestId("c-grain", HIDDEN);
+      expect(layer.props.importantForAccessibility).toBe("no-hide-descendants");
+      await act(async () => {
+        fireEvent(layer, "layout", {
+          nativeEvent: { layout: { x: 0, y: 0, width: 100, height: 80 } },
+        });
+      });
+      expect(layer.children).toHaveLength(1);
+      expect((layer.children[0] as { props: { source: unknown } }).props.source).toBe(
+        `${strength}-light`,
+      );
+    },
+  );
+
+  it("grain none draws no grain layer", async () => {
     await render(
       <ThemeProvider scheme="light">
-        <Card testID="plain">
-          <Text>Body</Text>
-        </Card>
-        <Card testID="redesign" variant={variant} grain={grain}>
+        <Card testID="c" grain="none">
           <Text>Body</Text>
         </Card>
       </ThemeProvider>,
     );
-    // Accepted, not drawn: the same box as the default card, and neither prop reaches the View.
-    expect(boxOf("redesign")).toEqual(boxOf("plain"));
-    expect(screen.getByTestId("redesign").props.variant).toBeUndefined();
-    expect(screen.getByTestId("redesign").props.grain).toBeUndefined();
+    expect(screen.queryByTestId("c-grain-clip", HIDDEN)).toBeNull();
+    expect(screen.getByText("Body")).toBeOnTheScreen();
+  });
+
+  it("the grain is never read: only the body is in the accessible tree", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Card testID="c">
+          <Text>Body</Text>
+        </Card>
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("c-grain-clip")).toBeNull();
+    expect(screen.getByText("Body")).toBeOnTheScreen();
   });
 
   it.each(Object.entries(cardStates))("%s holds at 200%% text", async (_name, props) => {
