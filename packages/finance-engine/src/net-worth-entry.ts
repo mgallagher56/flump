@@ -18,7 +18,15 @@ export { type NetWorthChange, selectNetWorthChange } from "./net-worth-change.js
 export {
   type NetWorthTrend,
   type NetWorthTrendBar,
+  type NetWorthTrendNow,
+  type NetWorthTrendOptions,
+  type NetWorthTrendScale,
   selectNetWorthTrend,
+  TREND_FLOOR,
+  TREND_LEVEL_HEIGHT,
+  TREND_LEVEL_POUNDS,
+  TREND_LEVEL_SHARE,
+  TREND_MAX_GAP_DOTS,
 } from "./net-worth-trend.js";
 export { type NetWorthTotals, selectNetWorth } from "./picture/selectors/portfolio-totals.js";
 export { PortfolioSnapshot } from "./portfolio.js";
