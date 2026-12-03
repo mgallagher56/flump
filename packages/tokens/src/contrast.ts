@@ -191,7 +191,7 @@ export const MINT_CARD_PAIRS: Pair[] = ["text.primary", "text.secondary"].map(
 /**
  * W4 (app redesign; coordinator sign-off, 3 Dec 2026): primary on the check-in Update and No change
  * hover fill (primary.subtleHover, 82% opaque), over the card and over the sheet's overlay.
- * Measured (WCAG): light 4.68:1 and 4.65:1, Midnight 6.37:1 and 6.11:1.
+ * Measured (WCAG): light 4.68:1 and 4.64:1, Midnight 6.39:1 and 6.14:1.
  */
 export const SUBTLE_HOVER_PAIRS: Pair[] = ["surface.card", "surface.overlay"].map(
   (under): Pair => ({

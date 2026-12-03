@@ -215,13 +215,14 @@ export const semanticTokens = {
       subtle: { value: { base: "#cfe9e2", _dark: "#1f3532" } },
       // The check-in Update and No change hover fill only (W4; coordinator sign-off, 3 Dec 2026):
       // color-mix(in oklab, primary.subtle 74%, primary 8%) in both themes, written out as the
-      // OKLab mix of the two at 82% alpha so the contrast matrix and native can read it. The
+      // OKLab mix of the two at 82% alpha in whole channels, so the contrast matrix and native
+      // read the same value. The
       // prototype's 70/12 leaves primary at 4.40:1 in light. Primary clears 4.5:1 on it over the
       // card and the overlay (SUBTLE_HOVER_PAIRS in contrast.ts).
       subtleHover: {
         value: {
-          base: "rgba(189.42, 220.13, 212.15, 0.82)",
-          _dark: "rgba(38.18, 66.39, 61.83, 0.82)",
+          base: "rgba(189, 220, 212, 0.82)",
+          _dark: "rgba(38, 66, 62, 0.82)",
         },
       },
       // A selected or hovered edge on a primary.subtle fill, and muted chart bars: 3:1 on the card.
