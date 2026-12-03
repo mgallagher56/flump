@@ -1,4 +1,5 @@
 import type { ColorKey } from "@flump/tokens/native";
+import type { ReactNode } from "react";
 import { StyleSheet, type TextStyle } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
 import { type TextStyleKey, textStyle } from "../../theme/textStyle";
@@ -49,5 +50,27 @@ export function scaledTextStyle(key: TextStyleKey, theme: Theme): TextStyle {
     ...base,
     fontSize: (base.fontSize as number) * theme.textScale,
     ...(base.lineHeight === undefined ? {} : { lineHeight: base.lineHeight * theme.textScale }),
+  };
+}
+
+/**
+ * `wholeWords`: one line per word at most, so a break can only fall between words, and a word too
+ * wide for the line shrinks the text instead (React Native's `adjustsFontSizeToFit` shrinks until
+ * the text fits that many lines). The floor is `fontSizes.sm` at the person's text size, as a
+ * share of the style's size; a style at or under it never shrinks. Null for anything but a string.
+ */
+export function wholeWordsFit(
+  children: ReactNode,
+  key: TextStyleKey,
+  theme: Theme,
+): { numberOfLines: number; adjustsFontSizeToFit: true; minimumFontScale: number } | null {
+  if (typeof children !== "string") return null;
+  const words = children.trim().split(/\s+/).filter(Boolean).length;
+  if (words === 0) return null;
+  const size = textStyle(key).fontSize as number;
+  return {
+    numberOfLines: words,
+    adjustsFontSizeToFit: true,
+    minimumFontScale: Math.min(1, theme.fontSizes.sm / size),
   };
 }

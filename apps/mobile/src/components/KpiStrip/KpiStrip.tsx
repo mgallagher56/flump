@@ -146,7 +146,7 @@ function KpiCard({
       <View accessible accessibilityLabel={spoken} style={styles.group} testID={groupTestID}>
         {explain ? null : labelNode}
         {text !== undefined ? (
-          <Text textStyle="heading.md" tabular testID={`${testID}-figure`}>
+          <Text textStyle="heading.md" tabular wholeWords testID={`${testID}-figure`}>
             {text}
           </Text>
         ) : value === undefined ? null : (

@@ -2,7 +2,7 @@ import { formatCurrency } from "@flump/format";
 import { useMemo } from "react";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
-import { createStyles, type MoneyColor, type MoneySize, SIZE_TEXT } from "./Money.styles";
+import { createStyles, fitScale, type MoneyColor, type MoneySize, SIZE_TEXT } from "./Money.styles";
 
 export interface MoneyProps {
   /** Pounds. `null` is unknown and shows "Not set", never £0. */
@@ -52,7 +52,17 @@ export function Money({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
-    <Text textStyle={SIZE_TEXT[size]} color={color} style={styles.figure} testID={testID}>
+    // One line always: a figure never breaks mid-number ("£641,70 / 0"). Where it cannot fit at
+    // the person's text size it shrinks, never below the smallest numeric token (`fitScale`).
+    <Text
+      textStyle={SIZE_TEXT[size]}
+      color={color}
+      style={styles.figure}
+      testID={testID}
+      lineClamp={1}
+      adjustsFontSizeToFit
+      minimumFontScale={fitScale(size)}
+    >
       {signed ? formatSignedPounds(value, fractionDigits) : formatPounds(value, fractionDigits)}
     </Text>
   );
