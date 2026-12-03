@@ -1,6 +1,7 @@
 import { type ReactNode, useMemo } from "react";
 import { type StyleProp, View, type ViewProps, type ViewStyle } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
+import { GrainLayer } from "../GrainLayer";
 import {
   type CardElevation,
   type CardGrain,
@@ -8,6 +9,7 @@ import {
   type CardSurface,
   type CardVariant,
   createStyles,
+  defaultGrain,
   PADDING_STYLE,
 } from "./Card.styles";
 
@@ -15,47 +17,64 @@ export interface CardProps extends Omit<ViewProps, "style"> {
   children: ReactNode;
   /** Defaults to `default`. */
   surface?: CardSurface;
-  /** Defaults to `resting`. */
+  /** Defaults to `resting`: the kind's shadow. `none` drops it. */
   elevation?: CardElevation;
   /** Defaults to `md`. */
   padding?: CardPadding;
   /**
-   * The redesign's card kind (web's W1 API). Today both kinds draw as the surface above: the
-   * restyle maps them to its tokens without changing a screen.
+   * The redesign's card kind (spec 2.1; web's W1 API). Defaults to `figure`, the figure and control
+   * card; `glass` for a section card holding neither. Only the default surface takes the kind's fill.
    */
   variant?: CardVariant;
-  /** The redesign's grain. Accepted and recorded; nothing is drawn until its tokens land. */
+  /** The paper grain. Defaults to `standard` on the default surface and `none` on the quiet ones. */
   grain?: CardGrain;
   /** Layout only (margins, flex). Colours, radius and padding come from the props. */
   style?: StyleProp<ViewStyle>;
 }
 
-/** A bordered block on the card surface, with the web Card's surface, elevation and padding names. */
+/**
+ * A bordered block with the web Card's surface, elevation and padding names, drawn as the
+ * redesign's card (spec 2.1): 20 point corners, the kind's fill and shadow, and the grain clipped
+ * to the corners under the children.
+ */
 export function Card({
   children,
   surface = "default",
   elevation = "resting",
   padding = "md",
-  // Taken out of the props so they never reach the View. Drawn by the redesign, not yet.
-  variant: _variant,
-  grain: _grain = "none",
+  variant = "figure",
+  grain = defaultGrain(surface),
   style,
+  testID,
   ...props
 }: CardProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const shadow = variant === "glass" ? styles.glassShadow : styles.figureShadow;
   return (
     <View
       {...props}
+      testID={testID}
       style={[
         styles.base,
-        styles[surface],
-        styles[elevation],
+        surface === "default" ? styles[variant] : styles[surface],
+        elevation === "resting" ? shadow : null,
         styles[PADDING_STYLE[padding]],
         styles.gap,
         style,
       ]}
     >
+      {grain === "none" ? null : (
+        <View
+          testID={testID ? `${testID}-grain-clip` : undefined}
+          style={styles.grainClip}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <GrainLayer strength={grain} testID={testID ? `${testID}-grain` : undefined} />
+        </View>
+      )}
       {children}
     </View>
   );
