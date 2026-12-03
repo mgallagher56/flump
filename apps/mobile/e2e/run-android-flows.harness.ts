@@ -101,12 +101,14 @@ case "$*" in
   "shell cmd uimode night") echo "Night mode: $(cat "${night}")" ;;
 esac
 `;
-  // The fake maestro writes every screenshot the runner requires for the theme it is given.
+  // The fake maestro writes every screenshot the runner requires for the theme it is given. It uses
+  // shell built-ins only: a process per screenshot (touch) was some 1,900 spawns per theme, which
+  // made this file take 5 to 22 seconds on a busy machine.
   const maestro = `#!/usr/bin/env bash
-theme=$(printf '%s\\n' "$@" | sed -n 's/^THEME=//p')
-flow=$(basename "\${@: -1}" .yaml)
+for arg in "$@"; do [[ $arg == THEME=* ]] && theme=\${arg#THEME=}; done
+flow=\${@: -1}; flow=\${flow##*/}; flow=\${flow%.yaml}
 echo "maestro $flow $theme" >> "${log}"
-for s in ${SHOTS.filter((s) => s !== opts.skipShot).join(" ")}; do touch "$s-$theme.png"; done
+for s in ${SHOTS.filter((s) => s !== opts.skipShot).join(" ")}; do : > "$s-$theme.png"; done
 ${opts.failFlow ? `[ "$flow" = "${opts.failFlow}" ] && exit 1` : ""}
 exit 0
 `;

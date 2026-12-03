@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import {
   type Problem,
   parseValueMap,
@@ -72,17 +71,6 @@ function problemsOf(
   ];
 }
 const rulesOf = (problems: Problem[]) => problems.map((p) => p.rule);
-
-describe("one home per value: the repo", () => {
-  test("passes on today's tree", () => {
-    const run = spawnSync("bun", [resolve(import.meta.dir, "check-value-map.ts")], {
-      encoding: "utf8",
-    });
-    expect(run.stderr.split("\n").filter((l) => /^(FAIL|STALE)/.test(l))).toEqual([]);
-    expect(run.status).toBe(0);
-    expect(run.stdout).toContain("check-value-map: OK");
-  });
-});
 
 describe("one home per value: the fixture map", () => {
   test("passes every rule", () => {

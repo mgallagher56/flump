@@ -73,7 +73,7 @@ for theme in $themes; do
   # One flow at a time, so the app is stopped and settled before each flow's clearState. A failed
   # flow does not stop the others: the run still fails once they have all run.
   for flow in "${run_flows[@]}"; do
-    name="$(basename "$flow" .yaml)"
+    name="${flow##*/}"; name="${name%.yaml}"
     stop_app_and_settle
     # takeScreenshot writes to the working directory.
     if ! (cd "$out/$theme" && maestro test --format junit --output "$out/$theme/${name}.xml" \
@@ -83,9 +83,12 @@ for theme in $themes; do
     fi
   done
   # A screenshot that was not written is a failure, not a silent gap in the artifact: every
-  # takeScreenshot in a flow that ran must have left its file.
+  # takeScreenshot in a flow that ran must have left its file. One listing of what was written, so
+  # each name is checked without a process of its own.
+  written=$'\n'
+  while IFS= read -r path; do written+="${path##*/}"$'\n'; done < <(find "$out/$theme" -name "*-${theme}.png")
   for shot in $(sed -n 's/^- takeScreenshot: \(.*\)-\${THEME}$/\1/p' "${run_flows[@]}"); do
-    if [ -z "$(find "$out/$theme" -name "${shot}-${theme}.png" -print -quit)" ]; then
+    if [[ $written != *$'\n'"${shot}-${theme}.png"$'\n'* ]]; then
       echo "Missing screenshot ${shot}-${theme}.png" >&2
       failed=1
     fi
