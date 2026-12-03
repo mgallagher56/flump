@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { buildTypedPackages, LINT_PREBUILD } from "./lib/typed-packages";
+import {
+  buildTypedPackages,
+  insideTurboTask,
+  LINT_PREBUILD,
+  prebuildIfMissing,
+} from "./lib/typed-packages";
 import type { RunStep, StepResult } from "./lib/typed-packages";
 import { lint } from "./lint";
 import type { LintSteps } from "./lint";
@@ -105,4 +110,32 @@ describe("buildTypedPackages", () => {
     const missing = runner("build", { ...exited(null), error: new Error("ENOENT") }).run;
     expect(buildTypedPackages("/repo", LINT_PREBUILD, missing).ok).toBe(false);
   });
+});
+
+/** Every pre-build output there except web's route types. */
+const missingWeb = (path: string) => !path.includes(".react-router");
+
+describe("prebuildIfMissing", () => {
+  const ok = { ok: true } as const;
+  const failed = { ok: false, failed: "build" } as const;
+
+  test("skips the pre-build when every output is there", () => {
+    let built = 0;
+    const build = () => {
+      built += 1;
+      return failed;
+    };
+    expect(prebuildIfMissing("/repo", build, () => true)).toEqual(ok);
+    expect(built).toBe(0);
+  });
+
+  test("runs it when an output is missing, and passes its failure on", () => {
+    expect(prebuildIfMissing("/repo", () => ok, missingWeb)).toEqual(ok);
+    expect(prebuildIfMissing("/repo", () => failed, missingWeb)).toEqual(failed);
+  });
+});
+
+test("insideTurboTask reads Turbo's task hash", () => {
+  expect(insideTurboTask({ TURBO_HASH: "abc" })).toBe(true);
+  expect(insideTurboTask({})).toBe(false);
 });
