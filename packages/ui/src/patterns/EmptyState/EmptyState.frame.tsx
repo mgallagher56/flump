@@ -1,10 +1,13 @@
-import { createElement, type FC, type ReactNode } from "react";
+import { createElement } from "react";
+import type { FC, ReactNode } from "react";
 import { OrbImage } from "../../primitives/OrbImage/OrbImage";
 import type { EmptyStateProps } from "./EmptyState";
 import { emptyStateRecipe } from "./EmptyState.styles";
 
-export interface EmptyStateFrameProps
-  extends Omit<EmptyStateProps, "illustration" | "scene" | "orbs"> {
+export interface EmptyStateFrameProps extends Omit<
+  EmptyStateProps,
+  "illustration" | "scene" | "orbs"
+> {
   /** The picture, already chosen; hidden from assistive technology. */
   artwork?: ReactNode;
   /** The quiet corner orbs, already decided. */

@@ -317,9 +317,13 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
     const estimateTextWidth = (line: string, size: number, weight = 400): number => {
       let units = 0;
       for (const ch of line) {
-        if ("iIl1.,:;|!' -".includes(ch)) units += 0.28;
-        else if ("WMm%&@£".includes(ch)) units += 0.7;
-        else units += 0.52;
+        if ("iIl1.,:;|!' -".includes(ch)) {
+          units += 0.28;
+        } else if ("WMm%&@£".includes(ch)) {
+          units += 0.7;
+        } else {
+          units += 0.52;
+        }
       }
       return units * size * (weight >= 600 ? 1.04 : 1);
     };
@@ -360,11 +364,15 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
     for (const scene of documentScenes) {
       const pic = documentDefinitions[scene];
       const checkPiece = (piece: DocumentPiece) => {
-        if (piece.bare || piece.surface === "mark") return;
+        if (piece.bare || piece.surface === "mark") {
+          return;
+        }
 
         if (piece.height === DOCUMENT_SPACING.tabHeight) {
           for (const shape of piece.shapes) {
-            if (shape.kind !== "text") continue;
+            if (shape.kind !== "text") {
+              continue;
+            }
             const box = textBox(shape);
             expect(box.left, `${scene} tab ${shape.lines[0]} left`).toBeGreaterThanOrEqual(
               DOCUMENT_SPACING.tabPaddingX,
@@ -431,10 +439,14 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
         // Different items inside a piece stay at least figureGap (8) apart.
         for (let i = 0; i < itemBoxes.length; i++) {
           const first = itemBoxes[i];
-          if (!first) continue;
+          if (!first) {
+            continue;
+          }
           for (let j = i + 1; j < itemBoxes.length; j++) {
             const second = itemBoxes[j];
-            if (!second) continue;
+            if (!second) {
+              continue;
+            }
             expect(
               boxGap(first.box, second.box),
               `${scene}: ${first.label} vs ${second.label}`,
@@ -462,14 +474,18 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
           );
         for (let i = 0; i < rowPairs.length; i++) {
           const row = rowPairs[i];
-          if (!row) continue;
+          if (!row) {
+            continue;
+          }
           const gap = textBox(row.value).left - textBox(row.label).right;
           expect(gap, `${scene} row ${row.label.lines[0]} labelGap`).toBeGreaterThanOrEqual(
             DOCUMENT_SPACING.labelGap,
           );
           if (i < rowPairs.length - 1) {
             const nextRow = rowPairs[i + 1];
-            if (!nextRow) continue;
+            if (!nextRow) {
+              continue;
+            }
             expect(nextRow.label.y - row.label.y, `${scene} rowStep`).toBe(
               DOCUMENT_SPACING.rowStep,
             );
@@ -526,13 +542,19 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
 
       for (let i = 0; i < pic.pieces.length; i++) {
         const lower = pic.pieces[i];
-        if (!lower) continue;
+        if (!lower) {
+          continue;
+        }
         checkPiece(lower);
-        if (lower.bare) continue;
+        if (lower.bare) {
+          continue;
+        }
         // Any overlying piece stays overlapClear (12) away from the lower piece's words.
         for (let j = i + 1; j < pic.pieces.length; j++) {
           const upper = pic.pieces[j];
-          if (!upper || upper.bare) continue;
+          if (!upper || upper.bare) {
+            continue;
+          }
           const upperBox: Box = {
             left: upper.x,
             right: upper.x + upper.width,
@@ -540,7 +562,9 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
             bottom: upper.y + upper.height,
           };
           for (const shape of lower.shapes) {
-            if (shape.kind !== "text" && shape.kind !== "tag") continue;
+            if (shape.kind !== "text" && shape.kind !== "tag") {
+              continue;
+            }
             const local = shape.kind === "text" ? textBox(shape) : tagBox(shape);
             const global: Box = {
               left: lower.x + local.left,

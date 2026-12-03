@@ -193,17 +193,15 @@ export const PRIMARY_FOREGROUND_OK: Record<string, Array<Theme>> = {
  *   L 0.0393, and (0.5204+0.05)/(0.0393+0.05) = 6.39:1. The dark card is darker than the washed
  *   canvas, so it too only raises the ratio.
  */
-export const WASH_PAIRS: Pair[] = [
-  ...["text.primary", "text.secondary"].map(
-    (fg): Pair => ({
-      fg,
-      bg: "surface.wash.soft",
-      under: "surface.canvas",
-      themes: BOTH,
-      min: 4.5,
-      role: "text",
-    }),
-  ),
+export const WASH_PAIRS: Array<Pair> = [
+  ...["text.primary", "text.secondary"].map((fg): Pair => ({
+    fg,
+    bg: "surface.wash.soft",
+    under: "surface.canvas",
+    themes: BOTH,
+    min: 4.5,
+    role: "text",
+  })),
   {
     fg: "primary",
     bg: "material.grain.standard",
@@ -212,7 +210,7 @@ export const WASH_PAIRS: Pair[] = [
     min: 4.5,
     role: "text",
   },
-  ...["text.primary", "text.secondary"].flatMap((fg): Pair[] => [
+  ...["text.primary", "text.secondary"].flatMap((fg): Array<Pair> => [
     {
       fg,
       bg: "material.grain.standard",

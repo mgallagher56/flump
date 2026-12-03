@@ -1450,7 +1450,9 @@ describe("W3 wash and translucent card contrast matrix", () => {
   });
 
   it("is part of the shared matrix, so the native theme runs it too", () => {
-    for (const pair of WASH_PAIRS) expect(PASSING_PAIRS).toContain(pair);
+    for (const pair of WASH_PAIRS) {
+      expect(PASSING_PAIRS).toContain(pair);
+    }
   });
 
   it("stacks translucent layers bottom up before measuring", () => {
