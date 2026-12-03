@@ -142,11 +142,14 @@ export function sortDebtsByStrategy(
   });
 }
 
-const monthYearFormatter = new Intl.DateTimeFormat("en-GB", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
+// Lazy so a module-level `new` is not a side effect that keeps this in the marketing bundle.
+let monthYearFormatter: Intl.DateTimeFormat | undefined;
+const monthYearFormat = () =>
+  (monthYearFormatter ??= new Intl.DateTimeFormat("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }));
 
 function getLondonCalendarParts(date: Date): { year: number; month: number; day: number } {
   const [year, month, day] = getUkCalendarDate(date).split("-").map(Number) as [
@@ -168,7 +171,7 @@ function toLondonNoonUtc(date: Date): Date {
 
 function formatMonthYear(date: Date): string {
   const { year, month } = getLondonCalendarParts(date);
-  return monthYearFormatter.format(new Date(Date.UTC(year, month - 1, 1)));
+  return monthYearFormat().format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
 function formatYearMonth(date: Date): string {
