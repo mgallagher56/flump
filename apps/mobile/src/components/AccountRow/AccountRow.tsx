@@ -31,7 +31,8 @@ export interface AccountRowProps {
 }
 
 /**
- * One account in the list, as a row of web's accounts list: the name, the type line under it and
+ * One account in the list, as a row of web's accounts list (W1: the 40 point stamp tile, 16 points
+ * from the card's edge, 12 between tile and words, secondary words lifted on the grained card): the name, the type line under it and
  * one balance, opening the account's page. One element for a screen reader ("Residential mortgage,
  * Mortgage, £186,000"), at least 48 high. A debt is the amount owed, in the ordinary text colour.
  */
@@ -60,19 +61,19 @@ export function AccountRow({
   const content = (
     <>
       {tile ? (
-        <IconTile name={tile.name} tone={tile.tone} size={32} testID={testID && `${testID}-tile`} />
+        <IconTile name={tile.name} tone={tile.tone} testID={testID && `${testID}-tile`} />
       ) : null}
       <View style={styles.text}>
         <Text>{name}</Text>
         {typeLine ? (
-          <Text textStyle="body.sm" color="secondary">
+          <Text textStyle="body.sm" color="onCardSecondary">
             {typeLine}
           </Text>
         ) : null}
         {note ? (
           <Text
             textStyle="body.sm"
-            color="secondary"
+            color="onCardSecondary"
             testID={testID ? `${testID}-note` : undefined}
           >
             {note}

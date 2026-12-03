@@ -1,6 +1,6 @@
 import { light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle } from "react-native";
+import { Dimensions, StyleSheet, type TextStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { AccountRow } from "./AccountRow";
@@ -56,6 +56,33 @@ describe("AccountRow", () => {
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.getByLabelText("Car loan, Personal loan, £8,400").props.accessible).toBe(true);
     expect(JSON.stringify(screen.toJSON())).not.toContain("m9 18 6-6-6-6");
+  });
+
+  it("W1 row: the 40 point tile, 16 points in from the card's edge, 12 between tile and words", async () => {
+    // The normal text size: the tile grows with the text, and Jest's window is at 200%.
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });
+    await render(ui({ ...accountRowStates.debtWithTile, testID: "r" }));
+    const tile = screen.getByTestId("r-tile", { includeHiddenElements: true });
+    expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ width: 40, height: 40 });
+    expect(StyleSheet.flatten(screen.getByTestId("r").props.style)).toMatchObject({
+      paddingHorizontal: 16,
+      gap: 12,
+    });
+    jest.restoreAllMocks();
+  });
+
+  it("the type line is lifted secondary text on the grained card in Midnight", async () => {
+    await render(
+      <ThemeProvider scheme="dark">
+        <AccountRow {...accountRowStates.asset} />
+      </ThemeProvider>,
+    );
+    // text.onCard.secondary, copied from native.generated.ts.
+    expect((StyleSheet.flatten(screen.getByText("Savings").props.style) as TextStyle).color).toBe(
+      "#dddedf",
+    );
   });
 
   it("is at least 48 points high", async () => {

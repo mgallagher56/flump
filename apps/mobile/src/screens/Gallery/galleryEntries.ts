@@ -95,6 +95,8 @@ import { ScenarioZone } from "../../components/ScenarioZone";
 import { scenarioZoneStates } from "../../components/ScenarioZone/ScenarioZone.states";
 import { Screen } from "../../components/Screen";
 import { screenStates } from "../../components/Screen/Screen.states";
+import { SectionHeader } from "../../components/SectionHeader";
+import { sectionHeaderStates } from "../../components/SectionHeader/SectionHeader.states";
 import { SelectField } from "../../components/SelectField";
 import type { SelectFieldProps } from "../../components/SelectField/SelectField";
 import { selectFieldStates } from "../../components/SelectField/SelectField.states";
@@ -218,6 +220,7 @@ export const GALLERY: readonly GalleryEntry[] = [
   entry("EmptyState", EmptyState, emptyStateStates),
   entry("AccountRow", AccountRow, accountRowStates),
   entry("AccountGroup", AccountGroup, accountGroupStates),
+  entry("SectionHeader", SectionHeader, sectionHeaderStates),
   entry("DataList", DataList, dataListStates),
   entry("ChartFigure", ChartFigure, chartFigureStates),
   entry("CollapsibleDrawer", CollapsibleDrawer, collapsibleDrawerStates),
