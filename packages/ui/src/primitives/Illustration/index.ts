@@ -6,7 +6,6 @@ export {
   DOCUMENT_MIN_WIDTH,
   type DocumentInk,
   type DocumentOrbAccent,
-  type DocumentPalette,
   type DocumentPicture,
   type DocumentPiece,
   type DocumentShape,

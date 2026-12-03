@@ -317,7 +317,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       linkedAccountId,
     });
     saveOutcome.begin();
-    fetcher.submit(
+    void fetcher.submit(
       {
         ...(isEditAccount
           ? {
@@ -343,7 +343,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
 
   const handleConfirmRemoveAccount = useCallback(() => {
     deleteOutcome.begin();
-    fetcher.submit(
+    void fetcher.submit(
       {
         intent: "delete",
         accountId: accountId || "",

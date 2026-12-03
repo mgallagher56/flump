@@ -52,10 +52,10 @@ for (const [name, text] of Object.entries(views)) {
   writeFileSync(join(outDir, name), text);
 }
 
-const format = spawnSync("bunx", ["biome", "format", "--write", outDir], { cwd: root });
+const format = spawnSync("bunx", ["vp", "fmt", outDir], { cwd: root });
 if (format.status !== 0) {
   console.error(
-    `Functionality map: Biome could not format the views.\n${format.stderr?.toString() ?? ""}`,
+    `Functionality map: Oxfmt could not format the views.\n${format.stderr?.toString() ?? ""}`,
   );
   process.exit(1);
 }

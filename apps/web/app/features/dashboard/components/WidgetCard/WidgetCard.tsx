@@ -84,6 +84,7 @@ export const WidgetCard: FC<WidgetCardProps> = ({ id, title, icon, label, figure
             aria-label="Locked in this example"
             className={widgetLock()}
             data-testid={`${cardId}-locked`}
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an icon given one spoken name; <img> needs a src and cannot hold the SVG icon.
             role="img"
           >
             <Icon icon={Lock} size="sm" />

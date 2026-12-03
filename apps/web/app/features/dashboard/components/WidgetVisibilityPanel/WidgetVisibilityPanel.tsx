@@ -111,6 +111,7 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
       setOrderStatus("");
     }
   }, [error, open]);
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- restores focus after whichever render moved the widget.
   useEffect(() => {
     if (!refocusId.current) {
       return;
@@ -269,6 +270,7 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
           aria-live="polite"
           data-testid="widget-order-status"
           id="widget-order-status"
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
           role="status"
         >
           {orderStatus}

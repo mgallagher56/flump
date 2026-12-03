@@ -526,8 +526,21 @@ The six rules now in the local jsPlugin are no longer listed here. Accepted loss
 Two narrow overrides, each naming its files (signed, 3 Dec 2026):
 
 - `eslint/no-undef` off for `apps/mobile/e2e/scripts/*.js`: Maestro's `runScript` injects `http`, `json` and each flow's `env:` names, which differ per flow.
-- `typescript/no-require-imports` off for ten named mobile files: Jest mock factories and setup, the CommonJS Jest and Metro configs, `__DEV__`-only screens and lazily loaded native modules.
+- `typescript/no-require-imports` off for twelve named mobile files: Jest mock factories and setup, the CommonJS Jest and Metro configs, `__DEV__`-only screens, lazily loaded native modules, and the GrainLayer and OrbGroup styles, which `require` image assets for Metro to bundle.
 
 `react/rules-of-hooks` stays on in story files, as Biome's useHookAtTopLevel did: its four findings, all `useState` inside a story's `render`, carry a per-line disable with that reason (coordinator ruling: no override).
 
 `react/display-name` is disabled with a reason on three factory-returned functions (renderNavLink, rootLoaderRouter, a RouteErrorBoundary story): naming them would trip flump/no-component-hook-factories, the Biome rule.
+
+## 7. Group A in practice (the scripted lint:fix)
+
+Two group A rules have fixes that are not safe, found by reading the fix diff and the bundle comparison:
+
+- `unicorn/catch-error-name` renamed a shorthand `{ cause }` to `{ error }` (seven places, dropping an error's cause) and can shadow an outer `error`.
+- `unicorn/prefer-dom-node-append` turned `const el = parent.appendChild(child)` into `append`, which returns undefined (six test sites).
+
+Both are ratcheted instead. `vp lint --fix` on the repo config also applies the fixes of every other enabled rule, warnings included, and `typescript/prefer-optional-chain` turned `typeof window === "undefined" || typeof window.sessionStorage === "undefined"` into `window?.sessionStorage === undefined`, which throws on the server. So `bun run lint:fix` (`scripts/lint-fix.ts`, with a test) fixes with a temporary config holding only the eleven safe group A rules at the base's settings, repeats until a pass changes nothing, then formats.
+
+Bundle comparison, before and after the scripted commit (web, marketing and backend built with `--force`): the same chunks on both sides. Every remaining difference is one of: `replace(/x/g, ...)` to `replaceAll`, escaped strings to `String.raw`, `utf-8` to `utf8`, hex escapes to unicode escapes, `return void 0` to `return` inside a block `curly` added, and the manifest version hash. Backend JavaScript is identical after esbuild normalisation apart from `replaceAll`, every call of which takes a global regex or a string (checked); its declaration files differ only in array type spelling and type import style.
+
+Also: `eslint/prefer-arrow-callback` now carries the base's `allowNamedFunctions: true`. Our line had replaced the option, which made it stricter than Biome's useArrowFunction (which skips named function expressions, checked with Biome).

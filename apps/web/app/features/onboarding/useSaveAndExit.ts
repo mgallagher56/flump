@@ -19,7 +19,7 @@ export function useSaveAndExit(values: OnboardingValues, employmentAnswered = fa
     setError(null);
     try {
       await updateProfile(draftFromValues(values, { employmentAnswered }));
-      navigate(SAVE_AND_EXIT_PATH);
+      void navigate(SAVE_AND_EXIT_PATH);
     } catch {
       setError(SAVE_AND_EXIT_ERROR);
       setIsSaving(false);

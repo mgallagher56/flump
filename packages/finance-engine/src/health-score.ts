@@ -73,7 +73,7 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
     // 2. Minimum Payment & Priority Bills Coverage (Weight 0.35)
     const totalOutflows = essentialBills + (input.monthlyMinimumDebtPaymentGbp ?? 0);
     const surplus = netIncome - totalOutflows;
-    let cashFlowScore = 50;
+    let cashFlowScore: number;
     if (surplus >= 300) {
       cashFlowScore = 95;
     } else if (surplus > 0) {
@@ -112,7 +112,7 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
     }
   } else if (stage === "STAGE_2_BUFFER_BUILD") {
     // 1. Emergency Runway (Weight 0.50) - Target 3-6 months
-    let runwayScore = 0;
+    let runwayScore: number;
     if (runwayMonths >= 6) {
       runwayScore = 100;
     } else if (runwayMonths >= 3) {
@@ -135,7 +135,7 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
 
     // 2. Cash Savings Yield Optimization (Weight 0.25)
     const yieldApr = input.cashSavingsYieldApr ?? 3.5;
-    let yieldScore = 50;
+    let yieldScore: number;
     if (yieldApr >= 4.5) {
       yieldScore = 100;
     } else if (yieldApr >= 3.5) {

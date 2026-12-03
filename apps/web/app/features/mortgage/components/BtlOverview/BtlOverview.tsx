@@ -80,7 +80,7 @@ export const BtlOverview: FC<BtlOverviewProps> = ({ properties, onManage }) => {
         ) : null}
         {anyWithoutRent ? (
           <p className={btlPrompt()}>
-            Add rent in Self Assessment, linked to a property, to see that property's yield.
+            Add rent in Self Assessment, linked to a property, to see that property&apos;s yield.
           </p>
         ) : null}
       </div>

@@ -219,9 +219,9 @@ export const SpacingAndRadii: FC = () => {
           Density (Comfortable &amp; Compact)
         </h2>
         <p className={css({ fontSize: "xs", color: "text.muted", mb: "12px" })}>
-          Set <code>data-density="compact"</code> on any ancestor for simulators, tables and account
-          lists. Touch targets stay at 44px. Radii follow density: cards 16px (comfortable) to 8px
-          (compact), trays 24px to 12px, controls 8px to 6px.
+          Set <code>data-density=&quot;compact&quot;</code> on any ancestor for simulators, tables
+          and account lists. Touch targets stay at 44px. Radii follow density: cards 16px
+          (comfortable) to 8px (compact), trays 24px to 12px, controls 8px to 6px.
         </p>
         <div className={css({ display: "flex", flexWrap: "wrap", gap: "16px" })}>
           {DENSITIES.map((density) => (

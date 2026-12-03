@@ -307,7 +307,7 @@ export default function App() {
   // A browser-side save refused with 412 reloads every loader's saved data (BE-16).
   const revalidator = useRevalidator();
   useEffect(() => {
-    registerSavedDataReload(() => revalidator.revalidate());
+    registerSavedDataReload(() => void revalidator.revalidate());
     return () => registerSavedDataReload(null);
   }, [revalidator]);
 

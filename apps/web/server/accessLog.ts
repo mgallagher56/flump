@@ -99,6 +99,7 @@ export function formatLine(entry: AccessLogEntry, json: boolean): string {
  * request runs inside `runWithRequestId` so `getRequestId()` returns it to every backend call the
  * request makes (BE-07, M14).
  */
+// oxlint-disable-next-line eslint/no-console -- default sink: access lines on stdout are the server's log.
 export function accessLog({ json, write = (line) => console.log(line) }: AccessLogOptions) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const requestId = resolveRequestId(req.headers);

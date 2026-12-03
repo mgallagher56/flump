@@ -69,6 +69,7 @@ export function setStaticCacheHeaders(
 /** Logs the error server-side and returns the only body a client may see. */
 export function genericServerError(
   err: unknown,
+  // oxlint-disable-next-line eslint/no-console -- server log: the default sink for raw SSR errors, kept server-side.
   log: (...args: Array<unknown>) => void = console.error,
 ): string {
   log("Raw SSR Error:", err);
@@ -85,7 +86,7 @@ export function normaliseSecurityContact(raw: string | undefined): string | null
   if (!value) {
     return null;
   }
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting control characters is the point
+  // oxlint-disable-next-line eslint/no-control-regex -- rejecting control characters is the point
   if (/[\s\u0000-\u001f\u007f]/.test(value)) {
     return null;
   }

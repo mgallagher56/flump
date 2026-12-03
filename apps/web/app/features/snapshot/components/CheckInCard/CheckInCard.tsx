@@ -96,9 +96,9 @@ export const CheckInCard: FC<CheckInCardProps> = ({ checkIn }) => {
             checkIn={checkIn}
             key={displayedStep.accountId}
             layout="card"
-            onAnswer={answer}
+            onAnswer={(s, a) => void answer(s, a)}
             onFieldKeyDown={onFieldKeyDown}
-            onRetry={retry}
+            onRetry={(s) => void retry(s)}
             step={displayedStep}
           />
         </section>

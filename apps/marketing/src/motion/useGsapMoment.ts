@@ -132,7 +132,7 @@ export function useGsapMoment(
     let dequeue: (() => void) | undefined;
 
     const start = () => {
-      loadGsapKit().then((kit) => {
+      void loadGsapKit().then((kit) => {
         if (cancelled) {
           return;
         }

@@ -149,7 +149,7 @@ describe("request core", () => {
     const { client, fetchMock } = setup();
     const schema: ContractSchema<{ n: number }> = {
       safeParse: (u: unknown) => {
-        const n: unknown = typeof u === "object" && u !== null ? Reflect.get(u, "n") : undefined;
+        const n: unknown = typeof u === "object" && u !== null && "n" in u ? u.n : undefined;
         return typeof n === "number"
           ? { success: true, data: { n } }
           : { success: false, error: { issues: [{ path: ["n"] }] } };

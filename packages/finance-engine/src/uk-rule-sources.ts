@@ -147,7 +147,7 @@ function childBenefitSource(year: UkLawYear): UkRuleSource {
 // allowance, the frame the engine uses, 125,140 included. Named, not linked: every registry URL is
 // on gov.uk or legislation.gov.uk.
 
-const PRE_2023: ReadonlyArray<UkTaxYear> = ["2020/21", "2021/22", "2022/23"];
+const PRE_2023: ReadonlySet<UkTaxYear> = new Set<UkTaxYear>(["2020/21", "2021/22", "2022/23"]);
 
 function employerPage(year: UkTaxYear): string {
   const [a, b] = year.split("/");
@@ -273,7 +273,7 @@ export const MTD_INCOME_TAX_SOURCES = {
 function buildYear(year: UkLawYear): UkRuleSources {
   const employer = employerPage(year);
   const is2026 = year === "2026/27";
-  const pre2023 = PRE_2023.includes(year);
+  const pre2023 = PRE_2023.has(year);
 
   const niClass1 =
     year === "2022/23"

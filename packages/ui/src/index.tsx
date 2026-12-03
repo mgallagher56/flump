@@ -1,6 +1,6 @@
 export * from "../styled-system/css";
+// oxlint-disable-next-line import/export -- the VisuallyHidden primitive below deliberately replaces the Panda pattern of that name.
 export * from "../styled-system/jsx";
-export { styled } from "../styled-system/jsx";
 export * from "../styled-system/patterns";
 // Calculators
 export * from "./calculators/index.js";

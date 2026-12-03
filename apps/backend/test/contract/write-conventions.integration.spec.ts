@@ -141,7 +141,7 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
       const pages = await walk("/budget-entries", 2);
       expect(pages.map((p) => p.length)).toEqual([2, 2, 1]);
       expect(new Set(pages.flat()).size).toBe(5);
-      expect(pages.flat()).toEqual([...pages.flat()].sort());
+      expect(pages.flat()).toEqual(pages.flat().sort());
     });
 
     it("orders two rows in the same millisecond by their microseconds, across pages", async () => {

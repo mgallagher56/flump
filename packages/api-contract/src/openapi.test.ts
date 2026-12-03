@@ -148,7 +148,7 @@ describe("OpenAPI status codes, errors, money and deprecation (BE-09)", () => {
     const text = serializeOpenApiDocument();
     expect(serializeOpenApiDocument()).toBe(text);
     const parsed = JSON.parse(text) as Record<string, unknown>;
-    expect(Object.keys(parsed)).toEqual([...Object.keys(parsed)].sort());
+    expect(Object.keys(parsed)).toEqual(Object.keys(parsed).sort());
     expect(sortKeysDeep({ b: [{ d: 1, c: 2 }], a: 1 })).toEqual({ a: 1, b: [{ c: 2, d: 1 }] });
     expect(JSON.stringify(sortKeysDeep({ b: 1, a: 2 }))).toBe('{"a":2,"b":1}');
   });

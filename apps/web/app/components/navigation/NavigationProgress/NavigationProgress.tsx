@@ -21,6 +21,7 @@ export const NavigationProgress: FC = () => {
       aria-label="Loading page"
       className={navigationProgressBar()}
       id="navigation-progress"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an indeterminate CSS-drawn bar; a native <progress> brings its own styling and value semantics.
       role="progressbar"
     />
   );

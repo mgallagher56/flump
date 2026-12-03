@@ -11,7 +11,7 @@ function tree(paths: Array<string>, root = "file:///app/cache/") {
     cacheDirectory: root,
     async list(uri) {
       const names = new Set<string>();
-      for (const entry of entries) {
+      for (const entry of [...entries]) {
         if (!entry.startsWith(uri) || entry === uri) {
           continue;
         }
@@ -24,7 +24,7 @@ function tree(paths: Array<string>, root = "file:///app/cache/") {
     },
     async remove(uri) {
       removed.push(uri);
-      for (const entry of [...entries]) {
+      for (const entry of entries) {
         if (entry === uri || entry.startsWith(`${uri}/`)) {
           entries.delete(entry);
         }

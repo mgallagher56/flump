@@ -435,7 +435,7 @@ const cell = (text: string | undefined) =>
   (text ?? "").replaceAll("|", String.raw`\|`).replaceAll("\n", " ");
 const list = (items: Array<string> | undefined) => (items?.length ? items.join(", ") : "none");
 
-function useLines(map: ValueMap, uses: Array<Use> | undefined): string {
+function listUses(map: ValueMap, uses: Array<Use> | undefined): string {
   if (!uses?.length) {
     return "- none\n";
   }
@@ -477,8 +477,8 @@ function byFact(map: ValueMap): string {
             )
             .join("")
         : "- none\n";
-      out += `\nEntered or changed by:\n\n${useLines(map, fact.writers)}`;
-      out += `\nRead by:\n\n${useLines(map, fact.readers)}`;
+      out += `\nEntered or changed by:\n\n${listUses(map, fact.writers)}`;
+      out += `\nRead by:\n\n${listUses(map, fact.readers)}`;
     }
     for (const figure of map.figures.filter((f) => f.area === area)) {
       out += `\n### ${figure.name}\n\n<a id="${figure.id}"></a>\n\n`;
@@ -498,7 +498,7 @@ function byFact(map: ValueMap): string {
             )
             .join("")
         : "- none\n";
-      out += `\nShown on:\n\n${useLines(map, figure.shown_on)}`;
+      out += `\nShown on:\n\n${listUses(map, figure.shown_on)}`;
     }
   }
   if (map.browser_storage.length > 0) {
@@ -553,7 +553,7 @@ function linksView(map: ValueMap): string {
   for (const verdict of VERDICTS) {
     out += `| ${VERDICT_LABEL[verdict]} | ${counts.get(verdict) ?? 0} |\n`;
   }
-  for (const group of [...new Set(map.links.map((l) => l.group))]) {
+  for (const group of new Set(map.links.map((l) => l.group))) {
     out += `\n## ${group}\n\n| Id | Statement | Verdict | Checked in | Findings |\n|---|---|---|---|---|\n`;
     for (const link of map.links.filter((l) => l.group === group)) {
       out += `| ${link.id} | ${cell(link.statement)} | ${VERDICT_LABEL[link.verdict]} | ${link.checked ?? "code"} | ${list(link.findings)} |\n`;
@@ -568,7 +568,7 @@ function connections(map: ValueMap): string {
     "One diagram per area. A solid arrow means the page or tool writes the value. A dotted arrow means it reads the value or shows the figure. A thick arrow means a figure is built from a fact.\n";
   const node = (id: string) => id.replaceAll(/[^a-zA-Z0-9]/g, "_");
   const label = (text: string) => text.replaceAll('"', "'");
-  for (const area of [...new Set([...map.facts, ...map.figures].map((v) => v.area))]) {
+  for (const area of new Set([...map.facts, ...map.figures].map((v) => v.area))) {
     const facts = map.facts.filter((f) => f.area === area);
     const figures = map.figures.filter((f) => f.area === area);
     const lines = new Set<string>();
@@ -606,7 +606,7 @@ function connections(map: ValueMap): string {
   return out;
 }
 
-/** The generated views, by file name, before Biome formats them. */
+/** The generated views, by file name, before Oxfmt formats them. */
 export function renderViews(map: ValueMap): Record<string, string> {
   return {
     "by-fact.md": byFact(map),
@@ -618,7 +618,7 @@ export function renderViews(map: ValueMap): Record<string, string> {
 
 /**
  * The views whose committed text differs from a fresh render of the map. `format` is applied to
- * the fresh text first (the check passes Biome, as the generator formats on disk).
+ * the fresh text first (the check passes Oxfmt, as the generator formats on disk).
  */
 export function staleViews(
   map: ValueMap,

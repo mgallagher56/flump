@@ -53,6 +53,7 @@ export const SeedBanner: FC<SeedBannerProps> = ({
           color="secondary"
           data-testid="seed-income-hint"
           id="seed-income-hint"
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
           role="status"
           textStyle="body.sm"
         >

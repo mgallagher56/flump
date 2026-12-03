@@ -12,7 +12,6 @@ const HEX_SHORT_WHOLE = /^#[0-9a-fA-F]{3,4}$/;
 // must follow whitespace, "(" or ",", and contain a letter or repeat one digit (#000), so "Issue #123" and anchors are ignored.
 const HEX_SHORT_INLINE =
   /(?<=[\s(,])#(?=[0-9a-fA-F]{3,4}(?![\w-]))(?:[0-9a-fA-F]*[a-fA-F][0-9a-fA-F]*|(\d)\1{2,3})/g;
-/(?<=[\s(,])#(?=[0-9a-fA-F]{3,4}(?![\w-]))[0-9a-fA-F]*[a-fA-F][0-9a-fA-F]*/g;
 const ANCHOR_CONTEXT =
   /(?:\b(?:href|id|htmlFor)|\baria-[\w-]+)\s*[=:]\s*\{?\s*$|\bto\s*=\s*\{?\s*$/;
 const COLOUR_FN = /\b(?:rgba?|hsla?)\(/g;

@@ -160,7 +160,7 @@ const AccountForm: FC<AccountFormProps> = ({
     }
 
     saveOutcome.begin();
-    fetcher.submit(
+    void fetcher.submit(
       {
         intent: isEditing ? "updateSavingsAccount" : "createSavingsAccount",
         accountId: accountToEdit?.id || "",

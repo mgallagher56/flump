@@ -35,7 +35,11 @@ export interface HomeLogoProps {
   renderLink?: (props: HomeLogoLinkProps) => ReactNode;
 }
 
-const defaultRenderLink = (props: HomeLogoLinkProps) => <a href="/" {...props} />;
+const defaultRenderLink = ({ children, ...props }: HomeLogoLinkProps) => (
+  <a href="/" {...props}>
+    {children}
+  </a>
+);
 
 /**
  * The Flump logo linked to the site's home page. The one logo for the header and drawer of both

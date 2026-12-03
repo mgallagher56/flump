@@ -248,6 +248,7 @@ export const DatePicker: FC<DatePickerProps> = ({
     return true;
   };
 
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- moves focus after whichever render showed the pending date.
   useEffect(() => {
     if (focusPending.current && focusTarget()) {
       focusPending.current = false;
@@ -359,7 +360,7 @@ export const DatePicker: FC<DatePickerProps> = ({
       return;
     }
     const weekday = (new Date(p.year, p.month, p.day).getDay() + 6) % 7;
-    let next: string | null = null;
+    let next: string | null;
     switch (event.key) {
       case "ArrowLeft":
         next = addDays(focusedIso, -1);
@@ -427,6 +428,7 @@ export const DatePicker: FC<DatePickerProps> = ({
         <button
           ref={triggerRef}
           aria-describedby={describedBy}
+          // oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- the trigger stands in for the date field, so it reports invalid like the other fields; the test pins it.
           aria-invalid={isInvalid || undefined}
           aria-label={ariaLabel}
           aria-labelledby={labelledBy}

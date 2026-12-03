@@ -38,14 +38,14 @@ const problems = validateFunctionalityMap({
   discoveredRoutes,
 });
 
-const biomeFormat = (name: string, text: string): string => {
-  const fmt = spawnSync("bunx", ["biome", "format", `--stdin-file-path=${FM_VIEWS_DIR}/${name}`], {
+const formatView = (name: string, text: string): string => {
+  const fmt = spawnSync("bunx", ["vp", "fmt", `--stdin-filepath=${FM_VIEWS_DIR}/${name}`], {
     cwd: repoRoot,
     input: text,
     encoding: "utf8",
   });
   if (fmt.status !== 0) {
-    console.error(`check-functionality-map: Biome could not format ${name}.\n${fmt.stderr}`);
+    console.error(`check-functionality-map: Oxfmt could not format ${name}.\n${fmt.stderr}`);
     process.exit(1);
   }
   return fmt.stdout;
@@ -56,7 +56,7 @@ const stale = staleFunctionalityViews(
   pageModels,
   index,
   (name) => repo.read(`${FM_VIEWS_DIR}/${name}`),
-  biomeFormat,
+  formatView,
 );
 
 for (const name of stale) {

@@ -139,6 +139,19 @@ describe("runStdio", () => {
     expect(connect).not.toHaveBeenCalled();
   });
 
+  it("keeps the transport failure as the cause of an unreachable or off-contract API", async () => {
+    const unreachable = vi.fn(async () => {
+      throw new Error("ECONNREFUSED");
+    });
+    await expect(
+      runStdio({ FLUMP_PAT: PAT }, unreachable as unknown as typeof fetch, vi.fn()),
+    ).rejects.toMatchObject({ cause: expect.objectContaining({ kind: "unavailable" }) });
+    const offContract = vi.fn(async () => new Response("<html>oops</html>", { status: 200 }));
+    await expect(
+      runStdio({ FLUMP_PAT: PAT }, offContract as unknown as typeof fetch, vi.fn()),
+    ).rejects.toMatchObject({ cause: expect.objectContaining({ kind: "bad-response" }) });
+  });
+
   it("sends the PAT as a bearer token and connects on 2xx", async () => {
     const fetchImpl = vi.fn(async (_url: string, _init?: RequestInit) => json(okInput));
     const connect = vi.fn();

@@ -163,7 +163,7 @@ const InvitesRoute = (): ReactElement => {
         <InviteList
           invites={invites}
           pendingId={cancel.state !== "idle" ? String(cancel.formData?.get("id") ?? "") : null}
-          onCancel={(id) => cancel.submit({ intent: "cancel", id }, { method: "post" })}
+          onCancel={(id) => void cancel.submit({ intent: "cancel", id }, { method: "post" })}
         />
       </PageSection>
       <PageSection

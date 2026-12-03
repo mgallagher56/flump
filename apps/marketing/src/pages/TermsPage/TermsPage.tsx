@@ -20,7 +20,7 @@ export const TermsPage: FC = () => (
   >
     <LegalSection id="about" title="About these terms">
       <p>
-        Flump is run by {BUSINESS_DETAILS.legalName.value} ("we", "us"), of{" "}
+        Flump is run by {BUSINESS_DETAILS.legalName.value} (&quot;we&quot;, &quot;us&quot;), of{" "}
         {BUSINESS_DETAILS.registeredOffice.value}. You can reach us at{" "}
         <ContactEmail subject={SUBJECT} />.
       </p>
@@ -81,7 +81,7 @@ export const TermsPage: FC = () => (
     <LegalSection id="use" title="Using Flump fairly">
       <p>You agree not to:</p>
       <ul>
-        <li>try to get into anyone else's account or data</li>
+        <li>try to get into anyone else&apos;s account or data</li>
         <li>interfere with Flump, overload it, or get round its limits</li>
         <li>copy data out of Flump in bulk with automated tools, other than your own data</li>
         <li>enter details about other people that you have no right to share</li>
@@ -126,9 +126,9 @@ export const TermsPage: FC = () => (
     <LegalSection id="client-details" title="Client details you add for invoicing">
       <p>
         If you add details about your clients, you are responsible for having a lawful reason to
-        store them. For those details you are the "controller" and we are your "processor". This
-        covers client names, email addresses and postal addresses, for as long as you keep them in
-        Flump. We agree to:
+        store them. For those details you are the &quot;controller&quot; and we are your
+        &quot;processor&quot;. This covers client names, email addresses and postal addresses, for
+        as long as you keep them in Flump. We agree to:
       </p>
       <ul>
         <li>
@@ -193,22 +193,22 @@ export const TermsPage: FC = () => (
         </li>
       </ul>
       <p>
-        Flump's figures are estimates and can be wrong, for example when a figure you entered is out
-        of date or a tax rule has changed. This is why the section "Guidance, not advice" asks you
-        to check a figure before a decision that depends on it.
+        Flump&apos;s figures are estimates and can be wrong, for example when a figure you entered
+        is out of date or a tax rule has changed. This is why the section &quot;Guidance, not
+        advice&quot; asks you to check a figure before a decision that depends on it.
       </p>
     </LegalSection>
 
     <LegalSection id="ending" title="Ending your account">
       <ul>
         <li>
-          <strong>You can leave at any time.</strong> Delete your account in Settings, under "Data
-          and export". You can download your data first.
+          <strong>You can leave at any time.</strong> Delete your account in Settings, under
+          &quot;Data and export&quot;. You can download your data first.
         </li>
         <li>
           <strong>We can end or pause your account at once</strong> for a serious reason. That means
-          you have broken the section "Using Flump fairly", or your account puts Flump or other
-          people at risk. We will tell you why, unless the law stops us.
+          you have broken the section &quot;Using Flump fairly&quot;, or your account puts Flump or
+          other people at risk. We will tell you why, unless the law stops us.
         </li>
         <li>
           <strong>For any other reason,</strong> including closing the test phase, we will email you
@@ -224,7 +224,7 @@ export const TermsPage: FC = () => (
     <LegalSection id="changes" title="Changes to these terms">
       <p>We may change these terms for one of these reasons:</p>
       <ul>
-        <li>the law or a regulator's guidance changes</li>
+        <li>the law or a regulator&apos;s guidance changes</li>
         <li>we add, change or remove a feature</li>
         <li>we need to fix a security problem or stop misuse</li>
         <li>we can make the wording clearer or fix a mistake</li>

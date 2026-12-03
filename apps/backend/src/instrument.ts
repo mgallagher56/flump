@@ -3,6 +3,6 @@
 // The one deliberate pre-validation read (M18): Sentry has to start before the env schema runs so a
 // config failure is still reported. A malformed SENTRY_DSN then fails the schema check at boot.
 if (process.env.SENTRY_DSN?.trim() && process.env.NODE_ENV !== "test") {
-  // biome-ignore lint/style/noCommonJs: conditional require keeps @sentry/node unloaded without a DSN
+  // oxlint-disable-next-line typescript/no-require-imports -- conditional require keeps @sentry/node unloaded without a DSN
   require("./observability/sentry").initSentry(process.env);
 }

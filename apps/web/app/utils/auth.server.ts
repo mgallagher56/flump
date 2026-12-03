@@ -97,7 +97,7 @@ function loadSessionOnce(args: LoaderFunctionArgs | ActionFunctionArgs): Promise
     return loadSession(args);
   }
   let pending = inFlight.get(key);
-  if (!pending) {
+  if (pending === undefined) {
     pending = loadSession(args);
     inFlight.set(key, pending);
     // A rejected attempt (redirect, refresh failure) must not poison later calls.

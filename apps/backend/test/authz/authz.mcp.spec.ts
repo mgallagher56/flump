@@ -45,9 +45,8 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
   };
 
   const mcp = (verb: "get" | "post", authorization?: string, body: object = initialize) => {
-    let req = request(h.app.getHttpServer())
-      [verb]("/mcp")
-      .set("Accept", "application/json, text/event-stream");
+    const agent = request(h.app.getHttpServer());
+    let req = agent[verb]("/mcp").set("Accept", "application/json, text/event-stream");
     if (authorization !== undefined) {
       req = req.set("Authorization", authorization);
     }

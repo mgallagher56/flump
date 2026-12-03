@@ -50,6 +50,9 @@ import { startFixtureServer } from "./server";
 import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
 
+/** A number as personas.ts writes it, with or without digit separators (38_500). */
+const NUMBER = /^-?[\d._]+$/;
+
 /** One key for the file: a fresh RSA key per test cost seconds of CI time. */
 const signingKey = newSigningKey();
 const CLIENT_ID = "client_e2e_home";
@@ -141,7 +144,10 @@ describe("Home's households", () => {
       (m[1] ?? "").replaceAll(/\/\/[^\n]*/g, ""),
     );
     const field = (text: string, key: string) =>
-      new RegExp(`\\b${key}: ("[^"]*"|-?[\\d.]+)`).exec(text)?.[1]?.replaceAll('"', "");
+      new RegExp(`\\b${key}: ("[^"]*"|-?[\\d._]+)`)
+        .exec(text)?.[1]
+        ?.replaceAll('"', "")
+        .replace(NUMBER, (n) => n.replaceAll("_", ""));
     const keys = [
       "name",
       "type",
@@ -266,9 +272,10 @@ describe("Home's strip in each household (S5b)", () => {
     const fromSource = [...block.matchAll(/\{([^{}]*)\}/g)].map((m) => {
       const text = m[1] ?? "";
       const field = (key: string) =>
-        new RegExp(`\\b${key}: ("[^"]*"|-?[\\d.]+|true|false)`)
+        new RegExp(`\\b${key}: ("[^"]*"|-?[\\d._]+|true|false)`)
           .exec(text)?.[1]
-          ?.replaceAll('"', "");
+          ?.replaceAll('"', "")
+          .replace(NUMBER, (n) => n.replaceAll("_", ""));
       return Object.fromEntries(
         [
           "name",
@@ -292,7 +299,8 @@ describe("Home's strip in each household (S5b)", () => {
     ["HOMEOWNER", HOMEOWNER_FACTS],
     ["EVERYTHING", EVERYTHING_FACTS],
   ] as const)("%s's profile answers are personas.ts's", (name, facts) => {
-    const block = personaBlock(name, "profile: {", "accounts:");
+    // Digit separators (32_000) dropped, as the facts hold plain numbers.
+    const block = personaBlock(name, "profile: {", "accounts:").replaceAll(/(\d)_(?=\d)/g, "$1");
     for (const [key, value] of Object.entries(facts)) {
       expect(block).toContain(`${key}: ${JSON.stringify(value).replaceAll(",", ", ")}`);
     }

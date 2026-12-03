@@ -21,6 +21,7 @@ type Story = StoryObj<typeof SandboxBar>;
 // The Storybook decorator renders light and dark side by side, so queries use the first match.
 export const Default: Story = {
   render: () => {
+    // oxlint-disable-next-line react-hooks/rules-of-hooks -- Storybook renders a story's render function as a component
     const [active, setActive] = useState<string>("medium");
     return (
       <SandboxBar

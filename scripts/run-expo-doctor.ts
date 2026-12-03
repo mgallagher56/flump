@@ -134,7 +134,7 @@ const compare = (a: string, b: string) => {
 export function sdkMismatches(
   output: string,
 ): { readonly mismatches: Array<Mismatch> } | { readonly reason: string } {
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: strips colour codes, should any appear
+  // oxlint-disable-next-line eslint/no-control-regex -- strips colour codes, should any appear
   const lines = output.replaceAll(/\u001b\[[0-9;]*m/g, "").split("\n");
   const start = lines.findIndex((line) => line.trim() === `✖ ${SDK_VERSION_CHECK}`);
   if (start < 0) {

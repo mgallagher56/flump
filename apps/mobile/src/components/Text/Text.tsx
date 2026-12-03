@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ComponentRef, Ref } from "react";
-// The one place raw React Native text is allowed (biome.json, apps/mobile override).
+// The one place raw React Native text is allowed (no-restricted-imports in .oxlintrc.json).
 import { Text as NativeText, StyleSheet } from "react-native";
 import type { TextProps as NativeTextProps, TextStyle } from "react-native";
 import type { TextStyleKey } from "../../theme/textStyle";

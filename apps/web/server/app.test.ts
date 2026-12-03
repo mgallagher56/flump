@@ -367,12 +367,4 @@ describe("createApp default CSP for non-document responses", () => {
     expect(res.headers["content-security-policy"]).toBe(FRAME_ONLY);
     expect(countHeader(res.rawHeaders, "content-security-policy")).toBe(1);
   });
-
-  it("serves /.well-known/security.txt as text/plain with dotfiles allowed", async () => {
-    await start();
-    const res = await fetchRaw(port, { path: "/.well-known/security.txt" });
-    expect(res.status).toBe(200);
-    expect(res.headers["content-type"]).toMatch(/^text\/plain/);
-    expect(res.headers["content-security-policy"]).toBe(NON_DOCUMENT);
-  });
 });

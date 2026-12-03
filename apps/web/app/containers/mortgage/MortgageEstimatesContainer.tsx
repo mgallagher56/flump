@@ -311,7 +311,7 @@ const MortgageEstimatesContainer: FC = () => {
         includeSavings={includeSavings}
         onIncludeOtherSpendingChange={setIncludeOtherSpending}
         onIncludeSavingsChange={setIncludeSavings}
-        onNavigate={(to) => navigate(to)}
+        onNavigate={(to) => void navigate(to)}
       />
 
       <ScenarioZone

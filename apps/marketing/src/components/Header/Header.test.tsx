@@ -7,7 +7,7 @@ import { Header, MAIN_ID } from "./Header";
 
 describe("Header", () => {
   beforeEach(() => {
-    // biome-ignore lint/suspicious/noDocumentCookie: Cookie testing helper
+    // oxlint-disable-next-line unicorn/no-document-cookie -- Cookie testing helper
     document.cookie = "flump_has_session=; path=/; max-age=0";
   });
 
@@ -182,7 +182,7 @@ describe("Header", () => {
   });
 
   it("renders 'Go to dashboard' when flump_has_session=1 cookie is present", () => {
-    // biome-ignore lint/suspicious/noDocumentCookie: Cookie testing helper
+    // oxlint-disable-next-line unicorn/no-document-cookie -- Cookie testing helper
     document.cookie = "flump_has_session=1; path=/";
 
     render(
@@ -262,7 +262,7 @@ describe("Header", () => {
   });
 
   it("renders mobile drawer with dashboard link when session is present", () => {
-    // biome-ignore lint/suspicious/noDocumentCookie: Cookie testing helper
+    // oxlint-disable-next-line unicorn/no-document-cookie -- Cookie testing helper
     document.cookie = "flump_has_session=1; path=/";
 
     render(

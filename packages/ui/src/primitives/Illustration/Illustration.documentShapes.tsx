@@ -30,7 +30,6 @@ function renderText(shape: Extract<DocumentShape, { kind: "text" }>, key: string
         ? shape.lines[0]
         : shape.lines.map((line, i) => (
             // Lines are fixed sample text, so their index is a stable key.
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed sample lines never reorder
             <tspan key={i} dy={i === 0 ? 0 : lineHeight} x={shape.x}>
               {line}
             </tspan>

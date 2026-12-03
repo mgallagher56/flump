@@ -116,7 +116,7 @@ export const NetWorthChoices: FC<NetWorthChoicesProps> = ({
               data-testid="net-worth-counts-property"
               id="net-worth-counts-property"
               label={PROPERTY_CHOICE_LABEL}
-              onChange={(e) => change("countProperty", e.target.checked)}
+              onChange={(e) => void change("countProperty", e.target.checked)}
             />
           ) : null}
           {showStudentLoan ? (
@@ -127,7 +127,7 @@ export const NetWorthChoices: FC<NetWorthChoicesProps> = ({
               data-testid="net-worth-counts-student-loan"
               id="net-worth-counts-student-loan"
               label={STUDENT_LOAN_CHOICE_LABEL}
-              onChange={(e) => change("countStudentLoan", e.target.checked)}
+              onChange={(e) => void change("countStudentLoan", e.target.checked)}
             />
           ) : null}
         </div>

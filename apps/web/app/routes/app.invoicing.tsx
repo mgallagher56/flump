@@ -221,7 +221,7 @@ export default function InvoicingRoute(): ReactElement {
     if (options.ifMatch) {
       fd.set("version", options.ifMatch.replaceAll(/^"|"$/g, ""));
     }
-    fetcher.submit(fd, { method: "post" });
+    void fetcher.submit(fd, { method: "post" });
   };
 
   return (

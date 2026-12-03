@@ -69,10 +69,12 @@ export function securityTxtRouter(
 export function registerOps(app: express.Express, env: Env = process.env): void {
   const warning = indexingFlagWarning(env);
   if (warning) {
+    // oxlint-disable-next-line eslint/no-console -- server log: start-up warning for a misset flag.
     console.warn(warning);
   }
   const analyticsWarning = analyticsFlagWarning(env);
   if (analyticsWarning) {
+    // oxlint-disable-next-line eslint/no-console -- server log: start-up warning for a misset flag.
     console.warn(analyticsWarning);
   }
   app.use(noindexMiddleware(env));

@@ -99,11 +99,13 @@ export async function runStdio(
       if (err.kind === "unavailable") {
         throw new Error(
           `Could not reach Flump API at ${apiUrl} (${err.cause instanceof Error ? err.cause.name : "error"})`,
+          { cause: err },
         );
       }
       if (err.kind === "bad-response") {
         throw new Error(
           `Flump API at ${apiUrl} returned a response that does not match the contract${err.requestId ? ` (request ${err.requestId})` : ""}`,
+          { cause: err },
         );
       }
       throw new PatRejectedError();

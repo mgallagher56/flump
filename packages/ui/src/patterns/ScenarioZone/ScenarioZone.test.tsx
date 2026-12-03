@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   SCENARIO_BADGE_TEXT,
@@ -11,7 +12,9 @@ import {
 /** Counts how often it mounts, to show a closed zone mounts nothing. */
 let toolMounts = 0;
 const CountedTool = () => {
-  toolMounts += 1;
+  useEffect(() => {
+    toolMounts += 1;
+  }, []);
   return <input aria-label="Extra each month" defaultValue="" />;
 };
 

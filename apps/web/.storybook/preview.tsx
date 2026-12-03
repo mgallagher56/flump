@@ -10,7 +10,7 @@ import "@repo/ui/orbs.css";
 import "@repo/ui/app-look.css";
 
 // Initialize i18next for Storybook
-i18n.use(initReactI18next).init({
+void i18n.use(initReactI18next).init({
   resources: {
     en: {
       common: enCommon,

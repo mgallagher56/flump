@@ -1,6 +1,6 @@
 import { Children, isValidElement, useMemo } from "react";
 import type { ReactNode } from "react";
-// The one place raw React Native pressables are allowed (biome.json, apps/mobile override).
+// The one place raw React Native pressables are allowed (no-restricted-imports in .oxlintrc.json).
 import { Pressable as NativePressable, StyleSheet } from "react-native";
 import type {
   PressableProps as NativePressableProps,

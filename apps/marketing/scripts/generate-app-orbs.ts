@@ -463,8 +463,10 @@ async function generate() {
     };
     rmSync(work, { recursive: true, force: true });
     writeFileSync(ORB_MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
+    // oxlint-disable-next-line eslint/no-console -- CLI script: reports what it wrote.
     console.log(`Wrote ${Object.keys(files).length} orb images (${total} bytes) to ${ORB_DIR}`);
     if (total > ORB_TOTAL_LIMIT_BYTES) {
+      // oxlint-disable-next-line eslint/no-console -- CLI script: stderr is its error channel.
       console.error(`FAIL the orb images total ${total} bytes, over ${ORB_TOTAL_LIMIT_BYTES}`);
       process.exitCode = 1;
     }

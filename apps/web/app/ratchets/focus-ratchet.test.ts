@@ -7,10 +7,10 @@ import { describe, expect, test } from "vite-plus/test";
 // WINDOW lines (the unlayered focus rule in index.css is only a safety net). Dialog and modal
 // containers that take programmatic focus are allowlisted by file; they opt out of the safety net
 // with `data-focus-managed`.
-const ALLOWLIST: Array<string> = [
+const ALLOWLIST: ReadonlySet<string> = new Set([
   "features/tax/components/CopyTaxYearModal/CopyTaxYearModal.tsx",
   "features/feedback/components/ConfirmDialog/ConfirmDialog.styles.ts",
-];
+]);
 
 const APP_DIR = path.resolve(__dirname, "..");
 const WINDOW = 25;
@@ -49,7 +49,7 @@ const findViolations = (file: string): Array<string> => {
 describe("focus ratchet", () => {
   test("outline: none always has an explicit focus style nearby", () => {
     const violations = walk(APP_DIR)
-      .filter((f) => !ALLOWLIST.includes(path.relative(APP_DIR, f)))
+      .filter((f) => !ALLOWLIST.has(path.relative(APP_DIR, f)))
       .flatMap(findViolations);
     expect(violations).toEqual([]);
   });

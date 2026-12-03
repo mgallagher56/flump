@@ -41,6 +41,7 @@ export const JointSummaryList: FC<JointSummaryListProps> = ({ items, otherName }
   >
     <Card grain="standard">
       {items === null ? (
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
         <p className={summaryText()} role="status">
           We could not load the household summary. Reload the page to try again.
         </p>

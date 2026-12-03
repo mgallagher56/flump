@@ -1,5 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, render, screen } from "@testing-library/react-native";
+import { useEffect } from "react";
 import { Appearance, AppState } from "react-native";
 import type { AppStateStatus } from "react-native";
 import { Text } from "../../components/Text";
@@ -41,8 +42,11 @@ function ShadowProbe() {
 /** The choice the last render saw, for tests that change it. */
 let choice: ThemeChoice | undefined;
 function ChoiceProbe() {
-  choice = useThemeChoice();
-  return <Text testID="choice">{choice.preference}</Text>;
+  const seen = useThemeChoice();
+  useEffect(() => {
+    choice = seen;
+  }, [seen]);
+  return <Text testID="choice">{seen.preference}</Text>;
 }
 
 /** The scheme of every render, the first frame first. */

@@ -91,7 +91,7 @@ export const InvitationLinkPanel: FC<InvitationLinkPanelProps> = ({
                     value={link}
                     onFocus={(event) => event.currentTarget.select()}
                   />
-                  <Button type="button" variant="primary" onClick={copy}>
+                  <Button type="button" variant="primary" onClick={() => void copy()}>
                     {copyResult?.ok ? "Copied" : "Copy link"}
                   </Button>
                 </div>

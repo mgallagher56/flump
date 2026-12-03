@@ -13,6 +13,7 @@ try {
   assertProductionEnv(process.env);
   port = resolvePort(process.env.PORT);
 } catch (error) {
+  // oxlint-disable-next-line eslint/no-console -- server start-up: no logger exists before the build loads.
   console.error(`[web] ${(error as Error).message}`);
   process.exit(1);
 }

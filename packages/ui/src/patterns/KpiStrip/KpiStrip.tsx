@@ -91,6 +91,7 @@ export const KpiStrip: FC<KpiStripProps> = ({
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" && mostlyUnset && !emptyPrompt) {
+      // oxlint-disable-next-line eslint/no-console -- deliberate dev-only warning (E16 P3.2), skipped in production builds.
       console.warn(
         `KpiStrip: ${unset} of ${total} cards are "Not set". Pass emptyPrompt to show one prompt instead (E16 P3.2).`,
       );

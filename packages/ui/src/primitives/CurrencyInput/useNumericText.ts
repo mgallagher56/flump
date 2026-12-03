@@ -165,7 +165,6 @@ export const useNumericText = ({
   // makes the effect run even when regrouping leaves the text as it was.
   const pendingCaret = useRef<{ input: HTMLInputElement; position: number } | null>(null);
   const [caretTick, setCaretTick] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each text or caret change.
   useLayoutEffect(() => {
     const pending = pendingCaret.current;
     if (!pending) {

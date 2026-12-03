@@ -50,7 +50,7 @@ export const AGE_AND_PAY_SAVE_FAILED =
   "We could not save that change. Nothing has changed. Try again.";
 export const EARLIEST_BIRTH_YEAR = 1900;
 const PENSION_HREF = "/app/pension";
-const PENSION_FIELD_IDS = ["pension-percent-input", "pension-employer-percent-input"];
+const PENSION_FIELD_IDS = new Set(["pension-percent-input", "pension-employer-percent-input"]);
 
 type EmploymentType = NonNullable<UserProfile["employmentType"]>;
 const EMPLOYMENT_TYPE_OPTIONS = [
@@ -246,7 +246,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
   /** Moving between the two rate fields is not leaving them: the pair saves once focus goes. */
   const leavePension = (event: FocusEvent<HTMLInputElement>) => {
     const next = event.relatedTarget as HTMLElement | null;
-    if (next && PENSION_FIELD_IDS.includes(next.id)) {
+    if (next && PENSION_FIELD_IDS.has(next.id)) {
       return;
     }
     commitPension();

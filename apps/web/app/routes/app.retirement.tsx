@@ -94,7 +94,7 @@ export default function RetirementRoute(): ReactElement {
     if (loaderData.retirementPlan.updatedAt) {
       fd.set(VERSION_FIELD, loaderData.retirementPlan.updatedAt);
     }
-    fetcher.submit(fd, { method: "post" });
+    void fetcher.submit(fd, { method: "post" });
   };
 
   const saveError =

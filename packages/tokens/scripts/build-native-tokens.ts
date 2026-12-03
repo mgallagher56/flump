@@ -5,4 +5,5 @@ import { renderNativeTokens } from "./native-theme.js";
 
 const target = fileURLToPath(new URL("../src/native.generated.ts", import.meta.url));
 writeFileSync(target, renderNativeTokens());
+// oxlint-disable-next-line eslint/no-console -- CLI script: reports what it wrote.
 console.log(`wrote ${target}`);

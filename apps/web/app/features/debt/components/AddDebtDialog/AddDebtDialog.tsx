@@ -88,7 +88,7 @@ const TYPE_OPTIONS: Array<{ value: NonNullable<DebtItem["type"]>; label: string 
 const toFieldValue = (value: number | undefined): number | null =>
   value === undefined || !Number.isFinite(value) ? null : value;
 
-interface DebtFormProps extends Omit<AddDebtDialogProps, "isOpen" | "onDeleteDebt"> {}
+type DebtFormProps = Omit<AddDebtDialogProps, "isOpen" | "onDeleteDebt">;
 
 /** Mounted only while the dialog is open, so the fields restart from the debt being edited. */
 const DebtForm: FC<DebtFormProps> = ({
@@ -252,7 +252,12 @@ const DebtForm: FC<DebtFormProps> = ({
   };
 
   return (
-    <form className={debtForm()} id={FORM_ID} noValidate onSubmit={handleSubmit}>
+    <form
+      className={debtForm()}
+      id={FORM_ID}
+      noValidate
+      onSubmit={(event) => void handleSubmit(event)}
+    >
       <FormField error={submitted ? nameError : undefined} label="Name of the debt" required>
         {(field) => (
           <TextInput

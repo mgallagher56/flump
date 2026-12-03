@@ -232,7 +232,7 @@ export function toNativeColour(value: string): string {
     if (!hex || !percent) {
       throw new Error(`Cannot write ${mix} for native: only a mix with transparent`);
     }
-    const [r, g, b] = [0, 2, 4].map((i) => Number.parseInt(hex.substring(i, i + 2), 16));
+    const [r, g, b] = [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
     return `rgba(${r}, ${g}, ${b}, ${Number(percent) / 100})`;
   });
 }
@@ -291,11 +291,7 @@ function channels(colour: string): [number, number, number] {
   const hex = /^#([0-9a-f]{6})$/i.exec(colour);
   if (hex?.[1]) {
     const h = hex[1];
-    return [0, 2, 4].map((i) => Number.parseInt(h.substring(i, i + 2), 16)) as [
-      number,
-      number,
-      number,
-    ];
+    return [0, 2, 4].map((i) => Number.parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
   }
   const rgba = /^rgba\((\d+), (\d+), (\d+), [\d.]+\)$/.exec(colour);
   if (rgba) {
@@ -463,7 +459,7 @@ function buildTheme() {
   };
 }
 
-// --- serialisation: emits what Biome's formatter would, so the committed file passes `biome ci` --
+// --- serialisation: emits what Oxfmt would, so the committed file passes `vp check` ------------
 
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 const LINE_WIDTH = 100;
@@ -483,10 +479,13 @@ function literal(value: unknown, indent: string): string {
     return JSON.stringify(value);
   }
   if (typeof value === "number") {
-    return String(value);
+    // As the linter writes numbers (unicorn/numeric-separators-style): 16_000, not 16000.
+    return Number.isInteger(value) && Math.abs(value) >= 10_000
+      ? String(value).replaceAll(/\B(?=(\d{3})+$)/g, "_")
+      : String(value);
   }
   const inner = `${indent}  `;
-  // An array of objects breaks one element a line, each object on one line, as Biome prints it.
+  // An array of objects breaks one element a line, each object on one line, as the formatter prints it.
   if (Array.isArray(value) && value.length > 0 && value.every(isPlainObject)) {
     return `[\n${value.map((v) => `${inner}${inlineObject(v)},`).join("\n")}\n${indent}]`;
   }
@@ -496,8 +495,8 @@ function literal(value: unknown, indent: string): string {
   const lines = Object.entries(value as Node).map(([k, v]) => {
     const key = IDENT.test(k) ? k : JSON.stringify(k);
     const line = `${inner}${key}: ${literal(v, inner)},`;
-    // A string too long for one line moves under its key, as Biome prints it (never for keys
-    // shorter than indent width + 3, Prettier's "short key" rule that Biome follows).
+    // A string too long for one line moves under its key, as Oxfmt prints it (never for keys
+    // shorter than indent width + 3, Prettier's "short key" rule that Oxfmt follows).
     return line.length > LINE_WIDTH && typeof v === "string" && key.length >= 5
       ? `${inner}${key}:\n${inner}  ${literal(v, inner)},`
       : line;
@@ -523,7 +522,7 @@ export function renderNativeTokens(): string {
     union("ShadowKey", shadowKeys),
     union("GradientKey", gradientKeys),
     `/** A colour stop: where it sits along the gradient (0 to 1) and its colour, hex or rgba. */\nexport interface NativeGradientStop {\n  readonly offset: number;\n  readonly color: string;\n}`,
-    `/**\n * A material gradient as a native gradient draws it. Linear: the CSS angle in degrees (180 runs top\n * to bottom). Radial: a circle's centre and radius in fractions of the (square) box.\n */\nexport type NativeGradient =\n  | {\n      readonly type: "linear";\n      readonly angle: number;\n      readonly stops: readonly NativeGradientStop[];\n    }\n  | {\n      readonly type: "radial";\n      readonly cx: number;\n      readonly cy: number;\n      readonly r: number;\n      readonly stops: readonly NativeGradientStop[];\n    };`,
+    `/**\n * A material gradient as a native gradient draws it. Linear: the CSS angle in degrees (180 runs top\n * to bottom). Radial: a circle's centre and radius in fractions of the (square) box.\n */\nexport type NativeGradient =\n  | {\n      readonly type: "linear";\n      readonly angle: number;\n      readonly stops: ReadonlyArray<NativeGradientStop>;\n    }\n  | {\n      readonly type: "radial";\n      readonly cx: number;\n      readonly cy: number;\n      readonly r: number;\n      readonly stops: ReadonlyArray<NativeGradientStop>;\n    };`,
     `export interface NativeTheme {\n  readonly colors: Readonly<Record<ColorKey, string>>;\n  readonly shadows: Readonly<Record<ShadowKey, string>>;\n  readonly gradients: Readonly<Record<GradientKey, NativeGradient>>;\n}`,
     `export const light: NativeTheme = ${literal(theme.light, "")};`,
     `export const dark: NativeTheme = ${literal(theme.dark, "")};`,

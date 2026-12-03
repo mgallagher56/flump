@@ -7,7 +7,7 @@ import { VisuallyHidden } from "./VisuallyHidden";
 function luminance(hex: string): number {
   const c = hex.replace("#", "");
   const [r, g, b] = [0, 2, 4].map((i) => {
-    const v = Number.parseInt(c.substring(i, i + 2), 16) / 255;
+    const v = Number.parseInt(c.slice(i, i + 2), 16) / 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   });
   return r * 0.2126 + g * 0.7152 + b * 0.0722;

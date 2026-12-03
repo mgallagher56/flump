@@ -19,10 +19,10 @@ export function isUniqueViolation(err: unknown): boolean {
  * forecaster became a tab in Savings. Stored rows may still carry it; it is filtered out on read
  * (non-destructive: the row is rewritten the next time the user saves).
  */
-const RETIRED_MODULE_KEYS: ReadonlyArray<string> = ["forecast"];
+const RETIRED_MODULE_KEYS: ReadonlySet<string> = new Set(["forecast"]);
 
 function withoutRetiredModules(keys: Array<string>): Array<string> {
-  return keys.filter((k) => !RETIRED_MODULE_KEYS.includes(k));
+  return keys.filter((k) => !RETIRED_MODULE_KEYS.has(k));
 }
 
 // E23 profile facts: validated here so a bad value is a 400, never a CHECK-violation 500.

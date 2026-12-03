@@ -155,7 +155,7 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
             return;
           }
           deleteOutcome.begin();
-          fetcher.submit(
+          void fetcher.submit(
             { intent: "deleteAccount", accountId: confirmDeleteId },
             { method: "POST", action: "/app/savings" },
           );

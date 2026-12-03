@@ -84,6 +84,7 @@ export const ProgressBar: FC<ProgressBarProps> = ({
         aria-valuenow={safeValue}
         aria-valuetext={spokenValue}
         className={cx(progressTrackRecipe({ size: resolvedSize }))}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled track and fill with aria-valuetext; a native <progress> cannot carry the drawn track.
         role="progressbar"
         style={trackStyle}
       >
