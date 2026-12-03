@@ -160,20 +160,28 @@ describe("RouteErrorState", () => {
     expect(drawnText).toEqual(["Where next?", "Home", "Accounts"]);
   });
 
-  it("renders a single still orb on the error card and never animates any error picture", () => {
+  it("renders a single still orb and the figure-free not-found-app picture without motion on every error kind", () => {
     const kinds = [
       "unauthorised",
       "forbidden",
       "not-invited",
       "not-found",
+      "rate-limited",
+      "client",
       "server",
       "unavailable",
+      "bad-response",
+      "unknown",
     ] as const;
     for (const kind of kinds) {
       const { container, unmount } = render(<RouteErrorState kind={kind} />);
       const svg = container.querySelector('svg[data-variant="document"]');
       expect(svg, kind).not.toBeNull();
+      expect(svg?.getAttribute("data-scene"), kind).toBe("not-found-app");
       expect(svg?.hasAttribute("data-scene-settle"), kind).toBe(false);
+      const drawnText = [...(svg?.querySelectorAll("text") ?? [])].map((t) => t.textContent);
+      expect(drawnText, kind).toEqual(["Where next?", "Home", "Accounts"]);
+      expect(drawnText, kind).not.toContain("Example");
       const orbs = container.querySelectorAll('[data-orb-emphasis="still"]');
       expect(orbs, kind).toHaveLength(1);
       expect(orbs[0]?.getAttribute("data-orb-tone")).toBe("sky");
