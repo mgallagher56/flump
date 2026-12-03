@@ -48,7 +48,7 @@ describe("<MotionSetting />", () => {
     expect(localStorage.getItem("flump-motion")).toBeNull();
   });
 
-  it("is a compact card: the Motion heading beside the switch, sized to its content", () => {
+  it("is a compact card: the Motion heading beside the switch, sized to its content, stacked on phones", () => {
     render(<MotionSetting />);
     const section = screen.getByRole("region", { name: "Motion" });
     // The heading and the switch only: no second line under the heading (prototype r4 section 10).
@@ -58,9 +58,8 @@ describe("<MotionSetting />", () => {
     const card = section.querySelector<HTMLElement>("[data-card]");
     expect(card.className).toContain("d_inline-grid");
     expect(card.className).toContain("grid-tc_auto_auto");
-    expect(
-      card.className.split(" ").some((c) => c.startsWith("smDown:") && c.includes("grid-tc_")),
-    ).toBe(false);
+    // Under sm the heading drops above the switch, so a 320px screen never scrolls sideways.
+    expect(card.className).toContain("smDown:grid-tc_minmax(0,_1fr)");
     // At most the sizes token nearest the prototype's 640px (2xl, 672px): no raw width.
     expect(card.className).toContain("max-w_2xl");
   });

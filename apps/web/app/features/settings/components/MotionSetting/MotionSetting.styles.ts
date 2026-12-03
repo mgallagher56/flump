@@ -13,7 +13,7 @@ export const motionSection = cva({
 
 /**
  * The heading beside the switch, sized to its content (prototype: 14px by 18px, at most 640px;
- * `2xl`, 672px, is the nearest sizes token).
+ * `2xl`, 672px, is the nearest sizes token). On phones the heading sits above the switch.
  */
 export const motionCard = cva({
   base: {
@@ -25,6 +25,8 @@ export const motionCard = cva({
     maxWidth: "2xl",
     py: "3.5",
     px: "4.5",
+    // The heading drops above the switch where the two do not fit side by side.
+    smDown: { gridTemplateColumns: "minmax(0, 1fr)", rowGap: "2" },
   },
 });
 
