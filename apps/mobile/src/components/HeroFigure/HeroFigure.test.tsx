@@ -38,7 +38,11 @@ describe("HeroFigure", () => {
     expect(screen.getByText("Net worth")).toBeOnTheScreen();
     expect(screen.getByText("£48,250")).toBeOnTheScreen();
     expect(screen.getByText("Recorded in October")).toBeOnTheScreen();
-    expect(textOf("£48,250").fontSize).toBe(textStyles["heading.lg"].fontSize);
+    // numeric.hero at a phone's width: web's clamp(2.25rem, 1.75rem + 2vw, 3rem) is 36 under 400
+    // points, weight 700, line 43.2 (device check, M1 step 5: the figure drew at 22).
+    expect(textOf("£48,250")).toMatchObject({ fontSize: 36, fontWeight: "700", lineHeight: 43.2 });
+    // At the largest text it shrinks to fit one line, never below numeric.sm (14 of 36).
+    expect(screen.getByText("£48,250").props.minimumFontScale).toBeCloseTo(14 / 36, 6);
     expect(textOf("£48,250").fontVariant).toEqual(["tabular-nums"]);
   });
 
@@ -273,7 +277,8 @@ describe("HeroFigure", () => {
           screen.getByTestId(`h-skeleton-${part}`, { includeHiddenElements: true }).props.style,
         ).height;
       expect(height("label")).toBe(textStyles["label.md"].lineHeight * scale);
-      expect(height("figure")).toBe(textStyles["heading.lg"].lineHeight * scale);
+      // The hero figure's line, numeric.hero's 43.2 on a phone.
+      expect(height("figure")).toBe(43.2 * scale);
       expect(height("line")).toBe(textStyles["body.sm"].lineHeight * scale);
       expect(screen.getByLabelText("Loading your net worth").props.accessibilityState).toEqual({
         busy: true,
