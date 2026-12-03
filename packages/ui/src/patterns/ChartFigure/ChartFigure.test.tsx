@@ -21,6 +21,10 @@ const Probe = () => {
   }, [config]);
   return null;
 };
+/** Clears the recorded config. A function, so the assignment does not narrow `seenConfig` in the test. */
+const resetSeenConfig = () => {
+  seenConfig = undefined;
+};
 
 const SUMMARY = "Balance grows from £1,000 to £12,345 over 10 years.";
 
@@ -135,7 +139,7 @@ describe("ChartFigure Pattern", () => {
   });
 
   it("hands directLabels, annotation and maxTicks to the chart through context", () => {
-    seenConfig = undefined;
+    resetSeenConfig();
     render(
       <ChartFigure
         annotation={{ x: 2030, label: "Paid off, Mar 2030" }}
@@ -157,7 +161,7 @@ describe("ChartFigure Pattern", () => {
   });
 
   it("useChartFigure outside a figure returns the defaults", () => {
-    seenConfig = undefined;
+    resetSeenConfig();
     render(<Probe />);
     expect(seenConfig).toEqual({
       directLabels: false,
@@ -168,7 +172,7 @@ describe("ChartFigure Pattern", () => {
   });
 
   it("names series with direct labels by default, offset off the line end (R2-2)", () => {
-    seenConfig = undefined;
+    resetSeenConfig();
     render(
       <ChartFigure summary={SUMMARY} title="Debt">
         <Probe />
@@ -191,7 +195,7 @@ describe("ChartFigure Pattern", () => {
   });
 
   it("hands the annotation to the chart", () => {
-    seenConfig = undefined;
+    resetSeenConfig();
     render(
       <ChartFigure
         annotation={{ x: "2029-12", label: "Paid off, Dec 2029" }}
@@ -351,7 +355,7 @@ describe("ChartFigure, later changes", () => {
   });
 
   it("hands the chart a legend instead of direct labels when a legend is given", () => {
-    seenConfig = undefined;
+    resetSeenConfig();
     render(
       <ChartFigure legend={<p>Legend</p>} summary={SUMMARY} title="Debt">
         <Probe />
@@ -361,7 +365,7 @@ describe("ChartFigure, later changes", () => {
   });
 
   it("hands the chart a new tick limit when it changes", () => {
-    seenConfig = undefined;
+    resetSeenConfig();
     const figure = (maxTicks: number) => (
       <ChartFigure maxTicks={maxTicks} summary={SUMMARY} title="Debt">
         <Probe />

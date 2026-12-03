@@ -81,6 +81,7 @@ describe("SiteFooter", () => {
   it("compact: links that cannot all fit scroll inside the footer, never widening the page", () => {
     render(
       <SiteFooter
+        bottom={null}
         links={[{ key: "a", label: "Always", href: "/a" }]}
         logo={<a href="/">Logo</a>}
         variant="compact"
@@ -93,14 +94,15 @@ describe("SiteFooter", () => {
   it("compact: the scrolling line leaves room for the links' whole focus ring (WCAG 2.4.7)", () => {
     // The ring reaches 2px (outline) + 2px (offset) = 4px outside the link. Spacing token "1" is
     // 4px, so the scroller's padding holds the ring and the -4px margin cancels it out.
-    const ring = siteFooterCompactLink.raw()._focusVisible as Record<string, string>;
-    expect(ring.outline).toBe("2px solid");
-    expect(ring.outlineOffset).toBe("2px");
-    const nav = siteFooterCompactNav.raw() as Record<string, string>;
+    const ring = siteFooterCompactLink.raw()._focusVisible;
+    expect(ring?.outline).toBe("2px solid");
+    expect(ring?.outlineOffset).toBe("2px");
+    const nav = siteFooterCompactNav.raw();
     expect(nav.padding).toBe("1");
     expect(nav.margin).toBe("-1");
     render(
       <SiteFooter
+        bottom={null}
         links={[{ key: "a", label: "Always", href: "/a" }]}
         logo={<a href="/">Logo</a>}
         variant="compact"

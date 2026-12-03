@@ -1,3 +1,4 @@
+import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import type { BuildContextPackInput, FinancialBaseline } from "@flump/finance-engine";
 
 const BASE: FinancialBaseline = {
@@ -17,10 +18,14 @@ const BASE: FinancialBaseline = {
 };
 
 /** A brand-new user: nothing entered, so every tool falls back to its own defaults. */
-export const emptyUser: BuildContextPackInput = { baseline: { ...BASE } };
+export const emptyUser: BuildContextPackInput = {
+  baseline: { ...BASE },
+  netWorthBasis: { ...DEFAULT_NET_WORTH_BASIS },
+};
 
 /** A renter with a salary and a credit card whose APR is unknown (no `interestRate`). */
 export const renterWithUnknownAprCard: BuildContextPackInput = {
+  netWorthBasis: { ...DEFAULT_NET_WORTH_BASIS },
   baseline: {
     ...BASE,
     age: 29,
@@ -40,6 +45,7 @@ export const renterWithUnknownAprCard: BuildContextPackInput = {
 
 /** A homeowner with a mortgage and an ISA. */
 export const mortgageAndIsa: BuildContextPackInput = {
+  netWorthBasis: { ...DEFAULT_NET_WORTH_BASIS },
   baseline: {
     ...BASE,
     age: 41,
@@ -64,6 +70,7 @@ export const mortgageAndIsa: BuildContextPackInput = {
 
 /** A saver with named institutions, history, a known-APR loan, an unknown-APR card and a budget (E17-N9). */
 export const mixedAccountsWithHistory: BuildContextPackInput = {
+  netWorthBasis: { ...DEFAULT_NET_WORTH_BASIS },
   baseline: { ...BASE, age: 34, annualGrossSalary: 52_000, housingStatus: "RENTING" },
   accounts: [
     {

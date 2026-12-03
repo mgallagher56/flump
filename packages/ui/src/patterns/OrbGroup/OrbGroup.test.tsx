@@ -7,7 +7,15 @@ import { orbGroupGlobalCss } from "./OrbGroup.styles";
 
 type Style = Record<string, any>;
 const css = orbGroupGlobalCss as Record<string, Style>;
-const slot = (n: number): Style => css[`[data-orb-group] > [data-orb="${n}"]`];
+/** The global style for a selector, failing clearly when the styles do not define it. */
+const at = (selector: string): Style => {
+  const style = css[selector];
+  if (style === undefined) {
+    throw new Error(`no style for ${selector}`);
+  }
+  return style;
+};
+const slot = (n: number): Style => at(`[data-orb-group] > [data-orb="${n}"]`);
 
 /*
  * The header orbs drift only while the device allows motion, the person has not paused it, the
@@ -157,7 +165,7 @@ describe("OrbGroup", () => {
   it("animates transform only, and asks for will-change only while running", () => {
     const { container } = render(<OrbGroup area="accounts" />);
     expect(groupOf(container).querySelector('[data-orb="1"]')).not.toBeNull();
-    const drift = css["[data-orb]"]._motionSafe;
+    const drift = at("[data-orb]")._motionSafe;
     const still = "html:not([data-motion=reduce])";
     const running = `${still} [data-motion-state=running] > &`;
     const paused = `${still} [data-motion-state=paused] > &`;

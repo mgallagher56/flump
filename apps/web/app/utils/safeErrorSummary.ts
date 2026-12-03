@@ -5,6 +5,7 @@
 export function safeErrorSummary(err: unknown): string {
   const name = err instanceof Error ? err.name : typeof err;
   const message = err instanceof Error ? err.message : "";
-  const phrase = message.split(":")[0].trim().slice(0, 80);
+  // split always returns at least one part; the fallback only states that to the type checker.
+  const phrase = (message.split(":")[0] ?? "").trim().slice(0, 80);
   return `${name}${phrase ? ` (${phrase})` : ""}`;
 }

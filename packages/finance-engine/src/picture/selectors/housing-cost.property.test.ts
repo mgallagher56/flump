@@ -18,6 +18,7 @@ const PARAMS = { seed: 20_261_114, numRuns: 200 } as const;
 
 const takeHome = (monthly: number): Figure<TakeHome> =>
   figureKnown<TakeHome>({
+    basis: "worked-out",
     monthly,
     annual: monthly * 12,
     incomeTax: 0,

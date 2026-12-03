@@ -25,6 +25,13 @@ const MIGRATION_SOURCE = readFileSync(
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 const squash = (text: string): string => text.replaceAll(/\s+/g, " ").trim();
 
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 describe("seed-cleanup-preview (SQL generation)", () => {
   const sql = buildPreviewSql();
 
@@ -71,8 +78,8 @@ describe("seed-cleanup-preview (SQL generation)", () => {
     expect(whereClauses).toHaveLength(1);
     expect(budgetWhere).toHaveLength(1);
     const text = squash(sql);
-    expect(text).toContain(squash(whereClauses[0].slice(0, -1)));
-    expect(text).toContain(squash(budgetWhere[0].slice(0, -1)));
+    expect(text).toContain(squash(defined(whereClauses[0]).slice(0, -1)));
+    expect(text).toContain(squash(defined(budgetWhere[0]).slice(0, -1)));
   });
 
   test("rejects a malformed fingerprint instead of building SQL from it", () => {
@@ -114,21 +121,25 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-cleanup-preview (real Postgres)", () =>
         process.stdout.write = originalWrite;
       }
       countsAfter = await tableCounts(client);
-      ownerPlainTaxRowsAfter = (
-        await client.query(
-          `SELECT count(*)::int AS n FROM tax_records WHERE user_id = $1 AND name IN ('owner-plain-tax', $2)`,
-          [OWNER, SENTINEL_NAME],
-        )
-      ).rows[0].n;
-      sentinelRowsAfter = Number(
+      ownerPlainTaxRowsAfter = defined(
         (
-          await client.query(
-            `SELECT (SELECT count(*)::int FROM accounts WHERE name = $1) + (SELECT count(*) FROM budget_entries WHERE name = $1)
+          await client.query<{ n: number }>(
+            `SELECT count(*)::int AS n FROM tax_records WHERE user_id = $1 AND name IN ('owner-plain-tax', $2)`,
+            [OWNER, SENTINEL_NAME],
+          )
+        ).rows[0],
+      ).n;
+      sentinelRowsAfter = Number(
+        defined(
+          (
+            await client.query<{ n: unknown }>(
+              `SELECT (SELECT count(*)::int FROM accounts WHERE name = $1) + (SELECT count(*) FROM budget_entries WHERE name = $1)
              + (SELECT count(*) FROM user_profiles WHERE display_name = $1) + (SELECT count(*) FROM mcp_tokens WHERE name = $1)
              + (SELECT count(*) FROM bank_connections WHERE institution_name = $1) AS n`,
-            [SENTINEL_NAME],
-          )
-        ).rows[0].n,
+              [SENTINEL_NAME],
+            )
+          ).rows[0],
+        ).n,
       );
     });
   });
@@ -175,7 +186,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-cleanup-preview (real Postgres)", () =>
   });
 
   test("preview counts equal the actual row deltas", () => {
-    const deleted = (table: string) => countsBefore[table] - countsAfter[table];
+    const deleted = (table: string) => defined(countsBefore[table]) - defined(countsAfter[table]);
     expect(deleted("tax_records")).toBe(
       loggedCount("taxRecords") + parse(previewOut, "mockIdentityRows.tax_records"),
     );

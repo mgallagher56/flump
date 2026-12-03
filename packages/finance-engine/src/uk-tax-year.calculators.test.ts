@@ -101,6 +101,9 @@ describe("calculateIncomeTaxOnTaxable, Scottish bands with the 20% band first", 
     // With extension 5,000 the 20% band ends at 15,000 and the 40% band starts there.
     // Taxable 20,000: 15,000 x 20% = 3,000; 5,000 x 40% = 2,000. Total 5,000.
     const base = getUkTaxYearRules("2026/27");
+    if (base.scotland === null) {
+      throw new Error("expected Scottish rates for 2026/27");
+    }
     const rules = {
       ...base,
       scotland: {

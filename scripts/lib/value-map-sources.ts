@@ -32,19 +32,24 @@ const COLUMN_DECORATOR =
 const parse = (file: string, source: string) =>
   ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 
-const decoratorCall = (
-  node: ts.Node,
-): Array<{ name: string; args: ReadonlyArray<ts.Expression> }> =>
-  (ts.canHaveDecorators(node) ? (ts.getDecorators(node) ?? []) : []).flatMap((d) => {
-    const e = d.expression;
-    if (ts.isCallExpression(e) && ts.isIdentifier(e.expression)) {
-      return [{ name: e.expression.text, args: e.arguments }];
-    }
-    if (ts.isIdentifier(e)) {
-      return [{ name: e.text, args: [] }];
-    }
-    return [];
-  });
+interface DecoratorCall {
+  name: string;
+  args: ReadonlyArray<ts.Expression>;
+}
+
+const decoratorCall = (node: ts.Node): Array<DecoratorCall> =>
+  (ts.canHaveDecorators(node) ? (ts.getDecorators(node) ?? []) : []).flatMap(
+    (d): Array<DecoratorCall> => {
+      const e = d.expression;
+      if (ts.isCallExpression(e) && ts.isIdentifier(e.expression)) {
+        return [{ name: e.expression.text, args: e.arguments }];
+      }
+      if (ts.isIdentifier(e)) {
+        return [{ name: e.text, args: [] }];
+      }
+      return [];
+    },
+  );
 
 const stringProp = (obj: ts.ObjectLiteralExpression, key: string): string | undefined => {
   for (const p of obj.properties) {
@@ -384,7 +389,9 @@ export function stringConstants(source: string): Map<string, Array<string>> {
   for (const m of source.matchAll(
     /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::\s*string\s*)?=\s*(["'`])([^"'`$\\\n]*)\2/g,
   )) {
-    out.set(m[1], [...(out.get(m[1]) ?? []), m[3]]);
+    // Groups 1 and 3 always take part in a match; the `?? ""` fallbacks never apply.
+    const name = m[1] ?? "";
+    out.set(name, [...(out.get(name) ?? []), m[3] ?? ""]);
   }
   return out;
 }
@@ -412,7 +419,8 @@ function importedValues(
   const candidates = shared.get(name) ?? [];
   let spec: string | undefined;
   for (const m of code.matchAll(IMPORT_NAMED)) {
-    if (m[1].split(",").some((part) => part.trim().replace(/^type\s+/, "") === name)) {
+    // Group 1 always takes part in a match; the `?? ""` fallback never applies.
+    if ((m[1] ?? "").split(",").some((part) => part.trim().replace(/^type\s+/, "") === name)) {
       spec = m[2];
     }
   }
@@ -470,12 +478,13 @@ export function findStorageKeys(
     found.set(`${key}\u0000${line}`, { key, file, line });
   };
   for (const m of code.matchAll(KEY_LITERAL)) {
-    add(m[2], m.index ?? 0);
+    add(m[2] ?? "", m.index ?? 0); // group 2 always takes part in a match
   }
   for (const m of code.matchAll(STORAGE_CALL)) {
     const at = m.index ?? 0;
     if (m[2] !== undefined) {
-      add(m[4] ? `${m[3]}*` : m[3], at);
+      // Group 3 sits in group 2's alternative, so it is set whenever group 2 is.
+      add(m[4] ? `${m[3] ?? ""}*` : (m[3] ?? ""), at);
     }
     const name = m[1] ?? m[5];
     if (!name) {

@@ -1,3 +1,5 @@
+import { IncomingMessage } from "node:http";
+import { Socket } from "node:net";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { FailedAuthLimiter } from "../auth/failed-auth-limiter.js";
@@ -6,6 +8,15 @@ import type { VerifiedToken } from "../auth/token-verifier.js";
 import { createFakeImports, SEEDED_BATCH_ID } from "../testing/fake-imports.js";
 import type { McpUserDataProvider } from "../types.js";
 import { countToolCalls, HttpMcpHandler, MAX_BATCH_COUNTED, MAX_BODY_BYTES } from "./http.js";
+
+/** A real Node request carrying the fields a test sets; the handler reads headers, ip and body. */
+function nodeReq(init: {
+  headers?: NodeJS.Dict<string | Array<string>>;
+  ip?: string;
+  body?: unknown;
+}) {
+  return Object.assign(new IncomingMessage(new Socket()), init);
+}
 
 const newHandler = () => new HttpMcpHandler({ dataProvider: {} as McpUserDataProvider });
 const PAT = "flump_pat_0123456789abcdef0123456789abcdef";
@@ -48,7 +59,10 @@ describe("HttpMcpHandler auth failures", () => {
           return this;
         },
       };
-      await handler.handleExpressRequest({ headers: header ? { authorization: header } : {} }, res);
+      await handler.handleExpressRequest(
+        nodeReq({ headers: header ? { authorization: header } : {} }),
+        res,
+      );
       expect(status).toBe(401);
     });
   }
@@ -100,7 +114,7 @@ describe("HttpMcpHandler hardening", () => {
         },
       };
       await h.handleExpressRequest(
-        { ip: "7.7.7.7", headers: { authorization: `Bearer ${PAT}` } },
+        nodeReq({ ip: "7.7.7.7", headers: { authorization: `Bearer ${PAT}` } }),
         res,
       );
       return out;
@@ -137,7 +151,7 @@ describe("HttpMcpHandler hardening", () => {
         return this;
       },
     };
-    await h.handleExpressRequest({ headers: {} }, eres);
+    await h.handleExpressRequest(nodeReq({ headers: {} }), eres);
     expect(JSON.stringify(sent)).not.toContain("hunter2");
   });
 
@@ -233,7 +247,7 @@ describe("HttpMcpHandler hardening", () => {
     await limiter.attempt("7.7.7.8"); // a failed guess: counted, never given back
     const res: any = { status: () => res, setHeader: () => res, json: () => res };
     await handler.handleExpressRequest(
-      { ip: "7.7.7.8", headers: { authorization: "Bearer dev-secret" } },
+      nodeReq({ ip: "7.7.7.8", headers: { authorization: "Bearer dev-secret" } }),
       res,
     );
     await limiter.attempt("7.7.7.8");
@@ -299,7 +313,8 @@ describe("usage counted per tools/call", () => {
     setHeader: () => expressRes,
     json: () => expressRes,
   };
-  const expressReq = (body: unknown) => ({ headers: { authorization: `Bearer ${PAT}` }, body });
+  const expressReq = (body: unknown) =>
+    nodeReq({ headers: { authorization: `Bearer ${PAT}` }, body });
 
   it("countToolCalls handles single, batch and junk bodies", () => {
     expect(countToolCalls(rpc("tools/call"))).toBe(1);
@@ -483,7 +498,7 @@ describe("HttpMcpHandler kill switch and Origin validation (E20-N18)", () => {
   it("express: 503 before auth when disabled", async () => {
     const h = new HttpMcpHandler({ dataProvider: dp, isEnabled: () => false });
     const { out, res } = expressRes();
-    await h.handleExpressRequest({ headers: {} }, res);
+    await h.handleExpressRequest(nodeReq({ headers: {} }), res);
     expect(out.status).toBe(503);
   });
 
@@ -504,13 +519,13 @@ describe("HttpMcpHandler kill switch and Origin validation (E20-N18)", () => {
     for (let i = 0; i < 3; i++) {
       const { out, res } = expressRes();
       await h.handleExpressRequest(
-        { headers: { origin: "https://evil.example" }, ip: "1.1.1.1" },
+        nodeReq({ headers: { origin: "https://evil.example" }, ip: "1.1.1.1" }),
         res,
       );
       expect(out.status).toBe(403);
     }
     const { out, res } = expressRes();
-    await h.handleExpressRequest({ headers: {}, ip: "1.1.1.1" }, res);
+    await h.handleExpressRequest(nodeReq({ headers: {}, ip: "1.1.1.1" }), res);
     expect(out.status).toBe(401);
   });
 
@@ -549,7 +564,7 @@ describe("HttpMcpHandler kill switch and Origin validation (E20-N18)", () => {
     const h = new HttpMcpHandler({ dataProvider: dp, allowedOrigins: ["https://app.example.com"] });
     const { out, res } = expressRes();
     await h.handleExpressRequest(
-      { headers: { origin: ["https://app.example.com", "https://evil.example"] } },
+      nodeReq({ headers: { origin: ["https://app.example.com", "https://evil.example"] } }),
       res,
     );
     expect(out.status).toBe(403);
@@ -558,7 +573,7 @@ describe("HttpMcpHandler kill switch and Origin validation (E20-N18)", () => {
   it("express: a listed Origin reaches auth (401 without a token)", async () => {
     const h = new HttpMcpHandler({ dataProvider: dp, allowedOrigins: ["https://app.example.com"] });
     const { out, res } = expressRes();
-    await h.handleExpressRequest({ headers: { origin: "https://app.example.com" } }, res);
+    await h.handleExpressRequest(nodeReq({ headers: { origin: "https://app.example.com" } }), res);
     expect(out.status).toBe(401);
   });
 

@@ -5,6 +5,14 @@ import { css } from "../../../styled-system/css";
 import { Tabs } from "./Tabs";
 import type { TabItem, TabsSize } from "./Tabs";
 
+/** The value, or a clear failure when the story expected one. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 const meta: Meta<typeof Tabs> = {
   title: "2. Primitives/Tabs",
   component: Tabs,
@@ -137,8 +145,8 @@ const itemCountsPlay: Story["play"] = async ({ canvasElement }) => {
     const [first, second] = within(canvas.getByRole("tablist", { name: "Two views" })).getAllByRole(
       "tab",
     );
-    await expect(Math.round(first.getBoundingClientRect().top)).toBe(
-      Math.round(second.getBoundingClientRect().top),
+    await expect(Math.round(defined(first).getBoundingClientRect().top)).toBe(
+      Math.round(defined(second).getBoundingClientRect().top),
     );
     for (const name of ["Three tools", "Four sections"]) {
       await expect(scrollerOf(name)).not.toHaveAttribute("data-overflow-start");

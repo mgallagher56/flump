@@ -5,14 +5,15 @@ import { parseSliderEntry, SliderField } from "./SliderField";
 import { sliderPillInput } from "./SliderField.styles";
 
 function lum(hex: string): number {
-  const c = [1, 3, 5].map((i) => {
+  const channel = (i: number) => {
     const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  return c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
+  };
+  return channel(1) * 0.2126 + channel(3) * 0.7152 + channel(5) * 0.0722;
 }
 function ratio(a: string, b: string): number {
-  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  const hi = Math.max(lum(a), lum(b));
+  const lo = Math.min(lum(a), lum(b));
   return (hi + 0.05) / (lo + 0.05);
 }
 

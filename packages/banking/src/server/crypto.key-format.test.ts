@@ -5,7 +5,7 @@ import {
   bankingKeyFormatWarnings,
   looksLikeGeneratedKey,
   resolveBankingKeyring,
-} from "./crypto";
+} from "./crypto.js";
 
 // E3 D-11: keys that are not 32 generated random bytes are warned about, never refused.
 // Sample keys are built at runtime; none is a real secret.

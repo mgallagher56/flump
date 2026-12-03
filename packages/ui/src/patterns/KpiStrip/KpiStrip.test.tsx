@@ -252,12 +252,12 @@ describe("KpiStrip Pattern", () => {
   it("rejects a fifth item at compile time", () => {
     render(
       <KpiStrip
-        // @ts-expect-error a strip holds at most four items
         items={[
           <i key="1">1</i>,
           <i key="2">2</i>,
           <i key="3">3</i>,
           <i key="4">4</i>,
+          // @ts-expect-error a strip holds at most four items
           <i key="5">5</i>,
         ]}
       />,

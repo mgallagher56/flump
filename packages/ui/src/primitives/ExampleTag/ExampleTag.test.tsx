@@ -35,7 +35,7 @@ describe("ExampleTag", () => {
   });
 
   it("keeps a real border so it shows in forced colours", () => {
-    const style = exampleTagRecipe.raw({}) as Record<string, string>;
+    const style = exampleTagRecipe.raw({});
     expect(style.borderWidth).toBe("1px");
     expect(style.borderStyle).toBe("solid");
     expect(style.forcedColorAdjust).toBeUndefined();

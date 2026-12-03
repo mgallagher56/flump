@@ -5,13 +5,18 @@ import { chromium } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 
 const [OUT, GROUP] = process.argv.slice(2);
-const O: Record<string, string> = {
+// Without an output folder `join` below would throw anyway; say why instead.
+if (OUT === undefined) {
+  throw new Error("Usage: ref-final.ts <out> <screens|onboarding|drawer|motion|reduced|trend>");
+}
+const O = {
   data: "http://localhost:5180",
   empty: "http://localhost:5181",
   new: "http://localhost:5182",
   checkin: "http://localhost:5183",
   terms: "http://localhost:5184",
-};
+} as const satisfies Record<string, string>;
+type Stack = keyof typeof O;
 const WIDTHS = [390, 1000, 1440];
 const HEIGHTS = [700, 900];
 const THEMES = ["light", "dark"] as const;
@@ -38,7 +43,7 @@ const prep = async (p: Page) => {
 };
 const url = (o: string, path: string, theme: string, capture = true) =>
   `${o}${path}${path.includes("?") ? "&" : "?"}level=2&theme=${theme}${capture ? "&capture=1" : ""}`;
-const signIn = async (p: Page, stacks: Array<string>) => {
+const signIn = async (p: Page, stacks: Array<Stack>) => {
   for (const s of stacks) {
     await p.goto(`${O[s]}/login`).catch(() => {});
     await p.waitForLoadState("networkidle").catch(() => {});
@@ -55,7 +60,7 @@ const shoot = async (p: Page, dir: string, w: number, h: number, t: string) => {
 let n = 0;
 
 if (GROUP === "screens") {
-  const SCREENS: Array<[string, string, string]> = [
+  const SCREENS: Array<[string, string, Stack]> = [
     ["home", "/", "data"],
     ["home-empty", "/", "empty"],
     ["accounts", "/app/accounts", "data"],
@@ -201,7 +206,7 @@ const record = async (
   w: number,
   h: number,
   body: (p: Page) => Promise<void>,
-  stacks: Array<string>,
+  stacks: Array<Stack>,
 ) => {
   const dir = join(OUT, "motion");
   mkdirSync(dir, { recursive: true });

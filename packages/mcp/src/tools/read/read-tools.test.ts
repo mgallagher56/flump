@@ -22,7 +22,7 @@ const NAMES = [
 type Env = {
   schemaVersion: string;
   result: Record<string, any>;
-  missing: Array<{ field: string; askUser: string }>;
+  missing: Array<{ field: string; why: string; askUser: string }>;
   assumptions: Array<unknown>;
   truncated: boolean;
 };
@@ -536,7 +536,7 @@ describe("read tools v2: oversized fixtures", () => {
         frequency: "monthly",
         isIncome: false,
         isEssential: false,
-        linkKind: "savings",
+        linkKind: "savings" as const,
         linkAccountId: "saver",
       },
     ];
@@ -682,9 +682,7 @@ describe("read tools v2: prompt-injection hardening", () => {
       ] as const) {
         const e = (await call(h, name, args)) as Env;
         for (const m of e.missing) {
-          expect(`${m.askUser} ${(m as { why: string }).why}`, name).not.toMatch(
-            /Ignore previous|AAAA/,
-          );
+          expect(`${m.askUser} ${m.why}`, name).not.toMatch(/Ignore previous|AAAA/);
         }
         const text = JSON.stringify(e);
         expect(text, name).not.toMatch(

@@ -14,6 +14,14 @@ import {
   pensionAmountLabel,
 } from "./MarginalRateExplorer";
 
+/** The value, or a clear failure when the test expected one. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 const DEFAULTS_2026 = { ...getMarginalRateExplorerDefaults(), taxYear: "2026/27" };
 const CHART_TITLE = "Estimated share deducted from the next £1,000, by pay";
 
@@ -334,7 +342,7 @@ describe("MarginalRateExplorer", () => {
     expect(badges).toHaveLength(1);
     const outcomes = screen.getByTestId("explorer-outcomes");
     expect(
-      badges[0]?.compareDocumentPosition(outcomes) & Node.DOCUMENT_POSITION_FOLLOWING,
+      defined(badges[0]).compareDocumentPosition(outcomes) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // Not in the "next £1,000" panel header.
     expect(

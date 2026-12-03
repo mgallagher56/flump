@@ -5,9 +5,9 @@
 // GitHub's ubuntu runners), else
 // `docker exec -i $E18_PG_CONTAINER psql` (default container e18-a01-pg) so the tests work on
 // machines without libpq.
-import type { Client } from "pg";
 import { assertSafeTestDatabase } from "../../apps/backend/src/testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../apps/backend/src/testing/dbTestMode";
+import type { PgClient, PgClientConfig } from "./pg-client";
 
 // Read through a local alias: these are test-only variables, not Turborepo task inputs.
 const env: Record<string, string | undefined> = process.env;
@@ -27,11 +27,11 @@ export function guardTestDatabase(): string {
   return TEST_DATABASE_URL;
 }
 
-export async function withClient<T>(fn: (client: Client) => Promise<T>): Promise<T> {
+export async function withClient<T>(fn: (client: PgClient) => Promise<T>): Promise<T> {
   // pg is only installed under apps/backend (workspace-isolated), and importing it lazily keeps
   // these files loadable, and the tests skippable, where TEST_DATABASE_URL is unset.
   const { Client: PgClient } = (await import("../../apps/backend/node_modules/pg")) as {
-    Client: new (config: { connectionString: string }) => Client;
+    Client: new (config: PgClientConfig) => PgClient;
   };
   const client = new PgClient({ connectionString: guardTestDatabase() });
   await client.connect();
@@ -43,7 +43,7 @@ export async function withClient<T>(fn: (client: Client) => Promise<T>): Promise
 }
 
 // Just enough of TypeORM's QueryRunner for the migrations under test.
-function pgQueryRunner(client: Client) {
+function pgQueryRunner(client: PgClient) {
   return {
     connection: {
       options: { migrationsTableName: "migrations" },
@@ -63,7 +63,7 @@ function pgQueryRunner(client: Client) {
 }
 
 export async function runInTransaction(
-  client: Client,
+  client: PgClient,
   migration: { up: (qr: never) => Promise<void>; transaction?: boolean },
 ): Promise<void> {
   // Like TypeORM: a migration that sets `transaction = false` (CREATE INDEX CONCURRENTLY) runs bare.
@@ -81,7 +81,7 @@ export async function runInTransaction(
   }
 }
 
-export async function resetSchema(client: Client): Promise<void> {
+export async function resetSchema(client: PgClient): Promise<void> {
   await client.query("DROP SCHEMA public CASCADE");
   await client.query("CREATE SCHEMA public");
   await client.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');

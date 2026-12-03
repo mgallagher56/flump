@@ -35,7 +35,7 @@ describe("parseDrillLog", () => {
   });
 
   test("an entry without a filled result is unknown", () => {
-    expect(parseDrillLog(LOG(entry("2026-11-20", "")))[0].result).toBe("unknown");
+    expect(parseDrillLog(LOG(entry("2026-11-20", "")))[0]?.result).toBe("unknown");
   });
 
   test("requires the Entries section", () => {

@@ -2,6 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
 import { DirectionCSignoff } from "./DirectionCSignoff";
 
+/** The value, or a clear failure when the story expected one. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 const meta: Meta<typeof DirectionCSignoff> = {
   title: "1. Foundations/Midnight and Mint sign-off",
   component: DirectionCSignoff,
@@ -29,14 +37,15 @@ const luminance = ([r, g, b]: [number, number, number]): number => {
 };
 
 const contrast = (a: string, b: string): number => {
-  const [l1, l2] = [luminance(parseRgb(a)), luminance(parseRgb(b))].sort((p, q) => q - p);
+  const l1 = Math.max(luminance(parseRgb(a)), luminance(parseRgb(b)));
+  const l2 = Math.min(luminance(parseRgb(a)), luminance(parseRgb(b)));
   return (l1 + 0.05) / (l2 + 0.05);
 };
 
 const play: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  const hero = canvas.getAllByTestId("signoff-hero")[0];
-  const figure = canvas.getAllByTestId("signoff-hero-figure")[0];
+  const hero = defined(canvas.getAllByTestId("signoff-hero")[0]);
+  const figure = defined(canvas.getAllByTestId("signoff-hero-figure")[0]);
   await expect(figure).toHaveTextContent("£97,750");
   await expect(within(hero).getByText("Sample data")).toBeVisible();
 
@@ -48,7 +57,7 @@ const play: Story["play"] = async ({ canvasElement }) => {
   await expect(contrast(getComputedStyle(label).color, heroBg)).toBeGreaterThanOrEqual(4.5);
 
   // Keyboard focus ring is visible on a button.
-  const button = canvas.getAllByRole("button", { name: "Add missing details" })[0];
+  const button = defined(canvas.getAllByRole("button", { name: "Add missing details" })[0]);
   await userEvent.tab();
   let guard = 0;
   while (document.activeElement !== button && guard < 12) {

@@ -15,6 +15,12 @@ type Env = {
     incomeFromStatePensionAgeGbp: Band;
     differenceBeforeStatePensionAgeGbp: Band;
     differenceFromStatePensionAgeGbp: Band;
+    estimatedYearlyIncomeAfterTaxGbp: Band;
+    estimatedIncomeTaxYearlyGbp: Band;
+    incomeBeforeStatePensionAgeAfterTaxGbp: Band;
+    incomeFromStatePensionAgeAfterTaxGbp: Band;
+    taxFreeLumpSumGbp: Band;
+    assumptions: { withdrawalMethod: string; taxRegionAssumed: boolean };
   };
   missing: Array<{ field: string; askUser: string }>;
   assumptions: Array<{ field: string; value?: unknown; source: string }>;

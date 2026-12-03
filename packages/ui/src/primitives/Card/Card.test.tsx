@@ -5,6 +5,14 @@ import { materialGradients } from "../../tokens";
 import { Card } from "./Card";
 import { cardRecipe } from "./Card.styles";
 
+/** The value, or a clear failure when the test expected one. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 describe("Card Primitive", () => {
   it("renders children with surface styling", () => {
     render(<Card>Portfolio Summary Content</Card>);
@@ -203,7 +211,8 @@ describe("Card grain (G1; app redesign 2.1)", () => {
         <Card grain="none">b</Card>
       </>,
     );
-    const [a, b] = Array.from(container.children);
+    const a = defined(container.children[0]);
+    const b = defined(container.children[1]);
     expect(b.className).toBe(a.className);
     expect(a.getAttribute("data-grain")).toBeNull();
     expect(a.hasAttribute("data-card")).toBe(false);

@@ -7,7 +7,13 @@ import type { OrbTone } from "./OrbImage";
 import { orbImageGlobalCss } from "./OrbImage.styles";
 
 type Style = Record<string, any>;
-const rule = (selector: string): Style => (orbImageGlobalCss as Record<string, Style>)[selector];
+const rule = (selector: string): Style => {
+  const style = (orbImageGlobalCss as Record<string, Style>)[selector];
+  if (style === undefined) {
+    throw new Error(`no style for ${selector}`);
+  }
+  return style;
+};
 const ORBS_CSS = readFileSync(path.resolve(__dirname, "../../assets/orbs/orbs.css"), "utf8");
 
 const orbOf = (container: HTMLElement) => container.firstElementChild as HTMLElement;

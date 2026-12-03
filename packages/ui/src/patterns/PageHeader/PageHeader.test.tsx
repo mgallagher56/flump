@@ -6,7 +6,9 @@ import { SHORT_VIEWPORT } from "./PageHeader.styles";
 
 describe("PageHeader Pattern", () => {
   it("marks the title gap only on a header that had a page icon, and draws no icon", () => {
-    const { container, rerender } = render(<PageHeader illustration="savings" title="Savings" />);
+    const { container, rerender } = render(
+      <PageHeader illustration="empty-savings" title="Savings" />,
+    );
     const header = container.querySelector("header");
     expect(header?.hasAttribute("data-title-gap")).toBe(true);
     expect(container.querySelector("svg")).toBeNull();

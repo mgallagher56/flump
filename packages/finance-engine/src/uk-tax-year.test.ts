@@ -26,6 +26,14 @@ import {
 } from "./uk-tax-year.js";
 import type { UkStudentLoanPlanKey } from "./uk-tax-year.js";
 
+/** The looked-up value, or a clear failure at the lookup when it is missing. */
+function defined<T>(value: T | undefined, what: string): T {
+  if (value === undefined) {
+    throw new Error(`expected ${what}`);
+  }
+  return value;
+}
+
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -61,7 +69,7 @@ describe("month bucketing versus the 6 April date boundary (documented granulari
     id: "r",
     userId: "u",
     name: "n",
-    source: "employment",
+    source: "paye",
     type: "income",
     category: "salary",
     amount: 100,
@@ -69,6 +77,8 @@ describe("month bucketing versus the 6 April date boundary (documented granulari
     date,
     endDate: null,
     notes: null,
+    receiptFilename: null,
+    receiptMimeType: null,
     createdAt: "2024-01-01T00:00:00Z",
     updatedAt: "2024-01-01T00:00:00Z",
   });
@@ -256,13 +266,13 @@ describe("getUkTaxYearRules", () => {
   it("adds student loan tables for 2020/21 to 2022/23 from GOV.UK employer pages", () => {
     const p = (y: (typeof SUPPORTED_UK_TAX_YEARS)[number]) =>
       getUkTaxYearRules(y).studentLoans.plans;
-    expect(p("2020/21").plan1.threshold).toBe(19_390);
+    expect(defined(p("2020/21").plan1, "the Plan 1 rules for 2020/21").threshold).toBe(19_390);
     expect(p("2020/21").plan2.threshold).toBe(26_575);
     expect(p("2020/21").postgrad.threshold).toBe(21_000);
-    expect(p("2021/22").plan1.threshold).toBe(19_895);
+    expect(defined(p("2021/22").plan1, "the Plan 1 rules for 2021/22").threshold).toBe(19_895);
     expect(p("2021/22").plan2.threshold).toBe(27_295);
     expect(p("2021/22").plan4?.threshold).toBe(25_000);
-    expect(p("2022/23").plan1.threshold).toBe(20_195);
+    expect(defined(p("2022/23").plan1, "the Plan 1 rules for 2022/23").threshold).toBe(20_195);
     expect(p("2022/23").plan2.threshold).toBe(27_295);
     expect(p("2022/23").plan4?.threshold).toBe(25_375);
     // Not on the page / did not exist: absent, never invented.
@@ -383,6 +393,9 @@ describe("calculateIncomeTaxOnTaxable", () => {
 describe("calculateIncomeTaxOnTaxable Scottish band lookup", () => {
   it("keys the extension on the 20% rate, so renaming the Basic band does not silently disable it", () => {
     const r27 = getUkTaxYearRules("2026/27");
+    if (r27.scotland === null) {
+      throw new Error("expected Scottish rates for 2026/27");
+    }
     const renamed = {
       ...r27,
       scotland: {
@@ -397,6 +410,9 @@ describe("calculateIncomeTaxOnTaxable Scottish band lookup", () => {
 
   it("throws when no Scottish band carries the 20% rate", () => {
     const r27 = getUkTaxYearRules("2026/27");
+    if (r27.scotland === null) {
+      throw new Error("expected Scottish rates for 2026/27");
+    }
     const broken = {
       ...r27,
       scotland: {
@@ -445,12 +461,12 @@ describe("NI, Class 4, employer NI and student loan calculators", () => {
     // Sources: https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026
     // and ...-2026-to-2027. 2025/26 previously held the 2026/27 figures.
     const p25 = getUkTaxYearRules("2025/26").studentLoans.plans;
-    expect(p25.plan1.threshold).toBe(26_065);
+    expect(defined(p25.plan1, "the Plan 1 rules for 2025/26").threshold).toBe(26_065);
     expect(p25.plan2.threshold).toBe(28_470);
     expect(p25.plan4?.threshold).toBe(32_745);
     expect(p25.postgrad.threshold).toBe(21_000);
     const p26 = getUkTaxYearRules("2026/27").studentLoans.plans;
-    expect(p26.plan1.threshold).toBe(26_900);
+    expect(defined(p26.plan1, "the Plan 1 rules for 2026/27").threshold).toBe(26_900);
     expect(p26.plan2.threshold).toBe(29_385);
     expect(p26.plan4?.threshold).toBe(33_795);
     expect(p26.plan5?.threshold).toBe(25_000);
@@ -490,7 +506,10 @@ describe("T3b NI table data: mid-year changes use the documented annual approach
     expect(getUkTaxYearRules("2024/25").ni.class1.lowerEarningsLimit).toBe(6396);
     expect(getUkTaxYearRules("2025/26").ni.class1.lowerEarningsLimit).toBe(6500);
     expect(getUkTaxYearRules("2026/27").ni.class1.lowerEarningsLimit).toBe(6708);
-    expect(UK_NATIONAL_INSURANCE["2023/24"].class2.smallProfitsThreshold).toBe(6725);
+    expect(
+      defined(UK_NATIONAL_INSURANCE["2023/24"], "the 2023/24 National Insurance table").class2
+        .smallProfitsThreshold,
+    ).toBe(6725);
   });
 
   it("UK_NATIONAL_INSURANCE 2023/24 class1 mainRate is not 0.08", () => {

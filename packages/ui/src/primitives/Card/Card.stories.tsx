@@ -4,6 +4,14 @@ import { css } from "../../../styled-system/css";
 import { Heading } from "../Heading";
 import { Card } from "./Card";
 
+/** The value, or a clear failure when the story expected one. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 const row = css({ display: "flex", gap: "4", flexWrap: "wrap" });
 
 const meta: Meta<typeof Card> = {
@@ -245,7 +253,10 @@ const grainPlay =
       "standard",
       "standard",
     ]);
-    const [figure, control, glass] = cards.map((c) => getComputedStyle(c));
+    const styles = cards.map((c) => getComputedStyle(c));
+    const figure = defined(styles[0]);
+    const control = defined(styles[1]);
+    const glass = defined(styles[2]);
     await expect(figure.backgroundImage).toContain(`grain-figure-${theme}`);
     await expect(control.backgroundImage).toContain(`grain-standard-${theme}`);
     await expect(glass.backgroundImage).toContain(`grain-standard-${theme}`);

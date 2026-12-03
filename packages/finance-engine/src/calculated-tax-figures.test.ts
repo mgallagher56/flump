@@ -65,7 +65,7 @@ describe("calculatedMortgageInterest", () => {
   it("carries the latest balance into months with no record, including one from before the year", () => {
     // One record in March 2026 (the year before) of 150,000: every month of 2026/27 uses it.
     const balances = [{ year: 2026, month: 3, value: -150_000 }];
-    expect(calculatedMortgageInterest({ taxYear: TAX_YEAR, ratePct: 4.5, balances }).amount).toBe(
+    expect(calculatedMortgageInterest({ taxYear: TAX_YEAR, ratePct: 4.5, balances })?.amount).toBe(
       6750,
     );
   });

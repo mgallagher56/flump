@@ -5,13 +5,22 @@ import {
   buildFlumpAiContextPack,
   formatAiContextPackMarkdown,
   isSelfAssessmentEstimated,
+  isPackFigureNotAvailable,
   isUkTaxCalculated,
 } from "./ai-context-pack.js";
-import type { BuildContextPackInput } from "./ai-context-pack.js";
+import type { BuildContextPackInput, PackFigureNotAvailable } from "./ai-context-pack.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/build.js";
 import { profileFactsFromProfile } from "./picture/input.js";
 import { DEFAULT_FINANCIAL_BASELINE, userProfileToSavedBaseline } from "./profile.js";
+
+/** The worked-out figure, or a clear failure when it is missing or refused. */
+function available<T>(value: T | PackFigureNotAvailable | undefined): T {
+  if (value === undefined || isPackFigureNotAvailable(value)) {
+    throw new Error("expected a worked-out figure");
+  }
+  return value;
+}
 
 describe("FlumpAiContextPack Builder & Markdown Formatter", () => {
   it("generates an anonymized context pack stripping PII and provider names", () => {
@@ -73,7 +82,11 @@ describe("FlumpAiContextPack Builder & Markdown Formatter", () => {
     }
 
     // Check £100k tax trap calculation
-    expect(pack.taxSummary.ukTaxCalculation.taxTrap.isInTaxTrap).toBe(true);
+    const taxCalculation = pack.taxSummary.ukTaxCalculation;
+    if (!isUkTaxCalculated(taxCalculation)) {
+      throw new Error("expected a salary tax calculation");
+    }
+    expect(taxCalculation.taxTrap.isInTaxTrap).toBe(true);
 
     // Verify markdown serialization
     const md = formatAiContextPackMarkdown(pack);
@@ -957,8 +970,10 @@ describe("audit slice 2: the pack states saved facts and today's tax year", () =
       baseline: userProfileToSavedBaseline({ annualSalary: 40_000, studentLoanPlans: ["PLAN_2"] }),
       accounts: [{ id: "sl1", name: "Student loan", type: "Student Loan", balance: 20_000 }],
     });
-    expect(pack.debtSummary.studentLoanEvaluation?.reasoning).toContain("£20,000 balance");
-    expect(pack.debtSummary.studentLoanEvaluation?.reasoning).not.toContain("15,000");
+    expect(available(pack.debtSummary.studentLoanEvaluation).reasoning).toContain(
+      "£20,000 balance",
+    );
+    expect(available(pack.debtSummary.studentLoanEvaluation).reasoning).not.toContain("15,000");
   });
 
   it("does not pass a self-employed person's salary as PAYE pay in the ledger (SA-1)", () => {
@@ -982,6 +997,8 @@ describe("audit slice 2: the pack states saved facts and today's tax year", () =
           amount: 40_000,
           frequency: "annual",
           date: "2026-05-01",
+          endDate: null,
+          notes: null,
         },
       ],
     });
@@ -1005,6 +1022,8 @@ describe("PR 785 review: the pack follows the one estimate rule (estimateInputsF
     amount: 10_000,
     frequency: "annual" as const,
     date: "2026-05-01",
+    endDate: null,
+    notes: null,
   };
   const on19Nov = () => {
     vi.useFakeTimers();
@@ -1262,7 +1281,9 @@ describe("the pack takes its shared figures from the financial picture (audit sl
       { baseline },
     );
     expect(withLoan.portfolio.totalStudentLoans).toBe(27_000);
-    expect(withLoan.debtSummary.studentLoanEvaluation?.reasoning).toContain("£27,000 balance");
+    expect(available(withLoan.debtSummary.studentLoanEvaluation).reasoning).toContain(
+      "£27,000 balance",
+    );
 
     const none = build([], { baseline });
     expect(none.debtSummary.studentLoanEvaluation).toBeUndefined();

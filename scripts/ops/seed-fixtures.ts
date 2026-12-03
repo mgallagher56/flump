@@ -1,5 +1,4 @@
 // Synthetic rows for the DB-backed ops tests (not a test file itself). Every value is made up.
-import type { Client } from "pg";
 import { Baseline1794355200000 } from "../../apps/backend/src/migrations/Baseline1794355200000";
 import {
   SEEDED_ACCOUNTS,
@@ -7,6 +6,7 @@ import {
   TAX_FINGERPRINT_SQL,
 } from "../../apps/backend/src/migrations/RemoveSeededExampleData1794355400000";
 import { resetSchema, runInTransaction } from "./db-test-support";
+import type { PgClient } from "./pg-client";
 
 export const OWNER = "user_owner_synthetic";
 const OTHER = "user_other_synthetic";
@@ -17,7 +17,15 @@ export const SENTINEL_TOKEN = "SENTINEL-TOKEN-XYZ";
 // fingerprints in Postgres and passes them to the migration's constructor.
 const SEEDLIKE = "seedlike-tax";
 
-const tax = (client: Client, userId: string, name: string, amount = "100.00") =>
+// Throws where reading the missing value would have thrown a TypeError anyway.
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
+const tax = (client: PgClient, userId: string, name: string, amount = "100.00") =>
   client.query(
     `INSERT INTO tax_records (user_id, type, source, category, name, amount, frequency, date)
      VALUES ($1, 'income', 'rental', 'rent', $2, $3, 'monthly', '2024-04-06')`,
@@ -25,7 +33,7 @@ const tax = (client: Client, userId: string, name: string, amount = "100.00") =>
   );
 
 const account = (
-  client: Client,
+  client: PgClient,
   userId: string,
   seed: {
     name: string;
@@ -36,14 +44,14 @@ const account = (
   },
 ) =>
   client
-    .query(
+    .query<{ id: string }>(
       `INSERT INTO accounts (user_id, name, type, balance, interest_rate, monthly_contribution, is_current, currency)
        VALUES ($1, $2, $3, $4, $5, $6, true, 'GBP') RETURNING id::text AS id`,
       [userId, seed.name, seed.type, seed.balance, seed.interestRate, seed.monthlyContribution],
     )
-    .then((r) => r.rows[0].id as string);
+    .then((r) => defined(r.rows[0]).id);
 
-export async function buildSyntheticDatabase(client: Client): Promise<void> {
+export async function buildSyntheticDatabase(client: PgClient): Promise<void> {
   await resetSchema(client);
   await runInTransaction(client, new Baseline1794355200000());
   await client.query(
@@ -68,8 +76,8 @@ export async function buildSyntheticDatabase(client: Client): Promise<void> {
   for (const seed of SEEDED_ACCOUNTS) {
     await account(client, OTHER, seed);
   }
-  await account(client, OWNER, SEEDED_ACCOUNTS[0]);
-  await account(client, "dev_user_123", SEEDED_ACCOUNTS[1]);
+  await account(client, OWNER, defined(SEEDED_ACCOUNTS[0]));
+  await account(client, "dev_user_123", defined(SEEDED_ACCOUNTS[1]));
   const mockWithDetails = await account(client, "user_mock", {
     name: "Mock saver",
     type: "Saving",
@@ -160,11 +168,11 @@ export async function buildSyntheticDatabase(client: Client): Promise<void> {
   );
 }
 
-export async function seedLikeFingerprints(client: Client): Promise<Array<string>> {
-  const result = await client.query(
+export async function seedLikeFingerprints(client: PgClient): Promise<Array<string>> {
+  const result = await client.query<{ fp: string }>(
     `SELECT ${TAX_FINGERPRINT_SQL} AS fp FROM tax_records WHERE "name" LIKE '${SEEDLIKE}-%' ORDER BY "name"`,
   );
-  return result.rows.map((row) => row.fp as string);
+  return result.rows.map((row) => row.fp);
 }
 
 const TABLES = [
@@ -178,11 +186,11 @@ const TABLES = [
   "user_profiles",
 ] as const;
 
-export async function tableCounts(client: Client): Promise<Record<string, number>> {
+export async function tableCounts(client: PgClient): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
   for (const table of TABLES) {
-    const result = await client.query(`SELECT count(*)::int AS n FROM "${table}"`);
-    counts[table] = result.rows[0].n as number;
+    const result = await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM "${table}"`);
+    counts[table] = defined(result.rows[0]).n;
   }
   return counts;
 }

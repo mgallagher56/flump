@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
+import { DEFAULT_NET_WORTH_BASIS } from "../../net-worth-basis.js";
 import { PortfolioSnapshot } from "../../portfolio.js";
 import { buildFinancialPicture } from "../build.js";
 import { figureKnown, figureUnknown } from "../figure.js";
@@ -181,12 +182,12 @@ describe("selectHousingRoom (E39 section 4b)", () => {
   });
 
   it("propagates takeHome assumptions, notSet take_home/savings, and skips estimated note when budget debt exceeds minimums", () => {
+    const knownTakeHome = takeHomeKnown(2500);
+    if (knownTakeHome.status !== "known") {
+      throw new Error("expected a known take-home");
+    }
     const withTakeHomeAssumption = selectHousingRoom({
-      takeHome: figureKnown(
-        takeHomeKnown(2500).status === "known" ? takeHomeKnown(2500).value : (null as never),
-        "assumption",
-        ["Assuming no student loan."],
-      ),
+      takeHome: figureKnown(knownTakeHome.value, "assumption", ["Assuming no student loan."]),
       budgetRows: [row({ id: "b", amount: 500, isEssential: true })],
       housingPayment: { kind: "mortgage", monthly: 900, paymentEstimated: true },
     });
@@ -322,13 +323,18 @@ describe("selectHousingRoom (E39 section 4b)", () => {
     const picture = buildFinancialPicture({
       profile: {
         annualSalary: null,
+        // Not answered. A typed take-home is used before any of these is read.
+        employmentType: null,
+        studentLoanPlans: null,
+        pensionPercent: null,
+        isSalarySacrifice: null,
         monthlyTakeHome: 2600,
         housingStatus: "renting",
         monthlyHousingCost: 1100,
-        taxYear: "2026-27",
-        taxRegion: "england-wales-ni",
+        // Every reader only tells Scotland from the rest, so any other region reads the same.
+        taxRegion: "ENGLAND",
       },
-      netWorthBasis: "all",
+      netWorthBasis: DEFAULT_NET_WORTH_BASIS,
       accounts: [],
       details: [],
       budget: [

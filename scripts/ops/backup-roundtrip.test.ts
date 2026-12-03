@@ -11,7 +11,6 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { SQL } from "bun";
-import type { Client } from "pg";
 import { discoverMigrations } from "../../apps/backend/src/testing/discoverMigrations";
 import { fingerprintInTransaction, fingerprintLines } from "./backup-lib";
 import {
@@ -21,6 +20,7 @@ import {
   runInTransaction,
   withClient,
 } from "./db-test-support";
+import type { PgClient } from "./pg-client";
 import { seedSynthetic } from "./seed-synthetic";
 import { SYNTHETIC_PERSONAS } from "./synthetic-personas";
 
@@ -68,6 +68,14 @@ function withDatabase(url: string, name: string): string {
   const u = new URL(url);
   u.pathname = `/${name}`;
   return u.toString();
+}
+
+function firstRow<Row>(rows: ReadonlyArray<Row>): Row {
+  const row = rows[0];
+  if (row === undefined) {
+    throw new Error("expected at least one row");
+  }
+  return row;
 }
 
 interface Proc {
@@ -120,7 +128,7 @@ describe.skipIf(!ENABLED)("backup and restore roundtrip (real Postgres)", () => 
   const restore = (args: Array<string>, identityFile?: string) =>
     spawn(["bun", RESTORE, ...args, "--label", "roundtrip"], restoreEnv(identityFile));
 
-  async function setComment(client: Client, comment: string | null) {
+  async function setComment(client: PgClient, comment: string | null) {
     await client.query(
       `COMMENT ON DATABASE "${databaseName.replaceAll('"', '""')}" IS ${
         comment === null ? "NULL" : `'${comment.replaceAll("'", "''")}'`
@@ -138,13 +146,17 @@ describe.skipIf(!ENABLED)("backup and restore roundtrip (real Postgres)", () => 
     expect(recipient).not.toBe("");
 
     await withClient(async (client) => {
-      databaseName = (await client.query("SELECT current_database() AS d")).rows[0].d;
+      databaseName = firstRow(
+        (await client.query<{ d: string }>("SELECT current_database() AS d")).rows,
+      ).d;
       originalComment =
-        (
-          await client.query(
-            "SELECT shobj_description(oid, 'pg_database') AS c FROM pg_database WHERE datname = current_database()",
-          )
-        ).rows[0].c ?? null;
+        firstRow(
+          (
+            await client.query<{ c: string | null }>(
+              "SELECT shobj_description(oid, 'pg_database') AS c FROM pg_database WHERE datname = current_database()",
+            )
+          ).rows,
+        ).c ?? null;
 
       // Source: the real schema, as TypeORM leaves it.
       await resetSchema(client);
@@ -170,7 +182,7 @@ describe.skipIf(!ENABLED)("backup and restore roundtrip (real Postgres)", () => 
         const assignment = Object.fromEntries(
           keys.map((k, i) => [k, `user_SYNTHETIC${k}ROUNDTRIP0${i + 1}`]),
         );
-        await seedSynthetic(client as never, assignment);
+        await seedSynthetic(client, assignment);
       } finally {
         await setComment(client, originalComment);
       }

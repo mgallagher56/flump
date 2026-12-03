@@ -250,9 +250,7 @@ describe("missing entries", () => {
   });
 
   it("ignores linked lines that are set and lines that are not linked", () => {
-    expect(
-      missingLinkedLines([row({ notSet: false, linked: "housing" }), row({ notSet: true })]),
-    ).toEqual([]);
+    expect(missingLinkedLines([row({ linked: "housing" }), row({ notSet: true })])).toEqual([]);
   });
 
   it("gives every entry a reason and a question for the user", () => {

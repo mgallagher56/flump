@@ -3,6 +3,14 @@ import { ENGINE_CHECK_KINDS, runEngineCheck } from "./engine-check.js";
 import { selectUkTaxVectors, UK_TAX_VECTORS } from "./uk-tax.vectors.js";
 import type { UkTaxVector } from "./uk-tax.vectors.js";
 
+/** The value, or a clear failure when it is missing. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 // The engine check on V8. The mobile app runs the same function on Hermes (E12 S1a).
 describe("runEngineCheck", () => {
   it("checks every income tax, Gift Aid and employer NI vector and finds no failure", () => {
@@ -32,7 +40,7 @@ describe("runEngineCheck", () => {
 
   // One vector per kind with its expected value moved by a penny: the check must report each.
   it.each(ENGINE_CHECK_KINDS)("reports a %s vector whose expected value is a penny out", (kind) => {
-    const [vector] = selectUkTaxVectors({ kind });
+    const vector = defined(selectUkTaxVectors({ kind })[0]);
     const tampered: UkTaxVector = { ...vector, expected: vector.expected + 0.01 };
     const result = runEngineCheck([tampered]);
     expect(result.checked).toBe(1);

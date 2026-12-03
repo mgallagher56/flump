@@ -18,6 +18,15 @@ const UI_SRC = path.join(REPO, "packages/ui/src");
 const MARKETING_SRC = path.join(REPO, "apps/marketing/src");
 const MARKETING_CONFIG = path.join(REPO, "apps/marketing/panda.config.ts");
 
+/** A regular expression match's capture group, which the pattern always fills. */
+function group(match: RegExpMatchArray, index: number): string {
+  const value = match[index];
+  if (value === undefined) {
+    throw new Error(`expected capture group ${index}`);
+  }
+  return value;
+}
+
 const WEB_ONLY_SHADOWS = new Set<string>([...MEDIUM_DEPTH_KEYS, ...Object.keys(stampShadows)]);
 const WEB_ONLY_GRADIENTS = new Set<string>(Object.keys(materialGradients));
 
@@ -47,14 +56,14 @@ function webOnlyTokensIn(src: string): Array<string> {
   for (const m of code.matchAll(
     /\b(?:boxShadow|shadow|textShadow)\s*:\s*["'](?:shadows\.)?(\w+)["']/g,
   )) {
-    if (WEB_ONLY_SHADOWS.has(m[1])) {
-      found.add(`shadows.${m[1]}`);
+    if (WEB_ONLY_SHADOWS.has(group(m, 1))) {
+      found.add(`shadows.${group(m, 1)}`);
     }
   }
   for (const m of code.matchAll(/(?:token\(|\{|["'])(shadows|gradients)\.(\w+)/g)) {
-    const set = m[1] === "shadows" ? WEB_ONLY_SHADOWS : WEB_ONLY_GRADIENTS;
-    if (set.has(m[2])) {
-      found.add(`${m[1]}.${m[2]}`);
+    const set = group(m, 1) === "shadows" ? WEB_ONLY_SHADOWS : WEB_ONLY_GRADIENTS;
+    if (set.has(group(m, 2))) {
+      found.add(`${group(m, 1)}.${group(m, 2)}`);
     }
   }
   return [...found].sort();
@@ -68,11 +77,17 @@ const componentDir = (file: string) =>
 function excludedDirs(config: string): Array<string> {
   const block = /exclude:\s*\[([\s\S]*?)\]/.exec(config)?.[1] ?? "";
   const out: Array<string> = [];
-  for (const [, glob] of block.matchAll(/"([^"]+)"/g)) {
-    const rel = glob.replace(/^\.\.\/\.\.\/packages\/ui\/src\//, "").replace(/\/\*\*$/, "");
+  for (const globMatch of block.matchAll(/"([^"]+)"/g)) {
+    const rel = group(globMatch, 1)
+      .replace(/^\.\.\/\.\.\/packages\/ui\/src\//, "")
+      .replace(/\/\*\*$/, "");
     const brace = /^(.*)\{([^}]+)\}(.*)$/.exec(rel);
     if (brace) {
-      out.push(...brace[2].split(",").map((name) => `${brace[1]}${name.trim()}${brace[3]}`));
+      out.push(
+        ...group(brace, 2)
+          .split(",")
+          .map((name) => `${group(brace, 1)}${name.trim()}${group(brace, 3)}`),
+      );
     } else {
       out.push(rel);
     }
@@ -84,9 +99,9 @@ function excludedDirs(config: string): Array<string> {
 function declaredExports(src: string): Array<string> {
   const names = [
     ...src.matchAll(/export\s+(?:declare\s+)?(?:const|let|function\*?|class|enum)\s+(\w+)/g),
-  ].map((m) => m[1]);
+  ].map((m) => group(m, 1));
   for (const m of src.matchAll(/export\s*\{([^}]*)\}(?!\s*from)/g)) {
-    for (const part of m[1].split(",")) {
+    for (const part of group(m, 1).split(",")) {
       const name = part
         .trim()
         .split(/\s+as\s+/)
@@ -124,12 +139,12 @@ function reachableFromMarketing(): Set<string> {
     for (const m of src.matchAll(
       /import\s+(?!type\b)\{([^}]*)\}\s*from\s*"@repo\/ui(?!\/styled-system)[^"]*"/g,
     )) {
-      for (const part of m[1].split(",")) {
+      for (const part of group(m, 1).split(",")) {
         const item = part.trim();
         if (!item || item.startsWith("type ")) {
           continue;
         }
-        queue.push(...(byName.get(item.split(/\s+as\s+/)[0]) ?? []));
+        queue.push(...(byName.get(item.split(/\s+as\s+/)[0] ?? item) ?? []));
       }
     }
   }
@@ -144,7 +159,7 @@ function reachableFromMarketing(): Set<string> {
     for (const m of src.matchAll(
       /(?:import|export)\s+(?!type\b)[^;]*?from\s*["'](\.{1,2}\/[^"']+)["']/g,
     )) {
-      const next = resolveRelative(file, m[1]);
+      const next = resolveRelative(file, group(m, 1));
       if (next?.startsWith(UI_SRC)) {
         queue.push(next);
       }

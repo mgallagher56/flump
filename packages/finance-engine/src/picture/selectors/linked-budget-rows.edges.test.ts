@@ -148,6 +148,7 @@ describe("listedBudgetEntries", () => {
 
 const takeHome = (monthly: number) =>
   figureKnown<TakeHome>({
+    basis: "worked-out",
     monthly,
     annual: monthly * 12,
     incomeTax: 0,

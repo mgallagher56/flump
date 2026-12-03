@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { BudgetEntryItem } from "./ai-context-pack.js";
 import { buildRetirementPlanInput } from "./retirement-input.js";
 import type { RetirementSavedPlanInput } from "./retirement-input.js";
 import { calculateRetirementPlan } from "./retirement.js";
@@ -331,8 +332,8 @@ describe("buildRetirementPlanInput: linked budget lines (decision 1)", () => {
       return;
     }
     const target = built.input.target;
-    expect(target?.kind).toBe("budget");
-    if (target?.kind !== "budget") {
+    expect(typeof target === "object" ? target?.kind : target).toBe("budget");
+    if (typeof target !== "object" || target?.kind !== "budget") {
       return;
     }
     expect(target.lines.map((l) => l.id)).toEqual(["food"]);
@@ -382,7 +383,7 @@ describe("buildRetirementPlanInput: linked budget lines (decision 1)", () => {
       return;
     }
     const target = built.input.target;
-    if (target?.kind !== "budget") {
+    if (typeof target !== "object" || target?.kind !== "budget") {
       throw new Error("expected a budget target");
     }
     expect(target.lines).toEqual([
@@ -393,32 +394,32 @@ describe("buildRetirementPlanInput: linked budget lines (decision 1)", () => {
 
 // Audit slice 5, the housing line (L14, L57, JO-8): Retirement counts the rent at the share the
 // linked rent line says, the same figure the budget counts.
-describe("buildRetirementPlanInput: housing from the one housing figure", () => {
-  const rentLine = (over: Record<string, unknown>) => ({
-    id: "rent",
-    category: "housing",
-    name: "Rent",
-    amount: 0,
-    frequency: "monthly",
-    isIncome: false,
-    isEssential: true,
-    linkKind: "housing",
-    ...over,
+const rentLine = (over: Partial<BudgetEntryItem>): BudgetEntryItem => ({
+  id: "rent",
+  category: "housing",
+  name: "Rent",
+  amount: 0,
+  frequency: "monthly",
+  isIncome: false,
+  isEssential: true,
+  linkKind: "housing",
+  ...over,
+});
+const buildWithRentLines = (budgetEntries: Array<BudgetEntryItem>) =>
+  buildRetirementPlanInput({
+    plan: savedPlan,
+    birthYear: 1981,
+    now: NOW,
+    accounts,
+    housingStatus: "renting",
+    monthlyHousingCostGbp: 1500,
+    budgetEntries,
   });
-  const build = (budgetEntries: Array<ReturnType<typeof rentLine>>) =>
-    buildRetirementPlanInput({
-      plan: savedPlan,
-      birthYear: 1981,
-      now: NOW,
-      accounts,
-      housingStatus: "renting",
-      monthlyHousingCostGbp: 1500,
-      budgetEntries,
-    });
 
+describe("buildRetirementPlanInput: housing from the one housing figure", () => {
   it("counts a shared rent at the rent line's share", () => {
     // £1,500 at 50% = £750.
-    const built = build([rentLine({ ownership: "joint", sharePercent: 50 })]);
+    const built = buildWithRentLines([rentLine({ ownership: "joint", sharePercent: 50 })]);
     if (!built.ok) {
       throw new Error("expected built");
     }
@@ -426,8 +427,8 @@ describe("buildRetirementPlanInput: housing from the one housing figure", () => 
   });
 
   it("counts the whole saved rent when the rent line is sole, or there is none", () => {
-    const sole = build([rentLine({})]);
-    const none = build([]);
+    const sole = buildWithRentLines([rentLine({})]);
+    const none = buildWithRentLines([]);
     if (!sole.ok || !none.ok) {
       throw new Error("expected built");
     }

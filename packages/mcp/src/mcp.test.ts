@@ -1,4 +1,4 @@
-import { DEFAULT_FINANCIAL_BASELINE } from "@flump/finance-engine";
+import { DEFAULT_FINANCIAL_BASELINE, DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { LimitStore } from "./auth/limit-store.js";
 import { McpRateLimiter } from "./auth/rate-limiter.js";
@@ -162,6 +162,7 @@ describe("TokenVerifier", () => {
 
 describe("Flump McpServer Tools & Resources", () => {
   const load = async (userId: string) => ({
+    netWorthBasis: { ...DEFAULT_NET_WORTH_BASIS },
     baseline: {
       ...DEFAULT_FINANCIAL_BASELINE,
       userId,

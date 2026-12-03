@@ -159,7 +159,7 @@ const problemKey = (p: Pick<Problem, "rule" | "subject">) => `${p.rule}:${p.subj
 
 /** Finding ids are the `### XX-n` headings of the audit's FINDINGS.md. */
 export const findingIdsIn = (markdown: string): Set<string> =>
-  new Set([...markdown.matchAll(/^### ([A-Z]{2,3}-\d+)\b/gm)].map((m) => m[1]));
+  new Set([...markdown.matchAll(/^### ([A-Z]{2,3}-\d+)\b/gm)].map((m) => m[1] ?? "")); // the group always takes part
 
 /** Every baseline entry names at least one finding, and every finding exists. */
 export function validateBaseline(baseline: Baseline, findingIds: Set<string>): Array<string> {
@@ -236,7 +236,8 @@ export function compareWarnings(hits: Array<SecondFormulaHit>, baseline: Baselin
     groups.set(key, [...(groups.get(key) ?? []), hit]);
   }
   for (const [key, group] of groups) {
-    const [file, rule] = key.split("\u0000");
+    // The key always holds the separator, so both parts exist; the defaults never apply.
+    const [file = "", rule = ""] = key.split("\u0000");
     const entry = baseline.secondFormulas?.[file];
     const ceiling = entry?.counts?.[rule];
     if (!entry || ceiling === undefined) {

@@ -63,8 +63,8 @@ describe("scope helpers", () => {
 
   it("throws at construction for unlisted names or non-function handlers", () => {
     const fake = {
-      registerTool: () => undefined,
-      resource: () => undefined,
+      registerTool: (..._args: Array<unknown>) => undefined,
+      resource: (..._args: Array<unknown>) => undefined,
     };
     const scoped = withScopeEnforcement(fake, ["mcp:read:full"]);
     expect(() => scoped.registerTool("unlisted", {}, async () => ({}))).toThrow("no scope entry");
