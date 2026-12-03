@@ -1,0 +1,125 @@
+import { type ImageSourcePropType, StyleSheet } from "react-native";
+import type { Theme } from "../../theme/ThemeProvider";
+
+/** The four orb images (`apps/marketing/scripts/generate-app-orbs.ts`): sky and teal, violet and rose. */
+export type OrbTone = "teal" | "sky" | "violet" | "rose";
+
+/** The app's areas, as web's `OrbArea` (packages/ui OrbGroup) names them. */
+export type OrbArea =
+  | "home"
+  | "accounts"
+  | "budget"
+  | "pay"
+  | "debt"
+  | "mortgage"
+  | "savings"
+  | "pension"
+  | "settings"
+  | "onboarding"
+  | "other";
+
+type ThreeTones = readonly [OrbTone, OrbTone, OrbTone];
+
+const DEFAULT_TONES: ThreeTones = ["sky", "violet", "teal"];
+
+/**
+ * The image in each phone slot, by area: web's `ORB_TONES_BY_AREA` (packages/ui OrbGroup, spec 4)
+ * without its fourth slot, which web hides under 48rem. Debt is violet, teal and sky, never rose.
+ */
+export const ORB_TONES_BY_AREA: Readonly<Record<OrbArea, ThreeTones>> = {
+  home: DEFAULT_TONES,
+  settings: DEFAULT_TONES,
+  onboarding: DEFAULT_TONES,
+  other: DEFAULT_TONES,
+  accounts: ["teal", "sky", "violet"],
+  budget: ["rose", "sky", "teal"],
+  pay: ["sky", "rose", "teal"],
+  debt: ["violet", "teal", "sky"],
+  mortgage: ["teal", "sky", "violet"],
+  savings: ["teal", "sky", "violet"],
+  pension: ["sky", "violet", "teal"],
+};
+
+/** Web's page header shows no orbs in Settings (spec 4) or onboarding. */
+export const showsOrbs = (area: OrbArea): boolean => area !== "settings" && area !== "onboarding";
+
+/**
+ * W1's orb images, read where W1 keeps them (no copy in the app). Metro bundles each `require` as
+ * an image asset; Expo's Metro watches the whole workspace, as it does for
+ * `@repo/ui/illustration-data`. One file per tone and theme serves every density: the largest
+ * phone orb is 48 points drawn at 140%, 202 pixels at 3x, inside the 256 pixel file.
+ */
+export const ORB_IMAGES: Record<OrbTone, Record<Theme["scheme"], ImageSourcePropType>> = {
+  teal: {
+    light: require("../../../../../packages/ui/src/assets/orbs/teal-light.webp"),
+    dark: require("../../../../../packages/ui/src/assets/orbs/teal-dark.webp"),
+  },
+  sky: {
+    light: require("../../../../../packages/ui/src/assets/orbs/sky-light.webp"),
+    dark: require("../../../../../packages/ui/src/assets/orbs/sky-dark.webp"),
+  },
+  violet: {
+    light: require("../../../../../packages/ui/src/assets/orbs/violet-light.webp"),
+    dark: require("../../../../../packages/ui/src/assets/orbs/violet-dark.webp"),
+  },
+  rose: {
+    light: require("../../../../../packages/ui/src/assets/orbs/rose-light.webp"),
+    dark: require("../../../../../packages/ui/src/assets/orbs/rose-dark.webp"),
+  },
+};
+
+/**
+ * The phone geometry, copied from W1 with no native token for it (web keeps these as literals too):
+ * the group's 112 by 56 box and each slot's size, right and top from `orbGroup` and `orbSlots`
+ * (`base`) in packages/ui/src/patterns/OrbGroup/OrbGroup.styles.ts; the title's 112 point end
+ * padding from `pageHeaderTitle` in packages/ui/src/patterns/PageHeader/PageHeader.styles.ts.
+ */
+export const ORB_GROUP_BOX = { width: 112, height: 56 } as const;
+export const ORB_SLOTS = [
+  { size: 48, right: 22, top: 0 },
+  { size: 24, right: 0, top: 30 },
+  { size: 16, right: 80, top: 34 },
+] as const;
+/** The picture is drawn at 140% of its slot, centred (OrbImage.styles.ts `backgroundSize`). */
+const ORB_IMAGE_SCALE = 1.4;
+
+/**
+ * Web hides the orbs when the header is under 16rem wide (`LARGE_TEXT_PHONE` in PageHeader.styles),
+ * so the title takes the room at large text. A rem is the body size times the text scale here.
+ */
+const LARGE_TEXT_REMS = 16;
+
+/** Whether the orbs show beside a title this many points wide at this text scale. */
+export function orbsFit(theme: Theme, titleWidth: number, textScale: number): boolean {
+  return titleWidth >= LARGE_TEXT_REMS * theme.fontSizes.md * textScale;
+}
+
+export const createStyles = (_theme: Theme) =>
+  StyleSheet.create({
+    group: {
+      position: "absolute",
+      top: 0,
+      right: 0,
+      width: ORB_GROUP_BOX.width,
+      height: ORB_GROUP_BOX.height,
+    },
+    // Round and clipped: the image is transparent past the glass, so the round clip draws the edge.
+    orb: { position: "absolute", overflow: "hidden" },
+    image: { position: "absolute" },
+  });
+
+/** One slot's box and its picture's, the picture centred at 140% of the slot. */
+export function slotLayout(slot: (typeof ORB_SLOTS)[number]) {
+  const picture = slot.size * ORB_IMAGE_SCALE;
+  const offset = (slot.size - picture) / 2;
+  return {
+    box: {
+      width: slot.size,
+      height: slot.size,
+      borderRadius: slot.size / 2,
+      right: slot.right,
+      top: slot.top,
+    },
+    picture: { width: picture, height: picture, left: offset, top: offset },
+  };
+}

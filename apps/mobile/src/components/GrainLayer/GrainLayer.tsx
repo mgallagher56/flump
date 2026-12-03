@@ -18,9 +18,10 @@ export interface GrainLayerProps {
 /**
  * True when the phone asks for plainer surfaces: Reduce transparency on iOS, High contrast text on
  * Android (the native match for web's forced colours, G1). Read once and heard on change. Starts
- * true, so a person with the setting on never sees the grain flash before the answer arrives.
+ * true, so a person with the setting on never sees the grain flash before the answer arrives. The
+ * header orbs (`OrbGroup`) go with the grain under the same settings.
  */
-function usePlainSurfaces(): boolean {
+export function usePlainSurfaces(): boolean {
   const [reduceTransparency, setReduceTransparency] = useState<boolean | null>(null);
   const [highContrast, setHighContrast] = useState<boolean | null>(null);
   useEffect(() => {

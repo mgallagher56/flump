@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { AppHeader } from "../components/AppHeader";
 import { useTheme } from "../theme/ThemeProvider";
+import { orbAreaFor } from "./orbArea";
 
 /** The stack header and page colours from the theme, for the root stack and the signed-in one. */
 export function useStackScreenOptions() {
@@ -20,8 +21,15 @@ export function useStackScreenOptions() {
 interface StackHeaderProps {
   options: { title?: string };
   navigation: { goBack(): void };
+  route: { name: string; params?: object };
   back?: unknown;
 }
+
+/** A More page's key from its route's params (`page/[key]`). */
+const pageKey = (params: object | undefined): string | undefined => {
+  const key = (params as { key?: unknown } | undefined)?.key;
+  return typeof key === "string" ? key : undefined;
+};
 
 /**
  * The signed-in pages stacked over the tabs draw the tabs' own header, with Back, not the
@@ -33,10 +41,11 @@ export function useSignedInStackOptions() {
   return useMemo(
     () => ({
       ...base,
-      header: ({ options, navigation, back }: StackHeaderProps) => (
+      header: ({ options, navigation, route, back }: StackHeaderProps) => (
         <AppHeader
           title={typeof options.title === "string" ? options.title : ""}
           onBack={back ? () => navigation.goBack() : undefined}
+          orbArea={orbAreaFor(route.name, pageKey(route.params))}
         />
       ),
     }),
