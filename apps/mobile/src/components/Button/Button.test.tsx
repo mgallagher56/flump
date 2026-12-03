@@ -276,4 +276,16 @@ describe("Button", () => {
     ) as ViewStyle;
     expect(box).toMatchObject({ paddingHorizontal: 0, minHeight: 48, minWidth: 48 });
   });
+  it("the label breaks only between words: a word too wide at the largest text shrinks instead", async () => {
+    // Device check (M1 step 5, iOS AX5): "Add accou / nt".
+    await render(
+      <ThemeProvider scheme="light">
+        <Button label="Add account" onPress={() => {}} />
+      </ThemeProvider>,
+    );
+    const label = screen.getByText("Add account").props;
+    expect(label.numberOfLines).toBe(2);
+    expect(label.adjustsFontSizeToFit).toBe(true);
+    expect(label.minimumFontScale).toBeGreaterThanOrEqual(0.5);
+  });
 });
