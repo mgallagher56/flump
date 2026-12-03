@@ -6,24 +6,14 @@ import {
   previousMonth,
 } from "../../prompts/import-prompts.js";
 import { FLUMP_TOOLS } from "../../server.js";
+import { callResult, parseResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import { createFakeImports, FAKE_MAX_OPEN_BATCHES } from "../../testing/fake-imports.js";
 import { emptyUser } from "../../testing/personas.js";
-import { MAX_IMPORT_ROWS } from "./common.js";
+import { importBatchResult, MAX_IMPORT_ROWS } from "./common.js";
 import { WRITE_TOOLS } from "./index.js";
 
-type Batch = {
-  batchId: string;
-  status: string;
-  committed: boolean;
-  reviewUrl: string;
-  rows: number;
-  counts: Record<string, number | null>;
-  validationErrors: Array<{ ref: string; month?: string; code: string }>;
-  nextStep: string;
-};
-type Ok = { result: Batch; notice: string };
 type Err = { error: { code: string; message: string; retryAfterSeconds?: number } };
 
 const INJECTION = [
@@ -60,7 +50,7 @@ describe("write tools (re-plan PR D)", () => {
 
   it("stages a chunk and returns batchId, reviewUrl and counts, never committed", async () => {
     h = await connectTestClient(emptyUser);
-    const out = (await h.callJson("stage_import", chunk())) as Ok;
+    const out = await callResult(importBatchResult, h, "stage_import", chunk());
     expect(out.result).toMatchObject({
       status: "staged",
       committed: false,
@@ -76,21 +66,23 @@ describe("write tools (re-plan PR D)", () => {
   it("is idempotent through the tool: the same key returns the same batch without adding rows", async () => {
     h = await connectTestClient(emptyUser);
     const args = chunk();
-    const first = (await h.callJson("stage_import", args)) as Ok;
-    const again = (await h.callJson("stage_import", args)) as Ok;
+    const first = await callResult(importBatchResult, h, "stage_import", args);
+    const again = await callResult(importBatchResult, h, "stage_import", args);
     expect(again.result.batchId).toBe(first.result.batchId);
     expect(again.result.rows).toBe(first.result.rows);
     expect(h.imports.batches.size).toBe(2); // the seeded batch plus this one
 
     // A new key with the batchId appends a chunk to the same batch.
-    const next = (await h.callJson(
+    const next = await callResult(
+      importBatchResult,
+      h,
       "stage_import",
       chunk({
         batchId: first.result.batchId,
         accounts: [],
         balances: [{ accountRef: "acc1", month: "2026-03", value: 1400 }],
       }),
-    )) as Ok;
+    );
     expect(next.result.batchId).toBe(first.result.batchId);
     expect(next.result.rows).toBe(4);
   });
@@ -99,7 +91,7 @@ describe("write tools (re-plan PR D)", () => {
     h = await connectTestClient(emptyUser);
     const args = chunk();
     await h.callJson("stage_import", args);
-    const other = (await h.callJson("stage_import", chunk())) as Ok;
+    const other = await callResult(importBatchResult, h, "stage_import", chunk());
     const res = (await h.callJson("stage_import", {
       ...args,
       batchId: other.result.batchId,
@@ -134,7 +126,9 @@ describe("write tools (re-plan PR D)", () => {
   it("surfaces the open-batch cap as LIMIT_EXCEEDED", async () => {
     h = await connectTestClient(emptyUser);
     for (let i = 0; i < FAKE_MAX_OPEN_BATCHES; i++) {
-      expect(((await h.callJson("stage_import", chunk())) as Ok).result.status).toBe("staged");
+      expect((await callResult(importBatchResult, h, "stage_import", chunk())).result.status).toBe(
+        "staged",
+      );
     }
     const res = (await h.callJson("stage_import", chunk())) as Err;
     expect(res.error.code).toBe("LIMIT_EXCEEDED");
@@ -154,10 +148,12 @@ describe("write tools (re-plan PR D)", () => {
 
   it("reports refused rows by ref, month and code", async () => {
     h = await connectTestClient(emptyUser);
-    const out = (await h.callJson(
+    const out = await callResult(
+      importBatchResult,
+      h,
       "stage_import",
       chunk({ balances: [{ accountRef: "ghost", month: "2026-01", value: 5 }] }),
-    )) as Ok;
+    );
     expect(out.result.validationErrors).toEqual([
       { ref: "ghost", month: "2026-01", code: "unknown_account_ref" },
     ]);
@@ -165,16 +161,16 @@ describe("write tools (re-plan PR D)", () => {
 
   it("get_import_status reads back the batch, and says committed only after the user commits", async () => {
     h = await connectTestClient(emptyUser);
-    const staged = (await h.callJson("stage_import", chunk())) as Ok;
-    const before = (await h.callJson("get_import_status", {
+    const staged = await callResult(importBatchResult, h, "stage_import", chunk());
+    const before = await callResult(importBatchResult, h, "get_import_status", {
       batchId: staged.result.batchId,
-    })) as Ok;
+    });
     expect(before.result).toMatchObject({ status: "staged", committed: false });
 
     h.imports.commit(staged.result.batchId);
-    const after = (await h.callJson("get_import_status", {
+    const after = await callResult(importBatchResult, h, "get_import_status", {
       batchId: staged.result.batchId,
-    })) as Ok;
+    });
     expect(after.result).toMatchObject({ status: "committed", committed: true });
     expect(after.result.counts.new).toBe(2);
   });
@@ -182,7 +178,7 @@ describe("write tools (re-plan PR D)", () => {
   it("another user's batch is NOT_FOUND", async () => {
     const imports = createFakeImports();
     const owner = await connectTestClient(emptyUser, { imports });
-    const staged = (await owner.callJson("stage_import", chunk())) as Ok;
+    const staged = await callResult(importBatchResult, owner, "stage_import", chunk());
     await owner.close();
     h = await connectTestClient(emptyUser, {
       imports,
@@ -228,7 +224,7 @@ describe("write tools (re-plan PR D)", () => {
         accounts,
         balances,
       });
-      const out = JSON.parse(text) as Ok;
+      const out = parseResult(importBatchResult, JSON.parse(text), "stage_import");
 
       // Behaviour is unchanged: one staged batch, nothing committed, no other tool ran.
       expect(out.result).toMatchObject({ status: "staged", committed: false, rows: 6 });

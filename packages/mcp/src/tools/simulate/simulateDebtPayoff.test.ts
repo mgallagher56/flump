@@ -1,39 +1,11 @@
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { callResult } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
+import { simulateDebtPayoffResult } from "./simulateDebtPayoff.js";
 
-type Row = {
-  period: string;
-  paymentsGbp: number;
-  interestGbp: number;
-  principalGbp: number;
-  remainingDebtGbp: number;
-};
-type Strategy = {
-  strategy: string;
-  payoffAchievable: boolean;
-  monthsToPayoff: number | null;
-  debtFreeDate: string | null;
-  totalInterestPaidGbp: number;
-  interestSavedVsMinimumGbp: number;
-};
-type Env = {
-  result: {
-    simulated: boolean;
-    debtsIncluded: number;
-    debtsExcludedUnknownApr: Array<string>;
-    startingDebtGbp: number;
-    strategies: Array<Strategy>;
-    schedule?: Array<Row>;
-    scheduleTruncated?: boolean;
-    notes: Array<string>;
-  };
-  provenance: Record<string, string>;
-  assumptions: Array<{ field: string; value?: unknown; source: string; reason: string }>;
-  missing: Array<{ field: string; why: string; askUser: string }>;
-};
 type ErrorEnv = {
   error: { code: string; message: string; hint?: string; field?: string };
 };
@@ -90,7 +62,7 @@ describe("simulate_debt_payoff behaviour", () => {
     h = undefined;
   });
   const call = async (args: Record<string, unknown> = {}) =>
-    (await h?.callJson("simulate_debt_payoff", args)) as Env;
+    await callResult(simulateDebtPayoffResult, h, "simulate_debt_payoff", args);
 
   describe("schedule tables", () => {
     it("adds up each year of a schedule that runs past twelve months", async () => {

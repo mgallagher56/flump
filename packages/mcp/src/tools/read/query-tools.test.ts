@@ -11,17 +11,16 @@ import { collectToolOutputViolations } from "../../policy/output-policy.js";
 import { inMemoryQueries } from "../../provider/in-memory.js";
 import { SCHEMA_DOCUMENT } from "../../resources/schema.resource.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
+import { callResult, parseResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
-
-type Env = {
-  result: Record<string, any>;
-  missing: Array<{ field: string; why: string; askUser: string }>;
-  assumptions: Array<{ field: string; value?: unknown; source: string }>;
-  taxYear?: string;
-  notice: string;
-};
+import { getBalanceHistoryResult } from "./getBalanceHistory.js";
+import { getDataCoverageResult } from "./getDataCoverage.js";
+import { getFinancialSnapshotResult } from "./getFinancialSnapshot.js";
+import { getTaxYearPositionResult } from "./getTaxYearPosition.js";
+import { listAccountsResult } from "./listAccounts.js";
+import { listTaxRecordsResult } from "./listTaxRecords.js";
 
 const ID = {
   current: "22222222-aaaa-4aaa-8aaa-000000000001",
@@ -161,8 +160,6 @@ describe("query reads (re-plan PR B)", () => {
     h = await connectTestClient(persona);
   });
   afterAll(async () => h.close());
-  const call = async (name: string, args: Record<string, unknown> = {}) =>
-    (await h.callJson(name, args)) as Env;
   const errorOf = async (name: string, args: Record<string, unknown>) => {
     const res = await h.client.callTool({ name, arguments: args });
     expect(res.isError).toBe(true);
@@ -175,26 +172,24 @@ describe("query reads (re-plan PR B)", () => {
 
   describe("get_balance_history", () => {
     it("per account: short ids, generic labels, carry-forward from before the range, liabilities as owed", async () => {
-      const e = await call("get_balance_history", {
+      const e = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2025-03",
         to: "2025-07",
         groupBy: "account",
       });
-      const byKey = Object.fromEntries(e.result.series.map((s: any) => [s.key, s]));
+      const byKey = Object.fromEntries(e.result.series.map((s) => [s.key, s]));
       const saver = byKey[acc(ID.saver)];
-      expect(saver.label).toBe("Saving Account #1");
-      expect(saver.points.map((p: any) => [p.period, p.value, p.carriedForward, p.source])).toEqual(
-        [
-          ["2025-03", 6400, true, "manual"],
-          ["2025-04", 6400, true, "manual"],
-          ["2025-05", 6400, true, "manual"],
-          ["2025-06", 7000, false, "connected"],
-          ["2025-07", 7300, false, "connected"],
-        ],
-      );
+      expect(saver?.label).toBe("Saving Account #1");
+      expect(saver?.points.map((p) => [p.period, p.value, p.carriedForward, p.source])).toEqual([
+        ["2025-03", 6400, true, "manual"],
+        ["2025-04", 6400, true, "manual"],
+        ["2025-05", 6400, true, "manual"],
+        ["2025-06", 7000, false, "connected"],
+        ["2025-07", 7300, false, "connected"],
+      ]);
       const card = byKey[acc(ID.card)];
-      expect(card.isLiability).toBe(true);
-      expect(card.points.map((p: any) => p.value)).toEqual([1500, 1500, 1500, 1200, 1200]);
+      expect(card?.isLiability).toBe(true);
+      expect(card?.points.map((p) => p.value)).toEqual([1500, 1500, 1500, 1200, 1200]);
       // Student loans are never a series; accounts with no rows are listed in missing[].
       expect(Object.keys(byKey)).not.toContain(acc(ID.student));
       expect(e.missing[0]?.field).toBe("accountHistory.accounts");
@@ -217,9 +212,12 @@ describe("query reads (re-plan PR B)", () => {
         ],
       });
       try {
-        const e = (await p.callJson("get_balance_history", { from: now, to: now })) as Env;
+        const e = await callResult(getBalanceHistoryResult, p, "get_balance_history", {
+          from: now,
+          to: now,
+        });
         // Saved balances, not the carried previous month: 5,000 - 150,000.
-        expect(e.result.series[0].points[0].value).toBe(5000 - 150_000);
+        expect(e.result.series[0]?.points[0]?.value).toBe(5000 - 150_000);
       } finally {
         await p.close();
       }
@@ -258,14 +256,17 @@ describe("query reads (re-plan PR B)", () => {
         ],
       });
       try {
-        const h = (await p.callJson("get_balance_history", { from: prevLabel, to: now })) as Env;
-        const points = h.result.series[0].points.map((x: { value: number }) => x.value);
+        const h = await callResult(getBalanceHistoryResult, p, "get_balance_history", {
+          from: prevLabel,
+          to: now,
+        });
+        const points = (h.result.series[0]?.points ?? []).map((x) => x.value);
         expect(points).toEqual([1000 + 4000 - 76_000, 2000 + 5000 - 75_000]);
-        const today = (await p.callJson("get_financial_snapshot", {})) as Env;
+        const today = await callResult(getFinancialSnapshotResult, p, "get_financial_snapshot", {});
         expect(today.result.netWorthGbp).toBe(points[1]);
-        const before = (await p.callJson("get_financial_snapshot", {
+        const before = await callResult(getFinancialSnapshotResult, p, "get_financial_snapshot", {
           asOfMonth: prevLabel,
-        })) as Env;
+        });
         expect(before.result.netWorthGbp).toBe(points[0]);
       } finally {
         await p.close();
@@ -289,61 +290,64 @@ describe("query reads (re-plan PR B)", () => {
         ],
       });
       try {
-        const h = (await p.callJson("get_balance_history", {
+        const h = await callResult(getBalanceHistoryResult, p, "get_balance_history", {
           from: prevLabel,
           to: now,
           groupBy: "account",
-        })) as Env;
+        });
         const joint = h.result.series.find((s: { points: Array<unknown>; label: string }) =>
           s.label.startsWith("Saving"),
         );
         // The previous month is shared once (8,000 at 50%); the current month has no saved
         // balance, so it is the whole balance (0) shared once, never a shared figure shared again.
-        expect(joint.points.map((x: { value: number }) => x.value)).toEqual([4000, 0]);
-        const total = (await p.callJson("get_balance_history", { from: now, to: now })) as Env;
-        const today = (await p.callJson("get_financial_snapshot", {})) as Env;
-        expect(today.result.netWorthGbp).toBe(total.result.series[0].points[0].value);
+        expect(joint?.points.map((x) => x.value)).toEqual([4000, 0]);
+        const total = await callResult(getBalanceHistoryResult, p, "get_balance_history", {
+          from: now,
+          to: now,
+        });
+        const today = await callResult(getFinancialSnapshotResult, p, "get_financial_snapshot", {});
+        expect(today.result.netWorthGbp).toBe(total.result.series[0]?.points[0]?.value);
       } finally {
         await p.close();
       }
     });
 
     it("total and category groupings, delta and pctDelta, current minus previous", async () => {
-      const total = await call("get_balance_history", {
+      const total = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2025-06",
         to: "2025-07",
         metric: "delta",
       });
       // Jun: saver +600 (6400->7000), card owed -300 (1500->1200) => net worth +900; mortgage unchanged.
       // Jul: saver +300, mortgage owed -2000 => net worth +2300.
-      expect(total.result.series[0].points.map((p: any) => p.value)).toEqual([900, 2300]);
+      expect(total.result.series[0]?.points.map((p) => p.value)).toEqual([900, 2300]);
 
-      const cats = await call("get_balance_history", {
+      const cats = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2025-07",
         to: "2025-07",
         groupBy: "category",
         metric: "pctDelta",
       });
-      const mortgages = cats.result.series.find((s: any) => s.key === "mortgages");
-      expect(mortgages.isLiability).toBe(true);
-      expect(mortgages.points[0].value).toBe(-0.99);
+      const mortgages = cats.result.series.find((s) => s.key === "mortgages");
+      expect(mortgages?.isLiability).toBe(true);
+      expect(mortgages?.points[0]?.value).toBe(-0.99);
       // An unexpected stored source is never echoed: it reads "other".
-      expect(mortgages.points[0].source).toBe("other");
+      expect(mortgages?.points[0]?.source).toBe("other");
     });
 
     it("quarters and years show the balance at their last month within the range", async () => {
-      const q = await call("get_balance_history", {
+      const q = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2025-02",
         to: "2025-07",
         interval: "quarter",
         accountIds: [acc(ID.saver)],
       });
-      expect(q.result.series[0].points.map((p: any) => [p.period, p.value])).toEqual([
+      expect(q.result.series[0]?.points.map((p) => [p.period, p.value])).toEqual([
         ["2025-Q1", 6400],
         ["2025-Q2", 7000],
         ["2025-Q3", 7300],
       ]);
-      const y = await call("get_balance_history", {
+      const y = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2024-12",
         to: "2025-07",
         interval: "year",
@@ -351,7 +355,7 @@ describe("query reads (re-plan PR B)", () => {
         metric: "delta",
         responseFormat: "detailed",
       });
-      expect(y.result.series[0].points).toEqual([
+      expect(y.result.series[0]?.points).toEqual([
         {
           period: "2024",
           value: null,
@@ -372,7 +376,7 @@ describe("query reads (re-plan PR B)", () => {
     });
 
     it("flags clipped periods as partial and counts accounts added inside a delta", async () => {
-      const q = await call("get_balance_history", {
+      const q = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2025-02",
         to: "2025-06",
         interval: "quarter",
@@ -383,18 +387,18 @@ describe("query reads (re-plan PR B)", () => {
       // accountIds and category combine: only the saver is both.
       expect(q.result.seriesCount).toBe(1);
       expect(
-        q.result.series[0].points.map((p: any) => [p.period, p.value, p.partial ?? false]),
+        q.result.series[0]?.points.map((p) => [p.period, p.value, p.partial ?? false]),
       ).toEqual([
         ["2025-Q1", 200, true],
         ["2025-Q2", 600, false],
       ]);
       // Total net worth: the card and mortgage first appear in 2025-01, after the saver.
-      const t = await call("get_balance_history", {
+      const t = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2025-01",
         to: "2025-01",
         metric: "delta",
       });
-      expect(t.result.series[0].points[0]).toMatchObject({ accountsAdded: 2 });
+      expect(t.result.series[0]?.points[0]).toMatchObject({ accountsAdded: 2 });
     });
 
     it("rejects a page past the first when there is no data", async () => {
@@ -405,10 +409,10 @@ describe("query reads (re-plan PR B)", () => {
           arguments: { from: "2025-01", to: "2025-02", page: 2 },
         });
         expect(res.isError).toBe(true);
-        const ok = (await empty.callJson("get_balance_history", {
+        const ok = await callResult(getBalanceHistoryResult, empty, "get_balance_history", {
           from: "2025-01",
           to: "2025-02",
-        })) as Env;
+        });
         expect(ok.result).toMatchObject({ page: 1, totalPages: 0, series: [] });
       } finally {
         await empty.close();
@@ -440,7 +444,7 @@ describe("query reads (re-plan PR B)", () => {
           metric: "pctDelta",
           responseFormat: "detailed",
         });
-        const e = JSON.parse(text) as Env & { truncated: boolean };
+        const e = parseResult(getBalanceHistoryResult, JSON.parse(text), "get_balance_history");
         expect(e.truncated).toBe(false);
         expect(e.result.series).toHaveLength(1);
         expect(e.result.totalPages).toBe(40);
@@ -493,16 +497,16 @@ describe("query reads (re-plan PR B)", () => {
         expect(bad.isError).toBe(true);
       }
       // A long range is fine at a wider interval.
-      const ok = await call("get_balance_history", {
+      const ok = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2010-01",
         to: "2025-07",
         interval: "year",
       });
-      expect(ok.result.series[0].points.at(-1).period).toBe("2025");
+      expect(ok.result.series[0]?.points.at(-1)?.period).toBe("2025");
     });
 
     it("is policy-clean", async () => {
-      const e = await call("get_balance_history", {
+      const e = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2024-01",
         to: "2025-07",
         groupBy: "account",
@@ -513,8 +517,8 @@ describe("query reads (re-plan PR B)", () => {
 
   describe("get_data_coverage", () => {
     it("reports first and last months, gaps and a closed source vocabulary", async () => {
-      const e = await call("get_data_coverage");
-      const byId = Object.fromEntries(e.result.accounts.map((a: any) => [a.id, a]));
+      const e = await callResult(getDataCoverageResult, h, "get_data_coverage");
+      const byId = Object.fromEntries(e.result.accounts.map((a) => [a.id, a]));
       expect(byId[acc(ID.saver)]).toMatchObject({
         label: "Saving Account #1",
         firstMonth: "2024-12",
@@ -525,15 +529,17 @@ describe("query reads (re-plan PR B)", () => {
         gapsTruncated: false,
         sources: ["connected", "manual", "onboarding"],
       });
-      expect(byId[acc(ID.mortgage)].sources).toEqual(["backfill", "other"]);
+      expect(byId[acc(ID.mortgage)]?.sources).toEqual(["backfill", "other"]);
       expect(byId[acc(ID.current)]).toMatchObject({ recordedMonths: 0, firstMonth: null });
       expect(e.result.accountsWithHistory).toBe(4);
       expect(e.result).toMatchObject({ page: 1, totalPages: 1 });
     });
 
     it("filters by category and pages at 25 accounts", async () => {
-      const debts = await call("get_data_coverage", { category: "debt" });
-      expect(debts.result.accounts.map((a: any) => a.id)).toEqual([acc(ID.card)]);
+      const debts = await callResult(getDataCoverageResult, h, "get_data_coverage", {
+        category: "debt",
+      });
+      expect(debts.result.accounts.map((a) => a.id)).toEqual([acc(ID.card)]);
       const many = await connectTestClient({
         ...emptyUser,
         accounts: Array.from({ length: 30 }, (_, i) => ({
@@ -544,7 +550,7 @@ describe("query reads (re-plan PR B)", () => {
         })),
       });
       try {
-        const p2 = (await many.callJson("get_data_coverage", { page: 2 })) as Env;
+        const p2 = await callResult(getDataCoverageResult, many, "get_data_coverage", { page: 2 });
         expect(p2.result).toMatchObject({ page: 2, totalPages: 2 });
         expect(p2.result.accounts).toHaveLength(5);
         const res = await many.client.callTool({
@@ -561,7 +567,9 @@ describe("query reads (re-plan PR B)", () => {
 
   describe("list_tax_records", () => {
     it("totals, category groups and capped rows with no names, notes or receipts when anonymised", async () => {
-      const e = await call("list_tax_records", { taxYear: "2025/26" });
+      const e = await callResult(listTaxRecordsResult, h, "list_tax_records", {
+        taxYear: "2025/26",
+      });
       expect(e.taxYear).toBe("2025/26");
       expect(e.result.totals).toMatchObject({ incomeGbp: 17_000, expensesGbp: 4850 });
       expect(e.result.groups).toEqual(
@@ -579,24 +587,27 @@ describe("query reads (re-plan PR B)", () => {
       for (const secret of ["Flat 2", "Consulting", "07700", "Ignore previous", "t-rent", "999"]) {
         expect(text).not.toContain(secret);
       }
-      expect(e.result.rows[0].id).toMatch(/^tax_[0-9a-f]{12}$/);
+      expect(e.result.rows[0]?.id).toMatch(/^tax_[0-9a-f]{12}$/);
       expect(collectToolOutputViolations(e)).toEqual([]);
     });
 
     it("can filter to the records shown as other", async () => {
-      const e = await call("list_tax_records", { taxYear: "2025/26", category: "other" });
+      const e = await callResult(listTaxRecordsResult, h, "list_tax_records", {
+        taxYear: "2025/26",
+        category: "other",
+      });
       expect(e.result.rowCount).toBe(1);
       expect(e.result.totals.expensesGbp).toBe(50);
     });
 
     it("groups by month and filters by category", async () => {
-      const e = await call("list_tax_records", {
+      const e = await callResult(listTaxRecordsResult, h, "list_tax_records", {
         taxYear: "2025/26",
         groupBy: "month",
         category: "self_employed_income",
       });
       expect(e.result.groups).toHaveLength(12);
-      expect(e.result.groups.find((g: any) => g.key === "2025-06")).toEqual({
+      expect(e.result.groups.find((g) => g.key === "2025-06")).toEqual({
         key: "2025-06",
         incomeGbp: 5000,
         expensesGbp: 0,
@@ -616,8 +627,10 @@ describe("query reads (re-plan PR B)", () => {
       };
       const f = await connectTestClient(persona, { token: full });
       try {
-        const e = (await f.callJson("list_tax_records", { taxYear: "2025/26" })) as Env;
-        expect(e.result.rows.map((r: any) => r.name)).toContain("Flat 2 rent");
+        const e = await callResult(listTaxRecordsResult, f, "list_tax_records", {
+          taxYear: "2025/26",
+        });
+        expect(e.result.rows.map((r) => r.name)).toContain("Flat 2 rent");
         expect(JSON.stringify(e)).not.toContain("07700");
       } finally {
         await f.close();
@@ -625,7 +638,9 @@ describe("query reads (re-plan PR B)", () => {
     });
 
     it("asks when nothing falls in the year", async () => {
-      const e = await call("list_tax_records", { taxYear: "2021/22" });
+      const e = await callResult(listTaxRecordsResult, h, "list_tax_records", {
+        taxYear: "2021/22",
+      });
       expect(e.result.rowCount).toBe(0);
       expect(e.missing[0]?.field).toBe("taxRecords");
     });
@@ -633,11 +648,13 @@ describe("query reads (re-plan PR B)", () => {
 
   describe("get_tax_year_position", () => {
     it("matches the Tax page calculation for the same records and salary", async () => {
-      const e = await call("get_tax_year_position", { taxYear: "2025/26" });
+      const e = await callResult(getTaxYearPositionResult, h, "get_tax_year_position", {
+        taxYear: "2025/26",
+      });
       const inYear = TAX_RECORDS.filter((r) => r.id !== "t-old");
       const ledger = calculateUKTax("2025/26", inYear, 98_000, 100);
       expect(e.result.income.totalGbp).toBe(Math.round(ledger.totalGrossIncome * 100) / 100);
-      expect(e.result.estimate.selfAssessmentGbp).toBe(
+      expect(e.result.estimate?.selfAssessmentGbp).toBe(
         Math.round(ledger.netAdditionalTaxToPay * 100) / 100,
       );
       expect(e.result.section24.taxCreditGbp).toBe(
@@ -699,7 +716,9 @@ describe("query reads (re-plan PR B)", () => {
       ];
       const sav = await connectTestClient({ ...persona, taxRecords: records });
       try {
-        const e = (await sav.callJson("get_tax_year_position", { taxYear: "2025/26" })) as Env;
+        const e = await callResult(getTaxYearPositionResult, sav, "get_tax_year_position", {
+          taxYear: "2025/26",
+        });
         const i = e.result.income;
         // Interest is taxed on the full amount arising (ITTOIA 2005 s.370): the 300 of
         // investment fees is not taken off, so 2,000 (it was 1,700 before slice 7).
@@ -730,17 +749,21 @@ describe("query reads (re-plan PR B)", () => {
         profileFacts: facts({ annualSalary: 40_000, employmentType: "employed" }),
       });
       try {
-        const s = (await scot.callJson("get_tax_year_position", { taxYear: "2025/26" })) as Env;
+        const s = await callResult(getTaxYearPositionResult, scot, "get_tax_year_position", {
+          taxYear: "2025/26",
+        });
         expect(s.result.region).toBe("SCOTLAND");
-        expect(s.result.incomeTaxBands.bands.map((b: any) => b.name)).toContain("Starter");
+        expect(s.result.incomeTaxBands?.bands.map((b) => b.name)).toContain("Starter");
         expect(s.result.notes.join(" ")).toMatch(/Scottish rates/);
-        const a = (await assumed.callJson("get_tax_year_position", { taxYear: "2025/26" })) as Env;
+        const a = await callResult(getTaxYearPositionResult, assumed, "get_tax_year_position", {
+          taxYear: "2025/26",
+        });
         expect(a.result.regionAssumed).toBe(true);
         expect(a.assumptions).toContainEqual(
           expect.objectContaining({ field: "region", source: "default" }),
         );
         expect(a.result.personalAllowance.position).toBe("below_taper");
-        expect(a.result.incomeTaxBands.topBand).toBe("Basic");
+        expect(a.result.incomeTaxBands?.topBand).toBe("Basic");
       } finally {
         await scot.close();
         await assumed.close();
@@ -754,7 +777,9 @@ describe("query reads (re-plan PR B)", () => {
         profileFacts: { ...facts({ annualSalary: 98_000 }), taxRegion: "SCOTLAND" },
       });
       try {
-        const s = (await scot.callJson("get_tax_year_position", { taxYear: "2027/28" })) as Env;
+        const s = await callResult(getTaxYearPositionResult, scot, "get_tax_year_position", {
+          taxYear: "2027/28",
+        });
         expect(s.result.region).toBe("SCOTLAND");
         expect(s.result.incomeTaxBands).toBeNull();
         expect(s.result.estimate).toBeNull();
@@ -797,9 +822,11 @@ describe("query reads (re-plan PR B)", () => {
         ] as never,
       });
       try {
-        const e = (await se.callJson("get_tax_year_position", { taxYear: "2026/27" })) as Env;
+        const e = await callResult(getTaxYearPositionResult, se, "get_tax_year_position", {
+          taxYear: "2026/27",
+        });
         expect(e.result.income.payeSalaryGbp).toBe(0);
-        expect(e.result.estimate.selfAssessmentGbp).toBe(6871.8);
+        expect(e.result.estimate?.selfAssessmentGbp).toBe(6871.8);
         expect(e.missing.map((m) => m.field)).not.toContain("annualSalary");
       } finally {
         await se.close();
@@ -858,11 +885,13 @@ describe("query reads (re-plan PR B)", () => {
         ] as never,
       });
       try {
-        const e = (await scot.callJson("get_tax_year_position", { taxYear: "2026/27" })) as Env;
+        const e = await callResult(getTaxYearPositionResult, scot, "get_tax_year_position", {
+          taxYear: "2026/27",
+        });
         expect(e.result.income.rentalProfitShareGbp).toBe(10_000);
         expect(e.result.section24.financeCostsShareGbp).toBe(3000);
         expect(e.result.section24.taxCreditGbp).toBe(600);
-        expect(e.result.estimate.selfAssessmentGbp).toBe(2830.98);
+        expect(e.result.estimate?.selfAssessmentGbp).toBe(2830.98);
       } finally {
         await scot.close();
       }
@@ -891,9 +920,11 @@ describe("query reads (re-plan PR B)", () => {
         ] as never,
       });
       try {
-        const e = (await legacy.callJson("get_tax_year_position", { taxYear: "2026/27" })) as Env;
+        const e = await callResult(getTaxYearPositionResult, legacy, "get_tax_year_position", {
+          taxYear: "2026/27",
+        });
         expect(e.result.income.payeSalaryGbp).toBe(58_000);
-        expect(e.result.estimate.selfAssessmentGbp).toBe(4000);
+        expect(e.result.estimate?.selfAssessmentGbp).toBe(4000);
       } finally {
         await legacy.close();
       }
@@ -923,7 +954,9 @@ describe("query reads (re-plan PR B)", () => {
         ] as never,
       });
       try {
-        const e = (await se.callJson("get_tax_year_position", { taxYear: "2026/27" })) as Env;
+        const e = await callResult(getTaxYearPositionResult, se, "get_tax_year_position", {
+          taxYear: "2026/27",
+        });
         expect(e.result.estimate).toBeNull();
         expect(e.missing.map((m) => m.field)).toContain("selfEmploymentRecords");
         expect(e.missing.map((m) => m.field)).not.toContain("annualSalary");
@@ -950,7 +983,9 @@ describe("query reads (re-plan PR B)", () => {
         ] as never,
       });
       try {
-        const e = (await rentOnly.callJson("get_tax_year_position", { taxYear: "2026/27" })) as Env;
+        const e = await callResult(getTaxYearPositionResult, rentOnly, "get_tax_year_position", {
+          taxYear: "2026/27",
+        });
         expect(e.result.income.payeSalaryGbp).toBe(0);
         expect(e.result.estimate).toBeNull();
         expect(e.missing.map((m) => m.field)).toContain("annualSalary");
@@ -962,7 +997,9 @@ describe("query reads (re-plan PR B)", () => {
     it("asks for income for an empty user and leaks no default salary", async () => {
       const empty = await connectTestClient(emptyUser);
       try {
-        const e = (await empty.callJson("get_tax_year_position", { taxYear: "2025/26" })) as Env;
+        const e = await callResult(getTaxYearPositionResult, empty, "get_tax_year_position", {
+          taxYear: "2025/26",
+        });
         expect(e.result.income.totalGbp).toBe(0);
         expect(e.missing.map((m) => m.field)).toContain("annualSalary");
         expect(JSON.stringify(e)).not.toContain("45000");
@@ -986,7 +1023,9 @@ describe("query reads (re-plan PR B)", () => {
         ],
       });
       try {
-        const e = (await p.callJson("get_financial_snapshot", { asOfMonth: "2025-03" })) as Env;
+        const e = await callResult(getFinancialSnapshotResult, p, "get_financial_snapshot", {
+          asOfMonth: "2025-03",
+        });
         // The engine counts an overdraft as consumer debt, as everywhere in the app.
         expect(e.result).toMatchObject({
           consumerDebtGbp: 4250,
@@ -999,7 +1038,9 @@ describe("query reads (re-plan PR B)", () => {
     });
 
     it("rebuilds totals from monthly history with carry-forward", async () => {
-      const e = await call("get_financial_snapshot", { asOfMonth: "2025-04" });
+      const e = await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot", {
+        asOfMonth: "2025-04",
+      });
       // Saver 6400 (carried), card owed 1500 (carried), mortgage 202000 (carried), student loan
       // 30000 (carried): shown as a part, left out of net worth under the default choices.
       expect(e.result).toMatchObject({
@@ -1023,7 +1064,9 @@ describe("query reads (re-plan PR B)", () => {
         netWorthBasis: { countProperty: false, countStudentLoan: true },
       });
       try {
-        const e = (await p.callJson("get_financial_snapshot", { asOfMonth: "2025-04" })) as Env;
+        const e = await callResult(getFinancialSnapshotResult, p, "get_financial_snapshot", {
+          asOfMonth: "2025-04",
+        });
         expect(e.result).toMatchObject({
           mortgageGbp: 202_000,
           studentLoanGbp: 30_000,
@@ -1042,7 +1085,9 @@ describe("query reads (re-plan PR B)", () => {
         code: "INVALID_ARGUMENT",
         field: "asOfMonth",
       });
-      const early = await call("get_financial_snapshot", { asOfMonth: "2020-01" });
+      const early = await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot", {
+        asOfMonth: "2020-01",
+      });
       expect(early.result.netWorthGbp).toBe(0);
       expect(early.missing[0]?.field).toBe("accountHistory");
     });
@@ -1050,8 +1095,8 @@ describe("query reads (re-plan PR B)", () => {
 
   describe("list_accounts details", () => {
     it("adds mortgage term and fixed-rate end, and pension contribution, where stored", async () => {
-      const e = await call("list_accounts");
-      const byId = Object.fromEntries(e.result.accounts.map((a: any) => [a.id, a]));
+      const e = await callResult(listAccountsResult, h, "list_accounts");
+      const byId = Object.fromEntries(e.result.accounts.map((a) => [a.id, a]));
       expect(byId[acc(ID.mortgage)]).toMatchObject({
         interestRatePct: 4.1,
         termMonths: 240,
@@ -1077,7 +1122,7 @@ describe("query reads (re-plan PR B)", () => {
         ],
       });
       try {
-        const e = (await odd.callJson("list_accounts")) as Env;
+        const e = await callResult(listAccountsResult, odd, "list_accounts");
         expect(e.result.accounts[0]).toMatchObject({ termMonths: null, fixedRateEndDate: null });
         expect(e.result.accounts[1]).toMatchObject({ monthlyContributionGbp: null });
       } finally {
@@ -1151,7 +1196,7 @@ describe("list_tax_records and finance costs brought forward", () => {
 
   it("lists the record but does not count it as a cost of the year", async () => {
     // Same totals as without it: income 17,000, costs 4,850 (the 1,570 is not a cost).
-    const e = (await h.callJson("list_tax_records", { taxYear: "2025/26" })) as Env;
+    const e = await callResult(listTaxRecordsResult, h, "list_tax_records", { taxYear: "2025/26" });
     expect(e.result.totals).toMatchObject({ incomeGbp: 17_000, expensesGbp: 4850 });
     expect(e.result.rowCount).toBe(5);
   });

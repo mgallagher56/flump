@@ -2,10 +2,13 @@ import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { FLUMP_TOOLS } from "../server.js";
+import { callResult } from "../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../testing/client.js";
 import type { TestHarness } from "../testing/client.js";
 import { emptyUser } from "../testing/personas.js";
 import { MINIMAL_TOOL_ARGS } from "../testing/tool-args.js";
+import { getBudgetSummaryResult } from "../tools/read/getBudgetSummary.js";
+import { listTaxRecordsResult } from "../tools/read/listTaxRecords.js";
 
 /**
  * Owner ruling 7: for an anonymised token, no budget or tax category or entry name the user typed,
@@ -223,10 +226,10 @@ describe("ruling 7: anonymised tokens never see typed budget or tax names", () =
   });
 
   it("labels budget entries and categories by fixed group", async () => {
-    const e = (await anon.callJson("get_budget_summary", { responseFormat: "detailed" })) as {
-      result: { entries: Array<{ name: string; category: string; monthlyGbp: number }> };
-    };
-    expect(e.result.entries.map((x) => [x.name, x.category, x.monthlyGbp])).toEqual([
+    const e = await callResult(getBudgetSummaryResult, anon, "get_budget_summary", {
+      responseFormat: "detailed",
+    });
+    expect(e.result.entries?.map((x) => [x.name, x.category, x.monthlyGbp])).toEqual([
       ["Bills 1", "bills", 120],
       ["Bills 2", "bills", 80],
       ["Bills 1", "bills", 30],
@@ -238,10 +241,10 @@ describe("ruling 7: anonymised tokens never see typed budget or tax names", () =
   });
 
   it("labels tax records by source", async () => {
-    const e = (await anon.callJson("list_tax_records", {
+    const e = await callResult(listTaxRecordsResult, anon, "list_tax_records", {
       taxYear: "2025/26",
       responseFormat: "detailed",
-    })) as { result: { rows: Array<{ name: string; category: string; amountGbp: number }> } };
+    });
     expect(e.result.rows.map((r) => [r.name, r.category, r.amountGbp]).sort()).toEqual(
       [
         ["Rental 1", "rental_income", 900],

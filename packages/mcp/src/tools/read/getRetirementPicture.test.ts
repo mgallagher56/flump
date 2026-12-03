@@ -2,24 +2,16 @@ import { MCP_NOTICE, profileFactsFromProfile } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { VerifiedToken } from "../../auth/token-verifier.js";
+import { callResult } from "../../testing/call-result.js";
+import type { ResultEnvelope } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import { createFakeProvider } from "../../testing/fake-provider.js";
 import { emptyUser } from "../../testing/personas.js";
 import type { McpServerContext } from "../../types.js";
-import { runRetirementPlan } from "./getRetirementPicture.js";
+import { simulateRetirementResult } from "../simulate/simulateRetirement.js";
+import { getRetirementPictureResult, runRetirementPlan } from "./getRetirementPicture.js";
 
-type Env = {
-  result: Record<string, unknown> & {
-    monthlySeries: Array<{
-      month: string;
-      totalCountedGbp: number;
-      changeFromPreviousGbp: number | null;
-    }>;
-    notes: Array<string>;
-  };
-  missing: Array<{ field: string; why: string; askUser: string }>;
-  assumptions: Array<{ field: string; value?: unknown; source: string; reason?: string }>;
-};
+type Env = ResultEnvelope<typeof getRetirementPictureResult>;
 
 const FULL: VerifiedToken = { ...TEST_TOKEN, scopes: ["mcp:read:full", "mcp:simulate"] };
 
@@ -51,7 +43,7 @@ const saver: BuildContextPackInput = {
 async function picture(data: BuildContextPackInput, args: Record<string, unknown> = {}) {
   const h = await connectTestClient(data, { token: FULL });
   try {
-    return (await h.callJson("get_retirement_picture", args)) as Env;
+    return await callResult(getRetirementPictureResult, h, "get_retirement_picture", args);
   } finally {
     await h.close();
   }
@@ -281,8 +273,11 @@ describe("income tax refused: a Scottish taxpayer in a year with no Scottish rat
     try {
       const h = await connectTestClient(scot, { token: FULL });
       try {
-        for (const tool of ["get_retirement_picture", "simulate_retirement"]) {
-          const e = (await h.callJson(tool, {})) as Env;
+        for (const [tool, result] of [
+          ["get_retirement_picture", getRetirementPictureResult],
+          ["simulate_retirement", simulateRetirementResult],
+        ] as const) {
+          const e = await callResult(result, h, tool, {});
           expect(e.result.notes, tool).toContain(SCOT_NOTICE);
           expect(e.result.estimatedYearlyIncomeAfterTaxGbp, tool).toBeNull();
           expect(e.result.estimatedYearlyIncomeGbp, tool).not.toBeNull();

@@ -1,20 +1,15 @@
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import { shortId, shortIdKey } from "../../short-ids.js";
+import { callResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
-
-type Row = Record<string, unknown> & { id: string };
-type Env = {
-  result: { accounts: Array<Row>; returnedCount: number };
-  missing: Array<{ field: string; why: string; askUser: string }>;
-  provenance: Record<string, string>;
-};
+import { listAccountsResult } from "./listAccounts.js";
 
 const listOf = async (data: BuildContextPackInput, args: Record<string, unknown> = {}) => {
   const h = await connectTestClient(data);
   try {
-    return (await h.callJson("list_accounts", args)) as Env;
+    return await callResult(listAccountsResult, h, "list_accounts", args);
   } finally {
     await h.close();
   }
