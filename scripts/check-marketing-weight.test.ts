@@ -6,6 +6,7 @@ import { gzipSync } from "node:zlib";
 import { PAGE_NAMES } from "../apps/marketing/src/pageSet";
 import {
   BASELINE_FILE,
+  budgetFor,
   chunksEveryPageLoads,
   chunksShared,
   compareWeights,
@@ -15,11 +16,12 @@ import {
   loweredBaseline,
   measureClientBuild,
   NO_SCENE_PAGES,
+  percentBudget,
   reachableHolding,
   THREE_MARKER,
   withoutHashes,
 } from "./check-marketing-weight";
-import type { WeightBaseline, WeightFile } from "./check-marketing-weight";
+import type { WeightBaseline, WeightFile, Weights } from "./check-marketing-weight";
 
 describe("firstLoadAssets", () => {
   it("reads the module entry, modulepreloads and stylesheets, and leaves the rest", () => {
@@ -405,20 +407,17 @@ describe("compareWeights and loweredBaseline", () => {
   });
 });
 
-const family = (first: number, lazy: number) => ({
-  firstLoadJsGzip: first,
-  cssGzip: 25_000,
-  lazyJsGzip: lazy,
-});
-
 describe("the committed baseline file", () => {
   const committed = JSON.parse(readFileSync(BASELINE_FILE, "utf8")) as WeightFile;
-  const budget = (page: string) => committed.pages[page]?.budget;
+  const budget = (page: string) => {
+    const entry = committed.pages[page];
+    return entry ? budgetFor(entry) : undefined;
+  };
 
   it("has one entry for every page, and no other", () => {
     expect(Object.keys(committed.pages).sort()).toEqual([...PAGE_NAMES].sort());
     for (const entry of Object.values(committed.pages)) {
-      for (const value of [...Object.values(entry.baseline), ...Object.values(entry.budget)]) {
+      for (const value of [...Object.values(entry.baseline), ...Object.values(entry.budgetFloor)]) {
         expect(Number.isInteger(value) && value >= 0).toBe(true);
       }
     }
@@ -432,60 +431,143 @@ describe("the committed baseline file", () => {
     });
   });
 
-  it("records the per-family budgets of OTHER-PAGES-PLAN section 4", () => {
-    expect(budget("AiConnectionPage")).toEqual(family(15_000, 230_000));
-    // AreaPage only, signed by the coordinator on 27 Nov 2026: its set piece, the home journey's
-    // sample, is server-rendered (MK1) and measured +27.3 KB over main.
-    // Raised to 32 KB, signed by the coordinator on 28 Nov 2026: 1.2 KB more from splitting the hero
-    // so the no-scene pages cannot reach three.js.
-    expect(budget("AreaPage")).toEqual(family(32_000, 230_000));
-    // Re-set from measurement (MP3), signed by the coordinator on 28 Nov 2026: preview +10.3 KB,
-    // security +14.8 KB (its document picture), contact +8.6 KB.
-    // Raised for dependency drift (PR 995, below).
-    expect(budget("SecurityPage")).toEqual(family(34, 80_000));
-    expect(budget("ContactPage")).toEqual(family(13, 80_000));
-    // Raised by the coordinator on 1 Dec 2026 (PR 991, the owner's 28 Nov requests: the header's
-    // Reduce motion on every page, the card stack close, the sign-in line, glass bubbles), to
-    // first-load ceilings of preview 221.5 KB, pricing 175.7 KB, not found 181.9 KB, privacy
-    // 174.5 KB, terms 172.6 KB, cookies 173.1 KB and accessibility 170.9 KB.
-    // Raised 50 bytes each by the coordinator on 3 Dec 2026 (PR 1014, the London month fix): the
-    // Header chunk carries the debt-payoff engine through journeySamples, and main had 1 to 7 bytes
-    // of headroom; ceilings preview 221,550, pricing 175,750 and not found 181,950 bytes.
-    // Raised by the coordinator on 3 Dec 2026 (PR 1023): +278 bytes measured, of which +294 is the
-    // Class 4 annual maximum in the engine chunk the Preview picture builder reaches (its estimated
-    // tax due), a tax correctness fix; ceiling measured plus 100 bytes, 221,872.
-    expect(budget("PreviewPage")).toEqual(family(13_406, 80_000));
-    expect(budget("PricingPage")).toEqual(family(14, 80_000));
-    expect(budget("NotFoundPage")).toEqual(family(47, 80_000));
-    // Raised by the coordinator on 3 Dec 2026 (PR 1024, app redesign W4: the shared motion hook):
-    // ceilings measured plus 100 bytes, privacy 144,342, terms 142,944, cookies 143,236 and
-    // accessibility 140,957.
-    expect(budget("PrivacyPage")).toEqual(family(221, 0));
-    expect(budget("TermsPage")).toEqual(family(212, 0));
-    expect(budget("CookiesPage")).toEqual(family(215, 0));
-    expect(budget("AccessibilityPage")).toEqual(family(220, 0));
-    // Raised for dependency drift (PR 995, the December non-major updates; signed by the
-    // coordinator): every page's first-load script grew by 476 to 490 bytes, about 200 of them
-    // react-router 7.18.7's redirect target check, to first-load ceilings of features index
-    // 188.5 KB, security 184.5 KB and contact 177.2 KB.
-    // Raised for the app redesign W1 (PR 1012, 3 Dec 2026, coordinator): the shared Icon, Card and
-    // Button props and the data attributes the app's look keys on, no styling (the marketing site
-    // does not import IconTile), and the cookies statement 0.3. Measured on top of PR 1014 and
-    // rounded up to the next 50 bytes: ceilings preview 221,800, pricing 175,900, not found
-    // 182,100, cookies 173,200, contact 177,250, features index 188,550 and accessibility
-    // 170,950 bytes.
-    // Lowered on 3 Dec 2026: the Header chunk reads the session cookie from
-    // @flump/finance-engine/session-presence, so it no longer carries the engine. Where a page now
-    // weighs less than its baseline, the baseline is lowered to the measurement; each ceiling is the
-    // measurement rounded up to the next 50 bytes: features index 158,350, preview 221,750, pricing
-    // 145,700, security 154,200, contact 147,050, not found 151,950, privacy 144,150, terms 172,550,
-    // cookies 143,050 and accessibility 140,750 bytes.
-    // Lowered on 3 Dec 2026 (PR 1023): Terms reads PROJECTION_NOTICE from
-    // @flump/finance-engine/disclaimers, not the package root, so it no longer loads the engine.
-    // Baseline 142,732 bytes measured; ceiling rounded up to the next 50 bytes, 142,750.
-    // Raised by the coordinator on 3 Dec 2026 (PR 1023, the same value as PR 1022): the shared index
-    // chunk's preload list names chunks by content hash, and the engine change renames them; the new
-    // names gzip about 9 bytes larger, no code. Ceiling 158,350 to 158,450.
-    expect(budget("FeaturesIndexPage")).toEqual(family(113, 230_000));
+  it("gives every page the budget rule, or its floor where that is larger", () => {
+    for (const [page, entry] of Object.entries(committed.pages)) {
+      const { firstLoadJsGzip: js, cssGzip: css } = entry.baseline;
+      const floor = entry.budgetFloor;
+      expect([page, budgetFor(entry)]).toEqual([
+        page,
+        {
+          firstLoadJsGzip: Math.max(
+            Math.ceil(js / 20 / 1000) * 1000,
+            5000,
+            floor.firstLoadJsGzip ?? 0,
+          ),
+          cssGzip: Math.max(Math.ceil(css / 10 / 500) * 500, floor.cssGzip ?? 0),
+          lazyJsGzip: floor.lazyJsGzip ?? 0,
+        },
+      ]);
+    }
+  });
+
+  it("keeps the plans' CSS and lazy figures, and the first-load floors larger than the rule", () => {
+    // First-load script floors only where the hand-set figure is larger than 5% of the baseline:
+    // home's plan figure, AreaPage as signed by the coordinator (27 and 28 Nov 2026) and AI
+    // connection's family figure. PreviewPage's floor was dropped when its baseline was re-set
+    // (3 Dec 2026). Every page keeps the plans' 25 KB of CSS and its lazy script figure.
+    const css = 25_000;
+    const floors = {
+      HomePage: { firstLoadJsGzip: 25_000, cssGzip: css, lazyJsGzip: 230_000 },
+      FeaturesIndexPage: { cssGzip: css, lazyJsGzip: 230_000 },
+      AreaPage: { firstLoadJsGzip: 32_000, cssGzip: css, lazyJsGzip: 230_000 },
+      AiConnectionPage: { firstLoadJsGzip: 15_000, cssGzip: css, lazyJsGzip: 230_000 },
+      PreviewPage: { cssGzip: css, lazyJsGzip: 80_000 },
+      PricingPage: { cssGzip: css, lazyJsGzip: 80_000 },
+      SecurityPage: { cssGzip: css, lazyJsGzip: 80_000 },
+      ContactPage: { cssGzip: css, lazyJsGzip: 80_000 },
+      NotFoundPage: { cssGzip: css, lazyJsGzip: 80_000 },
+      PrivacyPage: { cssGzip: css, lazyJsGzip: 0 },
+      TermsPage: { cssGzip: css, lazyJsGzip: 0 },
+      CookiesPage: { cssGzip: css, lazyJsGzip: 0 },
+      AccessibilityPage: { cssGzip: css, lazyJsGzip: 0 },
+    };
+    expect(Object.keys(floors).sort()).toEqual(Object.keys(committed.pages).sort());
+    for (const [page, floor] of Object.entries(floors)) {
+      expect([page, committed.pages[page]?.budgetFloor]).toEqual([page, floor]);
+    }
+  });
+
+  it("lowers no page's ceiling below main's before the rule (c20a025ae, 3 Dec 2026)", () => {
+    const before = {
+      HomePage: 260_243,
+      FeaturesIndexPage: 157_714,
+      AreaPage: 246_569,
+      AiConnectionPage: 232_787,
+      PreviewPage: 221_062,
+      PricingPage: 145_122,
+      SecurityPage: 153_608,
+      ContactPage: 146_463,
+      NotFoundPage: 151_395,
+      PrivacyPage: 143_859,
+      TermsPage: 142_454,
+      CookiesPage: 142_728,
+      AccessibilityPage: 140_476,
+    };
+    for (const [page, ceiling] of Object.entries(before)) {
+      const entry = committed.pages[page];
+      const own = entry ? entry.baseline.firstLoadJsGzip + budgetFor(entry).firstLoadJsGzip : 0;
+      expect([page, own >= ceiling]).toEqual([page, true]);
+      expect(budget(page)?.cssGzip ?? 0).toBeGreaterThanOrEqual(25_000);
+    }
+  });
+
+  it("carries PreviewPage's first-load baseline re-set on 3 Dec 2026, with the rule on top", () => {
+    const entry = committed.pages.PreviewPage;
+    expect(entry?.baseline.firstLoadJsGzip).toBe(220_784);
+    expect(entry ? budgetFor(entry).firstLoadJsGzip : 0).toBe(12_000);
+  });
+
+  it("fails a planted 20 KB growth on a page's first-load script and passes a 2 KB one", () => {
+    const entry = committed.pages.PricingPage;
+    if (!entry) {
+      throw new Error("no PricingPage entry");
+    }
+    const resolved = { baseline: entry.baseline, budget: budgetFor(entry) };
+    const grown = (by: number) => ({
+      ...entry.baseline,
+      firstLoadJsGzip: entry.baseline.firstLoadJsGzip + by,
+    });
+    expect(compareWeights(grown(20_000), resolved).map((r) => r.ok)).toEqual([false, true, true]);
+    expect(compareWeights(grown(2000), resolved).map((r) => r.ok)).toEqual([true, true, true]);
+  });
+});
+
+describe("percentBudget and budgetFor", () => {
+  it("rounds up to the next step, and leaves an exact multiple as it is", () => {
+    expect(percentBudget(100_000, 5, 1000)).toBe(5000);
+    expect(percentBudget(100_001, 5, 1000)).toBe(6000);
+    expect(percentBudget(32_094, 10, 500)).toBe(3500);
+    expect(percentBudget(35_000, 10, 500)).toBe(3500);
+    expect(percentBudget(35_001, 10, 500)).toBe(4000);
+  });
+
+  it("gives first-load script at least 5,000 bytes, and lazy script its floor alone", () => {
+    const entry = {
+      baseline: { firstLoadJsGzip: 40_000, cssGzip: 60_000, lazyJsGzip: 0 },
+      budgetFloor: { lazyJsGzip: 80_000 },
+    };
+    expect(budgetFor(entry)).toEqual({ firstLoadJsGzip: 5000, cssGzip: 6000, lazyJsGzip: 80_000 });
+    expect(budgetFor({ ...entry, budgetFloor: {} }).lazyJsGzip).toBe(0);
+  });
+
+  it("passes a page exactly at its ceiling and fails it one byte over", () => {
+    const entry = {
+      baseline: { firstLoadJsGzip: 145_686, cssGzip: 32_094, lazyJsGzip: 0 },
+      budgetFloor: { cssGzip: 25_000, lazyJsGzip: 80_000 },
+    };
+    const resolved = { baseline: entry.baseline, budget: budgetFor(entry) };
+    const at = { firstLoadJsGzip: 153_686, cssGzip: 57_094, lazyJsGzip: 80_000 };
+    expect(compareWeights(at, resolved).map((r) => [r.ceiling, r.ok])).toEqual([
+      [153_686, true],
+      [57_094, true],
+      [80_000, true],
+    ]);
+    const over = { firstLoadJsGzip: 153_687, cssGzip: 57_095, lazyJsGzip: 80_001 };
+    expect(compareWeights(over, resolved).map((r) => r.ok)).toEqual([false, false, false]);
+  });
+
+  it("fails closed on a missing baseline or a budget that is not a number", () => {
+    const missing: Weights = { firstLoadJsGzip: 145_108, cssGzip: 0, lazyJsGzip: 0 };
+    Reflect.deleteProperty(missing, "cssGzip");
+    const entry = { baseline: missing, budgetFloor: { lazyJsGzip: 80_000 } };
+    const measured = { firstLoadJsGzip: 1, cssGzip: 1, lazyJsGzip: 1 };
+    const rows = compareWeights(measured, { baseline: missing, budget: budgetFor(entry) });
+    expect(rows.map((r) => r.ok)).toEqual([true, false, true]);
+    const nan = Number.NaN;
+    const broken = {
+      baseline: { firstLoadJsGzip: 145_108, cssGzip: 32_005, lazyJsGzip: 0 },
+      budget: { firstLoadJsGzip: nan, cssGzip: nan, lazyJsGzip: nan },
+    };
+    expect(compareWeights(measured, broken).map((r) => r.ok)).toEqual([false, false, false]);
   });
 });
