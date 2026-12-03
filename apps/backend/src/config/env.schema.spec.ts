@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { EnvValidationError, PRODUCTION_REQUIRED, parseBackendEnv } from "./env.schema";
 
 const PROD = {

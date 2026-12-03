@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { CheckInRow, checkInLine, monthName } from "./CheckInRow";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));

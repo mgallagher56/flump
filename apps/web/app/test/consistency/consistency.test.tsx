@@ -27,7 +27,7 @@ import {
 import { PERSONAS, type PersonaFixture, type PersonaName } from "@flump/finance-engine/testing";
 import { cleanup, render } from "@testing-library/react";
 import type { LoaderFunctionArgs } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const loaderState = vi.hoisted(() => ({ data: null as unknown }));
 

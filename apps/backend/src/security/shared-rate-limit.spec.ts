@@ -1,6 +1,6 @@
 import { Test } from "@nestjs/testing";
 import { DataSource } from "typeorm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { PgRateLimitStore } from "./pg-rate-limit.store";
 import { MemorySharedRateLimitStore } from "./rate-limit.store";
 import {

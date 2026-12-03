@@ -2,7 +2,7 @@ import { selectNetWorthTrend } from "@flump/finance-engine";
 import { countFigures, expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
 import type { DebtSummary } from "~/utils/debtSummary";
 import { HomeDashboard, type HomeDashboardProps, selectSectionCards } from "./HomeDashboard";

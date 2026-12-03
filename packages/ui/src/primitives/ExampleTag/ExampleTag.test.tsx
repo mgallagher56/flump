@@ -1,6 +1,6 @@
 import { textStyles } from "@flump/tokens";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ExampleTag } from "./ExampleTag";
 import { exampleTagRecipe } from "./ExampleTag.styles";
 

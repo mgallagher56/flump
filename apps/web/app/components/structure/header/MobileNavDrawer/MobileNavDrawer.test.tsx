@@ -1,7 +1,7 @@
 import { buttonVariants } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { fireEvent, screen } from "@testing-library/react";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import { mobileLink } from "~/components/navigation/NavMenu/NavMenu.styles";
 import customRender from "~/testUtils/customRender";
 import MobileNavDrawer, { currentFooterRow } from "./MobileNavDrawer";

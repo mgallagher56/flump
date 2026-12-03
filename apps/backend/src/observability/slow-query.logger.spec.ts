@@ -1,5 +1,5 @@
 import { Logger } from "@nestjs/common";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_SLOW_QUERY_MS, resolveSlowQueryMs } from "../config/db.config";
 import { MAX_SLOW_QUERY_LENGTH, SlowQueryLogger, slowQueryOptions } from "./slow-query.logger";
 

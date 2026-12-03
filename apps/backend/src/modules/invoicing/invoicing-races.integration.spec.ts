@@ -7,7 +7,7 @@ import {
   type QueryRunner,
   Repository,
 } from "typeorm";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";

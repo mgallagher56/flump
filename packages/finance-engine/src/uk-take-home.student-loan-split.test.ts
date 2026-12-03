@@ -10,7 +10,7 @@
  * Thresholds, GOV.UK "Repaying your student loan", 2025/26: Plan 1 £26,065, Plan 2 £28,470,
  * Postgraduate £21,000. Rates 9% and 6%.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { computeUkTakeHome } from "./uk-take-home.js";
 
 const base = { taxYear: "2025/26", region: "ENGLAND_NI_WALES" as const };

@@ -41,7 +41,7 @@ import {
   type TaxRecord,
 } from "@flump/finance-engine";
 import { PERSONAS, type PersonaFixture, type PersonaName } from "@flump/finance-engine/testing";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
 import { jsonResponse } from "~/test/fixtures/contractResponses";
 

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { isFutureMonth } from "./accounts";
 
 describe("isFutureMonth without a given month", () => {

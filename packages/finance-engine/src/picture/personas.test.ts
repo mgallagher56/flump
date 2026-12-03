@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS } from "../net-worth-basis.js";
 import { PortfolioSnapshot } from "../portfolio.js";
 import { type SnapshotRow, selectNetWorthSeries } from "../snapshots.js";

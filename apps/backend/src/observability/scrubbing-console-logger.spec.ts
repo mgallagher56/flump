@@ -8,7 +8,7 @@ import {
 } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createAppLogger } from "./logger";
 import { requestContextMiddleware } from "./request-context.middleware";
 import {

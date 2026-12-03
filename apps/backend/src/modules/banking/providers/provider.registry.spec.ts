@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { MonzoProvider } from "./monzo.provider";
 import { OPEN_BANKING_INSTITUTIONS } from "./open-banking-standard.provider";
 import { BankProviderRegistry } from "./provider.registry";

@@ -1,6 +1,6 @@
 import { css } from "@repo/ui/styled-system/css";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 
 function setup(overrides: Partial<ConfirmDialogProps> = {}) {

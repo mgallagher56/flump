@@ -6,7 +6,7 @@ import {
   usePrefersReducedMotion,
 } from "@repo/ui";
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { MotionToggle } from "./MotionToggle";
 
 const root = document.documentElement;

@@ -3,7 +3,7 @@
  * Plan 1 and Plan 4 thresholds are not published. A refused figure is "not available" with the
  * notice to show; a refused loan plan is left out of the figure, which says so. Nothing throws.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { TaxRecord } from "../../tax-calculator.js";
 import { estimateInputsFor } from "../../tax-estimate-inputs.js";
 import {

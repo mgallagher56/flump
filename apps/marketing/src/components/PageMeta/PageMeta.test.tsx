@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { renderToString } from "react-dom/server";
 import { HelmetProvider } from "react-helmet-async";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { PageMeta } from "./PageMeta";
 
 describe("PageMeta", () => {

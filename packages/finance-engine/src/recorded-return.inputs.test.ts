@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { estimateRecordedReturn, type RecordedBalance } from "./recorded-return.js";
 
 const bal = (year: number, month: number, value: number): RecordedBalance => ({

@@ -1,6 +1,6 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import { PensionSummary, type PensionSummaryProps } from "./PensionSummary";
 

@@ -4,7 +4,7 @@ import { TOOL_CATALOGUE } from "@repo/ui/tools";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { tiltLight } from "../../components/TiltLight/TiltLight.styles";
 import { PRICE_NOT_SET } from "../../utils/pricing";
 import { BETA_FEATURES, BETA_STATEMENT, PricingPage } from "./PricingPage";

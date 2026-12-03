@@ -1,6 +1,6 @@
 import { clearOnboardingSeed, persistOnboardingSeed } from "@flump/finance-engine";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { isFocusedShell } from "~/features/onboarding/focusedShell";
 import OnboardingRoute, { handle } from "./app.onboarding";
 

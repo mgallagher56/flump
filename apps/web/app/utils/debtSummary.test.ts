@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { PortfolioSnapshot } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildDebtSummary } from "./debtSummary";
 
 const snap = (accounts: any[]) => new PortfolioSnapshot(accounts, []);

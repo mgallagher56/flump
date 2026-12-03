@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { evaluateUkStudentLoan } from "./debt-payoff.js";
 import { computeUkTakeHome } from "./uk-take-home.js";
 import { getUkIncomeThresholds } from "./uk-tax-thresholds.js";

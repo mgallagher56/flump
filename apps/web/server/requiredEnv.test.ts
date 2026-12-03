@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { assertProductionEnv, CLIENT_IP_KEY_ENV } from "./requiredEnv";
 
 // Built at runtime: the repository is public, so no key-shaped literals.

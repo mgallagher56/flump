@@ -1,7 +1,7 @@
 import { getToolEntry } from "@repo/ui/tools";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { ToolTile } from "./ToolTile";
 
 vi.mock("react-router", () => ({

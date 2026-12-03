@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { DashboardWidgetKey } from "~/utils/pageConfig";
 import { moveSection } from "../../sectionOrder";
 import {

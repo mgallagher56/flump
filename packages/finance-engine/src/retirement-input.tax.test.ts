@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildRetirementPlanInput, retirementTaxRegion } from "./retirement-input.js";
 
 const NOW = new Date("2026-11-17T12:00:00Z");

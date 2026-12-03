@@ -1,6 +1,6 @@
 import { type NetWorthTrend, selectNetWorthTrend } from "@flump/finance-engine";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { NetWorthTrendBars } from "./NetWorthTrendBars";
 
 const rec = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });

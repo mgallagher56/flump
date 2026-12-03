@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { HealthController } from "../../src/health/health.controller";
 import { McpController } from "../../src/modules/agent/mcp.controller";
 import { BudgetController } from "../../src/modules/budget/budget.controller";

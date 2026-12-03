@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { Logger } from "@nestjs/common";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   LOG_REF_LABEL,
   logUserRef,

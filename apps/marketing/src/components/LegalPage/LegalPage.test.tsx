@@ -2,7 +2,7 @@ import { BUSINESS_DETAILS, LEGAL_REVIEW_NOTE } from "@flump/business-details";
 import { render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   ContactEmail,
   hasPlaceholderDetails,

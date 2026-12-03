@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   RETIREMENT_WITHDRAWAL_METHODS,
   retirementYearIncomeTax,

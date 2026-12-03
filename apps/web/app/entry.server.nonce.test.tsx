@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { type EntryContext, RouterContextProvider } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { nonceContext } from "./security/csp.server";
 
 // The real root document (App and its ErrorBoundary) rendered through the real `handleRequest`,

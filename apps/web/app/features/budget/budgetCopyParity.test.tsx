@@ -16,7 +16,7 @@ import {
   SCENARIO_HIDE_LABEL,
   SCENARIO_RESET_LABEL,
 } from "@repo/ui";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
 import { getCategoryLabel } from "~/types/budget";
 import {

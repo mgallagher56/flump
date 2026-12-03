@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { Landmark, PiggyBank } from "lucide-react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { APP_LOOK_CSS, appLookRule } from "../../testing/appLookRules";
 import { materialGradients, stampShadows } from "../../tokens";
 import { ICON_TILE_DOMAIN_TONE, ICON_TILE_SIZES, IconTile, stampGlyphPx } from "./IconTile";

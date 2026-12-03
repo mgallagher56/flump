@@ -10,7 +10,7 @@
  * The month's totals are the sums of those: total paid = the money paid, total principal =
  * total paid - total interest. Every figure below is worked by hand.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { calculateDebtSchedule } from "./debt-payoff.js";
 import type { DebtItem } from "./types.js";
 

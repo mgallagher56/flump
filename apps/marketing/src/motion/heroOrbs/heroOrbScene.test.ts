@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 /*
  * The hero scene's lifecycle, with three.js stood in by small fakes (the real renderer needs WebGL):

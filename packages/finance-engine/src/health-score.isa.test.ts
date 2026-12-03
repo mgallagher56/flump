@@ -2,7 +2,7 @@
  * E41 M2: the unused ISA allowance observation in the wealth stage of the health score.
  * The observation appears only while less than half of the 20,000 ISA allowance is used.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { calculateFinancialHealthScore } from "./health-score.js";
 
 const isaObservation = (annualIsaContributionGbp: number) =>

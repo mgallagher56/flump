@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { UserEmailResponse } from "@flump/api-contract";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const backendFetch = vi.fn();
 const getAuthSession = vi.fn();

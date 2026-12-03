@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildHeadMeta, splitHoistables } from "../server/headMeta";
 import { render } from "./entry-server";
 

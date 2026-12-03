@@ -1,5 +1,5 @@
 import type { QueryRunner } from "typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { DropWellbeingAnswers1795760000000 } from "./DropWellbeingAnswers1795760000000";
 
 function runner() {

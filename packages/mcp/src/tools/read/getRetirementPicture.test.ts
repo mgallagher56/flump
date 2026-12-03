@@ -3,7 +3,7 @@ import {
   MCP_NOTICE,
   profileFactsFromProfile,
 } from "@flump/finance-engine";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import { createFakeProvider } from "../../testing/fake-provider.js";
 import { emptyUser } from "../../testing/personas.js";

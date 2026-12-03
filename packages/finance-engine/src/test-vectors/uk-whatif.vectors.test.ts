@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { evaluateSignoff, yearVerification } from "./signoff.js";
 import { UK_TAX_VECTOR_YEARS, UK_TAX_VECTORS } from "./uk-tax.vectors.js";
 import {

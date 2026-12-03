@@ -1,5 +1,5 @@
 import { CONTRACT_GROUPS } from "@flump/api-contract";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { assertContractModeForEnv } from "./contract-mode.config";
 
 const prod = (extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({

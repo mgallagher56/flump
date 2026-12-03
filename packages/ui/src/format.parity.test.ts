@@ -6,7 +6,7 @@
  * and the shared fixture (and so every platform) changes with it.
  */
 import { FORMAT_FIXTURES, type FormatCase } from "@flump/format/fixtures";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { formatMoney, formatNumber, isKnownNumber } from "./primitives/Money/Money";
 
 type Pinned = Extract<

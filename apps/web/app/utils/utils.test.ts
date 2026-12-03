@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 
 import { noop, safeRedirect, useMatchesData, validateEmail } from "./utils";
 

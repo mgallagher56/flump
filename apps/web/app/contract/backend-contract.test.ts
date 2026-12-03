@@ -28,7 +28,7 @@ import {
   CreateAccountResponse,
   DeleteBudgetEntryResponse,
 } from "@flump/api-contract";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 // Actions need the real `data` and `redirect`; the global setup stubs parts of react-router.
 vi.mock("react-router", async () => await vi.importActual("react-router"));

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { redactDeep, redactString } from "./redact.js";
 import { scrubBreadcrumb, scrubEvent } from "./scrub-event.js";
 

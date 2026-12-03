@@ -1,5 +1,5 @@
 import { type BuildContextPackInput, profileFactsFromProfile } from "@flump/finance-engine";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { collectToolOutputViolations } from "../../policy/output-policy.js";
 import { connectTestClient, TEST_TOKEN, type TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";

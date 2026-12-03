@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { RUNWAY_STORAGE_KEY } from "./runwayStorage";
 import { clearUserStorage, watchLogoutForms } from "./userStorage";
 

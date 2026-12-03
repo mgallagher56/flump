@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { AgentDataService } from "./agent-data.service";
 import { FinancialPictureService } from "./financial-picture.service";
 

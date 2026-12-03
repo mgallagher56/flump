@@ -1,6 +1,6 @@
 import { ONBOARDING_SEED_STORAGE_KEY } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   DebtSnowballCalculator,
   MarginalRateExplorerStandalone,

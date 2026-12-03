@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Node's Response.redirect has immutable headers (like authkit/fetch responses); happy-dom's does not.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { applyCachePolicy, applySecurityHeaders, SECURITY_HEADERS } from "./headers.server";
 
 describe("applySecurityHeaders", () => {

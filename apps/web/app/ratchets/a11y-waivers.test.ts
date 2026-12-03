@@ -1,7 +1,7 @@
 // @vitest-environment node
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 
 // Storybook a11y gate (E8). Stories run axe with `test: "error"` (set globally in preview.tsx).
 // Any other `a11y` override in a story file is a waiver and must:

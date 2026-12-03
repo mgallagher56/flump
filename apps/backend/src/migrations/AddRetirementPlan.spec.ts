@@ -1,5 +1,5 @@
 import type { QueryRunner } from "typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { AddRetirementPlan1795260000000 } from "./AddRetirementPlan1795260000000";
 
 function runnerWith(state: { tableExists: boolean; hasRows: boolean }) {

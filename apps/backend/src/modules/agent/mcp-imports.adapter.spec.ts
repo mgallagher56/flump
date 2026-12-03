@@ -6,7 +6,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { RateLimitStore } from "../../security/rate-limit.store";
 import type { ImportBatchView } from "../imports/imports.service";
 import { McpImportsAdapter } from "./mcp-imports.adapter";

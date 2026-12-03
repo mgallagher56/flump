@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The module memoises its promises, so each test loads a fresh copy: this file is about module
 // loading itself, the one case where `await import(...)` is the honest way to reach the subject.

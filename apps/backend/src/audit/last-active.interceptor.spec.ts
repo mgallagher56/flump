@@ -1,5 +1,5 @@
 import { of } from "rxjs";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { LastActiveInterceptor } from "./last-active.interceptor";
 
 const DAY = 24 * 60 * 60 * 1000;

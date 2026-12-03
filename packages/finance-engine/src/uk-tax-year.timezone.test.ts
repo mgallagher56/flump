@@ -1,4 +1,4 @@
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The UK calendar date must not depend on the server's time zone. CI runs in UTC and a
 // developer's machine often runs in Europe/London, where a formatter that forgot its time zone

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type FC, useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { PensionDetails } from "./PensionDetails";
 
 vi.mock("~/hooks/useFormatCurrency", () => ({

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { salaryProfileFirst } from "./profileFirst";
 
 const saved = (fields: Record<string, unknown>) => ({ id: "profile-1", ...fields });

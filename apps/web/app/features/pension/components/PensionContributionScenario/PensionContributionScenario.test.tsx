@@ -1,7 +1,7 @@
 import type { ProfileFacts } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { FC } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import {
   PENSION_ZONE_SHOW_LABEL,

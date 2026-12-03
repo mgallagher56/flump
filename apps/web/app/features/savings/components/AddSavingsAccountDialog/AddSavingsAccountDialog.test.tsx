@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mockSubmit = vi.hoisted(() => vi.fn());
 /** What the route action answered; set it and render again to deliver the answer. */

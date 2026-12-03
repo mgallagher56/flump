@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { RequestMethod } from "@nestjs/common";
 import { METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { AppModule } from "../../src/app.module";
 import { API_VERSION_PREFIX, v1AliasMiddleware } from "../../src/config/v1-alias.middleware";
 import { moduleControllers } from "../../src/testing/module-controllers";

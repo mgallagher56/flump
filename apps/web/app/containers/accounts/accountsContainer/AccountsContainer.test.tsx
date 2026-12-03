@@ -2,7 +2,7 @@ import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, waitFor } from "@testing-library/react";
 import mockAccounts from "__mocks__/accounts";
 import type { ReactNode } from "react";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
 import customRender from "~/testUtils/customRender";
 import { buildWorkspacePicture } from "~/utils/financialPicture";

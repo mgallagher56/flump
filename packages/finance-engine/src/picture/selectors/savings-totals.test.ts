@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { PortfolioSnapshot } from "../../portfolio.js";
 import { selectSavingsTotals } from "./savings-totals.js";
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { computeUkTakeHome, type UkIncomeScenario } from "./uk-take-home.js";
 
 // The live sign-off state changes as years are signed. This stands in a fixed sign-off state so

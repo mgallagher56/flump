@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { StillHeroOrbs } from "./StillHeroOrbs";
 import { orbPlace } from "./StillHeroOrbs.styles";
 

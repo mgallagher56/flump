@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { BackendError, type BackendErrorKind, type RouteErrorPayload } from "./backend-error";
 import { actionErrorResponse, throwRouteError } from "./route-error.server";
 

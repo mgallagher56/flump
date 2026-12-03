@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { BudgetEntry } from "../../src/entities/budget-entry.entity";
 import { AccountDeletionService } from "../../src/modules/privacy/account-deletion.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";

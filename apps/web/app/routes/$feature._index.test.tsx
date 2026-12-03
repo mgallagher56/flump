@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { RouteErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
 import { ErrorBoundary, loader } from "./$feature._index";
 

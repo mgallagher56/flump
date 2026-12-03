@@ -1,6 +1,6 @@
 import express from "express";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { UNVERSIONED_SUNSET, v1AliasMiddleware } from "./v1-alias.middleware";
 
 const makeApp = () => {

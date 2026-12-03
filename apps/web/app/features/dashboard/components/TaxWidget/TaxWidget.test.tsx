@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { TAX_DUE_LABEL, TaxWidget, taxCardShowsEstimate } from "./TaxWidget";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));

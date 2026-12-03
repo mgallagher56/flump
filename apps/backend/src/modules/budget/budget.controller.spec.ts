@@ -4,7 +4,7 @@ import {
   MAX_CUSTOM_BUDGET_CATEGORIES,
 } from "@flump/api-contract";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
 import { BudgetController } from "./budget.controller";
 import {

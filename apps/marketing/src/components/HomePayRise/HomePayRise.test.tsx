@@ -3,7 +3,7 @@ import { expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { HomePayRise, splitShares } from "./HomePayRise";
 
 vi.mock("../../motion/useGsapMoment", () => ({ useGsapMoment: vi.fn() }));

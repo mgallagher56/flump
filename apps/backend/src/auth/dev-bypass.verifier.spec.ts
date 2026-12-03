@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { DEV_BYPASS_TOKEN, DEV_USER, DevBypassVerifier } from "./dev-bypass.verifier";
 
 describe("DevBypassVerifier", () => {

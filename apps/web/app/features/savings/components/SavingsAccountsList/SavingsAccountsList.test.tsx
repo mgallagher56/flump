@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import type { Account } from "~/containers/accounts/types";
 import customRender from "~/testUtils/customRender";
 import { SavingsAccountsList } from "./SavingsAccountsList";

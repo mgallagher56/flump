@@ -1,6 +1,6 @@
 import type { ContractSchema } from "@flump/api-client";
 import { BudgetEntryResponse } from "@flump/api-contract";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { apiFetch, apiFetchAll, apiFetchVersioned } from "./api-client";
 import { BackendError } from "./backend-error";
 

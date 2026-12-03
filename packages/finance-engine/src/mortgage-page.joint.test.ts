@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isJointAccount, withWholeBalances } from "./mortgage-page.js";
 import { selectLoanToValue } from "./picture/selectors/loan-to-value.js";
 import { PortfolioSnapshot } from "./portfolio.js";

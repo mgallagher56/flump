@@ -5,7 +5,7 @@ import {
   type TaxRecord,
 } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { taxRecordsFixture, taxResultFixture } from "../../__fixtures__/taxRecords";
 import { allowanceLine, billDueDate, TaxHeadline } from "./TaxHeadline";
 

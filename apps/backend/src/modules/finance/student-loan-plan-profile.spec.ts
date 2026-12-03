@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { profilePlansAfterAccountWrite } from "./student-loan-plan-profile";
 
 // System audit slice 6 (PP-7, DB-7, L30): the profile is the one home for the student loan plan.

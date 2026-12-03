@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { randomBytes } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { DEV_ACCESS_TOKEN, DEV_SESSION_USER, getAuthSession } from "./auth.server";
 
 const mockAuthkitLoader = vi.fn();

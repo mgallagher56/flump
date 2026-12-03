@@ -1,5 +1,5 @@
 import { Logger } from "@nestjs/common";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { InMemoryIdentityAdapter, joinName } from "../identity/identity.adapter";
 import { BetaPeopleService } from "./beta-people.service";
 

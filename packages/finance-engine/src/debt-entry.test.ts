@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as entry from "./debt-entry.js";
 import * as payoff from "./debt-payoff.js";
 import * as root from "./index.js";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { selectRecordedMonthComparison } from "./recorded-month-comparison.js";
 
 describe("selectRecordedMonthComparison current month format", () => {

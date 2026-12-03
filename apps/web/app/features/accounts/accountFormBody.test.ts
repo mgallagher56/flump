@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { accountFieldsFromForm } from "./accountFormBody";
 
 const form = (entries: Record<string, string>) => {

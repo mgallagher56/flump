@@ -4,7 +4,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { encodeCursor } from "../../contract/pagination";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";

@@ -1,5 +1,5 @@
 import type { QueryRunner } from "typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   AddBudgetEntryJointShare1795350000000,
   BUDGET_JOINT_DOWN_REFUSAL,

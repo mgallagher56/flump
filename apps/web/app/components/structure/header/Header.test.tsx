@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vite-plus/test";
 import { AppBottomBar } from "~/components/navigation/AppBottomBar";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { ResponsiveProvider } from "~/context/ResponsiveContext";

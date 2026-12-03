@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { LONG_PREVIEW, PREVIEW_ACCOUNTS, PREVIEW_ROWS } from "../../fixtures";
 import { ImportDiffTable } from "./ImportDiffTable";
 

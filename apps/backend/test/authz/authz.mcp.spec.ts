@@ -3,7 +3,7 @@ import { McpInputResponse } from "@flump/api-contract";
 import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import { inMemoryQueries } from "@flump/mcp";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AgentAuditEvent } from "../../src/entities/agent-audit-event.entity";
 import { ImportBatch } from "../../src/entities/import-batch.entity";
 import { McpToken } from "../../src/entities/mcp-token.entity";

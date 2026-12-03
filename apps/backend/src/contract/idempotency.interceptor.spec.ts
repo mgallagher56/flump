@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Logger } from "@nestjs/common";
 import { lastValueFrom, of } from "rxjs";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   canonicalJson,
   IdempotencyInterceptor,

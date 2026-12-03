@@ -1,5 +1,5 @@
 import { type BuildContextPackInput, profileFactsFromProfile } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { connectTestClient } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 

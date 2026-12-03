@@ -1,7 +1,7 @@
 import { colors, semanticTokens } from "@flump/tokens";
 import { contrast, PASSING_PAIRS, type Theme } from "@flump/tokens/contrast";
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { EmptyState } from "../../patterns/EmptyState/EmptyState";
 import { Illustration } from "./Illustration";
 import {

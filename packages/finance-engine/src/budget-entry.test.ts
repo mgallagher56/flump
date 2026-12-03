@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as entry from "./budget-entry.js";
 import { calculateSafeToSpend as healthCalculate } from "./health-score.js";
 import { calculateSafeToSpend as allowanceCalculate } from "./safe-to-spend-allowance.js";

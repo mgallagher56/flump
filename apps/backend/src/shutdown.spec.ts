@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { TypeOrmModule } from "@nestjs/typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 describe("graceful shutdown (A-03)", () => {
   it("enableShutdownHooks + close() destroys the TypeORM DataSource", async () => {

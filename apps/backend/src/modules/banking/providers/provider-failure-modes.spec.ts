@@ -12,7 +12,7 @@ import {
   BankRequestRejectedError,
   BankUnavailableError,
 } from "@flump/banking/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   createFakeBank,
   type FakeBank,

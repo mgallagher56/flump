@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ADVICE_PATTERNS } from "./compliance/advice-lexicon.js";
 import {
   calculateFinancialHealthScore,

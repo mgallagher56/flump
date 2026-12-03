@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { STORED_NEGATIVE_ACCOUNT_TYPES } from "../modules/snapshots/stored-balance";
 import {
   describeLiabilitySignPlan,

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createFakeBank, json } from "./__fixtures__/fake-bank";
 import { requestOAuthToken } from "./oauth-token";
 

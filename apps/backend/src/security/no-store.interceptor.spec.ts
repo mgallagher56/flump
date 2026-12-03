@@ -13,7 +13,7 @@ import { MODULE_METADATA } from "@nestjs/common/constants";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { AppModule } from "../app.module";
 import { NoStoreInterceptor } from "./no-store.interceptor";
 

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { EntityManager } from "typeorm";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { consumeOAuthState, issueOAuthState, withPkceChallenge } from "./bank-connection-oauth";
 
 interface FakeStateRow {

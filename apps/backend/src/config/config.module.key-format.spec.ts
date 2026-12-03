@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppConfigModule, BOOT_CONFIG } from "./config.module";
 
 // E3 D-11 (coordinator ruling, 20 November 2026): at boot, a banking key that is not 32 generated

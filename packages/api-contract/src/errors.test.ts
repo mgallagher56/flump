@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ERROR_CODES, ErrorResponse, errorCodeForStatus } from "./errors.js";
 import { allRoutes } from "./manifest.js";
 import { issuesFromZodError, parseAgainst, unknownKeys } from "./validate.js";

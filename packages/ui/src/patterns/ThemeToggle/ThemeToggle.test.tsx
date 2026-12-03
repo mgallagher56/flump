@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vite-plus/test";
 import type { ThemePreference } from "../../hooks/useThemePreference";
 import { ThemeToggle } from "./ThemeToggle";
 import { themeToggleCycle, themeToggleOption } from "./ThemeToggle.styles";

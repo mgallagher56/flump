@@ -1,6 +1,6 @@
 import { decryptReceiptData, encryptReceiptData, isEncryptedToken } from "@flump/banking/server";
 import type { QueryRunner } from "typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { EncryptTaxReceipts1795200000000 } from "./EncryptTaxReceipts1795200000000";
 
 describe("EncryptTaxReceipts1795200000000", () => {

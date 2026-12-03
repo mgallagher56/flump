@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { Table, TBody, Td, THead, Th } from "../primitives/Table";
 import { compareSortValues, useTableSort } from "./useTableSort";
 

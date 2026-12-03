@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { evaluateUkStudentLoan } from "./debt-payoff.js";
 
 // The repay-before-write-off estimate (debt-payoff.ts, evaluateUkStudentLoan): a balance counts as

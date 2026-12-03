@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { pageForPath, pageSource } from "./pageSet";
 import { STATIC_PATHS } from "./utils/toolSlugs";
 

@@ -1,5 +1,5 @@
 import type { BuildContextPackInput } from "@flump/finance-engine";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { FLUMP_TOOLS } from "../server.js";
 import { connectTestClient, TEST_TOKEN, type TestHarness } from "../testing/client.js";

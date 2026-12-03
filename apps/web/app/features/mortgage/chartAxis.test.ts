@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { evenYearTicks, maxYearTicks } from "./chartAxis";
 
 const span = (from: number, to: number) =>

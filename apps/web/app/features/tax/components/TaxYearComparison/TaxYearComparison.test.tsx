@@ -1,7 +1,7 @@
 import { calculateUKTax } from "@flump/finance-engine";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { taxRecordsFixture, taxResultFixture } from "../../__fixtures__/taxRecords";
 import { TaxYearComparison } from "./TaxYearComparison";
 

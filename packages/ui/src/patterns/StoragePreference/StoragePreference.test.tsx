@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { OPTIONAL_STORAGE_KEY, setOptionalStorageOff } from "../../hooks/optionalStorage";
 import {
   STORAGE_PREFERENCE_LABEL,

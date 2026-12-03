@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { AGE_ERROR } from "../../age";
 import { StepHarness } from "../../testing";
 import type { OnboardingValues } from "../../types";

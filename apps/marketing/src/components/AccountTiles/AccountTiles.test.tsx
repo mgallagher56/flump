@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import type { MomentTimeline } from "../../motion/moments/arrive";
 import { type AccountTile, AccountTiles } from "./AccountTiles";

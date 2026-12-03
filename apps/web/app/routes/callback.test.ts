@@ -1,6 +1,6 @@
 // @vitest-environment node
 // happy-dom drops Set-Cookie on Response, so use the native Node fetch classes.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; the loaders need the real `redirect`.
 vi.mock("react-router", async () => await vi.importActual("react-router"));

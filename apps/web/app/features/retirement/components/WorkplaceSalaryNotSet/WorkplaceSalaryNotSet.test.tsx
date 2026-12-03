@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { WORKPLACE_SALARY_NOT_SET_TEXT, WorkplaceSalaryNotSet } from "./WorkplaceSalaryNotSet";
 
 // Router links as plain anchors, so their targets can be checked.

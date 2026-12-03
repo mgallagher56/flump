@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { z } from "zod";
 import { AccountDetailDto, AccountWithDetailsDto } from "./domains/accounts.js";
 import { UserProfileResponse } from "./domains/profile.js";

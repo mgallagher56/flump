@@ -1,6 +1,6 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROMO_REVERT_ASSUMED_LINE } from "~/features/debt/components/DebtSummary/DebtSummary";
 import DebtContainer from "./DebtContainer";
 

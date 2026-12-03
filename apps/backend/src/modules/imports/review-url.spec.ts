@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { importReviewUrl, readWebOrigin, webOriginBootWarning } from "./review-url";
 
 const ID = "00000000-0000-4000-8000-000000000001";

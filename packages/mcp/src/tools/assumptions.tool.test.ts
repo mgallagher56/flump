@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { connectTestClient, type TestHarness } from "../testing/client.js";
 import { emptyUser, mortgageAndIsa } from "../testing/personas.js";
 

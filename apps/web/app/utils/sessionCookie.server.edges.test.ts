@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { randomBytes } from "node:crypto";
 import { createCookieSessionStorage } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs react-router; this needs the real cookie session storage.
 vi.mock("react-router", async () => await vi.importActual("react-router"));

@@ -1,6 +1,6 @@
 import { assertSafeOptions, PRIVATE_DATA_COLLECTION, scrubBreadcrumb } from "@flump/observability";
 import * as Sentry from "@sentry/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DENY_URLS, init } from "./sentry.client";
 import { WITHHELD } from "./withhold";
 

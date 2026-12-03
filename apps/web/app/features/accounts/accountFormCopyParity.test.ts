@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { MORTGAGE_NOT_LINKED_NOTICE } from "~/routes/app.accounts._index";
 import type { BackendErrorKind } from "~/services/backend-error";
 import { CONFLICT_MESSAGE } from "~/services/conflict";

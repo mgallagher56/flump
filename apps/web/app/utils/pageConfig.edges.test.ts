@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   ALL_DASHBOARD_WIDGET_KEYS,
   ALL_PAGE_KEYS,

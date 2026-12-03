@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { InvitationLinkPanel, type InvitationLinkPanelProps } from "./InvitationLinkPanel";
 
 const LINK = "https://app.example/household/join/abc";

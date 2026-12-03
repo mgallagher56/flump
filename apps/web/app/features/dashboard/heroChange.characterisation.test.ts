@@ -5,7 +5,7 @@ import {
   PortfolioSnapshot,
   selectNetWorth,
 } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildSnapshotHistory } from "../snapshot/snapshotModel";
 import { netWorthDelta, priorNetWorth } from "./netWorthDelta";
 

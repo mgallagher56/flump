@@ -1,7 +1,7 @@
 import { type BuildContextPackInput, DEFAULT_FINANCIAL_BASELINE } from "@flump/finance-engine";
 import type { HttpTransportOptions } from "@flump/mcp";
 import { Logger } from "@nestjs/common";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { fakeBetaMembership } from "../../testing/fake-beta-membership";
 import { fakeTermsAcceptance } from "../../testing/fake-terms-acceptance";
 

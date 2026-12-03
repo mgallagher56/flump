@@ -1,7 +1,7 @@
 import { HttpException, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { lastValueFrom, of } from "rxjs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { RATE_LIMIT_CLASS, RATE_LIMIT_SKIP, type RateLimitClass } from "./rate-limit.decorator";
 import {
   MemorySharedRateLimitStore,

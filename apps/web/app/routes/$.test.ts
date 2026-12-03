@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import NotFoundRoute, { action, ErrorBoundary, loader, meta } from "./$";
 
 async function thrown(fn: () => unknown): Promise<Response> {

@@ -16,7 +16,7 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { APP_LOOK_CSS, appLookRule } from "../../testing/appLookRules";
 import { Icon } from "./Icon";
 import { ICON_STROKE_WIDTH, STAMP_STROKE_WIDTH } from "./Icon.styles";

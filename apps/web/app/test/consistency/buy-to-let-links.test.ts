@@ -6,7 +6,7 @@ import {
   rentalSharesFromAccounts,
   type TaxRecord,
 } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { rentForPropertyInYear } from "~/features/mortgage/btlYield";
 
 /**

@@ -5,7 +5,7 @@ import {
   BudgetEntryResponse,
   DeleteBudgetEntryResponse,
 } from "@flump/api-contract";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { BackendError } from "./backend-error.js";
 import {
   API_VERSION_PREFIX,

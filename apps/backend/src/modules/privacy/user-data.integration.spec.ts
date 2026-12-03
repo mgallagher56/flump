@@ -3,7 +3,7 @@ import "reflect-metadata";
 import { AccountExportDocument } from "@flump/api-contract";
 import { Logger } from "@nestjs/common";
 import { DataSource, type DataSourceOptions, Repository } from "typeorm";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { Account } from "../../entities/account.entity";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";

@@ -1,6 +1,6 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mockSubmit = vi.hoisted(() => vi.fn());
 const mockUpdateProfile = vi.fn().mockResolvedValue({});

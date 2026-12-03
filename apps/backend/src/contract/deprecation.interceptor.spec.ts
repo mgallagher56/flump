@@ -1,6 +1,6 @@
 import { allRoutes } from "@flump/api-contract";
 import { of } from "rxjs";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { DeprecationInterceptor, successorPath } from "./deprecation.interceptor";
 
 // BE-16 removed the last two aliases (audit L11), so the manifest has none. The mechanism stays

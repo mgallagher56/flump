@@ -2,7 +2,7 @@ import { Controller, Get, type INestApplication, Logger, type LoggerService } fr
 import { Test } from "@nestjs/testing";
 import * as Sentry from "@sentry/node";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { registerReporter } from "../../src/observability/report";
 import { requestContextMiddleware } from "../../src/observability/request-context.middleware";
 import { initSentry } from "../../src/observability/sentry";

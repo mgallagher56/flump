@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { MomentTimeline } from "../../motion/moments/arrive";
 import { CountUpFigure } from "./CountUpFigure";
 import { countUpMoment, settleCounts } from "./countUpMoment";

@@ -7,7 +7,7 @@ import {
   Index,
   PrimaryGeneratedColumn,
 } from "typeorm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ENTITIES } from "../config/typeorm.options";
 
 // Index law (backend audit H7, plan BE-02). Every `user_id` column must lead an index, a unique

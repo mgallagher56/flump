@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import type { BudgetEntry } from "~/types/budget";
 import { BudgetCategoryList, INCOME_CATEGORY, rankCategories } from "./BudgetCategoryList";

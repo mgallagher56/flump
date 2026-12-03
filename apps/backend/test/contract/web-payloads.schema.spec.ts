@@ -1,5 +1,5 @@
 import { allRoutes, checkAgainst } from "@flump/api-contract";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   ACCOUNT_CREATE_PAYLOADS,
   ACCOUNT_UPDATE_PAYLOADS,

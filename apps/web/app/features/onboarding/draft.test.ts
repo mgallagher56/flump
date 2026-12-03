@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { draftFromValues, valuesFromProfile } from "./draft";
 import { INITIAL_VALUES, type OnboardingValues } from "./types";
 

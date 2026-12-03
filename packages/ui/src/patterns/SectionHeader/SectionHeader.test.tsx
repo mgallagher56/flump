@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { PiggyBank } from "lucide-react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { appLookRule } from "../../testing/appLookRules";
 import { SectionHeader } from "./SectionHeader";
 import { sectionHeader } from "./SectionHeader.styles";

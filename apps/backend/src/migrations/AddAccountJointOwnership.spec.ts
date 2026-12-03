@@ -1,5 +1,5 @@
 import type { QueryRunner } from "typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { AddAccountJointOwnership1795250000000 } from "./AddAccountJointOwnership1795250000000";
 
 const BOTH = ["ownership", "share_percent"];

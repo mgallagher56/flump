@@ -1,5 +1,5 @@
 import type { QueryRunner } from "typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   AddWellbeingAnswers1795740000000,
   WELLBEING_ANSWERS_DOWN_REFUSAL,

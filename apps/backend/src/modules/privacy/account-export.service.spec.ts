@@ -1,6 +1,6 @@
 import { ACCOUNT_EXPORT_SECTIONS } from "@flump/api-contract";
 import { encryptReceiptData } from "@flump/banking/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import {
   AccountExportService,

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS, netWorthBasisFromProfile } from "../net-worth-basis.js";
 import { isFigureKnown } from "./figure.js";
 import { type ProfileFacts, profileFactsFromProfile } from "./input.js";

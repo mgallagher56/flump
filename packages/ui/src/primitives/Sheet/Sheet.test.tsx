@@ -1,7 +1,7 @@
 import { motionKeyframes } from "@flump/tokens";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Sheet } from "./Sheet";
 import {
   sheetBodyRecipe,

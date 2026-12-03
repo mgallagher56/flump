@@ -1,7 +1,7 @@
 import type { RetirementAccumulationPoint } from "@flump/finance-engine";
 import { countFigures } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { evenTicks, potChartRows, RetirementPotChart, zeroBasedAxis } from "./RetirementPotChart";
 
 vi.mock("recharts", async () => {

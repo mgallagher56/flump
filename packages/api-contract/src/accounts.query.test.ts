@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ACCOUNT_DETAILS_OPTIONS, AccountListQuery } from "./domains/accounts.js";
 import { routes } from "./manifest.js";
 

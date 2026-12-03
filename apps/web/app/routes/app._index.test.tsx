@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { loader } from "./app._index";
 
 vi.mock("react-router", async (importOriginal) => {

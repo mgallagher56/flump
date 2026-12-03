@@ -1,7 +1,7 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { TryItSection } from "./TryItSection";
 
 const renderSection = (area: "pay" | "debt-and-borrowing") =>

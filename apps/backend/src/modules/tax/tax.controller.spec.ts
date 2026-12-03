@@ -11,7 +11,7 @@ import {
   ParseUUIDPipe,
   StreamableFile,
 } from "@nestjs/common";
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
 import { at } from "../../testing/must";
 import { withManager } from "../../testing/with-manager";

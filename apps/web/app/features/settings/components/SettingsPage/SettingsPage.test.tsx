@@ -2,7 +2,7 @@ import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { createMemoryRouter, MemoryRouter, RouterProvider, useNavigate } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { parseSettingsTab } from "~/features/settings/settings-tabs";
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
 import { SettingsPage } from "./SettingsPage";

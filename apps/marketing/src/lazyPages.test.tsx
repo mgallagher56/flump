@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { Suspense } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { lazyPages, preloadPage } from "./lazyPages";
 import type { PageName } from "./pageSet";
 import { MONEY_AREAS } from "./utils/featureAreas";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isBetaInviteOnly, isBetaUserAllowedByEnv, isBetaUserIdAllowed } from "./beta-access";
 import { isProductionLike } from "./mcp-access";
 

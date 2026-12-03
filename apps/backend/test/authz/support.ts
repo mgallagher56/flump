@@ -3,7 +3,7 @@ import { type INestApplication, Logger } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { DataSource } from "typeorm";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import { AppModule } from "../../src/app.module";
 import { DEV_BYPASS_TOKEN, DEV_USER } from "../../src/auth/dev-bypass.verifier";
 import { createTestJwks } from "../../src/auth/testing/test-jwks";

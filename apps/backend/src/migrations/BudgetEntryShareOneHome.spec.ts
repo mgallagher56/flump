@@ -1,6 +1,6 @@
 import { Logger } from "@nestjs/common";
 import type { QueryRunner } from "typeorm";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   BUDGET_ENTRY_SHARE_BACKFILL_TABLE,
   BudgetEntryShareOneHome1795570000000,

@@ -1,6 +1,6 @@
 import { UK_SELF_EMPLOYED_PENSION_RULES } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { SelfEmployedPensions, selfEmployedPensionLines } from "./SelfEmployedPensions";
 
 describe("SelfEmployedPensions", () => {

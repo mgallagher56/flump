@@ -1,7 +1,7 @@
 import { buildFinancialPicture, financialPictureInputFromRows } from "@flump/finance-engine";
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
 import { loader } from "~/routes/_index";
 import { loadWorkspacePicture } from "~/services/backend-client.server";

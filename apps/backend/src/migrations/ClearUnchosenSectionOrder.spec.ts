@@ -1,5 +1,5 @@
 import type { QueryRunner } from "typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   CLEAR_UNCHOSEN_SECTION_ORDER_SQL,
   ClearUnchosenSectionOrder1795500000000,
