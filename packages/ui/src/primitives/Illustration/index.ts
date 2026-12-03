@@ -1,8 +1,4 @@
 export * from "./Illustration";
-export {
-  DocumentIllustration,
-  type DocumentIllustrationOwnProps,
-} from "./Illustration.documentIllustration";
 export { DocumentShapeList } from "./Illustration.documentShapes";
 export {
   DOCUMENT_GRID_WIDTH,
@@ -37,9 +33,4 @@ export {
   sceneDefinitions,
 } from "./Illustration.scenes";
 export { illustrationRecipe, sceneClasses } from "./Illustration.scenes.styles";
-export {
-  documentClasses,
-  documentOrbClasses,
-  documentOrbRoleTokens,
-  documentRecipe,
-} from "./Illustration.styles";
+export { documentClasses, documentOrbClasses, documentOrbRoleTokens } from "./Illustration.styles";

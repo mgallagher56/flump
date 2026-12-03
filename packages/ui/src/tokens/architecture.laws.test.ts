@@ -165,6 +165,7 @@ describe("Architecture & Design System Laws", () => {
         "Checkbox",
         "CurrencyInput",
         "DataList",
+        "DocumentIllustration", // W3: split from Illustration so document-only pages skip the flat scenes
         "FlumpLogo",
         "FormField",
         "Heading",
