@@ -11,6 +11,11 @@ export interface ProfileFacts {
   /** [] means no student loan; null means not answered. */
   studentLoanPlans: Array<string> | null;
   pensionPercent: number | null;
+  /**
+   * The employer's rate, read by the pension rate share. Present only when saved, so facts with no
+   * employer rate keep the shape they had before the rate share (W5).
+   */
+  pensionEmployerPercent?: number | null;
   isSalarySacrifice: boolean | null;
   /**
    * Monthly take-home pay as the person typed it (onboarding's take-home option, owner decision 2
@@ -127,12 +132,14 @@ export function profileFactsFromProfile(
     // Legacy single-plan column; "NONE" means the user said they have no loan.
     studentLoanPlans = p.studentLoanPlan.trim().toUpperCase() === "NONE" ? [] : [p.studentLoanPlan];
   }
+  const pensionEmployerPercent = toNumber(p.pensionEmployerPercent);
   return {
     annualSalary: toNumber(p.annualSalary),
     employmentType,
     taxRegion,
     studentLoanPlans,
     pensionPercent: toNumber(p.pensionPercent),
+    ...(pensionEmployerPercent !== null ? { pensionEmployerPercent } : {}),
     isSalarySacrifice,
     monthlyTakeHome: positiveOrNull(toNumber(p.monthlyTakeHome)),
     housingStatus: HOUSING.find((h) => h === p.housingStatus) ?? null,
