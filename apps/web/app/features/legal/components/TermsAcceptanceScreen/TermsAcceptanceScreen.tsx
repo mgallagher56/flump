@@ -1,4 +1,12 @@
-import { Button, ButtonLink, Card, Illustration, InlineAlert, OrbImage, PageBody } from "@repo/ui";
+import {
+  Button,
+  ButtonLink,
+  Card,
+  DocumentIllustration,
+  InlineAlert,
+  OrbImage,
+  PageBody,
+} from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { Form } from "react-router";
 import {
@@ -201,7 +209,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
               Your money, in one clear picture. First the agreement, then four short steps.
             </p>
             <span aria-hidden="true" className={welcomePicture()}>
-              <Illustration scene="onboarding" size="md" variant="document" />
+              <DocumentIllustration scene="onboarding" size="md" />
             </span>
           </div>
         ) : null}
