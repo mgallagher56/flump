@@ -271,6 +271,7 @@ export const DocumentForcedColours: Story = {
     await expect(svg?.getAttribute("aria-hidden")).toBe("true");
     const forced = window.matchMedia("(forced-colors: active)").matches;
     const shadow = svg?.querySelector("[data-doc-shadow]") as SVGElement | null;
-    if (shadow) await expect(getComputedStyle(shadow).display === "none").toBe(forced);
+    await expect(shadow).not.toBeNull();
+    await expect(getComputedStyle(shadow as SVGElement).display === "none").toBe(forced);
   },
 };

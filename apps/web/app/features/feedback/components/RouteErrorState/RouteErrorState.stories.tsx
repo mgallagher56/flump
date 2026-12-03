@@ -59,7 +59,8 @@ export const NotFoundForcedColours: Story = {
     const orb = context.canvasElement.querySelector(
       '[data-orb-emphasis="still"]',
     ) as HTMLElement | null;
-    if (orb) await expect(getComputedStyle(orb).display === "none").toBe(forced);
+    await expect(orb).not.toBeNull();
+    await expect(getComputedStyle(orb as HTMLElement).display === "none").toBe(forced);
   },
 };
 
