@@ -11,6 +11,8 @@ import {
   type SelfAssessmentPayments,
 } from "./uk-self-assessment.js";
 import {
+  calculateClass1AtMainRate,
+  calculateClass4AnnualMaximum,
   calculateClass4Ni,
   calculateIncomeTaxOnTaxable,
   calculatePersonalAllowanceForYear,
@@ -19,6 +21,7 @@ import {
   getUkTaxYearRules,
   propertyRatesFor,
   resolveUkTaxYear,
+  roundPence,
   type UkIncomeRates,
   type UkTaxYearRules,
 } from "./uk-tax-year.js";
@@ -578,7 +581,24 @@ export interface TaxCalculationResult {
    * away above £100,000 (ITA 2007 s.35). Part of the bill still to pay: PAYE sees only the salary.
    */
   allowanceTaperTaxDue: number;
+  /**
+   * Class 4 National Insurance on the self-employed profit, after the annual maximum (SSCR 2001
+   * reg 100) for someone who also pays Class 1 on a salary.
+   */
   seClass4NIDue: number;
+  /** Class 4 on the profit before the annual maximum: the profit's own 6% and 2%. */
+  class4BeforeAnnualMaximum: number;
+  /**
+   * The Class 1 at the main rate the annual maximum assumes: the standard amount on
+   * `effectivePayeSalary` (annual method, category A, one job). The Class 1 actually taken is
+   * not an input. 0 with no salary. Known limits, which matter only with salary under the upper
+   * earnings limit: logged net-pay pension comes off `effectivePayeSalary` but not off Class 1
+   * pay (Class 1 assumed too low, Class 4 too high), and benefit records add to it but carry no
+   * primary Class 1 (Class 1 assumed too high, Class 4 too low).
+   */
+  class1AssumedAtMainRate: number;
+  /** True when the annual maximum lowered Class 4 (`seClass4NIDue` below `class4BeforeAnnualMaximum`). */
+  class4AnnualMaximumApplied: boolean;
   rentalPropertyTaxDueBeforeCredit: number;
   rentalPropertyTaxCredit: number; // Section 24 credit
   rentalPropertyTaxDueAfterCredit: number;
@@ -1019,8 +1039,26 @@ export function calculateUKTax(
     const allowanceTaperTaxDue = Math.max(0, incomeTaxExclRental - taxOnSalaryAndProfit);
 
     // Class 4 National Insurance on self-employed profit: the main rate between the lower and
-    // upper profits limits, the upper rate above.
-    const seClass4NIDue = calculateClass4Ni(seProfit, yearRules);
+    // upper profits limits, the upper rate above. With Class 1 on a salary as well, Class 4 is no
+    // more than the annual maximum (SSCR 2001 reg 100). Class 1 actually paid is not an input, so
+    // it is assumed to be the standard amount on the salary here. To 2023/24 the maximum also
+    // counts Class 2, assumed paid for 52 weeks: it only matters with profit above the lower
+    // profits limit, which is above the threshold for Class 2 in every such year.
+    const class4BeforeAnnualMaximum = calculateClass4Ni(seProfit, yearRules);
+    const class1AssumedAtMainRate = calculateClass1AtMainRate(
+      effectivePayeSalary,
+      yearRules.ni.class1,
+    );
+    const { class2 } = yearRules.ni;
+    // With no Class 1 the maximum is never below the Class 4 on the profits, so it needs no guard.
+    const class4Maximum = calculateClass4AnnualMaximum({
+      profits: seProfit,
+      class1AtMainRate: class1AssumedAtMainRate,
+      ...yearRules.ni.class4,
+      class2Paid: class2.abolished ? 0 : roundPence(52 * class2.weeklyRate),
+      class2For53Weeks: class2.abolished ? 0 : roundPence(53 * class2.weeklyRate),
+    }).maximum;
+    const seClass4NIDue = Math.min(class4BeforeAnnualMaximum, class4Maximum);
 
     // The tax on rent is the tax with the rent minus the tax without it. The rent is non-savings
     // income, and savings and dividends stack above it (ITA 2007 s.16), so the rent can also push
@@ -1119,6 +1157,9 @@ export function calculateUKTax(
       seTaxDue,
       allowanceTaperTaxDue,
       seClass4NIDue,
+      class4BeforeAnnualMaximum,
+      class1AssumedAtMainRate,
+      class4AnnualMaximumApplied: seClass4NIDue < class4BeforeAnnualMaximum,
       rentalPropertyTaxDueBeforeCredit,
       rentalPropertyTaxCredit,
       rentalPropertyTaxDueAfterCredit,

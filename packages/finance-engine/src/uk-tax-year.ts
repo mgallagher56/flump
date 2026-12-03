@@ -841,6 +841,80 @@ export function calculateClass4Ni(profit: number, rules: UkTaxYearRules): number
 }
 
 /**
+ * Class 1 employee NI at the main primary rate only: pay between the primary threshold and the
+ * upper earnings limit (annual method, category A). The part above the UEL, at the upper rate, is
+ * left out: the Class 4 annual maximum counts Class 1 "paid at the main primary percentage".
+ */
+export function calculateClass1AtMainRate(
+  pay: number,
+  class1: Pick<
+    UkTaxYearRules["ni"]["class1"],
+    "primaryThreshold" | "upperEarningsLimit" | "mainRate"
+  >,
+): number {
+  const { primaryThreshold, upperEarningsLimit, mainRate } = class1;
+  const band = Math.min(Number.isFinite(pay) ? pay : 0, upperEarningsLimit) - primaryThreshold;
+  return roundPence(Math.max(0, band) * mainRate);
+}
+
+export interface Class4AnnualMaximumInput {
+  /** Profits for Class 4 for the year. */
+  profits: number;
+  /** Primary Class 1 paid at the main primary percentage for the year. */
+  class1AtMainRate: number;
+  lowerProfitsLimit: number;
+  upperProfitsLimit: number;
+  /** The main Class 4 percentage (6% from 2024/25). */
+  mainRate: number;
+  /** The Class 4 rate above the upper profits limit (2%). */
+  upperRate: number;
+  /** To 2023/24 only: Class 2 paid for the year. 0 from 2024/25. */
+  class2Paid?: number;
+  /** To 2023/24 only: 53 times the weekly Class 2 rate (Step Three). 0 from 2024/25. */
+  class2For53Weeks?: number;
+}
+
+export interface Class4AnnualMaximum {
+  /** The most Class 4 that is payable for the year, to the penny. */
+  maximum: number;
+  /** Which Case of Step Four applied (reg 100(3)). */
+  case: 1 | 2 | 3;
+}
+
+/**
+ * The annual maximum of Class 4 contributions for someone who also pays primary Class 1: the
+ * Social Security (Contributions) Regulations 2001, reg 100(3). From 6 April 2024 (SI 2024/377,
+ * National Insurance Contributions (Reduction in Rates) Act 2024) there is no Class 2 element and
+ * Step Three is omitted; to 2023/24 Step Three adds 53 weeks of Class 2 and Step Four and Case 1
+ * count the Class 2 paid. Class 4 due is the lesser of the Class 4 on the profits and this maximum.
+ * Read 2026-12-03: https://www.legislation.gov.uk/uksi/2001/1004/regulation/100 and
+ * https://www.legislation.gov.uk/uksi/2001/1004/regulation/100/2023-04-06; HMRC NIM24175 to NIM24188.
+ */
+export function calculateClass4AnnualMaximum(input: Class4AnnualMaximumInput): Class4AnnualMaximum {
+  const { lowerProfitsLimit: lpl, upperProfitsLimit: upl, mainRate, upperRate } = input;
+  const profits = Math.max(0, input.profits);
+  const class1 = Math.max(0, input.class1AtMainRate);
+  const class2Paid = Math.max(0, input.class2Paid ?? 0);
+  // Steps One to Three.
+  const step3 = (upl - lpl) * mainRate + Math.max(0, input.class2For53Weeks ?? 0);
+  // Step Four and its three Cases.
+  const step4Raw = step3 - (class2Paid + class1);
+  const class4AtMainRate = Math.max(0, Math.min(profits, upl) - lpl) * mainRate;
+  // Case 1 needs Step Four positive too; more than a sum of amounts never below 0 already is.
+  if (step4Raw > class1 + class2Paid + class4AtMainRate) {
+    return { maximum: roundPence(step4Raw), case: 1 };
+  }
+  const step4 = Math.max(0, step4Raw);
+  // Steps Five to Nine.
+  const step5 = step4 / mainRate;
+  const step6 = Math.max(0, Math.min(upl, profits) - lpl);
+  const step7 = Math.max(0, step6 - step5);
+  const step8 = step7 * upperRate;
+  const step9 = Math.max(0, profits - upl) * upperRate;
+  return { maximum: roundPence(step4 + step8 + step9), case: step4Raw > 0 ? 2 : 3 };
+}
+
+/**
  * Employer NI saved by salary sacrifice: the sacrificed amount that would have
  * been above the secondary threshold, times the secondary rate.
  */

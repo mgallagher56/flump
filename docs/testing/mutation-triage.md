@@ -4197,3 +4197,11 @@ Measured by forced runs of `src/auth/workos-jwt.verifier.ts:68-101` (the `verify
 | mortgage-page L889 | OptionalChaining `rows.at(-1)?.year` → `rows.at(-1).year`        | Equivalent        | The loop always writes month 0 first, so there is always a last row.                                                                                         |
 | round-estimate L10 | EqualityOperator `magnitude < 1000` → `<=`                       | Equivalent        | At exactly 1,000 both branches give 1,000: whole pounds, or three significant figures with a step of 10.                                                     |
 | round-estimate L13 | ConditionalExpression `rounded === 0 ? 0 : rounded` → `rounded`  | Equivalent        | This branch runs only from £1,000 up, where the rounded figure is never 0, so the guard against -0 never applies here (the branch under £1,000 has its own). |
+
+## Class 4 annual maximum (3 December 2026)
+
+`--mutate "src/uk-tax-year.ts:843-913,src/tax-calculator.ts:1038-1060"`. 48 of 50 caught; of the two left, `case: true ? 2 : 3` is caught by "negative Step 4 is Case 3" when run directly (the incremental run reused a result from before that test), so one is left.
+
+| Line             | Fault                                                | Class      | Reason                                                                                                             |
+| ---------------- | ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| uk-tax-year L914 | EqualityOperator `case: step4Raw > 0 ? 2 : 3` → `>=` | Equivalent | Only the label differs, at Step Four exactly 0: the maximum is Step Four (0) plus Steps Eight and Nine either way. |

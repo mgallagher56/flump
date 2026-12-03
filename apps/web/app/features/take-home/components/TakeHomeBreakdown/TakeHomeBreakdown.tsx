@@ -22,11 +22,12 @@ export interface PayFigures {
   pension: number;
   studentLoan: number;
   /**
-   * The engine's yearly take-home. When given, the monthly take-home is this figure divided by 12
-   * (the one every other surface shows), and the rounding difference goes to the largest
-   * deduction so the parts still add up to the monthly pay before tax.
+   * The take-home selector's monthly figure (`TakeHome.monthly`), the one every other surface
+   * shows. When given it is shown as it is, never worked out again from a rounded yearly figure,
+   * and the rounding difference goes to the largest deduction so the parts still add up to the
+   * monthly pay before tax.
    */
-  takeHome?: number;
+  takeHomeMonthly?: number;
 }
 
 export type MonthlyPayParts = Record<PayPartKey, number>;
@@ -43,8 +44,8 @@ export const monthlyPayParts = (f: PayFigures): MonthlyPayParts => {
   const monthlyPay = Math.round(f.salary / 12);
   const derived = Math.max(0, monthlyPay - incomeTax - nationalInsurance - pension - studentLoan);
   const parts = { incomeTax, nationalInsurance, pension, studentLoan, takeHome: derived };
-  if (f.takeHome === undefined || !Number.isFinite(f.takeHome)) return parts;
-  const takeHome = Math.max(0, Math.round(f.takeHome / 12));
+  if (f.takeHomeMonthly === undefined || !Number.isFinite(f.takeHomeMonthly)) return parts;
+  const takeHome = Math.max(0, f.takeHomeMonthly);
   const difference = derived - takeHome;
   const deductions = ["incomeTax", "nationalInsurance", "pension", "studentLoan"] as const;
   const largest = deductions.reduce((a, b) => (parts[b] > parts[a] ? b : a));

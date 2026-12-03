@@ -253,7 +253,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     nationalInsurance: v.nationalInsurance,
     pension: v.pension,
     studentLoan: v.studentLoan,
-    takeHome: v.annual,
+    takeHomeMonthly: v.monthly,
   });
   const pensionAndLoan = parts.pension + parts.studentLoan;
 
@@ -370,7 +370,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         pension={v.pension}
         salary={salary}
         studentLoan={v.studentLoan}
-        takeHome={v.annual}
+        takeHomeMonthly={v.monthly}
       />
 
       <ScenarioZone

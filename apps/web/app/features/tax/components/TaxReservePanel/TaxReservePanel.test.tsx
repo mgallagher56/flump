@@ -2,7 +2,7 @@ import { calculateUKTax } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { taxResultFixture } from "../../__fixtures__/taxRecords";
+import { taxRecordsFixture, taxResultFixture } from "../../__fixtures__/taxRecords";
 import { TaxReservePanel } from "./TaxReservePanel";
 
 const setup = (
@@ -149,6 +149,48 @@ describe("TaxReservePanel", () => {
     const bill = screen.getByText("Estimated tax bill").closest("div");
     expect(bill?.textContent).toContain("£0");
     expect(container.querySelector('[role="alert"], [role="status"]')).toBeNull();
+  });
+
+  it("says when the Class 4 annual maximum lowers Class 4, and the Class 1 it assumes", () => {
+    // 2026/27: salary 60,000; self-employed income 42,000, costs 2,000, profit 40,000. Class 1 at
+    // 8%: (50,270 - 12,570) x 8% = 3,016, more than Step 2 (37,700 x 6% = 2,262), so Step 4 is nil.
+    // Maximum: (40,000 - 12,570) x 2% = 548.60, shown as £549. Before: 27,430 x 6% = 1,645.80, £1,646.
+    const rec = (category: string, amount: number) => ({
+      id: category,
+      type: category === "self_employed_income" ? ("income" as const) : ("expense" as const),
+      source: "self-employed" as const,
+      category,
+      name: category,
+      amount,
+      frequency: "annual" as const,
+      date: "2026-04-06",
+      endDate: "2027-04-05",
+      notes: null,
+    });
+    const result = calculateUKTax(
+      "2026/27",
+      [rec("self_employed_income", 42000), rec("office_costs", 2000)],
+      60000,
+      100,
+    );
+    setup(100_000, 60000, result);
+    expect(
+      screen.getByText(
+        "Class 4 is £549, not £1,646, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £3,016 of Class 1 at the main rate on the salary above, from one job.",
+      ),
+    ).toBeDefined();
+    const class4 = screen.getByText("National Insurance on self-employed profit (Class 4)");
+    expect(class4.closest("div")?.textContent).toContain("£549");
+  });
+
+  it("says nothing about the Class 4 maximum when it does not lower Class 4", () => {
+    // The fixture's profit is about 20,000. With a 20,000 salary, Class 1 at 8% is 594.40 and
+    // Step 4 is 2,262 - 594.40 = 1,667.60, more than 594.40 plus the Class 4 at 6% (about 450):
+    // Case 1, a maximum of 1,667.60 that the Class 4 is under.
+    const result = calculateUKTax("2026/27", taxRecordsFixture, 20000, 50);
+    expect(result.class4AnnualMaximumApplied).toBe(false);
+    setup(45_000, 20000, result);
+    expect(screen.queryByText(/yearly maximum/)).toBeNull();
   });
 
   it("says nothing about a repayment when there is none", () => {
