@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { selectNetWorthChange } from "@flump/finance-engine";
+import { formatTrendTodayLine, selectNetWorthChange } from "@flump/finance-engine";
 import type { NetWorthLeftOut, NetWorthTrendBar } from "@flump/finance-engine";
 import { TaxRatesStatusBanner } from "@repo/ui";
 import type { TaxRatesStatusBannerProps } from "@repo/ui";
@@ -140,9 +140,9 @@ describe("the mobile Home hero says what web's Home says", () => {
     ]) {
       expect(mobile.missedLine(missed)).toBe(missedLine(missed));
     }
-    // W2 G8 adds Today: £... on web when this month has no check-in (mobile M2 will adopt the same wording).
-    expect(todayLine(641700)).toBe("Today: £641,700");
-    expect(todayLine(-6400)).toBe("Today: minus £6,400");
+    // W2 G8 adds Today: £... via shared formatTrendTodayLine (mobile M2 will import it from @flump/finance-engine/net-worth).
+    expect(todayLine(641700)).toBe(formatTrendTodayLine("£641,700"));
+    expect(todayLine(-6400)).toBe(formatTrendTodayLine("minus £6,400"));
   });
 
   it.each([
