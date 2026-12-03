@@ -259,4 +259,19 @@ describe("<BudgetCategoryList />", () => {
       note.closest("[data-list-row]")?.contains(screen.getByTestId("budget-category-bills")),
     ).toBe(true);
   });
+
+  it("renders a budget IconTile stamp and bold tabular figure on every category row", () => {
+    const { container } = customRender(<BudgetCategoryList {...props} />);
+    const tiles = container.querySelectorAll(
+      '[data-list-row] [data-domain="budget"][data-size="32"]',
+    );
+    expect(tiles).toHaveLength(3);
+    for (const tile of tiles) {
+      expect(tile.getAttribute("aria-hidden")).toBe("true");
+    }
+    const row = screen.getByTestId("budget-category-housing");
+    const figure = within(row).getByText("£1,000").closest("[class]") as HTMLElement;
+    expect(figure.className).toContain("fw_bold");
+    expect(figure.className).toContain("fv-num_tabular-nums");
+  });
 });
