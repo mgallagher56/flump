@@ -7,7 +7,7 @@
     "start": "expo start",
     "ios": "expo run:ios",
     "android": "expo run:android",
-    "lint": "vp check .",
+    "lint": "bun ../../scripts/lint.ts .",
     "typegen": "expo customize tsconfig.json",
     "check-types": "tsrs --noEmit",
     "test": "jest",

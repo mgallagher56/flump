@@ -7,7 +7,7 @@
  *   bun scripts/check-lint-ratchet.ts --write-baseline   lower it after fixing findings
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
   compareRatchet,
@@ -18,6 +18,7 @@ import {
   total,
 } from "./lib/lint-ratchet";
 import type { RatchetCounts } from "./lib/lint-ratchet";
+import { buildTypedPackages, LINT_PREBUILD, packagesTypedFromDist } from "./lib/typed-packages";
 
 const repoRoot = resolve(import.meta.dir, "..");
 const baselinePath = resolve(import.meta.dir, "lint-ratchet-baseline.json");
@@ -41,48 +42,17 @@ function listProject(project: string): Promise<Array<string>> {
   });
 }
 
-/**
- * The type-aware rules read workspace packages through their built types (`"types": "./dist/..."`, at the top or in `exports`).
- * Where `dist` is missing every import from them is `any`, and the no-unsafe rules fire on each, so
- * the count would depend on what happened to be built. Build those packages, and run the typegen
- * tasks, first (Turbo caches both).
- */
-function buildTypedPackages(): void {
-  const filters = readdirSync(resolve(repoRoot, "packages")).flatMap((dir) => {
-    const path = resolve(repoRoot, "packages", dir, "package.json");
-    if (!existsSync(path)) {
-      return [];
-    }
-    const text = readFileSync(path, "utf8");
-    const { name } = JSON.parse(text) as { name?: string };
-    // Top-level "types" or a condition under "exports".
-    return name && /"types":\s*"\.\/dist\//.test(text) ? [`--filter=${name}`] : [];
-  });
-  const built = spawnSync(
-    "bunx",
-    ["turbo", "run", "build", ...filters, "--output-logs=errors-only"],
-    {
-      cwd: repoRoot,
-      stdio: "inherit",
-    },
-  );
-  if (built.error || built.signal || built.status !== 0) {
-    console.error("check-lint-ratchet: building the packages' types failed");
-    process.exit(2);
-  }
-  // The generated declarations too: the mobile app's typed routes (.expo/types), which turbo runs
-  // before that app's check-types, as the ratchet does here.
-  const generated = spawnSync("bunx", ["turbo", "run", "typegen", "--output-logs=errors-only"], {
-    cwd: repoRoot,
-    stdio: "inherit",
-  });
-  if (generated.error || generated.signal || generated.status !== 0) {
-    console.error("check-lint-ratchet: generating the typed declarations failed");
-    process.exit(2);
-  }
+// The type-aware rules read workspace packages through their built types; where `dist` is missing
+// every import from them is `any` and the no-unsafe rules fire on each, so the count would depend
+// on what happened to be built. Build every package typed from dist, and run the typegen tasks.
+const prebuilt = buildTypedPackages(repoRoot, {
+  packages: packagesTypedFromDist(repoRoot),
+  typegen: LINT_PREBUILD.typegen,
+});
+if (!prebuilt.ok) {
+  console.error(`check-lint-ratchet: the ${prebuilt.failed} step before counting failed`);
+  process.exit(2);
 }
-
-buildTypedPackages();
 const covered = new Set((await Promise.all(TYPECHECKED_PROJECTS.map(listProject))).flat());
 
 const run = spawnSync("bunx", ["vp", "lint", "-f", "json"], {
