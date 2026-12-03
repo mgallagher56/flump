@@ -122,7 +122,9 @@ describe("<MobileNavDrawer /> keyboard", () => {
     const tile = other.className.split(" ");
     expect(tile).toContain("bg_surface.canvas");
     expect(tile).toContain("bd-c_border");
+    // 50px tall as the prototype's tiles (12px above and below the 24px stamp, the 1px border).
     expect(tile).toContain("min-h_11");
+    expect(tile).toContain("py_3");
     expect(tile).toContain("textStyle_body.sm");
     expect(tile).toContain("fw_bold");
     expectDrawerFillHover(tile);
@@ -143,7 +145,14 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(signOut).toContain("min-h_12");
     expect(signOut).toContain("textStyle_body.md");
     expect(signOut).toContain("fw_bold");
-    expect(signOutButton.closest("form")?.className.split(" ")).toContain("mt_2");
+    // Sign out sits the footer's 12px gap under the tiles, as close as the prototype's (measured
+    // against menu-open at 390), so the tiles start where the prototype's second row does.
+    expect(
+      signOutButton
+        .closest("form")
+        ?.className.split(" ")
+        .some((c) => c.startsWith("mt_")),
+    ).toBe(false);
     expectDrawerFillHover(signOut);
     expect(signOut).not.toContain("bg_primary.subtle");
   });
