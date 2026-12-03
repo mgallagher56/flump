@@ -114,6 +114,30 @@ describe("InfoTip", () => {
     [1, -32],
     [2, -16],
   ] as const)(
+    "beside a label at %sx text the row is only the label's or glyph's height: the target reaches %s out above and below, half each way",
+    async (textScale, spare) => {
+      // Step 5 round 2 (C): the 48 point target made the KPI label row 48 high, so the label sat
+      // 14 points lower than in the prototype. The target keeps its 48 points.
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: textScale });
+      await render(
+        <ThemeProvider scheme="light">
+          <InfoTip term="Loan to value" body="How much of the home is borrowed." testID="tip">
+            <Text>Loan to value</Text>
+          </InfoTip>
+        </ThemeProvider>,
+      );
+      const trigger = StyleSheet.flatten(
+        screen.getByRole("button", { name: "About Loan to value" }).props.style,
+      ) as ViewStyle;
+      expect(trigger).toMatchObject({ marginVertical: spare / 2, minHeight: 48 });
+    },
+  );
+  it.each([
+    [1, -32],
+    [2, -16],
+  ] as const)(
     "beside a label at %sx text: the i follows the words, taking only its glyph's width, its 48 point target reaching back %s",
     async (textScale, marginLeft) => {
       // Device check (M1 step 5): Loan to value's i sat at the card's far edge, and "Paying each
