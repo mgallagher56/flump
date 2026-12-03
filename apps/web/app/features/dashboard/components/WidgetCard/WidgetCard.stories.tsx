@@ -1,7 +1,7 @@
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { PiggyBank } from "lucide-react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
 import { SECTION_PRIORITY } from "../../sectionOrder";
 import { WIDGET_ICONS } from "../../widgetIcons";
@@ -98,10 +98,12 @@ export const PointerLit: Story = {
     );
     await expect(cards.length).toBeGreaterThan(0);
     for (const card of cards) {
+      await expect(getComputedStyle(card, "::before").opacity).toBe("0");
       card.style.setProperty("--light-x", "68%");
       card.style.setProperty("--light-y", "30%");
       card.dataset.pointerLit = "true";
       await expect(card.dataset.pointerLit).toBe("true");
+      await waitFor(() => expect(getComputedStyle(card, "::before").opacity).toBe("1"));
     }
   },
 };
@@ -123,15 +125,15 @@ export const FocusLit: Story = {
 export const ForcedColours: Story = {
   parameters: { chromatic: { forcedColors: "active" } },
   play: async ({ canvasElement }) => {
-    const card = canvasElement.querySelector<HTMLElement>("[data-section-card='savings']");
-    await expect(card).toBeTruthy();
-    if (!card) return;
+    const card = canvasElement.querySelector<HTMLElement>(
+      "[data-section-card='savings']",
+    ) as HTMLElement;
+    await expect(card).not.toBeNull();
     card.dataset.pointerLit = "true";
     await userEvent.tab();
     await expect(card.getAttribute("class")).toContain("highContrast:[&[data-card]]:bg-i_none");
-    if (window.matchMedia("(forced-colors: active)").matches) {
-      await expect(getComputedStyle(card).backgroundImage).toBe("none");
-      await expect(getComputedStyle(card, "::before").display).toBe("none");
-    }
+    const forced = window.matchMedia("(forced-colors: active)").matches;
+    await expect(getComputedStyle(card).backgroundImage === "none").toBe(forced);
+    await expect(getComputedStyle(card, "::before").display === "none").toBe(forced);
   },
 };
