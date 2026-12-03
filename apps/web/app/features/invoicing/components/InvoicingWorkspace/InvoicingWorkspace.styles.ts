@@ -345,7 +345,7 @@ export const emptyBox = cva({
 
 export const printHide = cva({
   base: {
-    "@media print": {
+    _print: {
       display: "none",
     },
   },
@@ -364,7 +364,7 @@ export const printSheet = cva({
     borderStyle: "solid",
     borderColor: "border.strong",
     fontVariantNumeric: "tabular-nums",
-    "@media print": {
+    _print: {
       borderWidth: "0",
       p: "0",
     },
