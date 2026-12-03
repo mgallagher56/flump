@@ -100,6 +100,37 @@ describe("usePointerLight", () => {
     expect(card.style.getPropertyValue("--light-y")).toBe("");
   });
 
+  it("writes data-pointer-lit once per hover, clamps out-of-bounds coordinates, and ignores zero-sized boxes", () => {
+    mockMedia({ fineHover: true, reduced: false });
+    const card = setup();
+    const observer = new MutationObserver(() => {});
+    observer.observe(card, { attributes: true, attributeFilter: ["data-pointer-lit"] });
+
+    // Frame 1 sets data-pointer-lit="true" and clamps negative coordinates to 0%.
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 50, clientY: 150 });
+    act(() => vi.advanceTimersByTime(16));
+    expect(card.dataset.pointerLit).toBe("true");
+    expect(card.style.getPropertyValue("--light-x")).toBe("0%");
+    expect(card.style.getPropertyValue("--light-y")).toBe("0%");
+    expect(observer.takeRecords()).toHaveLength(1);
+
+    // Frame 2 updates --light-x/--light-y without rewriting data-pointer-lit; clamps > 100% to 100%.
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 400, clientY: 400 });
+    act(() => vi.advanceTimersByTime(16));
+    expect(card.style.getPropertyValue("--light-x")).toBe("100%");
+    expect(card.style.getPropertyValue("--light-y")).toBe("100%");
+    expect(observer.takeRecords()).toHaveLength(0);
+
+    // Zero-sized rect does not write light properties or set data-pointer-lit.
+    pointer(card, "pointerleave", { pointerType: "mouse" });
+    card.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0 }) as DOMRect;
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 10, clientY: 10 });
+    act(() => vi.advanceTimersByTime(16));
+    expect(card.dataset.pointerLit).toBeUndefined();
+    observer.disconnect();
+  });
+
   it("attaches no listeners on touch or coarse pointers, and ignores touch events", () => {
     mockMedia({ fineHover: false, reduced: false });
     const addSpy = vi.spyOn(HTMLDivElement.prototype, "addEventListener");
