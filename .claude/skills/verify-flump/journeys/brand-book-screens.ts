@@ -81,7 +81,9 @@ try {
         const res = await page.goto(`${shot.base}${shot.path}`, { waitUntil: "networkidle" });
         if (!res?.ok()) throw new Error(`${shot.base}${shot.path} answered ${res?.status()}`);
         // A signed-out web page would capture the sign-in screen instead of the persona's figures.
-        if (new URL(page.url()).pathname !== shot.path) {
+        const landed = new URL(page.url());
+        // Signed out, the web app's home redirects to the marketing site's, which has the same path.
+        if (`${landed.origin}${landed.pathname}` !== `${shot.base}${shot.path}`) {
           throw new Error(`${shot.path} redirected to ${page.url()}: is the run signed in?`);
         }
         if (shot.signedIn) await hydrated(page);

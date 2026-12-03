@@ -179,15 +179,12 @@ ${renderTopBar(tokens, renderPageControls())}
     });
   }
 
-  let openedForPrint = [];
+  let printOpened = [];
   window.addEventListener("beforeprint", () => {
-    openedForPrint = Array.from(document.querySelectorAll("main details:not([open])"));
-    for (let i = 0; i < openedForPrint.length; i += 1) openedForPrint[i].open = true;
+    printOpened = Array.from(document.querySelectorAll("main details:not([open])"));
+    printOpened.forEach((d) => (d.open = true));
   });
-  window.addEventListener("afterprint", () => {
-    for (let i = 0; i < openedForPrint.length; i += 1) openedForPrint[i].open = false;
-    openedForPrint = [];
-  });
+  window.addEventListener("afterprint", () => printOpened.forEach((d) => (d.open = false)));
 
   if (tocDrawer) {
     const links = tocDrawer.querySelectorAll("a");
