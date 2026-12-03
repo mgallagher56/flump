@@ -187,9 +187,12 @@ export const loader = async (args: LoaderFunctionArgs) => {
   );
   // The engine picks the month (E12 S5): the same rule the mobile app's hero reads.
   const netWorthPrior = priorNetWorth(netWorth, history.series, currentMonth);
-  // The hero's trend bars: the last seven recorded months from the same series, with their
-  // geometry worked out by the engine (null below three recorded months).
-  const netWorthTrend = selectNetWorthTrend(history.series);
+  // The hero's trend bars: fitted heights across the last recorded months plus today's figure when
+  // this month has no check-in yet (G7, G8). Returns null when there are no recorded months.
+  const netWorthTrend = selectNetWorthTrend(history.series, {
+    fitted: true,
+    now: netWorth !== null ? { month: currentMonth, netWorth } : null,
+  });
 
   return {
     user,

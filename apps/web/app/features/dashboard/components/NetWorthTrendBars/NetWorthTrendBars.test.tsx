@@ -2,45 +2,82 @@ import { selectNetWorthTrend } from "@flump/finance-engine";
 import type { NetWorthTrend } from "@flump/finance-engine";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { NetWorthTrendBars } from "./NetWorthTrendBars";
+import { NetWorthTrendBars, todayLine } from "./NetWorthTrendBars";
 
 const rec = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });
 const carried = (month: string, netWorth: number) => ({ month, netWorth, allCarried: true });
 
-const trendOf = (points: Parameters<typeof selectNetWorthTrend>[0]): NetWorthTrend => {
-  const trend = selectNetWorthTrend(points);
-  if (!trend) {
-    throw new Error("fixture must draw");
-  }
+const trendOf = (
+  points: Parameters<typeof selectNetWorthTrend>[0],
+  options: Parameters<typeof selectNetWorthTrend>[1] = { fitted: true },
+): NetWorthTrend => {
+  const trend = selectNetWorthTrend(points, options);
+  if (!trend) throw new Error("fixture must draw");
   return trend;
 };
 
 const rects = (container: HTMLElement) => [...container.querySelectorAll("rect")];
+const gapDots = (container: HTMLElement) => [...container.querySelectorAll("[data-gap-dot]")];
 
 describe("NetWorthTrendBars", () => {
-  it("draws one bar per month at the engine's geometry, the latest solid and the rest outlined", () => {
-    // Range 0 to 4,000: 1,000 is top 75 height 25, 2,000 top 50 height 50, 4,000 top 0 height 100.
+  it("draws solid rounded bars at the engine's fitted heights, with the latest full ink and earlier 58%", () => {
+    // Values 10,000, 12,000, 15,000 -> fittedHeight: 30, 58, 100.
+    // Plot height = 82 (TOP 10 to BASE 92):
+    //   30% -> h = 24.6, y = 67.4
+    //   58% -> h = 47.56, y = 44.44
+    //   100% -> h = 82, y = 10
+    // Baseline sits at BASE + 2 = 94.
     const { container } = render(
       <NetWorthTrendBars
-        trend={trendOf([rec("2026-09", 1000), rec("2026-10", 2000), rec("2026-11", 4000)])}
+        trend={trendOf([rec("2026-09", 10000), rec("2026-10", 12000), rec("2026-11", 15000)])}
       />,
     );
     const bars = rects(container);
     expect(bars.map((r) => [r.getAttribute("y"), r.getAttribute("height")])).toEqual([
-      ["75", "25"],
-      ["50", "50"],
-      ["0", "100"],
+      ["67.4", "24.6"],
+      ["44.44", "47.56"],
+      ["10", "82"],
     ]);
-    // Oldest on the left: 24 wide with a 16 gap, so x steps by 40.
-    expect(bars.map((r) => r.getAttribute("x"))).toEqual(["0", "40", "80"]);
-    expect(bars.map((r) => r.getAttribute("fill"))).toEqual(["none", "none", "currentColor"]);
+    // Width 18, rx 7, solid fill="currentColor", latest opacity 1, earlier 0.58.
+    expect(bars.map((r) => r.getAttribute("width"))).toEqual(["18", "18", "18"]);
+    expect(bars.map((r) => r.getAttribute("rx"))).toEqual(["7", "7", "7"]);
+    expect(bars.map((r) => r.getAttribute("fill"))).toEqual([
+      "currentColor",
+      "currentColor",
+      "currentColor",
+    ]);
+    expect(bars.map((r) => r.getAttribute("opacity"))).toEqual(["0.58", "0.58", "1"]);
     expect(bars.map((r) => r.dataset.latest)).toEqual(["false", "false", "true"]);
     expect(bars[2]?.getAttribute("class")).toContain("text.heroFigure");
     expect(bars[0]?.getAttribute("class")).toContain("text.onHero");
-    // The plot is as wide as its bars: 3 * 40 - 16.
-    expect(screen.getByTestId("net-worth-trend-plot").getAttribute("viewBox")).toBe("0 0 104 100");
-    // The zero line sits at the bottom when every month is positive.
-    expect(container.querySelector("[data-zero-line]")?.getAttribute("y1")).toBe("100");
+    expect(screen.getByTestId("net-worth-trend-plot").getAttribute("viewBox")).toBe("0 0 280 100");
+    expect(container.querySelector("[data-zero-line]")?.getAttribute("y1")).toBe("94");
+  });
+
+  it("draws level bars at 60% height when months are within the level threshold", () => {
+    // Spread 50 < £100 -> level = true -> all bars at 60% of 82 = 49.2, y = 92 - 49.2 = 42.8.
+    const { container } = render(
+      <NetWorthTrendBars
+        trend={trendOf([rec("2026-09", 42100), rec("2026-10", 42120), rec("2026-11", 42150)])}
+      />,
+    );
+    const bars = rects(container);
+    expect(bars.map((r) => [r.getAttribute("y"), r.getAttribute("height")])).toEqual([
+      ["42.8", "49.2"],
+      ["42.8", "49.2"],
+      ["42.8", "49.2"],
+    ]);
+  });
+
+  it("draws one month right-aligned at 60% height with a singular intro", () => {
+    const { container } = render(<NetWorthTrendBars trend={trendOf([rec("2026-11", 42000)])} />);
+    const bars = rects(container);
+    expect(bars).toHaveLength(1);
+    expect(bars[0]?.getAttribute("x")).toBe("247");
+    expect(bars[0]?.getAttribute("y")).toBe("42.8");
+    expect(bars[0]?.getAttribute("height")).toBe("49.2");
+    expect(bars[0]?.getAttribute("opacity")).toBe("1");
+    expect(screen.getByText("Net worth at your latest monthly check-in.")).toBeDefined();
   });
 
   it("hides the drawing and reads the months and figures plainly instead", () => {
@@ -58,27 +95,49 @@ describe("NetWorthTrendBars", () => {
       "October 2026: £2,000",
       "November 2026, the latest: £4,000",
     ]);
-    // No direction words, signs or change figures anywhere.
     expect(container.textContent).not.toMatch(/\b(up|down|rose|fell|increase|decrease)\b|%|\+/i);
   });
 
-  it("reads a negative month with the word minus and hangs it below the zero line", () => {
-    // Range -1,000 to 3,000: zero 75% down. -1,000 starts on it (top 75), height 25.
-    const { container } = render(
+  it("appends Today: £... only when this month has no check-in yet (G8)", () => {
+    // 630,000, 641,700, Today 641,700 -> spread 11,700 >= 0.5% (3,208.5) -> fitted 30%, 100%, 100%.
+    const { container, rerender } = render(
       <NetWorthTrendBars
-        trend={trendOf([rec("2026-09", -1000), rec("2026-10", 1000), rec("2026-11", 3000)])}
+        trend={trendOf([rec("2026-10", 630000), rec("2026-11", 641700)], {
+          fitted: true,
+          now: { month: "2026-12", netWorth: 641700 },
+        })}
       />,
     );
-    expect(container.querySelector("[data-zero-line]")?.getAttribute("y1")).toBe("75");
-    const first = rects(container)[0];
-    expect([first?.getAttribute("y"), first?.getAttribute("height")]).toEqual(["75", "25"]);
-    expect(screen.getAllByRole("listitem")[0]?.textContent).toBe("September 2026: minus £1,000");
+    // "Same as November": last two bars are equal height (100% -> 82).
+    const bars = rects(container);
+    expect(bars.map((r) => r.getAttribute("height"))).toEqual(["24.6", "82", "82"]);
+    expect(bars.map((r) => r.dataset.today)).toEqual(["false", "false", "true"]);
+    // Intro counts check-ins only (2).
+    expect(
+      screen.getByText("Net worth at your last 2 monthly check-ins, oldest first."),
+    ).toBeDefined();
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "October 2026: £630,000",
+      "November 2026: £641,700",
+      "Today: £641,700",
+    ]);
+    expect(todayLine(-6400)).toBe("Today: minus £6,400");
+
+    // When December is checked in, no Today line appears.
+    rerender(
+      <NetWorthTrendBars
+        trend={trendOf([rec("2026-10", 630000), rec("2026-11", 641700), rec("2026-12", 641700)], {
+          fitted: true,
+          now: { month: "2026-12", netWorth: 641700 },
+        })}
+      />,
+    );
+    expect(screen.queryByText(/^Today:/)).toBeNull();
   });
 
-  it("leaves one empty slot for a break and says which months were missed", () => {
-    // Recorded June, July and October: August and September missed. October moves one slot right
-    // (x 120, not 80) and the plot is 4 slots wide: 4 * 40 - 16 = 144.
-    const { container } = render(
+  it("draws one dot per missing month up to three and names the full missed range", () => {
+    // 2 missed months (Aug, Sep) -> 2 dots; then 5 missed months -> capped at 3 dots.
+    const { container, rerender } = render(
       <NetWorthTrendBars
         trend={trendOf([
           rec("2026-06", 1000),
@@ -89,31 +148,67 @@ describe("NetWorthTrendBars", () => {
         ])}
       />,
     );
-    expect(rects(container).map((r) => r.getAttribute("x"))).toEqual(["0", "40", "120"]);
-    expect(screen.getByTestId("net-worth-trend-plot").getAttribute("viewBox")).toBe("0 0 144 100");
+    expect(gapDots(container)).toHaveLength(2);
+    for (const dot of gapDots(container)) {
+      expect(dot.getAttribute("cy")).toBe("90");
+    }
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "June 2026: £1,000",
       "July 2026: £1,100",
       "No check-ins from August 2026 to September 2026",
       "October 2026, the latest: £1,300",
     ]);
+
+    rerender(<NetWorthTrendBars trend={trendOf([rec("2026-05", 1000), rec("2026-11", 1500)])} />);
+    expect(gapDots(container)).toHaveLength(3);
+    expect(screen.getByText("No check-ins from June 2026 to October 2026")).toBeDefined();
   });
 
-  it("names a single missed month on its own", () => {
-    render(
+  it("draws a single missed month as one dot and names it", () => {
+    const { container } = render(
       <NetWorthTrendBars
         trend={trendOf([rec("2026-08", 1000), rec("2026-09", 1100), rec("2026-11", 1300)])}
       />,
     );
+    expect(gapDots(container)).toHaveLength(1);
     expect(screen.getByText("No check-in for October 2026")).toBeDefined();
   });
 
-  it("draws no bar for a month at exactly zero, and still lists it", () => {
-    const { container } = render(
+  it("uses uncropped zero-line geometry when any month is zero or below", () => {
+    // Crossing zero: [-1000, 1000, 3000], zeroLine = 75 -> zeroY = 10 + 0.75 * 82 = 71.5.
+    const { container, rerender } = render(
+      <NetWorthTrendBars
+        trend={trendOf([rec("2026-09", -1000), rec("2026-10", 1000), rec("2026-11", 3000)])}
+      />,
+    );
+    expect(container.querySelector("[data-zero-line]")?.getAttribute("y1")).toBe("71.5");
+    expect(rects(container).map((r) => [r.getAttribute("y"), r.getAttribute("height")])).toEqual([
+      ["71.5", "20.5"],
+      ["51", "20.5"],
+      ["10", "61.5"],
+    ]);
+    expect(screen.getAllByRole("listitem")[0]?.textContent).toBe("September 2026: minus £1,000");
+
+    // All negative: [-4000, -2000, -1000] -> zeroY = 10.
+    rerender(
+      <NetWorthTrendBars
+        trend={trendOf([rec("2026-09", -4000), rec("2026-10", -2000), rec("2026-11", -1000)])}
+      />,
+    );
+    expect(container.querySelector("[data-zero-line]")?.getAttribute("y1")).toBe("10");
+    expect(rects(container).map((r) => [r.getAttribute("y"), r.getAttribute("height")])).toEqual([
+      ["10", "82"],
+      ["10", "41"],
+      ["10", "20.5"],
+    ]);
+
+    // Month at exactly zero: no bar drawn for zero, still listed.
+    rerender(
       <NetWorthTrendBars
         trend={trendOf([rec("2026-09", 0), rec("2026-10", 1000), rec("2026-11", 2000)])}
       />,
     );
+    expect(container.querySelector("[data-zero-line]")?.getAttribute("y1")).toBe("92");
     expect(rects(container).map((r) => r.dataset.month)).toEqual(["2026-10", "2026-11"]);
     expect(screen.getAllByRole("listitem")[0]?.textContent).toBe("September 2026: £0");
   });

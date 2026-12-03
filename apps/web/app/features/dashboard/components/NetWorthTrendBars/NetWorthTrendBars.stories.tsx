@@ -8,27 +8,58 @@ import { NetWorthTrendBars } from "./NetWorthTrendBars";
 const rec = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });
 const carried = (month: string, netWorth: number) => ({ month, netWorth, allCarried: true });
 
-const trendOf = (points: Parameters<typeof selectNetWorthTrend>[0]): NetWorthTrend => {
-  const trend = selectNetWorthTrend(points);
-  if (!trend) {
-    throw new Error("story fixture must draw");
-  }
+const trendOf = (
+  points: Parameters<typeof selectNetWorthTrend>[0],
+  options: Parameters<typeof selectNetWorthTrend>[1] = { fitted: true },
+): NetWorthTrend => {
+  const trend = selectNetWorthTrend(points, options);
+  if (!trend) throw new Error("story fixture must draw");
   return trend;
 };
 
-/** Eight recorded months: the bars keep the last seven, May to November. */
-const SEVEN = trendOf([
-  rec("2026-04", 44_100),
-  rec("2026-05", 45_200),
-  rec("2026-06", 46_900),
-  rec("2026-07", 46_300),
-  rec("2026-08", 48_000),
-  rec("2026-09", 48_800),
-  rec("2026-10", 49_680),
-  rec("2026-11", 52_100),
+/** Five prototype reference states + zero-line states. */
+const REAL = trendOf([
+  rec("2026-05", 606030),
+  rec("2026-06", 611800),
+  rec("2026-07", 617900),
+  rec("2026-08", 623500),
+  rec("2026-09", 629400),
+  rec("2026-10", 635755),
+  rec("2026-11", 641700),
 ]);
 
-/** A lower month is just a shorter bar: no colour, arrow or word for it. */
+const ONE = trendOf([rec("2026-11", 641700)]);
+
+const GAPS = trendOf([
+  rec("2026-05", 606030),
+  carried("2026-06", 606030),
+  carried("2026-07", 606030),
+  rec("2026-08", 623500),
+  carried("2026-09", 623500),
+  rec("2026-10", 635755),
+  rec("2026-11", 641700),
+]);
+
+const FLAT = trendOf([
+  rec("2026-05", 42100),
+  rec("2026-06", 42150),
+  rec("2026-07", 42120),
+  rec("2026-08", 42160),
+  rec("2026-09", 42140),
+  rec("2026-10", 42130),
+  rec("2026-11", 42150),
+]);
+
+const DIP = trendOf([
+  rec("2026-05", 42100),
+  rec("2026-06", 43600),
+  rec("2026-07", 44900),
+  rec("2026-08", 41200),
+  rec("2026-09", 39800),
+  rec("2026-10", 42300),
+  rec("2026-11", 44100),
+]);
+
 const MIXED = trendOf([
   rec("2026-07", -2400),
   rec("2026-08", -900),
@@ -44,22 +75,23 @@ const NEGATIVE = trendOf([
   rec("2026-11", -15_800),
 ]);
 
-const GAP = trendOf([
-  rec("2026-05", 30_100),
-  rec("2026-06", 30_900),
-  carried("2026-07", 30_900),
-  carried("2026-08", 30_900),
-  rec("2026-09", 32_400),
-  rec("2026-10", 33_000),
-  rec("2026-11", 33_800),
-]);
+const WITH_TODAY = trendOf(
+  [
+    rec("2026-06", 611800),
+    rec("2026-07", 617900),
+    rec("2026-08", 623500),
+    rec("2026-09", 629400),
+    rec("2026-10", 635755),
+    rec("2026-11", 641700),
+  ],
+  { fitted: true, now: { month: "2026-12", netWorth: 641700 } },
+);
 
 const meta: Meta<typeof NetWorthTrendBars> = {
   title: "3. Patterns/Dashboard/NetWorthTrendBars",
   component: NetWorthTrendBars,
   parameters: { layout: "padded" },
-  args: { trend: SEVEN },
-  // Drawn where it lives: beside the figure in the Home hero.
+  args: { trend: REAL },
   render: (args) => (
     <HeroFigure
       aside={<NetWorthTrendBars {...args} />}
@@ -76,31 +108,68 @@ const barsIn = (canvasElement: HTMLElement) => [
   ...(canvasElement.querySelector("svg[aria-hidden='true']")?.querySelectorAll("rect") ?? []),
 ];
 
-// Light and dark render side by side, so queries take the first match.
-export const SevenMonths: Story = {
+export const Real: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const bars = barsIn(canvasElement);
     await expect(bars).toHaveLength(7);
-    await expect(bars.map((b) => b.dataset.latest)).toEqual([
-      "false",
-      "false",
-      "false",
-      "false",
-      "false",
-      "false",
-      "true",
-    ]);
-    // Only the latest is solid; the others are outlines.
-    await expect(bars.filter((b) => b.getAttribute("fill") === "currentColor")).toHaveLength(1);
-    await expect(canvas.getAllByText("November 2026, the latest: £52,100")[0]).toBeInTheDocument();
-    await expect(canvas.queryAllByText("April 2026: £44,100")).toHaveLength(0);
-    // Beside the figure on a wide card.
-    const plot = canvasElement.querySelector("svg[aria-hidden='true']") as SVGElement;
-    const figure = canvas.getAllByText("£52,100")[0] as HTMLElement;
-    await expect(plot.getBoundingClientRect().top).toBeLessThan(
-      figure.getBoundingClientRect().bottom,
+    await expect(bars.filter((b) => b.getAttribute("opacity") === "1")).toHaveLength(1);
+    await expect(canvas.getAllByText("November 2026, the latest: £641,700")[0]).toBeInTheDocument();
+  },
+};
+
+export const OneMonth: Story = {
+  args: { trend: ONE },
+  play: async ({ canvasElement }) => {
+    const bars = barsIn(canvasElement);
+    await expect(bars).toHaveLength(1);
+    await expect(bars[0]?.getAttribute("x")).toBe("247");
+    await expect(bars[0]?.getAttribute("height")).toBe("49.2");
+  },
+};
+
+export const Gaps: Story = {
+  args: { trend: GAPS },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(barsIn(canvasElement)).toHaveLength(4);
+    await expect(
+      canvasElement.querySelector("svg[aria-hidden='true']")?.querySelectorAll("[data-gap-dot]") ??
+        [],
+    ).toHaveLength(3);
+    await expect(
+      canvas.getAllByText("No check-ins from June 2026 to July 2026")[0],
+    ).toBeInTheDocument();
+  },
+};
+
+export const Flat: Story = {
+  args: { trend: FLAT },
+  play: async ({ canvasElement }) => {
+    const heights = new Set(barsIn(canvasElement).map((b) => b.getAttribute("height")));
+    await expect([...heights]).toEqual(["49.2"]);
+  },
+};
+
+export const Dip: Story = {
+  args: { trend: DIP },
+  play: async ({ canvasElement }) => {
+    const bars = barsIn(canvasElement);
+    await expect(bars).toHaveLength(7);
+    await expect(Number(bars[4]?.getAttribute("height"))).toBeLessThan(
+      Number(bars[2]?.getAttribute("height")),
     );
+  },
+};
+
+export const WithTodayBar: Story = {
+  args: { trend: WITH_TODAY },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const bars = barsIn(canvasElement);
+    await expect(bars).toHaveLength(7);
+    await expect(bars[5]?.getAttribute("height")).toBe(bars[6]?.getAttribute("height"));
+    await expect(canvas.getAllByText("Today: £641,700")[0]).toBeInTheDocument();
   },
 };
 
@@ -108,46 +177,32 @@ export const NegativeAndPositive: Story = {
   args: { trend: MIXED },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // Zero sits 1,800 / 4,200 = 42.86% down: two months hang below it, three rise above it.
+    // Zero sits 1,800 / 4,200 = 42.86% down -> TOP 10 + 0.4286 * 82 = 45.15.
     const zero = canvasElement.querySelector("[data-zero-line]");
-    await expect(zero?.getAttribute("y1")).toBe("42.86");
+    await expect(zero?.getAttribute("y1")).toBe("45.15");
     await expect(canvas.getAllByText("July 2026: minus £2,400")[0]).toBeInTheDocument();
-    await expect(canvas.getAllByText("November 2026, the latest: £1,200")[0]).toBeInTheDocument();
   },
 };
 
 export const AllNegative: Story = {
   args: { trend: NEGATIVE },
   play: async ({ canvasElement }) => {
-    // Every month hangs from a zero line at the top.
-    await expect(canvasElement.querySelector("[data-zero-line]")?.getAttribute("y1")).toBe("0");
+    await expect(canvasElement.querySelector("[data-zero-line]")?.getAttribute("y1")).toBe("10");
     await expect(barsIn(canvasElement).map((b) => b.getAttribute("y"))).toEqual([
-      "0",
-      "0",
-      "0",
-      "0",
+      "10",
+      "10",
+      "10",
+      "10",
     ]);
   },
 };
 
-export const GapMonth: Story = {
-  args: { trend: GAP },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(barsIn(canvasElement)).toHaveLength(5);
-    await expect(
-      canvas.getAllByText("No check-ins from July 2026 to August 2026")[0],
-    ).toBeInTheDocument();
-  },
-};
-
-/** At 375px the bars go under the figure, never squeezed beside it. */
 export const Phone: Story = {
   parameters: { viewport: { defaultViewport: "mobile2" } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const plot = canvasElement.querySelector("svg[aria-hidden='true']") as SVGElement;
-    const figure = canvas.getAllByText("£52,100")[0] as HTMLElement;
+    const figure = canvas.getAllByText("£641,700")[0] as HTMLElement;
     await expect(plot.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       figure.getBoundingClientRect().bottom,
     );
@@ -155,29 +210,14 @@ export const Phone: Story = {
   },
 };
 
-/**
- * Three close months, the figures from the phone check of 27 November 2026: on the honest scale
- * the bars are nearly the same height, and the latest is still drawn solid.
- */
-export const ThreeCloseMonths: Story = {
-  args: {
-    trend: trendOf([rec("2026-09", 230_281), rec("2026-10", 231_140), rec("2026-11", 232_000)]),
-  },
-  parameters: { viewport: { defaultViewport: "mobile2" } },
+export const ForcedColours: Story = {
+  args: { trend: REAL },
+  parameters: { chromatic: { forcedColors: "active" } },
   play: async ({ canvasElement }) => {
-    const rects = [...canvasElement.querySelectorAll("svg[aria-hidden='true'] rect")];
-    await expect(rects).toHaveLength(3);
-    // The honest scale runs every bar from zero: 230,281 / 232,000 = 99.26% and
-    // 231,140 / 232,000 = 99.63% of the tallest, so all three are within 1% of each other.
-    const heights = rects.map((r) => Number(r.getAttribute("height")));
-    await expect(heights).toEqual([99.26, 99.63, 100]);
-    const latest = rects.at(-1) as SVGRectElement;
-    await expect(latest.getAttribute("data-latest")).toBe("true");
-    await expect(getComputedStyle(latest).fill).not.toBe("none");
-    for (const earlier of rects.slice(0, -1)) {
-      await expect(getComputedStyle(earlier).fill).toBe("none");
+    const plot = canvasElement.querySelector("svg[aria-hidden='true']") as SVGElement;
+    await expect(plot.getAttribute("class")).toContain("forced-color-adjust_none");
+    for (const bar of barsIn(canvasElement)) {
+      await expect(bar.getAttribute("class")).toContain("highContrast:c_CanvasText");
     }
   },
 };
-
-export const ThreeCloseMonthsDark: Story = { ...ThreeCloseMonths, globals: { theme: "dark" } };

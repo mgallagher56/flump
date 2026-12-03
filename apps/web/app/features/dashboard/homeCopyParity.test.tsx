@@ -24,7 +24,12 @@ import {
   PENSION_CAPTION,
 } from "./components/DashboardKpiStrip/DashboardKpiStrip";
 import { HERO_LABEL, HERO_LABEL_WITH_HOME } from "./components/HomeDashboard/HomeDashboard";
-import { barLine, missedLine, trendIntro } from "./components/NetWorthTrendBars/NetWorthTrendBars";
+import {
+  barLine,
+  missedLine,
+  todayLine,
+  trendIntro,
+} from "./components/NetWorthTrendBars/NetWorthTrendBars";
 import { netWorthDelta } from "./netWorthDelta";
 
 /**
@@ -67,6 +72,8 @@ const bar = (over: Partial<NetWorthTrendBar>): NetWorthTrendBar => ({
   missedBefore: null,
   top: 0,
   height: 100,
+  fittedHeight: 100,
+  isToday: false,
   ...over,
 });
 
@@ -133,6 +140,9 @@ describe("the mobile Home hero says what web's Home says", () => {
     ]) {
       expect(mobile.missedLine(missed)).toBe(missedLine(missed));
     }
+    // W2 G8 adds Today: £... on web when this month has no check-in (mobile M2 will adopt the same wording).
+    expect(todayLine(641700)).toBe("Today: £641,700");
+    expect(todayLine(-6400)).toBe("Today: minus £6,400");
   });
 
   it.each([
