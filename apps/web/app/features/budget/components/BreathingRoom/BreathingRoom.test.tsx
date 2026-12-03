@@ -10,6 +10,25 @@ const known = (months: number, liquidCash: number) =>
     liquidCash,
     monthlyEssentials: 2800,
     commitments: {} as MonthsOfCover["commitments"],
+    workings: {
+      months: {
+        kind: "formula",
+        figureLabel: "breathing room",
+        sentence: `£${liquidCash.toLocaleString("en-GB")} savings ÷ £2,800 essentials = ${months} months.`,
+      },
+      liquidCash: {
+        kind: "sum",
+        figureLabel: "your savings",
+        parts: [{ labelKey: "s1", label: "Savings", sign: "+", amount: liquidCash }],
+        total: liquidCash,
+      },
+      monthlyEssentials: {
+        kind: "sum",
+        figureLabel: "essential spending each month",
+        parts: [{ labelKey: "e1", label: "Essentials", sign: "+", amount: 2800 }],
+        total: 2800,
+      },
+    },
   });
 
 describe("BreathingRoom", () => {
@@ -71,9 +90,9 @@ describe("BreathingRoom", () => {
     expect(screen.queryByTestId("breathing-room-source")).toBeNull();
   });
 
-  it("keeps the detail behind the info tip", () => {
+  it("keeps the detail behind the FigureWorking button", () => {
     render(<BreathingRoom figure={known(1.5, 4200)} />);
-    expect(screen.getByRole("button", { name: "About Breathing room" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "How breathing room is worked out" })).toBeDefined();
     expect(screen.queryByText(/minimum debt payments/)).toBeNull();
   });
 
