@@ -1,2 +1,1 @@
 apps/web/app/routes/_index.tsx
-packages/ui/src/foundations/ColorPalette/ColorPalette.tsx
