@@ -293,6 +293,36 @@ export function selectTakeHome(
   const regionText = region === "SCOTLAND" ? "Scottish" : "UK";
   const rateNotes = [`At ${taxYear} ${regionText} rates.`, ...assumptions];
 
+  // F1: where monthlyPayParts moved a rounding pound onto a deduction, every sum that contains
+  // that deduction says so, in the same words as that deduction's own formula line.
+  const movedNotes = (
+    entries: readonly [label: string, annualRaw: number, key: PayPartKey][],
+  ): string[] => {
+    const notes: string[] = [];
+    for (const [label, annualRaw, key] of entries) {
+      if (parts[key] === Math.round(annualRaw / 12)) continue;
+      const moved = formatAnnualToMonthly(label, annualRaw, parts[key]);
+      if (moved.roundingNote) notes.push(moved.sentence);
+    }
+    return notes.length > 0
+      ? [...notes, "Rounded so the monthly parts add up to pay before tax."]
+      : [];
+  };
+  const taxAndNiMoved = movedNotes([
+    ["Income Tax", result.incomeTaxGbp, "incomeTax"],
+    [niKind, nationalInsurance, "nationalInsurance"],
+  ]);
+  const pensionAndLoanMoved = movedNotes([
+    ["Pension", pension, "pension"],
+    ["Student loan repayment", studentLoan, "studentLoan"],
+  ]);
+  const takeHomeMoved = movedNotes([
+    ["Income Tax", result.incomeTaxGbp, "incomeTax"],
+    [niKind, nationalInsurance, "nationalInsurance"],
+    ["Pension", pension, "pension"],
+    ["Student loan repayment", studentLoan, "studentLoan"],
+  ]);
+
   const takeHomeParts: FigureWorkingPart[] = [
     { labelKey: "gross", label: "pay before tax", sign: "+", amount: monthlyGross },
   ];
@@ -324,7 +354,7 @@ export function selectTakeHome(
     });
     takeHomeParts.push({
       labelKey: "nationalInsurance",
-      label: "National Insurance",
+      label: niKind,
       sign: "-",
       amount: parts.nationalInsurance,
     });
@@ -346,7 +376,7 @@ export function selectTakeHome(
       ],
       total: taxAndNi,
       resultLabel: "a month",
-      notes: rateNotes,
+      notes: [...rateNotes, ...taxAndNiMoved],
     };
   } else {
     const taxFormula = formatAnnualToMonthly("Income Tax", result.incomeTaxGbp, parts.incomeTax);
@@ -374,7 +404,7 @@ export function selectTakeHome(
       ],
       total: pensionAndLoan,
       resultLabel: "a month",
-      notes: combinedNotes,
+      notes: [...combinedNotes, ...pensionAndLoanMoved],
     };
   } else if (parts.pension > 0) {
     const isReliefAtSource = f.pensionMethod === "relief-at-source";
@@ -444,7 +474,7 @@ export function selectTakeHome(
           parts: takeHomeParts,
           total: parts.takeHome,
           resultLabel: "take-home pay a month",
-          notes: rateNotes,
+          notes: [...rateNotes, ...takeHomeMoved],
         },
         payBeforeTax: {
           kind: "formula",
