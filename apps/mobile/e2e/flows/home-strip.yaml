@@ -62,6 +62,12 @@ appId: app.flump.mobile
     visible:
       id: "kpi-strip-prompt"
     timeout: 60000
+# M1's taller cards put it under the fold on CI's 320 x 640 dp emulator: scroll to it.
+- scrollUntilVisible:
+    element:
+      id: "kpi-strip-add-budget"
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: "kpi-strip-add-budget"
 - assertNotVisible:
