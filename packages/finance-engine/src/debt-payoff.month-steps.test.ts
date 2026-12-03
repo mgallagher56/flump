@@ -11,7 +11,7 @@
  * Most cases use one card: £600 at 0% APR, minimum £100, no extra. 600 / 100 = 6 payments, no
  * interest, so the schedule has 6 months and is paid off in the 6th month after the start.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { analyzePromoCliff, calculateDebtSchedule } from "./debt-payoff.js";
 import type { DebtItem } from "./types.js";
 

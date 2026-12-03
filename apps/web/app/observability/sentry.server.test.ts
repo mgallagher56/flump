@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { assertSafeOptions, PRIVATE_DATA_COLLECTION } from "@flump/observability";
 import * as Sentry from "@sentry/node";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { WITHHELD, withholdMessages } from "./withhold";
 
 vi.mock("@sentry/node", async (importOriginal) => {

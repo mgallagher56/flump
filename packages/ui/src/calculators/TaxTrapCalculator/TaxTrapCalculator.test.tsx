@@ -7,7 +7,7 @@ import {
   whatIfSacrificeChange,
 } from "@flump/finance-engine";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { DELTA_PANEL_COPY } from "../../patterns/TakeHomeDeltaPanel/copy";
 import { formatMoney } from "../../primitives/Money/Money";
 import { allTaxTrapCopyStrings, factLine, TAX_TRAP_COPY } from "./copy";

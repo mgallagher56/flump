@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createServer } from "node:http";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { connectionCloseWhenDraining, installShutdown, resetDrainStateForTests } from "./shutdown";
 
 const fakeRes = () => ({ setHeader: vi.fn() });

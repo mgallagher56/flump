@@ -1,7 +1,7 @@
 import type { TaxRecord } from "@flump/finance-engine";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import { CopyTaxYearModal, type CopyTaxYearModalProps } from "./CopyTaxYearModal";
 

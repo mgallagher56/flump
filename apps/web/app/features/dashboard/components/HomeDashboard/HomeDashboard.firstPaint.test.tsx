@@ -2,7 +2,7 @@ import { act } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { RouterProvider } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { normalizeProfile } from "~/hooks/useUserProfile";
 import { rootLoaderRouter } from "~/test/rootLoaderRouter";
 import { HomeDashboard, type HomeDashboardProps } from "./HomeDashboard";

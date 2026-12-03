@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { formatCsvCell, formatCsvRow, sanitizeCsvFormula } from "./csv-export";
 
 describe("csv-export (E19 portability)", () => {

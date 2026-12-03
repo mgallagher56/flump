@@ -1,6 +1,6 @@
 import type { ExecutionContext } from "@nestjs/common";
 import { HttpException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { McpService } from "./mcp.service";
 import { McpPatGuard } from "./mcp-pat.guard";
 

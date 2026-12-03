@@ -7,7 +7,7 @@
  * figures pin the value the engine already used and must not be treated as
  * signed off.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { calculateMonthlyMortgagePayment } from "./mortgage.js";
 import { getCurrentUKTaxYear } from "./tax-rules.js";
 import { SUPPORTED_UK_TAX_YEARS, type UkTaxRegion, type UkTaxYear } from "./types.js";

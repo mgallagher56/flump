@@ -2,7 +2,7 @@
  * E25-T6 properties. Hand-written seeded generators (E23 D-11: no fast-check for tax), so every failure
  * prints a reproducible scenario.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { SUPPORTED_UK_TAX_YEARS, type UkTaxRegion, type UkTaxYear } from "./types.js";
 import { computeUkTakeHome, type UkIncomeScenario, type UkPensionMethod } from "./uk-take-home.js";
 import { scenarioAtGross } from "./uk-tax-thresholds.js";

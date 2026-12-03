@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { STATIC_PATHS } from "../src/utils/toolSlugs";
 import {
   buildSitemap,

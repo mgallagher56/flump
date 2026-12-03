@@ -1,5 +1,5 @@
 import { getMetadataArgsStorage } from "typeorm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ENTITIES } from "../config/typeorm.options";
 import {
   describeRetentionReport,

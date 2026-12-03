@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { EnvValidationError } from "../config/env.schema";
 import {
   CRASH_FLUSH_TIMEOUT_MS,

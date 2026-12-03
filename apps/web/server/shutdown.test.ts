@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { installShutdown, resetDrainStateForTests } from "./shutdown";
 
 describe("installShutdown", () => {

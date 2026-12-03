@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHmac } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { runWithRequestId } from "~/security/request-id.server";
 import {
   CLIENT_IP_HEADER,

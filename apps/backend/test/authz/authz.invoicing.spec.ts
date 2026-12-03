@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Invoice } from "../../src/entities/invoice.entity";
 import { WorkLogEntry } from "../../src/entities/work-log-entry.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";

@@ -1,6 +1,6 @@
 import { type ExecutionContext, HttpException, HttpStatus, Logger } from "@nestjs/common";
 import type { Reflector } from "@nestjs/core";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { IpRateLimitGuard } from "./ip-rate-limit.guard";
 import type { RateLimitStore } from "./rate-limit.store";
 

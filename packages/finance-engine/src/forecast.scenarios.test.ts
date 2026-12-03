@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { calculateCompoundTrajectory, calculateForecast } from "./forecast.js";
 
 // Every growth rate set to zero so each year's figures can be worked out by addition alone.

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { buildCheckInSteps, type CheckInAccountInput } from "@flump/finance-engine";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { CHECK_IN_SENDS_SOURCE, calculatedExplain, statementPromptText } from "./checkInModel";
 
 // The check-in's rules are tested in packages/finance-engine/src/check-in.test.ts. These tests

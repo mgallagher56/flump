@@ -1,6 +1,6 @@
 import { isIncomeEntry } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BudgetEntry } from "~/types/budget";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
 import { BreathingRoomBasis } from "./components/BreathingRoomBasis";

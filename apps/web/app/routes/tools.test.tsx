@@ -2,7 +2,7 @@ import { expectPageRules } from "@repo/ui/testing";
 import { getToolEntry, getToolGuide, TOOL_CATALOGUE, TOOL_SLUGS } from "@repo/ui/tools";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import ToolsIndex, { meta as indexMeta } from "./tools._index";
 import { loader as slugLoader, meta as slugMeta, ToolDetailPage } from "./tools.$slug";
 

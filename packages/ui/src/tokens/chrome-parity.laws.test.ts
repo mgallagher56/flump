@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import * as native from "@flump/tokens/native";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { NAV_BREAKPOINT, navConditions } from "./breakpoints";
 
 /**

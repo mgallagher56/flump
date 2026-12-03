@@ -1,5 +1,5 @@
 import type { TaxRecord } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { btlPropertyYields, rentForPropertyInYear } from "./btlYield";
 
 const rent = (over: Partial<TaxRecord>): TaxRecord => ({

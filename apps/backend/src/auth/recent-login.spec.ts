@@ -1,5 +1,5 @@
 import { ForbiddenException } from "@nestjs/common";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { assertRecentLogin, RECENT_LOGIN_MAX_AGE_SECONDS } from "./recent-login";
 
 const NOW_MS = Date.UTC(2026, 10, 14, 12, 0, 0);

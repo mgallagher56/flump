@@ -2,7 +2,7 @@ import { McpInputResponse } from "@flump/api-contract";
 import { type BuildContextPackInput, buildFlumpAiContextPack } from "@flump/finance-engine";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { shortId, shortIdKey } from "../short-ids.js";
 import { connectTestClient, TEST_TOKEN } from "../testing/client.js";
 import {

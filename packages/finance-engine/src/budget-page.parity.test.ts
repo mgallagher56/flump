@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { selectBudgetPage, selectBudgetPageFromRows } from "./budget-page.js";
 import { PERSONAS } from "./picture/__fixtures__/index.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/build.js";

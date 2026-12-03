@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { applyBudgetEntryShare, resolveBudgetEntrySharePercent } from "./budget-entry-share.js";
 
 describe("resolveBudgetEntrySharePercent (E34 C1)", () => {

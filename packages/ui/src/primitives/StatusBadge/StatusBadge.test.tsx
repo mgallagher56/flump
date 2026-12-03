@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { Info } from "lucide-react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { Icon } from "../Icon";
 import { StatusBadge } from "./StatusBadge";
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { BACKEND_ERROR_KINDS, BackendError, kindFromStatus } from "./backend-error.js";
 import { ACTION_MESSAGE_BY_KIND } from "./messages.js";
 

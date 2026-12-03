@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Account } from "../../src/entities/account.entity";
 import { BankConnection } from "../../src/entities/bank-connection.entity";
 import { Transaction } from "../../src/entities/transaction.entity";

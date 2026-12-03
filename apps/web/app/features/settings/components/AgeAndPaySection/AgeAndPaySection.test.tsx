@@ -2,7 +2,7 @@ import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_PROFILE, type UserProfile } from "~/hooks/useUserProfile";
 import {
   AGE_AND_PAY_SAVE_FAILED,

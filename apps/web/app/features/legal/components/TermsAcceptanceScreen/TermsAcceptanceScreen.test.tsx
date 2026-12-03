@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { TermsStatus } from "~/features/legal/terms";
 import { DELETE_ACCOUNT_CONFIRMATION, DELETE_ACCOUNT_INTENT } from "~/features/settings/account";
 import { TermsAcceptanceScreen, type TermsAcceptanceScreenProps } from "./TermsAcceptanceScreen";

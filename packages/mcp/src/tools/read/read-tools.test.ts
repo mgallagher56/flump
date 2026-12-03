@@ -1,5 +1,5 @@
 import { profileFactsFromProfile } from "@flump/finance-engine";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { estimateTokens } from "../../envelope.js";
 import { resolveShortId, shortId } from "../../short-ids.js";
 import { connectTestClient, detectDefaultLeaks, type TestHarness } from "../../testing/client.js";

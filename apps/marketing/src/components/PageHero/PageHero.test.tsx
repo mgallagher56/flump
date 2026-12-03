@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { PageHero } from "./PageHero";
 
 const hero = (props: Partial<Parameters<typeof PageHero>[0]> = {}) => (

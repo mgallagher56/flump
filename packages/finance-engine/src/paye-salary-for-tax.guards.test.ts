@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { payeSalaryForTax } from "./paye-salary-for-tax.js";
 
 describe("payeSalaryForTax: salaries that are not a real figure", () => {

@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { GoneException, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { defer, lastValueFrom } from "rxjs";
 import { DataSource, type DataSourceOptions } from "typeorm";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { Account } from "../../entities/account.entity";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";

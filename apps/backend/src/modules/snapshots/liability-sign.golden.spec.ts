@@ -7,7 +7,7 @@ import {
   selectNetWorthSeries,
 } from "@flump/finance-engine";
 import { PERSONAS, type PersonaFixture } from "@flump/finance-engine/testing";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { isStoredNegativeAccountType, storedBalance } from "./stored-balance";
 
 // BE-05 golden test (audit H6). The E23 personas store their debts positive: exactly the rows

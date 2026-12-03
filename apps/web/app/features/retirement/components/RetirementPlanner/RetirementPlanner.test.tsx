@@ -4,7 +4,7 @@ import { MONEYHELPER_PENSIONS_URL } from "@repo/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { MAX_CONTRIBUTION_PERCENT } from "~/features/pension/contribution";
 import { retirementPlanUnsavedFixture } from "~/test/fixtures/contractResponses";
 import { retirementArgsFromLoader } from "../../retirementInput";

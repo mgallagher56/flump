@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { profileFixture } from "~/test/fixtures/contractResponses";
 import { profileBackend } from "~/test/profileBackend";
 import { withRootLoader } from "~/test/rootLoaderRouter";

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { BackendError } from "./backend-error.js";
 import { type ApiClient, createApiClient, isBelowMin } from "./client.js";
 import type { ContractSchema } from "./transport.js";

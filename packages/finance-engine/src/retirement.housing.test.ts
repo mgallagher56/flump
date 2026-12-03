@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { resolveRetirementHousing } from "./retirement.js";
 
 /** Annual costs from a schedule, in order. */

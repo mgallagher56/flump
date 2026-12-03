@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { GUARDS_METADATA } from "@nestjs/common/constants";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
 import { RetirementController } from "./retirement.controller";
 

@@ -1,7 +1,7 @@
 import type { ScenePower, StillReason } from "@repo/ui";
 import { act, render, screen } from "@testing-library/react";
 import { createRef } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
 import { SceneStage, type SceneStartContext } from "./SceneStage";
 import { stage } from "./SceneStage.styles";

@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { Logger } from "@nestjs/common";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { validateBootEnv } from "../src/config/boot-guards";
 import { EnvValidationError } from "../src/config/env.schema";
 import { AuditEvent } from "../src/entities/audit-event.entity";

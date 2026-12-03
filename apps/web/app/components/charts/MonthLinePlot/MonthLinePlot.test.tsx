@@ -1,6 +1,6 @@
 import { ChartFigure } from "@repo/ui";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { endLabelDy, MonthLinePlot, monthTicks, yTicks } from "./MonthLinePlot";
 
 vi.mock("recharts", async () => {

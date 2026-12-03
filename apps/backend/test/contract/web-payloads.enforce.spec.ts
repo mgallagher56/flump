@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { BadRequestException, Logger } from "@nestjs/common";
 import { of } from "rxjs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ContractShadowInterceptor } from "../../src/contract/contract-shadow.interceptor";
 import {
   ACCOUNT_CREATE_PAYLOADS,

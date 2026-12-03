@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { parseBackendEnv } from "./env.schema";
 import { retiredVariableMessage, retiredVariablesSet } from "./privacy.config";
 

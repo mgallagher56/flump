@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   ASSUMED_PROMO_REVERT_APR_PCT,
   analyzePromoCliff,

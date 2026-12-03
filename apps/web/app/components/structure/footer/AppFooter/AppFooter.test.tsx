@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { SUPPORT_EMAIL } from "~/utils/support";
 import { APP_FOOTER_LINKS, AppFooter, appFooterLegalLinks, appFooterLine } from "./AppFooter";
 

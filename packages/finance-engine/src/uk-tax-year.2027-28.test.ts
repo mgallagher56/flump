@@ -9,7 +9,7 @@
  * - DfE student loan threshold announcement, 12 November 2026.
  * Owner choice (19 November 2026, relayed by the coordinator): "Announced 24/44/49".
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   UK_CHILD_BENEFIT,
   UK_EMPLOYER_NI_RATES,

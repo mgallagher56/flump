@@ -1,7 +1,7 @@
 import { MORTGAGE_ESTIMATE_STANDALONE_NOTICE } from "@flump/finance-engine";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import MortgageEstimatesContainer from "./MortgageEstimatesContainer";
 
 const mockLoaderData = vi.fn();

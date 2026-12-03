@@ -1,6 +1,6 @@
 import { calculateUKTax } from "@flump/finance-engine";
 import { ConflictException, NotFoundException, PreconditionFailedException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";

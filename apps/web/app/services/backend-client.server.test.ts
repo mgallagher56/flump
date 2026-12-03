@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { UserProfileResponse } from "@flump/api-contract";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { runWithRequestId } from "~/security/request-id.server";
 import {
   accountDetailFixture,

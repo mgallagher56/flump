@@ -1,5 +1,5 @@
 import type { MetaFunction } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { meta as dashboardMeta } from "./_index";
 import { meta as accountsMeta } from "./app.accounts._index";
 import { meta as budgetMeta } from "./app.budget";

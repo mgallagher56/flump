@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { STUDENT_LOAN_COPY, StudentLoanCalculator } from "./StudentLoanCalculator";
 
 const slider = (label: string) => screen.getByLabelText(label);

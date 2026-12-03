@@ -1,7 +1,7 @@
 import { TOOL_CATALOGUE, TOOL_SLUGS } from "@repo/ui/tools";
 import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { ToolsGrid } from "./ToolsGrid";
 
 vi.mock("react-router", () => ({

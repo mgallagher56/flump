@@ -1,5 +1,5 @@
 import { NotFoundException } from "@nestjs/common";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { describeException } from "../contract/api-exception.filter";
 import { BetaAdminGuard } from "./beta-admin.guard";
 import { hashInviteToken, newInviteToken } from "./invite-token";

@@ -2,7 +2,7 @@ import type { TaxRecord } from "@flump/finance-engine";
 import { render, screen } from "@testing-library/react";
 import { Laptop } from "lucide-react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { TaxIncomeSectionCard } from "./TaxIncomeSectionCard";
 
 // The global setup stubs Link; the row's link needs the real one.

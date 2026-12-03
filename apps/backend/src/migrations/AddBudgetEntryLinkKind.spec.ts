@@ -1,5 +1,5 @@
 import type { QueryRunner } from "typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   AddBudgetEntryLinkKind1795440000000,
   LINK_KIND_CONSTRAINT,

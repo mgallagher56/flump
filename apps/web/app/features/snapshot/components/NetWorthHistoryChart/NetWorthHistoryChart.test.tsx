@@ -1,6 +1,6 @@
 import { Button } from "@repo/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { NetWorthHistoryChart } from "./NetWorthHistoryChart";
 
 const points = [

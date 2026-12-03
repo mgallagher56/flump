@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { DashboardEmptyState } from "./DashboardEmptyState";
 
 // The global test setup stubs Link to its children; these tests need real anchors.

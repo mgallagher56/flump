@@ -2,7 +2,7 @@
  * E16 PR 3: property tests for net worth and residential loan to value (fast-check, fixed seed).
  */
 import fc from "fast-check";
-import { describe, it } from "vitest";
+import { describe, it } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS } from "../../net-worth-basis.js";
 import { PortfolioSnapshot, type RawAccount } from "../../portfolio.js";
 import { selectLoanToValue } from "./loan-to-value.js";

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { AddressInfo } from "node:net";
 import express from "express";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { getClientIp } from "../app/security/request-id.server";
 import { accessLog, normalisePath } from "./accessLog";
 

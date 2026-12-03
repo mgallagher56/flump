@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
 import { ALL_FEATURE_LINES, FEATURE_GROUPS } from "../../utils/featureIndex";
 import { FeatureIndex, openFeatureLine, toggleLine } from "./FeatureIndex";

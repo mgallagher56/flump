@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { LimitStore } from "./limit-store.js";
 import { McpRateLimiter } from "./rate-limiter.js";
 

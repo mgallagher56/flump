@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { UK_TAX_VECTORS } from "../../test-vectors/uk-tax.vectors.js";
 import { type Figure, figureUnknown, isFigureKnown } from "../figure.js";
 import type { ProfileFacts } from "../input.js";

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, waitFor } from "@testing-library/react";
 import { createRoutesStub, data } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { RouteErrorBoundary, routeKeyFor } from "./RouteErrorBoundary";
 
 // The global test setup stubs useRevalidator and Form; this suite needs the real router behaviour.

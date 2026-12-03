@@ -4,7 +4,7 @@ import {
   RouterContextProvider,
   type StaticHandlerContext,
 } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; this test needs the real static handler.
 vi.mock("react-router", async () => await vi.importActual("react-router"));

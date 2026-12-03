@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { appLookRule } from "../../testing/appLookRules";
 import { materialGradients } from "../../tokens";
 import { HeroFigure } from "./HeroFigure";

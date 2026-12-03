@@ -1,5 +1,5 @@
 import type { ConfigService } from "@nestjs/config";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createFakeBank, type FakeBank, json } from "./__fixtures__/fake-bank";
 import { starlingCase } from "./__fixtures__/provider-cases";
 import { StarlingProvider } from "./starling.provider";

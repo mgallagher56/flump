@@ -1,6 +1,6 @@
 import { figureKnown, figureUnknown, type MonthsOfCover } from "@flump/finance-engine";
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { BreathingRoom } from "./BreathingRoom";
 
 const known = (months: number, liquidCash: number) =>

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { CATALOGUE_V2_TOOLS, GOLDEN_TASKS, getGoldenTask } from "./golden-tasks.js";
 import { extractNumbers, gradeSuite, gradeTranscript, withinTolerance } from "./graders.js";
 import { oracleTranscript } from "./oracle.js";

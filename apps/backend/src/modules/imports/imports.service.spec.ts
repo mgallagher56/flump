@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import type { DataSource, EntityManager } from "typeorm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { encodeCursor } from "../../contract/pagination";
 import type { ImportBatch } from "../../entities/import-batch.entity";
 import { writeSnapshotRows } from "../snapshots/snapshot-write";

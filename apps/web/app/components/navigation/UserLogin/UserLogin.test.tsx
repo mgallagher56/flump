@@ -1,7 +1,7 @@
 import mockUser from "__mocks__/user";
 
 import { createRoutesStub } from "react-router";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 
 import UserLogin from "./UserLogin";

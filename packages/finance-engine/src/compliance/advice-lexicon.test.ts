@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ADVICE_PATTERNS, findAdviceHits } from "./advice-lexicon.js";
 
 const idsFor = (text: string) => findAdviceHits(text).map((h) => h.id);

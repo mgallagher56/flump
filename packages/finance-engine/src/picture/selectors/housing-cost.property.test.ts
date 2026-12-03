@@ -2,7 +2,7 @@
  * E32: property tests for the housing cost share and the fix-end fact (fast-check, fixed seed).
  */
 import fc from "fast-check";
-import { describe, it } from "vitest";
+import { describe, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { DEFAULT_NET_WORTH_BASIS } from "../../net-worth-basis.js";
 import { PortfolioSnapshot, type RawAccount } from "../../portfolio.js";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { salarySacrificeAboveCap, UK_SCHEDULED_RULES } from "./uk-scheduled-rules.js";
 import { salarySacrificeCapExtraNi } from "./uk-take-home.js";
 import { getUkTaxYearRules } from "./uk-tax-year.js";

@@ -5,7 +5,7 @@ import {
 } from "@flump/finance-engine";
 import { formatMoney } from "@repo/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   computePensionTakeHomeEffect,
   PENSION_TAKE_HOME_COPY,

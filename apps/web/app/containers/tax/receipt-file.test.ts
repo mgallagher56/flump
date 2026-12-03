@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isAcceptableReceiptFile, RECEIPT_ACCEPT, RECEIPT_MAX_BYTES } from "./receipt-file";
 
 describe("isAcceptableReceiptFile", () => {

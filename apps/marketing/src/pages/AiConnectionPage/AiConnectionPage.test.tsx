@@ -4,7 +4,7 @@ import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { AI_STAGING_SENTENCE } from "../../utils/aiConnection";
 import { AiConnectionPage, EXAMPLE_QUESTIONS } from "./AiConnectionPage";
 import { MCP_TOOLS } from "./mcpTools";

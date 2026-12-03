@@ -1,6 +1,6 @@
 import { BankSyncOrchestrator } from "@flump/banking/server";
 import { NotFoundException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
 import { at } from "../../testing/must";

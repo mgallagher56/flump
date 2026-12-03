@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { ProfileFacts } from "../input.js";
 import * as psaBand from "./psa-band.js";
 import { selectPsaBand } from "./psa-band.js";

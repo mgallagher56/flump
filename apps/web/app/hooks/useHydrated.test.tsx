@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { useHydrated } from "./useHydrated";
 
 function Probe() {

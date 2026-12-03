@@ -1,6 +1,6 @@
 import { BadRequestException, GoneException, Logger } from "@nestjs/common";
 import type { DataSource } from "typeorm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { BetaInvitesService } from "./beta-invites.service";
 
 /**

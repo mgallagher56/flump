@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { clientKey } from "./client-key";
 import {
   CLIENT_IP_HEADER,

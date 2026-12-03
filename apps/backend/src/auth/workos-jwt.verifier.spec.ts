@@ -1,6 +1,6 @@
 import { Logger } from "@nestjs/common";
 import { generateKeyPair, SignJWT } from "jose";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { createTestJwks } from "./testing/test-jwks";
 import { resolveWorkosIssuer, WorkOsJwtVerifier } from "./workos-jwt.verifier";
 

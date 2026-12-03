@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Test-only cookie session: /login sets it, /logout clears it. Off unless E2E_DEV_SESSION=true.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),

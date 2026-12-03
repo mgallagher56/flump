@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { UK_SCHEDULED_RULE_IDS, UK_SCHEDULED_RULES } from "./uk-scheduled-rules.js";
 
 describe("UK_SCHEDULED_RULES ids", () => {

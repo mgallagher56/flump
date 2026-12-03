@@ -1,5 +1,5 @@
 import { DEFAULT_FINANCIAL_BASELINE } from "@flump/finance-engine";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { LimitStore } from "./auth/limit-store.js";
 import { McpRateLimiter } from "./auth/rate-limiter.js";
 import {

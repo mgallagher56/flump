@@ -1,6 +1,6 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import type { Repository } from "typeorm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { encodeCursor } from "../../contract/pagination";
 import type { Account } from "../../entities/account.entity";
 import type { AccountDetail } from "../../entities/account-detail.entity";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   ACCOUNT_EXPORT_SCHEMA_VERSION,
   ACCOUNT_EXPORT_SECTIONS,

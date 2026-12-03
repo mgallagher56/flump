@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { getUkIncomeThresholds, type UkThresholdKind } from "./uk-tax-thresholds.js";
 import { getUkTaxYearRules } from "./uk-tax-year.js";
 

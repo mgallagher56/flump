@@ -1,5 +1,5 @@
 import type { QueryRunner } from "typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   SAVINGS_ROWS_NOT_ESSENTIAL_SQL,
   SavingsRowsNotEssential1795450000000,

@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, ParseUUIDPipe } from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
 import { McpAllowlistGuard, McpKillSwitchGuard } from "../../auth/mcp-access";
 import { McpController } from "./mcp.controller";

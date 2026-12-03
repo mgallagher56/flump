@@ -1,5 +1,5 @@
 import { NotFoundException } from "@nestjs/common";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { BankConnectionsEnabledGuard, isBankConnectionAllowed } from "./bank-connections.access";
 
 describe("isBankConnectionAllowed", () => {

@@ -1,5 +1,5 @@
 import type { BuildContextPackInput, TaxRecord } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 

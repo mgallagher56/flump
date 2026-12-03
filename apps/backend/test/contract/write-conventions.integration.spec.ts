@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { PAGE_LIMITS } from "@flump/api-contract";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { claimVersion, expectedVersion } from "../../src/contract/etag";
 import { Account } from "../../src/entities/account.entity";
 import { BudgetEntry } from "../../src/entities/budget-entry.entity";

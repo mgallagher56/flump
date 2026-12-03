@@ -1,5 +1,5 @@
 import { act, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { REDUCE_MOTION_ATTRIBUTE } from "../../hooks/usePrefersReducedMotion";
 import { ORB_TONES_BY_AREA, type OrbArea, OrbGroup } from "./OrbGroup";
 import { orbGroupGlobalCss } from "./OrbGroup.styles";

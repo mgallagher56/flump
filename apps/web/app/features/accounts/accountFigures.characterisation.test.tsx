@@ -1,6 +1,6 @@
 import { within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vite-plus/test";
 import AccountsContainer from "~/containers/accounts/accountsContainer/AccountsContainer";
 import { buildAccountRows } from "~/features/accounts/accountRows";
 import { chartSummary } from "~/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage";

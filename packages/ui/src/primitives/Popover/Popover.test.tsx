@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ComponentProps, forwardRef } from "react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { Popover, STICKY_HEADER_ATTRIBUTE, stickyHeaderInset } from "./Popover";
 
 // Records the props Radix's Content receives, so a test can read the collision padding it was given.

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { AUDIT_ACTIONS } from "../entities/audit-event.entity";
 import { runWithRequestContext } from "../observability/request-context";
 import { recordAuditEvent, sanitiseAuditMetadata } from "./audit-events";

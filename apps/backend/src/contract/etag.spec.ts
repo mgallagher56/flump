@@ -1,5 +1,5 @@
 import { PreconditionFailedException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { claimVersion, expectedVersion, expectedVersions, setEtag, withVersionClaim } from "./etag";
 
 describe("expectedVersions (BE-16: the If-Match list of PUT /snapshots/:month)", () => {

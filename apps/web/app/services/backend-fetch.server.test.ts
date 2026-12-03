@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { ContractSchema } from "@flump/api-client";
 import { DeleteBudgetEntryResponse } from "@flump/api-contract";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { apiConfig } from "~/config.server";
 import { runWithRequestId } from "~/security/request-id.server";
 import { backendFetch, backendFetchAll } from "./backend-client.server";

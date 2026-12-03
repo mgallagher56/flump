@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { MemorySharedRateLimitStore, RateLimitStore } from "./rate-limit.store";
 
 const MIN = 60_000;

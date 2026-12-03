@@ -1,7 +1,7 @@
 import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { CHECK_IN_ACCOUNTS, CHECK_IN_DETAILS } from "../../fixtures";
 import type { SaveSnapshotArgs } from "../../useSaveSnapshot";
 import { CheckInSheet, type CheckInSheetProps } from "./CheckInSheet";

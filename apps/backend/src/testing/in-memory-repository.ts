@@ -1,5 +1,5 @@
 import { FindOperator } from "typeorm";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 
 type Row = Record<string, unknown>;
 

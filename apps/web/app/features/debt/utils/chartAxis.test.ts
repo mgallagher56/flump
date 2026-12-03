@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { monthTicks, yAxisScale } from "./chartAxis";
 
 const NOV_2026 = new Date(2026, 10, 14);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { scrubBreadcrumb, scrubEvent } from "./scrub-event.js";
 
 // Token-like fixtures are built at runtime so no scanner matches a literal.

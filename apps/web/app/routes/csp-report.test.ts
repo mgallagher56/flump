@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { RouterContextProvider } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   clientKey,
   extractReports,

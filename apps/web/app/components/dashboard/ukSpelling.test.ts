@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 // R-11: UI copy uses UK spellings (-ise/-ising), never US -ize/-izing. Scans the dashboard widget
 // layer and the features/dashboard components, the sandbox route and the debt dialog. Only whole

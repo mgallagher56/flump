@@ -1,7 +1,7 @@
 import { firstResidentialFigures, getCurrentUKTaxYear } from "@flump/finance-engine";
 import { countFigures, countNotSet, expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterEach, vi } from "vite-plus/test";
 import {
   ACCOUNT_ID,
   accountWithDetailsFixture,

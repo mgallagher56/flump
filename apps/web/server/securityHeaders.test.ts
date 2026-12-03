@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { AddressInfo } from "node:net";
 import express from "express";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { NON_DOCUMENT_CSP, SECURITY_HEADERS } from "../app/security/headers.server";
 import { securityHeaders, wantsNonDocumentCsp } from "./securityHeaders";
 

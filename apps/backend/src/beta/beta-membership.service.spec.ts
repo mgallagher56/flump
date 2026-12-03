@@ -1,5 +1,5 @@
 import { IsNull, type Repository } from "typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { BetaMember } from "../entities/beta-member.entity";
 import { BetaMembershipService } from "./beta-membership.service";
 

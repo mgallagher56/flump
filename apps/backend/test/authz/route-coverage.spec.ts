@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ROUTE_MATRIX, UNGUARDED_ALLOWLIST } from "./matrix";
 import { type RegisteredRoute, registeredRoutes } from "./routes";
 

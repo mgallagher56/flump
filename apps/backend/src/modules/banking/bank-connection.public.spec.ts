@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { BankConnection } from "../../entities/bank-connection.entity";
 import { toPublicConnection } from "./bank-connection.public";
 

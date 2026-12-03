@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { resolveDbTestMode } from "./dbTestMode";
 
 const URL = "postgres://u:p@localhost:5432/x_test";

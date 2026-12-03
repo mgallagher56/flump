@@ -1,7 +1,7 @@
 import { WRITE_STAGE_SCOPE as ContractWriteStageScope } from "@flump/api-contract";
 import { WRITE_STAGE_SCOPE } from "@flump/mcp";
 import { BadRequestException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { Consent } from "../../entities/consent.entity";
 import { McpToken } from "../../entities/mcp-token.entity";

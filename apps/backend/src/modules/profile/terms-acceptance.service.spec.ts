@@ -1,5 +1,5 @@
 import { legalPageFromHistory } from "@flump/business-details";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { AGREED_CACHE_MS, newestPair, TermsAcceptanceService } from "./terms-acceptance.service";
 
 // LEGAL_PAGES today (packages/business-details): terms 0.1 (from 2026-11-25); privacy notice 0.5

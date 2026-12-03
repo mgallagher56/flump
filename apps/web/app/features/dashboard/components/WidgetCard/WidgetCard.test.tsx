@@ -2,7 +2,7 @@ import { appLookRule } from "@repo/ui/testing/app-look";
 import { render, screen } from "@testing-library/react";
 import { PiggyBank } from "lucide-react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
 import { SECTION_PRIORITY } from "../../sectionOrder";
 import { WidgetCard, type WidgetCardProps } from "./WidgetCard";

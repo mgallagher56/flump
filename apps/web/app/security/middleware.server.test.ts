@@ -1,7 +1,7 @@
 // @vitest-environment node
 // happy-dom's Request drops forbidden headers such as Sec-Fetch-Site; Node's keeps them.
 import { RouterContextProvider } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { nonceContext } from "./csp.server";
 import { securityMiddleware } from "./middleware.server";
 import { recordRefreshedCookies } from "./session-cookies.server";

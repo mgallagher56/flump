@@ -1,7 +1,7 @@
 import { McpInputResponse } from "@flump/api-contract";
 import { type BuildContextPackInput, DEFAULT_FINANCIAL_BASELINE } from "@flump/finance-engine";
 import type { McpScope } from "@flump/mcp";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { toMcpInputToken, toMcpInputWire } from "./mcp-input";
 
 const TOKEN_ID = "00000000-0000-4000-8000-000000000001";

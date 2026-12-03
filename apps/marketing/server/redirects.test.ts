@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { TOOL_SLUG_ALIASES, TOOL_SLUGS } from "@repo/ui/tools";
 import express from "express";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { redirectMiddleware, redirectTarget } from "./redirects";
 
 const servers: { close: () => void }[] = [];

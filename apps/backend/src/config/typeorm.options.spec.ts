@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { BankConnection } from "../entities/bank-connection.entity";
 import { ENTITIES, typeOrmOptionsFromEnv } from "./typeorm.options";
 

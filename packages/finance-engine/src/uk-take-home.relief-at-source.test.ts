@@ -17,7 +17,7 @@
  * 2025/26 (GOV.UK "Scottish Income Tax 2025 to 2026"), on taxable income: starter 19% to £2,827,
  * basic 20% to £14,921, intermediate 21% to £31,092, higher 42% to £62,430.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { computeUkTakeHome } from "./uk-take-home.js";
 import { calculateUkTax } from "./uk-tax.js";
 import { whatIfSacrificeChange } from "./uk-what-if.js";

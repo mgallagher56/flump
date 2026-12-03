@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { REGION_ASSUMPTION_LABEL } from "~/utils/taxTrapCopy";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
 import { inferModules } from "../../inferModules";

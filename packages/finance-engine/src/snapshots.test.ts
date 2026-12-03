@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS, type NetWorthBasis } from "./net-worth-basis.js";
 import { buildFinancialPicture } from "./picture/build.js";
 import { profileFactsFromProfile } from "./picture/input.js";

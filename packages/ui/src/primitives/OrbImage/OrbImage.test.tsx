@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { OrbImage, type OrbTone } from "./OrbImage";
 import { orbImageGlobalCss } from "./OrbImage.styles";
 

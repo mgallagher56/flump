@@ -9,7 +9,7 @@
  * Each row adds 5,000 of other rental costs, so rent = profit + 5,000. The recorded-costs route then
  * always beats the 1,000 property allowance, as the signed rows assume.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { calculateUKTax, type TaxRecordFields } from "./tax-calculator.js";
 
 const Y = "2027/28";

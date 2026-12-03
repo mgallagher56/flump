@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { calculateRetirementPlan, type RetirementPlanInput } from "./retirement.js";
 
 // Growth equal to inflation is a real rate of exactly 0, so a pot of P spent over N years gives

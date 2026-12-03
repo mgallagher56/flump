@@ -1,7 +1,7 @@
 import { fireEvent } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 import type { ReactNode } from "react";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import AddEditAccountsDialogBtn from "./AddEditAccountsDialog";
 

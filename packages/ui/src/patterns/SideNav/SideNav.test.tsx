@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { sampleNavItems } from "../AppShell/AppShell.fixtures";
 import { SideNav } from "./SideNav";
 import { sideNavBadge } from "./SideNav.styles";

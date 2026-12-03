@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { BUSINESS_DETAILS } from "@flump/business-details";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { feedbackMailto, SUPPORT_EMAIL } from "./support";
 
 describe("feedbackMailto", () => {

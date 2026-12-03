@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { FORMAT_FIXTURES, runFormatCase } from "./fixtures.js";
 
 // The cross-platform snapshot on V8 (Node). fixtures.bun.test.ts runs the same rows on Bun.
