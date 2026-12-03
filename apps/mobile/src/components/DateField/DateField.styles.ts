@@ -41,6 +41,9 @@ export const createStyles = (theme: Theme) =>
     disabled: { backgroundColor: theme.colors["surface.sunken"] },
     input: {
       ...scaledTextStyle("body.md", theme),
+      // The input is the touch target: at least 48 high, over the box's edge (device check, M1 step 5).
+      minHeight: theme.sizes["control.lg"],
+      marginVertical: -BORDER,
       paddingVertical: theme.spacing["density.controlPadY"],
       color: theme.colors["text.primary"],
       fontVariant: ["tabular-nums"],
