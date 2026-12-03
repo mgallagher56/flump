@@ -68,9 +68,12 @@ export function Button({
         ? styles.outlineShadow
         : null;
   // A filled primary button's glyphs stay plain, with no stamp paper (spec 3.5).
+  // Whole words: at the largest text a label wraps between words or shrinks, never "Add accou / nt"
+  // (M1 step 5, iOS AX5).
   const text = (pressed: boolean) => (
     <Text
       textStyle={SIZE_TEXT[size]}
+      wholeWords
       style={[
         styles.label,
         { color: pressed ? pressedLabel : labelColour },
