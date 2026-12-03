@@ -4,6 +4,7 @@ import {
   type FigureWorking,
   type FigureWorkingPart,
   formatWorkingPounds,
+  withPenceRounding,
 } from "../../figure-working.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 import { type Figure, figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
@@ -102,6 +103,7 @@ export function selectMonthsOfCover(
     });
   }
 
+  const essSum = withPenceRounding(essParts, monthlyEssentials);
   const essNotes: string[] = [];
   if (commitments.minimumsEstimated && commitments.debtCommitment === commitments.accountMinimums) {
     essNotes.push(ESTIMATED_MINIMUMS_NOTE);
@@ -113,6 +115,7 @@ export function selectMonthsOfCover(
   ) {
     essNotes.push("Debt minimums count once between your budget and debt accounts.");
   }
+  if (essSum.note) essNotes.push(essSum.note);
 
   return figureKnown<MonthsOfCover>({
     months,
@@ -138,7 +141,7 @@ export function selectMonthsOfCover(
       monthlyEssentials: {
         kind: "sum",
         figureLabel: "essential spending each month",
-        parts: essParts,
+        parts: essSum.parts,
         total: monthlyEssentials,
         resultLabel: "in essential spending each month",
         notes: essNotes.length > 0 ? essNotes : undefined,

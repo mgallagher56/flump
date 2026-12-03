@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { FigureWorking } from "./FigureWorking";
 import { figureWorkingBodyRecipe, figureWorkingTriggerRecipe } from "./FigureWorking.styles";
 
@@ -147,6 +147,38 @@ describe("FigureWorking", () => {
     expect(formulaDialog.textContent).toContain("times");
     expect(formulaDialog.textContent).toContain("equals");
     expect(formulaDialog.textContent).toContain("£4,000 paid into adult ISAs.");
+  });
+
+  describe("a working whose parts miss its total", () => {
+    // 2,400 - 1,418.34 is 981.66, not 981.67: a builder bug.
+    const broken = {
+      kind: "sum" as const,
+      figureLabel: "left over each month",
+      parts: [
+        { labelKey: "in", label: "money in", sign: "+" as const, amount: 2400 },
+        { labelKey: "out", label: "going out", sign: "-" as const, amount: 1418.34 },
+      ],
+      total: 981.67,
+    };
+    const env = process.env.NODE_ENV;
+    afterEach(() => {
+      process.env.NODE_ENV = env;
+      vi.restoreAllMocks();
+    });
+
+    it("fails loudly in tests and development", () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(() => render(<FigureWorking working={broken} />)).toThrow(/sum mismatch/);
+    });
+
+    it("in production shows no working at all rather than crash the page", () => {
+      process.env.NODE_ENV = "production";
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { container } = render(<FigureWorking working={broken} />);
+      expect(container.innerHTML).toBe("");
+      expect(screen.queryByRole("button")).toBeNull();
+      expect(errors).not.toHaveBeenCalled();
+    });
   });
 
   it("keeps 44px touch target on any-pointer coarse devices and forced-colours system rules", () => {
