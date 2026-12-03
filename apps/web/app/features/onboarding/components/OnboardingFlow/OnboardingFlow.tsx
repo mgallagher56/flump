@@ -16,7 +16,7 @@ import type { UserProfile } from "~/hooks/useUserProfile";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
 import { valuesFromProfile } from "../../draft";
 import { inferModules } from "../../inferModules";
-import { REVIEW_STEP, STEP_IDS, STEPPER_LABELS } from "../../types";
+import { REVIEW_STEP, STEP_IDS, STEPPER_LABELS, type StepId } from "../../types";
 import { useFinishOnboarding } from "../../useFinishOnboarding";
 import { stepperStates, useOnboardingForm } from "../../useOnboardingForm";
 import { useSaveAndExit } from "../../useSaveAndExit";
@@ -40,18 +40,18 @@ export interface OnboardingFlowProps {
 // One-word names so no step wraps; phones show only the current step (the Stepper's summary).
 const STEPPER_STEPS = STEP_IDS.map((id) => ({ id, label: STEPPER_LABELS[id] }));
 
-const STEP_TITLES: Record<number, string> = {
-  1: "Start with your income",
-  2: "Where you live and spend",
-  3: "Savings and debt, if you like",
-  4: "Your first picture",
+const STEP_TITLES: Record<StepId, string> = {
+  income: "Start with your income",
+  housing: "Where you live and spend",
+  savings: "Savings and debt, if you like",
+  review: "Your first picture",
 };
 
-const STEP_SCENES: Record<number, DocumentScene> = {
-  1: "feature-pay",
-  2: "feature-budget",
-  3: "feature-savings-pension",
-  4: "onboarding",
+const STEP_SCENES: Record<StepId, DocumentScene> = {
+  income: "feature-pay",
+  housing: "feature-budget",
+  savings: "feature-savings-pension",
+  review: "onboarding",
 };
 
 export const OnboardingFlow: FC<OnboardingFlowProps> = ({
@@ -102,6 +102,9 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
     window.scrollTo(0, 0);
   }, [step]);
 
+  const stepIndex = Math.max(0, Math.min(step - 1, STEP_IDS.length - 1)) as 0 | 1 | 2 | 3;
+  const stepId = STEP_IDS[stepIndex];
+
   // On the review the finish error sits beside the Finish button instead, so it is announced once.
   const alertText = exit.error ?? (step === REVIEW_STEP ? actionError : (error ?? actionError));
   // The one live figure sits under each step's fields, above its actions.
@@ -117,26 +120,36 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
 
   return (
     <div className={classes.page}>
-      <div aria-hidden="true" className={classes.artPanel} id="onboarding-art-panel">
-        <OrbImage className={classes.orb1} emphasis="quiet" tone="sky" />
-        <OrbImage className={classes.orb2} emphasis="quiet" tone="violet" />
-        <OrbImage className={classes.orb3} emphasis="quiet" tone="teal" />
+      <div
+        aria-hidden="true"
+        className={classes.artPanel}
+        data-testid="onboarding-art-panel"
+        id="onboarding-art-panel"
+      >
+        <span className={classes.artOrbs}>
+          <OrbImage className={classes.orb1} emphasis="quiet" tone="sky" />
+          <OrbImage className={classes.orb2} emphasis="quiet" tone="violet" />
+          <OrbImage className={classes.orb3} emphasis="quiet" tone="teal" />
+        </span>
         <span
           className={classes.artCaption}
           data-step-enter={stepEnterAttr}
           key={`caption-${step}`}
         >
-          <span className={classes.artStepCount}>Step {Math.min(step, 4)} of 4</span>
-          <span className={classes.artStepTitle}>{STEP_TITLES[step] ?? "Your first picture"}</span>
+          <span className={classes.artStepCount}>
+            Step {stepIndex + 1} of {STEP_IDS.length}
+          </span>
+          <span className={classes.artStepTitle}>{STEP_TITLES[stepId]}</span>
         </span>
         <span className={classes.artPicture} data-step-enter={stepEnterAttr} key={step}>
-          <Illustration scene={STEP_SCENES[step] ?? "onboarding"} size="lg" variant="document" />
+          <Illustration scene={STEP_SCENES[stepId]} size="lg" variant="document" />
         </span>
       </div>
       <div className={classes.inner}>
-        <OnboardingHeader isSaving={exit.isSaving} onSaveAndExit={() => void exit.saveAndExit()} />
+        <OnboardingHeader isSaving={exit.isSaving} onSaveAndExit={() => void exit.saveAndExit()} size="page" />
         <Card
           className={classes.progressCard}
+          data-testid="onboarding-progress-card"
           grain="standard"
           id="onboarding-progress-card"
           padding="none"

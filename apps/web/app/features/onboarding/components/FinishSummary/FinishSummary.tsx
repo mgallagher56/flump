@@ -167,7 +167,13 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
       data-testid="onboarding-finish-summary"
       id="onboarding-finish-summary"
     >
-      <Heading as="h2" id="onboarding-review-title" size="md" tabIndex={-1}>
+      <Heading
+        as="h2"
+        className={classes.title}
+        id="onboarding-review-title"
+        size="md"
+        tabIndex={-1}
+      >
         Review what will be saved
       </Heading>
 

@@ -13,13 +13,16 @@ type Story = StoryObj<typeof OnboardingFlow>;
 export const Start: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const panel = canvas.getByTestId("onboarding-art-panel");
+    const panel = canvas.getAllByTestId("onboarding-art-panel")[0] as HTMLElement;
     await expect(panel.getAttribute("aria-hidden")).toBe("true");
     await expect(panel.querySelector('svg[data-scene="feature-pay"]')).not.toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: "£45,000" }));
-    await userEvent.selectOptions(canvas.getByLabelText(/where do you pay tax/i), "ENGLAND");
-    await userEvent.click(canvas.getByRole("button", { name: /^next/i }));
-    await expect(canvas.getByRole("heading", { level: 2, name: /housing/i })).toBeVisible();
+    await userEvent.click(canvas.getAllByRole("button", { name: "£45,000" })[0] as HTMLElement);
+    await userEvent.selectOptions(
+      canvas.getAllByLabelText(/where do you pay tax/i)[0] as HTMLElement,
+      "ENGLAND",
+    );
+    await userEvent.click(canvas.getAllByRole("button", { name: /^next/i })[0] as HTMLElement);
+    await expect(canvas.getAllByRole("heading", { level: 2, name: /housing/i })[0]).toBeVisible();
     await expect(panel.querySelector('svg[data-scene="feature-budget"]')).not.toBeNull();
   },
 };
@@ -27,10 +30,21 @@ export const Start: Story = {
 export const StartDark: Story = {
   globals: { theme: "dark" },
   parameters: { backgrounds: { default: "dark" } },
+  play: Start.play,
 };
 
 export const StartForcedColours: Story = {
-  parameters: { forcedColors: "active" },
+  parameters: { chromatic: { forcedColors: "active" } },
+  play: async (context) => {
+    await Start.play?.(context);
+    const forced = window.matchMedia("(forced-colors: active)").matches;
+    const panel = within(context.canvasElement).getAllByTestId(
+      "onboarding-art-panel",
+    )[0] as HTMLElement;
+    for (const orb of panel.querySelectorAll<HTMLElement>("[data-orb-emphasis]")) {
+      await expect(getComputedStyle(orb).display === "none").toBe(forced);
+    }
+  },
 };
 
 export const SkipEverything: Story = {

@@ -52,7 +52,13 @@ export const StepFrame: FC<StepFrameProps> = ({
       id={`onboarding-step-${id}`}
     >
       <div className={classes.heading}>
-        <Heading as="h2" id={`onboarding-step-${id}-title`} size="md" tabIndex={-1}>
+        <Heading
+          as="h2"
+          className={classes.title}
+          id={`onboarding-step-${id}-title`}
+          size="md"
+          tabIndex={-1}
+        >
           {title}
         </Heading>
         {description ? (
