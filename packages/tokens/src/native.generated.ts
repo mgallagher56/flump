@@ -53,6 +53,7 @@ export type ColorKey =
   | "material.paper.edge"
   | "material.paper.fill"
   | "material.paper.rule"
+  | "material.pointerLight"
   | "material.stamp.edge"
   | "material.stamp.glint"
   | "material.stamp.highlight"
@@ -224,6 +225,7 @@ export const light: NativeTheme = {
     "material.paper.edge": "#c8dcd5",
     "material.paper.fill": "#f8fcfa",
     "material.paper.rule": "rgba(15, 42, 42, 0.025)",
+    "material.pointerLight": "rgba(11, 107, 93, 0.08)",
     "material.stamp.edge": "rgba(255, 255, 255, 0.8)",
     "material.stamp.glint": "rgba(255, 255, 255, 0.85)",
     "material.stamp.highlight": "#f9fcfb",
@@ -402,6 +404,7 @@ export const dark: NativeTheme = {
     "material.paper.edge": "#303740",
     "material.paper.fill": "#1d2128",
     "material.paper.rule": "rgba(241, 238, 232, 0.025)",
+    "material.pointerLight": "rgba(111, 208, 186, 0.07)",
     "material.stamp.edge": "rgba(255, 255, 255, 0.12)",
     "material.stamp.glint": "rgba(255, 255, 255, 0.1)",
     "material.stamp.highlight": "#3a414b",

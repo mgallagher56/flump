@@ -8,6 +8,7 @@ import {
   luminanceOf,
   MINT_CARD_PAIRS,
   PASSING_PAIRS,
+  POINTER_LIGHT_PAIRS,
   PRIMARY_FOREGROUND_OK,
   pairLabel,
   parseColor,
@@ -1289,5 +1290,57 @@ describe("W4 check-in hover fill and its contrast rows", () => {
     for (const pair of SUBTLE_HOVER_PAIRS) {
       expect(PASSING_PAIRS).toContain(pair);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// G14 (app redesign W2): text on Home's pointer-lit cards at the light's peak over the grain's
+// worst pixel, both themes.
+// ---------------------------------------------------------------------------
+
+describe("G14 pointer light contrast matrix", () => {
+  it("covers every text role on the pointer-lit card surfaces and grains at the light's peak", () => {
+    const grounds: [string, string][] = [
+      ["surface.card", "material.grain.figure"],
+      ["surface.overlay", "material.grain.figure"],
+      ["surface.card", "material.grain.standard"],
+    ];
+    for (const [surface, grain] of grounds) {
+      for (const fg of ["text.primary", "text.muted", "primary"]) {
+        const found = POINTER_LIGHT_PAIRS.filter(
+          (p) =>
+            p.fg === fg &&
+            p.bg === "material.pointerLight" &&
+            Array.isArray(p.under) &&
+            p.under[0] === surface &&
+            p.under[1] === grain,
+        );
+        expect(
+          found.map((p) => [p.min, p.themes]),
+          `${fg} on pointerLight over ${surface} + ${grain}`,
+        ).toEqual([[4.5, BOTH]]);
+      }
+      const secondary = POINTER_LIGHT_PAIRS.filter(
+        (p) =>
+          p.fg === "text.onCard.secondary" &&
+          p.bg === "material.pointerLight" &&
+          Array.isArray(p.under) &&
+          p.under[0] === surface &&
+          p.under[1] === grain,
+      );
+      expect(secondary.map((p) => [p.min, p.themes])).toEqual([
+        [4.5, BOTH],
+        [5, ["dark"]],
+      ]);
+    }
+  });
+
+  it("is part of the shared matrix, so the native theme runs it too", () => {
+    for (const pair of POINTER_LIGHT_PAIRS) expect(PASSING_PAIRS).toContain(pair);
+  });
+
+  it("resolves material.pointerLight to the prototype's peak alpha in both themes", () => {
+    expect(resolveColor("material.pointerLight", "light")).toBe("rgba(11, 107, 93, 0.08)");
+    expect(resolveColor("material.pointerLight", "dark")).toBe("rgba(111, 208, 186, 0.07)");
   });
 });
