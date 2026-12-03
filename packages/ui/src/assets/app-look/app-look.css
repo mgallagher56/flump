@@ -140,6 +140,17 @@
     box-shadow: var(--shadows-nav-pill);
   }
 
+  /*
+   * ---- NavDrawer: the panel in the card material (app redesign W4): rounded inner corners and the
+   * card's grain and sheen. The drawer is shared with the marketing site, so its material lives
+   * here, never in its recipe (G11). The rows are the web app's own (NavMenu, MobileNavDrawer).
+   */
+  :where([data-look="app"]) div[data-nav-drawer] {
+    border-top-left-radius: var(--radii-tray);
+    border-bottom-left-radius: var(--radii-tray);
+    background-image: var(--grain-standard, none), var(--gradients-sheen);
+  }
+
   /* ---- Card: the grain (G1; spec 2.1). Opt-in, so never on the marketing site. ---- */
   :is(div, section, article, aside, li)[data-card]:where([data-grain]) {
     --colors-text-secondary: var(--colors-text-on-card-secondary);
@@ -359,6 +370,7 @@
       ),
     :where([data-look="app"]) header[data-top-bar],
     :where([data-look="app"] [data-top-bar] li) :is(a, button)[aria-current="page"],
+    :where([data-look="app"]) div[data-nav-drawer],
     :where([data-look="app"]) div[data-kpi-card],
     :where([data-look="app"]) div[data-hero-figure],
     :is(div, section, article, aside, li)[data-card]:where([data-grain]) {
@@ -398,6 +410,7 @@
         [data-variant="outline"]
       ),
     :where([data-look="app"]) header[data-top-bar],
+    :where([data-look="app"]) div[data-nav-drawer],
     :where([data-look="app"]) div[data-kpi-card],
     :where([data-look="app"]) div[data-hero-figure],
     :is(div, section, article, aside, li)[data-card]:where([data-grain]) {
