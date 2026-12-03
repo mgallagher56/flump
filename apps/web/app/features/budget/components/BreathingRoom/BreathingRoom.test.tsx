@@ -76,4 +76,38 @@ describe("BreathingRoom", () => {
     expect(screen.getByRole("button", { name: "About Breathing room" })).toBeDefined();
     expect(screen.queryByText(/minimum debt payments/)).toBeNull();
   });
+
+  it("renders FigureWorking for breathing room, savings and essential spending when workings are provided", () => {
+    const figureWithWorkings = figureKnown<MonthsOfCover>({
+      months: 1.5,
+      liquidCash: 4200,
+      monthlyEssentials: 2800,
+      commitments: {} as MonthsOfCover["commitments"],
+      workings: {
+        months: {
+          kind: "formula",
+          figureLabel: "breathing room",
+          sentence: "£4,200 savings ÷ £2,800 essentials = 1.5 months.",
+        },
+        liquidCash: {
+          kind: "sum",
+          figureLabel: "your savings",
+          parts: [{ labelKey: "s1", label: "Saver", sign: "+", amount: 4200 }],
+          total: 4200,
+        },
+        monthlyEssentials: {
+          kind: "sum",
+          figureLabel: "essential spending each month",
+          parts: [{ labelKey: "r1", label: "Rent", sign: "+", amount: 2800 }],
+          total: 2800,
+        },
+      },
+    });
+    render(<BreathingRoom figure={figureWithWorkings} />);
+    expect(screen.getByRole("button", { name: "How breathing room is worked out" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "How your savings is worked out" })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "How essential spending each month is worked out" }),
+    ).toBeDefined();
+  });
 });

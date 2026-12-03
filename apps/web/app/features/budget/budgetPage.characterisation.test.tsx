@@ -77,6 +77,8 @@ function overview(entries: Array<BudgetEntry>, userProfile?: unknown) {
     hero: hero?.textContent ?? null,
     sign: hero?.getAttribute("data-figure-sign") ?? null,
     safe: safe?.textContent ?? null,
+    working:
+      screen.queryByRole("button", { name: "How left over each month is worked out" }) !== null,
   };
 }
 
@@ -91,6 +93,7 @@ describe("the budget overview (characterisation)", () => {
     expect(o.text).toContain("£3,000");
     expect(o.text).toContain("£1,700");
     expect(o.safe).toBe("£1,800");
+    expect(o.working).toBe(true);
   });
 
   it("short: the hero says short and shows the gap as a positive figure", () => {
@@ -120,6 +123,7 @@ describe("the budget overview (characterisation)", () => {
     expect(o.hero).toBeNull();
     expect(o.text).toContain("Add your income to see what is left over each month.");
     expect(o.text).toContain("£1,000");
+    expect(o.working).toBe(false);
   });
 
   it("take-home not set: a linked pay line with no salary says so, never £0", () => {
@@ -133,6 +137,7 @@ describe("the budget overview (characterisation)", () => {
     const o = overview([linked, RENT]);
     expect(o.hero).toBeNull();
     expect(o.text).toContain("Your take-home pay is not set, so what is left over is unknown.");
+    expect(o.working).toBe(false);
   });
 
   it("refused: Scotland in 2027/28 has no published rates, so the notice stands in", () => {

@@ -1,6 +1,5 @@
-import { isFigureKnown } from "@flump/finance-engine";
-import type { Figure, MonthsOfCover } from "@flump/finance-engine";
-import { InfoTip, Money, PageSection, ResultBlock } from "@repo/ui";
+import { type Figure, isFigureKnown, type MonthsOfCover } from "@flump/finance-engine";
+import { FigureWorking, InfoTip, Money, PageSection, ResultBlock } from "@repo/ui";
 import { LifeBuoy } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
@@ -48,7 +47,13 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis }) => {
       icon={LifeBuoy}
       id="breathing-room"
       title={BREATHING_ROOM_LABEL}
-      titleAddon={<InfoTip term={BREATHING_ROOM_LABEL}>{BREATHING_ROOM_DETAIL}</InfoTip>}
+      titleAddon={
+        saved?.workings?.months ? (
+          <FigureWorking working={saved.workings.months} />
+        ) : (
+          <InfoTip term={BREATHING_ROOM_LABEL}>{BREATHING_ROOM_DETAIL}</InfoTip>
+        )
+      }
     >
       <div className={breathingRoomRow()}>
         <div className={breathingRoomSide()}>
@@ -76,11 +81,17 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis }) => {
               From your savings of{" "}
               <span data-figure="monthsOfCover.liquidCash">
                 <Money size="sm" value={saved.liquidCash} />
-              </span>{" "}
+              </span>
+              {saved.workings?.liquidCash ? (
+                <FigureWorking working={saved.workings.liquidCash} />
+              ) : null}{" "}
               and essentials of{" "}
               <span data-figure="monthsOfCover.monthlyEssentials">
                 <Money size="sm" value={saved.monthlyEssentials} />
-              </span>{" "}
+              </span>
+              {saved.workings?.monthlyEssentials ? (
+                <FigureWorking working={saved.workings.monthlyEssentials} />
+              ) : null}{" "}
               a month.{" "}
               <SampleAwareLink
                 className={breathingRoomSourceLink()}

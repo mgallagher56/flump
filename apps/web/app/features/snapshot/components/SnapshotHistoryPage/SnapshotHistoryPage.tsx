@@ -189,10 +189,8 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
     [accounts, accountDetails, currentMonth, basis],
   );
   // History is recomputed under today's choices, scoped by today's accounts (net worth choices).
-  const basisText = useMemo(
-    () => basisSentence(resolveNetWorthScope(accounts, basis).leftOut),
-    [accounts, basis],
-  );
+  const leftOut = useMemo(() => resolveNetWorthScope(accounts, basis).leftOut, [accounts, basis]);
+  const basisText = useMemo(() => basisSentence(leftOut), [leftOut]);
   const hasAccounts = accounts.length > 0;
   const { stage, series, recordedMonths } = history;
   const latest = history.latestRecorded;
@@ -200,8 +198,8 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   // The hero compares the last two recorded months only (owner ruling 4): a carried month is
   // never one side of the change. The engine picks the months; this page only words them.
   const { comparison, currentMonth: current } = useMemo(
-    () => selectRecordedMonthComparison(series, currentMonth),
-    [series, currentMonth],
+    () => selectRecordedMonthComparison(series, currentMonth, leftOut),
+    [series, currentMonth, leftOut],
   );
   const enoughForChart = recordedMonths >= MIN_CHART_MONTHS;
   // This month counts as done only once its check-in is completed (CH-3): one balance saved on
@@ -317,6 +315,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
               subline={heroSubline}
               value={comparison.netWorthChange}
               valueFormat={{ fractionDigits: 0, signDisplay: "always" }}
+              working={comparison.working}
             />
           ) : (
             <HeroFigure

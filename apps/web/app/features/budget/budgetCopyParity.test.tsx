@@ -125,6 +125,14 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(m.safeToSpendLine(1234)).toBe(
       "Safe to spend before flexible spending: £1,234 a month, after essential spending, debt payments and savings.",
     );
+    // W5 replaced the E16 equation chip with FigureWorking on Left over, Money in, and Going out.
+    expect(overview).not.toContain('data-testid="budget-equation"');
+    expect(overview).toContain("FigureWorking");
+    expect(overview).toContain("working={heroWorking}");
+    expect(overview).toContain("working={budgetWorkings?.income ?? undefined}");
+    expect(overview).toContain(
+      "working={goingOut !== null ? budgetWorkings?.goingOut : undefined}",
+    );
   });
 
   it("where your money goes: the heading, the labels, the tenure and the source lines", async () => {

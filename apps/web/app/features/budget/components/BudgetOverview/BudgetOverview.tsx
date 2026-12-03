@@ -1,6 +1,6 @@
-import { selectBudgetOverview } from "@flump/finance-engine";
+import { isFigureKnown, selectBudgetOverview } from "@flump/finance-engine";
 import type { FinancialPicture } from "@flump/finance-engine";
-import { HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
+import { FigureWorking, HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import { useMemo } from "react";
 import type { FC } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
@@ -10,7 +10,7 @@ import { buildWorkspacePicture } from "~/utils/financialPicture";
 import { figure, inlineLink, overviewRoot } from "./BudgetOverview.styles";
 
 export interface BudgetOverviewProps {
-  entries: Array<BudgetEntry>;
+  entries: BudgetEntry[];
   /**
    * The engine's figures for these entries (built by the container with the same function the
    * loaders use). The overview never adds rows up itself (E23 section 2). Saved data only: no
@@ -21,11 +21,11 @@ export interface BudgetOverviewProps {
 }
 
 /**
- * The budget page's first view (E16 R2-6): one headline, "Left over each month", with weekly safe
+ * The budget page's first view (E16 R2-6): one headline, "Left over each month", with monthly safe
  * to spend as its sub-line, then 2 supporting figures that explain it: money in (income is not a
- * spending category, so it shows here and nowhere else) and going out. Breathing room is the
- * scenario zone's outcome, so it shows once. 4 figures in all (N1 4). Facts only, in the usual colours: a budget
- * that is short each month says so plainly, with no alarm styling and no list of services.
+ * spending category, so it shows here and nowhere else) and going out. 4 figures in all (N1 4).
+ * Facts only, in the usual colours: a budget that is short each month says so plainly, with no
+ * alarm styling and no list of services.
  */
 export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pictureProp }) => {
   const { formatCurrency } = useFormatCurrency();
@@ -37,6 +37,10 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
   );
   // The engine's facts: the figures, which prompt applies and which line goes under the headline.
   const facts = selectBudgetOverview(picture);
+  const budgetWorkings = isFigureKnown(picture.budget) ? picture.budget.value.workings : undefined;
+  const safeToSpendWorking = isFigureKnown(picture.safeToSpend)
+    ? picture.safeToSpend.value.working
+    : undefined;
   const { hasIncome, isShort, goingOut, leavesOut: budgetLeavesOut } = facts;
   const notSetPrompt =
     facts.prompt?.kind === "refused" ? (
@@ -61,8 +65,9 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
         Safe to spend before flexible spending:{" "}
         <span className={figure()} data-figure="safeToSpend.monthly">
           {formatCurrency(facts.safeToSpendMonthly ?? 0, { maximumFractionDigits: 0 })}
-        </span>{" "}
-        a month, after essential spending, debt payments and savings.
+        </span>
+        {safeToSpendWorking ? <FigureWorking working={safeToSpendWorking} /> : null} a month, after
+        essential spending, debt payments and savings.
       </>
     ) : facts.subline === "addSalary" ? (
       <>
@@ -85,11 +90,14 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
       (budgetLeavesOut ?? baseSubline)
     );
 
+  const heroWorking = hasIncome
+    ? ((isShort ? budgetWorkings?.shortfall : budgetWorkings?.surplus) ?? undefined)
+    : undefined;
+
   return (
     <div className={overviewRoot()}>
       <HeroFigure
         emptyPrompt={notSetPrompt ?? "Add your income to see what is left over each month."}
-        explain="Money in each month, minus your bills, spending and savings in your budget."
         label={isShort ? "Short each month" : "Left over each month"}
         subline={subline}
         value={
@@ -103,6 +111,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
             </span>
           ) : null
         }
+        working={heroWorking}
       />
       <KpiStrip
         // One prompt only when both figures are unknown; a known figure is never hidden.
@@ -118,6 +127,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
             subtext="After tax"
             value={facts.income}
             valueFormat={{ fractionDigits: 0 }}
+            working={budgetWorkings?.income ?? undefined}
           />,
           <KpiCard
             key="out"
@@ -125,6 +135,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
             subtext="Bills, spending and savings"
             value={goingOut}
             valueFormat={{ fractionDigits: 0 }}
+            working={goingOut !== null ? budgetWorkings?.goingOut : undefined}
           />,
         ]}
       />
