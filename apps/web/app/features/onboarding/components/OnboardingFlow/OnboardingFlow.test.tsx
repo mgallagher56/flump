@@ -182,4 +182,77 @@ describe("<OnboardingFlow />", () => {
       vi.useRealTimers();
     }
   });
+
+  it("renders a decorative aria-hidden art panel that updates across all four steps", () => {
+    render(<OnboardingFlow />);
+    const panel = screen.getByTestId("onboarding-art-panel");
+    expect(panel.getAttribute("aria-hidden")).toBe("true");
+    expect(
+      panel.querySelectorAll(
+        'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      ),
+    ).toHaveLength(0);
+    expect(panel.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0);
+    expect(panel.querySelectorAll('[data-orb-emphasis="quiet"]')).toHaveLength(3);
+
+    const expectedSteps = [
+      { step: 1, scene: "feature-pay", count: "Step 1 of 4", title: "Start with your income" },
+      { step: 2, scene: "feature-budget", count: "Step 2 of 4", title: "Where you live and spend" },
+      {
+        step: 3,
+        scene: "feature-savings-pension",
+        count: "Step 3 of 4",
+        title: "Savings and debt, if you like",
+      },
+      { step: 4, scene: "onboarding", count: "Step 4 of 4", title: "Your first picture" },
+    ] as const;
+
+    for (const item of expectedSteps) {
+      if (item.step > 1) {
+        fireEvent.click(stepButton(new RegExp(`Step ${item.step} of 4`)));
+      }
+      const svg = panel.querySelector('svg[data-variant="document"]');
+      expect(svg?.getAttribute("data-scene")).toBe(item.scene);
+      expect(panel.textContent).toContain(item.count);
+      expect(panel.textContent).toContain(item.title);
+    }
+  });
+
+  it("wraps setup progress in a grained card and disables step entrance under reduced motion", () => {
+    document.documentElement.removeAttribute("data-motion");
+    const { container, unmount } = render(<OnboardingFlow />);
+    const progressCard = screen.getByTestId("onboarding-progress-card");
+    expect(progressCard.getAttribute("data-grain")).toBe("standard");
+    expect(within(progressCard).getByRole("list", { name: /setup progress/i })).toBeDefined();
+    expect(container.querySelectorAll("[data-step-enter]").length).toBeGreaterThanOrEqual(2);
+    unmount();
+
+    document.documentElement.setAttribute("data-motion", "reduce");
+    try {
+      const reduced = render(<OnboardingFlow />);
+      expect(reduced.container.querySelectorAll("[data-step-enter]")).toHaveLength(0);
+      reduced.unmount();
+    } finally {
+      document.documentElement.removeAttribute("data-motion");
+    }
+
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    try {
+      const systemReduced = render(<OnboardingFlow />);
+      expect(systemReduced.container.querySelectorAll("[data-step-enter]")).toHaveLength(0);
+      systemReduced.unmount();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
 });

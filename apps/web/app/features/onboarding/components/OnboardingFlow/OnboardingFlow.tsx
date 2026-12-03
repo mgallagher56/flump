@@ -1,5 +1,14 @@
 import { getUkTaxYearContext } from "@flump/finance-engine";
-import { Card, Icon, Stepper, TaxRatesStatusBanner } from "@repo/ui";
+import {
+  Card,
+  type DocumentScene,
+  Icon,
+  Illustration,
+  OrbImage,
+  Stepper,
+  TaxRatesStatusBanner,
+  usePrefersReducedMotion,
+} from "@repo/ui";
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
@@ -31,11 +40,27 @@ export interface OnboardingFlowProps {
 // One-word names so no step wraps; phones show only the current step (the Stepper's summary).
 const STEPPER_STEPS = STEP_IDS.map((id) => ({ id, label: STEPPER_LABELS[id] }));
 
+const STEP_TITLES: Record<number, string> = {
+  1: "Start with your income",
+  2: "Where you live and spend",
+  3: "Savings and debt, if you like",
+  4: "Your first picture",
+};
+
+const STEP_SCENES: Record<number, DocumentScene> = {
+  1: "feature-pay",
+  2: "feature-budget",
+  3: "feature-savings-pension",
+  4: "onboarding",
+};
+
 export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   actionError = null,
   savedProfile = null,
 }) => {
   const classes = onboardingFlowRecipe();
+  const reducedMotion = usePrefersReducedMotion();
+  const stepEnterAttr = reducedMotion ? undefined : "";
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
   const form = useOnboardingForm(valuesFromProfile(savedProfile));
   const { values, step } = form;
@@ -92,15 +117,39 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
 
   return (
     <div className={classes.page}>
+      <div aria-hidden="true" className={classes.artPanel} id="onboarding-art-panel">
+        <OrbImage className={classes.orb1} emphasis="quiet" tone="sky" />
+        <OrbImage className={classes.orb2} emphasis="quiet" tone="violet" />
+        <OrbImage className={classes.orb3} emphasis="quiet" tone="teal" />
+        <span
+          className={classes.artCaption}
+          data-step-enter={stepEnterAttr}
+          key={`caption-${step}`}
+        >
+          <span className={classes.artStepCount}>Step {Math.min(step, 4)} of 4</span>
+          <span className={classes.artStepTitle}>{STEP_TITLES[step] ?? "Your first picture"}</span>
+        </span>
+        <span className={classes.artPicture} data-step-enter={stepEnterAttr} key={step}>
+          <Illustration scene={STEP_SCENES[step] ?? "onboarding"} size="lg" variant="document" />
+        </span>
+      </div>
       <div className={classes.inner}>
         <OnboardingHeader isSaving={exit.isSaving} onSaveAndExit={() => void exit.saveAndExit()} />
-        <Stepper
-          current={step}
-          label="Setup progress"
-          onStepSelect={goTo}
-          states={stepperStates(form.outcomes, step)}
-          steps={STEPPER_STEPS}
-        />
+        <Card
+          className={classes.progressCard}
+          grain="standard"
+          id="onboarding-progress-card"
+          padding="none"
+          radius="panel"
+        >
+          <Stepper
+            current={step}
+            label="Setup progress"
+            onStepSelect={goTo}
+            states={stepperStates(form.outcomes, step)}
+            steps={STEPPER_STEPS}
+          />
+        </Card>
         <TaxRatesStatusBanner {...ratesContext} />
         {alertText ? (
           <div className={classes.alert} role="alert">
@@ -121,52 +170,54 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
           />
         ) : null}
 
-        <Card grain="standard" as="section" className={classes.card} padding="lg">
-          {step === 1 ? (
-            <IncomeStep
-              {...common}
-              onNext={next}
-              showMissing={form.showMissing}
-              update={form.update}
-              values={values}
-            />
-          ) : null}
-          {step === 2 ? (
-            <HousingStep
-              {...common}
-              onBack={back}
-              onNext={next}
-              onSkip={() => skip(2)}
-              setHousingStatus={form.setHousingStatus}
-              update={form.update}
-              values={values}
-            />
-          ) : null}
-          {step === 3 ? (
-            <SavingsDebtStep
-              {...common}
-              onBack={back}
-              onNext={next}
-              onSkip={() => skip(3)}
-              update={form.update}
-              values={values}
-            />
-          ) : null}
-          {step === REVIEW_STEP ? (
-            <FinishSummary
-              error={error}
-              isSubmitting={isSubmitting}
-              modules={modules}
-              onBack={back}
-              onEdit={goTo}
-              onFinish={(destination) => void finish(destination)}
-              onFixMissing={goToMissing}
-              saveState={saveState}
-              stepStates={stepperStates(form.outcomes, REVIEW_STEP)}
-              summary={summary}
-              values={values}
-            />
-          ) : null}
+        <Card grain="standard" as="section" className={classes.card} padding="lg" radius="tray">
+          <div className={classes.stepStage} data-step-enter={stepEnterAttr} key={step}>
+            {step === 1 ? (
+              <IncomeStep
+                {...common}
+                onNext={next}
+                showMissing={form.showMissing}
+                update={form.update}
+                values={values}
+              />
+            ) : null}
+            {step === 2 ? (
+              <HousingStep
+                {...common}
+                onBack={back}
+                onNext={next}
+                onSkip={() => skip(2)}
+                setHousingStatus={form.setHousingStatus}
+                update={form.update}
+                values={values}
+              />
+            ) : null}
+            {step === 3 ? (
+              <SavingsDebtStep
+                {...common}
+                onBack={back}
+                onNext={next}
+                onSkip={() => skip(3)}
+                update={form.update}
+                values={values}
+              />
+            ) : null}
+            {step === REVIEW_STEP ? (
+              <FinishSummary
+                error={error}
+                isSubmitting={isSubmitting}
+                modules={modules}
+                onBack={back}
+                onEdit={goTo}
+                onFinish={(destination) => void finish(destination)}
+                onFixMissing={goToMissing}
+                saveState={saveState}
+                stepStates={stepperStates(form.outcomes, REVIEW_STEP)}
+                summary={summary}
+                values={values}
+              />
+            ) : null}
+          </div>
         </Card>
       </div>
     </div>
