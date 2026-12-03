@@ -4,7 +4,6 @@ export * from "./useAmbientMotion";
 export * from "./useChangeover";
 export * from "./useChartAnimation";
 export * from "./useDelayedPending";
-export * from "./useMotionPreference";
 export * from "./useMovingFigure";
 export * from "./usePrefersReducedMotion";
 export * from "./useSaveConfirmation";
