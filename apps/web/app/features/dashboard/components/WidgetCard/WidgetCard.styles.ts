@@ -3,19 +3,14 @@ import { cva } from "@repo/ui/styled-system/css";
 export const widgetCard = cva({
   base: {
     position: "relative",
-    backgroundColor: {
-      base: "surface.card",
-      _dark: "surface.overlay",
-      _systemDark: "surface.overlay",
-    },
-    borderRadius: "panel",
+    isolation: "isolate",
+    backgroundColor: "surface.card",
+    borderRadius: "card",
     borderWidth: "1px",
     borderTopWidth: "4px",
     borderStyle: "solid",
     borderColor: "border",
-    boxShadow: "depth",
-    backgroundImage: "var(--grain-figure, none), var(--gradients-sheen)",
-    "--colors-text-secondary": "var(--colors-text-on-card-secondary)",
+    boxShadow: "card",
     p: { base: "16px", md: "20px" },
     display: "flex",
     flexDirection: "column",
@@ -28,27 +23,51 @@ export const widgetCard = cva({
     },
     _motionReduce: { transition: "none" },
     ":root[data-motion='reduce'] &": { transition: "none" },
-    "&[data-pointer-lit='true']:where(:root:not([data-motion='reduce']) *)": {
-      "@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)": {
-        backgroundImage:
-          "var(--gradients-pointer-light), var(--grain-figure, none), var(--gradients-sheen)",
+    _before: {
+      content: '""',
+      position: "absolute",
+      inset: "0",
+      zIndex: "-1",
+      borderRadius: "inherit",
+      pointerEvents: "none",
+      opacity: "0",
+      backgroundImage: "var(--gradients-pointer-light)",
+      _motionSafe: {
+        transitionProperty: "opacity",
+        transitionDuration: "fast",
+        transitionTimingFunction: "standard",
+      },
+      _motionReduce: { transition: "none" },
+      ":root[data-motion='reduce'] &": { transition: "none" },
+      _highContrast: { display: "none", backgroundImage: "none" },
+      "@media print": { display: "none", backgroundImage: "none" },
+    },
+    "@media screen and (forced-colors: none) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)":
+      {
+        "&[data-pointer-lit='true']:where(:root:not([data-motion='reduce']) *)": {
+          boxShadow: "depthHover",
+          _before: { opacity: "1" },
+        },
+      },
+    "@media screen and (forced-colors: none)": {
+      "&:has(:focus-visible)": {
+        "--light-x": "50%",
+        "--light-y": "0%",
         boxShadow: "depthHover",
+        _before: { opacity: "1", transition: "none" },
       },
     },
-    "&:has(:focus-visible)": {
-      "--light-x": "50%",
-      "--light-y": "0%",
-      backgroundImage:
-        "var(--gradients-pointer-light), var(--grain-figure, none), var(--gradients-sheen)",
-      boxShadow: "depthHover",
-    },
     _highContrast: {
-      backgroundImage: "none",
-      boxShadow: "none",
+      "&[data-card]": {
+        backgroundImage: "none",
+        boxShadow: "none",
+      },
     },
     "@media print": {
-      backgroundImage: "none",
-      boxShadow: "none",
+      "&[data-card]": {
+        backgroundImage: "none",
+        boxShadow: "none",
+      },
     },
   },
   variants: {
@@ -73,7 +92,9 @@ export const widgetCard = cva({
           borderLeftColor: "border.strong",
           borderRightColor: "border.strong",
           borderBottomColor: "border.strong",
-          boxShadow: "depthHover",
+          "@media screen and (forced-colors: none)": {
+            boxShadow: "depthHover",
+          },
         },
         // One ring, on the card, and only for keyboard focus on its stretched link.
         "&:has(a:focus-visible)": {

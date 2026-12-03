@@ -1,5 +1,6 @@
 import { appLookRule } from "@repo/ui/testing/app-look";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { PiggyBank } from "lucide-react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -122,15 +123,65 @@ describe("WidgetCard", () => {
     }
   });
 
-  it("adds figure grain, panel radius, depth shadow and tracks fine-pointer light when interactive", () => {
+  it("uses app-look card attributes, panel radius, depth shadow and tracks fine-pointer light when interactive", () => {
     mockMedia(true, false);
     renderCard({}, false);
     const card = screen.getByTestId("widget-card-savings");
+    expect(card.getAttribute("data-card")).toBe("");
     expect(card.getAttribute("data-grain")).toBe("figure");
+    expect(card.getAttribute("data-material")).toBe("plain");
+    expect(card.getAttribute("data-elevation")).toBe("interactive");
+    expect(card.getAttribute("data-surface")).toBe("default");
+    expect(card.getAttribute("data-radius")).toBe("card");
     expect(card.getAttribute("data-pointer-light")).toBe("");
-    expect(card.className).toContain("bdr_panel");
-    expect(card.className).toContain("bx-sh_depth");
-    expect(card.className).toContain("highContrast:bg-i_none");
+
+    // App-look stylesheet owns the card material, grain, dark overlay lift, panel radius, depth
+    // shadow, secondary text lift and forced-colours/print background resets.
+    expect(
+      appLookRule(":is(div, section, article, aside, li)[data-card]:where([data-grain]) {")[
+        "--colors-text-secondary"
+      ],
+    ).toBe("var(--colors-text-on-card-secondary)");
+    expect(
+      appLookRule(
+        ':is(div, section, article, aside, li)[data-card]:where([data-grain="figure"][data-material="plain"]) {',
+      )["background-image"],
+    ).toBe("var(--grain-figure, none), var(--gradients-sheen)");
+    expect(
+      appLookRule(
+        ':where(.dark, [data-theme="dark"]) :is(div, section, article, aside, li)[data-card]:where([data-grain][data-material="plain"][data-surface="default"]) {',
+      )["background-color"],
+    ).toBe("var(--colors-surface-overlay)");
+    expect(
+      appLookRule(
+        ':is(div, section, article, aside, li)[data-card]:where([data-grain][data-material="plain"]):where([data-elevation="resting"], [data-elevation="interactive"]) {',
+      )["box-shadow"],
+    ).toBe("var(--shadows-depth)");
+    expect(
+      appLookRule(
+        ':is(div, section, article, aside, li)[data-card]:where([data-grain][data-radius="card"]) {',
+      )["border-radius"],
+    ).toBe("var(--radii-panel)");
+    expect(
+      appLookRule(
+        ":is(div, section, article, aside, li)[data-card]:where([data-grain]) {",
+        "@media (forced-colors: active)",
+      )["background-image"],
+    ).toBe("none");
+    expect(
+      appLookRule(
+        ":is(div, section, article, aside, li)[data-card]:where([data-grain]) {",
+        "@media print",
+      )["background-image"],
+    ).toBe("none");
+
+    // Recipe has no raw --colors-text-secondary override and gates pointer/focus light off forced colours & print.
+    expect(card.className).not.toContain("--colors-text-secondary");
+    expect(card.className).toMatch(/forced-colors:_none/);
+    expect(card.className).toContain("highContrast:[&[data-card]]:bg-i_none");
+    expect(card.className).toContain("highContrast:[&[data-card]]:bx-sh_none");
+    expect(card.className).toContain("[@media_print]:[&[data-card]]:bg-i_none");
+    expect(card.className).toContain("before:highContrast:d_none");
 
     card.getBoundingClientRect = () => BOX as DOMRect;
     fireEvent(
@@ -153,11 +204,33 @@ describe("WidgetCard", () => {
     expect(card.style.getPropertyValue("--light-y")).toBe("");
   });
 
+  it("shows the still top-centre focus light when keyboard-focused without a pointer", async () => {
+    mockMedia(false, true);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderCard({}, false);
+    const card = screen.getByTestId("widget-card-savings");
+    const link = screen.getByTestId("widget-card-savings-link");
+
+    await user.tab();
+    expect(document.activeElement).toBe(link);
+    expect(card.dataset.pointerLit).toBeUndefined();
+    expect(card.className).toContain("--light-x_50%");
+    expect(card.className).toContain("--light-y_0%");
+    expect(card.className).toContain(
+      "[@media_screen_and_(forced-colors:_none)]:[&:has(:focus-visible)]:before:op_1",
+    );
+    expect(card.matches(":has(:focus)")).toBe(true);
+    if (link.matches(":focus-visible")) {
+      expect(card.matches(":has(:focus-visible)")).toBe(true);
+    }
+  });
+
   it("does not track pointer light in sandbox mode, on touch/coarse pointers, or under reduced motion", async () => {
     mockMedia(true, false);
     const sampleRender = renderCard({}, true);
     const sampleCard = screen.getByTestId("widget-card-savings");
     expect(sampleCard.getAttribute("data-grain")).toBe("figure");
+    expect(sampleCard.getAttribute("data-elevation")).toBe("resting");
     expect(sampleCard.getAttribute("data-pointer-light")).toBeNull();
     sampleCard.getBoundingClientRect = () => BOX as DOMRect;
     fireEvent(

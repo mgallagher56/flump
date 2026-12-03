@@ -3,6 +3,8 @@ import { cva } from "@repo/ui/styled-system/css";
 /** One quiet row: icon, one line, one button. Wraps the button under the line at 320px. */
 export const row = cva({
   base: {
+    position: "relative",
+    isolation: "isolate",
     display: "flex",
     flexWrap: "wrap",
     alignItems: "center",
@@ -11,40 +13,62 @@ export const row = cva({
     paddingY: "2.5",
     minWidth: 0,
     backgroundColor: "surface.card",
-    borderRadius: "panel",
+    borderRadius: "card",
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: "border",
-    boxShadow: "depth",
-    backgroundImage: "var(--grain-standard, none), var(--gradients-sheen)",
-    "--colors-text-secondary": "var(--colors-text-on-card-secondary)",
+    boxShadow: "card",
     _motionSafe: {
       transitionProperty: "border-color, box-shadow",
       transitionDuration: "fast",
     },
     _motionReduce: { transition: "none" },
     ":root[data-motion='reduce'] &": { transition: "none" },
-    "&[data-pointer-lit='true']:where(:root:not([data-motion='reduce']) *)": {
-      "@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)": {
-        backgroundImage:
-          "var(--gradients-pointer-light), var(--grain-standard, none), var(--gradients-sheen)",
+    _before: {
+      content: '""',
+      position: "absolute",
+      inset: "0",
+      zIndex: "-1",
+      borderRadius: "inherit",
+      pointerEvents: "none",
+      opacity: "0",
+      backgroundImage: "var(--gradients-pointer-light)",
+      _motionSafe: {
+        transitionProperty: "opacity",
+        transitionDuration: "fast",
+        transitionTimingFunction: "standard",
+      },
+      _motionReduce: { transition: "none" },
+      ":root[data-motion='reduce'] &": { transition: "none" },
+      _highContrast: { display: "none", backgroundImage: "none" },
+      "@media print": { display: "none", backgroundImage: "none" },
+    },
+    "@media screen and (forced-colors: none) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)":
+      {
+        "&[data-pointer-lit='true']:where(:root:not([data-motion='reduce']) *)": {
+          boxShadow: "depthHover",
+          _before: { opacity: "1" },
+        },
+      },
+    "@media screen and (forced-colors: none)": {
+      "&:has(:focus-visible)": {
+        "--light-x": "50%",
+        "--light-y": "0%",
         boxShadow: "depthHover",
+        _before: { opacity: "1", transition: "none" },
       },
     },
-    "&:has(:focus-visible)": {
-      "--light-x": "50%",
-      "--light-y": "0%",
-      backgroundImage:
-        "var(--gradients-pointer-light), var(--grain-standard, none), var(--gradients-sheen)",
-      boxShadow: "depthHover",
-    },
     _highContrast: {
-      backgroundImage: "none",
-      boxShadow: "none",
+      "&[data-card]": {
+        backgroundImage: "none",
+        boxShadow: "none",
+      },
     },
     "@media print": {
-      backgroundImage: "none",
-      boxShadow: "none",
+      "&[data-card]": {
+        backgroundImage: "none",
+        boxShadow: "none",
+      },
     },
   },
 });
