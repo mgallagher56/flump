@@ -82,7 +82,7 @@ const invoicesFixture: Array<InvoiceDto> = [
     total: 1500,
     notes: "Payment within 30 days",
     taxRecordId: null,
-    entries: [workLogsFixture[2] as WorkLogEntryDto],
+    entries: [workLogsFixture[2]],
     createdAt: "2026-11-06T09:00:00.000Z",
     updatedAt: "2026-11-06T09:00:00.000Z",
   },

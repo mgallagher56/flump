@@ -70,7 +70,7 @@ async function authkitSessionCookie(): Promise<string> {
     .getSetCookie()
     .find((c) => c.startsWith(`${COOKIE_NAME}=`));
   expect(sessionSetCookie, "authkit committed no session cookie").toBeDefined();
-  return (sessionSetCookie as string).split(";")[0] as string;
+  return sessionSetCookie.split(";")[0];
 }
 
 describe("hasSealedSession against a cookie authkit itself emitted", () => {

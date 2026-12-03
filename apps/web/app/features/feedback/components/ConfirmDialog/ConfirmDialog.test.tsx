@@ -57,7 +57,7 @@ describe("ConfirmDialog", () => {
 
   it("returns focus to the element that opened it when closed", async () => {
     const opener = document.createElement("button");
-    document.body.appendChild(opener);
+    document.body.append(opener);
     opener.focus();
     const props: ConfirmDialogProps = {
       scope: "single",

@@ -49,7 +49,7 @@ export function debtItemToAccountPayload(d: Omit<DebtItem, "id">): DebtAccountPa
     name: d.name,
     type: debtTypeToAccountType(d.type ?? d.debtType),
     balance: balance === 0 ? 0 : -balance,
-    interestRate: aprUnknown ? null : (apr as number),
+    interestRate: aprUnknown ? null : apr,
     monthlyContribution: minimumUnknown ? null : minimum,
     creditLimit,
     promoZeroPercentUntil,

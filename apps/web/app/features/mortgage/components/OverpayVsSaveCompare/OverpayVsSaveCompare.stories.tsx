@@ -28,7 +28,7 @@ export const Populated: Story = {
     await expect(canvasElement.textContent).toMatch(/overpaying the mortgage gives a total/);
 
     const [slider] = canvas.getAllByLabelText("Savings interest rate");
-    fireEvent.change(slider as HTMLElement, { target: { value: "6" } });
+    fireEvent.change(slider, { target: { value: "6" } });
     await expect(canvas.getAllByLabelText("Savings interest rate")[0]).toHaveValue("6");
     await expect(canvasElement.textContent).toMatch(/saving the money gives a total/);
   },
@@ -40,9 +40,9 @@ export const YearsCompared: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.queryAllByLabelText("Years to compare")).toHaveLength(0);
     const [toggle] = canvas.getAllByRole("button", { name: "Show the years compared" });
-    fireEvent.click(toggle as HTMLElement);
+    fireEvent.click(toggle);
     const [years] = canvas.getAllByLabelText("Years to compare");
-    fireEvent.change(years as HTMLElement, { target: { value: "5" } });
+    fireEvent.change(years, { target: { value: "5" } });
     await expect(canvasElement.textContent).toMatch(/over 5 years \(estimate\)/);
   },
 };
@@ -67,7 +67,7 @@ export const NoOverpaymentBudget: Story = {
     const canvas = within(canvasElement);
     await expect(canvasElement.textContent).not.toMatch(/Overpay.{0,4} tab/);
     const [amount] = canvas.getAllByLabelText("Amount each month");
-    fireEvent.change(amount as HTMLElement, { target: { value: "200" } });
+    fireEvent.change(amount, { target: { value: "200" } });
     await expect(args.onOverpaymentChange).toHaveBeenCalledWith(200);
   },
 };

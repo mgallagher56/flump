@@ -47,7 +47,13 @@ const baseBuild = {
 let server: Server | undefined;
 afterEach(async () => {
   resetDrainStateForTests();
-  await new Promise<void>((r) => (server ? server.close(() => r()) : r()));
+  await new Promise<void>((r) => {
+    if (server) {
+      server.close(() => r());
+    } else {
+      r();
+    }
+  });
   server = undefined;
 });
 
@@ -150,7 +156,9 @@ describe("createApp access log format", () => {
     const lines: Array<string> = [];
     const port = await start(appWith({}, "development", lines));
     await get(port, "/robots.txt");
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => {
+      setTimeout(r, 20);
+    });
     expect(lines).toHaveLength(1);
     expect(lines[0].startsWith("GET /robots.txt 200 ")).toBe(true);
   });
@@ -159,7 +167,9 @@ describe("createApp access log format", () => {
     const lines: Array<string> = [];
     const port = await start(appWith({}, "production", lines));
     await get(port, "/robots.txt");
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => {
+      setTimeout(r, 20);
+    });
     expect(JSON.parse(lines[0])).toMatchObject({ route: "/robots.txt", status: 200 });
   });
 });

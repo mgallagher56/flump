@@ -63,7 +63,7 @@ type DataResult = { data: { outcome: string }; init: { headers: Record<string, s
 const caught = (p: Promise<unknown>) =>
   p.then(
     () => null,
-    (e: unknown) => e as Response,
+    (error: unknown) => error as Response,
   );
 
 const SIGN_IN = "https://auth.example.test/sign-in";
@@ -72,7 +72,7 @@ const signedIn = () =>
     user: { id: "user_b" },
     accessToken: "tok",
     headers: undefined,
-  } as never);
+  });
 /** Signed out: the real `ensureSignedIn` throws a redirect to sign in. */
 const signedOut = () =>
   vi
@@ -137,7 +137,7 @@ describe("/household/join/<token>", () => {
     async (_label, session) => {
       session();
       backend({});
-      const response = (await tokenLoader(tokenArgs(TOKEN))) as Response;
+      const response = await tokenLoader(tokenArgs(TOKEN));
       expect(response.status).toBe(302);
       expect(response.headers.get("Location")).toBe("/household/join");
       const cookie = response.headers.get("Set-Cookie") ?? "";
@@ -155,13 +155,13 @@ describe("/household/join/<token>", () => {
 
   it("with the switch on, a 200 from the probe also counts as on", async () => {
     backend({ "anon:household": NOT_IN_ONE });
-    const response = (await tokenLoader(tokenArgs(TOKEN))) as Response;
+    const response = await tokenLoader(tokenArgs(TOKEN));
     expect(response.headers.get("Location")).toBe("/household/join");
   });
 
   it("clears the cookie for a malformed token", async () => {
     backend({});
-    const response = (await tokenLoader(tokenArgs("short"))) as Response;
+    const response = await tokenLoader(tokenArgs("short"));
     expect(response.headers.get("Location")).toBe("/household/join");
     expect(response.headers.get("Set-Cookie")).toContain("flump_household_invite=; ");
     expect(response.headers.get("Set-Cookie")).toContain("Max-Age=0");

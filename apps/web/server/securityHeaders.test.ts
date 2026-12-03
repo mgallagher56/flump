@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { NON_DOCUMENT_CSP, SECURITY_HEADERS } from "../app/security/headers.server";
 import { securityHeaders, wantsNonDocumentCsp } from "./securityHeaders";
 
+const csp = (res: Response) => res.headers.get("content-security-policy");
+
 describe("securityHeaders", () => {
   let server: ReturnType<typeof express.application.listen> | undefined;
   afterEach(() => server?.close());
@@ -63,8 +65,6 @@ describe("securityHeaders", () => {
   });
 
   describe("non-document default CSP", () => {
-    const csp = (res: Response) => res.headers.get("content-security-policy");
-
     it("upgrades a JSON response the app gave no CSP", async () => {
       const res = await get((_req, r) => {
         r.json({ a: 1 });

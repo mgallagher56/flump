@@ -71,13 +71,14 @@ export function onboardingProfileUpdate(
     taxRegion: values.taxRegion ?? undefined,
     studentLoanPlans: values.studentLoanPlan === "NONE" ? [] : [values.studentLoanPlan],
     // Not answered sends nothing, so a saved answer is never cleared or presumed.
-    ...(values.housingStatus === null
-      ? {}
-      : { housingStatus: values.housingStatus, monthlyHousingCost: summary.monthlyHousing }),
+    ...(values.housingStatus !== null && {
+      housingStatus: values.housingStatus,
+      monthlyHousingCost: summary.monthlyHousing,
+    }),
     monthlyOtherOutgoings: summary.otherOutgoings,
     hasMortgage: values.housingStatus === "mortgage" || mortgageBalance > 0,
     // Blank is left out: never saved as 0 and never presumed (owner decision 3).
-    ...(values.pensionPercent !== null ? { pensionPercent: values.pensionPercent } : {}),
+    ...(values.pensionPercent !== null && { pensionPercent: values.pensionPercent }),
     // Not asked in onboarding: on the first run save net pay, the method the summary's take-home
     // (and the budget income row) used. On a later run leave the field out, so a choice saved
     // since (in settings or on the pension page) is never overwritten.
@@ -265,8 +266,8 @@ export function useFinishOnboarding(values: OnboardingValues, summary: Onboardin
       notify(SAVED_MESSAGE);
       // Anything but a known destination (a click event passed by mistake, say) goes home.
       void navigate(FINISH_PATHS[destination] ?? FINISH_PATHS.dashboard);
-    } catch (err) {
-      console.error("Error saving onboarding settings:", err);
+    } catch (error_) {
+      console.error("Error saving onboarding settings:", error_);
       fail();
     } finally {
       submittingRef.current = false;

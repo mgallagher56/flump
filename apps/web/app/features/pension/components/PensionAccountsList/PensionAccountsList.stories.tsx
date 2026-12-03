@@ -37,10 +37,8 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvasElement.querySelectorAll("[data-list-row]").length).toBeGreaterThan(1);
-    await userEvent.click(
-      canvas.getAllByRole("button", { name: "Edit Old employer pot" })[0] as HTMLElement,
-    );
-    const dialog = (await within(document.body).findAllByRole("dialog"))[0] as HTMLElement;
+    await userEvent.click(canvas.getAllByRole("button", { name: "Edit Old employer pot" })[0]);
+    const dialog = (await within(document.body).findAllByRole("dialog"))[0];
     await expect(dialog).toBeDefined();
     // Delete lives inside the edit dialog and always asks first; Cancel keeps the pot.
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete pot" }));

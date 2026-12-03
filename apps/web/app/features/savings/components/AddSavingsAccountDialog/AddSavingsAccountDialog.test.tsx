@@ -179,7 +179,7 @@ describe("AddSavingsAccountDialog", () => {
   it("keeps an edited account without a subtype as its type's Other kind, even when its name says ISA", () => {
     render(
       <AddSavingsAccountDialog
-        accountToEdit={{ id: "a1", name: "Cash ISA", type: "Saving", balance: 100 } as never}
+        accountToEdit={{ id: "a1", name: "Cash ISA", type: "Saving", balance: 100 }}
         isOpen={true}
         onClose={vi.fn()}
       />,
@@ -208,9 +208,7 @@ describe("AddSavingsAccountDialog", () => {
     (type, subtype) => {
       render(
         <AddSavingsAccountDialog
-          accountToEdit={
-            { id: "k1", name: "Pot", type, accountSubtype: subtype, balance: 10 } as never
-          }
+          accountToEdit={{ id: "k1", name: "Pot", type, accountSubtype: subtype, balance: 10 }}
           isOpen={true}
           onClose={vi.fn()}
         />,
@@ -227,15 +225,13 @@ describe("AddSavingsAccountDialog", () => {
   it("sends the new type and subtype when the kind is changed", () => {
     render(
       <AddSavingsAccountDialog
-        accountToEdit={
-          {
-            id: "k2",
-            name: "Pot",
-            type: "Saving",
-            accountSubtype: "general_investment",
-            balance: 10,
-          } as never
-        }
+        accountToEdit={{
+          id: "k2",
+          name: "Pot",
+          type: "Saving",
+          accountSubtype: "general_investment",
+          balance: 10,
+        }}
         isOpen={true}
         onClose={vi.fn()}
       />,
@@ -296,16 +292,14 @@ describe("AddSavingsAccountDialog", () => {
   it("shows no sole notice for a sole account saved as an ISA", () => {
     render(
       <AddSavingsAccountDialog
-        accountToEdit={
-          {
-            id: "s1",
-            name: "Saver",
-            type: "Saving",
-            accountSubtype: "easy_access",
-            balance: 1,
-            ownership: "sole",
-          } as never
-        }
+        accountToEdit={{
+          id: "s1",
+          name: "Saver",
+          type: "Saving",
+          accountSubtype: "easy_access",
+          balance: 1,
+          ownership: "sole",
+        }}
         isOpen={true}
         onClose={vi.fn()}
       />,
@@ -321,9 +315,13 @@ describe("AddSavingsAccountDialog", () => {
   it("starts an edited Cash ISA from its saved kind", () => {
     render(
       <AddSavingsAccountDialog
-        accountToEdit={
-          { id: "a2", name: "ISA", type: "Saving", accountSubtype: "cash_isa", balance: 1 } as never
-        }
+        accountToEdit={{
+          id: "a2",
+          name: "ISA",
+          type: "Saving",
+          accountSubtype: "cash_isa",
+          balance: 1,
+        }}
         isOpen={true}
         onClose={vi.fn()}
       />,
@@ -343,11 +341,7 @@ describe("AddSavingsAccountDialog", () => {
       updatedAt: "2026-11-14T09:30:00.123Z",
     };
     const dialog = (accountToEdit: typeof account) => (
-      <AddSavingsAccountDialog
-        accountToEdit={accountToEdit as never}
-        isOpen={true}
-        onClose={onClose}
-      />
+      <AddSavingsAccountDialog accountToEdit={accountToEdit} isOpen={true} onClose={onClose} />
     );
     const { rerender } = render(dialog(account));
     fireEvent.change(screen.getByLabelText(/Account name/), { target: { value: "Renamed ISA" } });
@@ -378,16 +372,14 @@ describe("AddSavingsAccountDialog", () => {
   it("starts from the account being edited and submits the update intent", () => {
     render(
       <AddSavingsAccountDialog
-        accountToEdit={
-          {
-            id: "acc-1",
-            name: "Vanguard ISA",
-            type: "Investment",
-            balance: 15_000,
-            interestRate: 7,
-            monthlyContribution: 300,
-          } as never
-        }
+        accountToEdit={{
+          id: "acc-1",
+          name: "Vanguard ISA",
+          type: "Investment",
+          balance: 15_000,
+          interestRate: 7,
+          monthlyContribution: 300,
+        }}
         isOpen={true}
         onClose={vi.fn()}
       />,

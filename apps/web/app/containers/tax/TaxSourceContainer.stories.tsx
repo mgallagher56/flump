@@ -12,26 +12,25 @@ const record = (
   amount: number,
   frequency: TaxRecord["frequency"],
   date: string,
-): TaxRecord =>
-  ({
-    id,
-    userId: "user-1",
-    name,
-    source,
-    type,
-    category,
-    amount,
-    frequency,
-    date,
-    endDate: null,
-    notes: null,
-    receiptFilename: null,
-    receiptMimeType: null,
-    receiptData: null,
-    hasReceipt: false,
-    createdAt: `${date}T00:00:00Z`,
-    updatedAt: `${date}T00:00:00Z`,
-  }) as TaxRecord;
+): TaxRecord => ({
+  id,
+  userId: "user-1",
+  name,
+  source,
+  type,
+  category,
+  amount,
+  frequency,
+  date,
+  endDate: null,
+  notes: null,
+  receiptFilename: null,
+  receiptMimeType: null,
+  receiptData: null,
+  hasReceipt: false,
+  createdAt: `${date}T00:00:00Z`,
+  updatedAt: `${date}T00:00:00Z`,
+});
 
 const records: Array<TaxRecord> = [
   record(
@@ -96,7 +95,7 @@ export const SelfEmployed: Story = {
       (await canvas.findAllByRole("heading", { level: 1, name: "Self-employed" })).length,
     ).toBeGreaterThan(0);
     const [add] = await canvas.findAllByRole("button", { name: "Add expense" });
-    await userEvent.click(add as HTMLElement);
+    await userEvent.click(add);
   },
 };
 

@@ -49,7 +49,7 @@ describe("termsGateMiddleware", () => {
       user: { id: "user_new" },
       accessToken: "tok",
       headers: undefined,
-    } as never);
+    });
   });
   afterEach(() => {
     globalThis.fetch = realFetch;
@@ -65,7 +65,7 @@ describe("termsGateMiddleware", () => {
       ["/", "/"],
     ] as const) {
       const { result, loaderRan } = runGate(path);
-      const thrown = (await result.catch((e: unknown) => e)) as Response;
+      const thrown = (await result.catch((error: unknown) => error)) as Response;
       expect(thrown.status, path).toBe(302);
       expect(thrown.headers.get("Location"), path).toBe(
         `/terms-acceptance?next=${encodeURIComponent(back)}`,

@@ -25,12 +25,10 @@ type Story = StoryObj<typeof PensionDetails>;
 export const Saved: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getAllByRole("button", { name: "Salary and contributions" })[0] as HTMLElement,
-    );
+    await userEvent.click(canvas.getAllByRole("button", { name: "Salary and contributions" })[0]);
     await expect(canvas.getAllByText("Salary sacrifice")[0]).toBeDefined();
     await userEvent.click(
-      canvas.getAllByRole("button", { name: "Edit salary and contributions" })[0] as HTMLElement,
+      canvas.getAllByRole("button", { name: "Edit salary and contributions" })[0],
     );
     await expect(args.onEditingChange).toHaveBeenCalledWith(true);
   },
@@ -49,9 +47,7 @@ export const RatesNotSet: Story = {
   args: { methodSet: false, employeePercent: null, employerPercent: null },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getAllByRole("button", { name: "Salary and contributions" })[0] as HTMLElement,
-    );
+    await userEvent.click(canvas.getAllByRole("button", { name: "Salary and contributions" })[0]);
     await expect(canvas.getAllByText("Not set").length).toBeGreaterThanOrEqual(3);
     await expect(canvas.queryAllByText(/Assumed/)).toHaveLength(0);
   },

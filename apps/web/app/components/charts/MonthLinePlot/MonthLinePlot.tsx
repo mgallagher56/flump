@@ -62,8 +62,8 @@ export const endLabelDy = (
   const left = dot.x - span;
   let top = dot.y;
   for (let i = linePoints.length - 1; i > 0; i--) {
-    const b = linePoints[i] as { x: number; y: number };
-    const a = linePoints[i - 1] as { x: number; y: number };
+    const b = linePoints[i];
+    const a = linePoints[i - 1];
     if (b.x <= left) {
       break;
     }
@@ -131,7 +131,7 @@ export const monthTicks = <T,>(values: ReadonlyArray<T>, maxTicks: number): Arra
   const step = Math.ceil((values.length - 1) / (limit - 1));
   const picked: Array<T> = [];
   for (let i = values.length - 1; i >= 0; i -= step) {
-    picked.unshift(values[i] as T);
+    picked.unshift(values[i]);
   }
   return picked;
 };

@@ -31,7 +31,7 @@ export function useMarketingOrigin(): string {
   let rootData: { marketingUrl?: unknown } | undefined;
   try {
     // oxlint-disable-next-line react-hooks/rules-of-hooks -- fallback when rendered outside a data router (unit tests and stories)
-    rootData = useRouteLoaderData("root") as { marketingUrl?: unknown } | undefined;
+    rootData = useRouteLoaderData("root");
   } catch {
     rootData = undefined;
   }

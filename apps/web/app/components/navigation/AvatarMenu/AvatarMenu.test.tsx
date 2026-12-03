@@ -56,7 +56,7 @@ describe("<AvatarMenu />", () => {
     expect(document.activeElement).toBe(items[1]);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowUp" });
     fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowUp" });
-    expect(document.activeElement).toBe(items[items.length - 1]);
+    expect(document.activeElement).toBe(items.at(-1));
   });
 
   it("closes on Escape and returns focus to the trigger", () => {

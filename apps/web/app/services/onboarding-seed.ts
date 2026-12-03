@@ -56,7 +56,7 @@ const account = (
 ): OnboardingRecordJob => ({
   key: `account:${name}`,
   endpoint: "/accounts",
-  payload: { name, type, ...(accountSubtype ? { accountSubtype } : {}), balance, isCurrent: true },
+  payload: { name, type, ...(accountSubtype && { accountSubtype }), balance, isCurrent: true },
   enabled: balance > 0,
 });
 

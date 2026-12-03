@@ -202,6 +202,8 @@ const pickFromMenu = async (
 /** Buttons a person can reach without opening a drawer, menu or dialog. */
 const firstViewButtons = () => screen.getAllByRole("button");
 
+const lastPayload = () => mockSubmit.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+
 describe("TaxContainer, opted in", () => {
   it("leads with the h1, year control, one hero and a strip of three KPIs", () => {
     const { container } = render(<TaxContainer />);
@@ -581,7 +583,6 @@ describe("TaxContainer, opted in", () => {
       receiptMimeType: "image/png",
       hasReceipt: true,
     };
-    const lastPayload = () => mockSubmit.mock.calls.at(-1)?.[0] as Record<string, unknown>;
 
     const openEdit = () => {
       mockLoaderRecords = [withReceipt];
@@ -1072,40 +1073,48 @@ describe("TaxContainer, an estimate that cannot be worked out (PR 785 review)", 
   });
 });
 
+const salaryRow = () =>
+  screen.getByText("Salary through PAYE").closest("tr") as HTMLTableRowElement;
+
+const button = () => screen.getByRole("button", { name: "Turn on Self Assessment" });
+
+const salaryField = () => screen.getByLabelText(/Yearly salary before tax/) as HTMLInputElement;
+
+const reset = () => {
+  mockLoaderRecords = mockRecords;
+  mockProfileSalary = 60_000;
+  mockProfileId = undefined;
+  mockEmploymentType = "employed";
+  mockTaxRegion = "ENGLAND";
+  mockAccounts = [];
+  mockEnabledPages = ["accounts", "budget", "tax"];
+  mockDashboardWidgets = ["accounts"];
+  mockDashboardWidgetOrder = ["accounts"];
+  mockSearch = "";
+  mockNoProfile = false;
+  mockNoLists = false;
+  fetcherData.current = null;
+  mockSubmit.mockClear();
+  mockUpdateProfile.mockClear();
+  mockRevalidate.mockClear();
+};
+
+const record = (over: Partial<TaxRecord>): TaxRecord => ({
+  ...mockRecords[0],
+  frequency: "one-off",
+  endDate: null,
+  ...over,
+});
+
+/** The salary field's figure without its thousands separators. */
+const salaryShown = () => salaryField().value.replaceAll(",", "");
+
 describe("TaxContainer, what the page decides (E41 M5)", () => {
   const year = getCurrentUKTaxYear();
   const start = year.slice(0, 4);
   const previousYear = getPreviousTaxYear(year);
-  const record = (over: Partial<TaxRecord>): TaxRecord => ({
-    ...mockRecords[0],
-    frequency: "one-off",
-    endDate: null,
-    ...over,
-  });
-  const reset = () => {
-    mockLoaderRecords = mockRecords;
-    mockProfileSalary = 60_000;
-    mockProfileId = undefined;
-    mockEmploymentType = "employed";
-    mockTaxRegion = "ENGLAND";
-    mockAccounts = [];
-    mockEnabledPages = ["accounts", "budget", "tax"];
-    mockDashboardWidgets = ["accounts"];
-    mockDashboardWidgetOrder = ["accounts"];
-    mockSearch = "";
-    mockNoProfile = false;
-    mockNoLists = false;
-    fetcherData.current = null;
-    mockSubmit.mockClear();
-    mockUpdateProfile.mockClear();
-    mockRevalidate.mockClear();
-  };
   beforeEach(reset);
   afterEach(reset);
-
-  const salaryField = () => screen.getByLabelText(/Yearly salary before tax/) as HTMLInputElement;
-  /** The salary field's figure without its thousands separators. */
-  const salaryShown = () => salaryField().value.replaceAll(",", "");
 
   describe("turning Self Assessment on", () => {
     it("does not add tax twice to a list that already holds it", async () => {
@@ -1130,7 +1139,6 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
           }),
       );
       render(<TaxContainer />);
-      const button = () => screen.getByRole("button", { name: "Turn on Self Assessment" });
       fireEvent.click(button());
       expect(button().getAttribute("aria-busy")).toBe("true");
       await act(async () => fail(new Error("offline")));
@@ -1413,28 +1421,27 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
     });
   });
 
+  const selfEmployed = () => {
+    mockEmploymentType = "self-employed";
+    mockLoaderRecords = [
+      record({
+        id: "se-now",
+        source: "self-employed",
+        category: "self_employed_income",
+        amount: 20_000,
+        date: `${start}-05-01`,
+      }),
+      record({
+        id: "se-prev",
+        source: "self-employed",
+        category: "self_employed_income",
+        amount: 20_000,
+        date: `${previousYear.slice(0, 4)}-05-01`,
+      }),
+    ];
+  };
+
   it("shows £0 PAYE salary year by year when a salary is saved, and asks for it when none is", () => {
-    const selfEmployed = () => {
-      mockEmploymentType = "self-employed";
-      mockLoaderRecords = [
-        record({
-          id: "se-now",
-          source: "self-employed",
-          category: "self_employed_income",
-          amount: 20_000,
-          date: `${start}-05-01`,
-        }),
-        record({
-          id: "se-prev",
-          source: "self-employed",
-          category: "self_employed_income",
-          amount: 20_000,
-          date: `${previousYear.slice(0, 4)}-05-01`,
-        }),
-      ];
-    };
-    const salaryRow = () =>
-      screen.getByText("Salary through PAYE").closest("tr") as HTMLTableRowElement;
     selfEmployed();
     const saved = render(<TaxContainer />);
     openDrawer(/Year by year/);

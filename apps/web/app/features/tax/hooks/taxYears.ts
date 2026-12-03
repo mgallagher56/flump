@@ -24,4 +24,4 @@ export const resolveSelectedTaxYear = (
     ? chosen
     : years.includes(currentTaxYear)
       ? currentTaxYear
-      : (years[years.length - 1] ?? currentTaxYear);
+      : (years.at(-1) ?? currentTaxYear);

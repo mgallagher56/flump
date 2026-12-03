@@ -23,8 +23,6 @@ const ROOTS = [
   path.resolve(__dirname, "../../../../packages/ui/src"),
   path.resolve(__dirname, "../../../marketing/src"),
 ];
-const WAIVER = /a11y:\s*\{\s*test:\s*["']todo["']\s*\}|tags:\s*\[\s*["']!test["']\s*\]/g;
-const COMMENTED_WAIVER = /\/\/ E8 waiver: \S/g;
 
 const walk = (dir: string, files: Array<string> = []): Array<string> => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -128,8 +126,9 @@ const allWaivers = stories.flatMap((file) =>
   })),
 );
 
+const detect = (src: string) => findWaivers(src);
+
 describe("findWaivers detector", () => {
-  const detect = (src: string) => findWaivers(src);
   test("ignores the default test: error", () => {
     expect(detect('parameters: { a11y: { test: "error" } },')).toHaveLength(0);
   });

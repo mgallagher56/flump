@@ -231,28 +231,28 @@ describe("root ErrorBoundary", () => {
   });
 });
 
-describe("root App 404", () => {
-  const renderUnknownAppUrl = (user: unknown) => {
-    const Stub = createRoutesStub([
-      {
-        id: "root",
-        path: "/",
-        loader: rootData(user),
-        Component: App as any,
-        HydrateFallback: NullFallback,
-        children: [
-          {
-            path: "*",
-            loader: splatRoute.loader,
-            Component: splatRoute.default,
-            ErrorBoundary: splatRoute.ErrorBoundary,
-          },
-        ],
-      },
-    ]);
-    return render(<Stub initialEntries={["/app/not-a-page"]} />, { container: document });
-  };
+const renderUnknownAppUrl = (user: unknown) => {
+  const Stub = createRoutesStub([
+    {
+      id: "root",
+      path: "/",
+      loader: rootData(user),
+      Component: App as any,
+      HydrateFallback: NullFallback,
+      children: [
+        {
+          path: "*",
+          loader: splatRoute.loader,
+          Component: splatRoute.default,
+          ErrorBoundary: splatRoute.ErrorBoundary,
+        },
+      ],
+    },
+  ]);
+  return render(<Stub initialEntries={["/app/not-a-page"]} />, { container: document });
+};
 
+describe("root App 404", () => {
   it("an unknown /app/* URL keeps the signed-in header and offers one way back", async () => {
     renderUnknownAppUrl(mockUser);
     expect(await screen.findByRole("heading", { name: "We cannot find that page" })).toBeDefined();
@@ -388,7 +388,7 @@ describe("root loader", () => {
     globalThis.fetch = vi
       .fn()
       .mockResolvedValue(new Response('{"error":"not_invited"}', { status: 403 }));
-    const thrown = await loader(args).catch((e: unknown) => e);
+    const thrown = await loader(args).catch((error: unknown) => error);
     expect(thrown).toMatchObject({ init: { status: 403 }, data: { kind: "not-invited" } });
   });
 
@@ -404,10 +404,10 @@ describe("root loader", () => {
       ) as typeof fetch;
     };
     answer(false);
-    const nothing = await loader({ ...args, context: {} }).catch((e: unknown) => e);
+    const nothing = await loader({ ...args, context: {} }).catch((error: unknown) => error);
     expect(nothing).toMatchObject({ data: { kind: "not-invited", offerDataDownload: false } });
     answer(true);
-    const some = await loader({ ...args, context: {} }).catch((e: unknown) => e);
+    const some = await loader({ ...args, context: {} }).catch((error: unknown) => error);
     expect(some).toMatchObject({ data: { kind: "not-invited", offerDataDownload: true } });
   });
 
@@ -434,7 +434,7 @@ describe("root loader", () => {
     globalThis.fetch = vi
       .fn()
       .mockResolvedValue(new Response('{"error":"account_deleted"}', { status: 410 }));
-    const thrown = await loader(args).catch((e: unknown) => e);
+    const thrown = await loader(args).catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(Response);
     expect((thrown as Response).status).toBe(302);
     expect((thrown as Response).headers.get("Location")).toBe("/account-deleted?state=pending");

@@ -240,13 +240,13 @@ const DebtForm: FC<DebtFormProps> = ({
       minimumPayment: minimumPayment ?? 0,
       minimumPaymentEstimated: minimumPayment === null,
       type,
-      ...(effectiveOwnership === "joint"
-        ? { ownership: effectiveOwnership, sharePercent: shareToSave }
-        : {}),
-      ...(supportsCreditFields && creditLimit !== null ? { creditLimitGbp: creditLimit } : {}),
-      ...(supportsCreditFields && promoZeroPercentUntil
-        ? { promoAprExpiryDate: promoZeroPercentUntil }
-        : {}),
+      ...(effectiveOwnership === "joint" && {
+        ownership: effectiveOwnership,
+        sharePercent: shareToSave,
+      }),
+      ...(supportsCreditFields && creditLimit !== null && { creditLimitGbp: creditLimit }),
+      ...(supportsCreditFields &&
+        promoZeroPercentUntil && { promoAprExpiryDate: promoZeroPercentUntil }),
     });
     onClose();
   };

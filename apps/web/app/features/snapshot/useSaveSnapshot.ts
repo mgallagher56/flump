@@ -135,18 +135,18 @@ export function useSaveSnapshot(saved: ReadonlyArray<SavedSnapshotRow> = []): Sa
           try {
             await put(month, body);
             break;
-          } catch (err) {
-            if (attempt < 2 && body.checkIn !== undefined && rejectsKey(err, "checkIn")) {
+          } catch (error) {
+            if (attempt < 2 && body.checkIn !== undefined && rejectsKey(error, "checkIn")) {
               body = withoutCheckIn(body);
-            } else if (attempt < 2 && hasSource(body) && rejectsKey(err, "source")) {
+            } else if (attempt < 2 && hasSource(body) && rejectsKey(error, "source")) {
               body = withoutSource(body);
             } else {
-              throw err;
+              throw error;
             }
           }
         }
-      } catch (err) {
-        if (isConflict(err)) {
+      } catch (error) {
+        if (isConflict(error)) {
           toast?.({ ...CONFLICT_TOAST, tone: "warning" });
           void revalidator.revalidate();
         } else if (!quiet) {

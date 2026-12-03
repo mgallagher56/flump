@@ -34,6 +34,14 @@ const renderTool = (over: Partial<PayExtraToolProps> = {}) => {
   return { props, ...customRender(<PayExtraTool {...props} />) };
 };
 
+const summaryClass = () => {
+  const figure = screen.getByRole("figure", { name: "How your debt comes down" });
+  const id = figure.getAttribute("aria-describedby") ?? "";
+  return document.getElementById(id)?.className ?? "";
+};
+
+const pounds = (text: string | undefined) => Number((text ?? "").replaceAll(/[^\d]/g, ""));
+
 describe("PayExtraTool", () => {
   it("has one slider and one payoff-order Tabs control with parallel options (R1)", () => {
     // The two orders differ here: the smallest balance (the loan) is not the highest rate.
@@ -104,7 +112,6 @@ describe("PayExtraTool", () => {
     const changed = screen.getByTestId("interest-this-year").textContent ?? "";
     // One figure only; it is lower than at the minimum payments.
     expect(changed).toMatch(/^Interest over the next 12 months, with the extra payment£[\d,]+$/);
-    const pounds = (text: string | undefined) => Number((text ?? "").replaceAll(/[^\d]/g, ""));
     expect(pounds(/£[\d,]+/.exec(changed)?.[0])).toBeLessThan(pounds(minimum));
     expect(changed).not.toMatch(/\.\d{2}/);
   });
@@ -137,11 +144,6 @@ describe("PayExtraTool", () => {
   });
 
   it("keeps the chart summary for screen readers only, so it never repeats the outcome", () => {
-    const summaryClass = () => {
-      const figure = screen.getByRole("figure", { name: "How your debt comes down" });
-      const id = figure.getAttribute("aria-describedby") ?? "";
-      return document.getElementById(id)?.className ?? "";
-    };
     const { unmount } = renderTool({ extraPayment: 0 });
     const hiddenClass = summaryClass();
     expect(screen.getByText(/^Illustration: paid off in/)).toBeDefined();

@@ -55,7 +55,7 @@ describe("navigation on the first paint (L64, CS-4)", () => {
     const container = document.createElement("div");
     container.innerHTML = html;
     const serverItems = navItems(container);
-    document.body.appendChild(container);
+    document.body.append(container);
 
     const problems: Array<string> = [];
     const consoleError = vi
@@ -70,7 +70,9 @@ describe("navigation on the first paint (L64, CS-4)", () => {
           problems.push(error instanceof Error ? error.message : String(error));
         },
       });
-      await new Promise((resolve) => setTimeout(resolve, 30));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 30);
+      });
     });
     const clientItems = navItems(container);
     await act(async () => root?.unmount());

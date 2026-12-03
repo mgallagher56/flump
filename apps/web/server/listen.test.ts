@@ -26,13 +26,17 @@ describe("resolvePort", () => {
 describe("listen", () => {
   it("logs the error and exits 1 when the port is in use, without a listening line", async () => {
     const blocker = createServer();
-    await new Promise<void>((r) => blocker.listen(0, "127.0.0.1", r));
+    await new Promise<void>((r) => {
+      blocker.listen(0, "127.0.0.1", r);
+    });
     const { port } = blocker.address() as AddressInfo;
     const exit = vi.fn();
     const log = vi.fn();
     const logError = vi.fn();
     const server = listen(express(), { port, host: "127.0.0.1", exit, log, logError });
-    await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => {
+      setTimeout(r, 200);
+    });
     expect(exit).toHaveBeenCalledTimes(1);
     expect(exit).toHaveBeenCalledWith(1);
     expect(logError.mock.calls[0]?.[0]).toMatch(/EADDRINUSE|in use/i);
@@ -45,7 +49,9 @@ describe("listen", () => {
     const exit = vi.fn();
     const log = vi.fn();
     listen(express(), { port: 0, host: "203.0.113.1", exit, log, logError: () => {} });
-    await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => {
+      setTimeout(r, 200);
+    });
     expect(exit).toHaveBeenCalledWith(1);
     expect(log).not.toHaveBeenCalled();
   });
@@ -54,7 +60,9 @@ describe("listen", () => {
     const log = vi.fn();
     const exit = vi.fn();
     const server = listen(express(), { port: 0, host: "127.0.0.1", exit, log });
-    await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => {
+      setTimeout(r, 200);
+    });
     expect(log).toHaveBeenCalledTimes(1);
     expect(exit).not.toHaveBeenCalled();
     server.close();

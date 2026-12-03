@@ -76,6 +76,18 @@ function renderApp() {
   return router;
 }
 
+/** Reads Home at 900px, opens Budget, and goes Back while Home is still short. */
+function readHomeThenBackWhileShort() {
+  const router = renderApp();
+  scrollY = 900;
+  fireEvent.click(screen.getByRole("button", { name: "Budget" }));
+  scrollY = 0;
+  // Home renders before its charts have their size: only 300px of scroll.
+  maxScroll = 300;
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  return router;
+}
+
 describe("useScrollRestoreAfterGrowth", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -92,18 +104,6 @@ describe("useScrollRestoreAfterGrowth", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
-
-  /** Reads Home at 900px, opens Budget, and goes Back while Home is still short. */
-  function readHomeThenBackWhileShort() {
-    const router = renderApp();
-    scrollY = 900;
-    fireEvent.click(screen.getByRole("button", { name: "Budget" }));
-    scrollY = 0;
-    // Home renders before its charts have their size: only 300px of scroll.
-    maxScroll = 300;
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    return router;
-  }
 
   it("lands on the saved place once the page has grown tall enough", async () => {
     readHomeThenBackWhileShort();
@@ -138,7 +138,7 @@ describe("useScrollRestoreAfterGrowth", () => {
     await screen.findByText("Home");
     const field = document.createElement("input");
     field.addEventListener("keydown", (event) => event.stopPropagation());
-    document.body.appendChild(field);
+    document.body.append(field);
     fireEvent.keyDown(field, { key: "a" });
     pageGrowsTo(2000);
     expect(scrollY).toBe(300);
@@ -155,8 +155,7 @@ describe("useScrollRestoreAfterGrowth", () => {
     });
     const inputTypes = new Set(["wheel", "touchstart", "pointerdown", "keydown"]);
     const ours = added.mock.calls.filter(
-      ([type, , options]) =>
-        inputTypes.has(type as string) && (options as AddEventListenerOptions)?.capture,
+      ([type, , options]) => inputTypes.has(type) && (options as AddEventListenerOptions)?.capture,
     );
     expect(ours.length).toBeGreaterThanOrEqual(4);
     for (const [type, listener] of ours) {

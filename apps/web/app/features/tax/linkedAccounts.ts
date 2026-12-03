@@ -210,7 +210,7 @@ export function rentalShareLines(
 ): Array<RentalShareLine> {
   const shares = rentalSharesFromAccounts(accounts);
   const inYear = rentalRecordsInYear(records, taxYear);
-  const used = new Set(inYear.filter((r) => isLinked(r, shares)).map((r) => r.accountId as string));
+  const used = new Set(inYear.filter((r) => isLinked(r, shares)).map((r) => r.accountId));
   if (shares.unlinked.basis === "only-rental" && inYear.some((r) => !isLinked(r, shares))) {
     for (const a of accounts.filter(hasId).filter(isRentalProperty)) {
       used.add(a.id);
@@ -222,7 +222,7 @@ export function rentalShareLines(
     .map((a) => ({
       accountId: a.id,
       name: a.name?.trim() || "Rental property",
-      sharePercent: shares.byAccountId[a.id] as number,
+      sharePercent: shares.byAccountId[a.id],
     }));
 }
 
@@ -238,10 +238,8 @@ export function uniformRentalShare(
   const shares = rentalSharesFromAccounts(accounts);
   const used = new Set(
     rentalRecordsInYear(records, taxYear).map((r) =>
-      isLinked(r, shares)
-        ? (shares.byAccountId[r.accountId as string] as number)
-        : shares.unlinked.share,
+      isLinked(r, shares) ? shares.byAccountId[r.accountId] : shares.unlinked.share,
     ),
   );
-  return used.size === 1 ? ([...used][0] as number) : null;
+  return used.size === 1 ? [...used][0] : null;
 }

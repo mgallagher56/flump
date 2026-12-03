@@ -44,17 +44,23 @@ describe("installShutdown details", () => {
     const server = createServer();
     const exit = vi.fn();
     installShutdown(server, { listen: false, exit, log: () => {} })("SIGTERM");
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => {
+      setTimeout(r, 20);
+    });
     expect(exit).toHaveBeenCalledTimes(1);
     expect(exit).toHaveBeenCalledWith(1);
   });
 
   it("does not also force exit after a clean drain", async () => {
     const server = createServer();
-    await new Promise<void>((r) => server.listen(0, r));
+    await new Promise<void>((r) => {
+      server.listen(0, r);
+    });
     const exit = vi.fn();
     installShutdown(server, { listen: false, exit, forceExitMs: 50, log: () => {} })("SIGTERM");
-    await new Promise((r) => setTimeout(r, 150));
+    await new Promise((r) => {
+      setTimeout(r, 150);
+    });
     expect(exit.mock.calls).toEqual([[0]]);
   });
 

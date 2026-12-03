@@ -1,4 +1,4 @@
-import type { LoaderFunctionArgs, MiddlewareFunction } from "react-router";
+import type { MiddlewareFunction } from "react-router";
 import { redirect } from "react-router";
 import { clearInviteCookie, readInviteCookie } from "~/features/invites/invite-cookie.server";
 import { redeemInvite } from "~/features/invites/redeem-invite.server";
@@ -65,7 +65,7 @@ export const inviteGateMiddleware: MiddlewareFunction<Response> = async (args, n
   if (!isDocumentRequest(request) || !(await isInviteOnly())) {
     return next();
   }
-  const session = await getAuthSession(args as unknown as LoaderFunctionArgs, {
+  const session = await getAuthSession(args, {
     ensureSignedIn: false,
   });
   if (!session.accessToken || !session.user) {

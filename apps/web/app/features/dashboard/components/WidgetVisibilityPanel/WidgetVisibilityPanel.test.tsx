@@ -147,10 +147,10 @@ function Reorderable({ initial }: { initial: Array<DashboardWidgetKey> }) {
   );
 }
 
-describe("<WidgetVisibilityPanel /> order", () => {
-  const rowIds = () =>
-    screen.getAllByRole("checkbox").map((box) => box.id.replace(/^widget-visibility-/, ""));
+const rowIds = () =>
+  screen.getAllByRole("checkbox").map((box) => box.id.replace(/^widget-visibility-/, ""));
 
+describe("<WidgetVisibilityPanel /> order", () => {
   it("says how to change the order when the order can be changed", () => {
     render(<WidgetVisibilityPanel {...base()} onMove={vi.fn()} onResetOrder={vi.fn()} />);
     expect(screen.getAllByText(ORDER_RULE)).toHaveLength(1);

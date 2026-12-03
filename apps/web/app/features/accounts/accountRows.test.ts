@@ -154,9 +154,7 @@ describe("the current month is the London month, not the device's (CH-8)", () =>
     // Load the module at this moment, so no month worked out when it loads can pass by chance.
     vi.resetModules();
     const fresh = await import("./accountRows");
-    expect(fresh.lastUpdatedLabel([{ month: 7, year: 2026, value: 1100 } as never])).toBe(
-      "July 2026",
-    );
+    expect(fresh.lastUpdatedLabel([{ month: 7, year: 2026, value: 1100 }])).toBe("July 2026");
     vi.useRealTimers();
   });
 });

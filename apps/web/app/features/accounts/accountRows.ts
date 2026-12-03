@@ -83,7 +83,7 @@ export const buildAccountRows = (
 /** "March 2026" for the latest recorded month, or null when there is no history yet. */
 export const lastUpdatedLabel = (accountDetails: Array<AccountDetail>): string | null => {
   const latest = [...accountDetails]
-    .filter((detail) => !isFutureMonth(detail.month as number, detail.year as number))
+    .filter((detail) => !isFutureMonth(detail.month, detail.year))
     .sort(monthYearSort)
     .pop();
   if (!latest?.month || !latest.year) {

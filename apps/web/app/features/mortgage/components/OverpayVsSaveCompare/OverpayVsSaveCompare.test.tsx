@@ -53,7 +53,7 @@ describe("<OverpayVsSaveCompare />", () => {
     );
 
     // Change tax bracket
-    const select = document.querySelector("select") as HTMLSelectElement;
+    const select = document.querySelector("select");
     expect(select).toBeDefined();
     fireEvent.change(select, { target: { value: "higher" } });
     expect(getByDisplayValue("Higher rate (40% tax)")).toBeDefined();
@@ -160,7 +160,7 @@ describe("<OverpayVsSaveCompare /> unknown inputs and caveats", () => {
     openYears();
     expect(described("Years to compare")).toContain("up to the years left on your mortgage");
     // The tax choice names its after-tax rate.
-    const select = document.querySelector("select") as HTMLSelectElement;
+    const select = document.querySelector("select");
     expect(select.getAttribute("aria-describedby")).toContain("overpay-compare-net-rate");
   });
 

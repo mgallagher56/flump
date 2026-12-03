@@ -242,7 +242,7 @@ const MortgageContainer: FC = () => {
   const page = useMemo(
     () =>
       selectMortgagePage({
-        accounts: pictureAccounts as Array<PropertyRow>,
+        accounts: pictureAccounts,
         details: accountDetails,
         profile: {
           hasMortgage: profileFacts.hasMortgage,
@@ -488,7 +488,7 @@ const MortgageContainer: FC = () => {
                 accountSubtype: isBtl ? "rental" : "home",
                 balance: typedHome,
                 ownership: joint ? "joint" : "sole",
-                ...(joint ? { sharePercent: mortgageSharePercent } : {}),
+                ...(joint && { sharePercent: mortgageSharePercent }),
               },
               schema: CreateAccountResponse,
             });
@@ -508,10 +508,10 @@ const MortgageContainer: FC = () => {
                   updatedAt: linked.updatedAt,
                 },
               }));
-            } catch (linkErr) {
+            } catch (error) {
               // The property is saved and is still found as the only candidate; only the link
               // is missing, and the reload below shows the saved rows.
-              console.error("Failed to link the property to the mortgage:", linkErr);
+              console.error("Failed to link the property to the mortgage:", error);
             }
           }
         }
@@ -535,14 +535,14 @@ const MortgageContainer: FC = () => {
         clearTimeout(saveMessageTimer.current);
       }
       saveMessageTimer.current = setTimeout(() => setSaveMessage(null), 3000);
-    } catch (err) {
-      console.error("Failed to save mortgage details:", err);
+    } catch (error) {
+      console.error("Failed to save mortgage details:", error);
       setSaveMessage(null);
       if (mortgageStored) {
         // The mortgage figures were stored before the property value failed: reload them, keep
         // the form. A refused property write (changed somewhere else) also drops its stale copy.
-        const homeId = propertyIdTouched as string | null;
-        if (isConflict(err) && homeId) {
+        const homeId = propertyIdTouched;
+        if (isConflict(error) && homeId) {
           setAccountPatches((prev) => {
             const { [homeId]: _dropped, ...rest } = prev;
             return rest;
@@ -556,7 +556,7 @@ const MortgageContainer: FC = () => {
         setSaveError(HOME_VALUE_NOT_SAVED);
         return;
       }
-      if (isConflict(err)) {
+      if (isConflict(error)) {
         // Changed somewhere else: drop this page's copy of the account and reload the saved one.
         // The edit dialog stays open with what was typed.
         if (selectedAccountId) {
@@ -568,7 +568,7 @@ const MortgageContainer: FC = () => {
         }
         void revalidator.revalidate();
         // A refused profile save has already said so in a toast (useUserProfile): once is enough.
-        const fromProfile = err instanceof BackendError && err.endpoint === "/user-profile";
+        const fromProfile = error instanceof BackendError && error.endpoint === "/user-profile";
         setSaveError(fromProfile ? null : CONFLICT_MESSAGE);
         return;
       }

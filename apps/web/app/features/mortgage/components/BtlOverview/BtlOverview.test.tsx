@@ -81,7 +81,7 @@ describe("<BtlOverview />", () => {
 
   it("puts the header's Edit action under the text below sm (RC-11, P62)", () => {
     render(<BtlOverview properties={[{ id: "r1", name: "Flat 2" }]} onManage={vi.fn()} />);
-    const section = document.getElementById("btl-overview") as HTMLElement;
+    const section = document.getElementById("btl-overview");
     expect(section.className).toContain("flex-wrap_wrap");
     expect(section.className).toContain("flex-wrap_nowrap");
   });

@@ -63,8 +63,8 @@ export const action = async (args: ActionFunctionArgs) => {
       ifMatch: ifMatchFromForm(formData),
     });
     return { ok: true as const, plan: result.plan };
-  } catch (err) {
-    return actionErrorResponse(err);
+  } catch (error) {
+    return actionErrorResponse(error);
   }
 };
 

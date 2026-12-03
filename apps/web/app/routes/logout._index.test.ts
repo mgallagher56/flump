@@ -318,7 +318,7 @@ describe("logout action without a usable session", () => {
 
 describe("logout loader (GET)", () => {
   it("never signs out and sets no cookies", async () => {
-    const res = (await loader()) as Response;
+    const res = await loader();
     expect(mocks.signOut).not.toHaveBeenCalled();
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/");

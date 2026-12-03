@@ -11,7 +11,9 @@ describe("installShutdown", () => {
     const server = createServer((_req, res) => {
       setTimeout(() => res.end("done"), 300);
     });
-    await new Promise<void>((r) => server.listen(0, r));
+    await new Promise<void>((r) => {
+      server.listen(0, r);
+    });
     const { port } = server.address() as AddressInfo;
     const exited = new Promise<number>((resolve) => {
       const handler = installShutdown(server, { listen: false, exit: resolve, log: () => {} });
@@ -25,14 +27,18 @@ describe("installShutdown", () => {
 
   it("ignores a second signal during the drain", async () => {
     const server = createServer((_req, res) => res.end("ok"));
-    await new Promise<void>((r) => server.listen(0, r));
+    await new Promise<void>((r) => {
+      server.listen(0, r);
+    });
     const close = vi.spyOn(server, "close");
     const exit = vi.fn();
     const handler = installShutdown(server, { listen: false, exit, log: () => {} });
     handler("SIGTERM");
     handler("SIGTERM");
     expect(close).toHaveBeenCalledTimes(1);
-    await new Promise((r) => setTimeout(r, 100));
+    await new Promise((r) => {
+      setTimeout(r, 100);
+    });
     expect(exit).toHaveBeenCalledTimes(1);
     expect(exit).toHaveBeenCalledWith(0);
   });
@@ -41,11 +47,15 @@ describe("installShutdown", () => {
     const server = createServer(() => {
       // never responds
     });
-    await new Promise<void>((r) => server.listen(0, r));
+    await new Promise<void>((r) => {
+      server.listen(0, r);
+    });
     const { port } = server.address() as AddressInfo;
     const abort = new AbortController();
     fetch(`http://127.0.0.1:${port}/`, { signal: abort.signal }).catch(() => {});
-    await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => {
+      setTimeout(r, 50);
+    });
     const exit = vi.fn();
     const handler = installShutdown(server, {
       listen: false,
@@ -54,7 +64,9 @@ describe("installShutdown", () => {
       log: () => {},
     });
     handler("SIGINT");
-    await new Promise((r) => setTimeout(r, 250));
+    await new Promise((r) => {
+      setTimeout(r, 250);
+    });
     expect(exit).toHaveBeenCalledWith(1);
     abort.abort();
     server.closeAllConnections();

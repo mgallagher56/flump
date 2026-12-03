@@ -77,8 +77,8 @@ describe("refreshed session cookie hand-off (E20-N2)", () => {
     try {
       requireAccessToken({ accessToken: null });
       expect.unreachable();
-    } catch (e) {
-      thrown = e;
+    } catch (error) {
+      thrown = error;
     }
     expect(session.user?.id).toBe("u1");
     const res = applyRefreshedCookies(context, thrown as Response);

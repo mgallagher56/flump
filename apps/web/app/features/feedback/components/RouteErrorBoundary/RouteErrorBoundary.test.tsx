@@ -21,25 +21,25 @@ function renderWithLoader(loader: () => unknown, path = "/") {
   const Stub = createRoutesStub([
     {
       path: "/",
-      loader: loader as never,
+      loader,
       Component: RouteContent,
       ErrorBoundary: RouteErrorBoundary,
     },
     {
       path: "/app/accounts/:account",
-      loader: loader as never,
+      loader,
       Component: RouteContent,
       ErrorBoundary: RouteErrorBoundary,
     },
     {
       path: "/app/tax/receipts/:id",
-      loader: loader as never,
+      loader,
       Component: RouteContent,
       ErrorBoundary: RouteErrorBoundary,
     },
     {
       path: "*",
-      loader: loader as never,
+      loader,
       Component: RouteContent,
       ErrorBoundary: RouteErrorBoundary,
     },
@@ -92,7 +92,9 @@ describe("RouteErrorBoundary", () => {
     // revalidation state, which React Router needs in order to reset a tripped boundary.
     renderWithLoader(async () => {
       calls += 1;
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 20);
+      });
       if (calls === 1) {
         throw data({ kind: "unavailable" }, { status: 503 });
       }
@@ -202,7 +204,7 @@ describe("RouteErrorBoundary", () => {
       throw data({ kind: "unauthorised" }, { status: 401 });
     });
     expect(await screen.findByRole("heading", { name: "Your session has ended" })).toBeDefined();
-    const form = container.querySelector("form") as HTMLFormElement;
+    const form = container.querySelector("form");
     expect(form.getAttribute("action")).toBe("/logout");
     expect(form.getAttribute("method")).toBe("post");
   });

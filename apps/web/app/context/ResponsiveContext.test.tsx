@@ -2,6 +2,10 @@ import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { ResponsiveProvider, useResponsive } from "./ResponsiveContext";
 
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <ResponsiveProvider initialIsMobile={true}>{children}</ResponsiveProvider>
+);
+
 describe("ResponsiveContext", () => {
   test("provides default values without provider", () => {
     const { result } = renderHook(() => useResponsive());
@@ -10,9 +14,6 @@ describe("ResponsiveContext", () => {
   });
 
   test("respects initialIsMobile and toggles mobile drawer state", () => {
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <ResponsiveProvider initialIsMobile={true}>{children}</ResponsiveProvider>
-    );
     const { result } = renderHook(() => useResponsive(), { wrapper });
     expect(result.current.isMobile).toBe(true);
     expect(result.current.isMobileDrawerOpen).toBe(false);

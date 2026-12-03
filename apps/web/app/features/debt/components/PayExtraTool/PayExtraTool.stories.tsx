@@ -41,9 +41,7 @@ type Story = StoryObj<typeof Stateful>;
 export const UseLeftOver: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getAllByRole("button", { name: "Use the £420 left over" })[0] as HTMLElement,
-    );
+    await userEvent.click(canvas.getAllByRole("button", { name: "Use the £420 left over" })[0]);
     await expect(canvas.getAllByText(/sooner/).length).toBeGreaterThan(0);
     // Once used, the button hides: the amount is not said again beside the outcome.
     await expect(canvas.queryAllByRole("button", { name: /left over/ })).toHaveLength(0);
@@ -83,9 +81,7 @@ export const SameResult: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     // The line now sits in the "About Payoff order" popover.
-    await userEvent.click(
-      canvas.getAllByRole("button", { name: "About Payoff order" })[0] as HTMLElement,
-    );
+    await userEvent.click(canvas.getAllByRole("button", { name: "About Payoff order" })[0]);
     await expect(
       (
         await within(document.body).findAllByText(

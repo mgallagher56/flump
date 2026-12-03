@@ -135,11 +135,7 @@ describe("AddPensionAccountDialog", () => {
       updatedAt: "2026-11-14T09:30:00.123Z",
     };
     const dialog = (accountToEdit: typeof pot) => (
-      <AddPensionAccountDialog
-        accountToEdit={accountToEdit as never}
-        isOpen={true}
-        onClose={onClose}
-      />
+      <AddPensionAccountDialog accountToEdit={accountToEdit} isOpen={true} onClose={onClose} />
     );
     const { rerender } = render(dialog(pot));
     fireEvent.change(screen.getByLabelText(/Pot or provider name/), {
@@ -174,7 +170,7 @@ describe("AddPensionAccountDialog", () => {
     mockSubmit.mockClear();
     render(
       <AddPensionAccountDialog
-        accountToEdit={{ id: "p9", name: "Aviva", balance: 100, interestRate: 4 } as never}
+        accountToEdit={{ id: "p9", name: "Aviva", balance: 100, interestRate: 4 }}
         isOpen={true}
         onClose={vi.fn()}
       />,
@@ -195,7 +191,7 @@ describe("AddPensionAccountDialog", () => {
     mockSubmit.mockClear();
     render(
       <AddPensionAccountDialog
-        accountToEdit={{ id: "p9", name: "Aviva", balance: 100, interestRate: 4 } as never}
+        accountToEdit={{ id: "p9", name: "Aviva", balance: 100, interestRate: 4 }}
         isOpen={true}
         onClose={vi.fn()}
       />,
@@ -216,7 +212,7 @@ describe("AddPensionAccountDialog", () => {
     expect(screen.queryByRole("button", { name: "Delete pot" })).toBeNull();
     rerender(
       <AddPensionAccountDialog
-        accountToEdit={{ id: "p9", name: "Aviva", balance: 100 } as never}
+        accountToEdit={{ id: "p9", name: "Aviva", balance: 100 }}
         isOpen={true}
         onClose={vi.fn()}
         onDeleteRequest={onDeleteRequest}
@@ -231,7 +227,7 @@ describe("AddPensionAccountDialog", () => {
     mockSubmit.mockClear();
     render(
       <AddPensionAccountDialog
-        accountToEdit={{ id: "p9", name: "Aviva", balance: 100, interestRate: 4 } as never}
+        accountToEdit={{ id: "p9", name: "Aviva", balance: 100, interestRate: 4 }}
         isOpen={true}
         onClose={vi.fn()}
       />,

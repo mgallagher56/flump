@@ -37,11 +37,12 @@ const mockEntries: Array<BudgetEntry> = [
   },
 ];
 
+const goToIncome = () => {
+  fireEvent.click(screen.getByRole("button", { name: /next/i }));
+  fireEvent.click(screen.getByRole("button", { name: /start blank/i }));
+};
+
 describe("BudgetSetupWizard: take-home from the profile (owner item 7)", () => {
-  const goToIncome = () => {
-    fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    fireEvent.click(screen.getByRole("button", { name: /start blank/i }));
-  };
   const props = {
     onAddEntry: vi.fn().mockResolvedValue(undefined),
     onCancel: vi.fn(),
@@ -138,6 +139,16 @@ describe("BudgetSetupWizard: take-home from the profile (owner item 7)", () => {
   });
 });
 
+const stepTo = async (target: string) => {
+  for (const step of ["Income", "Housing", "Bills", "Expenses", "Savings"]) {
+    await screen.findByRole("heading", { name: new RegExp(step, "i") });
+    if (step === target) {
+      return;
+    }
+    fireEvent.click(screen.getByRole("button", { name: /next/i }));
+  }
+};
+
 describe("BudgetSetupWizard: savings and debt lines linked to an account (audit slice 5)", () => {
   const props = {
     onAddEntry: vi.fn().mockResolvedValue(undefined),
@@ -161,15 +172,6 @@ describe("BudgetSetupWizard: savings and debt lines linked to an account (audit 
     // No saved monthly saving: nothing to add.
     { id: "acc-pot", name: "Pot", type: "Saving", balance: 100, monthlyContribution: null },
   ]);
-  const stepTo = async (target: string) => {
-    for (const step of ["Income", "Housing", "Bills", "Expenses", "Savings"]) {
-      await screen.findByRole("heading", { name: new RegExp(step, "i") });
-      if (step === target) {
-        return;
-      }
-      fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    }
-  };
 
   afterEach(() => vi.clearAllMocks());
 
@@ -260,6 +262,41 @@ describe("BudgetSetupWizard: savings and debt lines linked to an account (audit 
     expect(screen.getByText("Left over each month").parentElement?.textContent).toContain("£1,800");
   });
 });
+
+const renderAdd = (entries: Array<BudgetEntry>) => {
+  const handlers = {
+    onAddEntry: vi.fn().mockResolvedValue(undefined),
+    onUpdateEntry: vi.fn().mockResolvedValue(undefined),
+    onDeleteEntry: vi.fn().mockResolvedValue(undefined),
+    onCancel: vi.fn(),
+    onComplete: vi.fn(),
+  };
+  render(<BudgetSetupWizard entries={entries} mode="add" monthlyTakeHome={2500} {...handlers} />);
+  return handlers;
+};
+
+const savedEntry = (name: string, category: string) => ({
+  id: `s-${name}`,
+  userId: "u",
+  name,
+  category,
+  amount: 0,
+  frequency: "monthly" as const,
+  isIncome: false,
+  isPrimaryIncome: false,
+  isEssential: true,
+  isDefault: true,
+  notes: null,
+  createdAt: "2026-11-15",
+  updatedAt: "2026-11-15",
+});
+
+/** What onboarding saved for a renter: take-home, rent and a lump of other spending. */
+const seeded = () => [
+  { ...savedEntry("Monthly Take-Home Income", "income"), amount: 2500, isIncome: true },
+  { ...savedEntry("Rent Payment", "housing"), amount: 900 },
+  { ...savedEntry("General living and outgoings", "living"), amount: 400 },
+];
 
 describe("BudgetSetupWizard", () => {
   it("renders the welcome step and advances to income step", async () => {
@@ -504,22 +541,6 @@ describe("BudgetSetupWizard", () => {
     );
   });
 
-  const savedEntry = (name: string, category: string) => ({
-    id: `s-${name}`,
-    userId: "u",
-    name,
-    category,
-    amount: 0,
-    frequency: "monthly" as const,
-    isIncome: false,
-    isPrimaryIncome: false,
-    isEssential: true,
-    isDefault: true,
-    notes: null,
-    createdAt: "2026-11-15",
-    updatedAt: "2026-11-15",
-  });
-
   it("never adds a common entry the budget already has (the page's button added it first)", async () => {
     const onAddEntry = vi.fn().mockResolvedValue(undefined);
     render(
@@ -560,7 +581,9 @@ describe("BudgetSetupWizard", () => {
     rerender(<BudgetSetupWizard entries={added} {...props} />);
     fireEvent.click(screen.getByRole("button", { name: /back/i }));
     fireEvent.click(await screen.findByRole("button", { name: /add common entries/i }));
-    await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => {
+      setTimeout(r, 50);
+    });
     expect(onAddEntry).toHaveBeenCalledTimes(6);
   });
 
@@ -612,31 +635,13 @@ describe("BudgetSetupWizard", () => {
     fireEvent.click(button);
     release();
     await waitFor(() => expect(onAddEntry).toHaveBeenCalledTimes(6));
-    await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => {
+      setTimeout(r, 50);
+    });
     expect(onAddEntry).toHaveBeenCalledTimes(6);
   });
 
   describe('"add" mode (a budget that already has entries, such as the onboarding seed rows)', () => {
-    /** What onboarding saved for a renter: take-home, rent and a lump of other spending. */
-    const seeded = () => [
-      { ...savedEntry("Monthly Take-Home Income", "income"), amount: 2500, isIncome: true },
-      { ...savedEntry("Rent Payment", "housing"), amount: 900 },
-      { ...savedEntry("General living and outgoings", "living"), amount: 400 },
-    ];
-    const renderAdd = (entries: Array<BudgetEntry>) => {
-      const handlers = {
-        onAddEntry: vi.fn().mockResolvedValue(undefined),
-        onUpdateEntry: vi.fn().mockResolvedValue(undefined),
-        onDeleteEntry: vi.fn().mockResolvedValue(undefined),
-        onCancel: vi.fn(),
-        onComplete: vi.fn(),
-      };
-      render(
-        <BudgetSetupWizard entries={entries} mode="add" monthlyTakeHome={2500} {...handlers} />,
-      );
-      return handlers;
-    };
-
     it("starts at the common items, with no welcome and no Start blank", () => {
       const { onCancel } = renderAdd(seeded());
       expect(screen.getByRole("heading", { name: "Add common budget items" })).toBeDefined();

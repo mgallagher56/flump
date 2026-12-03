@@ -63,7 +63,7 @@ export const NarrowColumn: Story = {
     const boxes = (await waitFor(yearLabels))
       .map((label) => ({ text: label.textContent, box: label.getBoundingClientRect() }))
       .sort((a, b) => a.box.left - b.box.left);
-    await expect(boxes[boxes.length - 1]?.text).toBe("2031");
+    await expect(boxes.at(-1)?.text).toBe("2031");
     for (let i = 1; i < boxes.length; i += 1) {
       await expect(boxes[i]?.box.left).toBeGreaterThanOrEqual(boxes[i - 1]?.box.right ?? 0);
     }

@@ -230,8 +230,9 @@ describe("toLinePoints", () => {
   });
 });
 
+const gbp = (v: number) => `£${v.toLocaleString("en-GB")}`;
+
 describe("changeSinceSentence", () => {
-  const gbp = (v: number) => `£${v.toLocaleString("en-GB")}`;
   it("words the change from first to last point the same up or down", () => {
     const up = [
       { month: "2026-05", value: 200_000 },

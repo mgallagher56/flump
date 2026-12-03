@@ -146,6 +146,40 @@ const savedText = () =>
     document.getElementById("pension-details")?.textContent,
   ].join("|");
 
+const nextFrame = () =>
+  new Promise((resolve) => {
+    requestAnimationFrame(() => resolve(null));
+  });
+
+const save = async () => {
+  fireEvent.click(screen.getByRole("button", { name: /Save details/i }));
+  await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalled());
+  return mockUpdateProfile.mock.calls[0]?.[0] as Record<string, unknown>;
+};
+
+const edit = () => {
+  render(<PensionContainer />);
+  openDetails();
+  fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
+};
+
+const growth = () =>
+  (within(screen.getByRole("dialog")).getByLabelText(/growth/i) as HTMLInputElement).value;
+
+const saved = (annualSalary: number, extra: Record<string, unknown> = {}) =>
+  loadFixture({
+    ...FILLED,
+    userProfile: {
+      ...FILLED.userProfile,
+      annualSalary,
+      pensionPercent: 0,
+      pensionEmployerPercent: 0,
+      ...extra,
+    },
+  });
+
+const trapNote = () => document.getElementById("pension-trap-note");
+
 describe("PensionContainer", () => {
   beforeEach(restore);
 
@@ -469,19 +503,6 @@ describe("PensionContainer", () => {
   });
 
   describe("the £100,000 line (E31, ruling 6)", () => {
-    const trapNote = () => document.getElementById("pension-trap-note");
-    const saved = (annualSalary: number, extra: Record<string, unknown> = {}) =>
-      loadFixture({
-        ...FILLED,
-        userProfile: {
-          ...FILLED.userProfile,
-          annualSalary,
-          pensionPercent: 0,
-          pensionEmployerPercent: 0,
-          ...extra,
-        },
-      });
-
     it("is hidden below £90,000 and above £125,140", () => {
       saved(89_999);
       const { unmount } = render(<PensionContainer />);
@@ -614,8 +635,6 @@ describe("PensionContainer", () => {
       });
       render(<PensionContainer />);
       openDetails();
-      const growth = () =>
-        (within(screen.getByRole("dialog")).getByLabelText(/growth/i) as HTMLInputElement).value;
       fireEvent.click(screen.getByRole("button", { name: "Edit Workplace pot" }));
       expect(growth()).toBe("5");
       fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
@@ -831,16 +850,6 @@ describe("PensionContainer", () => {
 
   describe("saving your details", () => {
     beforeEach(() => mockUpdateProfile.mockClear());
-    const edit = () => {
-      render(<PensionContainer />);
-      openDetails();
-      fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
-    };
-    const save = async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Save details/i }));
-      await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalled());
-      return mockUpdateProfile.mock.calls[0]?.[0] as Record<string, unknown>;
-    };
 
     it("saves no salary when the salary is left blank", async () => {
       edit();
@@ -876,8 +885,6 @@ describe("PensionContainer", () => {
   });
 
   describe("scrolling and the add pot dialog", () => {
-    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
-
     it("does not scroll or move focus without the #pension-details link", async () => {
       const scrolled: Array<string> = [];
       Element.prototype.scrollIntoView = function (this: Element) {

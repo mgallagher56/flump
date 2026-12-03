@@ -213,7 +213,9 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
       if (Date.now() > deadline) {
         throw new Error(`server did not start:\n${output}`);
       }
-      await new Promise((r) => setTimeout(r, 200));
+      await new Promise((r) => {
+        setTimeout(r, 200);
+      });
     }
   }, 45_000);
 
@@ -370,7 +372,9 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
 
   it("never writes query values to the access log", async () => {
     await send(`${base}/callback?code=leakcode42&state=leakstate42`);
-    await new Promise((r) => setTimeout(r, 300));
+    await new Promise((r) => {
+      setTimeout(r, 300);
+    });
     expect(output).toContain("/callback");
     expect(output).not.toMatch(/leakcode42|leakstate42|code=|state=/);
   });
@@ -379,7 +383,9 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
     child.kill("SIGTERM");
     await Promise.race([
       exited,
-      new Promise((_, reject) => setTimeout(() => reject(new Error("no exit in 10s")), 10_000)),
+      new Promise((_, reject) => {
+        setTimeout(() => reject(new Error("no exit in 10s")), 10_000);
+      }),
     ]);
     expect(exitCode).toBe(0);
   });

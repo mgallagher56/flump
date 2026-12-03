@@ -14,6 +14,15 @@ const anyJson: ContractSchema<unknown> = {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
+const rejection = async (p: Promise<unknown>) => {
+  try {
+    await p;
+  } catch (error) {
+    return error as BackendError;
+  }
+  throw new Error("expected rejection");
+};
+
 describe("backendFetch", () => {
   const originalFetch = globalThis.fetch;
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -26,15 +35,6 @@ describe("backendFetch", () => {
     globalThis.fetch = originalFetch;
     vi.useRealTimers();
   });
-
-  const rejection = async (p: Promise<unknown>) => {
-    try {
-      await p;
-    } catch (e) {
-      return e as BackendError;
-    }
-    throw new Error("expected rejection");
-  };
 
   it("sends the bearer token to the configured base URL", async () => {
     fetchMock.mockResolvedValue(json({ ok: true }));
@@ -199,7 +199,7 @@ describe("backendFetch", () => {
     fetchMock.mockImplementation(
       (_u: string, init: RequestInit) =>
         new Promise((_res, rej) => {
-          received = init.signal as AbortSignal;
+          received = init.signal;
           init.signal?.addEventListener("abort", () => rej(init.signal?.reason));
         }),
     );
@@ -222,6 +222,17 @@ describe("backendFetch", () => {
   });
 });
 
+const withQuery = () =>
+  backendFetch("/user-profile", { accessToken: "t", schema: anyJson, query: { fields: "x" } });
+
+const empty = () =>
+  backendFetch("/user-profile", { accessToken: "t", schema: null, allowEmpty: true });
+
+const profileRead = (accessToken = "t", schema: ContractSchema<unknown> = anyJson) =>
+  backendFetch("/user-profile", { accessToken, schema });
+
+const inRequest = <T>(requestId: string, fn: () => Promise<T>) => runWithRequestId(requestId, fn);
+
 describe("backendFetch retries and shared reads", () => {
   const originalFetch = globalThis.fetch;
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -242,13 +253,13 @@ describe("backendFetch retries and shared reads", () => {
   const heldAnswers = (body: unknown) => {
     const release: Array<() => void> = [];
     fetchMock.mockImplementation(
-      () => new Promise<Response>((resolve) => release.push(() => resolve(json(body)))),
+      () =>
+        new Promise<Response>((resolve) => {
+          release.push(() => resolve(json(body)));
+        }),
     );
     return release;
   };
-  const inRequest = <T>(requestId: string, fn: () => Promise<T>) => runWithRequestId(requestId, fn);
-  const profileRead = (accessToken = "t", schema: ContractSchema<unknown> = anyJson) =>
-    backendFetch("/user-profile", { accessToken, schema });
 
   it("waits 250 ms before retrying a GET", async () => {
     vi.useFakeTimers();
@@ -294,8 +305,8 @@ describe("backendFetch retries and shared reads", () => {
     );
     let outcome: unknown = "pending";
     backendFetch("/x", { schema: anyJson, accessToken: "t", signal: controller.signal }).catch(
-      (e) => {
-        outcome = e;
+      (error) => {
+        outcome = error;
       },
     );
     await vi.advanceTimersByTimeAsync(10);
@@ -336,11 +347,9 @@ describe("backendFetch retries and shared reads", () => {
         typeof u === "object" && u !== null
           ? { success: true, data: u }
           : { success: false, error: { issues: [{ path: [] }] } },
-    } as ContractSchema<unknown>;
+    };
     const maybe = () =>
       backendFetch("/user-profile", { accessToken: "t", schema: objectOnly, allowEmpty: true });
-    const empty = () =>
-      backendFetch("/user-profile", { accessToken: "t", schema: null, allowEmpty: true });
     expect(await inRequest("req-empty-1", () => Promise.all([maybe(), maybe()]))).toEqual([
       undefined,
       undefined,
@@ -399,8 +408,6 @@ describe("backendFetch retries and shared reads", () => {
       ]),
     );
     expect(calledFor("/accounts")).toBe(2);
-    const withQuery = () =>
-      backendFetch("/user-profile", { accessToken: "t", schema: anyJson, query: { fields: "x" } });
     await inRequest("req-query", () => Promise.all([withQuery(), withQuery()]));
     expect(urls().filter((u) => u.includes("/v1/user-profile?fields=x"))).toHaveLength(2);
   });
@@ -445,6 +452,12 @@ describe("backendFetch retries and shared reads", () => {
   });
 });
 
+const page = (rows: Array<unknown>, next?: string) =>
+  new Response(JSON.stringify(rows), {
+    status: 200,
+    headers: next ? { "X-Next-Cursor": next } : {},
+  });
+
 describe("backendFetchAll", () => {
   const originalFetch = globalThis.fetch;
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -458,12 +471,6 @@ describe("backendFetchAll", () => {
     globalThis.fetch = originalFetch;
     vi.useRealTimers();
   });
-
-  const page = (rows: Array<unknown>, next?: string) =>
-    new Response(JSON.stringify(rows), {
-      status: 200,
-      headers: next ? { "X-Next-Cursor": next } : {},
-    });
 
   it("sends the caller's query on every page and joins the rows in order", async () => {
     fetchMock.mockResolvedValueOnce(page([1, 2], "p2"));
@@ -520,8 +527,8 @@ describe("backendFetchAll", () => {
     vi.useFakeTimers();
     fetchMock.mockImplementation(async () => new Response("", { status: 503 }));
     let outcome: unknown = "pending";
-    backendFetchAll("/accounts", { accessToken: "t", schema: anyList }).catch((e) => {
-      outcome = e;
+    backendFetchAll("/accounts", { accessToken: "t", schema: anyList }).catch((error) => {
+      outcome = error;
     });
     await vi.advanceTimersByTimeAsync(2000);
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -542,8 +549,8 @@ describe("backendFetchAll", () => {
       accessToken: "t",
       schema: anyList,
       signal: controller.signal,
-    }).catch((e) => {
-      outcome = e;
+    }).catch((error) => {
+      outcome = error;
     });
     await vi.advanceTimersByTimeAsync(10);
     controller.abort(reason);

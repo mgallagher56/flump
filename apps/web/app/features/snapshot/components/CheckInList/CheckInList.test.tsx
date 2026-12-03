@@ -31,7 +31,7 @@ const setup = () => {
   return { onSave };
 };
 
-const field = (id: string) => screen.getByTestId(`checkin-value-${id}`) as HTMLInputElement;
+const field = (id: string) => screen.getByTestId(`checkin-value-${id}`);
 const values = (onSave: ReturnType<typeof setup>["onSave"], call: number) =>
   onSave.mock.calls[call]?.[0].payload.values;
 

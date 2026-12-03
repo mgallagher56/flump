@@ -17,7 +17,7 @@ describe("useSeedHydration", () => {
     persistOnboardingSeed({
       annualIncome: 50_000,
       timestamp: Date.now() - 25 * 60 * 60 * 1000,
-    } as never);
+    });
     const apply = vi.fn();
     const { result } = renderHook(() => useSeedHydration(apply));
     expect(apply).not.toHaveBeenCalled();
@@ -29,7 +29,7 @@ describe("useSeedHydration", () => {
       annualIncome: 75_000,
       initialCashSavings: 18_000,
       timestamp: Date.now(),
-    } as never);
+    });
     const apply = vi.fn();
     const { result } = renderHook(() => useSeedHydration(apply));
     expect(apply).toHaveBeenCalledWith(
@@ -40,7 +40,7 @@ describe("useSeedHydration", () => {
   });
 
   it("choices-only seeds show the banner but fill nothing", () => {
-    persistOnboardingSeed({ inferredModules: ["accounts"], timestamp: Date.now() } as never);
+    persistOnboardingSeed({ inferredModules: ["accounts"], timestamp: Date.now() });
     const apply = vi.fn();
     const { result } = renderHook(() => useSeedHydration(apply));
     expect(apply).not.toHaveBeenCalled();

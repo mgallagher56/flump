@@ -143,11 +143,11 @@ function toContractAccounts(p: PersonaFixture) {
     isCurrent: a.isCurrent ?? true,
     currency: a.currency ?? "GBP",
     studentLoanPlan: a.studentLoanPlan ?? null,
-    ...(a.ownership != null ? { ownership: a.ownership } : {}),
-    ...(a.sharePercent != null ? { sharePercent: Number(a.sharePercent) } : {}),
+    ...(a.ownership != null && { ownership: a.ownership }),
+    ...(a.sharePercent != null && { sharePercent: Number(a.sharePercent) }),
     // System audit slice 4: a mortgage's linked property and repayment type travel with the row.
     linkedAccountId: a.linkedAccountId ?? null,
-    repaymentType: (a.repaymentType as "repayment" | "interest-only" | null | undefined) ?? null,
+    repaymentType: a.repaymentType ?? null,
     connectionId: null,
     createdAt: STAMP,
     updatedAt: STAMP,
@@ -219,8 +219,8 @@ function toContractBudget(p: PersonaFixture) {
     isDefault: false,
     // A linked row (budget_entries.link_kind) stores £0 and takes its figure from the saved fact.
     linkKind: b.linkKind ?? null,
-    ...(b.ownership != null ? { ownership: b.ownership } : {}),
-    ...(b.sharePercent != null ? { sharePercent: b.sharePercent } : {}),
+    ...(b.ownership != null && { ownership: b.ownership }),
+    ...(b.sharePercent != null && { sharePercent: b.sharePercent }),
     createdAt: STAMP,
     updatedAt: STAMP,
   }));
@@ -315,7 +315,7 @@ describe.each(NAMES)("persona %s: the web loader's picture equals the engine loa
   const persona = wirePersona(raw);
 
   async function bothPictures() {
-    globalThis.fetch = personaFetch(persona) as typeof fetch;
+    globalThis.fetch = personaFetch(persona);
     const web = await loadWorkspacePicture({ request: new Request("http://x/") } as never);
     const engine = await loadFinancialPicture(inMemorySource(persona), { asOf: AS_OF });
     return { web: web.picture, engine: engine.picture };
@@ -324,7 +324,7 @@ describe.each(NAMES)("persona %s: the web loader's picture equals the engine loa
   it("shared figures: net worth, left over, Breathing room, debt, savings, ISA, tax due", async () => {
     const { web, engine } = await bothPictures();
     expect(web).not.toBeNull();
-    const w = sharedFigures(web as FinancialPicture);
+    const w = sharedFigures(web);
     const e = sharedFigures(engine);
     expect(w.netWorth, "net worth").toBe(e.netWorth);
     expect(w.leftOverEachMonth, "left over each month (budget surplus)").toBe(e.leftOverEachMonth);
@@ -401,16 +401,16 @@ function linkedPersona(salary: number | null): PersonaFixture {
       row("linked-fun", "entertainment", "Going out", 100),
     ],
     taxRecords: [],
-  } as PersonaFixture;
+  };
 }
 
 describe("linked budget lines: the web loader's picture equals the engine loader's", () => {
   async function bothPictures(p: PersonaFixture) {
     const persona = wirePersona(p);
-    globalThis.fetch = personaFetch(persona) as typeof fetch;
+    globalThis.fetch = personaFetch(persona);
     const web = await loadWorkspacePicture({ request: new Request("http://x/") } as never);
     const engine = await loadFinancialPicture(inMemorySource(persona), { asOf: AS_OF });
-    return { web: web.picture as FinancialPicture, engine: engine.picture };
+    return { web: web.picture, engine: engine.picture };
   }
 
   it("a linked line counts its saved fact, never the stored £0", async () => {

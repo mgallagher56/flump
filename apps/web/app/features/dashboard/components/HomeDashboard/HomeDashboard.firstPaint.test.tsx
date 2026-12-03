@@ -70,7 +70,7 @@ async function serverThenHydrated(dismissed: boolean) {
     checklist: container.querySelectorAll("[data-testid='setup-checklist']").length,
     text: container.textContent,
   };
-  document.body.appendChild(container);
+  document.body.append(container);
   const problems: Array<string> = [];
   const consoleError = vi.spyOn(console, "error").mockImplementation((...args: Array<unknown>) => {
     problems.push(args.map(String).join(" "));
@@ -82,7 +82,9 @@ async function serverThenHydrated(dismissed: boolean) {
         problems.push(error instanceof Error ? error.message : String(error));
       },
     });
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 30);
+    });
   });
   const hydrated = {
     checklist: container.querySelectorAll("[data-testid='setup-checklist']").length,

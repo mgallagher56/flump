@@ -23,9 +23,7 @@ export const ZeroPercentExpiry: Story = {
 export const OverdraftCost: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getAllByRole("tab", { name: /Arranged overdraft cost/ })[0] as HTMLElement,
-    );
+    await userEvent.click(canvas.getAllByRole("tab", { name: /Arranged overdraft cost/ })[0]);
     await expect(canvas.getAllByText(/a year$/).length).toBeGreaterThan(0);
   },
 };
@@ -33,9 +31,7 @@ export const OverdraftCost: Story = {
 export const StudentLoan: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getAllByRole("tab", { name: /Student loan outlook/ })[0] as HTMLElement,
-    );
+    await userEvent.click(canvas.getAllByRole("tab", { name: /Student loan outlook/ })[0]);
     await expect(canvas.getAllByText(/in this estimate the balance is/).length).toBeGreaterThan(0);
   },
 };

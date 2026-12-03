@@ -340,8 +340,8 @@ export async function handleApiProxy(
         signal: controller.signal,
         redirect: "manual",
       });
-    } catch (cause) {
-      const failure = new BackendError("unavailable", endpoint, undefined, { cause });
+    } catch (error) {
+      const failure = new BackendError("unavailable", endpoint, undefined, { cause: error });
       return json(503, { kind: failure.kind }, cookieHeaders);
     }
 

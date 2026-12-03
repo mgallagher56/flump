@@ -41,8 +41,8 @@ const actionArgs = (fields: Record<string, string> = {}) => {
 async function caught(p: Promise<unknown>) {
   try {
     await p;
-  } catch (e) {
-    return e;
+  } catch (error) {
+    return error;
   }
   throw new Error("expected rejection");
 }

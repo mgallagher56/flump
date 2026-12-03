@@ -8,12 +8,7 @@ import { useCheckIn } from "../../useCheckIn";
 import type { SaveSnapshot } from "../../useSaveSnapshot";
 import { CheckInCard } from "./CheckInCard";
 
-const [everyday, isa, , card] = CHECK_IN_ACCOUNTS.map((a) => a.id) as [
-  string,
-  string,
-  string,
-  string,
-];
+const [everyday, , , card] = CHECK_IN_ACCOUNTS.map((a) => a.id) as [string, string, string, string];
 
 const Harness: FC<{ onSave: SaveSnapshot; details?: Array<AccountDetailInput> }> = ({
   onSave,

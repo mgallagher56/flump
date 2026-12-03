@@ -37,7 +37,7 @@ describe("app.tax.receipts.$id loader", () => {
       contentType: "image/png",
       filename: "rent receipt.png",
     });
-    const res = (await run("r1")) as Response;
+    const res = await run("r1");
     expect(backendFetchBytes).toHaveBeenCalledWith(
       "/tax-records/r1/receipt",
       expect.objectContaining({ accessToken: "tok" }),
@@ -60,7 +60,7 @@ describe("app.tax.receipts.$id loader", () => {
       contentType: "application/pdf",
       filename: "inv.pdf",
     });
-    const res = (await run("r1")) as Response;
+    const res = await run("r1");
     expect(res.headers.get("Content-Disposition")).toBe("attachment; filename*=UTF-8''inv.pdf");
   });
 
@@ -70,7 +70,7 @@ describe("app.tax.receipts.$id loader", () => {
       contentType: "text/html",
       filename: "../x'\"\r\n.html",
     });
-    const res = (await run("r1")) as Response;
+    const res = await run("r1");
     expect(res.headers.get("Content-Type")).toBe("application/octet-stream");
     const disposition = res.headers.get("Content-Disposition") ?? "";
     expect(disposition.startsWith("attachment; filename*=UTF-8''")).toBe(true);
@@ -80,7 +80,7 @@ describe("app.tax.receipts.$id loader", () => {
 
   it("returns 404 when the backend says not found", async () => {
     backendFetchBytes.mockRejectedValue(new BackendError("not-found", "/x", 404));
-    const res = (await run("r1")) as Response;
+    const res = await run("r1");
     expect(res.status).toBe(404);
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   });

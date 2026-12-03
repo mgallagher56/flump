@@ -213,7 +213,7 @@ function parseFigure(el: Element): { value: number; decimals: number } {
 
 function collect(container: HTMLElement, surface: string): Array<Reading> {
   return Array.from(container.querySelectorAll("[data-figure]")).map((el) => ({
-    key: el.getAttribute("data-figure") as string,
+    key: el.getAttribute("data-figure"),
     surface,
     text: el.textContent ?? "",
     ...parseFigure(el),
@@ -238,6 +238,13 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+const ltvText = (percent: number) =>
+  new RegExp(
+    `Loan to value[^\\d]*${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 })
+      .format(percent)
+      .replace(".", String.raw`\.`)}%`,
+  );
 
 describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
   const fixture = CASES[name];
@@ -303,7 +310,7 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
     const readings = collect(page.container, "debt page").filter((r) => r.key === "debt.total");
     expect(readings.length).toBeGreaterThan(0);
     for (const r of readings) {
-      expect(matches(r, expected["debt.total"] as number)).toBe(true);
+      expect(matches(r, expected["debt.total"])).toBe(true);
     }
     page.unmount();
   });
@@ -405,12 +412,6 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
       new PortfolioSnapshot(withWholeBalances(residentialRows), rows.accountDetails),
     );
     expect(picture.loanToValue).toEqual(residentialLtv);
-    const ltvText = (percent: number) =>
-      new RegExp(
-        `Loan to value[^\\d]*${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 })
-          .format(percent)
-          .replace(".", String.raw`\.`)}%`,
-      );
     // Someone with only a buy-to-let mortgage lands on its tab, which measures that mortgage
     // against its rental (slice 4, HM-4). The home has no loan to value then, and the page shows
     // the whole buy-to-let loan over the whole rental value, never a figure that counts the rental
@@ -443,9 +444,9 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
   });
 });
 
-describe("renter and homeowner: the figures E16 PR 3 fixed", () => {
-  const pictureOf = (name: PersonaName) => buildFinancialPicture(PERSONAS[name].fixture);
+const pictureOf = (name: PersonaName) => buildFinancialPicture(PERSONAS[name].fixture);
 
+describe("renter and homeowner: the figures E16 PR 3 fixed", () => {
   // 310,000 home + 21,000 cash + 96,000 pension - 186,000 mortgage - 1,800 card - 7,200 loan.
   it("the homeowner's net worth counts the home once, 232,000, and LTV is 60%", () => {
     const p = pictureOf("homeowner");
@@ -699,7 +700,7 @@ describe.each(BASIS_CASES)(
         key: "netWorth",
         surface: "accounts",
         text: "",
-        ...parseFigure(total as Element),
+        ...parseFigure(total),
       };
       expect(matches(reading, netWorth)).toBe(true);
       const line = page.container.querySelector("#accounts-net-worth-basis");

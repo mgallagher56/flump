@@ -52,7 +52,7 @@ vi.mock("react-router", async () => {
       try {
         return (actual.useRouteLoaderData as (id: string) => unknown)(routeId);
       } catch {
-        return undefined;
+        return;
       }
     },
   };
@@ -64,7 +64,10 @@ vi.mock("react-i18next", () => ({
     return {
       t: (str: string) => str,
       i18n: {
-        changeLanguage: () => new Promise(() => ({})),
+        changeLanguage: () =>
+          new Promise(() => {
+            // Never settles: changing language is a no-op in tests.
+          }),
       },
     };
   },

@@ -49,7 +49,7 @@ export const DownloadStarted: Story = {
     const canvas = within(canvasElement);
     download.mockClear();
     const [button] = await canvas.findAllByRole("button", { name: "Download your data" });
-    await userEvent.click(button as HTMLElement);
+    await userEvent.click(button);
     await expect(download).toHaveBeenCalledTimes(1);
     const [status] = await canvas.findAllByText("Your download has started.");
     await expect(status).toBeDefined();

@@ -36,7 +36,7 @@ export const sinceLabel = (month: string, currentMonth: string): string => {
   const sameYear = currentMonth.slice(0, 4) === m[1];
   return new Intl.DateTimeFormat("en-GB", {
     month: "long",
-    ...(sameYear ? {} : { year: "numeric" }),
+    ...(!sameYear && { year: "numeric" }),
     timeZone: "UTC",
   }).format(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)));
 };

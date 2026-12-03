@@ -91,19 +91,19 @@ describe("settings loader: the household probe (fail closed)", () => {
   });
 });
 
+const startingTab = async (search: string) => {
+  const result = (await loader({
+    request: new Request(`https://app.example/app/profile${search}`),
+    params: {},
+    context: {},
+  } as never)) as unknown as { data: { initialTab: string } };
+  return result.data.initialTab;
+};
+
 describe("settings loader: the starting tab is chosen on the server", () => {
   beforeEach(() => {
     backendFetch.mockReset();
   });
-
-  const startingTab = async (search: string) => {
-    const result = (await loader({
-      request: new Request(`https://app.example/app/profile${search}`),
-      params: {},
-      context: {},
-    } as never)) as unknown as { data: { initialTab: string } };
-    return result.data.initialTab;
-  };
 
   it.each([
     ["?tab=household", "household"],

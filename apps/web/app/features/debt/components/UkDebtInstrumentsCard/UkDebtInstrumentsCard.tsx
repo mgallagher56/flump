@@ -280,19 +280,17 @@ export const UkDebtInstrumentsCard: FC<UkDebtInstrumentsCardProps> = ({ classNam
         {overdraftResult === null || overdraftBalance === null ? (
           <p className={footnote}>{NEEDS_FIGURES}</p>
         ) : (
-          <>
-            <div className={keyFigure()}>
-              <span className={keyFigureLabel}>
-                An overdraft of {formatCurrency(overdraftBalance)} for a whole year costs:
-              </span>
-              <p className={keyFigureValue}>
-                {formatCurrency(overdraftResult.annualPoundCost)} a year
-              </p>
-              <span className={keyFigureLabel}>
-                About {formatCurrency(overdraftResult.monthlyPoundCost)} a month in interest charges
-              </span>
-            </div>
-          </>
+          <div className={keyFigure()}>
+            <span className={keyFigureLabel}>
+              An overdraft of {formatCurrency(overdraftBalance)} for a whole year costs:
+            </span>
+            <p className={keyFigureValue}>
+              {formatCurrency(overdraftResult.annualPoundCost)} a year
+            </p>
+            <span className={keyFigureLabel}>
+              About {formatCurrency(overdraftResult.monthlyPoundCost)} a month in interest charges
+            </span>
+          </div>
         )}
       </div>
     </div>
@@ -346,18 +344,16 @@ export const UkDebtInstrumentsCard: FC<UkDebtInstrumentsCardProps> = ({ classNam
         {balloonResult === null || balloonAmount === null ? (
           <p className={footnote}>{NEEDS_FIGURES}</p>
         ) : (
-          <>
-            <dl className={factRows()}>
-              <FactRow
-                label="Monthly amount that spreads the final payment"
-                value={`${formatCurrency(balloonResult.monthlySinkingFundNeeded)} a month`}
-              />
-              <FactRow
-                label="Total cost of the agreement"
-                value={formatCurrency(balloonResult.totalCostOfFinance)}
-              />
-            </dl>
-          </>
+          <dl className={factRows()}>
+            <FactRow
+              label="Monthly amount that spreads the final payment"
+              value={`${formatCurrency(balloonResult.monthlySinkingFundNeeded)} a month`}
+            />
+            <FactRow
+              label="Total cost of the agreement"
+              value={formatCurrency(balloonResult.totalCostOfFinance)}
+            />
+          </dl>
         )}
       </div>
     </div>

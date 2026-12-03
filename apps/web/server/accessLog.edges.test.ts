@@ -23,6 +23,11 @@ describe("normalisePath edge cases", () => {
   });
 });
 
+const settle = () =>
+  new Promise((r) => {
+    setTimeout(r, 30);
+  });
+
 describe("accessLog middleware details", () => {
   let server: ReturnType<typeof express.application.listen> | undefined;
   afterEach(() => {
@@ -34,7 +39,6 @@ describe("accessLog middleware details", () => {
     server = app.listen(0);
     return (server.address() as AddressInfo).port;
   };
-  const settle = () => new Promise((r) => setTimeout(r, 30));
 
   it("logs a 400 from a health probe", async () => {
     const lines: Array<string> = [];

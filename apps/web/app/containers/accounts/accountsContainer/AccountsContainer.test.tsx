@@ -11,7 +11,7 @@ import AccountsContainer from "./AccountsContainer";
 /** Loader data as the loader returns it: the saved rows and the picture's net worth from them. */
 const loaderData = (rows: Record<string, unknown>) => ({
   ...rows,
-  netWorth: buildWorkspacePicture(rows as Parameters<typeof buildWorkspacePicture>[0]).netWorth,
+  netWorth: buildWorkspacePicture(rows).netWorth,
 });
 
 const mocks = vi.hoisted(() => ({
@@ -60,6 +60,22 @@ vi.mock("~/hooks/useFormatCurrency", () => ({
     formatCurrency: (val: number) => `£${val?.toLocaleString()}`,
   }),
 }));
+
+const withParams = (value: string) => {
+  mocks.searchParams.value = value;
+  const setParams = vi.fn();
+  mocks.searchParams.setParams = setParams;
+  return setParams;
+};
+
+const oneAccount = () =>
+  loaderData({
+    accounts: [{ id: "a1", name: "Current", type: "Current", balance: 5000 }],
+    accountDetails: [],
+  });
+
+const netWorthText = (container: HTMLElement) =>
+  container.querySelector('[data-testid="accounts-net-worth"]')?.textContent ?? "";
 
 describe("<AccountsContainer />", () => {
   test("shows an empty state with one primary add button when no accounts exist", () => {
@@ -171,9 +187,6 @@ describe("<AccountsContainer />", () => {
       expect(getAllByText("addAccount")[0]).toBeDefined();
     });
   });
-
-  const netWorthText = (container: HTMLElement) =>
-    container.querySelector('[data-testid="accounts-net-worth"]')?.textContent ?? "";
 
   test("counts a negative stored liability as money owed, reducing net worth", () => {
     mocks.mockUseLoaderData.mockReturnValue(
@@ -309,17 +322,6 @@ describe("<AccountsContainer />", () => {
     expect(withHome.queryByText(/not counted until you add an estimate/)).toBeNull();
   });
   describe("arrival parameters and the check-in", () => {
-    const oneAccount = () =>
-      loaderData({
-        accounts: [{ id: "a1", name: "Current", type: "Current", balance: 5000 }],
-        accountDetails: [],
-      });
-    const withParams = (value: string) => {
-      mocks.searchParams.value = value;
-      const setParams = vi.fn();
-      mocks.searchParams.setParams = setParams;
-      return setParams;
-    };
     afterEach(() => {
       mocks.searchParams.value = "";
       mocks.searchParams.setParams = () => {};
@@ -405,7 +407,7 @@ describe("<AccountsContainer />", () => {
       await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
       withParams("add=1");
       view.rerender(<AccountsContainer />);
-      fireEvent.click(view.getAllByText("addAccount")[0] as HTMLElement);
+      fireEvent.click(view.getAllByText("addAccount")[0]);
       await waitFor(() => expect(view.getByRole("dialog")).toBeDefined());
       expect((view.getByLabelText("Account type") as HTMLSelectElement).value).not.toBe("Property");
     });

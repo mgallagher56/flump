@@ -110,15 +110,15 @@ describe("before hydration (#701)", () => {
   });
 });
 
-describe("adding a mortgage with the home's value", () => {
-  const openAsMortgage = async (accounts: Array<unknown> = []) => {
-    mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
-    const utils = customRender(<AddEditAccountsDialogBtn />);
-    await utils.user.click(utils.getByText("addAccount"));
-    await utils.user.selectOptions(utils.getByLabelText("Account type"), "Mortgage");
-    return utils;
-  };
+const openAsMortgage = async (accounts: Array<unknown> = []) => {
+  mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
+  const utils = customRender(<AddEditAccountsDialogBtn />);
+  await utils.user.click(utils.getByText("addAccount"));
+  await utils.user.selectOptions(utils.getByLabelText("Account type"), "Mortgage");
+  return utils;
+};
 
+describe("adding a mortgage with the home's value", () => {
   test("offers the home value for a new mortgage when no property is saved, and sends it", async () => {
     mocks.mockFetcherSubmit.mockClear();
     const { getByLabelText, getByRole, getByText, getByTestId, getAllByText, user } =
@@ -139,7 +139,7 @@ describe("adding a mortgage with the home's value", () => {
     });
     // 300,000 - 200,000 = 100,000.
     expect(getByTestId("home-equity-line").textContent).toContain("£100,000");
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ intent: "create", type: "Mortgage", homeValue: "300000" }),
       { method: "POST" },

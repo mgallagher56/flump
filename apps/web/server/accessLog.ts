@@ -123,7 +123,7 @@ export function accessLog({ json, write = (line) => console.log(line) }: AccessL
             route,
             status: res.statusCode,
             durationMs: Math.round(Number(process.hrtime.bigint() - start) / 1e5) / 10,
-            ...(aborted ? { aborted: true } : {}),
+            ...(aborted && { aborted: true }),
           },
           json,
         ),

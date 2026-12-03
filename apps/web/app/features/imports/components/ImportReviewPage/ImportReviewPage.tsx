@@ -245,7 +245,7 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = ({
   }
 
   // Staged, with a preview.
-  const p = preview as ImportPreview;
+  const p = preview;
   const writes = plan ? plan.new + plan.overwrite : 0;
   return (
     <PageBody data-testid="import-review" id="import-review">

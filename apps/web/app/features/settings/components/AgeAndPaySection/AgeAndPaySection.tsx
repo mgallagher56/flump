@@ -184,7 +184,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     setField(patch);
     setSaveError(null);
     try {
-      await save(patch as UserProfileUpdate);
+      await save(patch);
       toast?.({ title: AGE_AND_PAY_SAVED_MESSAGE, tone: "positive" });
     } catch {
       saved.current = { ...saved.current, ...previous };

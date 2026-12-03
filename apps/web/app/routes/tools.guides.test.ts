@@ -1,6 +1,5 @@
 import { ADVICE_PATTERNS } from "@flump/finance-engine";
 import { getToolGuide, TOOL_SLUGS } from "@repo/ui/tools";
-import type { ToolSlug } from "@repo/ui/tools";
 import { describe, expect, it } from "vite-plus/test";
 import { loader } from "./tools.$slug";
 
@@ -46,7 +45,7 @@ async function toolText(slug: string): Promise<string> {
     params: { slug },
     request: new Request(`http://localhost/tools/${slug}`),
   } as never);
-  const guide = getToolGuide(tool.slug as ToolSlug);
+  const guide = getToolGuide(tool.slug);
   return [
     tool.metaTitle,
     tool.title,

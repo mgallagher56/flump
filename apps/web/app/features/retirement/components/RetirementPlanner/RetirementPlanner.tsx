@@ -381,7 +381,7 @@ function joinList(items: Array<string>): string {
   if (items.length <= 1) {
     return items[0] ?? "";
   }
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }
 
 function parseWhole(text: string): number | null {
@@ -493,7 +493,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
     ],
   );
   const scenario = useScenarioState(scenarioSeed);
-  const selectedCase = scenario.values.growthCase as RetirementGrowthCase;
+  const selectedCase = scenario.values.growthCase;
   const scenarioComputed = useMemo(() => {
     if (!savedResult) {
       return null;
@@ -508,7 +508,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
             useQualifyingEarnings: scenario.values.useQualifyingEarnings,
           }
         : { additionalMonthlyPensionContributionGbp: scenario.values.extraMonthly }),
-      withdrawalMethod: scenario.values.withdrawalMethod as RetirementWithdrawalMethod,
+      withdrawalMethod: scenario.values.withdrawalMethod,
     };
     return compute({ ...planArgs, overrides });
   }, [planArgs, savedResult, scenario.values, workplace]);
@@ -780,7 +780,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   const scenarioRetirementAge = scenario.values.retirementAge;
   const scenarioPlanToAge = Math.max(scenarioRetirementAge + 1, scenario.values.planToAge);
 
-  const latestCounted = countedSeries[countedSeries.length - 1];
+  const latestCounted = countedSeries.at(-1);
 
   return (
     <PageBody>

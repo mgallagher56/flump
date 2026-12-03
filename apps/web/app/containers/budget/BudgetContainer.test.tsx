@@ -117,6 +117,60 @@ const withBudget = [
   row({ id: "b-3", name: "Eating out", category: "expenses", amount: 300, isEssential: false }),
 ];
 
+const withDuplicate = () => ({
+  ...baseLoaderData,
+  accounts: [
+    ...baseLoaderData.accounts,
+    {
+      id: "acc-3",
+      name: "Car loan",
+      type: "Loan",
+      balance: -5000,
+      interestRate: 7.9,
+      monthlyContribution: 265,
+    },
+  ],
+  budgetEntries: [
+    ...withBudget,
+    row({ id: "b-4", name: "Car loan payment", category: "bills", amount: 265 }),
+  ],
+});
+
+const withHousing = (housingStatus: string | null, monthlyHousingCost?: number) => ({
+  ...baseLoaderData,
+  budgetEntries: withBudget,
+  userProfile: {
+    ...baseLoaderData.userProfile,
+    annualSalary: 40_000,
+    employmentType: "employed",
+    pensionPercent: 5,
+    isSalarySacrifice: false,
+    housingStatus,
+    monthlyHousingCost,
+  },
+});
+
+const strip = () => screen.getByTestId("hero-figure").parentElement?.textContent;
+
+const saved = () => screen.getByTestId("hero-figure").textContent;
+
+const posted = () =>
+  vi
+    .mocked(apiFetch)
+    .mock.calls.filter(([url, init]) => url === "/budget-entries" && init?.method === "POST")
+    .map(([, init]) => init?.body as Record<string, unknown>);
+
+const addInEditor = (slug: string, name: string, amount: string) => {
+  fireEvent.click(screen.getByTestId(`budget-editor-open-add-${slug}`));
+  fireEvent.change(screen.getByTestId(`budget-editor-new-name-${slug}`), {
+    target: { value: name },
+  });
+  const field = screen.getByTestId(`budget-editor-new-amount-${slug}`);
+  fireEvent.focus(field);
+  fireEvent.change(field, { target: { value: amount } });
+  fireEvent.click(screen.getByTestId(`budget-editor-add-${slug}`));
+};
+
 describe("BudgetContainer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -295,7 +349,7 @@ describe("BudgetContainer", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Subscriptions" })).toBeDefined();
 
     // A change saves where it sits.
-    vi.mocked(apiFetch).mockResolvedValueOnce(row({ name: "Mortgage", amount: 1300 }) as any);
+    vi.mocked(apiFetch).mockResolvedValueOnce(row({ name: "Mortgage", amount: 1300 }));
     const amount = screen.getByTestId("budget-editor-amount-b-1");
     fireEvent.focus(amount);
     fireEvent.change(amount, { target: { value: "1300" } });
@@ -348,9 +402,8 @@ describe("BudgetContainer", () => {
     it("adds only what the budget does not have, and changes no saved entry", async () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: seeded };
       const passThrough = vi.mocked(apiFetch).getMockImplementation();
-      vi.mocked(apiFetch).mockImplementation(
-        async (_path: string, init?: any) =>
-          row({ id: `new-${init?.body?.name}`, ...init?.body }) as any,
+      vi.mocked(apiFetch).mockImplementation(async (_path: string, init?: any) =>
+        row({ id: `new-${init?.body?.name}`, ...init?.body }),
       );
       render(<BudgetContainer />);
       fireEvent.click(screen.getByRole("button", { name: "Add common budget items" }));
@@ -475,8 +528,6 @@ describe("BudgetContainer", () => {
     mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
     localStorage.clear();
     const { unmount } = render(<BudgetContainer />);
-    const saved = () => screen.getByTestId("hero-figure").textContent;
-    const strip = () => screen.getByTestId("hero-figure").parentElement?.textContent;
     const savedHero = saved();
     const savedStrip = strip();
     const requestsBefore = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.length;
@@ -563,7 +614,7 @@ describe("BudgetContainer", () => {
     vi.mocked(apiFetch).mockRejectedValueOnce(
       new BackendError(kindFromStatus(412), "/budget-entries/b-1", 412),
     );
-    vi.mocked(apiFetchAll).mockResolvedValueOnce(serverRows as never);
+    vi.mocked(apiFetchAll).mockResolvedValueOnce(serverRows);
 
     render(<BudgetContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
@@ -593,20 +644,6 @@ describe("BudgetContainer", () => {
     );
     fireEvent.click(screen.getAllByRole("button", { name: "Finish editing" })[0] as HTMLElement);
     expect(within(screen.getByTestId("budget-category-housing")).getByText("£1,300")).toBeDefined();
-  });
-
-  const withHousing = (housingStatus: string | null, monthlyHousingCost?: number) => ({
-    ...baseLoaderData,
-    budgetEntries: withBudget,
-    userProfile: {
-      ...baseLoaderData.userProfile,
-      annualSalary: 40_000,
-      employmentType: "employed",
-      pensionPercent: 5,
-      isSalarySacrifice: false,
-      housingStatus,
-      monthlyHousingCost,
-    },
   });
 
   it("renters: housing shows once, as the row, and rent is edited from the open row (E32)", async () => {
@@ -693,25 +730,6 @@ describe("BudgetContainer", () => {
   });
 
   describe("an entry that matches an account's monthly payment (audit slice 5)", () => {
-    const withDuplicate = () => ({
-      ...baseLoaderData,
-      accounts: [
-        ...baseLoaderData.accounts,
-        {
-          id: "acc-3",
-          name: "Car loan",
-          type: "Loan",
-          balance: -5000,
-          interestRate: 7.9,
-          monthlyContribution: 265,
-        },
-      ],
-      budgetEntries: [
-        ...withBudget,
-        row({ id: "b-4", name: "Car loan payment", category: "bills", amount: 265 }),
-      ],
-    });
-
     it("shows one note under the category row offering the link, and a row button in the editor", () => {
       mockLoaderData = withDuplicate();
       render(<BudgetContainer />);
@@ -741,7 +759,7 @@ describe("BudgetContainer", () => {
           amount: 0,
           linkKind: "debt",
           linkAccountId: "acc-3",
-        }) as any,
+        }),
       );
       render(
         <ToastProvider>
@@ -902,27 +920,12 @@ describe("BudgetContainer", () => {
     // Only the next `count` requests, so later tests keep the pass-through.
     const echoCreates = (count = 2) => {
       for (const id of ["new-1", "new-2"].slice(0, count)) {
-        vi.mocked(apiFetch).mockImplementationOnce((async (
-          _url: string,
-          init?: { body?: unknown },
-        ) => row({ id, ...(init?.body as Record<string, unknown>) })) as never);
+        vi.mocked(apiFetch).mockImplementationOnce(
+          async (_url: string, init?: { body?: unknown }) =>
+            row({ id, ...(init?.body as Record<string, unknown>) }),
+        );
       }
     };
-    const addInEditor = (slug: string, name: string, amount: string) => {
-      fireEvent.click(screen.getByTestId(`budget-editor-open-add-${slug}`));
-      fireEvent.change(screen.getByTestId(`budget-editor-new-name-${slug}`), {
-        target: { value: name },
-      });
-      const field = screen.getByTestId(`budget-editor-new-amount-${slug}`);
-      fireEvent.focus(field);
-      fireEvent.change(field, { target: { value: amount } });
-      fireEvent.click(screen.getByTestId(`budget-editor-add-${slug}`));
-    };
-    const posted = () =>
-      vi
-        .mocked(apiFetch)
-        .mock.calls.filter(([url, init]) => url === "/budget-entries" && init?.method === "POST")
-        .map(([, init]) => init?.body as Record<string, unknown>);
 
     it("keeps the take-home it added when the person adds their own income entry", async () => {
       // Salary saved, Groceries £300 only: the engine adds the take-home line. Adding "Child
@@ -1123,6 +1126,56 @@ describe("BudgetContainer", () => {
   });
 });
 
+const toIncomeStep = () => {
+  // Welcome, then the start choice, then income.
+  fireEvent.click(screen.getByTestId("add-suggested-defaults-btn"));
+  fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Start blank" }));
+};
+
+const addCategory = (name: string) => {
+  fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+  fireEvent.click(screen.getByTestId("budget-editor-add-category-btn"));
+  fireEvent.change(screen.getByTestId("new-category-name-input"), { target: { value: name } });
+  fireEvent.click(screen.getByTestId("save-new-category-btn"));
+};
+
+const moneyIn = () => {
+  let card: HTMLElement | null = screen.getByText("Money in each month");
+  while (card && !card.textContent?.includes("£")) {
+    card = card.parentElement;
+  }
+  return card?.textContent ?? "";
+};
+
+const outcome = () => document.getElementById("runway-outcome")?.textContent ?? "";
+
+const saver = (name: string) => ({
+  id: "acc-s",
+  name,
+  type: "Saving",
+  balance: 2000,
+  monthlyContribution: 150,
+});
+
+const restoreApiFetch = async () => {
+  const actual =
+    await vi.importActual<typeof import("~/services/api-client")>("~/services/api-client");
+  vi.mocked(apiFetch).mockImplementation(actual.apiFetch);
+};
+
+const editorHeadings = () =>
+  within(screen.getByTestId("budget-editor"))
+    .getAllByRole("heading", { level: 3 })
+    .map((h) => h.textContent);
+
+const editAmount = (id: string, value: string) => {
+  const amount = screen.getByTestId(`budget-editor-amount-${id}`);
+  fireEvent.focus(amount);
+  fireEvent.change(amount, { target: { value } });
+  fireEvent.blur(amount);
+};
+
 describe("BudgetContainer behaviour around saved data", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1151,40 +1204,10 @@ describe("BudgetContainer behaviour around saved data", () => {
   /** Each POST answers with the row it was sent, so the page holds what was saved. */
   let createdCount = 0;
   const echoCreates = () =>
-    vi.mocked(apiFetch).mockImplementation((async (url: string, init?: { body?: unknown }) => {
+    vi.mocked(apiFetch).mockImplementation(async (url: string, init?: { body?: unknown }) => {
       createdCount += 1;
       return row({ id: `new-${url}-${createdCount}`, ...(init?.body as object) });
-    }) as never);
-  const posted = () =>
-    vi
-      .mocked(apiFetch)
-      .mock.calls.filter(([url, init]) => url === "/budget-entries" && init?.method === "POST")
-      .map(([, init]) => init?.body as Record<string, unknown>);
-  const addInEditor = (slug: string, name: string, amount: string) => {
-    fireEvent.click(screen.getByTestId(`budget-editor-open-add-${slug}`));
-    fireEvent.change(screen.getByTestId(`budget-editor-new-name-${slug}`), {
-      target: { value: name },
     });
-    const field = screen.getByTestId(`budget-editor-new-amount-${slug}`);
-    fireEvent.focus(field);
-    fireEvent.change(field, { target: { value: amount } });
-    fireEvent.click(screen.getByTestId(`budget-editor-add-${slug}`));
-  };
-  const editAmount = (id: string, value: string) => {
-    const amount = screen.getByTestId(`budget-editor-amount-${id}`);
-    fireEvent.focus(amount);
-    fireEvent.change(amount, { target: { value } });
-    fireEvent.blur(amount);
-  };
-  const editorHeadings = () =>
-    within(screen.getByTestId("budget-editor"))
-      .getAllByRole("heading", { level: 3 })
-      .map((h) => h.textContent);
-  const restoreApiFetch = async () => {
-    const actual =
-      await vi.importActual<typeof import("~/services/api-client")>("~/services/api-client");
-    vi.mocked(apiFetch).mockImplementation(actual.apiFetch as never);
-  };
 
   it("renders a budget from loader data that has only the entries", () => {
     mockLoaderData = { budgetEntries: withBudget };
@@ -1319,13 +1342,6 @@ describe("BudgetContainer behaviour around saved data", () => {
   });
 
   it("a linked saving names the account as it is after a reload", () => {
-    const saver = (name: string) => ({
-      id: "acc-s",
-      name,
-      type: "Saving",
-      balance: 2000,
-      monthlyContribution: 150,
-    });
     const savingLine = row({
       id: "ls",
       name: "Saving",
@@ -1388,7 +1404,6 @@ describe("BudgetContainer behaviour around saved data", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Show what-if: redundancy pay, a spending cut" }),
     );
-    const outcome = () => document.getElementById("runway-outcome")?.textContent ?? "";
     const before = outcome();
     const lump = screen.getByLabelText("Redundancy pay or lump sum") as HTMLInputElement;
     fireEvent.change(lump, { target: { value: "9000" } });
@@ -1429,13 +1444,6 @@ describe("BudgetContainer behaviour around saved data", () => {
       userProfile: { ...salaryProfile, housingStatus: "renting", monthlyHousingCost: 1200 },
     };
     render(<BudgetContainer />);
-    const moneyIn = () => {
-      let card: HTMLElement | null = screen.getByText("Money in each month");
-      while (card && !card.textContent?.includes("£")) {
-        card = card.parentElement;
-      }
-      return card?.textContent ?? "";
-    };
     const before = moneyIn();
     fireEvent.click(screen.getByTestId("budget-category-housing"));
     fireEvent.click(screen.getByRole("button", { name: "Edit your rent" }));
@@ -1607,6 +1615,26 @@ describe("BudgetContainer behaviour around saved data", () => {
     expect(screen.getByText(/Step 1 of/)).toBeDefined();
   });
 
+  const addsOnlyTheEntry = async (
+    budgetEntries: Array<unknown>,
+    userProfile: unknown,
+    slug: string,
+    name: string,
+  ) => {
+    echoCreates();
+    mockLoaderData = { ...baseLoaderData, budgetEntries, userProfile };
+    render(<BudgetContainer />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+    addInEditor(slug, name, "25");
+    await waitFor(() => expect(posted().length).toBeGreaterThan(0));
+    // Let any second save land before counting.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    expect(posted()).toHaveLength(1);
+    expect(posted()[0]).toMatchObject({ name, amount: 25 });
+  };
+
   describe("adding entries in the editor", () => {
     afterEach(restoreApiFetch);
 
@@ -1653,23 +1681,6 @@ describe("BudgetContainer behaviour around saved data", () => {
       });
     });
 
-    const addsOnlyTheEntry = async (
-      budgetEntries: Array<unknown>,
-      userProfile: unknown,
-      slug: string,
-      name: string,
-    ) => {
-      echoCreates();
-      mockLoaderData = { ...baseLoaderData, budgetEntries, userProfile };
-      render(<BudgetContainer />);
-      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
-      addInEditor(slug, name, "25");
-      await waitFor(() => expect(posted().length).toBeGreaterThan(0));
-      // Let any second save land before counting.
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      expect(posted()).toHaveLength(1);
-      expect(posted()[0]).toMatchObject({ name, amount: 25 });
-    };
     const income = row({
       id: "i",
       name: "Salary",
@@ -1723,7 +1734,7 @@ describe("BudgetContainer behaviour around saved data", () => {
         updatedAt: `2026-06-0${i + 1}T08:00:00.000Z`,
       }));
       mockLoaderData = { ...baseLoaderData, budgetEntries: read };
-      vi.mocked(apiFetch).mockResolvedValueOnce({ ...read[2], amount: 350 } as never);
+      vi.mocked(apiFetch).mockResolvedValueOnce({ ...read[2], amount: 350 });
       render(<BudgetContainer />);
       fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
       editAmount("b-3", "350");
@@ -1748,7 +1759,7 @@ describe("BudgetContainer behaviour around saved data", () => {
         /could not save your changes\. Nothing has changed/,
       );
       expect(apiFetchAll).not.toHaveBeenCalled();
-      vi.mocked(apiFetch).mockResolvedValueOnce({ ...withBudget[2], amount: 360 } as never);
+      vi.mocked(apiFetch).mockResolvedValueOnce({ ...withBudget[2], amount: 360 });
       editAmount("b-3", "360");
       await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     });
@@ -1757,17 +1768,10 @@ describe("BudgetContainer behaviour around saved data", () => {
   describe("adding a category", () => {
     afterEach(restoreApiFetch);
 
-    const addCategory = (name: string) => {
-      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
-      fireEvent.click(screen.getByTestId("budget-editor-add-category-btn"));
-      fireEvent.change(screen.getByTestId("new-category-name-input"), { target: { value: name } });
-      fireEvent.click(screen.getByTestId("save-new-category-btn"));
-    };
-
     it("saves the name trimmed and in lower case, and keeps the server's list on the profile", async () => {
       vi.mocked(apiFetch).mockResolvedValueOnce({
         categories: ["subscriptions", "holidays", "gifts"],
-      } as never);
+      });
       mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
       render(<BudgetContainer />);
       addCategory("  Holidays ");
@@ -1785,7 +1789,7 @@ describe("BudgetContainer behaviour around saved data", () => {
     });
 
     it("says so when the profile cannot be saved, and a later save clears it", async () => {
-      vi.mocked(apiFetch).mockResolvedValue({ categories: null } as never);
+      vi.mocked(apiFetch).mockResolvedValue({ categories: null });
       mockUpdateProfile.mockRejectedValueOnce(new Error("offline"));
       mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
       render(<BudgetContainer />);
@@ -1810,13 +1814,6 @@ describe("BudgetContainer behaviour around saved data", () => {
   });
 
   describe("the setup wizard", () => {
-    const toIncomeStep = () => {
-      // Welcome, then the start choice, then income.
-      fireEvent.click(screen.getByTestId("add-suggested-defaults-btn"));
-      fireEvent.click(screen.getByRole("button", { name: /Next/ }));
-      fireEvent.click(screen.getByRole("button", { name: "Start blank" }));
-    };
-
     it("finishing setup marks the budget step and returns to the page", async () => {
       render(<BudgetContainer />);
       fireEvent.click(screen.getByTestId("add-suggested-defaults-btn"));
@@ -1888,7 +1885,9 @@ describe("BudgetContainer behaviour around saved data", () => {
         fireEvent.change(amount, { target: { value: "2000" } });
         fireEvent.click(screen.getByRole("button", { name: "Add entry" }));
         await waitFor(() => expect(posted().length).toBeGreaterThan(0));
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 20);
+        });
         // A budget with no rows yet gets no take-home line added beside it.
         expect(posted()).toHaveLength(1);
         expect(posted()[0]).toMatchObject({ name: "Salary", isIncome: true });

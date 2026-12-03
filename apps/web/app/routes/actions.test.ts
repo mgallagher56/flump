@@ -531,17 +531,17 @@ describe.each(cases)("$route action, intent $intent", (c) => {
   });
 });
 
-describe("tax action, bulk-create-transactions chunking", () => {
-  const bulkArgs = (records: Array<unknown>, cap: Array<unknown>) =>
-    makeArgs({
-      route: "tax",
-      action: taxAction,
-      intent: "bulk-create-transactions",
-      fields: { records: JSON.stringify(records), capPreviousRecordIds: JSON.stringify(cap) },
-      method: "POST",
-      path: "/tax-records/bulk",
-    });
+const bulkArgs = (records: Array<unknown>, cap: Array<unknown>) =>
+  makeArgs({
+    route: "tax",
+    action: taxAction,
+    intent: "bulk-create-transactions",
+    fields: { records: JSON.stringify(records), capPreviousRecordIds: JSON.stringify(cap) },
+    method: "POST",
+    path: "/tax-records/bulk",
+  });
 
+describe("tax action, bulk-create-transactions chunking", () => {
   it("sends exactly 500 records and 500 cap ids as a single request", async () => {
     const fetchMock = respond(200, []);
     globalThis.fetch = fetchMock;
@@ -642,6 +642,18 @@ describe("accounts action, connectBank", () => {
   });
 });
 
+const headersOf = (call: Array<unknown> | undefined) =>
+  (call?.[1] as RequestInit | undefined)?.headers as Record<string, string>;
+
+const bodyOf = (call: Array<unknown> | undefined) =>
+  JSON.parse(String((call?.[1] as RequestInit | undefined)?.body));
+
+const paths = (fetchMock: ReturnType<typeof vi.fn>) =>
+  fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname.replace(/^\/v1/, ""));
+
+const calls = (fetchMock: ReturnType<typeof vi.fn>, method: string) =>
+  fetchMock.mock.calls.filter(([, init]) => ((init as RequestInit)?.method ?? "GET") === method);
+
 describe("accounts action, a mortgage and the property it is on", () => {
   const REQUEST_ID = "4c1f6a2e-0d3b-4e8a-9b7c-2f5e1d0a9c33";
   const MORTGAGE_ID = "00000000-0000-4000-8000-0000000000aa";
@@ -701,14 +713,6 @@ describe("accounts action, a mortgage and the property it is on", () => {
       });
     return fetchMock;
   };
-  const calls = (fetchMock: ReturnType<typeof vi.fn>, method: string) =>
-    fetchMock.mock.calls.filter(([, init]) => ((init as RequestInit)?.method ?? "GET") === method);
-  const paths = (fetchMock: ReturnType<typeof vi.fn>) =>
-    fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname.replace(/^\/v1/, ""));
-  const bodyOf = (call: Array<unknown> | undefined) =>
-    JSON.parse(String((call?.[1] as RequestInit | undefined)?.body));
-  const headersOf = (call: Array<unknown> | undefined) =>
-    (call?.[1] as RequestInit | undefined)?.headers as Record<string, string>;
 
   it("adds the mortgage and its home in one call, linked, keyed from the dialog's request id", async () => {
     const fetchMock = fakeBackend();
@@ -862,19 +866,19 @@ describe("onboarding action", () => {
   });
 });
 
-describe("tax action, receipts on update (E20-N15)", () => {
-  const send = async (fields: Record<string, string>) => {
-    const fetchMock = respond(200);
-    globalThis.fetch = fetchMock;
-    await taxAction(
-      makeArgs({
-        intent: "update-transaction",
-        fields: { id: "t1", ...fields },
-      } as unknown as Case),
-    );
-    return JSON.parse(fetchMock.mock.calls[0][1].body);
-  };
+const send = async (fields: Record<string, string>) => {
+  const fetchMock = respond(200);
+  globalThis.fetch = fetchMock;
+  await taxAction(
+    makeArgs({
+      intent: "update-transaction",
+      fields: { id: "t1", ...fields },
+    } as unknown as Case),
+  );
+  return JSON.parse(fetchMock.mock.calls[0][1].body);
+};
 
+describe("tax action, receipts on update (E20-N15)", () => {
   it("omits receiptData when the form has none, so the stored receipt is kept", async () => {
     const body = await send({ receiptFilename: "a.png", receiptMimeType: "image/png" });
     expect(body).not.toHaveProperty("receiptData");

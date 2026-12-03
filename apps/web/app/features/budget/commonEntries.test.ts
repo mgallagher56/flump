@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { hasCommonEntry, isSameCommonEntry, normaliseEntryName } from "./commonEntries";
+import { isSameCommonEntry, normaliseEntryName } from "./commonEntries";
 
 describe("normaliseEntryName", () => {
   it("trims, lower-cases, reads / as or and & as and, and collapses spaces", () => {
@@ -12,10 +12,10 @@ describe("normaliseEntryName", () => {
   });
 });
 
-describe("isSameCommonEntry", () => {
-  const same = (category: string, a: string, b: string) =>
-    isSameCommonEntry({ category, name: a }, { category, name: b });
+const same = (category: string, a: string, b: string) =>
+  isSameCommonEntry({ category, name: a }, { category, name: b });
 
+describe("isSameCommonEntry", () => {
   it.each([
     ["housing", "Rent / Mortgage", "Rent or mortgage"],
     ["housing", "Rent", "Rent or mortgage"],

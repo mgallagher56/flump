@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { CHECK_IN_ACCOUNTS, CHECK_IN_DETAILS } from "./fixtures";
 import type { AccountDetailInput } from "./snapshotModel";
 import { useCheckIn } from "./useCheckIn";
-import type { SaveSnapshot, SaveSnapshotArgs } from "./useSaveSnapshot";
+import type { SaveSnapshotArgs } from "./useSaveSnapshot";
 
 const [everyday, isa, mortgage, card] = CHECK_IN_ACCOUNTS.map((a) => a.id) as [
   string,
@@ -24,7 +24,7 @@ const setup = (
         accountDetails: opts.details ?? CHECK_IN_DETAILS,
         month: "2026-11",
         open,
-        onSave: onSave as SaveSnapshot,
+        onSave,
         checkedIn: opts.checkedIn,
       }),
     { initialProps: { open: true } },

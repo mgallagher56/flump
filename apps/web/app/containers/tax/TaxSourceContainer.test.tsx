@@ -9,26 +9,25 @@ const current = getCurrentUKTaxYear();
 const start = current.slice(0, 4);
 const previous = getPreviousTaxYear(current);
 
-const rec = (over: Partial<TaxRecord>): TaxRecord =>
-  ({
-    id: "x",
-    userId: "user-1",
-    name: "Record",
-    source: "self-employed",
-    type: "income",
-    category: "self_employed_income",
-    amount: 100,
-    frequency: "monthly",
-    date: `${start}-04-06`,
-    endDate: null,
-    notes: null,
-    receiptFilename: null,
-    receiptMimeType: null,
-    receiptData: null,
-    createdAt: `${start}-04-06T00:00:00Z`,
-    updatedAt: `${start}-04-06T00:00:00Z`,
-    ...over,
-  }) as TaxRecord;
+const rec = (over: Partial<TaxRecord>): TaxRecord => ({
+  id: "x",
+  userId: "user-1",
+  name: "Record",
+  source: "self-employed",
+  type: "income",
+  category: "self_employed_income",
+  amount: 100,
+  frequency: "monthly",
+  date: `${start}-04-06`,
+  endDate: null,
+  notes: null,
+  receiptFilename: null,
+  receiptMimeType: null,
+  receiptData: null,
+  createdAt: `${start}-04-06T00:00:00Z`,
+  updatedAt: `${start}-04-06T00:00:00Z`,
+  ...over,
+});
 
 const records: Array<TaxRecord> = [
   rec({ id: "s1", name: "Design work", amount: 900 }),
@@ -265,6 +264,13 @@ describe("TaxSourceContainer", () => {
   });
 });
 
+const many = (count: number) =>
+  Array.from({ length: count }, (_, i) =>
+    rec({ id: `se-${i}`, name: `Job ${i + 1}`, frequency: "one-off" }),
+  );
+
+const allowanceHeading = () => screen.queryByRole("heading", { name: /allowance/ });
+
 describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
   const next = getNextTaxYear(current);
   beforeEach(() => {
@@ -278,7 +284,6 @@ describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
   });
 
   const strip = () => document.querySelector("[data-density='compact']") as HTMLElement | null;
-  const allowanceHeading = () => screen.queryByRole("heading", { name: /allowance/ });
   // Twelve month-end balances across the tax year, April to March.
   const yearOfBalances = (value: number) =>
     Array.from({ length: 12 }, (_, i) => ({
@@ -507,10 +512,6 @@ describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
   });
 
   it("starts the records drawer open with 8 records and closed with 9, and counts them", () => {
-    const many = (count: number) =>
-      Array.from({ length: count }, (_, i) =>
-        rec({ id: `se-${i}`, name: `Job ${i + 1}`, frequency: "one-off" }),
-      );
     mockRecords = many(8);
     const eight = render(<TaxSourceContainer />);
     expect(screen.getByRole("table")).toBeDefined();

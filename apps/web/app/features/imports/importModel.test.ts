@@ -11,7 +11,7 @@ import {
   takenAccountIds,
 } from "./importModel";
 
-const SAVER = EXISTING_ACCOUNTS[1]?.id as string;
+const SAVER = EXISTING_ACCOUNTS[1]?.id;
 
 describe("importModel", () => {
   it("starts each staged account on its mapping or suggestion, never one account twice", () => {

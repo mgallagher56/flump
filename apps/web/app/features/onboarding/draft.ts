@@ -1,4 +1,4 @@
-import type { TaxRegion, UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
+import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
 import { birthYearFromAge } from "./age";
 import { HOUSING_STATUSES, INITIAL_VALUES } from "./types";
 import type { OnboardingValues } from "./types";
@@ -71,7 +71,7 @@ export function valuesFromProfile(
     values.employmentType = "self-employed";
   }
   if (profile.taxRegion) {
-    values.taxRegion = profile.taxRegion as TaxRegion;
+    values.taxRegion = profile.taxRegion;
   }
   const plan = profile.studentLoanPlans?.[0];
   if (plan) {

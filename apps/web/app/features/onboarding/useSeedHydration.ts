@@ -87,8 +87,8 @@ export function useSeedHydration(apply: (patch: Partial<OnboardingValues>) => vo
       if (isFresh && carriesNumbers) {
         apply(valuesFromSeed(parsed));
       }
-    } catch (err) {
-      console.error("Failed to read onboarding seed:", err);
+    } catch (error) {
+      console.error("Failed to read onboarding seed:", error);
     }
   }, []);
 
