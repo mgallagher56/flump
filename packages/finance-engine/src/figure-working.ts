@@ -194,6 +194,22 @@ export function figureWorkingMismatch(working: FigureWorking): string | null {
   return `FigureWorking sum mismatch for "${working.figureLabel}": parts sum to ${sum}, total is ${total}`;
 }
 
+/** How far a sum working misses its total, as a size only: never an amount. */
+export type FigureWorkingGapSize = "pence" | "pounds" | "large";
+
+/**
+ * The size of a sum working's gap when `figureWorkingMismatch` reports one, else null: "pence"
+ * under £1, "pounds" under £100, "large" from £100. For reporting a hidden working without
+ * sending any figure.
+ */
+export function figureWorkingGapSize(working: FigureWorking): FigureWorkingGapSize | null {
+  if (working.kind !== "sum" || figureWorkingMismatch(working) === null) return null;
+  const gap = Math.abs(sumWorkingParts(working.parts) - working.total);
+  if (gap < 1) return "pence";
+  if (gap < 100) return "pounds";
+  return "large";
+}
+
 /** Thrown by `formatFigureWorking` when a sum working does not add up (a builder bug). */
 export class FigureWorkingMismatchError extends RangeError {
   constructor(message: string) {

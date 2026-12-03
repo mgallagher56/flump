@@ -7,12 +7,37 @@ import {
   type FigureWorking,
   type FigureWorkingPart,
   figureWorkingButtonLabel,
+  figureWorkingGapSize,
   figureWorkingMismatch,
   formatFigureWorking,
   formatWorkingPounds,
   sumWorkingParts,
   withPenceRounding,
 } from "./figure-working.js";
+
+describe("figureWorkingGapSize names how far a working misses, never by how much", () => {
+  const sum = (total: number): FigureWorking => ({
+    kind: "sum",
+    figureLabel: "x",
+    parts: [{ labelKey: "a", sign: "+", amount: 100 }],
+    total,
+  });
+
+  it("is null when the working adds up, and for a formula", () => {
+    expect(figureWorkingGapSize(sum(100))).toBeNull();
+    expect(figureWorkingGapSize({ kind: "formula", figureLabel: "x", sentence: "s" })).toBeNull();
+  });
+
+  it("is pence under £1, pounds under £100, and large from £100", () => {
+    expect(figureWorkingGapSize(sum(100.03))).toBe("pence");
+    expect(figureWorkingGapSize(sum(99.01))).toBe("pence");
+    expect(figureWorkingGapSize(sum(101))).toBe("pounds");
+    expect(figureWorkingGapSize(sum(50))).toBe("pounds");
+    expect(figureWorkingGapSize(sum(199.99))).toBe("pounds");
+    expect(figureWorkingGapSize(sum(200))).toBe("large");
+    expect(figureWorkingGapSize(sum(-100))).toBe("large");
+  });
+});
 
 describe("withPenceRounding caps the rounding part at what rounding can produce", () => {
   const part = (labelKey: string, amount: number): FigureWorkingPart => ({
