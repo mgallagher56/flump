@@ -30,6 +30,7 @@ export default function TabsLayout() {
           <AppHeader
             title={options.title ?? ""}
             orbArea={orbAreaFor(route.name)}
+            routeKey={route.key}
             onOpenMenu={
               route.name === MORE_ROUTE ? undefined : () => navigation.navigate(MORE_ROUTE)
             }
