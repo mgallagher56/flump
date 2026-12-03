@@ -94,7 +94,9 @@ interface KpiCardProps {
 }
 
 /**
- * One card: the label, the figure and its caption read out as one item ("Left over each month,
+ * One KPI card (W1 spec 2.2): the figure card with the fainter figure grain, its eyebrow and foot
+ * in `text.onCard.secondary` (lifted in Midnight, ruling 5). The label, the figure and its caption
+ * are read out as one item ("Left over each month,
  * £125, From your budget"). A link stays its own control under the group; when an `InfoTip` is
  * present it sits beside the label as web's `KpiCard` does.
  */
@@ -123,7 +125,7 @@ function KpiCard({
   const labelNode = (
     <Text
       textStyle="label.md"
-      color="secondary"
+      color="onCardSecondary"
       {...(explain
         ? {
             accessibilityElementsHidden: true,
@@ -135,7 +137,7 @@ function KpiCard({
     </Text>
   );
   return (
-    <Card testID={testID} style={stacked ? styles.cellStacked : styles.cellInRow}>
+    <Card testID={testID} grain="figure" style={stacked ? styles.cellStacked : styles.cellInRow}>
       {explain ? (
         <InfoTip term={label} body={explain} testID={`${testID}-explain`}>
           {labelNode}
@@ -151,12 +153,12 @@ function KpiCard({
           <Money value={value} size="kpi" testID={`${testID}-figure`} />
         )}
         {caption ? (
-          <Text textStyle="body.sm" color="secondary">
+          <Text textStyle="body.sm" color="onCardSecondary">
             {caption}
           </Text>
         ) : null}
         {note ? (
-          <Text textStyle="body.sm" color="secondary" testID={`${testID}-note`}>
+          <Text textStyle="body.sm" color="onCardSecondary" testID={`${testID}-note`}>
             {note}
           </Text>
         ) : null}
@@ -373,6 +375,7 @@ export function KpiStrip({
         {(["first", "second"] as const).map((cell) => (
           <Card
             key={cell}
+            grain="figure"
             testID={`${testID}-loading-${cell}`}
             style={stacked ? styles.cellStacked : styles.cellInRow}
           >
