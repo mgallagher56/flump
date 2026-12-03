@@ -71,6 +71,7 @@ export function findAdviceHits(source: string): Array<AdviceHit> {
     .split("\n")
     .forEach((text, i) => {
       for (const { id, pattern, rule } of ADVICE_PATTERNS) {
+        // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed lexicon patterns run on repo source; bounded quantifiers
         if (pattern.test(text)) {
           hits.push({ id, rule, line: i + 1, text: text.trim() });
         }

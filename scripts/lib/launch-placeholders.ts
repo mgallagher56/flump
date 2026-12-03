@@ -98,6 +98,7 @@ export function scanText(
 ): Array<PlaceholderHit> {
   const hits: Array<PlaceholderHit> = [];
   for (const { id, regex } of PLACEHOLDER_PATTERNS) {
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- build script over repo files; constant pattern, linear
     if (allow.some((a) => a.pattern === id && a.file.test(file))) {
       continue;
     }

@@ -74,16 +74,20 @@ const findWaivers = (source: string): Array<Waiver> => {
   const lines = source.split("\n");
   const waivers: Array<Waiver> = [];
   lines.forEach((text, index) => {
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- test-time scan of repo source; pattern linear, not user input
     if (COMMENT_ONLY.test(text)) {
       return;
     }
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- test-time scan of repo source; pattern linear, not user input
     const isA11y = /a11y/.test(text) && !OK_OVERRIDE.test(text);
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- test-time scan of repo source; pattern linear, not user input
     const isSkip = /tags:\s*\[[^\]]*["']!test["']/.test(text);
     if (!isA11y && !isSkip) {
       return;
     }
 
     // Gather the statement: from this line until its brackets balance (a11y: { ... } may span lines).
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- test-time scan of repo source; pattern linear, not user input
     let statement = text.slice(Math.max(text.search(/a11y|tags/), 0));
     let depth = depthDelta(statement);
     for (let next = index + 1; depth > 0 && next < lines.length; next += 1) {

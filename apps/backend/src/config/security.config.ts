@@ -71,6 +71,7 @@ export function applySecurity(
   // version and the idempotent-replay flag are part of the API (BE-09, docs/api/versioning.md).
   app.enableCors({ origin: origins, credentials: false, exposedHeaders: CORS_EXPOSED_HEADERS });
   app.use(
+    // nosemgrep: ajinabraham.njsscan.good.good_helmet_checks.helmet_header_check_csp, ajinabraham.njsscan.good.good_helmet_checks.helmet_header_referrer_policy -- informational rules confirming CSP and Referrer-Policy are set; not a defect
     helmet({
       contentSecurityPolicy: {
         useDefaults: false,

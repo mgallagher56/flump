@@ -35,6 +35,7 @@ const findViolations = (file: string): Array<string> => {
   const lines = fs.readFileSync(file, "utf8").split("\n");
   const found: Array<string> = [];
   lines.forEach((line, i) => {
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- test-time scan of repo source; pattern linear, not user input
     if (!OUTLINE_NONE.test(line)) {
       return;
     }
