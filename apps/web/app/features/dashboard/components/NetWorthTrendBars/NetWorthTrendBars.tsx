@@ -1,4 +1,8 @@
-import type { NetWorthTrend, NetWorthTrendBar } from "@flump/finance-engine";
+import {
+  type NetWorthTrend,
+  type NetWorthTrendBar,
+  TREND_MAX_GAP_DOTS,
+} from "@flump/finance-engine";
 import { formatMoney, VisuallyHidden } from "@repo/ui";
 import type { FC } from "react";
 import { formatMonth } from "~/features/snapshot/snapshotModel";
@@ -11,17 +15,27 @@ export interface NetWorthTrendBarsProps {
   id?: string;
 }
 
-/** Plot units. The plot is 100 high, so the engine's percentages are used as they are. */
-const PLOT_HEIGHT = 100;
-const BAR_WIDTH = 24;
-const BAR_GAP = 16;
-/** The outline of every bar, about 1.5px at the drawn size, so a very small month still shows. */
-const BAR_STROKE = 3;
-const ZERO_STROKE = 2;
+/** Plot geometry matching the approved prototype (A3, Q4, Q6). */
+const VIEW_WIDTH = 280;
+const VIEW_HEIGHT = 100;
+const TOP = 10;
+const BASE = 92;
+const PLOT_HEIGHT = BASE - TOP;
+const BAR_WIDTH = 18;
+const BAR_RADIUS = 7;
+const GAP_DOT_RADIUS = 2.5;
+const ZERO_STROKE = 1.5;
 
-/** "Net worth at your last 7 monthly check-ins, oldest first." */
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+const xFor = (i: number, n: number): number =>
+  n === 1 ? VIEW_WIDTH - 24 : round2(12 + (i * (VIEW_WIDTH - 36)) / (n - 1));
+
+/** "Net worth at your last 7 monthly check-ins, oldest first." (or singular for 1). */
 export const trendIntro = (count: number): string =>
-  `Net worth at your last ${count} monthly check-ins, oldest first.`;
+  count === 1
+    ? "Net worth at your latest monthly check-in."
+    : `Net worth at your last ${count} monthly check-ins, oldest first.`;
 
 /** "No check-in for August 2026", or "No check-ins from July to September 2026". */
 export const missedLine = (missed: NonNullable<NetWorthTrendBar["missedBefore"]>): string =>
@@ -35,30 +49,41 @@ export const barLine = (bar: NetWorthTrendBar): string => {
   return `${formatMonth(bar.month)}${bar.latest ? ", the latest" : ""}: ${money.spoken ?? money.text}`;
 };
 
+/** "Today: £641,700", appended only when this month has no check-in yet (G8, Q3). */
+export const todayLine = (netWorth: number): string => {
+  const money = formatMoney(netWorth, { fractionDigits: 0 });
+  return `Today: ${money.spoken ?? money.text}`;
+};
+
+type Slot = NetWorthTrendBar | null;
+
 /**
- * The Home hero's trend bars (Midnight and Mint mock-up, owner request of 25 Nov 2026): net worth
- * at the last seven recorded months, oldest on the left, the latest month solid and the others
- * outlined. Every bar runs from a zero line on one uncropped scale (`selectNetWorthTrend`), so a
- * lower month is simply a shorter bar: no arrows, no change figure, no colour for a fall. A break
- * in the check-ins is one empty slot. The drawing is hidden from assistive technology and the same
- * months and figures are read from a visually hidden list instead.
+ * The Home hero's trend bars (A3, G7, G8): rounded solid bars, latest bar full ink and earlier
+ * bars at 58%. When every month shown is above zero, heights follow `fittedHeight` (30% floor to
+ * 100%, or 60% level under 0.5% / £100 or for one month). Whenever any month is zero or below,
+ * bars run from a drawn zero line on one uncropped scale. Each missed month draws one quiet dot on
+ * the baseline (three at most per break). The drawing stays `aria-hidden`; a visually hidden list
+ * reads the check-ins and, when this month has no check-in, today's figure.
  */
 export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
   trend,
   id = "net-worth-trend",
 }) => {
   const slots = trendBars();
-  // One slot per bar, and one empty slot before a bar that follows a break in the check-ins.
-  const placed: Array<{ bar: NetWorthTrendBar; slot: number }> = [];
-  let slot = 0;
+  const plotSlots: Slot[] = [];
   for (const bar of trend.bars) {
     if (bar.missedBefore) {
-      slot += 1;
+      const dots = Math.min(bar.missedBefore.count, TREND_MAX_GAP_DOTS);
+      for (let i = 0; i < dots; i++) plotSlots.push(null);
     }
-    placed.push({ bar, slot });
-    slot += 1;
+    plotSlots.push(bar);
   }
-  const width = slot * (BAR_WIDTH + BAR_GAP) - BAR_GAP;
+
+  const slotCount = plotSlots.length;
+  const fitted = trend.scale === "fitted";
+  const zeroY = fitted ? BASE + 2 : round2(TOP + (trend.zeroLine / 100) * PLOT_HEIGHT);
+  const dotY = fitted ? BASE - 2 : zeroY;
+  const checkIns = trend.bars.filter((b) => !b.isToday);
 
   return (
     <div className={slots.root} data-testid={id} id={id}>
@@ -66,47 +91,68 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
         aria-hidden="true"
         className={slots.plot}
         data-testid={`${id}-plot`}
-        id={`${id}-plot`}
         focusable="false"
-        viewBox={`0 0 ${width} ${PLOT_HEIGHT}`}
+        id={`${id}-plot`}
+        viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
       >
-        {placed.map(({ bar, slot: at }) =>
-          bar.height === 0 ? null : (
+        <line
+          className={slots.zero}
+          data-zero-line="true"
+          opacity={0.35}
+          stroke="currentColor"
+          strokeWidth={ZERO_STROKE}
+          x1={0}
+          x2={VIEW_WIDTH}
+          y1={zeroY}
+          y2={zeroY}
+        />
+        {plotSlots.map((bar, i) => {
+          const cx = xFor(i, slotCount);
+          if (bar === null) {
+            return (
+              <circle
+                className={slots.earlier}
+                cx={cx}
+                cy={dotY}
+                data-gap-dot="true"
+                fill="currentColor"
+                key={`gap-${i}`}
+                opacity={0.55}
+                r={GAP_DOT_RADIUS}
+              />
+            );
+          }
+          const h = round2(((fitted ? bar.fittedHeight : bar.height) / 100) * PLOT_HEIGHT);
+          if (h === 0) return null;
+          const y = fitted ? round2(BASE - h) : round2(TOP + (bar.top / 100) * PLOT_HEIGHT);
+          return (
             <rect
               className={bar.latest ? slots.latest : slots.earlier}
               data-latest={bar.latest ? "true" : "false"}
               data-month={bar.month}
-              fill={bar.latest ? "currentColor" : "none"}
-              height={bar.height}
+              data-today={bar.isToday ? "true" : "false"}
+              fill="currentColor"
+              height={h}
               key={bar.month}
-              stroke="currentColor"
-              strokeWidth={BAR_STROKE}
+              opacity={bar.latest ? 1 : 0.58}
+              rx={BAR_RADIUS}
               width={BAR_WIDTH}
-              x={at * (BAR_WIDTH + BAR_GAP)}
-              y={bar.top}
+              x={round2(cx - BAR_WIDTH / 2)}
+              y={y}
             />
-          ),
-        )}
-        <line
-          className={slots.zero}
-          data-zero-line="true"
-          stroke="currentColor"
-          strokeWidth={ZERO_STROKE}
-          x1={0}
-          x2={width}
-          y1={trend.zeroLine}
-          y2={trend.zeroLine}
-        />
+          );
+        })}
       </svg>
       <VisuallyHidden as="div">
-        <p>{trendIntro(trend.bars.length)}</p>
+        <p>{trendIntro(trend.recordedCount)}</p>
         <ul>
-          {trend.bars.flatMap((bar) => [
+          {checkIns.flatMap((bar) => [
             ...(bar.missedBefore
               ? [<li key={`${bar.month}-missed`}>{missedLine(bar.missedBefore)}</li>]
               : []),
             <li key={bar.month}>{barLine(bar)}</li>,
           ])}
+          {trend.today ? <li key="today">{todayLine(trend.today.netWorth)}</li> : null}
         </ul>
       </VisuallyHidden>
     </div>

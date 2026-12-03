@@ -85,6 +85,7 @@ export const WithTrendBars: Story = {
         netWorth: Number(netWorth),
         allCarried: false,
       })),
+      { fitted: true },
     ),
   },
   play: async ({ canvasElement }) => {
