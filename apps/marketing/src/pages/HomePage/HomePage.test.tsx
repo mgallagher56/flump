@@ -1,3 +1,4 @@
+import { documentDefinitions } from "@repo/ui";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { HelmetProvider } from "react-helmet-async";
@@ -296,4 +297,21 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       expect(svg.getAttribute("aria-hidden")).toBe("true");
     }
   });
+});
+
+/**
+ * The rough-figures and security bands are as tall as their pictures, so their space reserves in
+ * HomePage.styles.ts (MK11) were measured with these picture heights. A picture that changes height
+ * makes its band arrive taller or shorter than reserved and the page changes length as it is read:
+ * measure the bands again on the production build, update the reserves, then these heights.
+ */
+const RESERVES_MEASURED_WITH = { "check-in": 228, security: 212 } as const;
+
+describe("Marketing HomePage band reserves (MK11)", () => {
+  it.each(Object.entries(RESERVES_MEASURED_WITH))(
+    "the %s picture is the height its band's reserve was measured with",
+    (scene, height) => {
+      expect(documentDefinitions[scene as keyof typeof RESERVES_MEASURED_WITH].height).toBe(height);
+    },
+  );
 });

@@ -8,7 +8,9 @@ import { cva } from "@repo/ui/styled-system/css";
  * 390, 768, 1000, 1100, 1280 and 1440px (27 Nov 2026, prototype 11 rebuild; the close re-measured
  * on 28 Nov 2026 for its card stack, 64 to 90rem taking the middle of 1100 and 1280; on the same day
  * the close grew 37px for its sign-in line and the journey shrank 68px, at every width but 768,
- * when its last stop lost the invite button), in non-overlapping
+ * when its last stop lost the invite button; on 3 Dec 2026 the rough figures and security bands
+ * re-measured for W3's taller check-in and security pictures, whose heights HomePage.test.tsx
+ * pins, each value within 2px of the measurement), in non-overlapping
  * ranges cut at the bands' own layout changes (48, 60, 64, 75 and 90rem), and `auto` keeps the real
  * size once seen, so nothing shifts. The reserve is the band's content box: its padding adds to it,
  * so each value is the band's height less its own vertical padding (a border-box value made every
@@ -42,19 +44,19 @@ export const mainContent = cva({
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 3418px" },
     },
     "& > :nth-child(4)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 747px" },
-      "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 686px" },
-      "@media (min-width: 60rem) and (max-width: 74.99rem)": { containIntrinsicSize: "auto 425px" },
-      "@media (min-width: 75rem)": { containIntrinsicSize: "auto 432px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 753px" },
+      "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 692px" },
+      "@media (min-width: 60rem) and (max-width: 74.99rem)": { containIntrinsicSize: "auto 435px" },
+      "@media (min-width: 75rem)": { containIntrinsicSize: "auto 444px" },
     },
     "& > :nth-child(5)": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 899px" },
       "@media (min-width: 48rem)": { containIntrinsicSize: "auto 572px" },
     },
     "& > :nth-child(6)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 462px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 464px" },
       "@media (min-width: 48rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 260px" },
-      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 284px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 286px" },
     },
     "& > :nth-child(7)": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1412px" },
