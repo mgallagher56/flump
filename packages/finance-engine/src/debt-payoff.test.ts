@@ -450,7 +450,7 @@ describe("debt-payoff module", () => {
       promoAprExpiryDate: "2028-01-01",
     };
 
-    for (const tz of [undefined, "America/Los_Angeles", "Pacific/Auckland"]) {
+    for (const tz of [undefined, "UTC", "America/Los_Angeles", "Pacific/Auckland"]) {
       const tzLabel = tz ?? "default";
 
       it(`uses London calendar month at GMT boundary (31 Jan / 1 Feb) in ${tzLabel}`, async () => {
