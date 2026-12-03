@@ -1,6 +1,6 @@
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { MOTION_STORAGE_KEY } from "../../apps/marketing/src/motion/motionScript";
+import { MOTION_STORAGE_KEY } from "../../packages/ui/src/hooks/motionScript";
 import { THEME_STORAGE_KEY } from "../../packages/ui/src/hooks/themeScript";
 import { renderCharacterChapter } from "./chapters/character";
 import { renderChartsChapter } from "./chapters/charts";
