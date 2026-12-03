@@ -1,4 +1,5 @@
 import { type ComponentType, createElement, Fragment, type ReactElement, useState } from "react";
+import { View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup";
 import { accountGroupStates } from "../../components/AccountGroup/AccountGroup.states";
 import { AccountRow } from "../../components/AccountRow";
@@ -46,6 +47,9 @@ import { FlumpLogo } from "../../components/FlumpLogo";
 import { flumpLogoStates } from "../../components/FlumpLogo/FlumpLogo.states";
 import { FormField } from "../../components/FormField";
 import { formFieldStates } from "../../components/FormField/FormField.states";
+import { GrainLayer } from "../../components/GrainLayer";
+import type { GrainLayerProps } from "../../components/GrainLayer/GrainLayer";
+import { grainLayerStates } from "../../components/GrainLayer/GrainLayer.states";
 import { HeroFigure } from "../../components/HeroFigure";
 import { heroFigureStates } from "../../components/HeroFigure/HeroFigure.states";
 import { Icon } from "../../components/Icon";
@@ -114,6 +118,7 @@ import { Toast } from "../../components/Toast";
 import { toastStates } from "../../components/Toast/Toast.states";
 import { WholeNumberInput } from "../../components/WholeNumberInput";
 import { wholeNumberInputStates } from "../../components/WholeNumberInput/WholeNumberInput.states";
+import { useTheme } from "../../theme/ThemeProvider";
 
 interface GalleryState {
   readonly name: string;
@@ -162,6 +167,24 @@ function ConfirmDialogPreview(props: ConfirmDialogProps) {
   );
 }
 
+/** The grain fills its parent, so the gallery gives it a card-sized box on the card surface. */
+function GrainLayerPreview(props: GrainLayerProps) {
+  const theme = useTheme();
+  return createElement(
+    View,
+    {
+      style: {
+        alignSelf: "stretch",
+        height: theme.spacing["32"],
+        borderRadius: theme.radii.panel,
+        backgroundColor: theme.colors["surface.card"],
+        overflow: "hidden",
+      },
+    },
+    createElement(GrainLayer, props),
+  );
+}
+
 /** Every component in `src/components`, with every named state from its `X.states.ts`. */
 export const GALLERY: readonly GalleryEntry[] = [
   entry("Text", Text, textStates),
@@ -177,6 +200,7 @@ export const GALLERY: readonly GalleryEntry[] = [
   entry("Money", Money, moneyStates),
   entry("StatusBadge", StatusBadge, statusBadgeStates),
   entry("Skeleton", Skeleton, skeletonStates),
+  entry("GrainLayer", GrainLayerPreview, grainLayerStates),
   entry("HeroFigure", HeroFigure, heroFigureStates),
   entry("NetWorthTrendBars", NetWorthTrendBars, netWorthTrendBarsStates),
   entry("NetWorthBasisLine", NetWorthBasisLine, netWorthBasisLineStates),
