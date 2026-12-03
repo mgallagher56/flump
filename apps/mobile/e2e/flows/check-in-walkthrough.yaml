@@ -43,6 +43,12 @@ appId: app.flump.mobile
 - extendedWaitUntil:
     visible: "Calculated"
     timeout: 30000
+# M1's taller cards put it under the fold on CI's 320 x 640 dp emulator: scroll to it.
+- scrollUntilVisible:
+    element:
+      id: "check-in-keep"
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: "check-in-keep"
 - extendedWaitUntil:
@@ -51,9 +57,25 @@ appId: app.flump.mobile
     timeout: 60000
 - assertVisible:
     text: "[A-Z][a-z]+ is checked in\\."
+# M1's taller cards put it under the fold on CI's 320 x 640 dp emulator: scroll to it.
+- scrollUntilVisible:
+    element:
+      text: "What changed"
+    direction: DOWN
+    timeout: 15000
 - assertVisible: "What changed"
+- scrollUntilVisible:
+    element:
+      text: "Net worth"
+    direction: DOWN
+    timeout: 15000
 - assertVisible: "Net worth"
 - takeScreenshot: check-in-summary-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "check-in-done"
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: "check-in-done"
 - extendedWaitUntil:
