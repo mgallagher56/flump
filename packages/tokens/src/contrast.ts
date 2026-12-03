@@ -184,16 +184,20 @@ export const GRAIN_PAIRS: Array<Pair> = [
  * figure in text.primary, so both clear 4.5:1 on the fill in both themes. Measured (WCAG): light
  * 8.24:1 and 5.19:1 on mint.400, Midnight 11.48:1 and 8.67:1 on the overlay step.
  */
-export const MINT_CARD_PAIRS: Pair[] = ["text.primary", "text.secondary"].map(
-  (fg): Pair => ({ fg, bg: "surface.mintCard", themes: BOTH, min: 4.5, role: "text" }),
-);
+export const MINT_CARD_PAIRS: Array<Pair> = ["text.primary", "text.secondary"].map((fg): Pair => ({
+  fg,
+  bg: "surface.mintCard",
+  themes: BOTH,
+  min: 4.5,
+  role: "text",
+}));
 
 /**
  * W4 (app redesign; coordinator sign-off, 3 Dec 2026): primary on the check-in Update and No change
  * hover fill (primary.subtleHover, 82% opaque), over the card and over the sheet's overlay.
  * Measured (WCAG): light 4.68:1 and 4.64:1, Midnight 6.39:1 and 6.14:1.
  */
-export const SUBTLE_HOVER_PAIRS: Pair[] = ["surface.card", "surface.overlay"].map(
+export const SUBTLE_HOVER_PAIRS: Array<Pair> = ["surface.card", "surface.overlay"].map(
   (under): Pair => ({
     fg: "primary",
     bg: "primary.subtleHover",
@@ -204,7 +208,7 @@ export const SUBTLE_HOVER_PAIRS: Pair[] = ["surface.card", "surface.overlay"].ma
   }),
 );
 
-export const PASSING_PAIRS: Pair[] = [
+export const PASSING_PAIRS: Array<Pair> = [
   ...GRAIN_PAIRS,
   ...MINT_CARD_PAIRS,
   ...SUBTLE_HOVER_PAIRS,

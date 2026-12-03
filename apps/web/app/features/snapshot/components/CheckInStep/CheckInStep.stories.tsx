@@ -122,7 +122,9 @@ const fillOf = (scope: HTMLElement, className: string) => {
 const leave = async (el: HTMLElement) => {
   await userEvent.unhover(el);
   el.blur();
-  for (const attr of ["data-hover", "data-focus", "data-focus-visible"]) el.removeAttribute(attr);
+  for (const attr of ["data-hover", "data-focus", "data-focus-visible"]) {
+    el.removeAttribute(attr);
+  }
 };
 
 /**

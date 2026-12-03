@@ -3,7 +3,8 @@ import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { sampleBudgetEntries } from "../../sampleBudgetEntries";
 import { AccountLinkNotice } from "../AccountLinkNotice";
-import { BudgetCategoryList, type BudgetCategoryListProps } from "./BudgetCategoryList";
+import { BudgetCategoryList } from "./BudgetCategoryList";
+import type { BudgetCategoryListProps } from "./BudgetCategoryList";
 
 const Stateful = (args: BudgetCategoryListProps) => {
   const [open, setOpen] = useState<string | null>(null);
@@ -38,7 +39,9 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const housing = canvas.getAllByTestId("budget-category-housing")[0];
-    if (!housing) throw new Error("Housing row missing");
+    if (!housing) {
+      throw new Error("Housing row missing");
+    }
     await userEvent.click(housing);
     await expect(housing).toHaveAttribute("aria-expanded", "true");
     await expect(canvas.getAllByText("Entries for housing")[0]).toBeDefined();
@@ -52,7 +55,9 @@ export const WithHousingMeta: Story = {
   args: { metaFor: (cat: string) => (cat === "housing" ? "Renting" : undefined) },
   play: async ({ canvasElement }) => {
     const housing = within(canvasElement).getAllByTestId("budget-category-housing")[0];
-    if (!housing) throw new Error("Housing row missing");
+    if (!housing) {
+      throw new Error("Housing row missing");
+    }
     await expect(within(housing).getByText("Renting")).toBeDefined();
   },
 };
@@ -109,14 +114,18 @@ export const WithSuggestion: Story = {
     );
     await expect(tile).not.toBeNull();
     const note = canvas.getAllByRole("note")[0];
-    if (!note) throw new Error("Suggestion slip missing");
+    if (!note) {
+      throw new Error("Suggestion slip missing");
+    }
     const buttons = Array.from(note.querySelectorAll("button"));
     await expect(buttons.map((b) => b.textContent)).toEqual([
       "Link to Cash ISA",
       "Keep my own figure",
     ]);
     const row = canvas.getAllByTestId("budget-category-savings")[0];
-    if (!row) throw new Error("Savings row missing");
+    if (!row) {
+      throw new Error("Savings row missing");
+    }
     // The amount sits in its own right-aligned column: a whole-pound figure, tabular and bold.
     const figure = within(row).getByTestId("budget-amount-savings");
     await expect(figure.textContent ?? "").toMatch(/^£[\d,]+$/);

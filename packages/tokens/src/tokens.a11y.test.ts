@@ -1205,7 +1205,9 @@ describe("W4 mint card surface and its contrast rows", () => {
   });
 
   it("is part of the shared matrix, so the native theme runs it too", () => {
-    for (const pair of MINT_CARD_PAIRS) expect(PASSING_PAIRS).toContain(pair);
+    for (const pair of MINT_CARD_PAIRS) {
+      expect(PASSING_PAIRS).toContain(pair);
+    }
   });
 });
 
@@ -1263,6 +1265,8 @@ describe("W4 check-in hover fill and its contrast rows", () => {
   });
 
   it("is part of the shared matrix, so the native theme runs it too", () => {
-    for (const pair of SUBTLE_HOVER_PAIRS) expect(PASSING_PAIRS).toContain(pair);
+    for (const pair of SUBTLE_HOVER_PAIRS) {
+      expect(PASSING_PAIRS).toContain(pair);
+    }
   });
 });

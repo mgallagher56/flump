@@ -367,7 +367,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
                     onBlur={() => saveName("firstName")}
                     onChange={(e) => setForm((p) => ({ ...p, firstName: e.target.value || null }))}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") saveName("firstName");
+                      if (e.key === "Enter") {
+                        saveName("firstName");
+                      }
                     }}
                   />
                 )}
@@ -382,7 +384,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
                     onBlur={() => saveName("lastName")}
                     onChange={(e) => setForm((p) => ({ ...p, lastName: e.target.value || null }))}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") saveName("lastName");
+                      if (e.key === "Enter") {
+                        saveName("lastName");
+                      }
                     }}
                   />
                 )}
@@ -436,7 +440,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
                     onChange={(e) => {
                       const v = e.target.value;
                       // Several stored plans are kept as they are unless the user picks one.
-                      if (v === MULTIPLE_PLANS) return;
+                      if (v === MULTIPLE_PLANS) {
+                        return;
+                      }
                       void saveFields("tax", {
                         studentLoanPlans: v === "" ? null : v === "NONE" ? [] : [v],
                       });
@@ -470,7 +476,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
                   size="sm"
                   variant="link"
                   onClick={(e: MouseEvent<HTMLAnchorElement>) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
+                      return;
+                    }
                     e.preventDefault();
                     navigate(link.href);
                   }}

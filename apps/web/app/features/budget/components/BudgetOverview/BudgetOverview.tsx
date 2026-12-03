@@ -1,6 +1,8 @@
-import { type FinancialPicture, selectBudgetOverview } from "@flump/finance-engine";
+import { selectBudgetOverview } from "@flump/finance-engine";
+import type { FinancialPicture } from "@flump/finance-engine";
 import { HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
-import { type FC, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { BudgetEntry } from "~/types/budget";

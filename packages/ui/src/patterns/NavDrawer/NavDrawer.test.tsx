@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { APP_LOOK_CSS, appLookRule } from "../../testing/appLookRules";
 import { NavDrawer } from "./NavDrawer";
 import { navDrawerLink } from "./NavDrawer.styles";

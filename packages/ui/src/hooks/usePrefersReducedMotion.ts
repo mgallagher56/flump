@@ -39,7 +39,9 @@ function subscribeSystem(onChange: () => void): () => void {
 }
 
 function subscribeChosen(onChange: () => void): () => void {
-  if (typeof MutationObserver === "undefined" || typeof document === "undefined") return () => {};
+  if (typeof MutationObserver === "undefined" || typeof document === "undefined") {
+    return () => {};
+  }
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, { attributeFilter: [REDUCE_MOTION_ATTRIBUTE] });
   return () => observer.disconnect();
@@ -100,11 +102,17 @@ export function useMotionPreference(): MotionPreference {
   const system = useSyncExternalStore(subscribeSystem, systemAsks, getServerSnapshot);
   const setChosen = useCallback((on: boolean) => {
     const root = document.documentElement;
-    if (on) root.setAttribute(REDUCE_MOTION_ATTRIBUTE, "reduce");
-    else root.removeAttribute(REDUCE_MOTION_ATTRIBUTE);
+    if (on) {
+      root.setAttribute(REDUCE_MOTION_ATTRIBUTE, "reduce");
+    } else {
+      root.removeAttribute(REDUCE_MOTION_ATTRIBUTE);
+    }
     try {
-      if (on) localStorage.setItem(MOTION_STORAGE_KEY, "reduce");
-      else localStorage.removeItem(MOTION_STORAGE_KEY);
+      if (on) {
+        localStorage.setItem(MOTION_STORAGE_KEY, "reduce");
+      } else {
+        localStorage.removeItem(MOTION_STORAGE_KEY);
+      }
     } catch {
       // Storage blocked (a private window, a strict setting): the choice holds for this page.
     }

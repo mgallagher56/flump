@@ -227,7 +227,7 @@ const TRANSPARENT_MIX = /^color-mix\(in \w+, #([0-9a-f]{6}) ([\d.]+)%, transpare
  * cannot slip through. The web output keeps the color-mix as authored.
  */
 export function toNativeColour(value: string): string {
-  return value.replace(COLOR_MIX, (mix) => {
+  return value.replaceAll(COLOR_MIX, (mix) => {
     const [, hex, percent] = TRANSPARENT_MIX.exec(mix) ?? [];
     if (!hex || !percent) {
       throw new Error(`Cannot write ${mix} for native: only a mix with transparent`);

@@ -1,5 +1,6 @@
 import { Button, Illustration, OrbImage, StatusBadge, usePrefersReducedMotion } from "@repo/ui";
-import { type FC, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC } from "react";
 import type { CheckInSummary as CheckInSummaryModel } from "../../checkInModel";
 import {
   CHECK_IN_COPY,
