@@ -30,9 +30,9 @@ describe("monthlyPayParts", () => {
     expect(sum).toBe(Math.round(base.salary / 12));
   });
 
-  it("with the engine's take-home, shows it to the pound and keeps the sum to the monthly pay", () => {
+  it("given the monthly take-home, moves the pound of rounding to the largest deduction", () => {
     const annual = base.salary - base.incomeTax - base.nationalInsurance - base.pension; // 33,670
-    const parts = monthlyPayParts({ ...base, takeHome: annual });
+    const parts = monthlyPayParts({ ...base, takeHomeMonthly: Math.round(annual / 12) });
     expect(parts.takeHome).toBe(Math.round(annual / 12)); // 2,806, not the derived 2,805
     const sum = Object.values(parts).reduce((a, b) => a + b, 0);
     expect(sum).toBe(Math.round(base.salary / 12));
@@ -51,7 +51,7 @@ describe("monthlyPayParts", () => {
         studentLoan: salary > 30_000 ? (salary - 28_470) * 0.09 : 0,
       };
       const takeHome = salary - f.incomeTax - f.nationalInsurance - f.pension - f.studentLoan;
-      const parts = monthlyPayParts({ ...f, takeHome });
+      const parts = monthlyPayParts({ ...f, takeHomeMonthly: Math.round(takeHome / 12) });
       expect(parts.takeHome).toBe(Math.round(takeHome / 12));
       expect(Object.values(parts).reduce((a, b) => a + b, 0)).toBe(Math.round(salary / 12));
     }
