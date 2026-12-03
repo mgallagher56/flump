@@ -42,7 +42,7 @@ export const ProjectionNotice: FC<ProjectionNoticeProps> = ({ children, lead, cl
     role="note"
   >
     <span className={projectionNoticeIcon()}>
-      <Icon icon={Info} size="sm" />
+      <Icon icon={Info} size="sm" stamp="small" />
     </span>
     <div className={projectionNoticeText()}>
       {lead ? (

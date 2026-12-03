@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import flumpPreset, { flumpMarketingPreset } from "../../panda.preset";
+import flumpPreset, { appLookTheme, flumpMarketingPreset } from "../../panda.preset";
 import {
   densityRadii,
   densitySizes,
@@ -43,7 +43,10 @@ describe("E15 preset wiring", () => {
       expect(extend.tokens, group).toHaveProperty(group);
     }
     expect(extend.textStyles).toBe(textStyles);
-    expect(extend.keyframes).toBe(motionKeyframes);
+    // The orbs' drift keyframes are the web app's look's own (appLookTheme), not the shared preset's.
+    const { drift, ...shared } = motionKeyframes as Record<string, unknown>;
+    expect(extend.keyframes).toEqual(shared);
+    expect(appLookTheme.keyframes).toEqual({ drift });
     expect(extend.semanticTokens.sizes).toBe(densitySizes);
     expect(extend.semanticTokens.spacing).toBe(densitySpacing);
   });

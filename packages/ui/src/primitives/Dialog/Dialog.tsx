@@ -73,6 +73,8 @@ export const Dialog: FC<DialogProps> = ({
           <RadixDialog.Content
             id={id}
             data-testid={id}
+            // The web app rounds all four corners (app-look.css, spec 2.9).
+            data-dialog=""
             aria-modal="true"
             {...focusReturn}
             {...(description ? {} : { "aria-describedby": undefined })}

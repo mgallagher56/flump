@@ -331,7 +331,7 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
                 variant="ghost"
                 onClick={startEditing}
               >
-                <Icon icon={Pencil} size="sm" />
+                <Icon icon={Pencil} size="sm" stamp="small" />
                 Edit
               </Button>
             </div>

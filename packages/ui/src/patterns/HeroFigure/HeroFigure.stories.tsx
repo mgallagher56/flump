@@ -234,3 +234,26 @@ export const WithAsidePhone: Story = {
 };
 
 export const WithAsidePhoneDark: Story = { ...WithAsidePhone, globals: { theme: "dark" } };
+
+/** App redesign 2.3: the hero at 24px, the figure grain over lit corners, the primary glow. */
+const surfacePlay =
+  (base: Story, theme: "light" | "dark", grain: "figure" | "standard"): Story["play"] =>
+  async (ctx) => {
+    await base.play?.(ctx);
+    const block = ctx.canvasElement.querySelector<HTMLElement>(`[data-grain="${grain}"]`);
+    const style = getComputedStyle(block as HTMLElement);
+    await expect(style.backgroundImage).toContain(`grain-${grain}-${theme}`);
+    await expect(style.borderTopLeftRadius).toBe(grain === "figure" ? "24px" : "20px");
+    await expect(style.boxShadow).toContain("inset");
+  };
+
+export const SurfaceLight: Story = { ...Default, play: surfacePlay(Default, "light", "figure") };
+export const SurfaceDark: Story = { ...Dark, play: surfacePlay(Dark, "dark", "figure") };
+export const NotSetSurfaceLight: Story = {
+  ...NotSet,
+  play: surfacePlay(NotSet, "light", "standard"),
+};
+export const NotSetSurfaceDark: Story = {
+  ...NotSetDark,
+  play: surfacePlay(NotSetDark, "dark", "standard"),
+};

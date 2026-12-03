@@ -101,7 +101,7 @@ export const FormField: FC<FormFieldProps> = ({
       ) : null}
       {error ? (
         <p className={classes.error} data-testid={errorId} id={errorId} role="alert">
-          <Icon icon={AlertCircle} size="sm" />
+          <Icon icon={AlertCircle} size="sm" stamp="small" />
           <span className={classes.errorText}>{error}</span>
         </p>
       ) : null}

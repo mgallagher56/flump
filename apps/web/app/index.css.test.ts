@@ -88,4 +88,17 @@ describe("apps/web index.css", () => {
     expect(block).toMatch(/--colors-text-on-hero:\s*CanvasText/);
     expect(block).toMatch(/--colors-text-hero-figure:\s*CanvasText/);
   });
+
+  it("lights the canvas with a faint primary glow at the top, never fixed, gone in forced colours and print", () => {
+    // App redesign 2.10: 1400 by 520px, centred 160px above the page, primary at 7%, scrolls away.
+    const body = /@layer base\s*\{[\s\S]*?\n {2}body\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(body).toMatch(
+      /background-image:\s*radial-gradient\(\s*1400px 520px at 50% -160px,\s*color-mix\(in oklab, var\(--colors-primary\) 7%, transparent\),\s*transparent 70%\s*\)/,
+    );
+    expect(body).toMatch(/background-repeat:\s*no-repeat/);
+    expect(css).not.toMatch(/background-attachment:\s*fixed/);
+    expect(css).toMatch(
+      /@media \(forced-colors: active\), print\s*\{\s*body\s*\{\s*background-image:\s*none;?\s*\}/,
+    );
+  });
 });

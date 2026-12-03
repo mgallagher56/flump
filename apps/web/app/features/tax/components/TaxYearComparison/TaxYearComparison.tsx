@@ -136,7 +136,7 @@ export const TaxYearComparison: FC<TaxYearComparisonProps> = ({
     filters: { section: (g) => g.heading },
   });
   return (
-    <Card padding="lg">
+    <Card grain="standard" padding="lg">
       <div className={root()}>
         <div>
           <h3 className={title()}>Year by year</h3>

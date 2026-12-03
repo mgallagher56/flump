@@ -7,6 +7,7 @@ import {
   isActiveItem,
 } from "../AppShell/AppNav.types";
 import {
+  mobileBottomBarIcon,
   mobileBottomBarLabel,
   mobileBottomBarLink,
   mobileBottomBarList,
@@ -34,21 +35,35 @@ export const MobileBottomBar: FC<MobileBottomBarProps> = ({
 }) => (
   <nav aria-label={label} className={cx(mobileBottomBarRoot(), className)}>
     <ul className={mobileBottomBarList()}>
-      {items.slice(0, MOBILE_BOTTOM_BAR_SLOTS).map((item) => (
-        <li key={item.key}>
-          {renderLink(
-            item,
-            mobileBottomBarLink(),
-            <>
-              {item.icon}
-              <span className={mobileBottomBarLabel()} data-nav-label="">
-                {item.label}
-              </span>
-            </>,
-            isActiveItem(item, activeKey) ? "page" : undefined,
-          )}
-        </li>
-      ))}
+      {items.slice(0, MOBILE_BOTTOM_BAR_SLOTS).map((item) => {
+        const current = isActiveItem(item, activeKey);
+        return (
+          <li key={item.key}>
+            {renderLink(
+              item,
+              mobileBottomBarLink(),
+              <>
+                {item.icon ? (
+                  // The full stamp in the item's ink (currentColor); the current page's is the
+                  // seal in primary ink (spec 2.12). Decorative: the label names the item.
+                  <span
+                    aria-hidden="true"
+                    className={mobileBottomBarIcon()}
+                    data-nav-icon=""
+                    data-seal={current ? "current" : undefined}
+                  >
+                    {item.icon}
+                  </span>
+                ) : null}
+                <span className={mobileBottomBarLabel()} data-nav-label="">
+                  {item.label}
+                </span>
+              </>,
+              current ? "page" : undefined,
+            )}
+          </li>
+        );
+      })}
     </ul>
   </nav>
 );

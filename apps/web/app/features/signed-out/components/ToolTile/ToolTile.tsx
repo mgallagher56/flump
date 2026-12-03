@@ -13,7 +13,14 @@ export interface ToolTileProps {
 /** One calculator tile. Every tool uses the same size and treatment, so none is featured. */
 export const ToolTile: FC<ToolTileProps> = ({ tool }) => (
   <RouterLink className={tileLink()} to={`/tools/${tool.slug}`}>
-    <Card as="article" className={tileCard()} elevation="interactive" padding="lg">
+    <Card
+      grain="standard"
+      material="glass"
+      as="article"
+      className={tileCard()}
+      elevation="interactive"
+      padding="lg"
+    >
       <IconTile domain={tool.domain} icon={TOOL_ICONS[tool.icon]} />
       <Heading as="h2" className={tileTitle()} size="md">
         {tool.title}

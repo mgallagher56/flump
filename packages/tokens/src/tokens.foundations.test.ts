@@ -10,6 +10,7 @@ import {
   fontSizes,
   fonts,
   fontWeights,
+  MEDIUM_DEPTH_KEYS,
   motionKeyframes,
   pageSpacing,
   radii,
@@ -39,6 +40,7 @@ describe("E15 textStyles", () => {
     expect(leaves.map((l) => l.path).sort()).toEqual(
       [
         "display",
+        "pageTitle",
         "heading.xl",
         "heading.lg",
         "heading.md",
@@ -65,19 +67,20 @@ describe("E15 textStyles", () => {
     for (const l of numeric) expect(l.value.fontVariantNumeric, l.path).toBe("tabular-nums");
   });
 
-  it("keeps a 12px floor and 1.2 to 1.6 line heights", () => {
+  it("keeps a 12px floor and 1.2 to 1.6 line heights, the page title's approved 1.15 aside", () => {
     for (const l of leaves) {
       const size = l.value.fontSize;
       if (!size.startsWith("clamp(")) expect(remOf(size), l.path).toBeGreaterThanOrEqual(0.75);
       const lh = Number(l.value.lineHeight);
-      expect(lh, l.path).toBeGreaterThanOrEqual(1.2);
+      // The page title (W1 spec 4, approved with the look on 2 Dec 2026): 1.15 at 32 to 48px.
+      expect(lh, l.path).toBeGreaterThanOrEqual(l.path === "pageTitle" ? 1.15 : 1.2);
       expect(lh, l.path).toBeLessThanOrEqual(1.6);
     }
   });
 
-  it("uses fluid clamp() only on display, heading.xl and numeric.hero, and clamp minimums stay >= 12px", () => {
+  it("uses fluid clamp() only on display, pageTitle, heading.xl and numeric.hero, and clamp minimums stay >= 12px", () => {
     const fluid = leaves.filter((l) => l.value.fontSize.startsWith("clamp(")).map((l) => l.path);
-    expect(fluid.sort()).toEqual(["display", "heading.xl", "numeric.hero"]);
+    expect(fluid.sort()).toEqual(["display", "heading.xl", "numeric.hero", "pageTitle"]);
     for (const l of leaves.filter((x) => fluid.includes(x.path))) {
       expect(remOf(l.value.fontSize.replace("clamp(", ""))).toBeGreaterThanOrEqual(0.75);
     }
@@ -86,7 +89,7 @@ describe("E15 textStyles", () => {
   it("headings and display use the heading face, numeric uses the body face", () => {
     for (const l of leaves) {
       const expected =
-        l.path === "display" || l.path.startsWith("heading.")
+        l.path === "display" || l.path === "pageTitle" || l.path.startsWith("heading.")
           ? fontFamilies.heading
           : fontFamilies.body;
       expect(l.value.fontFamily, l.path).toBe(expected);
@@ -135,6 +138,9 @@ describe("E15 font roles come from one place", () => {
   });
 });
 
+/** The W1 medium depth set has its own rules (below), from the approved prototype. */
+const isMediumDepth = (key: string) => (MEDIUM_DEPTH_KEYS as readonly string[]).includes(key);
+
 describe("E15 elevation", () => {
   it("every elevation shadow, and every semantic shadow, defines base and _dark", () => {
     for (const [key, token] of Object.entries(elevationShadows)) {
@@ -168,7 +174,7 @@ describe("E15 elevation", () => {
   it("light elevation values use only the deep-green ink 15, 42, 42 (no slate, blue or warm sand)", () => {
     const lights = [
       ...Object.entries(elevationShadows)
-        .filter(([key]) => key !== "focus")
+        .filter(([key]) => key !== "focus" && !isMediumDepth(key))
         .map(([key, t]) => [key, (t.value as Record<string, string>).base] as const),
       ...Object.entries(shadows).map(([key, t]) => [key, t.value] as const),
     ].filter(([, v]) => v.includes("rgba("));
@@ -180,9 +186,9 @@ describe("E15 elevation", () => {
     }
   });
 
-  it("every dark elevation key (except focus) has the 1px hairline ring", () => {
+  it("every dark elevation key (except focus and the medium depth set) has the 1px hairline ring", () => {
     for (const [key, token] of Object.entries(elevationShadows)) {
-      if (key === "focus") continue;
+      if (key === "focus" || isMediumDepth(key)) continue;
       expect((token.value as Record<string, string>)._dark, key).toContain(
         "0 0 0 1px rgba(255, 255, 255",
       );
@@ -191,11 +197,97 @@ describe("E15 elevation", () => {
 
   it("dark elevation is a hairline highlight, not a heavy black shadow", () => {
     for (const [key, token] of Object.entries(elevationShadows)) {
-      if (key === "focus") continue;
+      if (key === "focus" || isMediumDepth(key)) continue;
       const dark = (token.value as Record<string, string>)._dark;
       expect(dark, key).toContain("inset 0 1px 0 rgba(255, 255, 255");
       for (const m of dark.matchAll(/rgba\(0, 0, 0, ([\d.]+)\)/g)) {
         expect(Number(m[1]), `${key} black alpha`).toBeLessThanOrEqual(0.3);
+      }
+    }
+  });
+});
+
+describe("W1 medium depth (app redesign 2.1 to 2.11)", () => {
+  const light = (key: string) =>
+    (elevationShadows[key as keyof typeof elevationShadows].value as Record<string, string>).base;
+  const dark = (key: string) =>
+    (elevationShadows[key as keyof typeof elevationShadows].value as Record<string, string>)._dark;
+
+  it("names exactly the prototype's medium depth shadows, each with both themes", () => {
+    expect([...MEDIUM_DEPTH_KEYS].sort()).toEqual(
+      [
+        "buttonOutline",
+        "buttonPrimary",
+        "depth",
+        "heroGlow",
+        "inputInset",
+        "navPill",
+        "radioChecked",
+        "tabCurrent",
+        "tabTrack",
+        "topBar",
+      ].sort(),
+    );
+    for (const key of MEDIUM_DEPTH_KEYS) {
+      expect(elevationShadows).toHaveProperty(key);
+      expect(light(key), key).not.toBe(dark(key));
+    }
+  });
+
+  it("the card depth is the prototype's lit edge, contact shadow and soft lift", () => {
+    // Prototype --p-shadow: edge 0.8 light / 0.1 dark; ink rgb(15 42 42) light, black dark.
+    expect(light("depth")).toBe(
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.06), 0 6px 16px -8px rgba(15, 42, 42, 0.14)",
+    );
+    expect(dark("depth")).toBe(
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 8px 20px -10px rgba(0, 0, 0, 0.55)",
+    );
+  });
+
+  it("the hero glows in the primary colour, with its edge at 0.8 of the card edge", () => {
+    // 0.8 x 0.8 = 0.64 light, 0.8 x 0.1 = 0.08 dark.
+    expect(light("heroGlow")).toBe(
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.64), inset 0 0 0 1px color-mix(in oklab, {colors.primary} 18%, transparent), 0 2px 4px 0 rgba(15, 42, 42, 0.08), 0 18px 36px -18px color-mix(in oklab, {colors.primary} 45%, transparent)",
+    );
+    expect(dark("heroGlow")).toContain("inset 0 1px 0 0 rgba(255, 255, 255, 0.08)");
+    expect(dark("heroGlow")).toContain("0 2px 4px 0 rgba(0, 0, 0, 0.08)");
+  });
+
+  it("scales the lit edge per control as the prototype does", () => {
+    // Top bar 0.5 x edge (0.4 / 0.05), input 0.6 x edge underneath (0.48 / 0.06).
+    expect(light("topBar")).toBe(
+      "inset 0 -1px 0 0 rgba(255, 255, 255, 0.4), 0 10px 24px -20px rgba(15, 42, 42, 0.5)",
+    );
+    expect(dark("topBar")).toBe(
+      "inset 0 -1px 0 0 rgba(255, 255, 255, 0.05), 0 10px 24px -20px rgba(0, 0, 0, 0.5)",
+    );
+    expect(light("inputInset")).toBe(
+      "inset 0 1px 2px 0 rgba(15, 42, 42, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.48)",
+    );
+    expect(dark("inputInset")).toBe(
+      "inset 0 1px 2px 0 rgba(0, 0, 0, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06)",
+    );
+    expect(light("buttonPrimary")).toBe(
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(15, 42, 42, 0.18), 0 6px 14px -6px rgba(15, 42, 42, 0.35)",
+    );
+    expect(light("tabTrack")).toBe("inset 0 1px 3px 0 rgba(15, 42, 42, 0.08)");
+  });
+
+  it("uses only the shadow ink (deep green light, black dark) and white highlights", () => {
+    for (const key of MEDIUM_DEPTH_KEYS) {
+      for (const [theme, value] of [
+        ["light", light(key)],
+        ["dark", dark(key)],
+      ] as const) {
+        const inks = [...value.matchAll(/rgba\((\d+), (\d+), (\d+), [\d.]+\)/g)].map((m) =>
+          m.slice(1, 4).join(","),
+        );
+        const allowed = theme === "light" ? ["15,42,42", "255,255,255"] : ["0,0,0", "255,255,255"];
+        for (const ink of inks) expect(allowed, `${key} ${theme} ${ink}`).toContain(ink);
+        // A white layer is always a lit edge drawn inside the element, never a glow around it.
+        for (const m of value.matchAll(/(?:^|, )(inset )?[^,(]*rgba\(255, 255, 255/g)) {
+          expect(m[1], `${key} ${theme} white layer is inset`).toBe("inset ");
+        }
       }
     }
   });
@@ -262,13 +354,31 @@ describe("E15 motion", () => {
       pendingMinimum: "400ms",
       draw: "600ms",
       scene: "900ms",
+      drift: "16000ms",
     });
     for (const e of Object.values(easings)) expect(e.value).toMatch(/^cubic-bezier\(/);
-    expect(Object.keys(easings).sort()).toEqual(["enter", "exit", "settle", "standard"]);
+    expect(Object.keys(easings).sort()).toEqual(["drift", "enter", "exit", "settle", "standard"]);
+  });
+
+  it("the page title is the approved prototype's: 32 to 48px, 1.15, -0.02em, 700 (W1 spec 4)", () => {
+    expect(textStyles.pageTitle.value).toMatchObject({
+      fontSize: "clamp(2rem, 1.45rem + 1.8vw, 3rem)",
+      lineHeight: "1.15",
+      letterSpacing: "-0.02em",
+      fontWeight: "700",
+    });
+  });
+
+  it("drift moves an orb out to its vector and size and back, transform only (G6, spec 5.2)", () => {
+    expect(motionKeyframes.drift).toEqual({
+      "0%, 100%": { transform: "translate3d(0, 0, 0) scale(1)" },
+      "50%": { transform: "translate3d(var(--orb-dx), var(--orb-dy), 0) scale(var(--orb-ds))" },
+    });
   });
 
   it("defines the motion keyframes", () => {
     expect(Object.keys(motionKeyframes).sort()).toEqual([
+      "drift",
       "fadeIn",
       "pulse",
       "scaleIn",

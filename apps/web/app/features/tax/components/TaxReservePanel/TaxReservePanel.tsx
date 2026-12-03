@@ -104,7 +104,7 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
   return (
     <div className={root()}>
       <div className={paramsAndBreakdown()}>
-        <Card padding="lg">
+        <Card grain="standard" padding="lg">
           <div className={cardBody()}>
             <h3 className={cardTitle()}>Your figures</h3>
             <p className={cardIntro()}>
@@ -138,7 +138,7 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
         </Card>
 
         {result ? (
-          <Card padding="lg">
+          <Card grain="standard" material="glass" padding="lg">
             <div className={cardBody()}>
               <h3 className={cardTitle()}>Workings for {taxYear}</h3>
               <dl className={list()}>

@@ -252,7 +252,7 @@ const Group: FC<GroupProps> = ({ id, title, description, icon, domain, rows, tot
     title={title}
     tone={domain ? undefined : "neutral"}
   >
-    <Card padding="none">
+    <Card grain="standard" material="glass" padding="none">
       <DataList
         className={listInCard()}
         items={rows.map(toItem)}

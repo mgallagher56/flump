@@ -312,7 +312,7 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
                       items={items}
                       trigger={
                         <IconButton label={`Actions for ${record.name}`} size="sm">
-                          <Icon icon={MoreHorizontal} size="sm" />
+                          <Icon icon={MoreHorizontal} size="sm" stamp="small" />
                         </IconButton>
                       }
                     />

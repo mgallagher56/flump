@@ -101,7 +101,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
         <TaxRatesStatusBanner {...ratesContext} />
         {alertText ? (
           <div className={classes.alert} role="alert">
-            <Icon icon={TriangleAlert} size="sm" />
+            <Icon icon={TriangleAlert} size="sm" stamp="small" />
             <span>{alertText}</span>
           </div>
         ) : null}
@@ -118,7 +118,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
           />
         ) : null}
 
-        <Card as="section" className={classes.card} padding="lg">
+        <Card grain="standard" as="section" className={classes.card} padding="lg">
           {step === 1 ? (
             <IncomeStep
               {...common}

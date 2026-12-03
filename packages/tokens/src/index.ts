@@ -4,6 +4,7 @@ import { densityRadii, densitySizes, densitySpacing, pageSpacing } from "./layou
 export * from "./breakpoints.js";
 export * from "./colorScheme.js";
 export * from "./elevation.js";
+export * from "./gradients.js";
 export * from "./layout.js";
 export * from "./motion.js";
 export * from "./typography.js";
@@ -282,6 +283,12 @@ export const semanticTokens = {
       onHero: { value: { base: "{colors.mint.900}", _dark: "{colors.dark.textPrimary}" } },
       // The headline figure on surface.hero: dark ink in light, mint in dark.
       heroFigure: { value: { base: "{colors.mint.900}", _dark: "{colors.dark.primary}" } },
+      // Secondary text on a grained card (G3; STYLE-GUIDE 2.4, 2.5). Light: text.secondary. Midnight:
+      // text.secondary moved 45% towards text.primary in oklab, stored resolved, so the smallest
+      // secondary text on a card clears 5:1 over the grain's worst pixel (tokens.a11y.test.ts).
+      onCard: {
+        secondary: { value: { base: "{colors.mint.700}", _dark: "#dddedf" } },
+      },
     },
 
     // 4. Hairline & Interactive Borders
@@ -423,6 +430,33 @@ export const semanticTokens = {
         edge: { value: { base: "{colors.mint.250}", _dark: "{colors.dark.border}" } },
         // Faint ruled lines: the text colour at 2.5%.
         rule: { value: { base: "rgba(15, 42, 42, 0.025)", _dark: "rgba(241, 238, 232, 0.025)" } },
+      },
+      // The stamp (G5; STYLE-GUIDE 7): the pressed paper seal behind every icon tile glyph and the
+      // small disc behind inline glyphs, as the approved prototype draws them. Paper is the seal's
+      // base, highlight its lit point (40% across, 30% down), edge the lit top rim, press the
+      // pressed-in shade at its foot, shade the drop shadow under it, glint the light under the
+      // glyph. Decorative: the glyph in its area ink clears 3:1 on paper (tokens.a11y.test.ts);
+      // the ring in the area colour needs no contrast.
+      stamp: {
+        paper: { value: { base: "{colors.mint.950}", _dark: "#2a3038" } },
+        highlight: { value: { base: "#f9fcfb", _dark: "#3a414b" } },
+        edge: { value: { base: "rgba(255, 255, 255, 0.8)", _dark: "rgba(255, 255, 255, 0.12)" } },
+        press: { value: { base: "rgba(15, 42, 42, 0.16)", _dark: "rgba(0, 0, 0, 0.4)" } },
+        shade: { value: { base: "rgba(15, 42, 42, 0.18)", _dark: "rgba(0, 0, 0, 0.4)" } },
+        glint: { value: { base: "rgba(255, 255, 255, 0.85)", _dark: "rgba(255, 255, 255, 0.1)" } },
+      },
+      // The grain layer (G1, G2; STYLE-GUIDE 2.7): a still speckle on foreground surfaces, never the
+      // canvas. Drawn by the pre-rendered tiles in packages/ui/src/assets/grain
+      // (scripts/generate-grain-tiles.ts, from the approved prototype's noise). Each value is the
+      // tile's strongest speckle: what the worst pixel lays over the card, for the contrast tests.
+      // `figure` is the fainter tile, on any surface that carries a figure.
+      grain: {
+        standard: {
+          value: { base: "rgba(0, 0, 0, 0.031)", _dark: "rgba(248, 252, 250, 0.078)" },
+        },
+        figure: {
+          value: { base: "rgba(0, 0, 0, 0.016)", _dark: "rgba(248, 252, 250, 0.047)" },
+        },
       },
     },
   },

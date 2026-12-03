@@ -1,0 +1,42 @@
+/*
+ * The grain layer (G1, G2; STYLE-GUIDE 2.7). One tile per strength and theme, pre-rendered by
+ * scripts/generate-grain-tiles.ts: black speckle in light, off-white in dark. Components never name
+ * a tile: they draw `var(--grain-standard, none)` or `var(--grain-figure, none)` as the top
+ * background layer, so a page requests at most the two tiles of its theme, and only once a grained
+ * surface is on it. Bundlers hash the URLs below, so they are cached immutable; `?no-inline` keeps
+ * Vite from turning the smaller tiles (under its 4 kB limit) into `data:` URIs in the CSS, which
+ * would add to the page's CSS weight on every route.
+ *
+ * Theme switching follows the theme script (`.dark` and `data-theme` on <html>) and, with
+ * JavaScript off, the system setting (D30). Forced colours and print drop the layer in each
+ * component (`_highContrast`, `_print`); the variables are emptied here too.
+ */
+:root,
+[data-theme="light"] {
+  --grain-standard: url("./grain-standard-light.webp?no-inline");
+  --grain-figure: url("./grain-figure-light.webp?no-inline");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --grain-standard: url("./grain-standard-dark.webp?no-inline");
+    --grain-figure: url("./grain-figure-dark.webp?no-inline");
+  }
+}
+
+.dark,
+[data-theme="dark"] {
+  --grain-standard: url("./grain-standard-dark.webp?no-inline");
+  --grain-figure: url("./grain-figure-dark.webp?no-inline");
+}
+
+@media (forced-colors: active), print {
+  /* The first selector matches the system-dark rule's weight, so it wins by coming later. */
+  :root:not([data-theme="light"]),
+  :root,
+  [data-theme],
+  .dark {
+    --grain-standard: none;
+    --grain-figure: none;
+  }
+}

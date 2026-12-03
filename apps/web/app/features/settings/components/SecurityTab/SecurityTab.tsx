@@ -78,7 +78,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({
         title="How you sign in"
         tone="neutral"
       >
-        <Card className={sectionCard()}>
+        <Card grain="standard" className={sectionCard()}>
           <div className={accountRow()}>
             <div className={accountIdentity()}>
               <span aria-hidden="true" className={accountIcon()}>
@@ -105,7 +105,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({
               variant="outline"
               onClick={handleSendResetEmail}
             >
-              <Icon icon={KeyRound} size="sm" />
+              <Icon icon={KeyRound} size="sm" stamp="small" />
               Change password
             </Button>
           </div>
@@ -141,7 +141,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({
           title="Invites"
           tone="neutral"
         >
-          <Card className={sectionCard()}>
+          <Card grain="standard" className={sectionCard()}>
             <Button asChild variant="outline">
               <Link to="/app/invites">Manage invites</Link>
             </Button>
@@ -169,7 +169,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({
           title="Imports"
           tone="neutral"
         >
-          <Card className={sectionCard()}>
+          <Card grain="standard" className={sectionCard()}>
             <div>
               <Button asChild size="sm" variant="outline">
                 <a

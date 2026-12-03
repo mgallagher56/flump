@@ -1,12 +1,14 @@
 import { cva } from "../../../styled-system/css";
 
 /**
- * A phone at large text: the bar is narrower than 20rem (375px at 200% text is about 11.7rem;
- * 320px at default text is exactly 20rem, so it does not match). A container query on the bar, not
- * an em media query: rem in a container query follows the root font size (browser text zoom and a
- * root `font-size: 200%`), where an em media query never sees it (phone sweep 4).
+ * A phone at large text: the bar's content box is narrower than 19.5rem. The query measures the
+ * content box, 0.5rem inside the screen (the 0.25rem side insets), so 320px at default text is
+ * 19.5rem and does not match (it keeps its icons); 375px at 200% text is about 11.2rem and does.
+ * A container query on the bar, not an em media query: rem in a container query follows the root
+ * font size (browser text zoom and a root `font-size: 200%`), where an em media query never sees
+ * it (phone sweep 4).
  */
-const LARGE_TEXT_PHONE = "@container bottom-bar (max-width: 19.99rem)";
+const LARGE_TEXT_PHONE = "@container bottom-bar (max-width: 19.49rem)";
 
 export const mobileBottomBarRoot = cva({
   base: {
@@ -92,7 +94,16 @@ export const mobileBottomBarLink = cva({
       outlineColor: "border.focusRing",
       outlineOffset: "-2px",
     },
-    '&[aria-current="page"]': { backgroundColor: "primary.subtle", color: "primary" },
+    // The current page: the raised pill (spec 2.11, shared with the top bar), a lit top rim, a
+    // faint primary edge and a soft drop. Forced colours drop the gradient and shadows.
+    '&[aria-current="page"]': {
+      backgroundColor: "primary.subtle",
+      color: "primary",
+      // Tokens (gradients.bottomBarPill, shadows.bottomBarPill), so they ship once as CSS (G11).
+      backgroundImage: "token(gradients.bottomBarPill)",
+      boxShadow: "bottomBarPill",
+      "@media (forced-colors: active)": { backgroundImage: "none", boxShadow: "none" },
+    },
     // Anything after the label (the sandbox's lock icon) sits beside the item icon as a badge,
     // not in a row under the label, so every label shares one baseline (RESCORE B7). The label
     // carries `data-nav-label`, so this does not depend on whether the item has an icon.
@@ -107,6 +118,56 @@ export const mobileBottomBarLink = cva({
     [LARGE_TEXT_PHONE]: {
       minH: "touch",
       "& > :first-child:not([data-nav-label])": { display: "none" },
+    },
+  },
+});
+
+/**
+ * Each item's icon as the full stamp (spec 2.12): a 32px paper seal with a pressed ring in the
+ * item's ink (currentColor: text.secondary, primary on the current page, so the current page reads
+ * as the mint seal), the ring at 40% light, 50% dark. The glyph is drawn 20px at 0.82 scale, stroke
+ * 2.1, with the themed glint above and a faint press below (the prototype hard-coded the light
+ * glint in both themes; dark takes the dark glint here). Forced colours (R9): a plain system ring,
+ * the glyph in CanvasText (ButtonText on the More button). Print: plain.
+ */
+export const mobileBottomBarIcon = cva({
+  base: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: "0",
+    width: "32px",
+    height: "32px",
+    borderRadius: "full",
+    "--seal-press": {
+      base: "color-mix(in srgb, token(colors.text.primary) 25%, transparent)",
+      _dark: "color-mix(in srgb, token(colors.material.stamp.shade) 62.5%, transparent)",
+    },
+    // Tokens (gradients.stampSeal, shadows.stamp), so they ship once as CSS (G11).
+    background: "token(gradients.stampSeal)",
+    boxShadow: "stamp",
+    "& svg": {
+      width: "20px",
+      height: "20px",
+      scale: "0.82",
+      strokeWidth: "2.1",
+      filter:
+        "drop-shadow(0 1px 0 token(colors.material.stamp.glint)) drop-shadow(0 -0.5px 0 var(--seal-press))",
+    },
+    "@media (forced-colors: active)": {
+      background: "none",
+      boxShadow: "none",
+      borderWidth: "1px",
+      borderStyle: "solid",
+      borderColor: "CanvasText",
+      color: "CanvasText",
+      "button &": { color: "ButtonText", borderColor: "ButtonText" },
+      "& svg": { filter: "none" },
+    },
+    "@media print": {
+      background: "none",
+      boxShadow: "none",
+      "& svg": { filter: "none" },
     },
   },
 });

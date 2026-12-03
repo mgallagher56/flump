@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { appLookRule } from "../../testing/appLookRules";
 import { Dialog } from "./Dialog";
+import { dialogContentRecipe } from "./Dialog.styles";
 
 const Harness = () => {
   const [open, setOpen] = useState(true);
@@ -230,5 +232,16 @@ describe("keyboard inset while open", () => {
     );
     expect(document.documentElement.style.getPropertyValue("--keyboard-inset")).toBe("336px");
     unmount();
+  });
+});
+
+describe("Dialog panel corners (app redesign 2.9)", () => {
+  it("rounds all four corners at 24px at every width, flush edges included", () => {
+    // The web app's look (app-look.css): all four corners, outranking the marketing panel's
+    // top-only and flush-edge corners.
+    expect(dialogContentRecipe.raw()).toBeDefined();
+    expect(appLookRule(':where([data-look="app"]) div[data-dialog] {')).toEqual({
+      "border-radius": "var(--radii-tray)",
+    });
   });
 });

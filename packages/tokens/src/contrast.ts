@@ -16,7 +16,7 @@ export interface Pair {
   fg: string;
   bg: string;
   themes: Theme[];
-  min: 4.5 | 3 | 1.5;
+  min: 5 | 4.5 | 3 | 1.5;
   role: Role;
   /** Surface that an rgba bg (or fg) is composited over. Defaults to surface.card. */
   under?: string;
@@ -115,7 +115,41 @@ export const PRIMARY_FOREGROUND_OK: Record<string, Theme[]> = {
   neutral: ["light", "dark"],
 };
 
+const GRAINS = ["material.grain.standard", "material.grain.figure"];
+
+/**
+ * G4 (app redesign W1; STYLE-GUIDE MC3). Each `material.grain.*` value is the colour of the tile's
+ * strongest speckle, so compositing it over a surface gives the grained card's worst pixel. Text
+ * on cards and KPI cards (surface.card, and surface.overlay where Midnight lifts them) clears
+ * 4.5:1 there at both strengths in both themes; `primary` is the link and outline-button ink.
+ * Small secondary text in Midnight clears 5:1. The hero's own inks clear 4.5:1 on the grained
+ * hero. The stamp glyph in each area ink (chart.series1 to 6, accent) clears 3:1 on the stamp's
+ * paper and on its lit highlight. The stamp's ring is decoration in the area colour and carries
+ * no meaning, so it has no contrast row (SC 1.4.11 does not apply to it).
+ */
+export const GRAIN_PAIRS: Pair[] = [
+  ...["surface.card", "surface.overlay"].flatMap((under) =>
+    GRAINS.flatMap((bg): Pair[] => [
+      ...["text.primary", "text.onCard.secondary", "text.muted", "primary"].map(
+        (fg): Pair => ({ fg, bg, under, themes: BOTH, min: 4.5, role: "text" }),
+      ),
+      { fg: "text.onCard.secondary", bg, under, themes: ["dark"], min: 5, role: "text" },
+    ]),
+  ),
+  ...GRAINS.flatMap((bg) =>
+    ["text.onHero", "text.heroFigure"].map(
+      (fg): Pair => ({ fg, bg, under: "surface.hero", themes: BOTH, min: 4.5, role: "text" }),
+    ),
+  ),
+  ...[...CHART_SERIES.slice(0, 6), "accent"].flatMap((fg) =>
+    ["material.stamp.paper", "material.stamp.highlight"].map(
+      (bg): Pair => ({ fg, bg, themes: BOTH, min: 3, role: "graphic" }),
+    ),
+  ),
+];
+
 export const PASSING_PAIRS: Pair[] = [
+  ...GRAIN_PAIRS,
   ...TEXTS.flatMap((fg) =>
     SURFACES.map((bg): Pair => ({ fg, bg, themes: BOTH, min: 4.5, role: "text" })),
   ),

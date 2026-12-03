@@ -58,7 +58,9 @@ describe("WidgetCard", () => {
     expect(card.getAttribute("data-section-colour")).toBe("sage");
     expect(card.className).toContain("bd-t-c_chart.series2");
     const tile = card.querySelector('[data-tile-tone="sage"]') as HTMLElement;
-    expect(tile.className).toContain("c_chart.series2");
+    // The stamp's ink (G5): ring and glyph in the section colour.
+    // The stamp's ink (G5) comes from app-look.css by the tile's tone.
+    expect(tile.getAttribute("data-tile-tone")).toBe("sage");
     expect(card.className).toContain("cursor_pointer");
     const link = screen.getByTestId("widget-card-savings-link");
     expect(link.className).toContain("inset_0");

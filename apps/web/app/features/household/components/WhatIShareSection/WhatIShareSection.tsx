@@ -28,7 +28,7 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
     title="What I share"
     tone="neutral"
   >
-    <Card className={shareStack()}>
+    <Card grain="standard" className={shareStack()}>
       <Switch
         checked={sharesJointSummary}
         disabled={pending}

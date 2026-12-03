@@ -87,7 +87,7 @@ const AccountDetails: FC = () => {
   if (!accountDetails || accountDetails.length === 0) {
     return (
       <HistorySection>
-        <Card padding="none">
+        <Card grain="standard" padding="none">
           <EmptyState
             description={BALANCE_HISTORY_COPY.emptyDescription}
             headingLevel="h3"

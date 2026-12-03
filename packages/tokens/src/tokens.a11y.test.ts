@@ -3,6 +3,7 @@ import {
   BOTH,
   CHART_SERIES,
   contrast,
+  GRAIN_PAIRS,
   KNOWN_FAILURES,
   luminanceOf,
   PASSING_PAIRS,
@@ -1009,5 +1010,86 @@ describe("Logo K2 tokens", () => {
     for (const theme of BOTH) {
       expect(resolveColor("logo.glint", theme).toLowerCase()).toBe("#f8fcfa");
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// G4 (app redesign W1, MC3): text on a grained card at the tile's worst pixel, and the stamp
+// glyph on its paper. `material.grain.*` is the colour of the tile's strongest speckle, so each
+// row composites it over the surface (`under`) and measures the text on the result.
+// ---------------------------------------------------------------------------
+
+describe("G4 grain and stamp contrast matrix", () => {
+  const rows = (fg: string, bg: string, under?: string) =>
+    GRAIN_PAIRS.filter((p) => p.fg === fg && p.bg === bg && p.under === under);
+
+  it("covers every text role on every grained surface, both strengths, both themes", () => {
+    for (const under of ["surface.card", "surface.overlay"]) {
+      for (const grain of ["material.grain.standard", "material.grain.figure"]) {
+        // Link and outline-button ink is `primary`.
+        for (const fg of ["text.primary", "text.muted", "primary"]) {
+          const found = rows(fg, grain, under);
+          expect(
+            found.map((p) => [p.min, p.themes]),
+            `${fg} on ${grain} over ${under}`,
+          ).toEqual([[4.5, BOTH]]);
+        }
+        // Small secondary text in Midnight: 5:1, above the AA floor.
+        expect(rows("text.onCard.secondary", grain, under).map((p) => [p.min, p.themes])).toEqual([
+          [4.5, BOTH],
+          [5, ["dark"]],
+        ]);
+      }
+    }
+    for (const grain of ["material.grain.standard", "material.grain.figure"]) {
+      for (const fg of ["text.onHero", "text.heroFigure"]) {
+        expect(rows(fg, grain, "surface.hero").map((p) => p.min)).toEqual([4.5]);
+      }
+    }
+  });
+
+  it("checks the stamp glyph in every area ink at 3:1 on the paper and its highlight", () => {
+    const inks = [...CHART_SERIES.slice(0, 6), "accent"];
+    for (const fg of inks) {
+      for (const bg of ["material.stamp.paper", "material.stamp.highlight"]) {
+        const found = GRAIN_PAIRS.filter((p) => p.fg === fg && p.bg === bg);
+        expect(
+          found.map((p) => [p.min, p.role, p.themes]),
+          `${fg} on ${bg}`,
+        ).toEqual([[3, "graphic", BOTH]]);
+      }
+    }
+  });
+
+  it("is part of the shared matrix, so the native theme runs it too", () => {
+    for (const pair of GRAIN_PAIRS) expect(PASSING_PAIRS).toContain(pair);
+  });
+
+  it("composites the speckle: grain lowers the ratio in both themes", () => {
+    for (const theme of BOTH) {
+      const plain = pairContrast(
+        { fg: "text.muted", bg: "surface.overlay", themes: [theme], min: 4.5, role: "text" },
+        theme,
+      );
+      const grained = pairContrast(
+        {
+          fg: "text.muted",
+          bg: "material.grain.standard",
+          under: "surface.overlay",
+          themes: [theme],
+          min: 4.5,
+          role: "text",
+        },
+        theme,
+      );
+      expect(grained, theme).toBeLessThan(plain);
+    }
+  });
+
+  it("the 5:1 threshold fails text that clears only 4.5:1", () => {
+    // By hand: #767676 on white is 4.54:1, above 4.5 and below 5.
+    const ratio = contrast("#767676", "#ffffff", "#ffffff");
+    expect(ratio).toBeGreaterThan(4.5);
+    expect(ratio).toBeLessThan(5);
   });
 });

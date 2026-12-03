@@ -148,3 +148,24 @@ export const Dark: Story = {
     ),
   ],
 };
+
+/** App redesign 2.9: 24px on all four corners, at every width. */
+const cornersPlay =
+  (base: Story): Story["play"] =>
+  async (ctx) => {
+    await base.play?.(ctx);
+    const dialog = await within(ctx.canvasElement.ownerDocument.body).findByRole("dialog");
+    const style = getComputedStyle(dialog);
+    for (const corner of [
+      style.borderTopLeftRadius,
+      style.borderTopRightRadius,
+      style.borderBottomLeftRadius,
+      style.borderBottomRightRadius,
+    ]) {
+      await expect(corner).toBe("24px");
+    }
+  };
+
+export const CornersLight: Story = { ...Default, play: cornersPlay(Default) };
+export const CornersDark: Story = { ...Dark, play: cornersPlay(Dark) };
+export const CornersPhone: Story = { ...Phone, play: cornersPlay(Phone) };

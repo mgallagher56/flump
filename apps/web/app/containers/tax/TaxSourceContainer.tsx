@@ -187,7 +187,7 @@ const TaxSourceContainer: FC = () => {
         variant="outline"
         onClick={() => editor.openAdd(source, "income")}
       >
-        <Icon icon={Plus} size="sm" />
+        <Icon icon={Plus} size="sm" stamp="small" />
         Add income
       </Button>
       <Button
@@ -196,7 +196,7 @@ const TaxSourceContainer: FC = () => {
         variant="outline"
         onClick={() => editor.openAdd(source, "expense")}
       >
-        <Icon icon={Plus} size="sm" />
+        <Icon icon={Plus} size="sm" stamp="small" />
         Add expense
       </Button>
     </span>

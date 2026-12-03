@@ -175,7 +175,7 @@ export const TopBar: FC<TopBarProps> = ({
   navLabel = "Primary",
   className,
 }) => (
-  <header data-sticky-header="" className={cx(topBarRoot(), className)}>
+  <header className={cx(topBarRoot(), className)} data-sticky-header="" data-top-bar="">
     <div className={topBarInner()}>
       {logo && <div className={topBarLogo()}>{logo}</div>}
       <nav aria-label={navLabel} className={topBarNav({ from: linksFrom })}>

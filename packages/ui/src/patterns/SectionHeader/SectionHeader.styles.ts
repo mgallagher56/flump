@@ -32,6 +32,9 @@ export const sectionHeader = sva({
       flexWrap: "wrap",
       alignItems: "center",
       gap: "2",
+      // App redesign 2.14: a section title is 20px, 24px on a wide screen (the prototype grows it
+      // fluidly from 20 to 24px; steps on the type scale here), with the heading tracking.
+      "& h2": { fontSize: { base: "xl", lg: "2xl" }, letterSpacing: "heading" },
     },
     description: {
       margin: "0",

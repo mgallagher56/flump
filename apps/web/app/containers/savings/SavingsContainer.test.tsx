@@ -123,9 +123,9 @@ describe("SavingsContainer", () => {
     expect(screen.getByText("Interest over the next 12 months")).toBeDefined();
     expect(screen.getByText("An estimate, before tax. ISA interest is tax-free.")).toBeDefined();
     expect(screen.queryByText("Average rate")).toBeNull();
-    // A page with accounts still shows its page icon in the header.
-    expect(container.querySelectorAll("svg[data-scene]")).toHaveLength(1);
-    expect(container.querySelector("[data-testid=page-header-illustration]")).not.toBeNull();
+    // No page icon in the header: it went with the redesign (G10, the orbs took its place).
+    expect(container.querySelectorAll("svg[data-scene]")).toHaveLength(0);
+    expect(container.querySelector("[data-testid=page-header-illustration]")).toBeNull();
     expect(screen.getByText("Paid into ISAs this tax year")).toBeDefined();
     // The allowance is shown once, as the KPI: no second ISA bar in the accounts card.
     expect(screen.queryByTestId("isa-allowance")).toBeNull();
@@ -231,9 +231,10 @@ describe("SavingsContainer", () => {
     loader.accounts = [];
     const { container } = render(<SavingsContainer />);
     expect(screen.getByText("No savings accounts yet")).toBeDefined();
-    // One illustration in view: the page icon in the header, none in the empty state.
-    expect(container.querySelectorAll("svg[data-scene]")).toHaveLength(1);
-    expect(container.querySelector("[data-testid=page-header-illustration]")).not.toBeNull();
+    // No illustration in view: the page icon went with the redesign (G10, the orbs took its
+    // place), and the empty state still draws none.
+    expect(container.querySelectorAll("svg[data-scene]")).toHaveLength(0);
+    expect(container.querySelector("[data-testid=page-header-illustration]")).toBeNull();
     expect(screen.queryByRole("region", { name: "Model a change to your savings" })).toBeNull();
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.queryByTestId("hero-figure")).toBeNull();

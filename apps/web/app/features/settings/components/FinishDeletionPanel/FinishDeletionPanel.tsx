@@ -58,6 +58,7 @@ export const FinishDeletionPanel: FC<FinishDeletionPanelProps> = ({ status, onCo
 
   return (
     <Card
+      grain="standard"
       as="section"
       aria-labelledby="finish-deletion-heading"
       className={finishCard()}

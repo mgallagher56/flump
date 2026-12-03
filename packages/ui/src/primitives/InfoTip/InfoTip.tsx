@@ -66,7 +66,7 @@ export const InfoTip: FC<InfoTipProps> = ({
           variant="ghost"
           className={cx(infoTipTriggerRecipe(), className)}
         >
-          <Icon icon={Info} size="sm" />
+          <Icon icon={Info} size="sm" stamp="small" />
         </IconButton>
       }
     >

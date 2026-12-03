@@ -123,7 +123,7 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
               variant="ghost"
               onClick={() => setEditingId(debt.id)}
             >
-              <Icon icon={Pencil} size="sm" />
+              <Icon icon={Pencil} size="sm" stamp="small" />
               <span className={editLabel()}>Edit</span>
             </Button>
           </div>

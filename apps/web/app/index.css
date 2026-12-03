@@ -71,9 +71,23 @@
       Roboto, sans-serif;
     color: var(--colors-text-primary);
     background-color: var(--colors-surface-canvas);
+    /* The canvas glow (app redesign 2.10): a faint primary light above the top of the page. It
+       scrolls with the page (never fixed) and the canvas carries no grain. */
+    background-image: radial-gradient(
+      1400px 520px at 50% -160px,
+      color-mix(in oklab, var(--colors-primary) 7%, transparent),
+      transparent 70%
+    );
+    background-repeat: no-repeat;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (forced-colors: active), print {
+    body {
+      background-image: none;
+    }
   }
 
   h1,

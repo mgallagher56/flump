@@ -2,8 +2,8 @@ import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { BUSINESS_DETAILS } from "../../packages/business-details/src/index";
+import { MOTION_INIT_SCRIPT } from "../../packages/ui/src/hooks/motionScript";
 import { THEME_INIT_SCRIPT } from "../../packages/ui/src/hooks/themeScript";
-import { MOTION_INIT_SCRIPT } from "./src/motion/motionScript";
 
 // A public launch is ALLOW_INDEXING or FLUMP_LAUNCH exactly "true" (packages/business-details).
 // Build-time constants so a launch build drops the placeholder price code (E24-T4).

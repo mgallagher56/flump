@@ -6,6 +6,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
     <header
       class="pos_sticky top_0 z_header w_100% bg-c_color-mix(in_srgb,_token(colors.surface.card)_92%,_transparent) dark:bg-c_color-mix(in_srgb,_token(colors.surface.canvas)_88%,_transparent) systemDark:bg-c_color-mix(in_srgb,_token(colors.surface.canvas)_88%,_transparent) bkdp_blur(14px) bd-b-w_1px border-bottom-style_solid bd-b-c_border pt_env(safe-area-inset-top) pl_max(env(safe-area-inset-left),_calc(0.0625rem_-_1px)) pr_max(env(safe-area-inset-right),_calc(0.0625rem_-_1px)) cq-t_inline-size cq-n_top-bar"
       data-sticky-header=""
+      data-top-bar=""
     >
       <div
         class="d_flex ai_center gap_3 navWide:gap_5 min-h_touch navInline:min-h_18 px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
@@ -67,8 +68,49 @@ exports[`<Header /> > renders as expected by default 1`] = `
           class="d_flex ai_center gap_3 ml_auto flex-sh_0"
         >
           <button
+            aria-pressed="false"
+            data-pause-motion=""
+            title="Pause motion"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-pause d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px"
+              data-stamp="small"
+              data-stamp-stroke=""
+              fill="none"
+              focusable="false"
+              height="16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.75"
+              viewBox="0 0 24 24"
+              width="16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect
+                height="18"
+                rx="1"
+                width="5"
+                x="14"
+                y="3"
+              />
+              <rect
+                height="18"
+                rx="1"
+                width="5"
+                x="5"
+                y="3"
+              />
+            </svg>
+            <span>
+              Pause motion
+            </span>
+          </button>
+          <button
             aria-label="Colour theme: system. Change to light"
-            class="d_inline-flex ai_center jc_center flex-sh_0 w_44px h_44px bdr_full bd-w_0 bg-c_transparent c_text.secondary cursor_pointer motionSafe:trs-prop_background-color,_color motionSafe:trs-dur_fast motionSafe:trs-tmf_standard hover:c_text.primary hover:bg-c_surface.sunken focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px navWide:d_none"
+            class="d_inline-flex ai_center jc_center flex-sh_0 w_44px h_44px bdr_full bd-w_0 bg-c_transparent c_text.secondary cursor_pointer motionSafe:trs-prop_background-color,_color motionSafe:trs-dur_fast motionSafe:trs-tmf_standard hover:c_text.primary hover:bg-c_surface.sunken focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px navRoomy:d_none"
             data-testid="theme-toggle-compact"
             id="theme-toggle-compact"
             title="Colour theme: system"
@@ -110,7 +152,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
             </svg>
           </button>
           <div
-            class="d_none navWide:d_flex"
+            class="d_none navRoomy:d_flex"
           >
             <fieldset
               aria-label="Colour theme"
@@ -288,6 +330,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
     <header
       class="pos_sticky top_0 z_header w_100% bg-c_color-mix(in_srgb,_token(colors.surface.card)_92%,_transparent) dark:bg-c_color-mix(in_srgb,_token(colors.surface.canvas)_88%,_transparent) systemDark:bg-c_color-mix(in_srgb,_token(colors.surface.canvas)_88%,_transparent) bkdp_blur(14px) bd-b-w_1px border-bottom-style_solid bd-b-c_border pt_env(safe-area-inset-top) pl_max(env(safe-area-inset-left),_calc(0.0625rem_-_1px)) pr_max(env(safe-area-inset-right),_calc(0.0625rem_-_1px)) cq-t_inline-size cq-n_top-bar"
       data-sticky-header=""
+      data-top-bar=""
     >
       <div
         class="d_flex ai_center gap_3 navWide:gap_5 min-h_touch navInline:min-h_18 px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
@@ -605,8 +648,49 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
           class="d_flex ai_center gap_3 ml_auto flex-sh_0"
         >
           <button
+            aria-pressed="false"
+            data-pause-motion=""
+            title="Pause motion"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-pause d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px"
+              data-stamp="small"
+              data-stamp-stroke=""
+              fill="none"
+              focusable="false"
+              height="16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.75"
+              viewBox="0 0 24 24"
+              width="16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect
+                height="18"
+                rx="1"
+                width="5"
+                x="14"
+                y="3"
+              />
+              <rect
+                height="18"
+                rx="1"
+                width="5"
+                x="5"
+                y="3"
+              />
+            </svg>
+            <span>
+              Pause motion
+            </span>
+          </button>
+          <button
             aria-label="Colour theme: system. Change to light"
-            class="d_inline-flex ai_center jc_center flex-sh_0 w_44px h_44px bdr_full bd-w_0 bg-c_transparent c_text.secondary cursor_pointer motionSafe:trs-prop_background-color,_color motionSafe:trs-dur_fast motionSafe:trs-tmf_standard hover:c_text.primary hover:bg-c_surface.sunken focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px navWide:d_none"
+            class="d_inline-flex ai_center jc_center flex-sh_0 w_44px h_44px bdr_full bd-w_0 bg-c_transparent c_text.secondary cursor_pointer motionSafe:trs-prop_background-color,_color motionSafe:trs-dur_fast motionSafe:trs-tmf_standard hover:c_text.primary hover:bg-c_surface.sunken focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px navRoomy:d_none"
             data-testid="theme-toggle-compact"
             id="theme-toggle-compact"
             title="Colour theme: system"
@@ -648,7 +732,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
             </svg>
           </button>
           <div
-            class="d_none navWide:d_flex"
+            class="d_none navRoomy:d_flex"
           >
             <fieldset
               aria-label="Colour theme"
@@ -826,6 +910,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
     <header
       class="pos_sticky top_0 z_header w_100% bg-c_color-mix(in_srgb,_token(colors.surface.card)_92%,_transparent) dark:bg-c_color-mix(in_srgb,_token(colors.surface.canvas)_88%,_transparent) systemDark:bg-c_color-mix(in_srgb,_token(colors.surface.canvas)_88%,_transparent) bkdp_blur(14px) bd-b-w_1px border-bottom-style_solid bd-b-c_border pt_env(safe-area-inset-top) pl_max(env(safe-area-inset-left),_calc(0.0625rem_-_1px)) pr_max(env(safe-area-inset-right),_calc(0.0625rem_-_1px)) cq-t_inline-size cq-n_top-bar"
       data-sticky-header=""
+      data-top-bar=""
     >
       <div
         class="d_flex ai_center gap_3 navWide:gap_5 min-h_touch navInline:min-h_18 px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
@@ -887,8 +972,49 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
           class="d_flex ai_center gap_3 ml_auto flex-sh_0"
         >
           <button
+            aria-pressed="false"
+            data-pause-motion=""
+            title="Pause motion"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-pause d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px"
+              data-stamp="small"
+              data-stamp-stroke=""
+              fill="none"
+              focusable="false"
+              height="16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.75"
+              viewBox="0 0 24 24"
+              width="16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect
+                height="18"
+                rx="1"
+                width="5"
+                x="14"
+                y="3"
+              />
+              <rect
+                height="18"
+                rx="1"
+                width="5"
+                x="5"
+                y="3"
+              />
+            </svg>
+            <span>
+              Pause motion
+            </span>
+          </button>
+          <button
             aria-label="Colour theme: system. Change to light"
-            class="d_inline-flex ai_center jc_center flex-sh_0 w_44px h_44px bdr_full bd-w_0 bg-c_transparent c_text.secondary cursor_pointer motionSafe:trs-prop_background-color,_color motionSafe:trs-dur_fast motionSafe:trs-tmf_standard hover:c_text.primary hover:bg-c_surface.sunken focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px navWide:d_none"
+            class="d_inline-flex ai_center jc_center flex-sh_0 w_44px h_44px bdr_full bd-w_0 bg-c_transparent c_text.secondary cursor_pointer motionSafe:trs-prop_background-color,_color motionSafe:trs-dur_fast motionSafe:trs-tmf_standard hover:c_text.primary hover:bg-c_surface.sunken focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px navRoomy:d_none"
             data-testid="theme-toggle-compact"
             id="theme-toggle-compact"
             title="Colour theme: system"
@@ -930,7 +1056,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
             </svg>
           </button>
           <div
-            class="d_none navWide:d_flex"
+            class="d_none navRoomy:d_flex"
           >
             <fieldset
               aria-label="Colour theme"

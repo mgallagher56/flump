@@ -23,6 +23,17 @@ describe("InlineAlert", () => {
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it.each([
+    ["danger", "small"],
+    ["warning", null],
+    ["info", null],
+    ["positive", null],
+    ["neutral", null],
+  ] as const)("stamps the %s icon only as the prototype does (%s)", (tone, stamp) => {
+    const { container } = render(<InlineAlert tone={tone}>Body</InlineAlert>);
+    expect(container.querySelector("svg")?.getAttribute("data-stamp")).toBe(stamp);
+  });
+
   it("renders title, body and action", () => {
     render(
       <InlineAlert title="Rate rises" action={<button type="button">Review</button>}>

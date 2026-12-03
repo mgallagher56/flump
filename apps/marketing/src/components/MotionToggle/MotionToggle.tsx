@@ -1,8 +1,7 @@
-import { VisuallyHidden } from "@repo/ui";
+import { useMotionPreference, VisuallyHidden } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { Waves } from "lucide-react";
 import { type FC, useId } from "react";
-import { useMotionPreference } from "../../motion/useMotionPreference";
 import { motionToggleButton } from "./MotionToggle.styles";
 
 export interface MotionToggleProps {

@@ -292,7 +292,7 @@ const AccountForm: FC<AccountFormProps> = ({
         {isEditing && onDeleteRequest ? (
           <span className={deleteAction()}>
             <Button type="button" variant="dangerSubtle" onClick={onDeleteRequest}>
-              <Icon icon={Trash2} size="sm" />
+              <Icon icon={Trash2} size="sm" stamp="small" />
               Delete account
             </Button>
           </span>

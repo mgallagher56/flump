@@ -134,7 +134,13 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches }) => {
           {table}
         </CollapsibleDrawer>
       ) : (
-        <Card as="section" aria-label="All imports" className={tableCard()} padding="md">
+        <Card
+          grain="standard"
+          as="section"
+          aria-label="All imports"
+          className={tableCard()}
+          padding="md"
+        >
           {table}
         </Card>
       )}

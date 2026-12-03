@@ -32,7 +32,7 @@ export const AccountMappingPanel: FC<AccountMappingPanelProps> = ({
 }) => {
   const headingId = useId();
   return (
-    <Card as="section" aria-labelledby={headingId} padding="md">
+    <Card grain="standard" as="section" aria-labelledby={headingId} padding="md">
       <h2 className={heading()} id={headingId}>
         Match accounts
       </h2>

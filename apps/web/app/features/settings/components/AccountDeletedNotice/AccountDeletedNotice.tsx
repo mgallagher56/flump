@@ -61,7 +61,12 @@ export const AccountDeletedNotice: FC<AccountDeletedNoticeProps> = ({
         id="account-deleted-notice"
         data-testid="account-deleted-notice"
       >
-        <Card as="section" aria-labelledby="account-deleted-heading" className={noticeCard()}>
+        <Card
+          grain="standard"
+          as="section"
+          aria-labelledby="account-deleted-heading"
+          className={noticeCard()}
+        >
           <h1 className={noticeHeading()} id="account-deleted-heading">
             Your account has been deleted
           </h1>

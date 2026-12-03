@@ -111,7 +111,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
             variant="outline"
             onClick={onEditBudget}
           >
-            <Icon icon={Pencil} size="sm" />
+            <Icon icon={Pencil} size="sm" stamp="small" />
             Edit budget
           </Button>
         ) : undefined
@@ -122,7 +122,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
       id="budget-categories"
       title="Where your money goes"
     >
-      <Card padding="lg">
+      <Card grain="standard" material="glass" padding="lg">
         <ul className={slots.list}>
           {rows.map((row) => {
             const open = openCategory === row.category;
@@ -207,7 +207,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
               variant="outline"
               onClick={onAddCategory}
             >
-              <Icon icon={Plus} size="sm" />
+              <Icon icon={Plus} size="sm" stamp="small" />
               Add category
             </Button>
           </div>
