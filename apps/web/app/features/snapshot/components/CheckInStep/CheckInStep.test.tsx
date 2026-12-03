@@ -1,13 +1,13 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FC } from "react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vitest";
 import type { CheckInAnswer, CheckInStep as Step } from "../../checkInModel";
 import { CHECK_IN_ACCOUNTS, CHECK_IN_DETAILS } from "../../fixtures";
 import { useCheckIn } from "../../useCheckIn";
 import type { SaveSnapshot } from "../../useSaveSnapshot";
-import { CheckInStep } from "./CheckInStep";
-import type { CheckInStepLayout } from "./CheckInStep";
+import { CheckInStep, type CheckInStepLayout } from "./CheckInStep";
+import { checkInButton } from "./CheckInStep.styles";
 
 const [everyday, , mortgage, card] = CHECK_IN_ACCOUNTS.map((a) => a.id) as [
   string,
@@ -39,9 +39,7 @@ const Harness: FC<{
     onSave: onSave ?? (async () => true),
   });
   const step = checkIn.steps.find((s) => s.accountId === accountId);
-  if (!step) {
-    return null;
-  }
+  if (!step) return null;
   return (
     <CheckInStep
       checkIn={checkIn}
@@ -164,7 +162,7 @@ describe("CheckInStep", () => {
     const field = screen.getByRole("textbox", { name: /Amount owed now/ });
     await userEvent.type(field, "185900");
     await userEvent.click(screen.getByRole("button", { name: "Update" }));
-    expect(onAnswer.mock.calls[0]?.[1]).toEqual({ kind: "update", value: 185_900 });
+    expect(onAnswer.mock.calls[0]?.[1]).toEqual({ kind: "update", value: 185900 });
   });
 
   it("shows an inline error when the save fails and saves again on Try again", async () => {
@@ -186,5 +184,43 @@ describe("CheckInStep", () => {
     await userEvent.click(screen.getByRole("button", { name: "No change" }));
     await waitFor(() => expect(screen.getByTestId(`checkin-status-${everyday}`)).toBeDefined());
     expect(screen.queryByText("Current balance: £3,360")).toBeNull();
+  });
+
+  describe("button styles", () => {
+    const update = JSON.stringify(checkInButton.raw({ emphasis: "update", isDisabled: false }));
+    const secondary = JSON.stringify(
+      checkInButton.raw({ emphasis: "secondary", isDisabled: false }),
+    );
+    const disabled = JSON.stringify(checkInButton.raw({ emphasis: "update", isDisabled: true }));
+
+    it("hovers with tokens whose text pairs are in the contrast matrix, never a hand mix", () => {
+      for (const css of [update, secondary]) {
+        expect(css).not.toContain("color-mix");
+        // primary.emphasis is proven on the canvas and the card only, not on primary.subtle.
+        expect(css).not.toContain("primary.emphasis");
+      }
+    });
+
+    it("sets its padding, radius and weight only on the outline button, where they beat Button's own", () => {
+      const raw = checkInButton.raw({ emphasis: "update", isDisabled: false }) as Record<
+        string,
+        unknown
+      >;
+      for (const key of ["paddingInline", "borderRadius", "fontWeight", "borderWidth"]) {
+        expect(raw).not.toHaveProperty(key);
+      }
+      expect(JSON.stringify(raw["&[data-variant='outline']"])).toContain('"borderRadius":"lg"');
+    });
+
+    it("draws an enabled Update bold, as the prototype does", () => {
+      expect(update).toContain('"fontWeight":"bold"');
+    });
+
+    it("keeps system colours in forced colours: ButtonText enabled, GrayText disabled", () => {
+      expect(secondary).toContain(
+        '"_highContrast":{"borderColor":"ButtonText","color":"ButtonText"}',
+      );
+      expect(disabled).toContain('"_highContrast":{"borderColor":"GrayText","color":"GrayText"}');
+    });
   });
 });
