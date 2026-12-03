@@ -1,4 +1,4 @@
-import { Button, Card, Illustration, OrbImage } from "@repo/ui";
+import { Button, Card, DocumentIllustration, OrbImage } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { useEffect, useRef } from "react";
 import type { FC } from "react";
@@ -126,7 +126,7 @@ export const RouteErrorState: FC<RouteErrorStateProps> = ({
     >
       <OrbImage className={errorStateOrb()} emphasis="still" tone="sky" />
       <div className={errorStateIllustration()}>
-        <Illustration scene="not-found-app" size="sm" variant="document" />
+        <DocumentIllustration scene="not-found-app" size="sm" />
       </div>
       <Heading ref={headingRef} className={errorStateHeading()} tabIndex={-1}>
         {copy.heading}
