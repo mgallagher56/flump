@@ -162,7 +162,7 @@ const EMPLOYEE_TAKE_HOME_WORKINGS = {
     kind: "formula",
     figureLabel: "pension",
     sentence:
-      "5% employee pension contribution before tax (£1,800 a year) divided by 12 = £150 a month.",
+      "Your 5% pension contribution before tax (£1,800 a year) divided by 12 = £150 a month.",
     total: 150,
   },
 };
@@ -228,7 +228,7 @@ const LATER_YEAR_TAKE_HOME_WORKINGS = {
     kind: "formula",
     figureLabel: "pension",
     sentence:
-      "5% employee pension contribution before tax (£1,800 a year) divided by 12 = £150 a month.",
+      "Your 5% pension contribution before tax (£1,800 a year) divided by 12 = £150 a month.",
     total: 150,
   },
 };
@@ -300,7 +300,7 @@ const PLAN_1_TAKE_HOME_WORKINGS = {
     kind: "formula",
     figureLabel: "pension",
     sentence:
-      "5% employee pension contribution before tax (£1,800 a year) divided by 12 = £150 a month.",
+      "Your 5% pension contribution before tax (£1,800 a year) divided by 12 = £150 a month.",
     total: 150,
   },
 };
