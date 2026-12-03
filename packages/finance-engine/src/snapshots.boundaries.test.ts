@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { selectAccountDeltas, selectNetWorthSeries } from "./snapshots.js";
-import type { NetWorthPoint, SnapshotAccount, SnapshotRow } from "./snapshots.js";
+import type { NetWorthPoint, SnapshotAccount } from "./snapshots.js";
 
 const basis = DEFAULT_NET_WORTH_BASIS;
 const cash: SnapshotAccount = { id: "a", type: "Current" };
 const savings: SnapshotAccount = { id: "b", type: "Saving" };
 
-const row = (accountId: string, year: number, month: number, value: number | string) =>
-  ({ accountId, year, month, value }) as SnapshotRow;
+const row = (accountId: string, year: number, month: number, value: number | string) => ({
+  accountId,
+  year,
+  month,
+  value,
+});
 
 describe("selectNetWorthSeries: which rows count", () => {
   it("ignores an account with an empty id, even when a row has an empty id too", () => {

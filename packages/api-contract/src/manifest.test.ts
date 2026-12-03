@@ -79,9 +79,9 @@ describe("route manifest", () => {
   });
 });
 
-describe("request schemas", () => {
-  const body = (id: string) => allRoutes.find((r) => r.id === id)?.body as never;
+const body = (id: string) => allRoutes.find((r) => r.id === id)?.body as never;
 
+describe("request schemas", () => {
   it("accepts a typical budget create and reports the deprecated alias as valid", () => {
     expect(
       checkAgainst(body("budget.create"), { category: "living", title: "Rent", amount: 900 }).ok,

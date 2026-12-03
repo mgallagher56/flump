@@ -90,10 +90,7 @@ export function hasWebgl(doc: Pick<Document, "createElement"> | undefined): bool
   }
   try {
     const canvas = doc.createElement("canvas");
-    const gl = (canvas.getContext("webgl2") ?? canvas.getContext("webgl")) as
-      | WebGLRenderingContext
-      | WebGL2RenderingContext
-      | null;
+    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
     if (!gl) {
       return false;
     }

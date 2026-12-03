@@ -3,35 +3,6 @@ import { css } from "../../../styled-system/css";
 import { colors, semanticTokens } from "../../tokens";
 import { swatchCard, swatchGrid, swatchMeta, swatchTile } from "./ColorPalette.styles";
 
-function getLuminance(hex: string): number {
-  const cleanHex = hex.replace("#", "");
-  if (cleanHex.length !== 6) {
-    return 0.5;
-  }
-  const r = parseInt(cleanHex.slice(0, 2), 16) / 255;
-  const g = parseInt(cleanHex.slice(2, 4), 16) / 255;
-  const b = parseInt(cleanHex.slice(4, 6), 16) / 255;
-
-  const [a0 = 0, a1 = 0, a2 = 0] = [r, g, b].map((v) => {
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-
-  return a0 * 0.2126 + a1 * 0.7152 + a2 * 0.0722;
-}
-
-function getContrast(hex1: string, hex2: string): string {
-  try {
-    const lum1 = getLuminance(hex1);
-    const lum2 = getLuminance(hex2);
-    const brightest = Math.max(lum1, lum2);
-    const darkest = Math.min(lum1, lum2);
-    const ratio = (brightest + 0.05) / (darkest + 0.05);
-    return `${ratio.toFixed(1)}:1`;
-  } catch {
-    return "N/A";
-  }
-}
-
 // Literal token names keep Panda's static extraction working (no dynamic class building).
 const KEY_SWATCHES = [
   {

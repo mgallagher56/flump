@@ -79,11 +79,13 @@ describe("BreathingRoomPreview", () => {
   });
 });
 
-describe("BreathingRoomPreview modelling", () => {
-  const spending = () => screen.getByLabelText("Change in monthly essential spending");
-  const savings = () => screen.getByLabelText("Change in emergency savings");
-  const delta = () => screen.getByTestId("test-br-delta").textContent;
+const spending = () => screen.getByLabelText("Change in monthly essential spending");
 
+const savings = () => screen.getByLabelText("Change in emergency savings");
+
+const delta = () => screen.getByTestId("test-br-delta").textContent;
+
+describe("BreathingRoomPreview modelling", () => {
   it("models a change to spending alone, and resets it", () => {
     render(<BreathingRoomPreview household="renter" id="test-br" />);
     fireEvent.change(spending(), { target: { value: "100" } });

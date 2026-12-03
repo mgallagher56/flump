@@ -417,7 +417,7 @@ export const getBalanceHistory = defineFlumpTool({
             value: end.value,
             carriedForward: end.carried,
             source: end.source,
-            ...(p.partial ? { partial: true as const } : {}),
+            ...(p.partial && { partial: true as const }),
           });
           continue;
         }
@@ -435,15 +435,15 @@ export const getBalanceHistory = defineFlumpTool({
           value,
           carriedForward: end.carried,
           source: end.source,
-          ...(responseFormat === "detailed" ? { balance: end.value } : {}),
-          ...(p.partial ? { partial: true as const } : {}),
-          ...(added > 0 ? { accountsAdded: added } : {}),
+          ...(responseFormat === "detailed" && { balance: end.value }),
+          ...(p.partial && { partial: true as const }),
+          ...(added > 0 && { accountsAdded: added }),
         });
       }
       return {
         key: g.key,
         label: g.label,
-        ...(g.category ? { category: g.category } : {}),
+        ...(g.category && { category: g.category }),
         isLiability: g.isLiability,
         points,
       };

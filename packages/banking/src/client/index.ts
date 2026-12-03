@@ -1,7 +1,7 @@
 import type { ConsentStatus, FlumpAccountCategory, FlumpBudgetBucket } from "../core/types.js";
 
 export * from "../core/sign-enforcement.js";
-export * from "../core/types.js";
+export type * from "../core/types.js";
 
 /**
  * Checks whether an Open Banking consent is expiring soon (< 7 days until 90-day UK FCA renewal limit).

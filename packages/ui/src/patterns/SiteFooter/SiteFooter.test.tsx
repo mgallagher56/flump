@@ -18,6 +18,8 @@ const columns: Array<SiteFooterColumn> = [
   },
 ];
 
+const item = (name: string) => screen.getByRole("link", { name }).closest("li")?.className ?? "";
+
 describe("SiteFooter", () => {
   it("renders the brand, one named landmark per column and the bottom row", () => {
     render(<SiteFooter blurb="UK calculators." bottom="Company line" columns={columns} />);
@@ -69,8 +71,6 @@ describe("SiteFooter", () => {
     expect(screen.getByRole("contentinfo")).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Footer" });
     expect(within(nav).getAllByRole("link")).toHaveLength(3);
-    const item = (name: string) =>
-      screen.getByRole("link", { name }).closest("li")?.className ?? "";
     expect(item("Phones")).toContain("md:d_none");
     expect(item("Wide")).toContain("md:d_list-item");
     expect(screen.getByText("© 2026 Example Ltd").className).toContain("lg:d_block");

@@ -15,6 +15,8 @@ const result = z.object({
   notes: z.array(z.string()),
 });
 
+const toRate = (p: number | undefined) => (p === undefined ? undefined : p / 100);
+
 export const simulateRetirement = defineFlumpTool({
   name: "simulate_retirement",
   title: "Simulate retirement plan",
@@ -81,7 +83,6 @@ export const simulateRetirement = defineFlumpTool({
     echo("extraMonthlyContributionGbp", args.extraMonthlyContributionGbp);
     echo("statePensionAge", args.statePensionAge);
 
-    const toRate = (p: number | undefined) => (p === undefined ? undefined : p / 100);
     const run = await runRetirementPlan(ctx, {
       retirementAge: args.retirementAge,
       planToAge: args.planToAge,
@@ -96,9 +97,9 @@ export const simulateRetirement = defineFlumpTool({
         higher: toRate(args.higherGrowthPct),
       },
       inflationRate: toRate(args.inflationPct),
-      ...(args.taxFreeLumpSumAtRetirement === undefined
-        ? {}
-        : { withdrawalMethod: args.taxFreeLumpSumAtRetirement ? "lumpSum" : "ufpls" }),
+      ...(args.taxFreeLumpSumAtRetirement !== undefined && {
+        withdrawalMethod: args.taxFreeLumpSumAtRetirement ? "lumpSum" : "ufpls",
+      }),
     });
 
     return {

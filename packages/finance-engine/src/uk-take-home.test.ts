@@ -123,7 +123,7 @@ describe("computeUkTakeHome: E25-T2 vectors", () => {
       const extra = salarySacrificeCapExtraNi(
         Number(v.input.salary),
         Number(v.input.sacrifice),
-        getUkTaxYearRules(v.taxYear as (typeof SUPPORTED_UK_TAX_YEARS)[number]),
+        getUkTaxYearRules(v.taxYear),
       );
       expect(v.input.party === "employer" ? extra.employer : extra.employee).toBeCloseTo(
         v.expected,

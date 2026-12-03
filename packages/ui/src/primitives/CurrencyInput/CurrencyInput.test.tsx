@@ -87,7 +87,7 @@ describe("CurrencyInput", () => {
   it("reports null for empty and never coerces to 0", () => {
     const onValueChange = vi.fn();
     render(<CurrencyInput aria-label="Balance" onValueChange={onValueChange} value={50} />);
-    const input = screen.getByLabelText("Balance") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Balance");
     expect(input.value).toBe("50");
     fireEvent.change(input, { target: { value: "" } });
     expect(onValueChange).toHaveBeenLastCalledWith(null);
@@ -96,14 +96,14 @@ describe("CurrencyInput", () => {
 
   it("starts empty for null and undefined values", () => {
     const { rerender } = render(<CurrencyInput aria-label="Balance" value={null} />);
-    expect((screen.getByLabelText("Balance") as HTMLInputElement).value).toBe("");
+    expect(screen.getByLabelText<HTMLInputElement>("Balance").value).toBe("");
     rerender(<CurrencyInput aria-label="Balance" value={undefined} />);
-    expect((screen.getByLabelText("Balance") as HTMLInputElement).value).toBe("");
+    expect(screen.getByLabelText<HTMLInputElement>("Balance").value).toBe("");
   });
 
   it("preserves non-empty input text when rerendered with value={undefined}", () => {
     const { rerender } = render(<CurrencyInput aria-label="Balance" value={50} />);
-    const input = screen.getByLabelText("Balance") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Balance");
     fireEvent.change(input, { target: { value: "1234" } });
     expect(input.value).toBe("1,234");
     rerender(<CurrencyInput aria-label="Balance" value={undefined} />);
@@ -113,7 +113,7 @@ describe("CurrencyInput", () => {
   it("rejects non-numeric characters", () => {
     const onValueChange = vi.fn();
     render(<CurrencyInput aria-label="Balance" onValueChange={onValueChange} />);
-    const input = screen.getByLabelText("Balance") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Balance");
     fireEvent.change(input, { target: { value: "abc" } });
     expect(onValueChange).not.toHaveBeenCalled();
     expect(input.value).toBe("");
@@ -124,7 +124,7 @@ describe("CurrencyInput", () => {
     const { rerender } = render(
       <CurrencyInput aria-label="Balance" onValueChange={onValueChange} value={null} />,
     );
-    const input = screen.getByLabelText("Balance") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Balance");
     fireEvent.change(input, { target: { value: "12." } });
     rerender(<CurrencyInput aria-label="Balance" onValueChange={onValueChange} value={12} />);
     expect(input.value).toBe("12.");
@@ -132,7 +132,7 @@ describe("CurrencyInput", () => {
 
   it("follows external value changes and formats on blur", () => {
     const { rerender } = render(<CurrencyInput aria-label="Balance" value={10} />);
-    const input = screen.getByLabelText("Balance") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Balance");
     rerender(<CurrencyInput aria-label="Balance" value={2500} />);
     expect(input.value).toBe("2,500");
     fireEvent.change(input, { target: { value: "1234.5" } });
@@ -152,7 +152,7 @@ describe("CurrencyInput min and max", () => {
   it("clamps on blur and emits the settled value", () => {
     const onValueChange = vi.fn();
     render(<CurrencyInput aria-label="Balance" max={1000} min={0} onValueChange={onValueChange} />);
-    const input = screen.getByLabelText("Balance") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Balance");
     fireEvent.change(input, { target: { value: "£1,250" } });
     expect(onValueChange).toHaveBeenLastCalledWith(1250);
     fireEvent.blur(input);
@@ -179,20 +179,20 @@ describe("formatCurrencyInput", () => {
 describe("CurrencyInput edge cases", () => {
   it.each([Number.NaN, Number.POSITIVE_INFINITY])("shows an empty field for %s", (value) => {
     render(<CurrencyInput aria-label="Balance" value={value} />);
-    expect((screen.getByLabelText("Balance") as HTMLInputElement).value).toBe("");
+    expect(screen.getByLabelText<HTMLInputElement>("Balance").value).toBe("");
   });
 
   it("shows 0 for -0 and sub-penny values", () => {
     const { rerender } = render(<CurrencyInput aria-label="Balance" value={-0} />);
-    expect((screen.getByLabelText("Balance") as HTMLInputElement).value).toBe("0");
+    expect(screen.getByLabelText<HTMLInputElement>("Balance").value).toBe("0");
     rerender(<CurrencyInput aria-label="Balance" value={-0.001} />);
-    expect((screen.getByLabelText("Balance") as HTMLInputElement).value).toBe("0");
+    expect(screen.getByLabelText<HTMLInputElement>("Balance").value).toBe("0");
   });
 
   it("rounds to 2dp on blur and emits the rounded value", () => {
     const onValueChange = vi.fn();
     render(<CurrencyInput aria-label="Balance" onValueChange={onValueChange} />);
-    const input = screen.getByLabelText("Balance") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Balance");
     fireEvent.change(input, { target: { value: "1,234.567" } });
     expect(onValueChange).toHaveBeenLastCalledWith(1234.567);
     fireEvent.blur(input);
@@ -231,7 +231,7 @@ describe("grouping while typing (R2-5)", () => {
   it("shows thousands separators as the figure is typed and reports the number", () => {
     const onValueChange = vi.fn();
     render(<CurrencyInput aria-label="Balance" onValueChange={onValueChange} value={null} />);
-    const input = screen.getByRole("textbox", { name: "Balance" }) as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Balance" });
     fireEvent.change(input, { target: { value: "1234" } });
     expect(input.value).toBe("1,234");
     expect(onValueChange).toHaveBeenLastCalledWith(1234);
@@ -242,7 +242,7 @@ describe("grouping while typing (R2-5)", () => {
 
   it("keeps a trailing point and the pence typed so far", () => {
     render(<CurrencyInput aria-label="Balance" value={null} />);
-    const input = screen.getByRole("textbox", { name: "Balance" }) as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Balance" });
     fireEvent.change(input, { target: { value: "1234." } });
     expect(input.value).toBe("1,234.");
     fireEvent.change(input, { target: { value: "1,234.5" } });
@@ -250,21 +250,21 @@ describe("grouping while typing (R2-5)", () => {
   });
 });
 
-describe("typing a decimal figure key by key (R2-5)", () => {
-  /** Inserts each character at the caret, as a browser does, and fires one change per key. */
-  const typeKeys = (input: HTMLInputElement, keys: string) => {
-    for (const key of keys) {
-      const start = input.selectionStart ?? input.value.length;
-      const end = input.selectionEnd ?? start;
-      const value = input.value.slice(0, start) + key + input.value.slice(end);
-      fireEvent.change(input, { target: { value } });
-    }
-  };
+/** Inserts each character at the caret, as a browser does, and fires one change per key. */
+const typeKeys = (input: HTMLInputElement, keys: string) => {
+  for (const key of keys) {
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? start;
+    const value = input.value.slice(0, start) + key + input.value.slice(end);
+    fireEvent.change(input, { target: { value } });
+  }
+};
 
+describe("typing a decimal figure key by key (R2-5)", () => {
   it("keeps the point and the pence", () => {
     const onValueChange = vi.fn();
     render(<CurrencyInput aria-label="Balance" onValueChange={onValueChange} value={null} />);
-    const input = screen.getByRole("textbox", { name: "Balance" }) as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Balance" });
     input.focus();
     typeKeys(input, "3412.50");
     expect(input.value).toBe("3,412.50");
@@ -276,7 +276,7 @@ describe("deleting beside a thousands comma (R2-5)", () => {
   const setup = () => {
     const onValueChange = vi.fn();
     render(<CurrencyInput aria-label="Balance" onValueChange={onValueChange} value={1234} />);
-    const input = screen.getByRole("textbox", { name: "Balance" }) as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Balance" });
     input.focus();
     return { input, onValueChange };
   };
@@ -304,7 +304,7 @@ describe("a comma used as a decimal point (R2-5)", () => {
         value={null}
       />,
     );
-    const input = screen.getByRole("textbox", { name: "Balance" }) as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Balance" });
     fireEvent.change(input, { target: { value: "1" } });
     fireEvent.change(input, { target: { value: "1," } });
     fireEvent.change(input, { target: { value: "1,5" } });
@@ -317,7 +317,7 @@ describe("leading zero handling", () => {
   it("strips leading zeros when typing non-zero digits into a 0 field without breaking 0.50", () => {
     const onValueChange = vi.fn();
     render(<CurrencyInput aria-label="Balance" onValueChange={onValueChange} value={0} />);
-    const input = screen.getByRole("textbox", { name: "Balance" }) as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Balance" });
     expect(input.value).toBe("0");
 
     fireEvent.change(input, { target: { value: "08", selectionStart: 2 } });
@@ -343,14 +343,14 @@ describe("leading zero handling", () => {
   });
 });
 
-describe("the caret while typing", () => {
-  const focused = (value: number) => {
-    render(<CurrencyInput aria-label="Balance" value={value} />);
-    const input = screen.getByRole("textbox", { name: "Balance" }) as HTMLInputElement;
-    input.focus();
-    return input;
-  };
+const focused = (value: number) => {
+  render(<CurrencyInput aria-label="Balance" value={value} />);
+  const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Balance" });
+  input.focus();
+  return input;
+};
 
+describe("the caret while typing", () => {
   it("stays after the digit just typed when regrouping adds a comma before it", () => {
     const input = focused(123_456);
     expect(input.value).toBe("123,456");
@@ -385,7 +385,7 @@ describe("more than one leading zero", () => {
   it("drops all of them", () => {
     const onValueChange = vi.fn();
     render(<CurrencyInput aria-label="Balance" onValueChange={onValueChange} value={0} />);
-    const input = screen.getByRole("textbox", { name: "Balance" }) as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Balance" });
     fireEvent.change(input, { target: { value: "0084", selectionStart: 4 } });
     expect(input.value).toBe("84");
     expect(onValueChange).toHaveBeenLastCalledWith(84);
@@ -404,7 +404,7 @@ describe("editing around a thousands comma (R2-5)", () => {
         value={value}
       />,
     );
-    const input = screen.getByRole("textbox", { name: "Balance" }) as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Balance" });
     input.focus();
     return { input, onValueChange, onInvalid };
   };
@@ -473,7 +473,7 @@ const ControlledBalance = () => {
 describe("following the value from the parent", () => {
   it("empties the field when the parent clears the value to null", () => {
     const { rerender } = render(<CurrencyInput aria-label="Balance" value={50} />);
-    const input = screen.getByRole("textbox", { name: "Balance" }) as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Balance" });
     expect(input.value).toBe("50");
     rerender(<CurrencyInput aria-label="Balance" value={null} />);
     expect(input.value).toBe("");
@@ -481,7 +481,7 @@ describe("following the value from the parent", () => {
 
   it("keeps text that is not a number when the parent stores the null it was given", () => {
     render(<ControlledBalance />);
-    const input = screen.getByRole("textbox", { name: "Balance" }) as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Balance" });
     fireEvent.change(input, { target: { value: "12.3." } });
     expect(input.value).toBe("12.3.");
   });
@@ -510,7 +510,7 @@ describe("with no callbacks supplied", () => {
     window.addEventListener("error", onError);
     try {
       render(<CurrencyInput aria-label="Balance" />);
-      const input = screen.getByRole("textbox", { name: "Balance" }) as HTMLInputElement;
+      const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Balance" });
       fireEvent.change(input, { target: { value: "abc" } });
       fireEvent.change(input, { target: { value: "1.2.3" } });
       // 1.234 rounds to 1.23 on blur, so the settled value differs from what was typed.

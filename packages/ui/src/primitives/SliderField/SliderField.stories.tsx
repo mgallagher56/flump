@@ -130,7 +130,7 @@ export const Currency: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const input = canvas.getByLabelText("Mortgage balance input") as HTMLInputElement;
+    const input = canvas.getByLabelText<HTMLInputElement>("Mortgage balance input");
     await expect(input.value).toBe("£250,000");
     await userEvent.clear(input);
     await userEvent.type(input, "9,999,999");
@@ -144,7 +144,7 @@ export const KeyboardSteps: Story = {
   args: { value: 100, min: 0, max: 500, step: 10 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const slider = canvas.getByRole("slider") as HTMLInputElement;
+    const slider = canvas.getByRole<HTMLInputElement>("slider");
     slider.focus();
     await userEvent.keyboard("{ArrowRight}");
     await expect(slider.value).toBe("110");
@@ -173,7 +173,7 @@ export const NotSet: Story = {
     unitSuffix: "",
   },
   play: async ({ canvasElement }) => {
-    const input = within(canvasElement).getByLabelText("Interest rate input") as HTMLInputElement;
+    const input = within(canvasElement).getByLabelText<HTMLInputElement>("Interest rate input");
     await expect(input.value).toBe("");
   },
 };

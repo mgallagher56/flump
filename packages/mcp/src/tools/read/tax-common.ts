@@ -45,7 +45,7 @@ export function taxYearMonths(taxYear: string): {
   toDate: string;
 } {
   const months = getMonthsForTaxYear(taxYear);
-  return { months, fromDate: `${months[0]}-01`, toDate: `${months[months.length - 1]}-31` };
+  return { months, fromDate: `${months[0]}-01`, toDate: `${months.at(-1)}-31` };
 }
 
 /** The user's tax records that can fall in the tax year, read by date range in the database. */
@@ -68,7 +68,7 @@ function asEngineRecord(r: McpTaxRecord): TaxRecord {
     receiptMimeType: null,
     createdAt: "",
     updatedAt: "",
-  } as TaxRecord;
+  };
 }
 
 /** A record's value in each month of the year, by the engine's own month rule. */

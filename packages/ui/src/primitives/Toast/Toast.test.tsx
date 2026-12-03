@@ -322,7 +322,7 @@ describe("useOptionalToast", () => {
     );
     expect(api).not.toBeNull();
     act(() => {
-      (api as ToastApi | null)?.toast("Saved");
+      api?.toast("Saved");
     });
     expect(screen.getByRole("list", { name: "Notifications" }).textContent).toContain("Saved");
   });

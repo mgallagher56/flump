@@ -96,7 +96,7 @@ describe("PercentInput", () => {
   it("reports parsed numbers and null for empty, never 0", () => {
     const onValueChange = vi.fn();
     render(<PercentInput aria-label="Interest rate" onValueChange={onValueChange} />);
-    const input = screen.getByLabelText("Interest rate") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Interest rate");
     fireEvent.change(input, { target: { value: "4.5" } });
     expect(onValueChange).toHaveBeenLastCalledWith(4.5);
     fireEvent.change(input, { target: { value: "" } });
@@ -116,7 +116,7 @@ describe("PercentInput", () => {
     render(
       <PercentInput aria-label="Interest rate" max={100} min={0} onValueChange={onValueChange} />,
     );
-    const input = screen.getByLabelText("Interest rate") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Interest rate");
     fireEvent.change(input, { target: { value: "250" } });
     fireEvent.blur(input);
     expect(input.value).toBe("100");
@@ -130,7 +130,7 @@ describe("PercentInput", () => {
   it("leaves an empty field empty on blur", () => {
     const onValueChange = vi.fn();
     render(<PercentInput aria-label="Interest rate" max={100} onValueChange={onValueChange} />);
-    const input = screen.getByLabelText("Interest rate") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Interest rate");
     fireEvent.blur(input);
     expect(input.value).toBe("");
     expect(onValueChange).not.toHaveBeenCalled();
@@ -146,7 +146,7 @@ describe("PercentInput", () => {
   it("strips leading zeros when typing into a 0 field while keeping 0.50", () => {
     const onValueChange = vi.fn();
     render(<PercentInput aria-label="Interest rate" onValueChange={onValueChange} value={0} />);
-    const input = screen.getByLabelText("Interest rate") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Interest rate");
     fireEvent.change(input, { target: { value: "05", selectionStart: 2 } });
     expect(input.value).toBe("5");
     expect(onValueChange).toHaveBeenLastCalledWith(5);
@@ -158,7 +158,7 @@ describe("PercentInput", () => {
 
   it("keeps the caret at the start each time a 0 typed there is dropped", () => {
     render(<PercentInput aria-label="Interest rate" value={5} />);
-    const input = screen.getByLabelText("Interest rate") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Interest rate");
     input.focus();
     for (let i = 0; i < 2; i += 1) {
       // "|5" + "0" gives "0|5"; dropping the zero leaves "|5", the same text as before.
@@ -179,7 +179,7 @@ describe("PercentInput with no callbacks supplied", () => {
     window.addEventListener("error", onError);
     try {
       render(<PercentInput aria-label="Interest rate" />);
-      const input = screen.getByLabelText("Interest rate") as HTMLInputElement;
+      const input = screen.getByLabelText<HTMLInputElement>("Interest rate");
       fireEvent.change(input, { target: { value: "4.567" } });
       fireEvent.blur(input);
       // 4.567 at 2 decimal places rounds to 4.57.

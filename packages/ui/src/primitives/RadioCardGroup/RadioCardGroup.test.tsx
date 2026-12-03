@@ -15,14 +15,13 @@ const options: Array<RadioCardOption> = [
   { value: "custom", label: "Custom", disabled: true },
 ];
 
-const isChecked = (name: RegExp) =>
-  (screen.getByRole("radio", { name }) as HTMLInputElement).checked;
+const isChecked = (name: RegExp) => screen.getByRole<HTMLInputElement>("radio", { name }).checked;
 
 describe("RadioCardGroup", () => {
   it("renders a labelled group of native radios sharing one name", () => {
     render(<RadioCardGroup legend="Payoff strategy" options={options} />);
     expect(screen.getByRole("group", { name: "Payoff strategy" }).tagName).toBe("FIELDSET");
-    const radios = screen.getAllByRole("radio") as Array<HTMLInputElement>;
+    const radios = screen.getAllByRole<HTMLInputElement>("radio");
     expect(radios).toHaveLength(3);
     expect(new Set(radios.map((r) => r.name)).size).toBe(1);
     expect(radios.every((r) => r.type === "radio")).toBe(true);
@@ -32,7 +31,7 @@ describe("RadioCardGroup", () => {
     // Real Tab and ArrowDown behaviour is asserted in the stories' play() in the browser; the DOM
     // test environment has no native radio navigation, so here we pin the preconditions for it.
     render(<RadioCardGroup defaultValue="avalanche" legend="Payoff strategy" options={options} />);
-    const radios = screen.getAllByRole("radio") as Array<HTMLInputElement>;
+    const radios = screen.getAllByRole<HTMLInputElement>("radio");
     expect(new Set(radios.map((r) => r.name)).size).toBe(1);
     expect(radios.every((r) => !r.hasAttribute("tabindex"))).toBe(true);
     expect(radios.filter((r) => r.checked)).toHaveLength(1);
@@ -69,12 +68,10 @@ describe("RadioCardGroup", () => {
 
   it("disables single options and the whole group", () => {
     const { rerender } = render(<RadioCardGroup legend="Payoff strategy" options={options} />);
-    expect((screen.getByRole("radio", { name: /Custom/ }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: /Custom/ }).disabled).toBe(true);
     rerender(<RadioCardGroup disabled legend="Payoff strategy" options={options} />);
-    expect((screen.getByRole("group") as HTMLFieldSetElement).disabled).toBe(true);
-    expect((screen.getAllByRole("radio") as Array<HTMLInputElement>).every((r) => r.disabled)).toBe(
-      true,
-    );
+    expect(screen.getByRole<HTMLFieldSetElement>("group").disabled).toBe(true);
+    expect(screen.getAllByRole<HTMLInputElement>("radio").every((r) => r.disabled)).toBe(true);
   });
 
   it("associates hint and error with the group", () => {
@@ -92,10 +89,15 @@ describe("RadioCardGroup", () => {
   });
 });
 
+const hintOf = (name: string) => {
+  const ref = screen.getByRole("group", { name }).getAttribute("aria-describedby");
+  return document.getElementById(ref ?? "")?.textContent;
+};
+
 describe("RadioCardGroup defaults and ids", () => {
   it("is not required by default and gives the radios a real shared name", () => {
     render(<RadioCardGroup legend="Payoff strategy" options={options} />);
-    const radios = screen.getAllByRole("radio") as Array<HTMLInputElement>;
+    const radios = screen.getAllByRole<HTMLInputElement>("radio");
     expect(radios.some((radio) => radio.required)).toBe(false);
     expect(radios[0]?.name).not.toBe("");
   });
@@ -112,10 +114,6 @@ describe("RadioCardGroup defaults and ids", () => {
         <RadioCardGroup hint="Second hint" legend="Two" options={options} />
       </>,
     );
-    const hintOf = (name: string) => {
-      const ref = screen.getByRole("group", { name }).getAttribute("aria-describedby");
-      return document.getElementById(ref ?? "")?.textContent;
-    };
     expect(hintOf("One")).toBe("First hint");
     expect(hintOf("Two")).toBe("Second hint");
   });

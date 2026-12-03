@@ -43,7 +43,7 @@ export const defaulted = (field: string, value: number | string, reason: string)
 
 export const derived = (field: string, reason: string, value?: number | string): Assumption => ({
   field,
-  ...(value === undefined ? {} : { value }),
+  ...(value !== undefined && { value }),
   source: "derived",
   reason,
 });

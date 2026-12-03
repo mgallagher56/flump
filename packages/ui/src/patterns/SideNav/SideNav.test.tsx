@@ -37,6 +37,10 @@ describe("SideNav", () => {
   });
 });
 
+// No empty badge pill beside Budget either.
+const hasBadge = (link: HTMLElement) =>
+  Array.from(link.querySelectorAll("span")).some((s) => s.className === sideNavBadge());
+
 describe("SideNav entries", () => {
   it("shows a badge only beside an entry that has one", () => {
     render(
@@ -49,9 +53,6 @@ describe("SideNav entries", () => {
     );
     expect(screen.getByRole("link", { name: /Accounts/ }).textContent).toBe("Accounts3");
     expect(screen.getByRole("link", { name: "Budget" }).textContent).toBe("Budget");
-    // No empty badge pill beside Budget either.
-    const hasBadge = (link: HTMLElement) =>
-      Array.from(link.querySelectorAll("span")).some((s) => s.className === sideNavBadge());
     expect(hasBadge(screen.getByRole("link", { name: "Budget" }))).toBe(false);
     expect(hasBadge(screen.getByRole("link", { name: /Accounts/ }))).toBe(true);
   });

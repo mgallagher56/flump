@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import { UpsertRetirementPlanRequest } from "./domains/retirement.js";
 
-describe("UpsertRetirementPlanRequest ages", () => {
-  const ok = (body: Record<string, unknown>) => UpsertRetirementPlanRequest.safeParse(body).success;
+const ok = (body: Record<string, unknown>) => UpsertRetirementPlanRequest.safeParse(body).success;
 
+describe("UpsertRetirementPlanRequest ages", () => {
   it("needs the plan-to age to be after the retirement age", () => {
     // The rule: planToAge must be greater than retirementAge, so 68 after 67 passes, and the same
     // age or an earlier one is refused.

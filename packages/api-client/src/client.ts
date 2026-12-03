@@ -137,7 +137,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         settle();
       };
       if (signal?.aborted) {
-        return onAbort();
+        onAbort();
+        return;
       }
       signal?.addEventListener("abort", onAbort, { once: true });
       timer = setTimeout(
@@ -146,8 +147,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       );
       refreshOnce().then(
         (outcome) => finish(() => resolve(outcome)),
-        (cause) =>
-          finish(() => reject(new BackendError("unavailable", path, undefined, { cause }))),
+        (error) =>
+          finish(() => reject(new BackendError("unavailable", path, undefined, { cause: error }))),
       );
     });
   }
@@ -155,8 +156,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   async function readToken(path: string): Promise<string | null> {
     try {
       return (await options.getAccessToken()) || null;
-    } catch (cause) {
-      throw new BackendError("unavailable", path, undefined, { cause });
+    } catch (error) {
+      throw new BackendError("unavailable", path, undefined, { cause: error });
     }
   }
 
@@ -192,9 +193,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
     try {
       return await attempt(path, token, opts);
-    } catch (err) {
-      if (!isUnauthorised(err)) {
-        throw err;
+    } catch (error) {
+      if (!isUnauthorised(error)) {
+        throw error;
       }
     }
 
@@ -231,11 +232,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         return { ok: false, error: new BackendError("bad-response", POLICY_PATH, 200) };
       }
       return { ok: true, policy };
-    } catch (err) {
-      if (err instanceof BackendError) {
-        return { ok: false, error: err };
+    } catch (error) {
+      if (error instanceof BackendError) {
+        return { ok: false, error };
       }
-      throw err;
+      throw error;
     }
   }
 

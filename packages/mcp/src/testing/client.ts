@@ -48,9 +48,9 @@ export async function connectTestClient(
   const server = createFlumpMcpServer({
     token: options.token ?? TEST_TOKEN,
     dataProvider: provider,
-    ...(options.noImports ? {} : { imports }),
+    ...(!options.noImports && { imports }),
     audit: (e) => void auditEvents.push(e),
-    ...(options.isToolAvailable ? { isToolAvailable: options.isToolAvailable } : {}),
+    ...(options.isToolAvailable && { isToolAvailable: options.isToolAvailable }),
   });
   const client = new Client({ name: "flump-test-client", version: "0.0.0" });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

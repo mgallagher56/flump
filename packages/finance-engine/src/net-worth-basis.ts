@@ -120,11 +120,7 @@ export function resolveNetWorthScope(
       counted.add(id);
     }
     if (category === "property" || category === "mortgages") {
-      const group = isBuyToLetAccount(
-        acc as { name?: string | null; accountSubtype?: string | null },
-      )
-        ? groups.buyToLet
-        : groups.home;
+      const group = isBuyToLetAccount(acc) ? groups.buyToLet : groups.home;
       if (category === "property") {
         group.value += positiveAmount(acc.balance);
       } else {

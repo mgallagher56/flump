@@ -51,7 +51,7 @@ async function position(profileFacts: ProfileFacts, taxRecords: Array<TaxRecord>
   const data: BuildContextPackInput = {
     ...emptyUser,
     profileFacts,
-    taxRecords: taxRecords as never,
+    taxRecords,
   };
   const h = await connectTestClient(data);
   try {
@@ -156,7 +156,7 @@ describe("get_tax_year_position notes, provenance and bands", () => {
       amount: 10_000,
       frequency: "annual",
       date: "2025-06-06",
-    } as Partial<TaxRecord>);
+    });
     const e = (await position(facts({ employmentType: "employed", annualSalary: 50_000 }), [
       dividends,
     ])) as Env & { result: { incomeTaxBands: { taxableGbp: number } } };
@@ -188,14 +188,14 @@ describe("get_tax_year_position bands for 2027/28 property income (ITA 2007 s.16
         type: "expense",
         category: "repairs_maintenance",
         amount: 5000,
-      } as Partial<TaxRecord>),
+      }),
       rent({
         ...at,
         id: "int1",
         type: "expense",
         category: "mortgage_interest",
         amount: 6000,
-      } as Partial<TaxRecord>),
+      }),
     ];
     const h = await connectTestClient({
       ...emptyUser,
@@ -204,7 +204,7 @@ describe("get_tax_year_position bands for 2027/28 property income (ITA 2007 s.16
         annualSalary: 45_000,
         taxRegion: "ENGLAND",
       }),
-      taxRecords: records as never,
+      taxRecords: records,
     });
     try {
       const e = (await h.callJson("get_tax_year_position", { taxYear: "2027/28" })) as {

@@ -80,6 +80,39 @@ function verifyColocatedStructure(baseDir: string, componentName: string) {
   expect(files, `Component ${componentName} must contain index.ts`).toContain("index.ts");
 }
 
+const scanStatusText = (pattern: RegExp) => {
+  const repoRoot = path.resolve(__dirname, "../../../..");
+  const roots = ["packages/ui/src", "apps/web/app", "apps/marketing/src"].map((r) =>
+    path.join(repoRoot, r),
+  );
+  const offenders: Array<string> = [];
+  let scanned = 0;
+  const walk = (dir: string) => {
+    if (!fs.existsSync(dir)) {
+      return;
+    }
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === "node_modules" || entry.name === "styled-system") {
+        continue;
+      }
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (/\.(ts|tsx)$/.test(entry.name) && !/\.(test|stories)\.tsx?$/.test(entry.name)) {
+        scanned++;
+        if (pattern.test(fs.readFileSync(full, "utf8"))) {
+          offenders.push(path.relative(repoRoot, full));
+        }
+      }
+    }
+  };
+  for (const root of roots) {
+    walk(root);
+  }
+  expect(scanned).toBeGreaterThan(100);
+  return offenders;
+};
+
 describe("Architecture & Design System Laws", () => {
   describe("1. Colocated Component Directory Law", () => {
     it("enforces colocated structure for all foundations", () => {
@@ -500,41 +533,6 @@ describe("Architecture & Design System Laws", () => {
       const stale = Object.keys(ALLOWED).filter((f) => !offenders.includes(f));
       expect(stale, `Allowlist entries no longer match: ${stale.join(", ")}`).toEqual([]);
     });
-    const scanStatusText = (pattern: RegExp) => {
-      const repoRoot = path.resolve(__dirname, "../../../..");
-      const roots = ["packages/ui/src", "apps/web/app", "apps/marketing/src"].map((r) =>
-        path.join(repoRoot, r),
-      );
-      const offenders: Array<string> = [];
-      let scanned = 0;
-      const walk = (dir: string) => {
-        if (!fs.existsSync(dir)) {
-          return;
-        }
-        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-          if (entry.name === "node_modules" || entry.name === "styled-system") {
-            continue;
-          }
-          const full = path.join(dir, entry.name);
-          if (entry.isDirectory()) {
-            walk(full);
-          } else if (
-            /\.(ts|tsx)$/.test(entry.name) &&
-            !/\.(test|stories)\.tsx?$/.test(entry.name)
-          ) {
-            scanned++;
-            if (pattern.test(fs.readFileSync(full, "utf8"))) {
-              offenders.push(path.relative(repoRoot, full));
-            }
-          }
-        }
-      };
-      for (const root of roots) {
-        walk(root);
-      }
-      expect(scanned).toBeGreaterThan(100);
-      return offenders;
-    };
     it("no status hex used as text colour", () => {
       // #10b981 / #ef4444 / #f59e0b as `color` fail contrast; use status.*.text.
       const offenders = scanStatusText(/\bcolor:\s*["'](#10b981|#ef4444|#f59e0b)["']/i);

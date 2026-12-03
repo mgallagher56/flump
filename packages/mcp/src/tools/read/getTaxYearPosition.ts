@@ -120,6 +120,13 @@ function propertySliceBands(
   }));
 }
 
+const toBand = (b: { name: string; rate: number; taxable: number; tax: number }) => ({
+  name: b.name,
+  ratePct: round2(b.rate * 100),
+  taxableGbp: round2(b.taxable),
+  taxGbp: round2(b.tax),
+});
+
 export const getTaxYearPosition = defineFlumpTool({
   name: "get_tax_year_position",
   title: "Tax year position",
@@ -189,12 +196,6 @@ export const getTaxYearPosition = defineFlumpTool({
         )
       : taxable;
     const bandResult = refusal ? null : calculateIncomeTaxOnTaxable(otherTaxable, rules, region);
-    const toBand = (b: { name: string; rate: number; taxable: number; tax: number }) => ({
-      name: b.name,
-      ratePct: round2(b.rate * 100),
-      taxableGbp: round2(b.taxable),
-      taxGbp: round2(b.tax),
-    });
     const propertyBands = propertyRates
       ? propertySliceBands(rules, region, propertyRates, otherTaxable, taxable)
       : [];

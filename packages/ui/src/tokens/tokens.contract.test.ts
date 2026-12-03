@@ -113,6 +113,17 @@ const px = (value: string): number => {
 
 const sortedKeys = (o: object): Array<string> => Object.keys(o).sort();
 
+/**
+ * The native theme writes `color-mix(in <space>, #rrggbb P%, transparent)` as
+ * `rgba(r, g, b, P/100)`, since React Native cannot parse color-mix; the web keeps the mix.
+ */
+const asNative = (value: string) =>
+  value.replaceAll(
+    /color-mix\(in \w+, #([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2}) ([\d.]+)%, transparent\)/gi,
+    (_, r: string, g: string, b: string, p: string) =>
+      `rgba(${[r, g, b].map((h) => Number.parseInt(h, 16)).join(", ")}, ${Number(p) / 100})`,
+  );
+
 describe("Panda spec and the native theme agree", () => {
   it("finds the Flump preset in the spec", () => {
     expect(flumpSource).toBeGreaterThanOrEqual(0);
@@ -152,17 +163,6 @@ describe("Panda spec and the native theme agree", () => {
       }
     }
   });
-
-  /**
-   * The native theme writes `color-mix(in <space>, #rrggbb P%, transparent)` as
-   * `rgba(r, g, b, P/100)`, since React Native cannot parse color-mix; the web keeps the mix.
-   */
-  const asNative = (value: string) =>
-    value.replaceAll(
-      /color-mix\(in \w+, #([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2}) ([\d.]+)%, transparent\)/gi,
-      (_, r: string, g: string, b: string, p: string) =>
-        `rgba(${[r, g, b].map((h) => Number.parseInt(h, 16)).join(", ")}, ${Number(p) / 100})`,
-    );
 
   it("asNative writes a mix with transparent as rgba (worked by hand)", () => {
     // #0b6b5d is 11, 107, 93; 18% is alpha 0.18.
@@ -220,6 +220,8 @@ describe("Panda spec and the native theme agree", () => {
   });
 });
 
+const kebab = (key: string) => key.replaceAll(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
 /** Every material gradient has a reader in packages/ui or apps/web (a token nothing reads is dead weight in the CSS). */
 describe("material gradients", () => {
   it("each one is read by a style or the app look stylesheet", async () => {
@@ -231,7 +233,6 @@ describe("material gradients", () => {
       .split("\n")
       .filter((f) => /\.(ts|tsx|css)$/.test(f) && !/\.(test|stories)\.tsx?$/.test(f));
     const source = files.map((f) => readFileSync(path.join(repo, f), "utf8")).join("\n");
-    const kebab = (key: string) => key.replaceAll(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
     const unread = Object.keys(materialGradients).filter(
       (key) =>
         !source.includes(`gradients.${key}`) && !source.includes(`--gradients-${kebab(key)}`),

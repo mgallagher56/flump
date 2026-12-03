@@ -3,7 +3,6 @@ import path from "node:path";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { OrbImage } from "./OrbImage";
-import type { OrbTone } from "./OrbImage";
 import { orbImageGlobalCss } from "./OrbImage.styles";
 
 type Style = Record<string, any>;
@@ -38,7 +37,7 @@ describe("OrbImage", () => {
   ] as const)(
     "hands the %s light and dark images to the theme by custom property",
     (tone, light, dark) => {
-      const { container } = render(<OrbImage tone={tone as OrbTone} />);
+      const { container } = render(<OrbImage tone={tone} />);
       const orb = orbOf(container);
       expect(orb.getAttribute("data-orb-tone")).toBe(tone);
       // orbs.css sets both by tone; `?no-inline` keeps the bundler from inlining the image.

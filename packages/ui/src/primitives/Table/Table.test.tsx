@@ -383,18 +383,18 @@ describe("Table Primitive", () => {
   });
 });
 
-describe("Table sideways overflow", () => {
-  const renderTable = () =>
-    render(
-      <Table caption="Estimated figures">
-        <TBody>
-          <Tr>
-            <Td>£1</Td>
-          </Tr>
-        </TBody>
-      </Table>,
-    );
+const renderTable = () =>
+  render(
+    <Table caption="Estimated figures">
+      <TBody>
+        <Tr>
+          <Td>£1</Td>
+        </Tr>
+      </TBody>
+    </Table>,
+  );
 
+describe("Table sideways overflow", () => {
   it("treats one pixel of rounding as fitting and two as overflowing", () => {
     const client = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
     const widths = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(301);

@@ -15,7 +15,7 @@ describe("TableToolbar", () => {
         <button type="button">Clear</button>
       </TableToolbar>,
     );
-    const input = screen.getByRole("searchbox", { name: "Search records" }) as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search records" });
     expect(input.value).toBe("rent");
     expect(input.placeholder).toBe("Name or category");
     fireEvent.change(input, { target: { value: "laptop" } });
@@ -35,7 +35,7 @@ describe("TableToolbar", () => {
 
   it("defaults the label to Search and treats a missing value as empty", () => {
     render(<TableToolbar onSearchChange={vi.fn()} />);
-    expect((screen.getByRole("searchbox", { name: "Search" }) as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Search" }).value).toBe("");
   });
 
   it("draws a category filter whose first option shows every row", () => {
@@ -52,7 +52,7 @@ describe("TableToolbar", () => {
         onChange={onChange}
       />,
     );
-    const select = screen.getByRole("combobox", { name: "Account" }) as HTMLSelectElement;
+    const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Account" });
     expect(select.value).toBe("all");
     expect(Array.from(select.options).map((o) => o.text)).toEqual([
       "All accounts",

@@ -21,10 +21,11 @@ const listOf = async (data: BuildContextPackInput, args: Record<string, unknown>
 };
 const acc = (uuid: string) => shortId(shortIdKey(TEST_TOKEN), "acc", uuid);
 
+const mortgage = (id: string, extra: Record<string, unknown>) =>
+  ({ id, name: "Mortgage", type: "Mortgage", balance: 100_000, ...extra }) as never;
+
 describe("list_accounts", () => {
   it("reports stored mortgage terms only when they are well formed", async () => {
-    const mortgage = (id: string, extra: Record<string, unknown>) =>
-      ({ id, name: "Mortgage", type: "Mortgage", balance: 100_000, ...extra }) as never;
     const e = await listOf({
       ...emptyUser,
       accounts: [

@@ -104,7 +104,7 @@ describe("OrbGroup", () => {
     ["pension", ["sky", "violet", "teal", "sky"]],
   ] as const)("gives %s its own four images (spec 4)", (area, tones) => {
     expect(ORB_TONES_BY_AREA[area as OrbArea]).toEqual(tones);
-    const { container } = render(<OrbGroup area={area as OrbArea} />);
+    const { container } = render(<OrbGroup area={area} />);
     const shown = [...groupOf(container).querySelectorAll("[data-orb]")].map((o) =>
       o.getAttribute("data-orb-tone"),
     );

@@ -166,10 +166,10 @@ describe("Card material", () => {
   });
 });
 
-describe("Card radius", () => {
-  const radiusClasses = (el: Element) =>
-    el.className.split(" ").filter((name) => name.startsWith("bdr_"));
+const radiusClasses = (el: Element) =>
+  el.className.split(" ").filter((name) => name.startsWith("bdr_"));
 
+describe("Card radius", () => {
   it("keeps the base card at the card radius (16px) for every app card, whatever its material", () => {
     const { container } = render(
       <>

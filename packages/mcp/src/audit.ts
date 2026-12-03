@@ -111,7 +111,7 @@ export function withPrimitiveAudit<T extends McpServer>(server: T, ctx: McpServe
             fireAudit(ctx.audit, {
               tool,
               outcome,
-              ...(errorCode ? { errorCode } : {}),
+              ...(errorCode && { errorCode }),
               durationMs: Date.now() - started,
               responseBytes,
               scopesUsed,
@@ -120,14 +120,14 @@ export function withPrimitiveAudit<T extends McpServer>(server: T, ctx: McpServe
             const result = await original(...handlerArgs);
             report("ok", byteLength(result));
             return result;
-          } catch (err) {
-            const message = err instanceof Error ? err.message : "";
+          } catch (error) {
+            const message = error instanceof Error ? error.message : "";
             if (message.startsWith(INSUFFICIENT_SCOPE)) {
               report("denied", Buffer.byteLength(message, "utf8"), "INSUFFICIENT_SCOPE");
             } else {
               report("error", 0, "INTERNAL");
             }
-            throw err;
+            throw error;
           }
         };
         return fn.apply(target, [...args.slice(0, idx), audited]);

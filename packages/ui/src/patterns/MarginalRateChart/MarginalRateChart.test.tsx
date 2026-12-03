@@ -291,16 +291,16 @@ describe("MarginalRateChart", () => {
   });
 });
 
+const hitNames = () =>
+  screen
+    .getAllByTestId("marginal-rate-threshold-hit")
+    .map((b) => b.getAttribute("aria-label") ?? "");
+
 describe("MarginalRateChart data handling", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
-
-  const hitNames = () =>
-    screen
-      .getAllByTestId("marginal-rate-threshold-hit")
-      .map((b) => b.getAttribute("aria-label") ?? "");
 
   it("leaves out thresholds below zero, past the axis or not a number", () => {
     renderChart({
@@ -443,9 +443,7 @@ describe("MarginalRateChart data handling", () => {
 
   it("keeps a focused marker's tooltip when the pointer leaves another marker", () => {
     renderChart();
-    const [first, second] = screen.getAllByTestId(
-      "marginal-rate-threshold-hit",
-    ) as Array<HTMLElement>;
+    const [first, second] = screen.getAllByTestId<HTMLElement>("marginal-rate-threshold-hit");
     if (!first || !second) {
       throw new Error("needs two markers");
     }

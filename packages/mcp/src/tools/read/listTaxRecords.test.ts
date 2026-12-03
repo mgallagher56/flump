@@ -82,7 +82,7 @@ async function list(
   args: Record<string, unknown> = {},
   token = TEST_TOKEN,
 ): Promise<unknown> {
-  const data: BuildContextPackInput = { ...emptyUser, taxRecords: records as never };
+  const data: BuildContextPackInput = { ...emptyUser, taxRecords: records };
   const h = await connectTestClient(data, { token });
   try {
     return await h.callJson("list_tax_records", { taxYear: "2025/26", ...args });

@@ -24,7 +24,7 @@ describe("hicbc vectors (E25-T2, hand-derived, UNVERIFIED)", () => {
     it(v.id, () => {
       const ani = v.input.adjustedNetIncome as number;
       const children = v.input.children as number;
-      expect(charge(v.taxYear as UkTaxYear, ani, children)).toBeCloseTo(v.expected, 2);
+      expect(charge(v.taxYear, ani, children)).toBeCloseTo(v.expected, 2);
     });
   }
 });
@@ -215,7 +215,7 @@ describe("hicbcCouple vectors (E34 C2, hand-derived)", () => {
           claimant: v.input.claimant as CouplePerson,
           children: v.input.children as number,
         },
-        rules(v.taxYear as UkTaxYear),
+        rules(v.taxYear),
       );
       expect(result?.charge[v.input.person as CouplePerson]).toBe(v.expected);
     });

@@ -82,6 +82,14 @@ function pointer(el: HTMLElement, type: "pointermove" | "pointerleave", init: ob
   fireEvent(el, new PointerEvent(type, { bubbles: true, ...init }));
 }
 
+function setup(props: UseTiltLightOptions = {}) {
+  render(<Card {...props} />);
+  const card = screen.getByTestId("card");
+  card.getBoundingClientRect = () =>
+    ({ ...box, right: 300, bottom: 300, x: 100, y: 200 }) as DOMRect;
+  return card;
+}
+
 describe("useTiltLight", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
@@ -89,14 +97,6 @@ describe("useTiltLight", () => {
   afterEach(() => {
     vi.useRealTimers();
   });
-
-  function setup(props: UseTiltLightOptions = {}) {
-    render(<Card {...props} />);
-    const card = screen.getByTestId("card");
-    card.getBoundingClientRect = () =>
-      ({ ...box, right: 300, bottom: 300, x: 100, y: 200 }) as DOMRect;
-    return card;
-  }
 
   it("follows a mouse once per frame and returns to rest on leave", () => {
     mockReducedMotion(false);

@@ -8,6 +8,8 @@ import { inMemoryQueries, withFinancialPicture } from "./provider/in-memory.js";
 import { createFlumpMcpServer } from "./server.js";
 import type { McpUserDataProvider } from "./types.js";
 
+const missing = () => Promise.reject(Object.assign(new Error("no table"), { code: "42P01" }));
+
 describe("McpRateLimiter", () => {
   it("enforces 60 requests per minute fixed-window rate limit", async () => {
     const limiter = new McpRateLimiter(60, 300);
@@ -80,7 +82,6 @@ describe("McpRateLimiter", () => {
 
   it("falls back to memory when the store's table is missing (42P01), still limiting", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const missing = () => Promise.reject(Object.assign(new Error("no table"), { code: "42P01" }));
     const store: LimitStore = { hit: missing, peek: missing, reset: missing, refund: missing };
     const limiter = new McpRateLimiter(2, 300, store);
     expect((await limiter.checkLimit("k", 0)).allowed).toBe(true);
@@ -160,43 +161,44 @@ describe("TokenVerifier", () => {
   });
 });
 
-describe("Flump McpServer Tools & Resources", () => {
-  const load = async (userId: string) => ({
-    netWorthBasis: { ...DEFAULT_NET_WORTH_BASIS },
-    baseline: {
-      ...DEFAULT_FINANCIAL_BASELINE,
-      userId,
-      annualGrossSalary: 110_000,
-      pensionContributionPct: 5,
-      isSalarySacrifice: true,
+const load = async (userId: string) => ({
+  netWorthBasis: { ...DEFAULT_NET_WORTH_BASIS },
+  baseline: {
+    ...DEFAULT_FINANCIAL_BASELINE,
+    userId,
+    annualGrossSalary: 110_000,
+    pensionContributionPct: 5,
+    isSalarySacrifice: true,
+  },
+  accounts: [
+    {
+      id: "acc_1",
+      name: "Barclays Current Account",
+      type: "Current",
+      balance: 2500,
     },
-    accounts: [
-      {
-        id: "acc_1",
-        name: "Barclays Current Account",
-        type: "Current",
-        balance: 2500,
-      },
-      {
-        id: "acc_2",
-        name: "Monzo Credit Card",
-        type: "Credit Card",
-        balance: 1800,
-        interestRate: 22.9,
-      },
-    ],
-    budgetEntries: [
-      {
-        id: "b_1",
-        category: "housing",
-        name: "Rent",
-        amount: 1000,
-        frequency: "monthly",
-        isIncome: false,
-        isEssential: true,
-      },
-    ],
-  });
+    {
+      id: "acc_2",
+      name: "Monzo Credit Card",
+      type: "Credit Card",
+      balance: 1800,
+      interestRate: 22.9,
+    },
+  ],
+  budgetEntries: [
+    {
+      id: "b_1",
+      category: "housing",
+      name: "Rent",
+      amount: 1000,
+      frequency: "monthly",
+      isIncome: false,
+      isEssential: true,
+    },
+  ],
+});
+
+describe("Flump McpServer Tools & Resources", () => {
   const mockDataProvider: McpUserDataProvider = {
     getUserFinancialData: async (userId) => withFinancialPicture(await load(userId)),
     ...inMemoryQueries(load),
