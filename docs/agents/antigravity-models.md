@@ -1,6 +1,6 @@
 # Antigravity CLI: which models, for which work
 
-The rules for using the Antigravity command line tool (`agy`) for coding work in this repository: which of its models do which work, how a run is set up and checked, and how its work reaches `main`. First written by the coordinator on 27 November 2026 and updated after the first two real tasks (PRs 972 and 976).
+The rules for using the Antigravity command line tool (`agy`) for coding work in this repository: which of its models do which work, how a run is set up and checked, and how its work reaches `main`. First written by the coordinator on 27 November 2026 and updated after the first two real tasks (PRs 972 and 976) and for large tasks on 3 December 2026.
 
 Decisions: AM1 to AM6 (section 9) were accepted as recommended by the owner on 27 November 2026 ("Accept all six").
 
@@ -52,9 +52,13 @@ One third-party index puts Neon ahead of Carbon and Hydrogen for coding agents (
 
 **Quota.** Runs can be expensive on the Gemini pool, and cost varies by task. On PR 976, two full Orchestrator runs used about 55 points of the five-hour pool (69% left before, 15% after) and a short Hydrogen run used about 1; on PR 972, a smaller review-fix task, two Orchestrator runs used about 18. Check the meters before a run, budget for the larger figure on feature work, and use Hydrogen for follow-up fixes. When the pool runs out, wait for the refresh (AM4).
 
+**Large tasks.** Owner, 3 December 2026: "antigravity runs it's own orchestrator and it's neon model is pretty good, so you can handoff large tasks, let it orchestrate itself and feed back to you periodically". A large task of several slices may be handed over in one brief on `Orchestrator (Neon)`. Budget quota for it as for feature work, and when another manager is drawing on the same Gemini pool, agree with the coordinator which runs go first.
+
 ## 5. What Antigravity gets, and what it never gets
 
 Good fits: self-contained tasks with a clear finish line and tests that can prove the result. Examples: a contained refactor, a UI component with stories and tests, test coverage for existing code, marketing page work from an approved design, documentation.
+
+Since 3 December 2026 this includes large, multi-slice tasks in one brief (section 4). Antigravity plans and splits the work itself. Everything under "Never given" below applies to every slice.
 
 Widened by the owner on 27 November 2026: asked "May Antigravity also be given sign-in, encryption, money and migration tasks?", he answered "Yes, allow them". So it may be given:
 
@@ -96,6 +100,7 @@ agy --model "<model>" --sandbox \
 - The rule is passed for that run only; nothing is saved.
 - Runs use the default headless mode with `--sandbox`. `--mode auto` is not available on this account, and `--mode accept-edits` stops commit and push from working in a worktree. Never `--dangerously-skip-permissions`.
 - In the default headless mode Antigravity decides for itself when a command may run outside the sandbox; commit and push only work that way from a worktree. The owner chose this on 27 November 2026: asked "keep its sandbox and have the manager commit and push, or let it leave the sandbox?", he answered "Let it leave". Anything needing approval that it does not take is soft-denied; the run does not hang.
+- For a large task (section 4) the manager may set a longer `--print-timeout` and continue with follow-on runs until the task is done. It reports to the coordinator at intervals: when a slice is ready, when blocked, or when a decision is needed. The after-run checks below apply to every run.
 
 **Saved permissions.** A user-level saved permissions file for Antigravity adds its allow rules to every run, whatever the command line says. Before each run the manager checks whether one exists and reports the rules it holds, without printing any secret in it.
 
