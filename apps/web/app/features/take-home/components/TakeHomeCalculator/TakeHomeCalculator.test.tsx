@@ -1,7 +1,8 @@
 import { findFigures } from "@repo/ui/testing";
 import { fireEvent } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
-import { DEFAULT_PROFILE, type UserProfile } from "~/hooks/useUserProfile";
+import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
+import type { UserProfile } from "~/hooks/useUserProfile";
 import { withRootLoader } from "~/test/rootLoaderRouter";
 import customRender from "~/testUtils/customRender";
 import { TakeHomeCalculator } from "./TakeHomeCalculator";
@@ -46,7 +47,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
 
   test("the hero is the take-home estimate, labelled inside the hero; the strip is pay before tax and what comes off", () => {
     const { container } = customRender(
-      <TakeHomeCalculator initialSalary={32000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={32_000} onApplyIncrease={vi.fn()} />,
       withProfile(),
     );
     const heroText = hero(container)?.textContent ?? "";
@@ -61,7 +62,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     );
     expect(container.querySelectorAll("[data-estimate-label]")).toHaveLength(1);
     const values = [...container.querySelectorAll("[data-kpi-value]")].map((el) =>
-      Number((el.textContent ?? "").replace(/[£,]/g, "")),
+      Number((el.textContent ?? "").replaceAll(/[£,]/g, "")),
     );
     expect(values).toHaveLength(3);
     // The 3-card strip uses KpiStrip's standard 2+1 phone layout (never overriding :first-child to span alongside :nth-child(3)).
@@ -69,7 +70,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     expect(stripClass).toContain("[&_>_:nth-child(3):last-child]:grid-c_1_/_-1");
     expect(stripClass).not.toContain(":first-child");
     // Monthly pay before tax (£2,667) less tax and NI and pension is the hero's take-home.
-    const takeHome = Number(/£([\d,]+)/.exec(heroText)?.[1]?.replace(/,/g, ""));
+    const takeHome = Number(/£([\d,]+)/.exec(heroText)?.[1]?.replaceAll(",", ""));
     expect(values[0]).toBe(2667);
     expect((values[0] ?? 0) - (values[1] ?? 0) - (values[2] ?? 0)).toBe(takeHome);
     expect(container.textContent).not.toMatch(/£[\d,]+\.\d{2}/);
@@ -83,21 +84,21 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-03T12:00:00Z"));
     const { container } = customRender(
-      <TakeHomeCalculator initialSalary={12322} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={12_322} onApplyIncrease={vi.fn()} />,
       withProfile(),
     );
     expect(hero(container)?.textContent).toMatch(/Monthly take-home pay.*£975(?!\d)/);
     // Pay before tax £1,027 (12,322 / 12 = 1,026.83); the pension card takes the pound of rounding
     // (616.10 / 12 = 51.34, shown £52) so the strip still adds up to the hero.
     const values = [...container.querySelectorAll("[data-kpi-value]")].map((el) =>
-      Number((el.textContent ?? "").replace(/[£,]/g, "")),
+      Number((el.textContent ?? "").replaceAll(/[£,]/g, "")),
     );
     expect(values).toEqual([1027, 0, 52]);
   });
 
   test("includes the saved student loan in the third KPI and as its own row", () => {
     const { container, getAllByText, getByRole, getByText } = customRender(
-      <TakeHomeCalculator initialSalary={45000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
       withProfile({ studentLoanPlans: ["PLAN_2"] } as Partial<UserProfile>),
     );
     // Once, as the third KPI: no bar repeats it, and no caption repeats the label.
@@ -111,13 +112,13 @@ describe("<TakeHomeCalculator /> saved figures", () => {
 
   test("starts from salary sacrifice only when the user saved it", () => {
     const net = customRender(
-      <TakeHomeCalculator initialSalary={45000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
       withProfile(),
     );
     const netText = net.container.textContent;
     net.unmount();
     const sacrifice = customRender(
-      <TakeHomeCalculator initialSalary={45000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
       // A changed employer rate marks the method as the user's own choice (not the legacy default).
       withProfile({ isSalarySacrifice: true, pensionEmployerPercent: 4 }),
     );
@@ -127,7 +128,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
   test("the explorer starts without salary sacrifice for a self-employed user, as the KPI does", () => {
     scenarioSpy.mockClear();
     customRender(
-      <TakeHomeCalculator initialSalary={45000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
       withProfile({
         employmentType: "self-employed",
         isSalarySacrifice: true,
@@ -143,7 +144,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2028-06-01T12:00:00Z"));
     const { getByText, getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
       withProfile(),
     );
     expect(getByText(/Using 2027\/28 rates/)).toBeDefined();
@@ -172,7 +173,7 @@ describe("<TakeHomeCalculator /> empty states", () => {
 
   test("names the missing facts when only the pension details are unanswered", () => {
     const { container, getByText, getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
       withProfile({ pensionPercent: null as unknown as number }),
     );
     // The hero's own prompt names what to add; the saved salary shows beneath, never as a hero.
@@ -193,7 +194,7 @@ const openZone = (getByRole: (role: string, opts: { name: string }) => HTMLEleme
 describe("<TakeHomeCalculator /> the scenario zone", () => {
   test("starts closed with the saved salary and take-home, then the last illustration", () => {
     const { container, getByLabelText, getByRole, queryByLabelText } = customRender(
-      <TakeHomeCalculator initialSalary={45000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
       withProfile(),
     );
     const summary = () => container.querySelector('[data-testid="scenario-zone-summary"]');
@@ -219,7 +220,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
   test("a pay rise changes the outcome, never the headline, sends no request, and resets", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const { container, getByLabelText, getByRole, getByText, queryByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
       withProfile(),
     );
     openZone(getByRole);
@@ -243,7 +244,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
   test("sends the monthly change to savings", () => {
     const onApplyIncrease = vi.fn();
     const { getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45000} onApplyIncrease={onApplyIncrease} />,
+      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={onApplyIncrease} />,
       withProfile(),
     );
     openZone(getByRole);
@@ -253,7 +254,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
 
   test("switches to the next £1,000, seeded from the saved salary, and resets with the zone", () => {
     const { container, getByRole, getByLabelText } = customRender(
-      <TakeHomeCalculator initialSalary={45000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
       withProfile(),
     );
     openZone(getByRole);
@@ -274,7 +275,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
 
   test("shows the 'Unverified estimate' sentence once, in the zone's one notice, in either tab", () => {
     const { container, getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
       withProfile(),
     );
     const count = () =>
@@ -311,7 +312,7 @@ describe("<TakeHomeCalculator /> typed take-home", () => {
 
   test("a saved salary always wins over a typed take-home", () => {
     const { container } = customRender(
-      <TakeHomeCalculator initialSalary={32000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={32_000} onApplyIncrease={vi.fn()} />,
       withProfile({ monthlyTakeHome: 2500 }),
     );
     const heroText = hero(container)?.textContent ?? "";
@@ -330,7 +331,7 @@ describe("<TakeHomeCalculator /> in 2027/28 (refused rates)", () => {
   test("a Scottish taxpayer sees the refusal line in the hero, not a figure, and the salary still shows", () => {
     in2027();
     const { container } = customRender(
-      <TakeHomeCalculator initialSalary={40000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={40_000} onApplyIncrease={vi.fn()} />,
       withProfile({ taxRegion: "SCOTLAND" }),
     );
     expect(container.textContent).toContain(
@@ -344,7 +345,7 @@ describe("<TakeHomeCalculator /> in 2027/28 (refused rates)", () => {
   test("a Plan 1 loan is left out and the hero says so", () => {
     in2027();
     const { container } = customRender(
-      <TakeHomeCalculator initialSalary={40000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={40_000} onApplyIncrease={vi.fn()} />,
       withProfile({ taxRegion: "ENGLAND", studentLoanPlans: ["PLAN_1"] }),
     );
     expect(hero(container)?.textContent).toContain(

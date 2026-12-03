@@ -13,14 +13,12 @@ import {
   namedStylesheets,
   pageRouteIds,
   parseRouteManifest,
-  type RouteManifest,
   routeAssets,
   routeChain,
   routeDrift,
   W1_BUDGET,
-  type WeightBaseline,
-  type WeightFile,
 } from "./check-web-weight";
+import type { RouteManifest, WeightBaseline, WeightFile } from "./check-web-weight";
 
 const manifest: RouteManifest = {
   entry: {
@@ -163,7 +161,9 @@ describe("routeAssets", () => {
 describe("measureClientBuild", () => {
   let dir = "";
   afterEach(() => {
-    if (dir) rmSync(dir, { recursive: true, force: true });
+    if (dir) {
+      rmSync(dir, { recursive: true, force: true });
+    }
     dir = "";
   });
 

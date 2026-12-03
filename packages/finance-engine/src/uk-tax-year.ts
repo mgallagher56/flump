@@ -25,29 +25,25 @@ import {
   UK_NATIONAL_INSURANCE,
   UK_SCOTLAND_INCOME_TAX,
   UK_STUDENT_LOANS,
-  type UKChildBenefitYear,
-  type UKEmployerNIRate,
-  type UKEWNIIncomeTaxYear,
-  type UKNationalInsuranceYear,
-  type UKScotlandIncomeTaxYear,
-  type UKStudentLoanYear,
 } from "./tax-rules.js";
-import {
-  PROVISIONAL_UK_TAX_YEARS,
-  SUPPORTED_UK_TAX_YEARS,
-  type UkRatesYear,
-  type UkTaxRegion,
-  type UkTaxYear,
-} from "./types.js";
+import type {
+  UKChildBenefitYear,
+  UKEmployerNIRate,
+  UKEWNIIncomeTaxYear,
+  UKNationalInsuranceYear,
+  UKScotlandIncomeTaxYear,
+  UKStudentLoanYear,
+} from "./tax-rules.js";
+import { PROVISIONAL_UK_TAX_YEARS, SUPPORTED_UK_TAX_YEARS } from "./types.js";
+import type { UkRatesYear, UkTaxRegion, UkTaxYear } from "./types.js";
 import {
   ruleAnnouncedNotes,
   ruleSourcesFor,
   ruleSourceUrls,
   ruleUnverifiedNotes,
   UK_STATE_PENSION_SOURCES,
-  type UkRuleSources,
-  type UkStatePensionYear,
 } from "./uk-rule-sources.js";
+import type { UkRuleSources, UkStatePensionYear } from "./uk-rule-sources.js";
 import {
   compareTaxYearLabels,
   getFirstUnsupportedUkTaxYear,
@@ -93,10 +89,16 @@ export function reliefAtSourceGrossUp(rules: Pick<UkTaxYearRules, "ewni">): numb
 
 /** Parses a money value once. null, undefined, blank and non-numeric input give 0. */
 export function toMoney(value: number | string | null | undefined): number {
-  if (value === null || value === undefined) return 0;
-  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (value === null || value === undefined) {
+    return 0;
+  }
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : 0;
+  }
   const trimmed = value.trim();
-  if (trimmed === "") return 0;
+  if (trimmed === "") {
+    return 0;
+  }
   const n = Number(trimmed);
   return Number.isFinite(n) ? n : 0;
 }
@@ -116,7 +118,9 @@ export type UkTaxYearClassification =
  * visible banner); everything else unsupported must be rejected, never substituted.
  */
 export function classifyUkTaxYear(year: string): UkTaxYearClassification {
-  if (isSupportedUkTaxYear(year)) return { kind: "supported" };
+  if (isSupportedUkTaxYear(year)) {
+    return { kind: "supported" };
+  }
   const m = /^(\d{4})\/(\d{2})$/.exec(year);
   if (!m || (Number(m[1]) + 1) % 100 !== Number(m[2])) {
     return { kind: "unsupported", reason: "malformed" };
@@ -131,7 +135,9 @@ export function classifyUkTaxYear(year: string): UkTaxYearClassification {
 
 /** Human label, e.g. "2026/27" -> "6 April 2026 to 5 April 2027". */
 export function formatTaxYearLabel(year: string, long = false): string {
-  if (!long) return year;
+  if (!long) {
+    return year;
+  }
   const start = Number.parseInt(year.slice(0, 4), 10);
   return `6 April ${start} to 5 April ${start + 1}`;
 }
@@ -144,8 +150,12 @@ export function formatTaxYearLabel(year: string, long = false): string {
  * - anything else: throws UnsupportedUkTaxYearError. No calculator substitutes a year on its own.
  */
 export function resolveUkTaxYear(year?: string, now?: Date): UkTaxYear {
-  if (year === undefined) return getUkTaxYearContext(now).ratesYear;
-  if (!isSupportedUkTaxYear(year)) throw new UnsupportedUkTaxYearError(year);
+  if (year === undefined) {
+    return getUkTaxYearContext(now).ratesYear;
+  }
+  if (!isSupportedUkTaxYear(year)) {
+    throw new UnsupportedUkTaxYearError(year);
+  }
   return year;
 }
 
@@ -271,7 +281,9 @@ const PROPERTY_RATES: Record<UkRatesYear, UkIncomeRates | null> = {
 
 /** Savings rates (above the starting rate and the savings allowance) for a supported or provisional year. */
 export function getUkSavingsRates(year: string): UkIncomeRates {
-  if (!isUkRatesYear(year)) throw new UnsupportedUkTaxYearError(year, "savings rates");
+  if (!isUkRatesYear(year)) {
+    throw new UnsupportedUkTaxYearError(year, "savings rates");
+  }
   return SAVINGS_RATES[year];
 }
 
@@ -280,13 +292,17 @@ export function getUkSavingsRates(year: string): UkIncomeRates {
  * income took the main rates.
  */
 export function getUkPropertyRates(year: string): UkIncomeRates | null {
-  if (!isUkRatesYear(year)) throw new UnsupportedUkTaxYearError(year, "property rates");
+  if (!isUkRatesYear(year)) {
+    throw new UnsupportedUkTaxYearError(year, "property rates");
+  }
   return PROPERTY_RATES[year];
 }
 
 /** Dividend allowance and rates for a supported or provisional year. */
 export function getUkDividendRules(year: string): UkDividendRules {
-  if (!isUkRatesYear(year)) throw new UnsupportedUkTaxYearError(year, "dividend");
+  if (!isUkRatesYear(year)) {
+    throw new UnsupportedUkTaxYearError(year, "dividend");
+  }
   return DIVIDENDS[year];
 }
 
@@ -294,15 +310,15 @@ export function getUkDividendRules(year: string): UkDividendRules {
 // table (https://www.gov.uk/government/publications/rates-and-allowances-pension-schemes/pension-schemes-rates):
 // 40,000 for 2020/21 to 2022/23, 60,000 from 2023/24.
 const PENSION_ANNUAL_ALLOWANCE: Record<UkRatesYear, number> = {
-  "2020/21": 40000,
-  "2021/22": 40000,
-  "2022/23": 40000,
-  "2023/24": 60000,
-  "2024/25": 60000,
-  "2025/26": 60000,
-  "2026/27": 60000,
+  "2020/21": 40_000,
+  "2021/22": 40_000,
+  "2022/23": 40_000,
+  "2023/24": 60_000,
+  "2024/25": 60_000,
+  "2025/26": 60_000,
+  "2026/27": 60_000,
   // Budget 2026 OOTLAR Annex A: 60,000 for 2027/28.
-  "2027/28": 60000,
+  "2027/28": 60_000,
 };
 
 // Pension lump sum allowance: the most that can be taken tax-free across all pensions, 268,275,
@@ -314,11 +330,11 @@ const PENSION_LUMP_SUM_ALLOWANCE: Record<UkRatesYear, number | null> = {
   "2021/22": null,
   "2022/23": null,
   "2023/24": null,
-  "2024/25": 268275,
-  "2025/26": 268275,
-  "2026/27": 268275,
+  "2024/25": 268_275,
+  "2025/26": 268_275,
+  "2026/27": 268_275,
   // Budget 2026 OOTLAR Annex A: 268,275 for 2027/28.
-  "2027/28": 268275,
+  "2027/28": 268_275,
 };
 
 /**
@@ -347,7 +363,7 @@ const SELF_ASSESSMENT: UkSelfAssessmentRules = {
 
 // ISA allowance 20,000: https://www.gov.uk/individual-savings-accounts ("In the 2026 to 2027 tax
 // year, the maximum you can save in ISAs is 20,000"). Other years UNVERIFIED in the registry.
-const ISA_ALLOWANCE = 20000;
+const ISA_ALLOWANCE = 20_000;
 
 /** Pension annual allowance, lump sum allowance and ISA allowance for a supported or provisional year. */
 export function getUkPensionAllowances(year: string): {
@@ -355,7 +371,9 @@ export function getUkPensionAllowances(year: string): {
   pensionLumpSumAllowance: number | null;
   isaAllowance: number;
 } {
-  if (!isUkRatesYear(year)) throw new UnsupportedUkTaxYearError(year, "pension and ISA allowance");
+  if (!isUkRatesYear(year)) {
+    throw new UnsupportedUkTaxYearError(year, "pension and ISA allowance");
+  }
   return {
     pensionAnnualAllowance: PENSION_ANNUAL_ALLOWANCE[year],
     pensionLumpSumAllowance: PENSION_LUMP_SUM_ALLOWANCE[year],
@@ -402,7 +420,9 @@ export function isUkStatePensionYear(year: string): year is UkStatePensionYear {
  * supported tax year for the other calculators. Throws for any other year.
  */
 export function getUkStatePensionRules(year: string): UkStatePensionRules {
-  if (!isUkStatePensionYear(year)) throw new UnsupportedUkTaxYearError(year, "State Pension");
+  if (!isUkStatePensionYear(year)) {
+    throw new UnsupportedUkTaxYearError(year, "State Pension");
+  }
   const w = STATE_PENSION_WEEKLY[year];
   return {
     fullNewWeekly: w.fullNew,
@@ -417,7 +437,9 @@ export function getUkStatePensionRules(year: string): UkStatePensionRules {
 export function calculateNewStatePensionAnnual(qualifyingYears: number, year: string): number {
   const rules = getUkStatePensionRules(year);
   const years = Number.isFinite(qualifyingYears) ? Math.floor(Math.max(0, qualifyingYears)) : 0;
-  if (years < rules.minQualifyingYears) return 0;
+  if (years < rules.minQualifyingYears) {
+    return 0;
+  }
   return roundPence(
     rules.fullNewAnnual *
       (Math.min(years, rules.qualifyingYearsForFull) / rules.qualifyingYearsForFull),
@@ -451,7 +473,7 @@ export interface UkTaxYearRules {
   hicbc: UKChildBenefitYear;
   giftAidGrossUp: 1.25;
   /** Unique source URLs, derived from `ruleSources`. */
-  sources: string[];
+  sources: Array<string>;
   /** Per-figure-group source URL and verification status (E25-T1). */
   ruleSources: UkRuleSources;
   /** Annual allowance for pensions (gross contributions, before tapering). */
@@ -478,27 +500,38 @@ export interface UkTaxYearRules {
    */
   provisional: boolean;
   /** One "ANNOUNCED, NOT YET LAW: <reason>" line per announced figure group (provisional years). */
-  announced: string[];
+  announced: Array<string>;
   /** One "UNVERIFIED: <reason>" line per figure not confirmed on GOV.UK. */
-  unverified: string[];
+  unverified: Array<string>;
 }
 
 export function getUkTaxYearRules(year: UkRatesYear): UkTaxYearRules {
-  if (!isUkRatesYear(year)) throw new UnsupportedUkTaxYearError(String(year));
+  if (!isUkRatesYear(year)) {
+    throw new UnsupportedUkTaxYearError(String(year));
+  }
   const ewni = UK_EWNI_INCOME_TAX[year];
   const scotland = UK_SCOTLAND_INCOME_TAX[year];
   const ni = UK_NATIONAL_INSURANCE[year];
   const employerNi = UK_EMPLOYER_NI_RATES[year];
   const studentLoans = UK_STUDENT_LOANS[year];
   const hicbc = UK_CHILD_BENEFIT[year];
-  if (!ewni)
+  if (!ewni) {
     throw new UnsupportedUkTaxYearError(year, "England, Wales and Northern Ireland income tax");
+  }
   // A year may lack the Scottish table (2027/28): Scottish figures are then refused on use,
   // through requireScottishRules, and every other figure still works.
-  if (!ni) throw new UnsupportedUkTaxYearError(year, "National Insurance");
-  if (!employerNi) throw new UnsupportedUkTaxYearError(year, "employer National Insurance");
-  if (!studentLoans) throw new UnsupportedUkTaxYearError(year, "student loan");
-  if (!hicbc) throw new UnsupportedUkTaxYearError(year, "Child Benefit and HICBC");
+  if (!ni) {
+    throw new UnsupportedUkTaxYearError(year, "National Insurance");
+  }
+  if (!employerNi) {
+    throw new UnsupportedUkTaxYearError(year, "employer National Insurance");
+  }
+  if (!studentLoans) {
+    throw new UnsupportedUkTaxYearError(year, "student loan");
+  }
+  if (!hicbc) {
+    throw new UnsupportedUkTaxYearError(year, "Child Benefit and HICBC");
+  }
   const unverified = ruleUnverifiedNotes(year);
   const provisional = isProvisionalUkTaxYear(year);
   const announcedNotes = provisional ? ruleAnnouncedNotes(year) : [];
@@ -555,7 +588,9 @@ export function scottishRatesRefusal(
   rules: UkTaxYearRules,
   region: UkTaxRegion | null | undefined,
 ): UkRefusal | null {
-  if (region !== "SCOTLAND" || rules.scotland) return null;
+  if (region !== "SCOTLAND" || rules.scotland) {
+    return null;
+  }
   return {
     kind: "scottish-rates-not-published",
     taxYear: rules.year,
@@ -568,7 +603,9 @@ export function studentLoanThresholdRefusal(
   rules: UkTaxYearRules,
   plan: UkStudentLoanPlanKey,
 ): UkRefusal | null {
-  if (rules.studentLoans.plans[plan]) return null;
+  if (rules.studentLoans.plans[plan]) {
+    return null;
+  }
   return {
     kind: "student-loan-threshold-not-published",
     taxYear: rules.year,
@@ -581,7 +618,9 @@ export function studentLoanThresholdRefusal(
  * for a missing Scottish table or student loan plan. Null for any other error.
  */
 export function ukRefusalFromError(error: unknown): UkRefusal | null {
-  if (!(error instanceof UnsupportedUkTaxYearError) || !error.table) return null;
+  if (!(error instanceof UnsupportedUkTaxYearError) || !error.table) {
+    return null;
+  }
   if (error.table === "Scottish income tax") {
     return {
       kind: "scottish-rates-not-published",
@@ -601,7 +640,9 @@ export function ukRefusalFromError(error: unknown): UkRefusal | null {
 
 /** The year's Scottish rates and bands. Throws when they are not published (a provisional year). */
 export function requireScottishRules(rules: UkTaxYearRules): UKScotlandIncomeTaxYear {
-  if (!rules.scotland) throw new UnsupportedUkTaxYearError(rules.year, "Scottish income tax");
+  if (!rules.scotland) {
+    throw new UnsupportedUkTaxYearError(rules.year, "Scottish income tax");
+  }
   return rules.scotland;
 }
 
@@ -636,7 +677,9 @@ export function calculatePersonalAllowanceForYear(
   rules: UkTaxYearRules,
 ): number {
   const { personalAllowance, personalAllowanceTaperStart } = rules.ewni;
-  if (adjustedNetIncome <= personalAllowanceTaperStart) return personalAllowance;
+  if (adjustedNetIncome <= personalAllowanceTaperStart) {
+    return personalAllowance;
+  }
   const taper = Math.floor((adjustedNetIncome - personalAllowanceTaperStart) / 2);
   return Math.max(0, personalAllowance - taper);
 }
@@ -651,7 +694,7 @@ export interface IncomeTaxBandResult {
 
 export interface IncomeTaxResult {
   total: number;
-  bands: IncomeTaxBandResult[];
+  bands: Array<IncomeTaxBandResult>;
 }
 
 export interface IncomeTaxBandLimit {
@@ -674,7 +717,7 @@ export function ukIncomeTaxBandLimits(
   rules: UkTaxYearRules,
   bandExtension = 0,
   rates: UkIncomeRates = rules.ewni,
-): IncomeTaxBandLimit[] {
+): Array<IncomeTaxBandLimit> {
   const ext = Math.max(0, bandExtension);
   const e = rules.ewni;
   const basicTop = e.basicRateBandWidth + ext;
@@ -701,8 +744,10 @@ export function incomeTaxBandLimits(
   region: UkTaxRegion,
   bandExtension = 0,
   rates?: UkIncomeRates,
-): IncomeTaxBandLimit[] {
-  if (region !== "SCOTLAND") return ukIncomeTaxBandLimits(rules, bandExtension, rates);
+): Array<IncomeTaxBandLimit> {
+  if (region !== "SCOTLAND") {
+    return ukIncomeTaxBandLimits(rules, bandExtension, rates);
+  }
   const ext = Math.max(0, bandExtension);
   const bands = requireScottishRules(rules).bands;
   // The basic band is identified by its 20% rate, not its display name: the statute does
@@ -723,7 +768,10 @@ export function incomeTaxBandLimits(
  * The dividend bands: the UK band limits (any region, ITA 2007 s.13 and s.11A) at the year's
  * dividend ordinary, upper and additional rates.
  */
-export function dividendBandLimits(rules: UkTaxYearRules, bandExtension = 0): IncomeTaxBandLimit[] {
+export function dividendBandLimits(
+  rules: UkTaxYearRules,
+  bandExtension = 0,
+): Array<IncomeTaxBandLimit> {
   return ukIncomeTaxBandLimits(rules, bandExtension, rules.dividends);
 }
 
@@ -813,7 +861,7 @@ export function reliefAtSourceGross(paidGbp: number, year: UkRatesYear): number 
  * Auto-enrolment qualifying earnings band, a year (DWP's annual review has kept it at these
  * figures). Not the National Insurance limits, which can differ.
  */
-export const UK_PENSION_QUALIFYING_EARNINGS = { lower: 6_240, upper: 50_270 } as const;
+export const UK_PENSION_QUALIFYING_EARNINGS = { lower: 6240, upper: 50_270 } as const;
 
 /** Pay inside the qualifying earnings band: what a qualifying-earnings scheme takes a percentage of. */
 export function calculatePensionQualifyingEarnings(annualPay: number): number {
@@ -825,7 +873,9 @@ export function calculatePensionQualifyingEarnings(annualPay: number): number {
 /** Class 1 employee NI on annual pay (annual method, category A). */
 export function calculateEmployeeNi(pay: number, rules: UkTaxYearRules): number {
   const { primaryThreshold, upperEarningsLimit, mainRate, upperRate } = rules.ni.class1;
-  if (pay <= primaryThreshold) return 0;
+  if (pay <= primaryThreshold) {
+    return 0;
+  }
   const main = Math.min(pay, upperEarningsLimit) - primaryThreshold;
   const upper = Math.max(0, pay - upperEarningsLimit);
   return roundPence(main * mainRate + upper * upperRate);
@@ -834,7 +884,9 @@ export function calculateEmployeeNi(pay: number, rules: UkTaxYearRules): number 
 /** Class 4 NI on annual self-employed profits. */
 export function calculateClass4Ni(profit: number, rules: UkTaxYearRules): number {
   const { lowerProfitsLimit, upperProfitsLimit, mainRate, upperRate } = rules.ni.class4;
-  if (profit <= lowerProfitsLimit) return 0;
+  if (profit <= lowerProfitsLimit) {
+    return 0;
+  }
   const main = Math.min(profit, upperProfitsLimit) - lowerProfitsLimit;
   const upper = Math.max(0, profit - upperProfitsLimit);
   return roundPence(main * mainRate + upper * upperRate);
@@ -923,7 +975,9 @@ export function calculateEmployerNiSaving(
   sacrifice: number,
   rules: UkTaxYearRules,
 ): number {
-  if (gross <= 0 || sacrifice <= 0) return 0;
+  if (gross <= 0 || sacrifice <= 0) {
+    return 0;
+  }
   const { secondaryThreshold, rate } = rules.employerNi;
   const eligible = Math.min(sacrifice, Math.max(0, gross - secondaryThreshold));
   return roundPence(eligible * rate);
@@ -947,7 +1001,11 @@ export function calculateStudentLoanRepayment(
   rules: UkTaxYearRules,
 ): number {
   const entry = rules.studentLoans.plans[plan];
-  if (!entry) throw new UnsupportedUkTaxYearError(rules.year, `student loan ${plan}`);
-  if (entry.noRepaymentDue || pay <= entry.threshold) return 0;
+  if (!entry) {
+    throw new UnsupportedUkTaxYearError(rules.year, `student loan ${plan}`);
+  }
+  if (entry.noRepaymentDue || pay <= entry.threshold) {
+    return 0;
+  }
   return roundPence((pay - entry.threshold) * entry.rate);
 }

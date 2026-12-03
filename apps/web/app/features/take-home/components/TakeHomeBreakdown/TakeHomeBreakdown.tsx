@@ -44,13 +44,17 @@ export const monthlyPayParts = (f: PayFigures): MonthlyPayParts => {
   const monthlyPay = Math.round(f.salary / 12);
   const derived = Math.max(0, monthlyPay - incomeTax - nationalInsurance - pension - studentLoan);
   const parts = { incomeTax, nationalInsurance, pension, studentLoan, takeHome: derived };
-  if (f.takeHomeMonthly === undefined || !Number.isFinite(f.takeHomeMonthly)) return parts;
+  if (f.takeHomeMonthly === undefined || !Number.isFinite(f.takeHomeMonthly)) {
+    return parts;
+  }
   const takeHome = Math.max(0, f.takeHomeMonthly);
   const difference = derived - takeHome;
   const deductions = ["incomeTax", "nationalInsurance", "pension", "studentLoan"] as const;
   const largest = deductions.reduce((a, b) => (parts[b] > parts[a] ? b : a));
   // Only a rounding difference (a pound or two) is moved; anything larger is left as it is.
-  if (Math.abs(difference) > 3 || parts[largest] + difference < 0) return { ...parts, takeHome };
+  if (Math.abs(difference) > 3 || parts[largest] + difference < 0) {
+    return { ...parts, takeHome };
+  }
   return { ...parts, [largest]: parts[largest] + difference, takeHome };
 };
 
@@ -59,7 +63,7 @@ export interface TakeHomeBreakdownProps extends PayFigures {
   details?: ReactNode;
 }
 
-const TABLE_ORDER: readonly PayPartKey[] = [
+const TABLE_ORDER: ReadonlyArray<PayPartKey> = [
   "incomeTax",
   "nationalInsurance",
   "pension",
