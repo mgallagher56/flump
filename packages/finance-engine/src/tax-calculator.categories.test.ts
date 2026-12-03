@@ -71,7 +71,8 @@ describe("getCategoriesForSource", () => {
   });
 
   it("gives an empty list for a source it does not know", () => {
-    expect(getCategoriesForSource("pension" as never)).toEqual([]);
+    // @ts-expect-error -- the source type lists only known tax sources, and this test checks an unknown one gives no categories
+    expect(getCategoriesForSource("pension")).toEqual([]);
   });
 });
 

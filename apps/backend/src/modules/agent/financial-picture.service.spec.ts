@@ -83,13 +83,19 @@ describe("wireProfile", () => {
   it("gives the profile's dates as ISO strings, keeps a string as it is, and drops anything else", () => {
     const wired = wireProfile({
       createdAt: new Date("2026-01-02T03:04:05.000Z"),
+      // @ts-expect-error -- the profile types its dates as dates, and this test checks a string is kept as it is
       updatedAt: "2026-02-03T04:05:06.000Z",
-    } as never);
+    });
     expect(wired.createdAt).toBe("2026-01-02T03:04:05.000Z");
     expect(wired.updatedAt).toBe("2026-02-03T04:05:06.000Z");
 
     // Neither null nor a bare number is a date the engine reads, so both become undefined.
-    const blank = wireProfile({ createdAt: null, updatedAt: 1_767_225_600_000 } as never);
+    const blank = wireProfile({
+      // @ts-expect-error -- the profile types its dates as dates, and this test checks null is dropped
+      createdAt: null,
+      // @ts-expect-error -- the profile types its dates as dates, and this test checks a bare number is dropped
+      updatedAt: 1_767_225_600_000,
+    });
     expect(blank.createdAt).toBeUndefined();
     expect(blank.updatedAt).toBeUndefined();
   });

@@ -135,7 +135,8 @@ describe("resolveUkTaxYear / UnsupportedUkTaxYearError", () => {
   });
 
   it("getUkTaxYearRules throws for an unsupported year", () => {
-    expect(() => getUkTaxYearRules("2028/29" as never)).toThrow(UnsupportedUkTaxYearError);
+    // @ts-expect-error -- the year type lists only supported tax years, and this test checks an unsupported one throws
+    expect(() => getUkTaxYearRules("2028/29")).toThrow(UnsupportedUkTaxYearError);
   });
 });
 

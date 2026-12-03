@@ -376,7 +376,8 @@ describe("RetirementService updates of a saved plan", () => {
 describe("RetirementService reads a saved cash savings rate as a number", () => {
   it("converts the stored decimal text to a number", async () => {
     // The decimal(6,4) column comes back from the driver as text: "0.0400" is 4 / 100 = 0.04.
-    const { repo } = makeRepo(makePlanRow({ cashSavingsNominalRate: "0.0400" as never }));
+    // @ts-expect-error -- the entity types the rate as a number, but the driver returns decimal columns as text, which this test feeds on purpose
+    const { repo } = makeRepo(makePlanRow({ cashSavingsNominalRate: "0.0400" }));
     const service = new RetirementService(repo as never, notErased() as never);
 
     const { plan } = await service.getPlan("user_1");

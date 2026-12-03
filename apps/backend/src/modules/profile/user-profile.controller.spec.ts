@@ -305,7 +305,8 @@ describe("UserProfileController", () => {
       const log = vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
 
       // Raw input as with CONTRACT_MODE=off: the handler still checks only the phrase.
-      await controller.resetFinancialData(req, { confirmation: "RESET", extra: 1 } as never);
+      // @ts-expect-error -- the body type has only the confirmation phrase, and this test sends an extra field as raw input would
+      await controller.resetFinancialData(req, { confirmation: "RESET", extra: 1 });
 
       const events = log.mock.calls
         .map(([message]) => JSON.stringify(message))

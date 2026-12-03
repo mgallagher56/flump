@@ -50,7 +50,8 @@ describe("BudgetService ownership and share (E34 C1)", () => {
   it("refuses an ownership value outside the contract's list", async () => {
     const { service, budget } = build();
     await expect(
-      service.createEntry(USER, { ...spending, ownership: "shared" } as never),
+      // @ts-expect-error -- ownership is typed as sole or joint, and this test checks the service refuses anything else
+      service.createEntry(USER, { ...spending, ownership: "shared" }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(budget.save).not.toHaveBeenCalled();
   });
