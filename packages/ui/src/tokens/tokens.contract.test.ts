@@ -203,3 +203,23 @@ describe("Panda spec and the native theme agree", () => {
     for (const key of Object.keys(native.textStyles)) expect(spec.textStyles).toHaveProperty([key]);
   });
 });
+
+/** Every material gradient has a reader in packages/ui or apps/web (a token nothing reads is dead weight in the CSS). */
+describe("material gradients", () => {
+  it("each one is read by a style or the app look stylesheet", async () => {
+    const { materialGradients } = await import("@flump/tokens");
+    const { execFileSync: run } = await import("node:child_process");
+    const repo = path.resolve(UI_ROOT, "../..");
+    const files = run("git", ["ls-files", "packages/ui/src", "apps/web/app"], { cwd: repo })
+      .toString()
+      .split("\n")
+      .filter((f) => /\.(ts|tsx|css)$/.test(f) && !/\.(test|stories)\.tsx?$/.test(f));
+    const source = files.map((f) => readFileSync(path.join(repo, f), "utf8")).join("\n");
+    const kebab = (key: string) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+    const unread = Object.keys(materialGradients).filter(
+      (key) =>
+        !source.includes(`gradients.${key}`) && !source.includes(`--gradients-${kebab(key)}`),
+    );
+    expect(unread).toEqual([]);
+  });
+});

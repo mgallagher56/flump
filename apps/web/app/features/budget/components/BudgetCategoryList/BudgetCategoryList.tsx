@@ -122,7 +122,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
       id="budget-categories"
       title="Where your money goes"
     >
-      <Card grain="standard" material="glass" padding="lg">
+      <Card grain="standard" padding="lg">
         <ul className={slots.list}>
           {rows.map((row) => {
             const open = openCategory === row.category;

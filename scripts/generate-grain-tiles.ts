@@ -24,6 +24,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { colors, semanticTokens } from "../packages/tokens/src/index";
+import { colourReference } from "./lib/colourReference";
 
 export const GRAIN_DIR = resolve(import.meta.dir, "../packages/ui/src/assets/grain");
 export const GRAIN_MANIFEST = join(GRAIN_DIR, "grain.manifest.json");
@@ -80,9 +81,7 @@ export const grainFileName = (strength: GrainStrength, theme: GrainTheme) =>
 
 /** Resolves a token reference such as `{colors.mint.950}` to its stored colour. */
 const resolveColour = (value: string): string => {
-  const prefix = "{colors.";
-  const ref =
-    value.startsWith(prefix) && value.endsWith("}") ? value.slice(prefix.length, -1) : undefined;
+  const ref = colourReference(value);
   if (!ref) return value;
   let node: unknown = colors;
   for (const part of ref.split(".")) node = (node as Record<string, unknown>)[part];

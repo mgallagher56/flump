@@ -30,6 +30,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { colors, semanticTokens } from "../../../packages/tokens/src/index";
+import { colourReference } from "../../../scripts/lib/colourReference";
 
 const ROOT = resolve(import.meta.dir, "../../..");
 
@@ -64,8 +65,7 @@ function resolveColour(token: TokenValue, theme: OrbTheme): string {
     typeof token.value === "string"
       ? token.value
       : token.value[theme === "dark" ? "_dark" : "base"];
-  const prefix = "{colors.";
-  const ref = raw.startsWith(prefix) && raw.endsWith("}") ? raw.slice(prefix.length, -1) : "";
+  const ref = colourReference(raw);
   if (!ref) return raw.toLowerCase();
   let node: unknown = colors;
   for (const key of ref.split(".")) node = (node as Record<string, unknown>)?.[key];
