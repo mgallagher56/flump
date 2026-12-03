@@ -4,6 +4,7 @@ import type {
   MortgageCalculationInput,
   MortgageVsIsaResult,
 } from "./types.js";
+import { addUkCalendarMonths } from "./uk-tax-year-calendar.js";
 
 /**
  * The one repayment formula, unrounded: M = P * [r(1+r)^n] / [(1+r)^n - 1], where r is a twelfth
@@ -194,11 +195,12 @@ export function calculateMortgageAmortization(
   );
   const monthsSaved = Math.max(0, termMonths - monthsWithOverpayment);
 
-  const payoffDate = new Date(referenceDate);
-  payoffDate.setUTCMonth(payoffDate.getUTCMonth() + monthsWithOverpayment);
+  // Stepped from the UK start date with the day clamped, so 31 January plus 1 month is February.
+  const payoffDate = addUkCalendarMonths(referenceDate, monthsWithOverpayment);
   const payoffDateFormatted = payoffDate.toLocaleDateString("en-GB", {
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   });
 
   const targetLtvMilestones = calculateLtvMilestones(

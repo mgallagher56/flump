@@ -23,7 +23,6 @@
   "apps/web/app/features/tax/components/TaxHeadline/TaxHeadline.tsx": 1,
   "apps/web/app/features/tax/hooks/useTaxRecordEditor.tsx": 1,
   "apps/web/app/utils/londonMonth.ts": 1,
-  "packages/finance-engine/src/mortgage.ts": 1,
   "packages/finance-engine/src/picture/selectors/isa-allowance-used.ts": 3,
   "packages/finance-engine/src/profile.ts": 1,
   "packages/finance-engine/src/tax-calculator.ts": 3,
