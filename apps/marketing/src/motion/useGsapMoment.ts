@@ -1,16 +1,20 @@
 import { usePrefersReducedMotion } from "@repo/ui";
-import { type RefObject, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { RefObject } from "react";
 import { useStillMotion } from "../context/StillMotionContext";
-import { type GsapKit, loadGsapKit } from "./loadGsapKit";
+import { loadGsapKit } from "./loadGsapKit";
+import type { GsapKit } from "./loadGsapKit";
 
 type Job = () => void;
-const queue: Job[] = [];
+const queue: Array<Job> = [];
 let pending: ReturnType<typeof setTimeout> | undefined;
 let refreshAfter: GsapKit | null = null;
 
 /** Puts the queue back to empty and idle, with no timer left behind. */
 function stopQueue(): void {
-  if (pending !== undefined) clearTimeout(pending);
+  if (pending !== undefined) {
+    clearTimeout(pending);
+  }
   pending = undefined;
   queue.length = 0;
   refreshAfter = null;
@@ -47,10 +51,14 @@ let watched: { main: HTMLElement; observer: ResizeObserver } | undefined;
  * or a trigger set from a reserved height could fire early or never.
  */
 function watchPageHeight(kit: GsapKit): void {
-  if (typeof ResizeObserver === "undefined") return;
+  if (typeof ResizeObserver === "undefined") {
+    return;
+  }
   const main = document.getElementById("main");
   // A link to another page and back mounts a new main: watch that one instead.
-  if (!main || watched?.main === main) return;
+  if (!main || watched?.main === main) {
+    return;
+  }
   watched?.observer.disconnect();
   let timer: number | undefined;
   const observer = new ResizeObserver(() => {
@@ -67,9 +75,13 @@ function enqueue(job: Job): () => void {
   pending ??= setTimeout(drain, 0);
   return () => {
     const at = queue.indexOf(job);
-    if (at >= 0) queue.splice(at, 1);
+    if (at >= 0) {
+      queue.splice(at, 1);
+    }
     // Nothing left to set up or refresh: no timer stays behind.
-    if (queue.length === 0 && refreshAfter === null) stopQueue();
+    if (queue.length === 0 && refreshAfter === null) {
+      stopQueue();
+    }
   };
 }
 
@@ -93,7 +105,7 @@ function enqueue(job: Job): () => void {
 export function useGsapMoment(
   root: RefObject<HTMLElement | null>,
   setup: (kit: GsapKit, root: HTMLElement) => (() => void) | undefined,
-  deps: readonly unknown[] = [],
+  deps: ReadonlyArray<unknown> = [],
 ): void {
   // A still page (reduced motion, or a story showing the rest state) never sets up a moment.
   const prefersReduced = usePrefersReducedMotion();
@@ -101,7 +113,9 @@ export function useGsapMoment(
   // Once reduced motion applies, every moment still to play shows its finished state at once (its
   // context is reverted) and never replays on this page, even if reduced motion goes off again.
   const stopped = useRef(false);
-  if (prefersReduced) stopped.current = true;
+  if (prefersReduced) {
+    stopped.current = true;
+  }
   const reduced = prefersReduced || still || stopped.current;
   // The latest `setup`, read when the band is set up; `key` re-runs it when `deps` change.
   const setupRef = useRef(setup);
@@ -110,16 +124,22 @@ export function useGsapMoment(
   useEffect(() => {
     void key;
     const element = root.current;
-    if (!element || reduced || typeof IntersectionObserver === "undefined") return;
+    if (!element || reduced || typeof IntersectionObserver === "undefined") {
+      return;
+    }
     let cancelled = false;
     let revert: (() => void) | undefined;
     let dequeue: (() => void) | undefined;
 
     const start = () => {
       loadGsapKit().then((kit) => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         dequeue = enqueue(() => {
-          if (cancelled) return;
+          if (cancelled) {
+            return;
+          }
           let extra: (() => void) | undefined;
           const ctx = kit.gsap.context(() => {
             extra = setupRef.current(kit, element);

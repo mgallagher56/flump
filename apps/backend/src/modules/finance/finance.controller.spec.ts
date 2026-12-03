@@ -168,7 +168,7 @@ describe("FinanceController & FinanceService", () => {
     const created = await controller.createAccount(req, {
       name: "Home",
       type: "Mortgage",
-      balance: 250000,
+      balance: 250_000,
       termMonths: 300,
       fixedRateEndDate: "2029-06-30",
     });

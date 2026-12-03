@@ -7,7 +7,7 @@ import {
 } from "./stored-balance";
 
 /** An in-memory history table: `find` returns the live rows, `save` records what was written. */
-const historyOf = (values: number[]) => {
+const historyOf = (values: Array<number>) => {
   const rows = values.map((value) => ({ value }));
   const saved: Array<Array<{ value: number | string }>> = [];
   return {

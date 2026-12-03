@@ -44,7 +44,9 @@ export const Collapsed: Story = {
 export const Expanded: Story = {
   play: async ({ canvasElement }) => {
     const toggle = within(canvasElement).getAllByRole("button", { name: /Finish setting up/ })[0];
-    if (!toggle) throw new Error("Toggle missing");
+    if (!toggle) {
+      throw new Error("Toggle missing");
+    }
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(within(canvasElement).getAllByText("Add your savings rates")[0]).toBeVisible();
@@ -58,10 +60,14 @@ export const FinishedDuringVisit: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const toggle = canvas.getAllByRole("button", { name: /Finish setting up/ })[0];
-    if (!toggle) throw new Error("Toggle missing");
+    if (!toggle) {
+      throw new Error("Toggle missing");
+    }
     await userEvent.click(toggle);
     const skip = canvas.getAllByRole("button", { name: /Not for me/ })[0];
-    if (!skip) throw new Error("Skip button missing");
+    if (!skip) {
+      throw new Error("Skip button missing");
+    }
     await userEvent.click(skip);
     await expect(canvas.getAllByText("Setup finished")[0]).toBeVisible();
   },

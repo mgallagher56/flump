@@ -3,7 +3,8 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bodyLength, checkPrBody, type PrBodyInput } from "./lib/pr-body";
+import { bodyLength, checkPrBody } from "./lib/pr-body";
+import type { PrBodyInput } from "./lib/pr-body";
 
 const FIXTURES = join(import.meta.dir, "__fixtures__", "pr-body");
 
@@ -115,7 +116,7 @@ describe("checkPrBody rules", () => {
 });
 
 describe("check-pr-body CLI", () => {
-  const run = (args: string[], input: string) =>
+  const run = (args: Array<string>, input: string) =>
     spawnSync("bun", [join(import.meta.dir, "check-pr-body.ts"), ...args], {
       input,
       encoding: "utf8",

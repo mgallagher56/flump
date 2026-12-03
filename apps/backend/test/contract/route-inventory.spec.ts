@@ -87,10 +87,12 @@ const WRAPPERS: ReadonlyArray<{
   { file: "services/backend-client.server.ts", name: "list", methodArg: false },
 ];
 
-function walk(dir: string): string[] {
+function walk(dir: string): Array<string> {
   return readdirSync(dir).flatMap((entry) => {
     const full = join(dir, entry);
-    if (statSync(full).isDirectory()) return entry === "node_modules" ? [] : walk(full);
+    if (statSync(full).isDirectory()) {
+      return entry === "node_modules" ? [] : walk(full);
+    }
     return /\.(ts|tsx)$/.test(entry) && !/\.(test|spec|stories)\.(ts|tsx)$/.test(entry)
       ? [full]
       : [];
@@ -100,7 +102,7 @@ function walk(dir: string): string[] {
 /** `/accounts/${encodeURIComponent(x)}/details?y=1` becomes `/accounts/:p/details`. */
 function normalisePath(raw: string): string {
   return raw
-    .replace(/\$\{[^}]*\}/g, ":p")
+    .replaceAll(/\$\{[^}]*\}/g, ":p")
     .replace(/\?.*$/, "")
     .replace(/\/+$/, "")
     .replace(/^(?!\/)/, "/");
@@ -119,10 +121,10 @@ const VERB_LITERAL = /^"(GET|POST|PATCH|PUT|DELETE)"$/;
 function extractWebCalls(
   text: string,
   rel: string,
-): { calls: Call[]; dynamic: string[]; problems: string[] } {
-  const calls: Call[] = [];
-  const dynamic: string[] = [];
-  const problems: string[] = [];
+): { calls: Array<Call>; dynamic: Array<string>; problems: Array<string> } {
+  const calls: Array<Call> = [];
+  const dynamic: Array<string> = [];
+  const problems: Array<string> = [];
   const matches = [...text.matchAll(CALL_RE)];
   matches.forEach((m, i) => {
     const start = m.index ?? 0;
@@ -148,12 +150,17 @@ function extractWebCalls(
       "g",
     );
     for (const m of text.matchAll(re)) {
-      if (m[4]) problems.push(`${rel}: concatenated path after "${m[2]}"`);
+      if (m[4]) {
+        problems.push(`${rel}: concatenated path after "${m[2]}"`);
+      }
       let method: Method = w.method ?? "GET";
       if (w.methodArg && m[3] !== undefined) {
         const lit = VERB_LITERAL.exec(m[3]);
-        if (lit) method = lit[1] as Method;
-        else problems.push(`${rel}: non-literal method ${m[3]} for "${m[2]}"`);
+        if (lit) {
+          method = lit[1] as Method;
+        } else {
+          problems.push(`${rel}: non-literal method ${m[3]} for "${m[2]}"`);
+        }
       }
       calls.push({ method, path: normalisePath(must(m[2], "path")), source: rel });
     }
@@ -173,17 +180,21 @@ function backendRoutes(): Array<{ method: Method; path: string }> {
   const controllers = moduleControllers(AppModule);
   const join2 = (a: string, b: string) =>
     `/${[a, b]
-      .map((s) => s.replace(/^\/+|\/+$/g, ""))
+      .map((s) => s.replaceAll(/^\/+|\/+$/g, ""))
       .filter(Boolean)
-      .join("/")}`.replace(/:[A-Za-z_]+/g, ":p");
+      .join("/")}`.replaceAll(/:[A-Za-z_]+/g, ":p");
   const routes: Array<{ method: Method; path: string }> = [];
   for (const controller of controllers) {
     const prefix = (Reflect.getMetadata(PATH_METADATA, controller) as string | undefined) ?? "/";
     for (const name of Object.getOwnPropertyNames(controller.prototype)) {
       const handler = (controller.prototype as Record<string, unknown>)[name];
-      if (typeof handler !== "function") continue;
+      if (typeof handler !== "function") {
+        continue;
+      }
       const verb = Reflect.getMetadata(METHOD_METADATA, handler) as number | undefined;
-      if (verb === undefined || VERBS[verb] === undefined) continue;
+      if (verb === undefined || VERBS[verb] === undefined) {
+        continue;
+      }
       const sub = (Reflect.getMetadata(PATH_METADATA, handler) as string | undefined) ?? "/";
       routes.push({ method: VERBS[verb], path: join2(prefix, sub) });
     }
@@ -197,7 +208,9 @@ function backendRoutes(): Array<{ method: Method; path: string }> {
  * segment (that would hide a route that only exists as a literal).
  */
 function matches(route: { method: Method; path: string }, call: Call): boolean {
-  if (route.method !== call.method) return false;
+  if (route.method !== call.method) {
+    return false;
+  }
   const r = route.path.split("/");
   const c = servedPath(call.path).split("/");
   return r.length === c.length && r.every((seg, i) => seg === c[i] || seg === ":p");

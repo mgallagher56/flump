@@ -1,4 +1,5 @@
-import { type FC, type KeyboardEvent, useEffect } from "react";
+import { useEffect } from "react";
+import type { FC, KeyboardEvent } from "react";
 import type { CheckInAnswer, CheckInStep as CheckInStepModel } from "../../checkInModel";
 import { formatMonth } from "../../snapshotModel";
 import type { CheckInController } from "../../useCheckIn";
@@ -26,14 +27,19 @@ export const CheckInList: FC<CheckInListProps> = ({ checkIn }) => {
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the list opens
   useEffect(() => {
     const first = steps.find((s) => !checkIn.isDone(s.accountId));
-    if (first) focusCheckInStep(first.accountId);
-    else if (steps[0]) document.getElementById(`checkin-change-${steps[0].accountId}`)?.focus();
+    if (first) {
+      focusCheckInStep(first.accountId);
+    } else if (steps[0]) {
+      document.getElementById(`checkin-change-${steps[0].accountId}`)?.focus();
+    }
   }, []);
 
   const moveOn = (step: CheckInStepModel) => {
     const n = checkIn.nextOpen(steps.indexOf(step), step.accountId);
     const target = n === -1 ? null : steps[n];
-    if (target) setTimeout(() => focusCheckInStep(target.accountId), 0);
+    if (target) {
+      setTimeout(() => focusCheckInStep(target.accountId), 0);
+    }
   };
 
   const answer = (step: CheckInStepModel, a: CheckInAnswer) => {
@@ -47,8 +53,11 @@ export const CheckInList: FC<CheckInListProps> = ({ checkIn }) => {
       event.preventDefault();
       // An empty field saves nothing: Enter only moves to the next open row. No change is
       // recorded by its own button, never by an empty Enter.
-      if (draft === null) moveOn(step);
-      else answer(step, { kind: "update", value: draft });
+      if (draft === null) {
+        moveOn(step);
+      } else {
+        answer(step, { kind: "update", value: draft });
+      }
       return;
     }
     if (event.key === "Tab" && !event.shiftKey && draft !== null) {

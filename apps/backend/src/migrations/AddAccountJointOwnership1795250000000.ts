@@ -43,7 +43,9 @@ export class AddAccountJointOwnership1795250000000 implements MigrationInterface
       `SELECT "column_name" FROM information_schema.columns WHERE "table_schema" = current_schema() AND "table_name" = 'accounts' AND "column_name" IN ('ownership', 'share_percent')`,
     );
     const present = new Set(columns.map((c) => c.column_name));
-    if (present.size === 0) return;
+    if (present.size === 0) {
+      return;
+    }
     await queryRunner.query("SET LOCAL lock_timeout = '10s'");
     await queryRunner.query(`LOCK TABLE "accounts" IN ACCESS EXCLUSIVE MODE`);
     const conditions = [

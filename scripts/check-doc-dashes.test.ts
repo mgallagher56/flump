@@ -26,12 +26,14 @@ describe("isDashCheckedFile", () => {
       "docs/audit/plans/E37-plan.md",
       ".claude/skills/x/SKILL.md",
       ".cursorrules",
-    ])
+    ]) {
       expect(isDashCheckedFile(f)).toBe(true);
+    }
   });
 
   test("release-please changelogs and code are not", () => {
-    for (const f of ["CHANGELOG.md", "apps/web/CHANGELOG.md", "apps/web/app/root.tsx"])
+    for (const f of ["CHANGELOG.md", "apps/web/CHANGELOG.md", "apps/web/app/root.tsx"]) {
       expect(isDashCheckedFile(f)).toBe(false);
+    }
   });
 });

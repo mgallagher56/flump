@@ -40,7 +40,9 @@ test("the page has the site's unchanged CSP and every script carries that reques
   expect(nonce, "a nonce in the CSP").toBeTruthy();
   const tags = (await book.text()).match(/<script\b[^>]*>/g) ?? [];
   expect(tags.length).toBeGreaterThan(0);
-  for (const tag of tags) expect(tag).toBe(`<script nonce="${nonce}">`);
+  for (const tag of tags) {
+    expect(tag).toBe(`<script nonce="${nonce}">`);
+  }
   // A second request gets a fresh nonce: nothing is served with one baked in.
   const again = (await request.get(BOOK)).headers()["content-security-policy"] ?? "";
   expect(again.match(/'nonce-([^']+)'/)?.[1]).not.toBe(nonce);
@@ -65,9 +67,11 @@ test("an image and a video source resolve under the page, marked noindex", async
 });
 
 test("its scripts run under the site's CSP with no console error", async ({ page }) => {
-  const problems: string[] = [];
+  const problems: Array<string> = [];
   page.on("console", (m) => {
-    if (m.type() === "error") problems.push(`console: ${m.text()}`);
+    if (m.type() === "error") {
+      problems.push(`console: ${m.text()}`);
+    }
   });
   page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
   const res = await page.goto(BOOK);
@@ -89,20 +93,26 @@ test("no marketing page, the 404 page, the sitemap or robots.txt names it", asyn
   const seen = new Set<string>();
   const queue404 = "/no-such-page-for-the-brand-book-check";
   const queue = ["/", queue404];
-  const linking: string[] = [];
+  const linking: Array<string> = [];
   // About 22 pages; a cap of 30 keeps the crawl well inside the server's 120-a-minute SSR limit,
   // which the other marketing specs share.
   while (queue.length > 0 && seen.size < 30) {
     const path = queue.shift() as string;
-    if (seen.has(path)) continue;
+    if (seen.has(path)) {
+      continue;
+    }
     seen.add(path);
     const res = await request.get(`${MARKETING_URL}${path}`);
     // A rate-limited or failing page would hide its links, so it fails the test rather than being skipped.
     expect(res.status(), path).toBe(path === queue404 ? 404 : 200);
-    if (!(res.headers()["content-type"] ?? "").includes("text/html")) continue;
+    if (!(res.headers()["content-type"] ?? "").includes("text/html")) {
+      continue;
+    }
     const html = await res.text();
     for (const [, href] of html.matchAll(/\bhref="([^"]*)"/g)) {
-      if (/brand[-_ ]?book/i.test(href as string)) linking.push(`${path} -> ${href}`);
+      if (/brand[-_ ]?book/i.test(href as string)) {
+        linking.push(`${path} -> ${href}`);
+      }
       const url = new URL(href as string, `${MARKETING_URL}${path}`);
       if (url.origin === MARKETING_URL && !/\.[a-z0-9]+$/i.test(url.pathname)) {
         queue.push(url.pathname);
@@ -115,8 +125,11 @@ test("no marketing page, the 404 page, the sitemap or robots.txt names it", asyn
 
   const sitemap = await request.get(`${MARKETING_URL}/sitemap.xml`);
   // Served only when indexing is allowed; when it is, it must not list the book.
-  if (sitemap.status() === 200) expect(await sitemap.text()).not.toContain("brand-book");
-  else expect(sitemap.status()).toBe(404);
+  if (sitemap.status() === 200) {
+    expect(await sitemap.text()).not.toContain("brand-book");
+  } else {
+    expect(sitemap.status()).toBe(404);
+  }
 
   const robots = await (await request.get(`${MARKETING_URL}/robots.txt`)).text();
   expect(robots).not.toContain("brand-book");

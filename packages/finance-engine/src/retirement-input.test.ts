@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { buildRetirementPlanInput, type RetirementSavedPlanInput } from "./retirement-input.js";
+import { buildRetirementPlanInput } from "./retirement-input.js";
+import type { RetirementSavedPlanInput } from "./retirement-input.js";
 import { calculateRetirementPlan } from "./retirement.js";
 
 const NOW = new Date("2026-11-17T12:00:00Z");
@@ -42,14 +43,18 @@ describe("buildRetirementPlanInput", () => {
       accounts,
     });
     expect(built.ok).toBe(false);
-    if (built.ok) return;
+    if (built.ok) {
+      return;
+    }
     expect(built.missing).toEqual(["birthYear", "retirementAge", "planToAge"]);
   });
 
   it("treats no saved plan as missing retirement age and plan-to age (no invented 67 or 90)", () => {
     const built = buildRetirementPlanInput({ plan: null, birthYear: 1981, now: NOW, accounts });
     expect(built.ok).toBe(false);
-    if (built.ok) return;
+    if (built.ok) {
+      return;
+    }
     expect(built.missing).toEqual(["retirementAge", "planToAge"]);
   });
 
@@ -62,7 +67,9 @@ describe("buildRetirementPlanInput", () => {
       accounts,
     });
     expect(built.ok).toBe(true);
-    if (!built.ok) return;
+    if (!built.ok) {
+      return;
+    }
     expect(built.currentAge).toBe(65);
     expect(built.input.retirementAge).toBe(65);
     expect(built.retirementAgeAdjusted).toBe(true);
@@ -77,7 +84,9 @@ describe("buildRetirementPlanInput", () => {
       accounts,
     });
     expect(built.ok).toBe(true);
-    if (!built.ok) return;
+    if (!built.ok) {
+      return;
+    }
     const joint = built.input.accounts.find((a) => a.id === "joint-sav");
     // 50% of £40,000 and of £200 a month.
     expect(joint?.balanceGbp).toBe(20_000);
@@ -95,13 +104,15 @@ describe("buildRetirementPlanInput", () => {
       accounts,
     });
     expect(built.ok).toBe(true);
-    if (!built.ok) return;
+    if (!built.ok) {
+      return;
+    }
     const joint = built.input.accounts.find((a) => a.id === "joint-sav");
     expect(joint?.countsTowardsRetirement).toBe(false);
     // Pension £100,000 only (real 0% growth, age 45 to 65): 100,000 ÷ 20 = £5,000 a year.
     const plan = calculateRetirementPlan(built.input);
     expect(plan.currentCountedPotGbp).toBe(100_000);
-    expect(plan.annualPotIncomeGbp.middle).toBe(5_000);
+    expect(plan.annualPotIncomeGbp.middle).toBe(5000);
   });
 
   it("leaves State Pension out until both an age and an amount source are saved", () => {
@@ -132,7 +143,9 @@ describe("buildRetirementPlanInput", () => {
       overrides: { retirementAge: 60, targetYearlyGbp: 30_000, growthRates: { middle: 0.05 } },
     });
     expect(built.ok).toBe(true);
-    if (!built.ok) return;
+    if (!built.ok) {
+      return;
+    }
     expect(built.input.retirementAge).toBe(60);
     expect(built.input.target).toEqual({ kind: "typed", yearlyAmount: 30_000 });
     expect(built.input.assumptions?.growthRates).toEqual({
@@ -155,14 +168,16 @@ describe("buildRetirementPlanInput", () => {
           type: "Mortgage",
           balance: -200_000,
           interestRate: 4,
-          monthlyContribution: 1_000,
+          monthlyContribution: 1000,
           termMonths: 300,
           ownership: "joint",
         },
       ],
     });
     expect(built.ok).toBe(true);
-    if (!built.ok) return;
+    if (!built.ok) {
+      return;
+    }
     expect(built.input.housing?.mortgage).toEqual({
       balanceGbp: 100_000,
       interestRateApr: 4,
@@ -211,7 +226,9 @@ describe("buildRetirementPlanInput", () => {
       ],
     });
     expect(built.ok).toBe(true);
-    if (!built.ok) return;
+    if (!built.ok) {
+      return;
+    }
     expect(built.input.housing?.mortgage).toEqual({
       balanceGbp: 180_000,
       interestRateApr: 3.5,
@@ -278,7 +295,9 @@ describe("one projection: the Retirement scenario at the saved values is the sav
       },
     });
     expect(saved.ok && scenario.ok).toBe(true);
-    if (!saved.ok || !scenario.ok) return;
+    if (!saved.ok || !scenario.ok) {
+      return;
+    }
     expect(calculateRetirementPlan(scenario.input)).toEqual(calculateRetirementPlan(saved.input));
   });
 });
@@ -308,10 +327,14 @@ describe("buildRetirementPlanInput: linked budget lines (decision 1)", () => {
       ],
     });
     expect(built.ok).toBe(true);
-    if (!built.ok) return;
+    if (!built.ok) {
+      return;
+    }
     const target = built.input.target;
     expect(target?.kind).toBe("budget");
-    if (target?.kind !== "budget") return;
+    if (target?.kind !== "budget") {
+      return;
+    }
     expect(target.lines.map((l) => l.id)).toEqual(["food"]);
   });
 
@@ -355,9 +378,13 @@ describe("buildRetirementPlanInput: linked budget lines (decision 1)", () => {
       ],
     });
     expect(built.ok).toBe(true);
-    if (!built.ok) return;
+    if (!built.ok) {
+      return;
+    }
     const target = built.input.target;
-    if (target?.kind !== "budget") throw new Error("expected a budget target");
+    if (target?.kind !== "budget") {
+      throw new Error("expected a budget target");
+    }
     expect(target.lines).toEqual([
       expect.objectContaining({ id: "repay", amount: 180, frequency: "monthly", status: "stops" }),
     ]);
@@ -378,7 +405,7 @@ describe("buildRetirementPlanInput: housing from the one housing figure", () => 
     linkKind: "housing",
     ...over,
   });
-  const build = (budgetEntries: ReturnType<typeof rentLine>[]) =>
+  const build = (budgetEntries: Array<ReturnType<typeof rentLine>>) =>
     buildRetirementPlanInput({
       plan: savedPlan,
       birthYear: 1981,
@@ -392,14 +419,18 @@ describe("buildRetirementPlanInput: housing from the one housing figure", () => 
   it("counts a shared rent at the rent line's share", () => {
     // £1,500 at 50% = £750.
     const built = build([rentLine({ ownership: "joint", sharePercent: 50 })]);
-    if (!built.ok) throw new Error("expected built");
+    if (!built.ok) {
+      throw new Error("expected built");
+    }
     expect(built.input.housing?.monthlyHousingCostGbp).toBe(750);
   });
 
   it("counts the whole saved rent when the rent line is sole, or there is none", () => {
     const sole = build([rentLine({})]);
     const none = build([]);
-    if (!sole.ok || !none.ok) throw new Error("expected built");
+    if (!sole.ok || !none.ok) {
+      throw new Error("expected built");
+    }
     expect(sole.input.housing?.monthlyHousingCostGbp).toBe(1500);
     expect(none.input.housing?.monthlyHousingCostGbp).toBe(1500);
   });

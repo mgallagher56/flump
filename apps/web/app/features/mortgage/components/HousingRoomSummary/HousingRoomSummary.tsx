@@ -1,4 +1,5 @@
-import { type Figure, type HousingRoom, isFigureKnown } from "@flump/finance-engine";
+import { isFigureKnown } from "@flump/finance-engine";
+import type { Figure, HousingRoom } from "@flump/finance-engine";
 import { Button, Switch } from "@repo/ui";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";

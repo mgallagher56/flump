@@ -4,11 +4,11 @@ import {
   GraduationCap,
   House,
   Layers,
-  type LucideIcon,
   Percent,
   PoundSterling,
   Wallet,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { ToolIconName } from "./toolCatalog";
 
 /** One icon per tool for both apps. No dollar sign anywhere (E16 PR 11). */

@@ -1,16 +1,6 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import {
-  createContext,
-  type FC,
-  type HTMLAttributes,
-  type ReactNode,
-  type TdHTMLAttributes,
-  type ThHTMLAttributes,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type { FC, HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon";
 import { VisuallyHidden } from "../VisuallyHidden";
@@ -75,14 +65,20 @@ const useOverflowsX = (ref: { current: HTMLElement | null }): boolean => {
   const [overflows, setOverflows] = useState(false);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const check = () => setOverflows(el.scrollWidth > el.clientWidth + 1);
     check();
-    if (typeof ResizeObserver === "undefined") return;
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
     const observer = new ResizeObserver(check);
     observer.observe(el);
     // The table can widen inside a wrapper that keeps its width (new figures, fonts loading).
-    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    if (el.firstElementChild) {
+      observer.observe(el.firstElementChild);
+    }
     return () => observer.disconnect();
   }, [ref]);
   return overflows;

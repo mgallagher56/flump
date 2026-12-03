@@ -6,7 +6,7 @@ import { ScrollManager } from "./ScrollManager";
 
 export interface ClientEntryConfig {
   App: React.ComponentType;
-  providers?: React.ComponentType<{ children: React.ReactNode }>[];
+  providers?: Array<React.ComponentType<{ children: React.ReactNode }>>;
 }
 
 export function createClientEntry(config: ClientEntryConfig): void {

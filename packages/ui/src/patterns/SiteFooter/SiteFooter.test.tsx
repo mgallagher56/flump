@@ -1,9 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { SiteFooter, type SiteFooterColumn } from "./SiteFooter";
+import { SiteFooter } from "./SiteFooter";
+import type { SiteFooterColumn } from "./SiteFooter";
 import { siteFooterCompactLink, siteFooterCompactNav } from "./SiteFooter.styles";
 
-const columns: SiteFooterColumn[] = [
+const columns: Array<SiteFooterColumn> = [
   {
     heading: "Free calculators",
     links: [{ key: "all", label: "All calculators", href: "/tools" }],

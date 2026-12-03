@@ -21,7 +21,7 @@ export interface EmptyStateProps {
   title: string;
   /** One sentence saying what fills it. */
   description: string;
-  actions?: readonly EmptyStateAction[];
+  actions?: ReadonlyArray<EmptyStateAction>;
   testID?: string;
 }
 

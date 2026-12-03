@@ -23,7 +23,7 @@ export type AuditDeleteReason = "retention" | "erasure";
 
 /** Anything that runs a parameterised query (an EntityManager, a QueryRunner, a pg client). */
 interface Queryable {
-  query(sql: string, params?: unknown[]): Promise<unknown>;
+  query(sql: string, params?: Array<unknown>): Promise<unknown>;
 }
 
 /**

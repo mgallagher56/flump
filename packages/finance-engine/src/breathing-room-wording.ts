@@ -46,7 +46,9 @@ const isKnown = (months: number | null | undefined): months is number =>
 export function describeBreathingRoom(
   months: number | null | undefined,
 ): BreathingRoomWording | null {
-  if (!isKnown(months)) return null;
+  if (!isKnown(months)) {
+    return null;
+  }
   if (months > BREATHING_ROOM_CAP_MONTHS) {
     return {
       leadIn: "More than",
@@ -68,8 +70,12 @@ export function describeBreathingRoom(
 /** The figure alone: "1.5 months", "1 year 1 month", "10+ years" above the cap, or "Not set". */
 export function formatBreathingRoomFigure(months: number | null | undefined): string {
   const wording = describeBreathingRoom(months);
-  if (!wording) return "Not set";
-  if (wording.leadIn === "More than") return `${Math.floor((months as number) / 12)}+ years`;
+  if (!wording) {
+    return "Not set";
+  }
+  if (wording.leadIn === "More than") {
+    return `${Math.floor((months as number) / 12)}+ years`;
+  }
   return wording.figure;
 }
 

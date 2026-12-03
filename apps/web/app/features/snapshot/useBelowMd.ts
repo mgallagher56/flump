@@ -4,13 +4,17 @@ import { useSyncExternalStore } from "react";
 const BELOW_MD_QUERY = "not all and (min-width: 48rem)";
 
 function mediaQueryList(): MediaQueryList | undefined {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return undefined;
+  }
   return window.matchMedia(BELOW_MD_QUERY);
 }
 
 function subscribe(onChange: () => void): () => void {
   const mql = mediaQueryList();
-  if (!mql) return () => {};
+  if (!mql) {
+    return () => {};
+  }
   mql.addEventListener("change", onChange);
   return () => mql.removeEventListener("change", onChange);
 }

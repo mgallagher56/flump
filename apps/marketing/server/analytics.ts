@@ -15,9 +15,13 @@ interface PageviewLine {
  * ANALYTICS_NOTICE_URL is a valid https URL (the published cookie and storage statement).
  */
 export function isAnalyticsEnabled(env: Env): boolean {
-  if (env.ANALYTICS_MODE !== "log") return false;
+  if (env.ANALYTICS_MODE !== "log") {
+    return false;
+  }
   const raw = env.ANALYTICS_NOTICE_URL?.trim();
-  if (!raw) return false;
+  if (!raw) {
+    return false;
+  }
   try {
     return new URL(raw).protocol === "https:";
   } catch {
@@ -37,18 +41,28 @@ export const routeKey = (requestUrl: string): string => canonicalPath(requestUrl
 
 /** Referrer host only (no path, query, port or credentials); null when absent, invalid or internal. */
 export function referrerHost(referer: string | undefined, ownHost?: string): string | null {
-  if (!referer) return null;
+  if (!referer) {
+    return null;
+  }
   try {
     const url = new URL(referer);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      return null;
+    }
     const host = url.hostname.toLowerCase();
-    if (!host) return null;
-    if (host.length > 253) return null;
+    if (!host) {
+      return null;
+    }
+    if (host.length > 253) {
+      return null;
+    }
     // Drop IP literals (IPv4 dotted quads and bracketed IPv6): they can identify a person or device.
     if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":") || host.startsWith("[")) {
       return null;
     }
-    if (ownHost && host === ownHost.split(":")[0]?.toLowerCase()) return null;
+    if (ownHost && host === ownHost.split(":")[0]?.toLowerCase()) {
+      return null;
+    }
     return host;
   } catch {
     return null;
@@ -63,7 +77,9 @@ export function createRateLimiter(perSecond: number, nowMs: () => number = Date.
     const t = nowMs();
     tokens = Math.min(perSecond, tokens + ((t - last) / 1000) * perSecond);
     last = t;
-    if (tokens < 1) return false;
+    if (tokens < 1) {
+      return false;
+    }
     tokens -= 1;
     return true;
   };
@@ -71,7 +87,7 @@ export function createRateLimiter(perSecond: number, nowMs: () => number = Date.
 
 const MAX_LINES_PER_SECOND = 20;
 
-const isPrefetch = (h: Record<string, string | string[] | undefined>): boolean =>
+const isPrefetch = (h: Record<string, string | Array<string> | undefined>): boolean =>
   /prefetch|prerender/i.test(String(h["sec-purpose"] ?? "")) ||
   /prefetch/i.test(String(h.purpose ?? ""));
 
@@ -87,7 +103,9 @@ export function analyticsMiddleware(
   now: () => Date = () => new Date(),
   allow: () => boolean = createRateLimiter(MAX_LINES_PER_SECOND),
 ): RequestHandler {
-  if (!isAnalyticsEnabled(env)) return (_req, _res, next) => next();
+  if (!isAnalyticsEnabled(env)) {
+    return (_req, _res, next) => next();
+  }
   return (req, res, next) => {
     if (
       req.method === "GET" &&
@@ -103,9 +121,14 @@ export function analyticsMiddleware(
       };
       res.on("finish", () => {
         // 2xx only (no double-counted redirects). A 404 is a real unknown page: counted as `other`.
-        if (res.statusCode === 404) entry.key = "other";
-        else if (res.statusCode >= 300) return;
-        if (allow()) sink(JSON.stringify(entry));
+        if (res.statusCode === 404) {
+          entry.key = "other";
+        } else if (res.statusCode >= 300) {
+          return;
+        }
+        if (allow()) {
+          sink(JSON.stringify(entry));
+        }
       });
     }
     next();
@@ -114,7 +137,11 @@ export function analyticsMiddleware(
 
 /** Boot warning when the gate is half-set, so a half-configured flag is not silent. */
 export function analyticsFlagWarning(env: Env): string | undefined {
-  if (isAnalyticsEnabled(env)) return undefined;
-  if (!env.ANALYTICS_MODE && !env.ANALYTICS_NOTICE_URL) return undefined;
+  if (isAnalyticsEnabled(env)) {
+    return undefined;
+  }
+  if (!env.ANALYTICS_MODE && !env.ANALYTICS_NOTICE_URL) {
+    return undefined;
+  }
   return `[ops] Analytics stays OFF: it needs ANALYTICS_MODE exactly "log" AND ANALYTICS_NOTICE_URL set to the published https cookie and storage statement.`;
 }

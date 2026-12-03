@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, waitFor, within } from "@storybook/test";
-import { type ComponentProps, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ComponentProps } from "react";
 import { LiveRegion } from "./LiveRegion";
 
 // The first populated message is a silent baseline, so stories mount with a baseline message and

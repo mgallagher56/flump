@@ -50,14 +50,18 @@ export interface BundleFinding {
 }
 
 /** Check one bundle's bytes. Hermes bytecode keeps string literals as plain UTF-8 in its string table. */
-export function checkBundle(file: string, bytes: Buffer): BundleFinding[] {
+export function checkBundle(file: string, bytes: Buffer): Array<BundleFinding> {
   const text = bytes.toString("latin1");
-  const findings: BundleFinding[] = DEV_ONLY_MARKERS.filter((m) => text.includes(m)).map((m) => ({
-    file,
-    problem: `contains development-only text "${m}"`,
-  }));
+  const findings: Array<BundleFinding> = DEV_ONLY_MARKERS.filter((m) => text.includes(m)).map(
+    (m) => ({
+      file,
+      problem: `contains development-only text "${m}"`,
+    }),
+  );
   for (const m of FIXTURE_MARKERS) {
-    if (text.includes(m)) findings.push({ file, problem: `contains e2e fixture text "${m}"` });
+    if (text.includes(m)) {
+      findings.push({ file, problem: `contains e2e fixture text "${m}"` });
+    }
   }
   if (!text.includes(PRODUCTION_MARKER)) {
     findings.push({ file, problem: `does not contain "${PRODUCTION_MARKER}"` });
@@ -72,9 +76,13 @@ export function checkBundle(file: string, bytes: Buffer): BundleFinding[] {
  */
 export function installOf(source: string): { name: string; install: string } | undefined {
   const bun = source.match(/node_modules\/\.bun\/([^/]+)\/node_modules\/((?:@[^/]+\/)?[^/]+)\//);
-  if (bun?.[1] && bun[2]) return { name: bun[2], install: `.bun/${bun[1]}` };
+  if (bun?.[1] && bun[2]) {
+    return { name: bun[2], install: `.bun/${bun[1]}` };
+  }
   const plain = source.match(/^(.*node_modules\/((?:@[^/]+\/)?[^/]+))\//);
-  if (plain?.[1] && plain[2]) return { name: plain[2], install: plain[1] };
+  if (plain?.[1] && plain[2]) {
+    return { name: plain[2], install: plain[1] };
+  }
   const workspace = source.match(/(?:^|\/)packages\/([^/]+)\/([^/]+)\//);
   if (workspace?.[1] && workspace[2]) {
     return {
@@ -86,11 +94,13 @@ export function installOf(source: string): { name: string; install: string } | u
 }
 
 /** Packages that a source map lists from more than one install, with those installs. */
-export function packagesBundledTwice(sources: readonly string[]): Map<string, string[]> {
+export function packagesBundledTwice(sources: ReadonlyArray<string>): Map<string, Array<string>> {
   const installs = new Map<string, Set<string>>();
   for (const source of sources) {
     const found = installOf(source);
-    if (!found) continue;
+    if (!found) {
+      continue;
+    }
     const dirs = installs.get(found.name) ?? new Set<string>();
     dirs.add(found.install);
     installs.set(found.name, dirs);
@@ -103,8 +113,10 @@ export function packagesBundledTwice(sources: readonly string[]): Map<string, st
 }
 
 /** Check one bundle's source map. A missing map, or one that lists no installed package, fails. */
-export function checkSourceMap(file: string, mapText: string | undefined): BundleFinding[] {
-  if (mapText === undefined) return [{ file, problem: "has no source map next to it" }];
+export function checkSourceMap(file: string, mapText: string | undefined): Array<BundleFinding> {
+  if (mapText === undefined) {
+    return [{ file, problem: "has no source map next to it" }];
+  }
   let sources: unknown;
   try {
     sources = (JSON.parse(mapText) as { sources?: unknown }).sources;
@@ -120,7 +132,7 @@ export function checkSourceMap(file: string, mapText: string | undefined): Bundl
   }));
 }
 
-export function findBundles(distDir: string): { platform: string; files: string[] }[] {
+export function findBundles(distDir: string): Array<{ platform: string; files: Array<string> }> {
   return PLATFORMS.map((platform) => {
     const dir = join(distDir, "_expo/static/js", platform);
     const files = existsSync(dir)
@@ -134,9 +146,11 @@ export function findBundles(distDir: string): { platform: string; files: string[
 
 if (import.meta.main) {
   const distDir = resolve(process.argv[2] ?? "apps/mobile/dist");
-  const findings: BundleFinding[] = [];
+  const findings: Array<BundleFinding> = [];
   for (const { platform, files } of findBundles(distDir)) {
-    if (files.length === 0) findings.push({ file: platform, problem: "no bundle exported" });
+    if (files.length === 0) {
+      findings.push({ file: platform, problem: "no bundle exported" });
+    }
     for (const file of files) {
       findings.push(...checkBundle(file, readFileSync(file)));
       const map = `${file}.map`;
@@ -145,8 +159,12 @@ if (import.meta.main) {
       );
     }
   }
-  for (const f of findings) console.error(`FAIL ${f.file}: ${f.problem}`);
-  if (findings.length > 0) process.exit(1);
+  for (const f of findings) {
+    console.error(`FAIL ${f.file}: ${f.problem}`);
+  }
+  if (findings.length > 0) {
+    process.exit(1);
+  }
   console.log(
     "check-mobile-bundle: OK (no development-only code, one copy of each package, iOS and Android)",
   );

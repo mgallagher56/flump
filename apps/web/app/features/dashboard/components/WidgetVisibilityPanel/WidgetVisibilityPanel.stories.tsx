@@ -16,7 +16,7 @@ const meta: Meta<typeof WidgetVisibilityPanel> = {
     error: null,
   },
   render: (args) => {
-    const [visible, setVisible] = useState<DashboardWidgetKey[]>(args.visibleKeys);
+    const [visible, setVisible] = useState<Array<DashboardWidgetKey>>(args.visibleKeys);
     return (
       <WidgetVisibilityPanel
         {...args}
@@ -39,7 +39,9 @@ export const ToggleVisibility: Story = {
   play: async () => {
     const body = within(document.body);
     const [debt] = await body.findAllByRole("checkbox", { name: /^Cards and loans/ });
-    if (!debt) throw new Error("Cards and loans checkbox missing");
+    if (!debt) {
+      throw new Error("Cards and loans checkbox missing");
+    }
     await expect((debt as HTMLInputElement).checked).toBe(false);
     await userEvent.click(debt);
     await expect((debt as HTMLInputElement).checked).toBe(true);
@@ -53,7 +55,7 @@ export const WithError: Story = {
 /** Move up and move down on every row, a reset, and a status line that says where a row went. */
 export const Reorder: Story = {
   render: () => {
-    const [order, setOrder] = useState<DashboardWidgetKey[]>([...SECTION_PRIORITY]);
+    const [order, setOrder] = useState<Array<DashboardWidgetKey>>([...SECTION_PRIORITY]);
     return (
       <WidgetVisibilityPanel
         open
@@ -71,7 +73,9 @@ export const Reorder: Story = {
   play: async () => {
     const body = within(document.body);
     const [up] = await body.findAllByRole("button", { name: "Move Budget up" });
-    if (!up) throw new Error("Move Budget up missing");
+    if (!up) {
+      throw new Error("Move Budget up missing");
+    }
     await userEvent.click(up);
     const rows = body
       .getAllByRole("checkbox")

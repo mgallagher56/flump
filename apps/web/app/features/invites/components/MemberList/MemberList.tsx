@@ -1,6 +1,7 @@
 import type { BetaMemberDto } from "@flump/api-contract";
 import { Button, ConfirmDialog, VisuallyHidden } from "@repo/ui";
-import { type FC, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FC } from "react";
 import { formatInviteDate } from "../../inviteFormat";
 import {
   memberListContact,
@@ -13,7 +14,7 @@ import {
 } from "./MemberList.styles";
 
 export interface MemberListProps {
-  members: BetaMemberDto[];
+  members: Array<BetaMemberDto>;
   /** Removes one person's access. Resolves once the server has answered. */
   onRemove: (userId: string) => void | Promise<void>;
   /** True while a removal is being sent. */
@@ -46,7 +47,9 @@ export const MemberList: FC<MemberListProps> = ({
   const [removing, setRemoving] = useState<BetaMemberDto | null>(null);
   // Once the list no longer has them (the removal went through), the dialog closes.
   useEffect(() => {
-    if (removing && !members.some((m) => m.userId === removing.userId)) setRemoving(null);
+    if (removing && !members.some((m) => m.userId === removing.userId)) {
+      setRemoving(null);
+    }
   }, [members, removing]);
   if (members.length === 0 && !removing) {
     return <p className={memberListEmpty()}>Nobody has joined through an invite link yet.</p>;
@@ -82,11 +85,15 @@ export const MemberList: FC<MemberListProps> = ({
         title={removing ? `Remove access for ${nameOf(removing)}?` : "Remove access?"}
         tone="danger"
         onConfirm={async () => {
-          if (!removing) return;
+          if (!removing) {
+            return;
+          }
           await onRemove(removing.userId);
         }}
         onOpenChange={(open) => {
-          if (!open) setRemoving(null);
+          if (!open) {
+            setRemoving(null);
+          }
         }}
       />
     </>

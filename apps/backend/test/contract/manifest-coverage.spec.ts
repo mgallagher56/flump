@@ -19,18 +19,22 @@ const VERBS: Record<number, string> = {
   [RequestMethod.DELETE]: "DELETE",
 };
 
-const clean = (value: string) => value.replace(/^\/+|\/+$/g, "");
+const clean = (value: string) => value.replaceAll(/^\/+|\/+$/g, "");
 
-function registeredRoutes(): string[] {
+function registeredRoutes(): Array<string> {
   const controllers = moduleControllers(AppModule);
-  const routes: string[] = [];
+  const routes: Array<string> = [];
   for (const controller of controllers) {
     const prefix = (Reflect.getMetadata(PATH_METADATA, controller) as string | undefined) ?? "/";
     for (const name of Object.getOwnPropertyNames(controller.prototype)) {
       const handler = (controller.prototype as Record<string, unknown>)[name];
-      if (typeof handler !== "function") continue;
+      if (typeof handler !== "function") {
+        continue;
+      }
       const verb = Reflect.getMetadata(METHOD_METADATA, handler) as number | undefined;
-      if (verb === undefined || !VERBS[verb]) continue;
+      if (verb === undefined || !VERBS[verb]) {
+        continue;
+      }
       const sub = (Reflect.getMetadata(PATH_METADATA, handler) as string | undefined) ?? "/";
       routes.push(`${VERBS[verb]} ${[clean(prefix), clean(sub)].filter(Boolean).join("/")}`);
     }

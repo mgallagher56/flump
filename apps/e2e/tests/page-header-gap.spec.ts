@@ -40,7 +40,9 @@ for (const width of [1280, 390]) {
           // The next element drawn after the header, wherever it sits in the tree.
           const bottom = el.getBoundingClientRect().bottom;
           let node: Element | null = el;
-          while (node && !node.nextElementSibling) node = node.parentElement;
+          while (node && !node.nextElementSibling) {
+            node = node.parentElement;
+          }
           let next = node?.nextElementSibling ?? null;
           while (next) {
             const box = next.getBoundingClientRect();

@@ -8,7 +8,8 @@ import { StillMotionProvider } from "../../context/StillMotionContext";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { ASSEMBLY_UNITS, armHeroAssembly, FLIGHTS_START } from "./heroAssembly";
 import { HERO_BUBBLE_DENSITY, HERO_BUBBLES } from "./heroBubbles.styles";
-import { HERO_FIGURES, HERO_SOURCES, heroFiguresFor, type PieceKey } from "./heroData";
+import { HERO_FIGURES, HERO_SOURCES, heroFiguresFor } from "./heroData";
+import type { PieceKey } from "./heroData";
 import {
   ASSEMBLE_S,
   armHeroScroll,
@@ -107,7 +108,9 @@ describe("HomeHero", () => {
     expect(pieces).toHaveLength(6);
     const layer = pieces[0]?.parentElement;
     expect(layer?.getAttribute("aria-hidden")).toBe("true");
-    for (const p of pieces) expect(p.parentElement).toBe(layer);
+    for (const p of pieces) {
+      expect(p.parentElement).toBe(layer);
+    }
     // Only the dashboard's own "Example" tag is in the accessible tree.
     expect(
       screen.getAllByText("Example").filter((el) => !el.closest("[aria-hidden]")),
@@ -128,8 +131,9 @@ describe("HomeHero", () => {
     const { container } = renderHero();
     for (const { key } of HERO_SOURCES) {
       const el = container.querySelector<HTMLElement>(`[data-hero-piece="${key}"]`);
-      for (const name of pieceStart[key].split(" "))
+      for (const name of pieceStart[key].split(" ")) {
         expect(el?.classList.contains(name)).toBe(true);
+      }
     }
   });
 
@@ -199,7 +203,9 @@ describe("heroStart", () => {
     // Panda reads styles statically, so `pieceStart` writes them out; read them back from source.
     const source = readFileSync(join(__dirname, "HomeHero.styles.ts"), "utf8");
     const block = source.slice(source.indexOf("export const pieceStart"));
-    for (const [key, s] of Object.entries(SCATTER) as [PieceKey, (typeof SCATTER)[PieceKey]][]) {
+    for (const [key, s] of Object.entries(SCATTER) as Array<
+      [PieceKey, (typeof SCATTER)[PieceKey]]
+    >) {
       const t = TRAY[key];
       const own = block.slice(block.indexOf(`${key}: css({`)).split("}),")[0] ?? "";
       const value = (name: string) => own.match(new RegExp(`"--${name}": "([^"]+)"`))?.[1];
@@ -405,7 +411,7 @@ function fakeScrollKit() {
     progress: vi.fn().mockReturnValue(1),
   };
   const revert = vi.fn();
-  const triggers: Record<string, unknown>[] = [];
+  const triggers: Array<Record<string, unknown>> = [];
   const created = {
     isActive: false,
     progress: 0,
@@ -475,11 +481,9 @@ describe("heroScroll (prototype 11's version)", () => {
     const ghostSet = gsap.set.mock.calls.find((c) => c[0] === ghost);
     expect(ghostSet?.[1]).toMatchObject({ opacity: 0, scale: 1 });
     const on = (el: Element | null) =>
-      timeline.to.mock.calls.filter((c) => c[0] === el) as [
-        unknown,
-        Record<string, unknown>,
-        number,
-      ][];
+      timeline.to.mock.calls.filter((c) => c[0] === el) as Array<
+        [unknown, Record<string, unknown>, number]
+      >;
     const lift = on(ghost);
     // Shown as the receipt leaves at 3.0, flown to Flip's fit over 2.0 at its height's scale
     // (scaleY 1.5 for both axes), gone at 3.0 + 1.95 = 4.95.

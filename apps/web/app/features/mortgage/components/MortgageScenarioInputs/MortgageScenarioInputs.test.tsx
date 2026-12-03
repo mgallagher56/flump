@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { MortgageScenarioInputs } from "./MortgageScenarioInputs";
 
-const values = { loanAmount: 180000, interestRate: 4.5, remainingTerm: 20 };
+const values = { loanAmount: 180_000, interestRate: 4.5, remainingTerm: 20 };
 
 describe("<MortgageScenarioInputs />", () => {
   it("renders the three starting figures and tucks the illustration note into an InfoTip", () => {
@@ -17,7 +17,7 @@ describe("<MortgageScenarioInputs />", () => {
     render(
       <MortgageScenarioInputs
         isEdited={() => false}
-        values={{ loanAmount: 186000, interestRate: 4.5, remainingTerm: 218 / 12 }}
+        values={{ loanAmount: 186_000, interestRate: 4.5, remainingTerm: 218 / 12 }}
         onChange={vi.fn()}
       />,
     );

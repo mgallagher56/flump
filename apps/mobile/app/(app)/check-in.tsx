@@ -13,7 +13,9 @@ export default function CheckInRoute() {
   const app = useSession();
   useRefreshCheckInOnLeave();
   const status = app?.state.status;
-  if (!app || (status !== "signedIn" && status !== "restoredOffline")) return <Redirect href="/" />;
+  if (!app || (status !== "signedIn" && status !== "restoredOffline")) {
+    return <Redirect href="/" />;
+  }
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
   return (
     <CheckIn

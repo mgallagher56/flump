@@ -25,7 +25,9 @@ const outDir = path.resolve(outArg);
 fs.mkdirSync(outDir, { recursive: true });
 const routes = routeArgs.map((arg) => {
   const [name, route] = arg.split("=");
-  if (!name || !route) throw new Error(`Bad route ${arg}`);
+  if (!name || !route) {
+    throw new Error(`Bad route ${arg}`);
+  }
   return { name, route };
 });
 
@@ -48,9 +50,9 @@ type Entry = {
   height: number;
   bands: number;
   scene: string;
-  errors: string[];
+  errors: Array<string>;
 };
-const manifest: Entry[] = [];
+const manifest: Array<Entry> = [];
 
 for (const { name, route } of routes) {
   for (const width of WIDTHS) {
@@ -65,9 +67,11 @@ for (const { name, route } of routes) {
       });
       await context.addInitScript((t) => localStorage.setItem("flump-theme", t), theme);
       const tab = await context.newPage();
-      const errors: string[] = [];
+      const errors: Array<string> = [];
       tab.on("console", (m) => {
-        if (m.type() === "error" && !m.text().includes("404")) errors.push(m.text());
+        if (m.type() === "error" && !m.text().includes("404")) {
+          errors.push(m.text());
+        }
       });
       tab.on("pageerror", (e) => errors.push(e.message));
       await tab.goto(`${base}${route}`, { waitUntil: "networkidle" });
@@ -88,7 +92,9 @@ for (const { name, route } of routes) {
       for (let i = 0; i < count; i += 1) {
         const band = bands.nth(i);
         const box = await band.boundingBox();
-        if (!box || box.height < 2) continue;
+        if (!box || box.height < 2) {
+          continue;
+        }
         await band.scrollIntoViewIfNeeded();
         await tab.waitForTimeout(400);
         await band.screenshot({

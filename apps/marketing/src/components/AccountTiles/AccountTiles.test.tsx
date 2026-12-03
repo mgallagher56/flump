@@ -2,13 +2,14 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import type { MomentTimeline } from "../../motion/moments/arrive";
-import { type AccountTile, AccountTiles } from "./AccountTiles";
+import { AccountTiles } from "./AccountTiles";
+import type { AccountTile } from "./AccountTiles";
 import { dealInMoment } from "./dealInMoment";
 
-const TILES: AccountTile[] = [
+const TILES: Array<AccountTile> = [
   { id: "cash", name: "Cash and savings", amount: 21_000, owed: false },
   { id: "home", name: "Home (your estimate)", amount: 310_000, owed: false },
-  { id: "card", name: "Credit card", amount: 1_800, owed: true },
+  { id: "card", name: "Credit card", amount: 1800, owed: true },
 ];
 
 describe("AccountTiles", () => {
@@ -51,12 +52,9 @@ describe("dealInMoment", () => {
       { fromTo, to } as unknown as MomentTimeline,
       container as HTMLElement,
     );
-    const calls = fromTo.mock.calls as [
-      unknown,
-      Record<string, unknown>,
-      Record<string, unknown>,
-      number,
-    ][];
+    const calls = fromTo.mock.calls as Array<
+      [unknown, Record<string, unknown>, Record<string, unknown>, number]
+    >;
     expect(calls).toHaveLength(3);
     // 0.3, then 0.26 apart
     calls.forEach((c, i) => {
@@ -86,7 +84,7 @@ describe("dealInMoment", () => {
       { fromTo: vi.fn(), to } as unknown as MomentTimeline,
       container as HTMLElement,
     );
-    const counts = to.mock.calls as [unknown, Record<string, unknown>, number][];
+    const counts = to.mock.calls as Array<[unknown, Record<string, unknown>, number]>;
     // Running totals by hand: 21,000; 21,000 + 310,000 = 331,000; then the last is the figure's
     // own value, 329,200 (331,000 - 1,800).
     expect(counts.map(([, vars]) => vars.v)).toEqual([21_000, 331_000, 329_200]);

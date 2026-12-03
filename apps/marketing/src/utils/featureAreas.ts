@@ -33,7 +33,7 @@ export interface Feature {
   /** "What you see": three short facts, each a thing the app shows today. */
   facts: readonly [string, string, string];
   /** "More detail when you want it": deeper tools in the area. */
-  depth: readonly string[];
+  depth: ReadonlyArray<string>;
   sample: FeatureSample;
   /** Where the hero's "Interactive preview" button goes. Left out where the preview shows none of it. */
   previewHref?: string;
@@ -46,7 +46,7 @@ export interface MoneyArea extends Feature {
   appLabelKey: string;
 }
 
-export const MONEY_AREAS: readonly MoneyArea[] = [
+export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
   {
     key: "accounts",
     appLabelKey: "accounts",
@@ -208,7 +208,7 @@ export const AI_CONNECTION: Feature = {
 export const AI_CONNECTION_ACCESS = "Switched on for an account on request during testing.";
 
 /** The five areas, then the AI connection: the order of the Features menu and the features page. */
-export const FEATURES: readonly Feature[] = [...MONEY_AREAS, AI_CONNECTION];
+export const FEATURES: ReadonlyArray<Feature> = [...MONEY_AREAS, AI_CONNECTION];
 
 /** The "Flump features" page (D1: never "What Flump covers"). */
 export const FEATURES_INDEX = {

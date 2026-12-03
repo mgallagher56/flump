@@ -2,7 +2,8 @@ import { CreateAccountResponse } from "@flump/api-contract";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { deriveOnboardingSummary } from "./deriveOnboardingSummary";
-import { INITIAL_VALUES, type OnboardingValues } from "./types";
+import { INITIAL_VALUES } from "./types";
+import type { OnboardingValues } from "./types";
 import {
   FINISH_ERROR,
   MORTGAGE_WITH_PROPERTY_ACTION,
@@ -24,8 +25,8 @@ vi.mock("~/hooks/useUserProfile", () => ({
 }));
 // One mock for both: the existing-row lookups go through apiFetchAll.
 vi.mock("~/services/api-client", () => ({
-  apiFetch: (...args: unknown[]) => apiFetch(...args),
-  apiFetchAll: (...args: unknown[]) => apiFetch(...args),
+  apiFetch: (...args: Array<unknown>) => apiFetch(...args),
+  apiFetchAll: (...args: Array<unknown>) => apiFetch(...args),
 }));
 vi.mock("./notify", () => ({ useOnboardingNotify: () => vi.fn() }));
 vi.mock("@flump/finance-engine", async (importOriginal) => ({
@@ -160,7 +161,7 @@ describe("useFinishOnboarding", () => {
     const owner: OnboardingValues = {
       ...values,
       housingStatus: "own_outright",
-      propertyValue: 310000,
+      propertyValue: 310_000,
     };
     const { result } = renderHook(() => useFinishOnboarding(owner, deriveOnboardingSummary(owner)));
     await act(() => result.current.finish());
@@ -170,7 +171,7 @@ describe("useFinishOnboarding", () => {
         name: "Home (your estimate)",
         type: "Property",
         accountSubtype: "home",
-        balance: 310000,
+        balance: 310_000,
         isCurrent: true,
       },
       schema: CreateAccountResponse,
@@ -186,8 +187,8 @@ describe("useFinishOnboarding", () => {
       const owner: OnboardingValues = {
         ...values,
         housingStatus: "mortgage",
-        propertyValue: 310000,
-        mortgageBalance: 186000,
+        propertyValue: 310_000,
+        mortgageBalance: 186_000,
       };
       const { result } = renderHook(() =>
         useFinishOnboarding(owner, deriveOnboardingSummary(owner)),
@@ -203,10 +204,10 @@ describe("useFinishOnboarding", () => {
           mortgage: {
             name: "Residential Mortgage",
             accountSubtype: "residential_mortgage",
-            balance: 186000,
+            balance: 186_000,
             isCurrent: true,
           },
-          property: { name: "Home (your estimate)", balance: 310000 },
+          property: { name: "Home (your estimate)", balance: 310_000 },
         },
       });
       // Neither half goes through the browser's /api proxy on its own.
@@ -236,8 +237,8 @@ describe("useFinishOnboarding", () => {
       const owner: OnboardingValues = {
         ...values,
         housingStatus: "mortgage",
-        propertyValue: 310000,
-        mortgageBalance: 186000,
+        propertyValue: 310_000,
+        mortgageBalance: 186_000,
       };
       const { result } = renderHook(() =>
         useFinishOnboarding(owner, deriveOnboardingSummary(owner)),
@@ -253,18 +254,20 @@ describe("useFinishOnboarding", () => {
   it("adds only the missing home when a retry finds the mortgage saved", async () => {
     updateProfile.mockResolvedValue(undefined);
     apiFetch.mockImplementation((endpoint: string, init?: { method?: string }) => {
-      if (init?.method === "POST") return Promise.resolve({});
+      if (init?.method === "POST") {
+        return Promise.resolve({});
+      }
       return Promise.resolve(
         endpoint === "/accounts"
-          ? [{ name: "Residential Mortgage", type: "Mortgage", balance: -186000 }]
+          ? [{ name: "Residential Mortgage", type: "Mortgage", balance: -186_000 }]
           : [],
       );
     });
     const owner: OnboardingValues = {
       ...values,
       housingStatus: "mortgage",
-      propertyValue: 310000,
-      mortgageBalance: 186000,
+      propertyValue: 310_000,
+      mortgageBalance: 186_000,
     };
     const { result } = renderHook(() => useFinishOnboarding(owner, deriveOnboardingSummary(owner)));
     await act(() => result.current.finish());
@@ -272,7 +275,7 @@ describe("useFinishOnboarding", () => {
       method: "POST",
       body: {
         name: "Home (your estimate)",
-        balance: 310000,
+        balance: 310_000,
         type: "Property",
         accountSubtype: "home",
         isCurrent: true,
@@ -287,16 +290,18 @@ describe("useFinishOnboarding", () => {
   it("never seeds a second home when any Property account already exists (re-run)", async () => {
     updateProfile.mockResolvedValue(undefined);
     apiFetch.mockImplementation((endpoint: string, init?: { method?: string }) => {
-      if (init?.method === "POST") return Promise.resolve({});
+      if (init?.method === "POST") {
+        return Promise.resolve({});
+      }
       return Promise.resolve(
-        endpoint === "/accounts" ? [{ name: "Our house", type: "Property", balance: 400000 }] : [],
+        endpoint === "/accounts" ? [{ name: "Our house", type: "Property", balance: 400_000 }] : [],
       );
     });
     const owner: OnboardingValues = {
       ...values,
       housingStatus: "mortgage",
-      propertyValue: 310000,
-      mortgageBalance: 186000,
+      propertyValue: 310_000,
+      mortgageBalance: 186_000,
     };
     const { result } = renderHook(() => useFinishOnboarding(owner, deriveOnboardingSummary(owner)));
     await act(() => result.current.finish());
@@ -330,7 +335,7 @@ describe("onboarding take-home equals the Dashboard's after finishing", () => {
     const gross: OnboardingValues = {
       ...INITIAL_VALUES,
       incomeMode: "gross",
-      grossSalary: 30000,
+      grossSalary: 30_000,
       employmentType: "employed",
       taxRegion: "ENGLAND",
       pensionPercent: 5,
@@ -343,7 +348,7 @@ describe("onboarding take-home equals the Dashboard's after finishing", () => {
     const saved = onboardingProfileUpdate(gross, deriveOnboardingSummary(gross), {
       firstRun: true,
     });
-    expect(saved.annualSalary).toBe(30000);
+    expect(saved.annualSalary).toBe(30_000);
     // Not a typed figure: the engine works it out from the salary.
     expect(saved.monthlyTakeHome).toBeNull();
     expect(saved.pensionPercent).toBe(5);
@@ -368,7 +373,7 @@ describe("onboarding take-home equals the Dashboard's after finishing", () => {
     const blank: OnboardingValues = {
       ...INITIAL_VALUES,
       incomeMode: "gross",
-      grossSalary: 30000,
+      grossSalary: 30_000,
       taxRegion: "ENGLAND",
     };
     const saved = onboardingProfileUpdate(blank, deriveOnboardingSummary(blank), {

@@ -1,8 +1,7 @@
-import { type ColorKey, dark, light } from "@flump/tokens/native";
+import { dark, light } from "@flump/tokens/native";
+import type { ColorKey } from "@flump/tokens/native";
 import {
   DOCUMENT_GRID_WIDTH,
-  type DocumentPicture,
-  type DocumentShape,
   documentDefinitions,
   documentEffects,
   documentRoleTokens,
@@ -12,6 +11,7 @@ import {
   tornEdgePath,
   walkDocument,
 } from "@repo/ui/illustration-data";
+import type { DocumentPicture, DocumentShape } from "@repo/ui/illustration-data";
 
 /*
  * Slice F3: the document pictures' shape lists are pure data in `@repo/ui/illustration-data`, so
@@ -22,7 +22,7 @@ import {
  */
 
 // A type-only check: a role or effect token that is not a native colour fails `check-types`.
-const roleTokens: readonly ColorKey[] = [
+const roleTokens: ReadonlyArray<ColorKey> = [
   ...Object.values(documentRoleTokens.surface),
   ...Object.values(documentRoleTokens.ink),
   ...Object.values(documentRoleTokens.fill),
@@ -35,7 +35,7 @@ const roleTokens: readonly ColorKey[] = [
 ];
 
 /** The native colour a drawer uses for each shape's role, as S9b will look it up. */
-function coloursOf(shape: DocumentShape): string[] {
+function coloursOf(shape: DocumentShape): Array<string> {
   const t = documentRoleTokens;
   switch (shape.kind) {
     case "piece":
@@ -105,7 +105,9 @@ describe("document pictures for the mobile app", () => {
       expect(dark.colors[token as ColorKey]).toMatch(/^(#|rgba?\()/);
     }
     for (const { shape } of shapes) {
-      if (shape.kind === "path") expect(shape.d).toMatch(/^M/);
+      if (shape.kind === "path") {
+        expect(shape.d).toMatch(/^M/);
+      }
       if (shape.kind === "text") {
         expect(shape.lines.length).toBeGreaterThan(0);
         // 13 grid units at the narrowest drawing (280 of 300) is 12.1 points.

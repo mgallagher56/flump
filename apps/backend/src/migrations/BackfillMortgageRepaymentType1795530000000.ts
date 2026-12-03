@@ -85,7 +85,9 @@ export class BackfillMortgageRepaymentType1795530000000 implements MigrationInte
     const [{ ran }] = await queryRunner.query("SELECT to_regclass($1) IS NOT NULL AS ran", [
       `public.${MORTGAGE_REPAYMENT_TYPE_BACKFILL_TABLE}`,
     ]);
-    if (ran !== true) return;
+    if (ran !== true) {
+      return;
+    }
     await queryRunner.query(
       `UPDATE "accounts" a SET "repayment_type" = b."old_repayment_type"
        FROM "${MORTGAGE_REPAYMENT_TYPE_BACKFILL_TABLE}" b

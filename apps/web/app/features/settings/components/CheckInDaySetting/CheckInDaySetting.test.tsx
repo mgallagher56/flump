@@ -5,9 +5,9 @@ import {
   CHECK_IN_DAY_ERROR,
   CHECK_IN_DAY_HINT,
   CheckInDaySetting,
-  type CheckInDaySettingProps,
   ordinalDay,
 } from "./CheckInDaySetting";
+import type { CheckInDaySettingProps } from "./CheckInDaySetting";
 
 const toast = vi.fn();
 vi.mock("@repo/ui", async (importOriginal) => ({

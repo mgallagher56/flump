@@ -8,14 +8,13 @@ import {
   SUPPORTED_UK_TAX_YEARS,
   scottishRatesRefusal,
   studentLoanThresholdNotPublishedNotice,
-  type UkIncomeScenario,
-  type UkStudentLoanPlanKey,
-  type UkTaxYear,
   whatIfGrossChange,
   whatIfSacrificeChange,
 } from "@flump/finance-engine";
+import type { UkIncomeScenario, UkStudentLoanPlanKey, UkTaxYear } from "@flump/finance-engine";
 import { ArrowRight } from "lucide-react";
-import { type FC, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import {
   MarginalRateChart,
@@ -120,7 +119,7 @@ const CURVE_MAX = 150_000;
 const EXTRA_PENSION_START = 1000;
 /** The chart's shorter title in a ScenarioZone, where the outcome above already names the £1,000. */
 const ZONE_CHART_TITLE = "Share deducted, by pay";
-const PLAN_ORDER: readonly UkStudentLoanPlanKey[] = [
+const PLAN_ORDER: ReadonlyArray<UkStudentLoanPlanKey> = [
   "plan1",
   "plan2",
   "plan4",
@@ -128,13 +127,13 @@ const PLAN_ORDER: readonly UkStudentLoanPlanKey[] = [
   "postgrad",
 ];
 
-export const parseStudentLoanPlans = (value: string): UkStudentLoanPlanKey[] => {
+export const parseStudentLoanPlans = (value: string): Array<UkStudentLoanPlanKey> => {
   const picked = new Set(value.split("+"));
   return PLAN_ORDER.filter((k) => picked.has(k));
 };
 
 const resolveYear = (year: string): UkTaxYear =>
-  (SUPPORTED_UK_TAX_YEARS as readonly string[]).includes(year)
+  (SUPPORTED_UK_TAX_YEARS as ReadonlyArray<string>).includes(year)
     ? (year as UkTaxYear)
     : getUkTaxYearContext().ratesYear;
 
@@ -299,8 +298,11 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
   const [pensionOpen, setPensionOpen] = useState(extraPension > 0);
   const zeroFromSlider = useRef(false);
   useEffect(() => {
-    if (extraPension > 0) setPensionOpen(true);
-    else if (!zeroFromSlider.current) setPensionOpen(false);
+    if (extraPension > 0) {
+      setPensionOpen(true);
+    } else if (!zeroFromSlider.current) {
+      setPensionOpen(false);
+    }
   }, [extraPension]);
 
   const plansForYear = useMemo(
@@ -314,8 +316,11 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
     : null;
   const togglePlan = (plan: UkStudentLoanPlanKey, on: boolean) => {
     const next = new Set(selectedPlans);
-    if (on) next.add(plan);
-    else next.delete(plan);
+    if (on) {
+      next.add(plan);
+    } else {
+      next.delete(plan);
+    }
     onChange("studentLoans", PLAN_ORDER.filter((k) => next.has(k)).join("+"));
   };
 
@@ -417,7 +422,7 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
                 options={(
                   Object.keys(
                     EXPLORER_COPY.pensionMethodOptions,
-                  ) as MarginalRateExplorerPensionMethod[]
+                  ) as Array<MarginalRateExplorerPensionMethod>
                 ).map((value) => ({ value, label: EXPLORER_COPY.pensionMethodOptions[value] }))}
                 value={pensionMethod}
                 onChange={(e) =>
@@ -496,7 +501,9 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
               onClick={() => {
                 zeroFromSlider.current = false;
                 setPensionOpen(true);
-                if (extraPension === 0) set("extraPension", EXTRA_PENSION_START);
+                if (extraPension === 0) {
+                  set("extraPension", EXTRA_PENSION_START);
+                }
               }}
             >
               {EXPLORER_COPY.modelPension}
@@ -632,7 +639,7 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
 /** What the sign-up button pre-fills: only the pay the visitor entered; nothing invented. */
 export interface PayRiseSeedPayload {
   annualIncome: number;
-  inferredModules: string[];
+  inferredModules: Array<string>;
   timestamp: number;
 }
 
@@ -682,7 +689,9 @@ export const MarginalRateExplorerStandalone: FC<MarginalRateExplorerStandalonePr
       inferredModules: ["tax", "pension"],
       timestamp: Date.now(),
     };
-    if (persistSeed) persistOnboardingSeed(payload);
+    if (persistSeed) {
+      persistOnboardingSeed(payload);
+    }
     if (onSaveAndContinue) {
       onSaveAndContinue(payload);
     } else if (typeof window !== "undefined") {

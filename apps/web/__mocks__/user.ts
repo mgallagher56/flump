@@ -1,7 +1,7 @@
 const id = "93bc29a3-0200-4ccb-b72c-ef54902c4d33";
 
 export default {
-  id: id,
+  id,
   aud: "authenticated",
   role: "authenticated",
   email: "mgrdevuk@gmail.com",
@@ -17,7 +17,7 @@ export default {
   user_metadata: {},
   identities: [
     {
-      id: id,
+      id,
       identity_id: id,
       user_id: id,
       identity_data: {

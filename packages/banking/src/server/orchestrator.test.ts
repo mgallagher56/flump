@@ -29,11 +29,11 @@ describe("BankSyncOrchestrator", () => {
     expect(BankSyncOrchestrator.normalizeAccountBalance("Current", -1500)).toBe(-1500);
     expect(BankSyncOrchestrator.normalizeAccountBalance("Current", 1500)).toBe(1500);
     expect(BankSyncOrchestrator.normalizeAccountBalance("Saving", 3000)).toBe(3000);
-    expect(BankSyncOrchestrator.normalizeAccountBalance("Investment", 25000)).toBe(25000);
+    expect(BankSyncOrchestrator.normalizeAccountBalance("Investment", 25_000)).toBe(25_000);
 
     // Liabilities must be negative
-    expect(BankSyncOrchestrator.normalizeAccountBalance("Mortgage", 240000)).toBe(-240000);
-    expect(BankSyncOrchestrator.normalizeAccountBalance("Mortgage", -240000)).toBe(-240000);
+    expect(BankSyncOrchestrator.normalizeAccountBalance("Mortgage", 240_000)).toBe(-240_000);
+    expect(BankSyncOrchestrator.normalizeAccountBalance("Mortgage", -240_000)).toBe(-240_000);
     expect(BankSyncOrchestrator.normalizeAccountBalance("Credit Card", 1200)).toBe(-1200);
     expect(BankSyncOrchestrator.normalizeAccountBalance("Credit Card", -1200)).toBe(-1200);
   });
@@ -41,7 +41,7 @@ describe("BankSyncOrchestrator", () => {
   it("detects expiring tokens accurately based on margin", () => {
     const now = Date.now();
     const soon = new Date(now + 60_000); // 1 minute in future
-    const distant = new Date(now + 3600_000); // 1 hour in future
+    const distant = new Date(now + 3_600_000); // 1 hour in future
 
     expect(BankSyncOrchestrator.isTokenExpiring(soon, 300_000)).toBe(true);
     expect(BankSyncOrchestrator.isTokenExpiring(distant, 300_000)).toBe(false);

@@ -33,7 +33,7 @@ export interface SavingsProjectionPoint {
 }
 
 export interface SavingsProjection {
-  points: SavingsProjectionPoint[];
+  points: Array<SavingsProjectionPoint>;
   final: number;
   /** New money paid in over the period (the monthly amount times the months). */
   paidIn: number;
@@ -97,7 +97,9 @@ const plural = (n: number, one: string, many: string): string =>
 /** Durations over 24 months read as years and months (plan P8): "3 years 4 months". */
 export function formatDuration(totalMonths: number): string {
   const months = Math.max(0, Math.round(totalMonths));
-  if (months < 24) return plural(months, "month", "months");
+  if (months < 24) {
+    return plural(months, "month", "months");
+  }
   const years = Math.floor(months / 12);
   const rest = months % 12;
   return rest === 0

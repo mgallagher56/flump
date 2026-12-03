@@ -4,7 +4,8 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { CHECK_IN_ACCOUNTS, CHECK_IN_DETAILS } from "../../fixtures";
 import { useCheckIn } from "../../useCheckIn";
 import type { SaveSnapshot } from "../../useSaveSnapshot";
-import { CheckInStep, type CheckInStepLayout } from "./CheckInStep";
+import { CheckInStep } from "./CheckInStep";
+import type { CheckInStepLayout } from "./CheckInStep";
 
 interface DemoProps {
   accountId: string;
@@ -21,7 +22,9 @@ const Demo: FC<DemoProps> = ({ accountId, layout, onSave }) => {
     onSave,
   });
   const step = checkIn.steps.find((s) => s.accountId === accountId);
-  if (!step) return null;
+  if (!step) {
+    return null;
+  }
   return (
     <CheckInStep
       checkIn={checkIn}

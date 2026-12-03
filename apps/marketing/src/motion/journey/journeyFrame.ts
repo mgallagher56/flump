@@ -40,8 +40,8 @@ export const toneShare = (dt: number) => easeShare(dt, 2.2 / PACE);
 /** The orb's route distance at progress `s`, held to the route. */
 export const routeAlong = (
   s: number,
-  waypointS: readonly number[],
-  routeAt: readonly number[],
+  waypointS: ReadonlyArray<number>,
+  routeAt: ReadonlyArray<number>,
   routeLength: number,
 ) => Math.max(0, Math.min(routeLength, piecewise(s, waypointS, routeAt)));
 
@@ -61,7 +61,7 @@ export const stopIndexAt = (s: number, stopCount: number) =>
 
 /** Stop `k`'s two colours [own, accent], held to the stops; sky and violet with none. */
 export function stopTonesAt(
-  stopTones: readonly (readonly [OrbTone, OrbTone])[],
+  stopTones: ReadonlyArray<readonly [OrbTone, OrbTone]>,
   k: number,
   stopCount: number,
 ): readonly [OrbTone, OrbTone] {
@@ -71,8 +71,8 @@ export function stopTonesAt(
 /** The orb's colour at progress `s`: a mix from one stop colour to another, `t` of the way. */
 export function orbToneAt(
   s: number,
-  restShares: readonly number[],
-  stopTones: readonly (readonly [OrbTone, OrbTone])[],
+  restShares: ReadonlyArray<number>,
+  stopTones: ReadonlyArray<readonly [OrbTone, OrbTone]>,
   stopCount: number,
 ): { from: OrbTone; to: OrbTone; t: number } {
   const { from, to, t } = colourMixAt(s, restShares, stopCount);
@@ -87,7 +87,7 @@ export function orbToneAt(
  * The second rim light's colour role at stop `k`: the accent while the stop rests (before its
  * rest share; a half when not measured), then the stop's own.
  */
-export const rimRole = (s: number, k: number, restShares: readonly number[]): 0 | 1 =>
+export const rimRole = (s: number, k: number, restShares: ReadonlyArray<number>): 0 | 1 =>
   s - k < (restShares[k] ?? 0.5) ? 1 : 0;
 
 /** A stop light's strength: full at its waypoint, gone 0.9 of a stop away. Mint runs brighter. */

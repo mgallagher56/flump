@@ -24,8 +24,12 @@ export { CREATE_FAILED, RATE_LIMITED, REVOKE_FAILED, TOKENS_UNAVAILABLE };
 /** A short, honest message for a failed call; the backend's own text is never shown. */
 function messageFor(error: unknown, fallback: string): string {
   if (error instanceof BackendError) {
-    if (error.status === 404) return TOKENS_UNAVAILABLE;
-    if (error.status === 429) return RATE_LIMITED;
+    if (error.status === 404) {
+      return TOKENS_UNAVAILABLE;
+    }
+    if (error.status === 429) {
+      return RATE_LIMITED;
+    }
   }
   return fallback;
 }
@@ -37,17 +41,19 @@ function messageFor(error: unknown, fallback: string): string {
  * (the plaintext token must never be stored for replay), so the list is the only way to find out.
  */
 function mayHaveCreated(error: unknown): boolean {
-  if (!(error instanceof BackendError)) return true;
+  if (!(error instanceof BackendError)) {
+    return true;
+  }
   return error.kind === "unavailable" || error.kind === "server" || error.kind === "bad-response";
 }
 
 /** The card's type spells "no expiry / never used" as null. */
-const toItems = (list: McpTokenListResponse): McpTokenItem[] =>
+const toItems = (list: McpTokenListResponse): Array<McpTokenItem> =>
   list.map((t) => ({ ...t, expiresAt: t.expiresAt ?? null, lastUsedAt: t.lastUsedAt ?? null }));
 
 export interface McpTokensApi {
   /** Null while the first load is in flight. An empty list when none, or when loading failed. */
-  tokens: McpTokenItem[] | null;
+  tokens: Array<McpTokenItem> | null;
   create: (
     name: string,
     anonymize: boolean,
@@ -64,7 +70,7 @@ export interface McpTokensApi {
  * Failures throw an Error whose message is safe to show.
  */
 export function useMcpTokens(): McpTokensApi {
-  const [tokens, setTokens] = useState<McpTokenItem[] | null>(null);
+  const [tokens, setTokens] = useState<Array<McpTokenItem> | null>(null);
 
   // Aborted on unmount, so neither the first load nor a later refresh sets state afterwards.
   const unmount = useRef<AbortController | null>(null);
@@ -77,12 +83,19 @@ export function useMcpTokens(): McpTokensApi {
     const startedAt = changes.current;
     apiFetchAll("/mcp-tokens", { signal, schema: McpTokenListResponse })
       .then((list) => {
-        if (signal.aborted) return;
-        if (changes.current !== startedAt) load(signal, onError);
-        else setTokens(toItems(list));
+        if (signal.aborted) {
+          return;
+        }
+        if (changes.current !== startedAt) {
+          load(signal, onError);
+        } else {
+          setTokens(toItems(list));
+        }
       })
       .catch(() => {
-        if (!signal.aborted) onError();
+        if (!signal.aborted) {
+          onError();
+        }
       });
   }, []);
 
@@ -99,7 +112,9 @@ export function useMcpTokens(): McpTokensApi {
    */
   const refreshAfterUnknownCreate = useCallback(() => {
     const signal = unmount.current?.signal;
-    if (signal && !signal.aborted) load(signal, () => undefined);
+    if (signal && !signal.aborted) {
+      load(signal, () => undefined);
+    }
   }, [load]);
 
   const create = useCallback<McpTokensApi["create"]>(
@@ -135,7 +150,9 @@ export function useMcpTokens(): McpTokensApi {
         );
         return created;
       } catch (error) {
-        if (mayHaveCreated(error)) refreshAfterUnknownCreate();
+        if (mayHaveCreated(error)) {
+          refreshAfterUnknownCreate();
+        }
         throw new Error(messageFor(error, CREATE_FAILED));
       }
     },

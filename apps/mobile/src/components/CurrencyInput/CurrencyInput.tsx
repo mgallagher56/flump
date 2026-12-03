@@ -44,8 +44,12 @@ function isAmount(digits: string): boolean {
   const point = digits.indexOf(".");
   const whole = point < 0 ? digits : digits.slice(0, point);
   const pence = point < 0 ? "" : digits.slice(point + 1);
-  if (![...whole].every(isDigit) || ![...pence].every(isDigit)) return false;
-  if (pence.length > 2) return false;
+  if (![...whole].every(isDigit) || ![...pence].every(isDigit)) {
+    return false;
+  }
+  if (pence.length > 2) {
+    return false;
+  }
   // "12." is still being typed and reads as 12; "." alone and "" are not amounts.
   return point < 0 ? whole.length > 0 : whole.length > 0 || pence.length > 0;
 }
@@ -58,9 +62,13 @@ function isAmount(digits: string): boolean {
 export function parseMoneyInput(text: string, allowNegative = false): number | null {
   const plain = [...text].filter((c) => !IGNORED.has(c)).join("");
   const negative = plain.length > 0 && MINUS.has(plain.charAt(0));
-  if (negative && !allowNegative) return null;
+  if (negative && !allowNegative) {
+    return null;
+  }
   const digits = negative ? plain.slice(1) : plain;
-  if (!isAmount(digits)) return null;
+  if (!isAmount(digits)) {
+    return null;
+  }
   const value = Number(digits);
   return negative && value !== 0 ? -value : value;
 }
@@ -96,7 +104,9 @@ export function CurrencyInput({
   const reported = useRef<number | null>(value);
 
   useEffect(() => {
-    if (value === reported.current) return;
+    if (value === reported.current) {
+      return;
+    }
     reported.current = value;
     setText(value === null ? "" : display(value));
   }, [value]);
@@ -111,7 +121,9 @@ export function CurrencyInput({
   const handleBlur = () => {
     setFocused(false);
     const parsed = parseMoneyInput(text, allowNegative);
-    if (parsed !== null) setText(display(parsed));
+    if (parsed !== null) {
+      setText(display(parsed));
+    }
   };
 
   // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.

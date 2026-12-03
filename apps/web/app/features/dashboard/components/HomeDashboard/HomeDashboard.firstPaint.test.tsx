@@ -5,7 +5,8 @@ import { RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { normalizeProfile } from "~/hooks/useUserProfile";
 import { rootLoaderRouter } from "~/test/rootLoaderRouter";
-import { HomeDashboard, type HomeDashboardProps } from "./HomeDashboard";
+import { HomeDashboard } from "./HomeDashboard";
+import type { HomeDashboardProps } from "./HomeDashboard";
 
 // The real router: the shared setup stubs Link and revalidation.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -70,8 +71,8 @@ async function serverThenHydrated(dismissed: boolean) {
     text: container.textContent,
   };
   document.body.appendChild(container);
-  const problems: string[] = [];
-  const consoleError = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+  const problems: Array<string> = [];
+  const consoleError = vi.spyOn(console, "error").mockImplementation((...args: Array<unknown>) => {
     problems.push(args.map(String).join(" "));
   });
   let root: ReturnType<typeof hydrateRoot> | undefined;

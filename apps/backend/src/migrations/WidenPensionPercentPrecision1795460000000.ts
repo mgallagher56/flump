@@ -25,12 +25,16 @@ export class WidenPensionPercentPrecision1795460000000 implements MigrationInter
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
-    for (const column of PENSION_PERCENT_COLUMNS) await queryRunner.query(widenSql(column));
+    for (const column of PENSION_PERCENT_COLUMNS) {
+      await queryRunner.query(widenSql(column));
+    }
   }
 
   /** Rounds each rate back to two decimal places, as the column held it before. */
   public async down(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
-    for (const column of PENSION_PERCENT_COLUMNS) await queryRunner.query(narrowSql(column));
+    for (const column of PENSION_PERCENT_COLUMNS) {
+      await queryRunner.query(narrowSql(column));
+    }
   }
 }

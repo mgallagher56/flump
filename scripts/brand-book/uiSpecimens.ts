@@ -6,7 +6,8 @@ import { resolve } from "node:path";
 import { Button } from "../../packages/ui/src/primitives/Button/Button";
 import { Card } from "../../packages/ui/src/primitives/Card/Card";
 import { ExampleTag } from "../../packages/ui/src/primitives/ExampleTag/ExampleTag";
-import { IconTile, type IconTileDomain } from "../../packages/ui/src/primitives/IconTile/IconTile";
+import { IconTile } from "../../packages/ui/src/primitives/IconTile/IconTile";
+import type { IconTileDomain } from "../../packages/ui/src/primitives/IconTile/IconTile";
 import { StatusBadge } from "../../packages/ui/src/primitives/StatusBadge/StatusBadge";
 import { REPO_ROOT } from "./tokens";
 
@@ -20,7 +21,7 @@ interface ReactLike {
   createElement(
     type: unknown,
     props?: Record<string, unknown> | null,
-    ...children: unknown[]
+    ...children: Array<unknown>
   ): ReactElementLike;
 }
 const React = webRequire("react") as ReactLike;
@@ -38,7 +39,9 @@ function renderStaticClean(element: ReactElementLike): string {
 function stripCssLayerBlock(css: string, layerName: string): string {
   const marker = `@layer ${layerName} {`;
   const start = css.indexOf(marker);
-  if (start === -1) return css;
+  if (start === -1) {
+    return css;
+  }
 
   let depth = 0;
   let end = -1;
@@ -55,12 +58,16 @@ function stripCssLayerBlock(css: string, layerName: string): string {
     }
   }
 
-  if (end === -1) return css;
+  if (end === -1) {
+    return css;
+  }
   return `${css.slice(0, start)}${css.slice(end)}`.trim();
 }
 
 export function getUiSpecimensCss(): string {
-  if (cachedUiCss !== null) return cachedUiCss;
+  if (cachedUiCss !== null) {
+    return cachedUiCss;
+  }
 
   const pandaBin = resolve(REPO_ROOT, "packages/ui/node_modules/.bin/panda");
   const uiDir = resolve(REPO_ROOT, "packages/ui");
@@ -112,7 +119,7 @@ export function getUiSpecimensCss(): string {
     ]) {
       rawCss = rawCss.replace(dup, "");
     }
-    rawCss = rawCss.replace(/—/g, "-").replace(/https?:\/\//gi, "");
+    rawCss = rawCss.replaceAll("—", "-").replaceAll(/https?:\/\//gi, "");
     cachedUiCss = rawCss;
     return cachedUiCss;
   } finally {

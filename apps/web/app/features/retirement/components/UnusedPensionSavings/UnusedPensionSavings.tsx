@@ -1,10 +1,11 @@
 import {
   arePensionInheritanceRulesInForce,
   UK_PENSION_INHERITANCE_RULES,
-  type UkPensionInheritanceRules,
 } from "@flump/finance-engine";
+import type { UkPensionInheritanceRules } from "@flump/finance-engine";
 import { CollapsibleDrawer } from "@repo/ui";
-import { type FC, useId } from "react";
+import { useId } from "react";
+import type { FC } from "react";
 import {
   group,
   heading,

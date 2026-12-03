@@ -6,10 +6,10 @@ import {
   BankMalformedResponseError,
   minorUnitsToMajor,
   optionalString,
-  type ProviderCallContext,
   pathSegment,
   providerFetchJson,
 } from "@flump/banking/server";
+import type { ProviderCallContext } from "@flump/banking/server";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { authorizationCodeForm, refreshTokenForm, requestOAuthToken } from "./oauth-token";
@@ -31,17 +31,31 @@ function ctx(operation: string, deadline?: AbortSignal): ProviderCallContext {
 }
 
 function mapCategory(starlingCat: string): string {
-  if (["GROCERIES", "EATING_OUT"].includes(starlingCat)) return "Food";
-  if (["BILLS_AND_SERVICES", "UTILITIES"].includes(starlingCat)) return "Utilities";
-  if (starlingCat === "INCOME") return "Salary";
-  if (starlingCat === "TRANSPORT") return "Transport";
-  if (starlingCat === "SHOPPING") return "Shopping";
+  if (["GROCERIES", "EATING_OUT"].includes(starlingCat)) {
+    return "Food";
+  }
+  if (["BILLS_AND_SERVICES", "UTILITIES"].includes(starlingCat)) {
+    return "Utilities";
+  }
+  if (starlingCat === "INCOME") {
+    return "Salary";
+  }
+  if (starlingCat === "TRANSPORT") {
+    return "Transport";
+  }
+  if (starlingCat === "SHOPPING") {
+    return "Shopping";
+  }
   return "General";
 }
 
 function accountName(accountType: unknown): string {
-  if (accountType === "JOINT") return "Starling Joint Account";
-  if (accountType === "SOLE_TRADER") return "Starling Sole Trader Account";
+  if (accountType === "JOINT") {
+    return "Starling Joint Account";
+  }
+  if (accountType === "SOLE_TRADER") {
+    return "Starling Sole Trader Account";
+  }
   return "Starling Current Account";
 }
 
@@ -67,7 +81,7 @@ export class StarlingProvider implements BankProvider {
       client_id: clientId,
       redirect_uri: redirectUri,
       response_type: "code",
-      state: state,
+      state,
     });
     return `${host}/?${params.toString()}`;
   }
@@ -105,7 +119,7 @@ export class StarlingProvider implements BankProvider {
   async fetchAccounts(
     accessToken: string,
     options?: ProviderCallOptions,
-  ): Promise<ProviderAccount[]> {
+  ): Promise<Array<ProviderAccount>> {
     const headers = { Authorization: `Bearer ${accessToken}`, Accept: "application/json" };
     const base = this.getBaseUrl();
     const accountsCtx = ctx("fetch accounts", options?.signal);
@@ -118,7 +132,7 @@ export class StarlingProvider implements BankProvider {
       asRecord(raw, "accounts[]", accountsCtx),
     );
 
-    const providerAccounts: ProviderAccount[] = [];
+    const providerAccounts: Array<ProviderAccount> = [];
     for (const acc of accounts) {
       const accountUid = asString(acc.accountUid, "accounts[].accountUid", accountsCtx);
       const categoryUid = asString(acc.defaultCategory, "accounts[].defaultCategory", accountsCtx);
@@ -184,9 +198,11 @@ export class StarlingProvider implements BankProvider {
     accessToken: string,
     externalAccountId: string,
     options?: FetchTransactionsOptions,
-  ): Promise<ProviderTransaction[]> {
+  ): Promise<Array<ProviderTransaction>> {
     // Savings spaces have no transaction feed in this API: nothing to fetch, by design.
-    if (externalAccountId.startsWith("space:")) return [];
+    if (externalAccountId.startsWith("space:")) {
+      return [];
+    }
 
     const txCtx = ctx("fetch transactions", options?.signal);
     const [accountUid, categoryUid] = externalAccountId.split(":");
@@ -207,7 +223,7 @@ export class StarlingProvider implements BankProvider {
       txCtx,
     );
 
-    const transactions: ProviderTransaction[] = [];
+    const transactions: Array<ProviderTransaction> = [];
     for (const raw of asArray(feedData.feedItems, "feedItems", txCtx)) {
       const item = asRecord(raw, "feedItems[]", txCtx);
       if (item.direction !== "IN" && item.direction !== "OUT") {

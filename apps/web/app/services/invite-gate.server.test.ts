@@ -82,7 +82,9 @@ describe("inviteGateMiddleware", () => {
           }),
         )
         .mockImplementationOnce(async () => {
-          if (summary instanceof Error) throw summary;
+          if (summary instanceof Error) {
+            throw summary;
+          }
           return summary;
         }) as unknown as typeof fetch;
     };

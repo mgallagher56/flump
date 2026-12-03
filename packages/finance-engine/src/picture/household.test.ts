@@ -10,10 +10,9 @@ import { scottish } from "./__fixtures__/personas/scottish.js";
 import {
   buildHouseholdPicture,
   combineHouseholdAccounts,
-  type HouseholdPictureInput,
-  type JointAccountLink,
   selectHouseholdTakeHome,
 } from "./household.js";
+import type { HouseholdPictureInput, JointAccountLink } from "./household.js";
 import type { ProfileFacts } from "./input.js";
 import { selectTakeHome } from "./selectors/take-home.js";
 
@@ -37,7 +36,7 @@ const danBills: RawAccount = joint(
   { id: "dan-bills", name: "Bills account", type: "Current", balance: 1200 },
   50,
 );
-const renting = (links: JointAccountLink[] = [{ a: "sam-bills", b: "dan-bills" }]) =>
+const renting = (links: Array<JointAccountLink> = [{ a: "sam-bills", b: "dan-bills" }]) =>
   ({
     a: { profile: sam.profile, accounts: [...sam.accounts, samBills] },
     b: { profile: dan.profile, accounts: [...dan.accounts, danBills] },
@@ -59,7 +58,7 @@ const partnerMortgage = {
   id: "partner-mortgage",
   linkedAccountId: "partner-home",
 };
-const HOME_LINKS: JointAccountLink[] = [
+const HOME_LINKS: Array<JointAccountLink> = [
   { a: "homeowner-home", b: "partner-home" },
   { a: "homeowner-mortgage", b: "partner-mortgage" },
 ];
@@ -94,13 +93,13 @@ describe("a renting household (Sam and Dan, a joint bills account)", () => {
 
   it("counts the joint bills account once, in full", () => {
     // Sam 1,850 + 4,200 = 6,050; Dan 2,400 + 9,000 + 235,000 = 246,400; bills 1,200 once.
-    expect(picture.netWorth.totalAssets).toBe(253650);
+    expect(picture.netWorth.totalAssets).toBe(253_650);
     // Dan's buy-to-let mortgage only; Sam's student loan is left out by default (D-5-B).
-    expect(picture.netWorth.totalLiabilities).toBe(150000);
-    expect(picture.netWorth.netWorth).toBe(103650);
+    expect(picture.netWorth.totalLiabilities).toBe(150_000);
+    expect(picture.netWorth.netWorth).toBe(103_650);
     // 6,050 + 11,400 + 1,200.
-    expect(picture.netWorth.liquidCash).toBe(18650);
-    expect(picture.netWorth.studentLoans).toBe(41500);
+    expect(picture.netWorth.liquidCash).toBe(18_650);
+    expect(picture.netWorth.studentLoans).toBe(41_500);
     expect(picture.jointItems).toEqual({
       countedOnce: 1,
       sharesNotSummingTo100: 0,
@@ -116,14 +115,14 @@ describe("a renting household (Sam and Dan, a joint bills account)", () => {
       { taxYear: "2026/27" },
     );
     // 103,650 - 41,500 student loan; liabilities 150,000 + 41,500.
-    expect(counted.netWorth.netWorth).toBe(62150);
-    expect(counted.netWorth.totalLiabilities).toBe(191500);
+    expect(counted.netWorth.netWorth).toBe(62_150);
+    expect(counted.netWorth.totalLiabilities).toBe(191_500);
     const noProperty = buildHouseholdPicture(
       { ...renting(), netWorthBasis: { countProperty: false, countStudentLoan: false } },
       { taxYear: "2026/27" },
     );
     // 103,650 - 235,000 buy-to-let + 150,000 its mortgage.
-    expect(noProperty.netWorth.netWorth).toBe(18650);
+    expect(noProperty.netWorth.netWorth).toBe(18_650);
   });
 
   it("adds each person's own tax, worked out separately", () => {
@@ -133,15 +132,17 @@ describe("a renting household (Sam and Dan, a joint bills account)", () => {
     // NI on pay before pension: (38,000 - 12,570) x 8% = 2,034.40; (46,000 - 12,570) x 8% =
     // 2,674.40; together 4,708.80.
     expect(picture.takeHome.status).toBe("known");
-    if (picture.takeHome.status !== "known") return;
-    expect(picture.takeHome.value.incomeTax).toBe(10932);
+    if (picture.takeHome.status !== "known") {
+      return;
+    }
+    expect(picture.takeHome.value.incomeTax).toBe(10_932);
     expect(picture.takeHome.value.nationalInsurance).toBe(4708.8);
   });
 
   it("counts an unlinked joint account at each owner's own share", () => {
     const unlinked = buildHouseholdPicture(renting([]), { taxYear: "2026/27" });
     // 600 + 600: the same 1,200, because the two shares add up to 100%.
-    expect(unlinked.netWorth.liquidCash).toBe(18650);
+    expect(unlinked.netWorth.liquidCash).toBe(18_650);
     expect(unlinked.jointItems.notLinked).toBe(2);
     expect(unlinked.jointItems.countedOnce).toBe(0);
   });
@@ -152,15 +153,15 @@ describe("a home-owning household (a joint home and mortgage)", () => {
     const picture = buildHouseholdPicture(owning(50, 50));
     // Assets: home 310,000 + cash 21,000 + pension 96,000 + partner's saver 120 (an overdrawn
     // current account is a liability, C-15).
-    expect(picture.netWorth.totalAssets).toBe(427120);
+    expect(picture.netWorth.totalAssets).toBe(427_120);
     // Liabilities: mortgage 186,000 + card 1,800 + loan 7,200 + partner's 15,010.
-    expect(picture.netWorth.totalLiabilities).toBe(210010);
-    expect(picture.netWorth.netWorth).toBe(217110);
-    expect(picture.netWorth.property).toBe(310000);
-    expect(picture.netWorth.homeEstimate).toBe(310000);
+    expect(picture.netWorth.totalLiabilities).toBe(210_010);
+    expect(picture.netWorth.netWorth).toBe(217_110);
+    expect(picture.netWorth.property).toBe(310_000);
+    expect(picture.netWorth.homeEstimate).toBe(310_000);
     // 9,000 + 15,010.
-    expect(picture.debt.consumerDebt).toBe(24010);
-    expect(picture.debt.mortgage).toBe(186000);
+    expect(picture.debt.consumerDebt).toBe(24_010);
+    expect(picture.debt.mortgage).toBe(186_000);
     expect(picture.jointItems.countedOnce).toBe(2);
     expect(picture.jointItems.sharesNotSummingTo100).toBe(0);
   });
@@ -173,9 +174,9 @@ describe("a home-owning household (a joint home and mortgage)", () => {
       [30, 30],
     ] as const) {
       const picture = buildHouseholdPicture(owning(x, y));
-      expect(picture.netWorth.property, `${x}/${y}`).toBe(310000);
-      expect(picture.debt.mortgage, `${x}/${y}`).toBe(186000);
-      expect(picture.netWorth.netWorth, `${x}/${y}`).toBe(217110);
+      expect(picture.netWorth.property, `${x}/${y}`).toBe(310_000);
+      expect(picture.debt.mortgage, `${x}/${y}`).toBe(186_000);
+      expect(picture.netWorth.netWorth, `${x}/${y}`).toBe(217_110);
       expect(picture.jointItems.sharesNotSummingTo100, `${x}/${y}`).toBe(2);
     }
   });
@@ -183,9 +184,9 @@ describe("a home-owning household (a joint home and mortgage)", () => {
   it("counts each person's own share when their whole figures differ", () => {
     // The partner saved the home at 300,000. Neither figure is picked: 50% of 310,000 + 50% of
     // 300,000 = 155,000 + 150,000 = 305,000, as the two own pictures count it.
-    const picture = buildHouseholdPicture(owning(50, 50, { home: { balance: 300000 } }));
-    expect(picture.netWorth.property).toBe(305000);
-    expect(picture.debt.mortgage).toBe(186000);
+    const picture = buildHouseholdPicture(owning(50, 50, { home: { balance: 300_000 } }));
+    expect(picture.netWorth.property).toBe(305_000);
+    expect(picture.debt.mortgage).toBe(186_000);
     expect(picture.jointItems.copiesDiffer).toBe(1);
     expect(picture.jointItems.countedOnce).toBe(1);
   });
@@ -194,8 +195,8 @@ describe("a home-owning household (a joint home and mortgage)", () => {
     // The label decides the home estimate, so one copy cannot stand for both: 155,000 + 155,000
     // counted as each person counts it, with half labelled as the estimate.
     const picture = buildHouseholdPicture(owning(50, 50, { home: { name: "Our home" } }));
-    expect(picture.netWorth.property).toBe(310000);
-    expect(picture.netWorth.homeEstimate).toBe(155000);
+    expect(picture.netWorth.property).toBe(310_000);
+    expect(picture.netWorth.homeEstimate).toBe(155_000);
     expect(picture.jointItems.copiesDiffer).toBe(1);
     for (const change of [
       { accountSubtype: "btl" },
@@ -215,7 +216,7 @@ describe("a home-owning household (a joint home and mortgage)", () => {
     const { accounts } = combineHouseholdAccounts(
       input.a.accounts,
       input.b.accounts.map((acc) =>
-        acc.id === "partner-mortgage" ? { ...acc, balance: 180000 } : acc,
+        acc.id === "partner-mortgage" ? { ...acc, balance: 180_000 } : acc,
       ),
       HOME_LINKS,
     );
@@ -237,12 +238,12 @@ describe("a home-owning household (a joint home and mortgage)", () => {
       b: {
         ...input.b,
         accounts: input.b.accounts.map((acc) =>
-          acc.id === "partner-mortgage" ? { ...acc, balance: -186000 } : acc,
+          acc.id === "partner-mortgage" ? { ...acc, balance: -186_000 } : acc,
         ),
       },
     };
     const picture = buildHouseholdPicture(flipped);
-    expect(picture.debt.mortgage).toBe(186000);
+    expect(picture.debt.mortgage).toBe(186_000);
     expect(picture.jointItems.countedOnce).toBe(2);
   });
 
@@ -389,7 +390,9 @@ describe("household take-home", () => {
     ] as const) {
       const fig = selectHouseholdTakeHome(x, y, { taxYear: "2026/27" });
       expect(fig.status).toBe("unknown");
-      if (fig.status === "unknown") expect(fig.missing).toContain("annualSalary");
+      if (fig.status === "unknown") {
+        expect(fig.missing).toContain("annualSalary");
+      }
     }
   });
 
@@ -397,7 +400,9 @@ describe("household take-home", () => {
     const typed: ProfileFacts = { ...dan.profile, annualSalary: null, monthlyTakeHome: 2000 };
     const fig = selectHouseholdTakeHome(typed, typed, { taxYear: "2026/27" });
     expect(fig.status).toBe("known");
-    if (fig.status !== "known") return;
+    if (fig.status !== "known") {
+      return;
+    }
     // 2,000 + 2,000 a month, typed by each person.
     expect(fig.value.monthly).toBe(4000);
     expect(fig.value.incomeTax).toBeNull();
@@ -510,7 +515,9 @@ describe("household edges", () => {
       Math.round(((own[0].value.incomeTax ?? 0) + (own[1].value.incomeTax ?? 0)) * 100) / 100,
     );
     const current = selectHouseholdTakeHome(sam.profile, dan.profile, { taxYear: "2026/27" });
-    if (current.status !== "known") throw new Error("expected known");
+    if (current.status !== "known") {
+      throw new Error("expected known");
+    }
     // 2026/27 totals 10,932 (worked above); 2025/26 Plan 2 and NI figures differ, so the annual
     // take-home differs.
     expect(fig.value.annual).not.toBe(current.value.annual);
@@ -521,7 +528,9 @@ describe("household edges", () => {
     const single = selectTakeHome(noSalary, { taxYear: "2026/27" });
     const fig = selectHouseholdTakeHome(sam.profile, noSalary, { taxYear: "2026/27" });
     expect(single.status).toBe("unknown");
-    if (single.status === "unknown") expect(fig).toEqual(single);
+    if (single.status === "unknown") {
+      expect(fig).toEqual(single);
+    }
     // Scottish rates for 2027/28 are not published, so the take-home is refused with a notice.
     const scot = selectTakeHome(scottish.profile, { taxYear: "2027/28" });
     for (const [x, y] of [
@@ -539,7 +548,9 @@ describe("household edges", () => {
     expect(swapped).toEqual(refused);
     expect(refused.status).toBe("unknown");
     const scot = selectTakeHome(scottish.profile, { taxYear: "2027/28" });
-    if (refused.status !== "unknown" || scot.status !== "unknown") throw new Error("unknown");
+    if (refused.status !== "unknown" || scot.status !== "unknown") {
+      throw new Error("unknown");
+    }
     expect(refused.missing).toContain("annualSalary");
     // The refusal and its notice are passed on, whichever person it belongs to.
     expect(refused.reason).toBe("rates-not-published");
@@ -564,7 +575,9 @@ describe("household edges", () => {
       [sam.profile, typed],
     ] as const) {
       const fig = selectHouseholdTakeHome(x, y, { taxYear: "2026/27" });
-      if (fig.status !== "known") throw new Error("expected known");
+      if (fig.status !== "known") {
+        throw new Error("expected known");
+      }
       expect(fig.value.incomeTax).toBeNull();
       expect(fig.value.nationalInsurance).toBeNull();
       expect(fig.provenance).toBe("derived");
@@ -574,19 +587,25 @@ describe("household edges", () => {
   it("carries an assumption behind either person's take-home into the total", () => {
     const assumedRegion: ProfileFacts = { ...dan.profile, taxRegion: null };
     const own = selectTakeHome(assumedRegion, { taxYear: "2026/27" });
-    if (own.status !== "known") throw new Error("expected known");
+    if (own.status !== "known") {
+      throw new Error("expected known");
+    }
     for (const [x, y] of [
       [assumedRegion, sam.profile],
       [sam.profile, assumedRegion],
     ] as const) {
       const fig = selectHouseholdTakeHome(x, y, { taxYear: "2026/27" });
-      if (fig.status !== "known") throw new Error("expected known");
+      if (fig.status !== "known") {
+        throw new Error("expected known");
+      }
       expect(fig.provenance).toBe("assumption");
       expect(fig.assumptions).toEqual(own.assumptions);
     }
     // The same assumption from both people is listed once.
     const both = selectHouseholdTakeHome(assumedRegion, assumedRegion, { taxYear: "2026/27" });
-    if (both.status !== "known") throw new Error("expected known");
+    if (both.status !== "known") {
+      throw new Error("expected known");
+    }
     expect(both.assumptions).toEqual(own.assumptions);
     const none = selectHouseholdTakeHome(sam.profile, dan.profile, { taxYear: "2026/27" });
     expect(none.status === "known" && none.provenance).toBe("derived");

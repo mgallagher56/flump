@@ -22,12 +22,10 @@
 
 import type { UkTaxRegion, UkTaxYear } from "./types.js";
 import { calculateChildBenefitAnnual, calculateHicbc } from "./uk-hicbc.js";
-import { UK_RULE_SOURCES, type UkRuleKey } from "./uk-rule-sources.js";
-import {
-  salarySacrificeAboveCap,
-  UK_SCHEDULED_RULES,
-  type UkScheduledRuleId,
-} from "./uk-scheduled-rules.js";
+import { UK_RULE_SOURCES } from "./uk-rule-sources.js";
+import type { UkRuleKey } from "./uk-rule-sources.js";
+import { salarySacrificeAboveCap, UK_SCHEDULED_RULES } from "./uk-scheduled-rules.js";
+import type { UkScheduledRuleId } from "./uk-scheduled-rules.js";
 import {
   calculateClass4Ni,
   calculateEmployeeNi,
@@ -44,10 +42,8 @@ import {
   scottishRatesRefusal,
   studentLoanThresholdNotPublishedNotice,
   studentLoanThresholdRefusal,
-  type UkRefusal,
-  type UkStudentLoanPlanKey,
-  type UkTaxYearRules,
 } from "./uk-tax-year.js";
+import type { UkRefusal, UkStudentLoanPlanKey, UkTaxYearRules } from "./uk-tax-year.js";
 
 export type UkPensionMethod = "salary-sacrifice" | "net-pay" | "relief-at-source";
 
@@ -97,13 +93,13 @@ export interface UkIncomeScenario {
    */
   otherIncome?: number;
   pension?: UkPensionInput;
-  studentLoans?: readonly UkStudentLoanPlanKey[];
+  studentLoans?: ReadonlyArray<UkStudentLoanPlanKey>;
   /** Opt-in. Omitted means no Child Benefit is claimed. */
   childBenefit?: UkChildBenefitInput;
   /** Net Gift Aid donations a year (grossed up x 1.25). */
   giftAidNet?: number;
   /** Future-dated rules to apply as an illustration. Never applied implicitly. */
-  scheduledRules?: readonly UkScheduledRuleId[];
+  scheduledRules?: ReadonlyArray<UkScheduledRuleId>;
 }
 
 export type UkTakeHomeAssumptionCode =
@@ -170,27 +166,32 @@ export interface UkTakeHomeCoreBreakdown {
   hicbc: number;
   /** grossPay + otherIncome - pensionEmployee - incomeTax - nationalInsurance - studentLoan - hicbc. */
   takeHome: number;
-  assumptions: UkTakeHomeAssumption[];
+  assumptions: Array<UkTakeHomeAssumption>;
   /** Grossed-up relief at source plus grossed-up Gift Aid: how far band edges above the basic rate move. */
   bandExtension: number;
   /** Rule groups this result rests on whose registry status is "unverified". */
-  unverifiedRuleKeys: UkRuleKey[];
+  unverifiedRuleKeys: Array<UkRuleKey>;
   /**
    * True when any rule group is unverified or any assumption is. `computeUkTakeHome` also counts
    * an unsigned feature.
    */
   isUnverifiedEstimate: boolean;
   /** The sign-off features this result uses, in the order `verification` lists them. */
-  features: UkTakeHomeFeature[];
+  features: Array<UkTakeHomeFeature>;
 }
 
-const UNDERGRADUATE_PLANS: readonly UkStudentLoanPlanKey[] = ["plan1", "plan2", "plan4", "plan5"];
+const UNDERGRADUATE_PLANS: ReadonlyArray<UkStudentLoanPlanKey> = [
+  "plan1",
+  "plan2",
+  "plan4",
+  "plan5",
+];
 
 const nonNeg = (x: number | undefined): number =>
   x !== undefined && Number.isFinite(x) ? Math.max(0, x) : 0;
 
 /** Student loan plans the year's tables list. Selectors offer only these. */
-export function availableStudentLoanPlans(rules: UkTaxYearRules): UkStudentLoanPlanKey[] {
+export function availableStudentLoanPlans(rules: UkTaxYearRules): Array<UkStudentLoanPlanKey> {
   const plans = rules.studentLoans.plans;
   return (["plan1", "plan2", "plan4", "plan5", "postgrad"] as const).filter(
     (k) => plans[k] !== undefined,
@@ -199,8 +200,12 @@ export function availableStudentLoanPlans(rules: UkTaxYearRules): UkStudentLoanP
 
 /** Employee pension contribution in pounds, before any gross-up. */
 export function pensionContribution(salary: number, pension?: UkPensionInput): number {
-  if (!pension) return 0;
-  if (pension.amount !== undefined) return nonNeg(pension.amount);
+  if (!pension) {
+    return 0;
+  }
+  if (pension.amount !== undefined) {
+    return nonNeg(pension.amount);
+  }
   return (nonNeg(salary) * nonNeg(pension.pct)) / 100;
 }
 
@@ -213,7 +218,7 @@ export function pensionContribution(salary: number, pension?: UkPensionInput): n
  */
 function studentLoanRepayments(
   pay: number,
-  plans: readonly UkStudentLoanPlanKey[],
+  plans: ReadonlyArray<UkStudentLoanPlanKey>,
   rules: UkTaxYearRules,
 ): { total: number; byPlan: Partial<Record<UkStudentLoanPlanKey, number>>; multiUg: boolean } {
   const unique = [...new Set(plans)];
@@ -221,7 +226,9 @@ function studentLoanRepayments(
   const byPlan: Partial<Record<UkStudentLoanPlanKey, number>> = {};
   if (ug.length > 0) {
     // Throws UnsupportedUkTaxYearError for a plan the year does not list (no substitution).
-    for (const p of ug) calculateStudentLoanRepayment(0, p, rules);
+    for (const p of ug) {
+      calculateStudentLoanRepayment(0, p, rules);
+    }
     // A plan the year collects nothing on (Plan 5 before 2026/27) never sets the threshold.
     const threshold = (p: UkStudentLoanPlanKey) =>
       isStudentLoanRepayable(rules, p)
@@ -230,7 +237,11 @@ function studentLoanRepayments(
     const lowest = ug.reduce((a, b) => (threshold(b) < threshold(a) ? b : a));
     const repayment = calculateStudentLoanRepayment(pay, lowest, rules);
     byPlan[lowest] = repayment;
-    for (const other of ug) if (other !== lowest) byPlan[other] = 0;
+    for (const other of ug) {
+      if (other !== lowest) {
+        byPlan[other] = 0;
+      }
+    }
     // GOV.UK "Repaying your student loan: what you pay": with Plan 1 and Plan 2 the Plan 1 loan
     // takes at most 9% of the gap between the two thresholds, and the rest goes to Plan 2. The
     // total is unchanged. GOV.UK gives no such rule for other pairs, so they keep the split above.
@@ -270,7 +281,7 @@ export interface UkTakeHomeOptions {
 /** A scenario checked against the rates published for its year (see scenarioWithPublishedRates). */
 export type UkScenarioRatesCheck =
   | { status: "refused"; refusal: UkRefusal }
-  | { status: "ok"; scenario: UkIncomeScenario; notes: string[] };
+  | { status: "ok"; scenario: UkIncomeScenario; notes: Array<string> };
 
 /**
  * The scenario for its rates year (the year computeUkTakeHome would use) with refusals applied,
@@ -290,10 +301,14 @@ export function scenarioWithPublishedRates(
   }
   const rules = getUkTaxYearRules(ratesYear);
   const scottish = scottishRatesRefusal(rules, s.region);
-  if (scottish) return { status: "refused", refusal: scottish };
+  if (scottish) {
+    return { status: "refused", refusal: scottish };
+  }
   const loans = s.studentLoans ?? [];
   const kept = loans.filter((plan) => !studentLoanThresholdRefusal(rules, plan));
-  if (kept.length === loans.length) return { status: "ok", scenario: s, notes: [] };
+  if (kept.length === loans.length) {
+    return { status: "ok", scenario: s, notes: [] };
+  }
   const { studentLoans: _dropped, ...rest } = s;
   return {
     status: "ok",
@@ -310,11 +325,15 @@ export function computeUkTakeHomeCore(
   const year = resolveYear(s.taxYear, opts.now);
   const rules = getUkTaxYearRules(year.ratesYear);
   const region = s.region ?? "ENGLAND_NI_WALES";
-  const assumptions: UkTakeHomeAssumption[] = [{ code: "annualMethod", unverified: false }];
+  const assumptions: Array<UkTakeHomeAssumption> = [{ code: "annualMethod", unverified: false }];
   const assume = (code: UkTakeHomeAssumptionCode, unverified = false) => {
-    if (!assumptions.some((a) => a.code === code)) assumptions.push({ code, unverified });
+    if (!assumptions.some((a) => a.code === code)) {
+      assumptions.push({ code, unverified });
+    }
   };
-  if (s.region === undefined) assume("regionAssumed");
+  if (s.region === undefined) {
+    assume("regionAssumed");
+  }
 
   const salary = nonNeg(s.salary);
   const bonus = nonNeg(s.bonus);
@@ -353,14 +372,18 @@ export function computeUkTakeHomeCore(
   const cap =
     method === "relief-at-source" ? grossPay / rasGrossUp : method === null ? 0 : grossPay;
   const contribution = Math.min(rawContribution, cap);
-  if (rawContribution > cap + 1e-9) assume("pensionCappedAtEarnings");
+  if (rawContribution > cap + 1e-9) {
+    assume("pensionCappedAtEarnings");
+  }
   const sacrifice = method === "salary-sacrifice" ? contribution : 0;
   const netPay = method === "net-pay" ? contribution : 0;
   const rasNet = method === "relief-at-source" ? contribution : 0;
   const rasGross = rasNet * rasGrossUp;
   if (rasNet > 0) {
     assume("reliefAtSourceBandExtension", true);
-    if (region === "SCOTLAND") assume("reliefAtSourceScotland", true);
+    if (region === "SCOTLAND") {
+      assume("reliefAtSourceScotland", true);
+    }
   }
   const giftAidGross = nonNeg(s.giftAidNet) * rules.giftAidGrossUp;
 
@@ -375,7 +398,9 @@ export function computeUkTakeHomeCore(
 
   let niPay = employmentIncome;
   const scheduled = [...new Set(s.scheduledRules ?? [])];
-  if (scheduled.length > 0) assume("scheduledRuleIllustration", true);
+  if (scheduled.length > 0) {
+    assume("scheduledRuleIllustration", true);
+  }
   if (scheduled.includes("ni.salarySacrificePensionCap2029")) {
     niPay += salarySacrificeAboveCap(
       sacrifice,
@@ -391,7 +416,9 @@ export function computeUkTakeHomeCore(
 
   const studentLoanPay = employmentIncome;
   const loans = studentLoanRepayments(studentLoanPay, s.studentLoans ?? [], rules);
-  if (loans.multiUg) assume("multipleUndergraduatePlans", true);
+  if (loans.multiUg) {
+    assume("multipleUndergraduatePlans", true);
+  }
 
   let childBenefit = 0;
   let hicbcPercent = 0;
@@ -416,22 +443,33 @@ export function computeUkTakeHomeCore(
     grossPay + otherIncome - pensionEmployee - incomeTax - nationalInsurance - loans.total - hicbc,
   );
 
-  const touched: UkRuleKey[] = [
+  const touched: Array<UkRuleKey> = [
     "personalAllowance",
     region === "SCOTLAND" ? "incomeTaxScotland" : "incomeTaxEwni",
     selfEmployed ? "niClass4" : "niClass1",
   ];
-  if (adjustedNetIncome > rules.ewni.personalAllowanceTaperStart)
+  if (adjustedNetIncome > rules.ewni.personalAllowanceTaperStart) {
     touched.push("personalAllowanceTaper");
-  if ((s.studentLoans ?? []).length > 0) touched.push("studentLoan");
-  if (children > 0) touched.push("childBenefit", "hicbc");
-  if (giftAidGross > 0 || rasGross > 0) touched.push("giftAid");
+  }
+  if ((s.studentLoans ?? []).length > 0) {
+    touched.push("studentLoan");
+  }
+  if (children > 0) {
+    touched.push("childBenefit", "hicbc");
+  }
+  if (giftAidGross > 0 || rasGross > 0) {
+    touched.push("giftAid");
+  }
   const sources = UK_RULE_SOURCES[year.ratesYear];
   const unverifiedRuleKeys = touched.filter((k) => sources[k].status === "unverified");
 
-  const features: UkTakeHomeFeature[] = ["core", "whatIf"];
-  if (children > 0) features.push("hicbc");
-  if (scheduled.length > 0) features.push("scheduled");
+  const features: Array<UkTakeHomeFeature> = ["core", "whatIf"];
+  if (children > 0) {
+    features.push("hicbc");
+  }
+  if (scheduled.length > 0) {
+    features.push("scheduled");
+  }
 
   return {
     ...year,

@@ -11,7 +11,7 @@ const meta: Meta<typeof BreathingRoomBasis> = {
     entries: sampleBudgetEntries(),
     accounts: [
       { id: "a1", name: "Monzo current", type: "Current", balance: 3200 },
-      { id: "a2", name: "Easy-access saver", type: "Saving", balance: 14300 },
+      { id: "a2", name: "Easy-access saver", type: "Saving", balance: 14_300 },
       { id: "a3", name: "Stocks and shares ISA", type: "Investment", balance: 9800 },
     ],
     accountDetails: [],

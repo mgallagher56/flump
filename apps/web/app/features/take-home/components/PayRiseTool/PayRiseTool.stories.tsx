@@ -23,7 +23,9 @@ export const Default: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText("+£230")[0]).toBeDefined();
     const button = canvas.getAllByRole("button", { name: "Model this in savings" })[0];
-    if (!button) throw new Error("Button missing");
+    if (!button) {
+      throw new Error("Button missing");
+    }
     await userEvent.click(button);
     await expect(args.onApplyIncrease).toHaveBeenCalledWith(230);
   },

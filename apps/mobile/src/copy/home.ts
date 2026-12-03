@@ -108,7 +108,7 @@ export function spokenPounds(value: number): string {
 }
 
 /** Web's `leftOutSentence`: "Not counting your property, mortgage or student loan." or "". */
-export function leftOutSentence(leftOut: readonly NetWorthLeftOut[]): string {
+export function leftOutSentence(leftOut: ReadonlyArray<NetWorthLeftOut>): string {
   const items = joinNetWorthLeftOut(leftOut);
   return items ? `Not counting your ${items}.` : "";
 }
@@ -116,7 +116,9 @@ export function leftOutSentence(leftOut: readonly NetWorthLeftOut[]): string {
 /** Web's `sinceLabel`: "October", or "October 2025" when the month is not in the current year. */
 export function sinceLabel(month: string, currentMonth: string): string {
   const label = monthLabel(month);
-  if (label === "Not set") return month;
+  if (label === "Not set") {
+    return month;
+  }
   return month.slice(0, 4) === currentMonth.slice(0, 4) ? (label.split(" ")[0] ?? label) : label;
 }
 

@@ -4,9 +4,9 @@ import {
   calculateFinancialHealthScore,
   calculateSafeToSpend,
   evaluateFinancialStage,
-  type HealthScoreInput,
   isHighInterestDebt,
 } from "./health-score.js";
+import type { HealthScoreInput } from "./health-score.js";
 import { getLatestSupportedUkTaxYear, getUkTaxYearRules } from "./uk-tax-year.js";
 
 describe("health-score module", () => {
@@ -31,7 +31,7 @@ describe("health-score module", () => {
   it("states the tapering band as an observation, not an action", () => {
     const res = calculateFinancialHealthScore({
       stage: "STAGE_3_WEALTH_OPTIMIZE",
-      adjustedNetIncomeGbp: 108000,
+      adjustedNetIncomeGbp: 108_000,
       annualIsaContributionGbp: 5000,
     });
     expect(res.observations).toContain(
@@ -48,7 +48,7 @@ describe("health-score module", () => {
       "STAGE_2_BUFFER_BUILD",
       "STAGE_3_WEALTH_OPTIMIZE",
     ] as const;
-    const texts: string[] = [];
+    const texts: Array<string> = [];
     for (const stage of stages) {
       for (const input of [
         {
@@ -58,15 +58,15 @@ describe("health-score module", () => {
           emergencyFundGbp: 100,
           cashSavingsYieldApr: 1,
           annualIsaContributionGbp: 0,
-          adjustedNetIncomeGbp: 110000,
+          adjustedNetIncomeGbp: 110_000,
         },
         {
           monthlyNetIncomeGbp: 4000,
           monthlyEssentialBillsGbp: 2000,
-          emergencyFundGbp: 20000,
+          emergencyFundGbp: 20_000,
           cashSavingsYieldApr: 5,
-          annualIsaContributionGbp: 20000,
-          adjustedNetIncomeGbp: 50000,
+          annualIsaContributionGbp: 20_000,
+          adjustedNetIncomeGbp: 50_000,
         },
       ]) {
         texts.push(...calculateFinancialHealthScore({ stage, ...input }).observations);
@@ -117,7 +117,7 @@ describe("health-score module", () => {
       totalUnsecuredDebtGbp: 0,
       monthlyNetIncomeGbp: 3200,
       monthlyEssentialBillsGbp: 2000,
-      emergencyFundGbp: 12000, // 6 months runway
+      emergencyFundGbp: 12_000, // 6 months runway
       cashSavingsYieldApr: 4.8,
     });
 
@@ -131,10 +131,10 @@ describe("health-score module", () => {
       stage: "STAGE_3_WEALTH_OPTIMIZE",
       monthlyNetIncomeGbp: 5500,
       monthlyEssentialBillsGbp: 2500,
-      emergencyFundGbp: 20000,
-      annualIsaContributionGbp: 20000,
-      annualPensionContributionGbp: 30000,
-      adjustedNetIncomeGbp: 108000, // In tax trap
+      emergencyFundGbp: 20_000,
+      annualIsaContributionGbp: 20_000,
+      annualPensionContributionGbp: 30_000,
+      adjustedNetIncomeGbp: 108_000, // In tax trap
     });
 
     expect(res.stage).toBe("STAGE_3_WEALTH_OPTIMIZE");
@@ -249,8 +249,8 @@ describe("stage 1 card, loan and overdraft debt score", () => {
 
   it.each([
     // Bands: over £10,000 is 20, over £5,000 is 40, over £1,000 is 65, over £0 is 80, none is 100.
-    [10001, 20],
-    [10000, 40],
+    [10_001, 20],
+    [10_000, 40],
     [5001, 40],
     [5000, 65],
     [1001, 65],
@@ -504,7 +504,7 @@ describe("stage 3 breathing room score", () => {
     const at = (fund: number) =>
       stage3({ monthlyEssentialBillsGbp: 1000, emergencyFundGbp: fund }).components[2];
     expect(at(3000)?.score).toBe(50);
-    expect(at(12000)?.score).toBe(100);
+    expect(at(12_000)?.score).toBe(100);
     expect(at(3000)?.comment).toContain("3 months");
   });
 });
@@ -517,7 +517,7 @@ describe("every component", () => {
       stage2({ totalUnsecuredDebtGbp: 0 }),
       stage2({ totalUnsecuredDebtGbp: 100 }),
       stage3({ adjustedNetIncomeGbp: 0 }),
-      stage3({ adjustedNetIncomeGbp: 110000 }),
+      stage3({ adjustedNetIncomeGbp: 110_000 }),
     ];
     for (const result of results) {
       expect(result.components).toHaveLength(3);
@@ -550,11 +550,11 @@ describe("overall grade", () => {
     // Buffer 11: 40 + 26.25 + 2.75 = 69.
     [1001, 0, 110, 69, "NEEDS_ATTENTION"],
     // Debt over £10,000 (20 * 0.4 = 8) + surplus 0 (50 * 0.35 = 17.5) + buffer 98 * 0.25 = 24.5: 50.
-    [1000, 20000, 980, 50, "NEEDS_ATTENTION"],
+    [1000, 20_000, 980, 50, "NEEDS_ATTENTION"],
     // Buffer 94: 8 + 17.5 + 23.5 = 49.
-    [1000, 20000, 940, 49, "CRITICAL"],
+    [1000, 20_000, 940, 49, "CRITICAL"],
     // Buffer 2: 8 + 17.5 + 0.5 = 26.
-    [1000, 20000, 20, 26, "CRITICAL"],
+    [1000, 20_000, 20, 26, "CRITICAL"],
   ])("income %i, debt %i, savings %i scores %i (%s)", (income, debt, fund, score, grade) => {
     const result = graded(income, debt, fund);
     expect(result.overallScore).toBe(score);

@@ -10,6 +10,6 @@ const NUMBER_TYPE = /(?<![[\w-])type\s*(?:=\s*\{?\s*|:\s*)(["'`])number\1/g;
 
 export function countNumberInputs(source: string): number {
   // Strip comments so a mention in prose does not count.
-  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  const code = source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/(^|[^:])\/\/.*$/gm, "$1");
   return code.match(NUMBER_TYPE)?.length ?? 0;
 }

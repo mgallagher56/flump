@@ -7,7 +7,8 @@ import {
   VisuallyHidden,
 } from "@repo/ui";
 import { css, cx } from "@repo/ui/styled-system/css";
-import { type ReactNode, useEffect } from "react";
+import { useEffect } from "react";
+import type { ReactNode } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import {
   isRouteErrorResponse,
@@ -326,7 +327,7 @@ export default function App() {
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: `window.ENV = ${JSON.stringify(ENV).replace(/</g, "\\u003c")};`,
+            __html: `window.ENV = ${JSON.stringify(ENV).replaceAll("<", String.raw`\u003c`)};`,
           }}
         />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

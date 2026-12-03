@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import { LONG_PREVIEW, PREVIEW_ACCOUNTS, PREVIEW_ROWS } from "../../fixtures";
-import { ImportDiffTable, type ImportDiffTableProps } from "./ImportDiffTable";
+import { ImportDiffTable } from "./ImportDiffTable";
+import type { ImportDiffTableProps } from "./ImportDiffTable";
 
 const Stateful = (props: Omit<ImportDiffTableProps, "ticked" | "onToggle">) => {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
@@ -12,8 +13,11 @@ const Stateful = (props: Omit<ImportDiffTableProps, "ticked" | "onToggle">) => {
       onToggle={(key, checked) =>
         setTicked((prev) => {
           const next = new Set(prev);
-          if (checked) next.add(key);
-          else next.delete(key);
+          if (checked) {
+            next.add(key);
+          } else {
+            next.delete(key);
+          }
           return next;
         })
       }

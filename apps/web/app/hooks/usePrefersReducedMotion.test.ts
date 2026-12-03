@@ -37,7 +37,7 @@ describe("usePrefersReducedMotion", () => {
 
   test("is false in the server HTML, before the preference is read", () => {
     mockMatchMedia(true);
-    const seen: boolean[] = [];
+    const seen: Array<boolean> = [];
     renderHook(() => {
       const value = usePrefersReducedMotion();
       seen.push(value);

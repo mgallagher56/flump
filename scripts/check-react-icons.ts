@@ -8,7 +8,9 @@ const baselinePath = resolve(import.meta.dir, "react-icons-baseline.json");
 const counts: Record<string, number> = {};
 for (const file of collectFiles(repoRoot, UI_SCAN_DIRS)) {
   const n = countReactIconsImports(readSource(repoRoot, file));
-  if (n > 0) counts[file] = n;
+  if (n > 0) {
+    counts[file] = n;
+  }
 }
 
 if (process.argv.includes("--write-baseline")) {
@@ -21,9 +23,13 @@ const baseline: Record<string, number> = existsSync(baselinePath)
   ? JSON.parse(readFileSync(baselinePath, "utf8"))
   : {};
 const { failures, stale } = compareToBaseline(counts, baseline);
-for (const f of failures)
+for (const f of failures) {
   console.error(`FAIL ${f.replace("violation(s)", "react-icons import(s)")}`);
-for (const s of stale)
+}
+for (const s of stale) {
   console.error(`STALE ${s} (run: bun scripts/check-react-icons.ts --write-baseline)`);
-if (failures.length || stale.length) process.exit(1);
+}
+if (failures.length || stale.length) {
+  process.exit(1);
+}
 console.log("check-react-icons: OK");

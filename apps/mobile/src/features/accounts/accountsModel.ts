@@ -6,13 +6,9 @@
  * flips and shares nothing.
  */
 import {
-  type AccountSeriesPoint,
   categorizeAccountType,
   isOwedAccountType,
-  type NetWorthLeftOut,
-  type NetWorthPoint,
   netWorthChoicesAvailable,
-  type RecordedMonthComparison,
   resolveAccountOwnership,
   resolveAccountSharePercent,
   resolveNetWorthScope,
@@ -25,11 +21,14 @@ import {
   selectRecordedMonthComparison,
   selectSeriesChange,
 } from "@flump/finance-engine/accounts";
-import {
-  countsTowardNetWorth,
-  type NetWorthBasis,
-  nextCheckInDate,
-} from "@flump/finance-engine/check-in";
+import type {
+  AccountSeriesPoint,
+  NetWorthLeftOut,
+  NetWorthPoint,
+  RecordedMonthComparison,
+} from "@flump/finance-engine/accounts";
+import { countsTowardNetWorth, nextCheckInDate } from "@flump/finance-engine/check-in";
+import type { NetWorthBasis } from "@flump/finance-engine/check-in";
 import {
   PortfolioSnapshot,
   selectNetWorth,
@@ -79,12 +78,12 @@ export interface AccountsList {
   /** Everything owed that counts (web's `totalOwe`). */
   totalOwe: number;
   /** What the basis line says is left out (web's `basisLeftOut`). */
-  leftOut: readonly NetWorthLeftOut[];
+  leftOut: ReadonlyArray<NetWorthLeftOut>;
   /** A net worth choice applies to these accounts, so "Change what counts" is offered. */
   choicesAvailable: boolean;
-  own: AccountRow[];
-  owe: AccountRow[];
-  notCounted: AccountRow[];
+  own: Array<AccountRow>;
+  owe: Array<AccountRow>;
+  notCounted: Array<AccountRow>;
   /** A counted student loan under "What you owe": its footnote says it is counted. */
   countedStudentLoan: boolean;
   /** A student loan in "Not counted": the repayment facts under that group. */
@@ -92,7 +91,7 @@ export interface AccountsList {
 }
 
 /** This account's recorded months, as web's loader and `buildAccountRows` pick them. */
-const monthsOf = (id: string, details: readonly AppAccountMonth[]) =>
+const monthsOf = (id: string, details: ReadonlyArray<AppAccountMonth>) =>
   details.filter((d) => d.accountId === id);
 
 const shareInput = (account: AppAccount) => ({
@@ -105,10 +104,10 @@ const shareInput = (account: AppAccount) => ({
 
 /** Web's `buildAccountRows`: one row per account, its balance from `selectAccountBalance`. */
 function buildAccountRows(
-  accounts: readonly AppAccount[],
-  details: readonly AppAccountMonth[],
+  accounts: ReadonlyArray<AppAccount>,
+  details: ReadonlyArray<AppAccountMonth>,
   currentMonth: string,
-): AccountRow[] {
+): Array<AccountRow> {
   return accounts.map((account) => {
     const { balance } = selectAccountBalance(account, monthsOf(account.id, details), currentMonth);
     return {
@@ -129,13 +128,15 @@ function buildAccountRows(
  * keeps the home value notice away, as web's `basisLeftOut`.
  */
 export function buildAccountsList(
-  accounts: readonly AppAccount[],
-  details: readonly AppAccountMonth[],
+  accounts: ReadonlyArray<AppAccount>,
+  details: ReadonlyArray<AppAccountMonth>,
   basis: NetWorthBasis,
   currentMonth: string,
   homeValue: number | null,
 ): AccountsList | null {
-  if (accounts.length === 0) return null;
+  if (accounts.length === 0) {
+    return null;
+  }
   const totals = selectNetWorth(new PortfolioSnapshot([...accounts], [...details]), basis);
   const rows = buildAccountRows(accounts, details, currentMonth);
   const { own, owe, notCounted } = selectAccountGroups(rows, totals.leftOut);
@@ -176,8 +177,8 @@ export interface AccountDetail {
   /** The recorded months web's empty state reads: none shows "No balance history yet". */
   hasMonths: boolean;
   /** The chart's months, oldest first: the whole balance, a debt as the amount owed. */
-  series: AccountSeriesPoint[];
-  chart: ChartPoint[];
+  series: Array<AccountSeriesPoint>;
+  chart: Array<ChartPoint>;
   /** The change from the first point to the last, whole pounds; null without two points. */
   change: number | null;
   firstMonth: string | null;
@@ -192,13 +193,15 @@ const monthKey = (point: { month: number; year: number }) =>
 /** One account's page, as web's `AccountDetailContainer` and `AccountDetails`; null when not found. */
 export function buildAccountDetail(
   id: string,
-  accounts: readonly AppAccount[],
-  details: readonly AppAccountMonth[],
+  accounts: ReadonlyArray<AppAccount>,
+  details: ReadonlyArray<AppAccountMonth>,
   basis: NetWorthBasis,
   currentMonth: string,
 ): AccountDetail | null {
   const account = accounts.find((a) => a.id === id);
-  if (!account) return null;
+  if (!account) {
+    return null;
+  }
   const months = monthsOf(account.id, details);
   const { hero } = selectAccountBalance(account, months, currentMonth, {
     detailsAreThisAccounts: true,
@@ -236,7 +239,7 @@ interface AccountChange {
 
 export interface NetWorthHistory {
   hasAccounts: boolean;
-  series: NetWorthPoint[];
+  series: Array<NetWorthPoint>;
   /** Months with at least one recorded balance. */
   recordedMonths: number;
   /** The last two recorded months and the change between them; null below two. */
@@ -246,15 +249,15 @@ export interface NetWorthHistory {
   /** This month's check-in is completed (web's `currentMonthRecorded`). */
   checkedIn: boolean;
   /** What the figure leaves out, as one sentence's items (web's `basisText` input). */
-  leftOut: readonly NetWorthLeftOut[];
+  leftOut: ReadonlyArray<NetWorthLeftOut>;
   latestRecorded: NetWorthPoint | null;
   previousRecorded: NetWorthPoint | null;
-  chart: ChartPoint[];
+  chart: Array<ChartPoint>;
   change: number | null;
   firstMonth: string | null;
   earlierCarried: boolean;
   endCarried: boolean;
-  accountChanges: AccountChange[];
+  accountChanges: Array<AccountChange>;
   /** "YYYY-MM-DD", once this month's check-in is done; else null. */
   nextCheckIn: string | null;
 }
@@ -264,8 +267,8 @@ export const MIN_CHART_MONTHS = 3;
 
 /** Net worth history, as web's `buildSnapshotHistory` and `SnapshotHistoryPage`. */
 export function buildNetWorthHistory(input: {
-  accounts: readonly AppAccount[];
-  details: readonly AppAccountMonth[];
+  accounts: ReadonlyArray<AppAccount>;
+  details: ReadonlyArray<AppAccountMonth>;
   basis: NetWorthBasis;
   currentMonth: string;
   today: string;
@@ -287,7 +290,7 @@ export function buildNetWorthHistory(input: {
     );
     return row?.source === "calculated" || row?.source === "confirmed" ? row.source : null;
   };
-  const accountChanges: AccountChange[] =
+  const accountChanges: Array<AccountChange> =
     latestRecorded && previousRecorded
       ? selectAccountDeltas(previousRecorded, latestRecorded)
           .map((d) => {

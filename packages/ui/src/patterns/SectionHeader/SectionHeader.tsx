@@ -1,8 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { Heading, type HeadingElement } from "../../primitives/Heading/Heading";
-import { IconTile, type IconTileDomain, type IconTileTone } from "../../primitives/IconTile";
+import { Heading } from "../../primitives/Heading/Heading";
+import type { HeadingElement } from "../../primitives/Heading/Heading";
+import { IconTile } from "../../primitives/IconTile";
+import type { IconTileDomain, IconTileTone } from "../../primitives/IconTile";
 import { sectionHeader } from "./SectionHeader.styles";
 
 export interface SectionHeaderProps {

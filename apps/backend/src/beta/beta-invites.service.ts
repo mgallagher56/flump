@@ -1,14 +1,12 @@
-import {
-  BETA_INVITE_LABEL_MAX,
-  BETA_INVITE_TTL_DAYS,
-  type BetaAdminDeleteResponse,
-  type BetaInviteDto,
-  type BetaInviteListResponse,
-  type BetaInviteStatus,
-  BetaInviteToken,
-  type BetaMemberListResponse,
-  type CreateBetaInviteResponse,
-  type RedeemBetaInviteResponse,
+import { BETA_INVITE_LABEL_MAX, BETA_INVITE_TTL_DAYS, BetaInviteToken } from "@flump/api-contract";
+import type {
+  BetaAdminDeleteResponse,
+  BetaInviteDto,
+  BetaInviteListResponse,
+  BetaInviteStatus,
+  BetaMemberListResponse,
+  CreateBetaInviteResponse,
+  RedeemBetaInviteResponse,
 } from "@flump/api-contract";
 import {
   BadRequestException,
@@ -31,7 +29,7 @@ const BETA_INVITE_CLOSED_DAYS = 30;
  * First key of the two-key advisory lock taken per user while redeeming ("BETA" in ASCII), so two
  * links redeemed at once by the same person cannot both be used up.
  */
-const REDEEM_LOCK_NAMESPACE = 0x42455441;
+const REDEEM_LOCK_NAMESPACE = 0x42_45_54_41;
 
 /** One 410 for every unusable link (used, cancelled, expired, unknown), saying nothing of which. */
 const inviteUnusableException = () =>
@@ -42,8 +40,10 @@ const inviteUnusableException = () =>
   });
 
 /** `query()` gives rows for SELECT and INSERT, and `[rows, count]` for UPDATE and DELETE. */
-const rowsOf = <T>(result: unknown): T[] =>
-  Array.isArray(result) && Array.isArray(result[0]) ? (result[0] as T[]) : (result as T[]);
+const rowsOf = <T>(result: unknown): Array<T> =>
+  Array.isArray(result) && Array.isArray(result[0])
+    ? (result[0] as Array<T>)
+    : (result as Array<T>);
 
 const iso = (value: Date | string): string => new Date(value).toISOString();
 
@@ -65,7 +65,7 @@ export class BetaInvitesService {
     @Optional() private readonly people?: BetaPeopleService,
   ) {}
 
-  private async contactsFor(userIds: (string | null)[]) {
+  private async contactsFor(userIds: Array<string | null>) {
     const ids = userIds.filter((id): id is string => !!id);
     return this.people && ids.length > 0 ? this.people.contactsFor(ids) : new Map();
   }
@@ -110,7 +110,9 @@ export class BetaInvitesService {
     token: string,
   ): Promise<{ status: "joined"; inviteId: string } | { status: "already-member" | "unusable" }> {
     // The contract already checks the shape; an odd token is simply one no link has.
-    if (!BetaInviteToken.safeParse(token).success) return { status: "unusable" };
+    if (!BetaInviteToken.safeParse(token).success) {
+      return { status: "unusable" };
+    }
     const tokenHash = hashInviteToken(token);
     return this.dataSource.transaction(async (m) => {
       await m.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [
@@ -123,7 +125,9 @@ export class BetaInvitesService {
           [user.id],
         ),
       );
-      if (existing[0]?.active) return { status: "already-member" as const };
+      if (existing[0]?.active) {
+        return { status: "already-member" as const };
+      }
       const claimed = rowsOf<{ id: string }>(
         await m.query(
           `UPDATE "beta_invites" SET "redeemed_by_user_id" = $1, "redeemed_at" = now()
@@ -134,7 +138,9 @@ export class BetaInvitesService {
         ),
       );
       const inviteId = claimed[0]?.id;
-      if (!inviteId) return { status: "unusable" as const };
+      if (!inviteId) {
+        return { status: "unusable" as const };
+      }
       // A removed member joins again with the new link: same row, re-activated.
       await m.query(
         `INSERT INTO "beta_members" ("user_id", "invite_id", "added_at", "removed_at")
@@ -164,7 +170,9 @@ export class BetaInvitesService {
       ),
     );
     const row = rows[0];
-    if (!row) throw new Error("beta invite insert returned no row");
+    if (!row) {
+      throw new Error("beta invite insert returned no row");
+    }
     this.logger.log(`beta_invite_created inviteId=${row.id}`);
     return {
       id: row.id,
@@ -206,7 +214,7 @@ export class BetaInvitesService {
     const contacts = await this.contactsFor(
       rows.map((r) => (r.status === "used" ? r.redeemed_by_user_id : null)),
     );
-    const invites: BetaInviteDto[] = rows.map((r) => {
+    const invites: Array<BetaInviteDto> = rows.map((r) => {
       const usedBy =
         r.status === "used" && r.redeemed_by_user_id ? contacts.get(r.redeemed_by_user_id) : null;
       return {
@@ -234,7 +242,9 @@ export class BetaInvitesService {
         [id],
       ),
     );
-    if (rows.length === 0) throw new NotFoundException("Invite not found.");
+    if (rows.length === 0) {
+      throw new NotFoundException("Invite not found.");
+    }
     this.logger.log(`beta_invite_cancelled inviteId=${id}`);
     return { success: true };
   }
@@ -274,7 +284,9 @@ export class BetaInvitesService {
         [userId],
       ),
     );
-    if (rows.length === 0) throw new NotFoundException("Member not found.");
+    if (rows.length === 0) {
+      throw new NotFoundException("Member not found.");
+    }
     this.logger.log("beta_member_removed count=1");
     return { success: true };
   }
@@ -282,10 +294,16 @@ export class BetaInvitesService {
 
 /** Trimmed; empty is no label. Longer than 60 characters or with control characters: 400. */
 function normaliseLabel(raw: unknown): string | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== "string") throw new BadRequestException("Label must be text.");
+  if (raw === undefined || raw === null) {
+    return null;
+  }
+  if (typeof raw !== "string") {
+    throw new BadRequestException("Label must be text.");
+  }
   const label = raw.normalize("NFC").trim();
-  if (label.length === 0) return null;
+  if (label.length === 0) {
+    return null;
+  }
   if (label.length > BETA_INVITE_LABEL_MAX) {
     throw new BadRequestException(`Label must be ${BETA_INVITE_LABEL_MAX} characters or fewer.`);
   }

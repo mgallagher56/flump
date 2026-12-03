@@ -1,20 +1,14 @@
 import { useNavigationContainerRef } from "expo-router";
-import {
-  type ReactElement,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSession, useStartProblem } from "../../auth/SessionProvider";
 import { lockHidesShell, useAppLock } from "../../auth/useAppLock";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { SIGN_OUT, SIGN_OUT_CONFIRM_TITLE, signOutConfirmMessage } from "../../copy/auth";
 import { useSavedFigures } from "../../features/offline/useSavedFigures";
-import { type Shell, ShellContext } from "../../navigation/shell";
+import { ShellContext } from "../../navigation/shell";
+import type { Shell } from "../../navigation/shell";
 import { AccountDeleted } from "../AccountDeleted";
 import { DeleteAccount } from "../DeleteAccount";
 import { FinishDeletion } from "../FinishDeletion";
@@ -180,10 +174,14 @@ export function SessionGate({ children }: { children?: ReactNode }) {
       case "sessionEnded":
         return <SessionEnded onSignIn={signIn} />;
       case "notInvited":
-        if (deletingInPlace) return deleteInPlace();
+        if (deletingInPlace) {
+          return deleteInPlace();
+        }
         return <NotInvited onSignOut={signOut} onDeleteAccount={() => setDeletingInPlace(true)} />;
       case "termsRequired":
-        if (deletingInPlace) return deleteInPlace();
+        if (deletingInPlace) {
+          return deleteInPlace();
+        }
         return (
           <TermsRequired
             marketingOrigin={marketingOrigin}
@@ -243,6 +241,8 @@ function useReturnAfterUnlock(signedIn: boolean, locked: boolean) {
     }
     const target = returnTo.current;
     returnTo.current = null;
-    if (target !== null) navigation.reset(target);
+    if (target !== null) {
+      navigation.reset(target);
+    }
   }, [signedIn, locked, navigation]);
 }

@@ -9,7 +9,8 @@ import {
   TextInput,
 } from "@repo/ui";
 import { Link2 } from "lucide-react";
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { formatInviteDate } from "~/features/invites/inviteFormat";
 import { linkActions, linkInput, linkNote, linkRow, linkStack } from "./InvitationLinkPanel.styles";
 
@@ -41,9 +42,13 @@ export const InvitationLinkPanel: FC<InvitationLinkPanelProps> = ({
 }) => {
   const [copied, setCopied] = useState<{ link: string; ok: boolean } | null>(null);
   const copy = async () => {
-    if (!link) return;
+    if (!link) {
+      return;
+    }
     try {
-      if (!navigator.clipboard) throw new Error("no clipboard");
+      if (!navigator.clipboard) {
+        throw new Error("no clipboard");
+      }
       await navigator.clipboard.writeText(link);
       setCopied({ link, ok: true });
     } catch {

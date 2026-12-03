@@ -1,6 +1,8 @@
-import { Button, Illustration, type IllustrationScene } from "@repo/ui";
+import { Button, Illustration } from "@repo/ui";
+import type { IllustrationScene } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { type FC, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { FC } from "react";
 import { APP_VERSION, feedbackMailto } from "~/utils/support";
 import type { BackendErrorKind } from "../../../../services/backend-error";
 import {
@@ -111,7 +113,9 @@ export const RouteErrorState: FC<RouteErrorStateProps> = ({
   // error would be read twice. On a fresh page load the browser starts at the top, so focus stays
   // there and the first Tab still reaches the skip link.
   useEffect(() => {
-    if (cameFromInAppNavigation()) headingRef.current?.focus({ preventScroll: true });
+    if (cameFromInAppNavigation()) {
+      headingRef.current?.focus({ preventScroll: true });
+    }
   }, []);
   const showRetry =
     kind !== "unauthorised" &&

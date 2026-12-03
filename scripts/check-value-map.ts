@@ -30,9 +30,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { MOBILE_SCAN_DIRS } from "./lib/scan";
-import { parseValueMap, type RepoView, RULES, staleViews, validateMap } from "./lib/value-map";
+import { parseValueMap, RULES, staleViews, validateMap } from "./lib/value-map";
+import type { RepoView } from "./lib/value-map";
 import {
-  type Baseline,
   checkCoverage,
   compareProblems,
   compareWarnings,
@@ -40,16 +40,19 @@ import {
   lowerBaseline,
   validateBaseline,
 } from "./lib/value-map-check";
+import type { Baseline } from "./lib/value-map-check";
 import {
-  type EntityInfo,
-  type FoundKey,
   findSecondFormulas,
   findStorageKeys,
   readEntities,
   readRegistry,
-  type SecondFormulaHit,
-  type SharedConstant,
   stringConstants,
+} from "./lib/value-map-sources";
+import type {
+  EntityInfo,
+  FoundKey,
+  SecondFormulaHit,
+  SharedConstant,
 } from "./lib/value-map-sources";
 
 const repoRoot = resolve(import.meta.dir, "..");
@@ -92,7 +95,7 @@ const SKIP_DIR = new Set([
 const SKIP_FILE = /\.(test|spec|stories|vectors|fixtures|d)\.tsx?$/;
 
 function* sourceFiles(dir: string): Generator<string> {
-  let entries: string[];
+  let entries: Array<string>;
   try {
     entries = readdirSync(dir);
   } catch {
@@ -101,7 +104,9 @@ function* sourceFiles(dir: string): Generator<string> {
   for (const entry of entries) {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) {
-      if (!SKIP_DIR.has(entry)) yield* sourceFiles(path);
+      if (!SKIP_DIR.has(entry)) {
+        yield* sourceFiles(path);
+      }
     } else if (/\.tsx?$/.test(entry) && !SKIP_FILE.test(entry)) {
       yield path;
     }
@@ -114,9 +119,10 @@ const read = (path: string) => readFileSync(resolve(repoRoot, path), "utf8");
 
 const map = parseValueMap(read(MAP));
 
-const entities: EntityInfo[] = [];
-for (const path of sourceFiles(resolve(repoRoot, ENTITIES)))
+const entities: Array<EntityInfo> = [];
+for (const path of sourceFiles(resolve(repoRoot, ENTITIES))) {
   entities.push(...readEntities(rel(path), readFileSync(path, "utf8")));
+}
 const tables = new Map(entities.map((e) => [e.table, new Set(e.columns.map((c) => c.column))]));
 
 const repo: RepoView = {
@@ -127,22 +133,31 @@ const repo: RepoView = {
 
 const storageFiles = STORAGE_ROOTS.flatMap((root) => [...sourceFiles(resolve(repoRoot, root))]);
 /** Exported string constants, so a key defined in one file and used in another is followed. */
-const sharedConstants = new Map<string, SharedConstant[]>();
+const sharedConstants = new Map<string, Array<SharedConstant>>();
 for (const path of storageFiles) {
   const text = readFileSync(path, "utf8");
-  if (!/\bexport\s+const\b/.test(text)) continue;
-  for (const [name, values] of stringConstants(text.replace(/^(?!\s*export\s+const\b).*$/gm, "")))
-    for (const value of values)
+  if (!/\bexport\s+const\b/.test(text)) {
+    continue;
+  }
+  for (const [name, values] of stringConstants(
+    text.replaceAll(/^(?!\s*export\s+const\b).*$/gm, ""),
+  )) {
+    for (const value of values) {
       sharedConstants.set(name, [...(sharedConstants.get(name) ?? []), { file: rel(path), value }]);
+    }
+  }
 }
-const foundKeys: FoundKey[] = [];
-for (const path of storageFiles)
+const foundKeys: Array<FoundKey> = [];
+for (const path of storageFiles) {
   foundKeys.push(...findStorageKeys(rel(path), readFileSync(path, "utf8"), sharedConstants));
+}
 
-const hits: SecondFormulaHit[] = [];
-for (const root of FORMULA_ROOTS)
-  for (const path of sourceFiles(resolve(repoRoot, root)))
+const hits: Array<SecondFormulaHit> = [];
+for (const root of FORMULA_ROOTS) {
+  for (const path of sourceFiles(resolve(repoRoot, root))) {
     hits.push(...findSecondFormulas(rel(path), readFileSync(path, "utf8")));
+  }
+}
 
 // --- Structural rules --------------------------------------------------------------------------
 
@@ -165,12 +180,13 @@ const biomeFormat = (name: string, text: string): string => {
   return fmt.stdout;
 };
 const stale = staleViews(map, (name) => repo.read(`${VIEWS}/${name}`), biomeFormat);
-for (const name of stale)
+for (const name of stale) {
   problems.push({
     rule: RULES.staleViews,
     subject: name,
     message: `${VIEWS}/${name} is stale or was edited by hand. Run: bun scripts/generate-value-map.ts, and commit the views with the map`,
   });
+}
 
 // --- Baseline ----------------------------------------------------------------------------------
 
@@ -194,21 +210,32 @@ const warnings = compareWarnings(hits, baseline, map);
 // --- Report ------------------------------------------------------------------------------------
 
 const verbose = process.argv.includes("--verbose");
-for (const w of warnings.fresh)
+for (const w of warnings.fresh) {
   console.warn(`WARN ${w.file}:${w.line} [second-formula/${w.rule}] ${w.message}`);
-for (const w of warnings.overBaseline) console.warn(`WARN ${w}`);
-if (verbose)
-  for (const w of warnings.known)
+}
+for (const w of warnings.overBaseline) {
+  console.warn(`WARN ${w}`);
+}
+if (verbose) {
+  for (const w of warnings.known) {
     console.warn(`known ${w.file}:${w.line} [${w.rule}] (${w.findings.join(", ")})`);
-for (const line of warnings.improved)
+  }
+}
+for (const line of warnings.improved) {
   console.log(`IMPROVED ${line} (run: bun scripts/check-value-map.ts --write-baseline)`);
+}
 
-for (const e of baselineErrors) console.error(`FAIL baseline: ${e}`);
-for (const p of failures) console.error(`FAIL [${p.rule}] ${p.message}`);
-for (const s of staleEntries)
+for (const e of baselineErrors) {
+  console.error(`FAIL baseline: ${e}`);
+}
+for (const p of failures) {
+  console.error(`FAIL [${p.rule}] ${p.message}`);
+}
+for (const s of staleEntries) {
   console.error(
     `STALE [${s}] is fixed but still in the baseline. Run: bun scripts/check-value-map.ts --write-baseline, and commit scripts/value-map-baseline.json`,
   );
+}
 
 const summary = `${map.facts.length} facts, ${map.figures.length} figures, ${map.browser_storage.length} browser keys, ${entities.length} tables; ${known.length} known problems in the baseline; second-formula warnings: ${warnings.fresh.length} new, ${warnings.known.length} known`;
 if (failures.length + staleEntries.length + baselineErrors.length > 0) {

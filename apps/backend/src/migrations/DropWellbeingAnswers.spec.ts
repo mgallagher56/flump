@@ -7,7 +7,7 @@ function runner() {
   return { query, runner: { query } as unknown as QueryRunner };
 }
 const sqls = (query: ReturnType<typeof vi.fn>) =>
-  query.mock.calls.map(([sql]) => String(sql).replace(/\s+/g, " ").trim());
+  query.mock.calls.map(([sql]) => String(sql).replaceAll(/\s+/g, " ").trim());
 
 describe("DropWellbeingAnswers1795760000000", () => {
   it("up drops the table and the switch column, after a 10 s lock timeout, and nothing else", async () => {

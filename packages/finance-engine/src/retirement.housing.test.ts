@@ -57,12 +57,12 @@ describe("Retirement housing: saved status", () => {
     expect(housing.kind).toBe("custom");
     expect(housing.overridden).toBe(false);
     expect(housing.monthlyCostAtRetirementGbp).toBe(250);
-    expect(housing.averageAnnualCostGbp).toBe(3_000);
-    expect(housing.totalRetirementHousingCostGbp).toBe(9_000);
+    expect(housing.averageAnnualCostGbp).toBe(3000);
+    expect(housing.totalRetirementHousingCostGbp).toBe(9000);
     expect(housing.yearlySchedule).toEqual([
-      { age: 65, yearOfRetirement: 1, annualCostGbp: 3_000 },
-      { age: 66, yearOfRetirement: 2, annualCostGbp: 3_000 },
-      { age: 67, yearOfRetirement: 3, annualCostGbp: 3_000 },
+      { age: 65, yearOfRetirement: 1, annualCostGbp: 3000 },
+      { age: 66, yearOfRetirement: 2, annualCostGbp: 3000 },
+      { age: 67, yearOfRetirement: 3, annualCostGbp: 3000 },
     ]);
   });
 
@@ -97,7 +97,7 @@ describe("Retirement housing: rent", () => {
       retirementAge: 65,
       planToAge: 67,
       housingStatus: "renting",
-      monthlyHousingCostGbp: 1_000,
+      monthlyHousingCostGbp: 1000,
     });
     expect(housing.kind).toBe("rent-for-life");
     expect(housing.overridden).toBe(false);
@@ -111,7 +111,7 @@ describe("Retirement housing: rent", () => {
       retirementAge: 65,
       planToAge: 67,
       housingStatus: "renting",
-      monthlyHousingCostGbp: 1_000,
+      monthlyHousingCostGbp: 1000,
       realRentGrowthRate: 0.1,
     });
     // Age 65 is 2 years away: 12,000 × 1.1² = 14,520. Age 66: 12,000 × 1.1³ = 15,972.
@@ -121,7 +121,7 @@ describe("Retirement housing: rent", () => {
       { age: 66, yearOfRetirement: 2, annualCostGbp: 15_972 },
     ]);
     expect(housing.annualCostAtRetirementGbp).toBe(14_520);
-    expect(housing.monthlyCostAtRetirementGbp).toBe(1_210);
+    expect(housing.monthlyCostAtRetirementGbp).toBe(1210);
     expect(housing.totalRetirementHousingCostGbp).toBe(30_492);
     expect(housing.averageAnnualCostGbp).toBe(15_246);
   });
@@ -133,7 +133,7 @@ describe("Retirement housing: overrides", () => {
     retirementAge: 65,
     planToAge: 66,
     housingStatus: "renting" as const,
-    monthlyHousingCostGbp: 1_000,
+    monthlyHousingCostGbp: 1000,
   };
 
   it("an own-outright override replaces saved rent", () => {
@@ -163,14 +163,14 @@ describe("Retirement housing: overrides", () => {
     // £400 × 12 = £4,800.
     expect(housing.kind).toBe("custom");
     expect(housing.overridden).toBe(true);
-    expect(housing.annualCostAtRetirementGbp).toBe(4_800);
+    expect(housing.annualCostAtRetirementGbp).toBe(4800);
   });
 
   it("a rent override with no growth rate uses the plan's rent growth rate", () => {
     const housing = resolveRetirementHousing({
       ...renting,
       realRentGrowthRate: 0.1,
-      override: { kind: "rent-for-life", monthlyRentGbp: 1_000 },
+      override: { kind: "rent-for-life", monthlyRentGbp: 1000 },
     });
     // 1 year away at 10% real: 12,000 × 1.1 = 13,200.
     expect(housing.overridden).toBe(true);
@@ -181,7 +181,7 @@ describe("Retirement housing: overrides", () => {
     const housing = resolveRetirementHousing({
       ...renting,
       realRentGrowthRate: 0,
-      override: { kind: "rent-for-life", monthlyRentGbp: 1_000, realRentGrowthRate: 0.1 },
+      override: { kind: "rent-for-life", monthlyRentGbp: 1000, realRentGrowthRate: 0.1 },
     });
     // 12,000 × 1.1 = 13,200.
     expect(housing.annualCostAtRetirementGbp).toBe(13_200);
@@ -219,7 +219,7 @@ describe("Retirement housing: overrides", () => {
     expect(housing.overridden).toBe(true);
     expect(housing.mortgageEndAge).toBe(75);
     expect(housing.mortgageYearsInRetirement).toBe(10);
-    expect(annualCosts(housing)).toEqual([...Array(10).fill(7_200), ...Array(5).fill(0)]);
+    expect(annualCosts(housing)).toEqual([...Array(10).fill(7200), ...Array(5).fill(0)]);
   });
 });
 
@@ -251,13 +251,13 @@ describe("Retirement housing: saved mortgage details", () => {
     expect(housing.mortgageEndAge).toBe(62);
     expect(housing.mortgageYearsInRetirement).toBe(2);
     expect(housing.yearlySchedule).toEqual([
-      { age: 60, yearOfRetirement: 1, annualCostGbp: 8_400 },
-      { age: 61, yearOfRetirement: 2, annualCostGbp: 8_400 },
+      { age: 60, yearOfRetirement: 1, annualCostGbp: 8400 },
+      { age: 61, yearOfRetirement: 2, annualCostGbp: 8400 },
       { age: 62, yearOfRetirement: 3, annualCostGbp: 0 },
     ]);
     // 8,400 × 2 = 16,800; ÷ 3 years = 5,600.
     expect(housing.totalRetirementHousingCostGbp).toBe(16_800);
-    expect(housing.averageAnnualCostGbp).toBe(5_600);
+    expect(housing.averageAnnualCostGbp).toBe(5600);
   });
 
   it("works out the payment from balance and rate when no payment is saved (0% here)", () => {
@@ -273,7 +273,7 @@ describe("Retirement housing: saved mortgage details", () => {
     });
     // At 0%: 12,000 ÷ 24 = £500 a month, so 6,000 in each of years 1 and 2.
     expect(housing.kind).toBe("mortgage-continues");
-    expect(annualCosts(housing)).toEqual([6_000, 6_000, 0]);
+    expect(annualCosts(housing)).toEqual([6000, 6000, 0]);
   });
 
   it("does not work out a payment from a negative rate, and uses the saved payment instead", () => {
@@ -302,7 +302,7 @@ describe("Retirement housing: saved mortgage details", () => {
     const housing = resolveRetirementHousing({
       ...base,
       inflationRate: 0,
-      mortgage: { balanceGbp: 12_000, monthlyPaymentGbp: 1_000, interestRateApr: 0 },
+      mortgage: { balanceGbp: 12_000, monthlyPaymentGbp: 1000, interestRateApr: 0 },
     });
     // 12,000 ÷ 1,000 = 12 months: 12,000 in year 1, then nothing. Ends at 60 + 1 = 61.
     expect(housing.kind).toBe("mortgage-continues");
@@ -325,7 +325,7 @@ describe("Retirement housing: saved mortgage details", () => {
     const housing = resolveRetirementHousing({
       ...base,
       monthlyHousingCostGbp: 400,
-      mortgage: { balanceGbp: 12_000, monthlyPaymentGbp: 1_000, interestRateApr: -12 },
+      mortgage: { balanceGbp: 12_000, monthlyPaymentGbp: 1000, interestRateApr: -12 },
     });
     expect(housing.kind).toBe("custom");
     expect(housing.monthlyCostAtRetirementGbp).toBe(400);
@@ -356,7 +356,7 @@ describe("Retirement housing: saved mortgage details", () => {
     expect(housing.mortgageEndAge).toBe(130);
     expect(housing.mortgageYearsInRetirement).toBe(65);
     // Every one of the 25 retirement years has 12 payments of £100 = £1,200.
-    expect(annualCosts(housing)).toEqual(Array(25).fill(1_200));
+    expect(annualCosts(housing)).toEqual(Array(25).fill(1200));
   });
 
   it("a mortgage ending exactly at the retirement age ends before retirement", () => {
@@ -388,12 +388,12 @@ describe("Retirement housing: inflation rate for a fixed mortgage payment", () =
     // 700 × 12 = 8,400 in year 1 (today). Year 2 is 1 year away: 8,400 ÷ 1.02 = 8,235.29.
     for (const inflationRate of [-1, -2, Number.POSITIVE_INFINITY, Number.NaN]) {
       const housing = resolveRetirementHousing({ ...mortgage, inflationRate });
-      expect(annualCosts(housing)).toEqual([8_400, 8_235.29, 0]);
+      expect(annualCosts(housing)).toEqual([8400, 8235.29, 0]);
     }
   });
 
   it("uses a typed inflation rate of 0%, so the payment stays at its pounds", () => {
     const housing = resolveRetirementHousing({ ...mortgage, inflationRate: 0 });
-    expect(annualCosts(housing)).toEqual([8_400, 8_400, 0]);
+    expect(annualCosts(housing)).toEqual([8400, 8400, 0]);
   });
 });

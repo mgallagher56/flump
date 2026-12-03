@@ -1,14 +1,8 @@
-import {
-  type CallHandler,
-  type ExecutionContext,
-  Inject,
-  Injectable,
-  Logger,
-  type NestInterceptor,
-  ServiceUnavailableException,
-} from "@nestjs/common";
+import { Inject, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
+import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { from, type Observable, switchMap } from "rxjs";
+import { from, switchMap } from "rxjs";
+import type { Observable } from "rxjs";
 import { clientKey } from "./client-key";
 import {
   ADDRESS_KEYED_RATE_LIMIT_CLASSES,
@@ -17,15 +11,12 @@ import {
   RATE_LIMIT_CLASS,
   RATE_LIMIT_POLICIES,
   RATE_LIMIT_SKIP,
-  type RateLimitClass,
   SHARED_RATE_LIMIT_CLASSES,
 } from "./rate-limit.decorator";
+import type { RateLimitClass } from "./rate-limit.decorator";
 import { rejectRateLimited } from "./rate-limit.http";
-import {
-  type RateLimitDecision,
-  RateLimitStore,
-  type SharedRateLimitStore,
-} from "./rate-limit.store";
+import { RateLimitStore } from "./rate-limit.store";
+import type { RateLimitDecision, SharedRateLimitStore } from "./rate-limit.store";
 import { isMissingTableError, SHARED_RATE_LIMIT_STORE } from "./shared-rate-limit";
 import { resolveClientIpHmacKey, verifiedClientIp } from "./signed-client-ip";
 
@@ -58,15 +49,23 @@ export class UserRateLimitInterceptor implements NestInterceptor {
   }
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    if (context.getType() !== "http") return next.handle();
+    if (context.getType() !== "http") {
+      return next.handle();
+    }
     const targets = [context.getHandler(), context.getClass()];
-    if (this.reflector.getAllAndOverride<boolean>(RATE_LIMIT_SKIP, targets)) return next.handle();
+    if (this.reflector.getAllAndOverride<boolean>(RATE_LIMIT_SKIP, targets)) {
+      return next.handle();
+    }
 
     const http = context.switchToHttp();
     const req = http.getRequest();
-    if (isExemptPath(req.path ?? req.url)) return next.handle();
+    if (isExemptPath(req.path ?? req.url)) {
+      return next.handle();
+    }
     const userId: unknown = req.user?.id;
-    if (typeof userId !== "string" || userId.length === 0) return next.handle();
+    if (typeof userId !== "string" || userId.length === 0) {
+      return next.handle();
+    }
 
     const cls: RateLimitClass =
       this.reflector.getAllAndOverride<RateLimitClass>(RATE_LIMIT_CLASS, targets) ??
@@ -84,7 +83,9 @@ export class UserRateLimitInterceptor implements NestInterceptor {
       }
     };
     if (!SHARED_RATE_LIMIT_CLASSES.has(cls)) {
-      for (const key of keys) enforce(this.store.hit(key, RATE_LIMIT_POLICIES[cls]));
+      for (const key of keys) {
+        enforce(this.store.hit(key, RATE_LIMIT_POLICIES[cls]));
+      }
       return next.handle();
     }
     return from(this.sharedHits(keys, cls)).pipe(
@@ -96,12 +97,14 @@ export class UserRateLimitInterceptor implements NestInterceptor {
   }
 
   /** Every key is counted (so the address bucket fills even when the user bucket refuses). */
-  private async sharedHits(keys: string[], cls: RateLimitClass): Promise<RateLimitDecision> {
+  private async sharedHits(keys: Array<string>, cls: RateLimitClass): Promise<RateLimitDecision> {
     let refused: RateLimitDecision | null = null;
     let last: RateLimitDecision | null = null;
     for (const key of keys) {
       last = await this.sharedHit(key, cls);
-      if (!last.allowed && !refused) refused = last;
+      if (!last.allowed && !refused) {
+        refused = last;
+      }
     }
     return (refused ?? last) as RateLimitDecision;
   }

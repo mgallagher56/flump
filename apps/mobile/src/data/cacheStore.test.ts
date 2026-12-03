@@ -6,7 +6,8 @@ import { randomBytes } from "node:crypto";
 import type { SecureStoreLike } from "../auth/tokenStore";
 import { OFFLINE_CACHE_KEY } from "../device/storageKeys";
 import { nodeAesBox } from "../testing/nodeAesBox";
-import { type CacheFile, createCacheStore, utf8Decode, utf8Encode } from "./cacheStore";
+import { createCacheStore, utf8Decode, utf8Encode } from "./cacheStore";
+import type { CacheFile } from "./cacheStore";
 import { CACHE_FILE, CACHE_FOLDER, cacheFileUri } from "./deviceCache";
 
 jest.mock("expo-file-system/legacy", () => ({}));
@@ -18,8 +19,8 @@ const OWNER = "owner_hash_a";
 
 function memoryStore() {
   const values = new Map<string, string>();
-  const calls: string[] = [];
-  const store: SecureStoreLike & { values: Map<string, string>; calls: string[] } = {
+  const calls: Array<string> = [];
+  const store: SecureStoreLike & { values: Map<string, string>; calls: Array<string> } = {
     values,
     calls,
     getItemAsync: jest.fn(async (key: string) => values.get(key) ?? null),
@@ -36,7 +37,7 @@ function memoryStore() {
 }
 
 function memoryFile() {
-  const state: { text: string | null; calls: string[] } = { text: null, calls: [] };
+  const state: { text: string | null; calls: Array<string> } = { text: null, calls: [] };
   const file: CacheFile & typeof state = Object.assign(state, {
     read: jest.fn(async () => state.text),
     write: jest.fn(async (text: string) => {
@@ -191,7 +192,7 @@ describe("wiping the cache", () => {
   it("deletes the key first, then the file", async () => {
     const { cache, store, file } = setup();
     await cache.write(FIGURES, OWNER);
-    const order: string[] = [];
+    const order: Array<string> = [];
     (store.deleteItemAsync as jest.Mock).mockImplementationOnce(async (key: string) => {
       order.push("key");
       store.values.delete(key);

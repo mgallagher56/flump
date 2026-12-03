@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
-import { type FC, type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { css } from "../../../styled-system/css";
 import { Button } from "../Button";
-import { Sheet, type SheetProps } from "./Sheet";
+import { Sheet } from "./Sheet";
+import type { SheetProps } from "./Sheet";
 
 const grid = css({ display: "grid", gap: "4" });
 const field = css({
@@ -102,7 +104,9 @@ const footerPinnedPlay: Story["play"] = async ({ canvasElement }) => {
   const body = within(canvasElement.ownerDocument.body);
   const sheet = await body.findByRole("dialog", { name: "Adjust your plan" });
   const view = canvasElement.ownerDocument.defaultView;
-  if (!view || view.innerWidth < 768) return;
+  if (!view || view.innerWidth < 768) {
+    return;
+  }
   const footer = sheet.lastElementChild as HTMLElement;
   const gap = sheet.getBoundingClientRect().bottom - footer.getBoundingClientRect().bottom;
   // Only the sheet's bottom padding (and safe area) sits under the footer.

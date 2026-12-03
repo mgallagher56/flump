@@ -19,8 +19,12 @@ function repaymentPerMonth(
   annualRatePct: number,
   termMonths: number,
 ): number {
-  if (!(principalGbp > 0) || !(termMonths > 0) || !Number.isFinite(annualRatePct)) return 0;
-  if (annualRatePct <= 0) return principalGbp / termMonths;
+  if (!(principalGbp > 0) || !(termMonths > 0) || !Number.isFinite(annualRatePct)) {
+    return 0;
+  }
+  if (annualRatePct <= 0) {
+    return principalGbp / termMonths;
+  }
   const r = annualRatePct / 100 / 12;
   const payment = (principalGbp * (r * (1 + r) ** termMonths)) / ((1 + r) ** termMonths - 1);
   return Number.isFinite(payment) ? payment : 0;
@@ -51,7 +55,9 @@ export function calculateLoanFromMonthlyPayment(
   annualRatePct: number,
   termMonths: number,
 ): number {
-  if (!(monthlyPaymentGbp > 0) || !(termMonths > 0) || !Number.isFinite(annualRatePct)) return 0;
+  if (!(monthlyPaymentGbp > 0) || !(termMonths > 0) || !Number.isFinite(annualRatePct)) {
+    return 0;
+  }
   if (annualRatePct <= 0) {
     return Math.round(monthlyPaymentGbp * termMonths * 100) / 100;
   }
@@ -112,9 +118,11 @@ export function calculateLtvMilestones(
   currentBalanceGbp: number,
   mortgageFixExpiryDate?: string,
   referenceDate = new Date(),
-): LtvMilestone[] {
+): Array<LtvMilestone> {
   // An unknown property value (0) has no LTV: never report bands as achieved.
-  if (!(propertyValueGbp > 0)) return [];
+  if (!(propertyValueGbp > 0)) {
+    return [];
+  }
   const bands = [85, 80, 75, 60];
   const currentLtv = propertyValueGbp > 0 ? (currentBalanceGbp / propertyValueGbp) * 100 : 0;
 
@@ -172,7 +180,9 @@ export function calculateMortgageAmortization(
     const step = amortiseOneMonth(simBalance, monthlyRate, standardMonthlyPayment);
     standardTotalInterest += step.interestGbp;
     simBalance = step.balanceGbp;
-    if (simBalance <= 0) break;
+    if (simBalance <= 0) {
+      break;
+    }
   }
 
   // Simulate amortization with overpayment
@@ -186,7 +196,9 @@ export function calculateMortgageAmortization(
     const step = amortiseOneMonth(overpaidBalance, monthlyRate, totalPaymentEachMonth);
     overpayTotalInterest += step.interestGbp;
     overpaidBalance = step.balanceGbp;
-    if (overpaidBalance <= 0.01) break;
+    if (overpaidBalance <= 0.01) {
+      break;
+    }
   }
 
   const interestSaved = Math.max(
@@ -266,7 +278,9 @@ export function calculateMortgageVsIsa(
   let totalInterestOverpay = 0;
   let monthsToZero = 0;
   for (let m = 1; m <= months; m++) {
-    if (bal <= 0) break;
+    if (bal <= 0) {
+      break;
+    }
     const interest = bal * monthlyRate;
     totalInterestOverpay += interest;
     const principal = Math.min(bal, standardPayment + monthlyOverpay - interest);
@@ -277,7 +291,9 @@ export function calculateMortgageVsIsa(
   let standardBal = mortgageBalance;
   let totalStandardInterest = 0;
   for (let m = 1; m <= months; m++) {
-    if (standardBal <= 0) break;
+    if (standardBal <= 0) {
+      break;
+    }
     const interest = standardBal * monthlyRate;
     totalStandardInterest += interest;
     const principal = Math.min(standardBal, standardPayment - interest);
@@ -344,7 +360,9 @@ function monthlyPaymentForKind(
   termMonths: number,
   repaymentType: MortgageRepaymentKind,
 ): number {
-  if (!(loanGbp > 0) || !(termMonths > 0)) return 0;
+  if (!(loanGbp > 0) || !(termMonths > 0)) {
+    return 0;
+  }
   if (repaymentType === "interest-only" || repaymentType === "interest_only") {
     return annualRatePct > 0 ? Math.round(((loanGbp * annualRatePct) / 100 / 12) * 100) / 100 : 0;
   }
@@ -365,8 +383,8 @@ export function compareMortgageRates(input: CompareMortgageRatesInput): CompareM
   const deltaPct = Number.isFinite(rawDelta) && rawDelta >= 0 ? rawDelta : 0;
   const repaymentType = input.repaymentType ?? "repayment";
 
-  const higherRatePct = Math.round((baseRatePct + deltaPct) * 10000) / 10000;
-  const lowerRatePct = Math.max(0, Math.round((baseRatePct - deltaPct) * 10000) / 10000);
+  const higherRatePct = Math.round((baseRatePct + deltaPct) * 10_000) / 10_000;
+  const lowerRatePct = Math.max(0, Math.round((baseRatePct - deltaPct) * 10_000) / 10_000);
 
   const baseMonthlyPaymentGbp = monthlyPaymentForKind(
     loanGbp,
@@ -540,9 +558,13 @@ export function calculateMortgageCostSummary(
   termYears: number,
   type: MortgageType = "repayment",
 ): MortgageCostSummary | null {
-  if (!(loanAmount > 0 && annualRatePct > 0 && termYears > 0)) return null;
+  if (!(loanAmount > 0 && annualRatePct > 0 && termYears > 0)) {
+    return null;
+  }
   const monthlyPayment = calculateMortgagePayment(loanAmount, annualRatePct, termYears, type);
-  if (!(monthlyPayment > 0)) return null;
+  if (!(monthlyPayment > 0)) {
+    return null;
+  }
   const isInterestOnly = type === "interest-only";
   const scheduledTotal = monthlyPayment * termYears * 12;
   const totalInterest = isInterestOnly ? scheduledTotal : Math.max(0, scheduledTotal - loanAmount);
@@ -567,8 +589,8 @@ export interface MortgageOverpaymentScheduleInput {
 
 export interface MortgageOverpaymentScheduleResult {
   monthlyScheduled: number;
-  standardBalances: number[];
-  overpayBalances: number[];
+  standardBalances: Array<number>;
+  overpayBalances: Array<number>;
   standardTotalInterest: number;
   overpayTotalInterest: number;
   interestSaved: number;
@@ -588,7 +610,9 @@ export function simulateMortgageOverpayment(
   input: MortgageOverpaymentScheduleInput,
 ): MortgageOverpaymentScheduleResult | null {
   const { loanAmount, annualRatePct, termYears, overpayment, mortgageType = "repayment" } = input;
-  if (!(loanAmount > 0 && annualRatePct > 0 && termYears > 0)) return null;
+  if (!(loanAmount > 0 && annualRatePct > 0 && termYears > 0)) {
+    return null;
+  }
 
   const isInterestOnly = mortgageType === "interest-only";
   const i = annualRatePct / 100 / 12;
@@ -599,9 +623,11 @@ export function simulateMortgageOverpayment(
     termYears,
     mortgageType,
   );
-  if (!(monthlyScheduled > 0)) return null;
+  if (!(monthlyScheduled > 0)) {
+    return null;
+  }
 
-  const standardBalances: number[] = [loanAmount];
+  const standardBalances: Array<number> = [loanAmount];
   let standardBalance = loanAmount;
   let standardTotalInterest = 0;
 
@@ -623,7 +649,7 @@ export function simulateMortgageOverpayment(
     }
   }
 
-  const overpayBalances: number[] = [loanAmount];
+  const overpayBalances: Array<number> = [loanAmount];
   let overpayBalance = loanAmount;
   let overpayTotalInterest = 0;
   let overpayMonthsToZero = totalMonths;

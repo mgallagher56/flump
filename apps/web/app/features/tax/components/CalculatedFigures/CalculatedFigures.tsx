@@ -6,7 +6,7 @@ import { accountName, actions, body, figure, line, list, title } from "./Calcula
 
 export interface CalculatedFiguresProps {
   /** The figures to offer, from `calculatedInterestOffers`. Nothing is drawn when empty. */
-  offers: readonly CalculatedInterestOffer[];
+  offers: ReadonlyArray<CalculatedInterestOffer>;
   taxYear: string;
   /** Adds the figure as a record linked to its account. */
   onAdd: (offer: CalculatedInterestOffer) => void;
@@ -33,7 +33,9 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
   onAdd,
   pending = false,
 }) => {
-  if (offers.length === 0) return null;
+  if (offers.length === 0) {
+    return null;
+  }
   return (
     <PageSection
       description="Worked out from your accounts. Check each one before you add it."

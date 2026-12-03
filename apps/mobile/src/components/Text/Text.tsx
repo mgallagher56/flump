@@ -1,21 +1,18 @@
-import { type ComponentRef, type Ref, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { ComponentRef, Ref } from "react";
 // The one place raw React Native text is allowed (biome.json, apps/mobile override).
-import {
-  Text as NativeText,
-  type TextProps as NativeTextProps,
-  StyleSheet,
-  type TextStyle,
-} from "react-native";
+import { Text as NativeText, StyleSheet } from "react-native";
+import type { TextProps as NativeTextProps, TextStyle } from "react-native";
 import type { TextStyleKey } from "../../theme/textStyle";
 import { useTheme } from "../../theme/ThemeProvider";
 import {
   breaksInsideWord,
   createStyles,
   scaledTextStyle,
-  type TextColor,
   WHOLE_WORDS_STEP,
   wholeWordsFloor,
 } from "./Text.styles";
+import type { TextColor } from "./Text.styles";
 
 export interface TextProps extends Omit<
   NativeTextProps,
@@ -89,7 +86,9 @@ export function Text({
       {...(lines ? { numberOfLines: lines, ellipsizeMode: "tail" as const } : {})}
       onTextLayout={(event) => {
         onTextLayout?.(event);
-        if (!fits || shrink <= floor) return;
+        if (!fits || shrink <= floor) {
+          return;
+        }
         if (breaksInsideWord(event.nativeEvent.lines.map((line) => line.text))) {
           setStep({ key, shrink: Math.max(floor, shrink * WHOLE_WORDS_STEP) });
         }

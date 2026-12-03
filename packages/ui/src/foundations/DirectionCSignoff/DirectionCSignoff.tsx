@@ -49,10 +49,10 @@ const SAMPLE = "Sample data";
 const MONTHS = ["Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
 /** Sample figures in pounds, one per month. */
 const NET_WORTH = [
-  84300, 85100, 86400, 87000, 88900, 90200, 91600, 93500, 94800, 95900, 96630, 97750,
+  84_300, 85_100, 86_400, 87_000, 88_900, 90_200, 91_600, 93_500, 94_800, 95_900, 96_630, 97_750,
 ];
 const SAVINGS = [
-  11200, 11800, 12400, 13100, 13700, 14300, 14900, 15500, 16000, 16500, 17000, 17550,
+  11_200, 11_800, 12_400, 13_100, 13_700, 14_300, 14_900, 15_500, 16_000, 16_500, 17_000, 17_550,
 ];
 const DEBT = [9800, 9500, 9200, 8900, 8500, 8200, 7900, 7600, 7200, 6900, 6600, 6200];
 const PROJECTION_FROM = 9;
@@ -60,27 +60,27 @@ const PROJECTION_FROM = 9;
 const W = 560;
 const H = 220;
 const PAD = { l: 44, r: 12, t: 12, b: 28 };
-const Y_MAX = 100000;
+const Y_MAX = 100_000;
 
 const x = (i: number): number => PAD.l + (i * (W - PAD.l - PAD.r)) / (MONTHS.length - 1);
 const y = (v: number): number => PAD.t + (1 - v / Y_MAX) * (H - PAD.t - PAD.b);
-const points = (series: number[], from = 0): string =>
+const points = (series: Array<number>, from = 0): string =>
   series
     .map((v, i) => (i >= from ? `${x(i).toFixed(1)},${y(v).toFixed(1)}` : null))
     .filter(Boolean)
     .join(" ");
 
-const gridTicks = [0, 25000, 50000, 75000, 100000];
+const gridTicks = [0, 25_000, 50_000, 75_000, 100_000];
 
 const chartSummary =
   "Sample data. Net worth rises from £84,300 in December to £97,750 in November. " +
   "Savings rise from £11,200 to £17,550 and card debt falls from £9,800 to £6,200. " +
   "The last three months of net worth are a projection, drawn dashed.";
 
-const ACCOUNTS: { name: string; kind: string; balance: number; change: number }[] = [
+const ACCOUNTS: Array<{ name: string; kind: string; balance: number; change: number }> = [
   { name: "Current account", kind: "Cash", balance: 3250.4, change: 120.5 },
-  { name: "Easy-access saver", kind: "Savings", balance: 14300, change: 250 },
-  { name: "Workplace pension", kind: "Pension", balance: 61800, change: 690.25 },
+  { name: "Easy-access saver", kind: "Savings", balance: 14_300, change: 250 },
+  { name: "Workplace pension", kind: "Pension", balance: 61_800, change: 690.25 },
   { name: "Everyday credit card", kind: "Card", balance: -1860.75, change: 95 },
   { name: "Car finance", kind: "Loan", balance: -4340, change: 210 },
 ];
@@ -155,7 +155,7 @@ export const DirectionCSignoff: FC<DirectionCSignoffProps> = ({ onFinishSetup })
         <span className={heroSample()}>{SAMPLE}</span>
       </div>
       <p className={heroFigure()} data-testid="signoff-hero-figure">
-        {formatMoney(97750).text}
+        {formatMoney(97_750).text}
       </p>
       <p className={heroDelta()}>
         <Icon icon={ArrowUp} size="sm" />
@@ -171,7 +171,7 @@ export const DirectionCSignoff: FC<DirectionCSignoffProps> = ({ onFinishSetup })
         <KpiCard
           delta={{ direction: "up", text: "£1,120" }}
           label="Net worth"
-          value={<Money size="kpi" value={97750} />}
+          value={<Money size="kpi" value={97_750} />}
         />
         <KpiCard
           label="Monthly surplus"
@@ -186,7 +186,7 @@ export const DirectionCSignoff: FC<DirectionCSignoffProps> = ({ onFinishSetup })
         <KpiCard
           label="Liquid cash"
           subtext="About 8 months of outgoings"
-          value={<Money size="kpi" value={17550} />}
+          value={<Money size="kpi" value={17_550} />}
         />
       </KpiStrip>
     </section>

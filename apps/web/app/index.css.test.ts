@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
-const css = fs.readFileSync(path.resolve(__dirname, "index.css"), "utf-8");
+const css = fs.readFileSync(path.resolve(__dirname, "index.css"), "utf8");
 
 /** Returns the CSS with every top-level `@layer name { ... }` block (and its body) removed. */
 const stripLayerBlocks = (source: string): string => {
@@ -19,8 +19,11 @@ const stripLayerBlocks = (source: string): string => {
     let depth = 1;
     let j = i + m.index + m[0].length;
     while (j < source.length && depth > 0) {
-      if (source[j] === "{") depth++;
-      else if (source[j] === "}") depth--;
+      if (source[j] === "{") {
+        depth++;
+      } else if (source[j] === "}") {
+        depth--;
+      }
       j++;
     }
     i = j;

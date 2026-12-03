@@ -36,7 +36,9 @@ export const pageApi = async <T = unknown>(
           response = await fetch(`/api${path}`, init);
         }
       }
-      if (!response.ok) throw new Error(`${method} ${path} ${response.status}`);
+      if (!response.ok) {
+        throw new Error(`${method} ${path} ${response.status}`);
+      }
       return (await response.json()) as unknown;
     },
     { path, method, body, binding },
@@ -56,7 +58,7 @@ export interface LinkAccount {
 }
 
 /** The user's accounts with their history, through the proxy. */
-export const listAccounts = (page: Page) => pageApi<LinkAccount[]>(page, "/accounts");
+export const listAccounts = (page: Page) => pageApi<Array<LinkAccount>>(page, "/accounts");
 
 /** A "YYYY-MM" month as the History page names it ("November 2026"). */
 export const monthLabel = (month: string): string => {
@@ -80,6 +82,8 @@ export async function accountsPageRow(page: Page, name: string): Promise<Locator
 /** The row on the Accounts page already open (no reload), with every group expanded. */
 export async function accountsRowOnPage(page: Page, name: string): Promise<Locator> {
   const showAll = page.getByRole("button", { name: /^Show all \d/ });
-  while ((await showAll.count()) > 0) await showAll.first().click();
+  while ((await showAll.count()) > 0) {
+    await showAll.first().click();
+  }
   return page.getByRole("listitem").filter({ has: page.getByRole("link", { name, exact: true }) });
 }

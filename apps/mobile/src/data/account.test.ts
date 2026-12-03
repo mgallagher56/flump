@@ -1,4 +1,5 @@
-import { type ApiClient, BackendError, type BackendErrorKind } from "@flump/api-client";
+import { BackendError } from "@flump/api-client";
+import type { ApiClient, BackendErrorKind } from "@flump/api-client";
 import { createAccountCheck } from "./account";
 
 const clientThat = (request: () => Promise<unknown>) =>

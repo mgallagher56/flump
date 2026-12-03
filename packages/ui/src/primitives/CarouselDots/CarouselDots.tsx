@@ -14,7 +14,7 @@ export interface CarouselDotsProps {
    * One name per item, in order ("Accounts", "Budget"). The number of dots is its length and each
    * dot is named by its item, so no count text is ever needed (UX-GUIDELINES MK9).
    */
-  itemLabels: string[];
+  itemLabels: Array<string>;
   /** Index of the item on show. */
   current: number;
   /** Called with the index of the dot that was chosen. */

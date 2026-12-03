@@ -1,5 +1,6 @@
 import { VisuallyHidden } from "@repo/ui";
-import { type FC, useRef } from "react";
+import { useRef } from "react";
+import type { FC } from "react";
 import { FeatureIndex } from "../../components/FeatureIndex";
 import { Footer } from "../../components/Footer";
 import { Header } from "../../components/Header";

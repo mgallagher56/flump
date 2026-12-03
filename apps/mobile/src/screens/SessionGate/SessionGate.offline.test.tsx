@@ -5,15 +5,18 @@
  * and the real Accounts screen, over an in-memory sealed store and the fake `/v1`.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AppState, type AppStateStatus } from "react-native";
-import { type AppLock, createAppLock } from "../../auth/deviceLock";
+import { AppState } from "react-native";
+import type { AppStateStatus } from "react-native";
+import { createAppLock } from "../../auth/deviceLock";
+import type { AppLock } from "../../auth/deviceLock";
 import { SessionProvider } from "../../auth/SessionProvider";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { SAVE_NEEDS_CONNECTION, SAVED_FIGURES } from "../../copy/offline";
 import { ApiProvider } from "../../data/ApiProvider";
 import type { CacheStore } from "../../data/cacheStore";
 import { fail, fakeApi, testQueryClient } from "../../data/fakeApi";
-import { CACHE_FORMAT, createOfflineCache, type OfflineCache } from "../../data/offlineCache";
+import { CACHE_FORMAT, createOfflineCache } from "../../data/offlineCache";
+import type { OfflineCache } from "../../data/offlineCache";
 import type { Connectivity } from "../../device/connectivity";
 import { DEVICE_LOCK_KEY } from "../../device/storageKeys";
 import { HOMEOWNER, personaHousehold } from "../../features/accounts/accountsTestData";
@@ -24,7 +27,8 @@ import {
   RECONNECT_EVERY_MS,
   RECONNECT_STEPS_MS,
 } from "../../features/offline/useSavedFigures";
-import { type FakeApp, fakeApp } from "../../testing/fakeAppSession";
+import { fakeApp } from "../../testing/fakeAppSession";
+import type { FakeApp } from "../../testing/fakeAppSession";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { AccountDetail } from "../AccountDetail";
 import { Accounts } from "../Accounts";
@@ -114,7 +118,7 @@ async function start(app: FakeApp, api = offlineApi()) {
 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
-let appStateListeners: ((next: AppStateStatus) => void)[] = [];
+let appStateListeners: Array<(next: AppStateStatus) => void> = [];
 
 // The first render in a file loads React Native's components and the engine (as Accounts.test).
 beforeAll(async () => {
@@ -205,7 +209,9 @@ describe("the app lock and the cache", () => {
 
   const appState = (next: AppStateStatus) =>
     act(async () => {
-      for (const listener of appStateListeners) listener(next);
+      for (const listener of appStateListeners) {
+        listener(next);
+      }
     });
 
   it.each([
@@ -305,14 +311,16 @@ describe("the age limit while on screen", () => {
     await start(app);
     expect(await screen.findByLabelText(TOTAL)).toBeOnTheScreen();
     // Long enough on screen that the steps reached 30 seconds.
-    await act(async () => jest.advanceTimersByTimeAsync(5_000 + 10_000 + 20_000));
+    await act(async () => jest.advanceTimersByTimeAsync(5000 + 10_000 + 20_000));
     clock = NOW_MS + 2 * 60_000;
     await act(async () => {
-      for (const listener of appStateListeners) listener("active");
+      for (const listener of appStateListeners) {
+        listener("active");
+      }
     });
     expect(screen.getByText(OFFLINE_HEADING)).toBeOnTheScreen();
     const after = app.session.reconnect.mock.calls.length;
-    await act(async () => jest.advanceTimersByTimeAsync(5_000));
+    await act(async () => jest.advanceTimersByTimeAsync(5000));
     expect(app.session.reconnect.mock.calls.length).toBe(after + 1);
   });
 
@@ -356,7 +364,9 @@ describe("the age limit while on screen", () => {
     // Away for an hour with no timer running; back in front before any minute tick.
     clock = NOW_MS + HOUR;
     await act(async () => {
-      for (const listener of appStateListeners) listener("active");
+      for (const listener of appStateListeners) {
+        listener("active");
+      }
     });
     expect(screen.queryByText(/£/)).toBeNull();
     expect(screen.getByText(OFFLINE_HEADING)).toBeOnTheScreen();
@@ -419,11 +429,11 @@ describe("coming back online", () => {
   });
 
   it("tries a quiet reconnect after 5, 10, 20, then every 30 seconds, and on returning to the front", async () => {
-    expect(RECONNECT_STEPS_MS).toEqual([5_000, 10_000, 20_000, 30_000]);
+    expect(RECONNECT_STEPS_MS).toEqual([5000, 10_000, 20_000, 30_000]);
     const { app } = await offlineWithFigures();
     const calls = () => app.session.reconnect.mock.calls.length;
     const start = calls();
-    await act(async () => jest.advanceTimersByTimeAsync(4_999));
+    await act(async () => jest.advanceTimersByTimeAsync(4999));
     expect(calls()).toBe(start);
     await act(async () => jest.advanceTimersByTimeAsync(1));
     expect(calls()).toBe(start + 1);
@@ -437,7 +447,9 @@ describe("coming back online", () => {
     expect(calls()).toBe(start + 5);
     const before = calls();
     await act(async () => {
-      for (const listener of appStateListeners) listener("active");
+      for (const listener of appStateListeners) {
+        listener("active");
+      }
     });
     expect(app.session.reconnect.mock.calls.length).toBe(before + 2);
   });

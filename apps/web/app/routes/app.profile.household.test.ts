@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const backendFetch = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: unknown[]) => backendFetch(...a),
+  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
   backendFetchAll: async () => [],
 }));
 vi.mock("~/utils/auth.server", () => ({
@@ -24,11 +24,19 @@ const ITEMS = [{ name: "Bills", type: "Current", wholeBalance: 1200, addedBy: "y
 /** Answers by endpoint; a value that is an Error is thrown. */
 const answer = (byEndpoint: Record<string, unknown>) =>
   backendFetch.mockImplementation(async (endpoint: string) => {
-    if (endpoint === "/user-profile") return PROFILE;
-    if (endpoint === "/beta/admin") throw new BackendError("not-found", endpoint, 404);
+    if (endpoint === "/user-profile") {
+      return PROFILE;
+    }
+    if (endpoint === "/beta/admin") {
+      throw new BackendError("not-found", endpoint, 404);
+    }
     const value = byEndpoint[endpoint];
-    if (value instanceof Error) throw value;
-    if (value === undefined) throw new Error(`unexpected ${endpoint}`);
+    if (value instanceof Error) {
+      throw value;
+    }
+    if (value === undefined) {
+      throw new Error(`unexpected ${endpoint}`);
+    }
     return value;
   });
 

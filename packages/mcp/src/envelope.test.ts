@@ -2,12 +2,11 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildEnvelope,
   compactText,
-  type Envelope,
   estimateTokens,
   fitToBudget,
-  type ToolOutput,
   TRUNCATION_NOTE,
 } from "./envelope.js";
+import type { Envelope, ToolOutput } from "./envelope.js";
 
 const NOW = new Date("2026-01-01T00:00:00.000Z");
 const env = <R>(o: ToolOutput<R>) => buildEnvelope(o, NOW);
@@ -86,7 +85,9 @@ describe("fitToBudget", () => {
     const items = Array.from({ length: 100 }, (_, i) => `item-${i}`);
     const fitted = fitToBudget(env({ result: items, nextCursor: "c" }), 100);
     expect(fitted.ok).toBe(true);
-    if (!fitted.ok) return;
+    if (!fitted.ok) {
+      return;
+    }
     const out = fitted.envelope.result;
     // Halving 100 gives 50, 25, 12, 6, 3 or 1 items, always a prefix of the original.
     expect([50, 25, 12, 6, 3, 1]).toContain(out.length);
@@ -101,14 +102,18 @@ describe("fitToBudget", () => {
     const items = Array.from({ length: 100 }, (_, i) => `item-${i}`);
     const fitted = fitToBudget(env({ result: { items }, notice: "Not advice." }), 120);
     expect(fitted.ok).toBe(true);
-    if (fitted.ok) expect(fitted.envelope.notice).toBe(`Not advice. ${TRUNCATION_NOTE}`);
+    if (fitted.ok) {
+      expect(fitted.envelope.notice).toBe(`Not advice. ${TRUNCATION_NOTE}`);
+    }
   });
 
   it("halves only the largest array, wherever it sits among the keys", () => {
     const big = Array.from({ length: 200 }, (_, i) => `item-${i}`);
     const fitted = fitToBudget(env({ result: { small: ["a", "b"], big, tiny: ["c"] } }), 150);
     expect(fitted.ok).toBe(true);
-    if (!fitted.ok) return;
+    if (!fitted.ok) {
+      return;
+    }
     const r = fitted.envelope.result;
     expect(r.small).toEqual(["a", "b"]);
     expect(r.tiny).toEqual(["c"]);

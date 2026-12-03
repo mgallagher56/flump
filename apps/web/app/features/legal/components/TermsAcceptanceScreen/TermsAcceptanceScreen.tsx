@@ -5,10 +5,10 @@ import {
   isUpcoming,
   longDate,
   TERMS_ACCEPTANCE_PATH,
-  type TermsStatus,
   termsAsk,
   termsHeading,
 } from "~/features/legal/terms";
+import type { TermsStatus } from "~/features/legal/terms";
 import { DataExportSection } from "~/features/settings/components/DataExportSection";
 import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";

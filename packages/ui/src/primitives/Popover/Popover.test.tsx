@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { type ComponentProps, forwardRef } from "react";
+import { forwardRef } from "react";
+import type { ComponentProps } from "react";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { Popover, STICKY_HEADER_ATTRIBUTE, stickyHeaderInset } from "./Popover";
 

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { themeCycleLabel } from "../../copy/settings";
-import { nextThemePreference, type ThemePreference } from "../../device/themePreference";
+import { nextThemePreference } from "../../device/themePreference";
+import type { ThemePreference } from "../../device/themePreference";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Icon } from "../Icon";

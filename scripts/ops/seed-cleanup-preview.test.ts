@@ -23,7 +23,7 @@ const MIGRATION_SOURCE = readFileSync(
   "utf8",
 );
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
-const squash = (text: string): string => text.replace(/\s+/g, " ").trim();
+const squash = (text: string): string => text.replaceAll(/\s+/g, " ").trim();
 
 describe("seed-cleanup-preview (SQL generation)", () => {
   const sql = buildPreviewSql();
@@ -38,7 +38,7 @@ describe("seed-cleanup-preview (SQL generation)", () => {
 
   test("is read-only: no mutating statements, wrapped in a READ ONLY transaction", () => {
     expect(sql).toContain("BEGIN READ ONLY;");
-    expect(sql.trimEnd().endsWith("\\echo '== OK: preview complete'")).toBe(true);
+    expect(sql.trimEnd().endsWith(String.raw`\echo '== OK: preview complete'`)).toBe(true);
     expect(sql.indexOf("ROLLBACK;")).toBeGreaterThan(sql.indexOf("BEGIN READ ONLY;"));
     expect(sql.indexOf("== OK: preview complete")).toBeGreaterThan(sql.indexOf("ROLLBACK;"));
     expect(sql).not.toMatch(/^\s*(DELETE|UPDATE|INSERT|DROP|TRUNCATE|ALTER)\b/im);
@@ -53,7 +53,9 @@ describe("seed-cleanup-preview (SQL generation)", () => {
   });
 
   test("embeds the migration's fingerprints and predicates, none hardcoded here", () => {
-    for (const fingerprint of SEEDED_TAX_FINGERPRINTS) expect(sql).toContain(fingerprint);
+    for (const fingerprint of SEEDED_TAX_FINGERPRINTS) {
+      expect(sql).toContain(fingerprint);
+    }
     const own = readFileSync(resolve(import.meta.dir, "seed-cleanup-preview.ts"), "utf8");
     expect(own).not.toMatch(/\b[0-9a-f]{32}\b/);
     expect(own).toContain("RemoveSeededExampleData1794355400000");
@@ -79,7 +81,7 @@ describe("seed-cleanup-preview (SQL generation)", () => {
 });
 
 describe.skipIf(!DB_TESTS_ENABLED)("seed-cleanup-preview (real Postgres)", () => {
-  let fingerprints: string[] = [];
+  let fingerprints: Array<string> = [];
   let previewOut = "";
   let countsBefore: Record<string, number> = {};
   let countsAfter: Record<string, number> = {};
@@ -102,7 +104,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-cleanup-preview (real Postgres)", () =>
       // Nest's Logger writes the migration's "Removed seeded example data" line to stdout.
       const originalWrite = process.stdout.write.bind(process.stdout);
       const spy = spyOn(process.stdout, "write").mockImplementation(((chunk: unknown) => {
-        logged += String(chunk).replace(ANSI, "");
+        logged += String(chunk).replaceAll(ANSI, "");
         return true;
       }) as typeof process.stdout.write);
       try {
@@ -141,12 +143,16 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-cleanup-preview (real Postgres)", () =>
 
   const parse = (out: string, key: string): number => {
     const line = out.split("\n").find((l) => l.startsWith(`${key}|`));
-    if (!line) throw new Error(`missing ${key} in preview output`);
+    if (!line) {
+      throw new Error(`missing ${key} in preview output`);
+    }
     return Number(line.split("|")[1]);
   };
   const loggedCount = (label: string): number => {
     const match = logged.match(new RegExp(`${label}=(\\d+)`));
-    if (!match) throw new Error(`missing ${label} in migration log`);
+    if (!match) {
+      throw new Error(`missing ${label} in migration log`);
+    }
     return Number(match[1]);
   };
 

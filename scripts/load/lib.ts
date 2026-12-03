@@ -25,12 +25,15 @@ export function assertLocalTarget(
   env: Record<string, string | undefined> = process.env,
 ): URL {
   for (const marker of RAILWAY_MARKERS) {
-    if (env[marker]) throw new Error(`load smoke refused: ${marker} is set (running on Railway)`);
+    if (env[marker]) {
+      throw new Error(`load smoke refused: ${marker} is set (running on Railway)`);
+    }
   }
   // fetch honours proxy variables, and a proxy would carry the requests off this machine.
   for (const proxy of ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"]) {
-    if (env[proxy] || env[proxy.toLowerCase()])
+    if (env[proxy] || env[proxy.toLowerCase()]) {
       throw new Error(`load smoke refused: ${proxy} is set, so requests would leave this machine`);
+    }
   }
   let url: URL;
   try {
@@ -78,15 +81,17 @@ export interface Summary {
 }
 
 /** Nearest-rank percentile of an ascending list; 0 for an empty one. */
-export function percentile(sortedAscending: readonly number[], p: number): number {
-  if (sortedAscending.length === 0) return 0;
+export function percentile(sortedAscending: ReadonlyArray<number>, p: number): number {
+  if (sortedAscending.length === 0) {
+    return 0;
+  }
   const rank = Math.ceil((p / 100) * sortedAscending.length);
   return sortedAscending[Math.min(sortedAscending.length, Math.max(1, rank)) - 1] as number;
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-function statsFor(samples: readonly Sample[]): RouteStats {
+function statsFor(samples: ReadonlyArray<Sample>): RouteStats {
   const times = samples.map((s) => s.ms).sort((a, b) => a - b);
   return {
     count: samples.length,
@@ -99,8 +104,8 @@ function statsFor(samples: readonly Sample[]): RouteStats {
 }
 
 /** Latency and error counts overall and per route. Any status other than 200 is an error. */
-export function summarise(samples: readonly Sample[]): Summary {
-  const byRoute = new Map<string, Sample[]>();
+export function summarise(samples: ReadonlyArray<Sample>): Summary {
+  const byRoute = new Map<string, Array<Sample>>();
   for (const sample of samples) {
     byRoute.set(sample.route, [...(byRoute.get(sample.route) ?? []), sample]);
   }
@@ -125,20 +130,25 @@ export interface Budget {
 }
 
 /** Every way the run broke the budget; empty when it is within it. */
-export function budgetBreaches(summary: Summary, budget: Budget): string[] {
-  const breaches: string[] = [];
+export function budgetBreaches(summary: Summary, budget: Budget): Array<string> {
+  const breaches: Array<string> = [];
   const { overall } = summary;
-  if (overall.count < budget.minRequests)
+  if (overall.count < budget.minRequests) {
     breaches.push(`only ${overall.count} requests completed; the minimum is ${budget.minRequests}`);
-  if (overall.errors > budget.maxErrors)
+  }
+  if (overall.errors > budget.maxErrors) {
     breaches.push(`${overall.errors} requests failed; the most allowed is ${budget.maxErrors}`);
-  if (overall.p95Ms > budget.overallP95Ms)
+  }
+  if (overall.p95Ms > budget.overallP95Ms) {
     breaches.push(`overall p95 ${overall.p95Ms} ms is over the ${budget.overallP95Ms} ms budget`);
-  if (overall.p99Ms > budget.overallP99Ms)
+  }
+  if (overall.p99Ms > budget.overallP99Ms) {
     breaches.push(`overall p99 ${overall.p99Ms} ms is over the ${budget.overallP99Ms} ms budget`);
+  }
   for (const [route, stats] of Object.entries(summary.routes)) {
-    if (stats.p95Ms > budget.routeP95Ms)
+    if (stats.p95Ms > budget.routeP95Ms) {
       breaches.push(`${route} p95 ${stats.p95Ms} ms is over the ${budget.routeP95Ms} ms budget`);
+    }
   }
   return breaches;
 }
@@ -156,11 +166,15 @@ export function planProblem(plan: {
   durationSeconds: number;
 }): string | null {
   const { authenticatedPerSecond, durationSeconds } = plan;
-  if (!(authenticatedPerSecond > 0) || !(durationSeconds > 0))
+  if (!(authenticatedPerSecond > 0) || !(durationSeconds > 0)) {
     return "the rate and the duration must be positive numbers";
-  if (durationSeconds > 300) return "the duration must be 300 seconds or less";
-  if (authenticatedPerSecond * 60 > MAX_AUTHENTICATED_PER_MINUTE)
+  }
+  if (durationSeconds > 300) {
+    return "the duration must be 300 seconds or less";
+  }
+  if (authenticatedPerSecond * 60 > MAX_AUTHENTICATED_PER_MINUTE) {
     return `${authenticatedPerSecond} authenticated requests a second is over the ${MAX_AUTHENTICATED_PER_MINUTE} a minute this smoke allows itself (the backend's per-address limit is 300 a minute)`;
+  }
   return null;
 }
 
@@ -188,17 +202,22 @@ export function termsAgreementFor(status: unknown): TermsAgreement | null {
     terms?: { version?: unknown };
     privacyNotice?: { version?: unknown };
   } | null;
-  if (typeof s?.agreed !== "boolean") throw new Error("the terms status has no `agreed` flag");
-  if (s.agreed) return null;
+  if (typeof s?.agreed !== "boolean") {
+    throw new Error("the terms status has no `agreed` flag");
+  }
+  if (s.agreed) {
+    return null;
+  }
   const termsVersion = s.terms?.version;
   const privacyNoticeVersion = s.privacyNotice?.version;
-  if (!isLegalVersion(termsVersion) || !isLegalVersion(privacyNoticeVersion))
+  if (!isLegalVersion(termsVersion) || !isLegalVersion(privacyNoticeVersion)) {
     throw new Error("the terms status lists no terms and privacy notice versions");
+  }
   return { termsVersion, privacyNoticeVersion };
 }
 
 /** A Markdown table of the run, for the CI job summary and the baseline document. */
-export function summaryMarkdown(summary: Summary, budget: Budget, breaches: string[]): string {
+export function summaryMarkdown(summary: Summary, budget: Budget, breaches: Array<string>): string {
   const row = (name: string, s: RouteStats) =>
     `| ${name} | ${s.count} | ${s.errors} | ${s.p50Ms} | ${s.p95Ms} | ${s.p99Ms} | ${s.maxMs} |`;
   return [

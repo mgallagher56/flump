@@ -18,7 +18,8 @@ const BEFORE = [
   "user.deleted",
 ];
 const AFTER = [...BEFORE, "user.exported"];
-const inList = (actions: string[]) => `"action" IN (${actions.map((a) => `'${a}'`).join(", ")})`;
+const inList = (actions: Array<string>) =>
+  `"action" IN (${actions.map((a) => `'${a}'`).join(", ")})`;
 
 const DOWN_REFUSAL =
   "audit_events contains user.exported rows; export or archive them before reverting";

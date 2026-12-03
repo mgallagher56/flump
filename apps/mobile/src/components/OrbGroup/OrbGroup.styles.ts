@@ -1,4 +1,5 @@
-import { type ImageSourcePropType, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
+import type { ImageSourcePropType } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
 
 /** The four orb images (`apps/marketing/scripts/generate-app-orbs.ts`): sky and teal, violet and rose. */

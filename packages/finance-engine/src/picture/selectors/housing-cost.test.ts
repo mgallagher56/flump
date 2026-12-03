@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import { calculateMonthlyMortgagePayment } from "../../mortgage.js";
-import { PortfolioSnapshot, type RawAccount } from "../../portfolio.js";
-import { type Figure, figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
+import { PortfolioSnapshot } from "../../portfolio.js";
+import type { RawAccount } from "../../portfolio.js";
+import { figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { ProfileFacts } from "../input.js";
 import {
   fixedRateEnd,
@@ -12,7 +14,7 @@ import {
 import type { TakeHome } from "./take-home.js";
 
 const facts = (over: Partial<ProfileFacts> = {}): ProfileFacts => ({
-  annualSalary: 40000,
+  annualSalary: 40_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -35,14 +37,14 @@ const takeHome = (monthly: number): Figure<TakeHome> =>
     region: "ENGLAND_NI_WALES",
   });
 
-const run = (profile: ProfileFacts, th: Figure<TakeHome>, accounts: RawAccount[] = []) =>
+const run = (profile: ProfileFacts, th: Figure<TakeHome>, accounts: Array<RawAccount> = []) =>
   selectHousingCost(profile, th, new PortfolioSnapshot(accounts, []), accounts);
 
 const mortgage = (over: Partial<RawAccount> = {}): RawAccount => ({
   id: "m1",
   name: "Home mortgage",
   type: "Mortgage",
-  balance: 200000,
+  balance: 200_000,
   interestRate: 4.5,
   termMonths: 300,
   ...over,
@@ -78,8 +80,10 @@ describe("selectHousingCost: renting", () => {
 describe("selectHousingCost: mortgage", () => {
   it("estimates a repayment payment from the stored balance, rate and term", () => {
     const fig = run(facts({ housingStatus: "mortgage" }), takeHome(3000), [mortgage()]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
-    const expected = calculateMonthlyMortgagePayment(200000, 4.5, 300);
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
+    const expected = calculateMonthlyMortgagePayment(200_000, 4.5, 300);
     expect(fig.value).toEqual({
       kind: "mortgage",
       monthly: expected,
@@ -97,7 +101,9 @@ describe("selectHousingCost: mortgage", () => {
     const fig = run(facts({ housingStatus: "mortgage" }), takeHome(3000), [
       mortgage({ ownership: "joint", sharePercent: 40 }),
     ]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     // Worked by hand: r = 0.045 / 12 = 0.00375, n = 300, (1.00375)^300 = 3.073742528.
     // Payment per pound borrowed = 0.00375 x 3.073742528 / 2.073742528 = 0.00555832478.
     // My share: 80,000 x 0.00555832478 = 444.6659824, which rounds to 444.67
@@ -108,14 +114,16 @@ describe("selectHousingCost: mortgage", () => {
   it("sums every complete mortgage account and ignores other account types", () => {
     const accounts = [
       mortgage(),
-      mortgage({ id: "m2", balance: 50000, interestRate: 5, termMonths: 120 }),
+      mortgage({ id: "m2", balance: 50_000, interestRate: 5, termMonths: 120 }),
       { id: "c", name: "Card", type: "Credit Card", balance: 400, interestRate: 20 },
     ];
     const fig = run(facts({ housingStatus: "mortgage" }), takeHome(4000), accounts);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     const expected =
-      calculateMonthlyMortgagePayment(200000, 4.5, 300) +
-      calculateMonthlyMortgagePayment(50000, 5, 120);
+      calculateMonthlyMortgagePayment(200_000, 4.5, 300) +
+      calculateMonthlyMortgagePayment(50_000, 5, 120);
     expect(fig.value.monthly).toBeCloseTo(expected, 2);
   });
 
@@ -298,7 +306,7 @@ describe("fixedRateEnd", () => {
 describe("selectFixedRateEnds", () => {
   it("lists mortgage accounts with a valid stored fix-end date only", () => {
     const asOf = new Date("2026-11-14T00:00:00Z");
-    const accounts: RawAccount[] = [
+    const accounts: Array<RawAccount> = [
       mortgage({ fixedRateEndDate: "2027-02-01" }),
       mortgage({ id: "m2", fixedRateEndDate: "not a date" }),
       mortgage({ id: "m3", fixedRateEndDate: null }),
@@ -315,19 +323,21 @@ describe("selectHousingCost: a buy-to-let mortgage is not housing (system audit 
   // (1.00375)^300 = 3.073742528, payment per pound = 0.00375 x 3.073742528 / 2.073742528
   // = 0.00555832478, so 186,000 x 0.00555832478 = 1,033.848 → £1,033.85.
   // Buy to let: 150,000 at 5% with no term saved (as migration 3 creates it from the profile).
-  const residential = mortgage({ balance: 186000, accountSubtype: "residential_mortgage" });
+  const residential = mortgage({ balance: 186_000, accountSubtype: "residential_mortgage" });
   const btl = mortgage({
     id: "b1",
     name: "Buy-to-let mortgage",
     accountSubtype: "btl_mortgage",
-    balance: 150000,
+    balance: 150_000,
     interestRate: 5,
     termMonths: null,
   });
 
   it("estimates the home's payment only, and an incomplete buy-to-let one does not null it", () => {
     const fig = run(facts({ housingStatus: "mortgage" }), takeHome(3000), [residential, btl]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value.monthly).toBe(1033.85);
   });
 
@@ -336,7 +346,9 @@ describe("selectHousingCost: a buy-to-let mortgage is not housing (system audit 
       residential,
       { ...btl, termMonths: 240 },
     ]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value.monthly).toBe(1033.85);
   });
 });

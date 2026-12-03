@@ -34,7 +34,9 @@ async function read(now: number): Promise<boolean> {
  * app then offers no sign-up and checks each signed-in page load, which is the safe side.
  */
 export function isInviteOnly(now: number = Date.now()): Promise<boolean> {
-  if (cached && now < cached.until) return Promise.resolve(cached.inviteOnly);
+  if (cached && now < cached.until) {
+    return Promise.resolve(cached.inviteOnly);
+  }
   if (!inFlight) {
     inFlight = read(now).finally(() => {
       inFlight = null;

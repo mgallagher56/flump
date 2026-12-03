@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
-import { AppState, type AppStateStatus } from "react-native";
+import { AppState } from "react-native";
+import type { AppStateStatus } from "react-native";
 import { useUpdateRequired } from "./useUpdateRequired";
 
 let appStateListener: ((state: AppStateStatus) => void) | undefined;
@@ -53,7 +54,7 @@ describe("useUpdateRequired", () => {
   });
 
   it("a late answer from an earlier check never overwrites a newer one", async () => {
-    const answers: ((value: boolean) => void)[] = [];
+    const answers: Array<(value: boolean) => void> = [];
     const check = jest.fn(() => new Promise<boolean>((resolve) => answers.push(resolve)));
     const { result } = await renderHook(() => useUpdateRequired(check));
     await act(async () => result.current.recheck());

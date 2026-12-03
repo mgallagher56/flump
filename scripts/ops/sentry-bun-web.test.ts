@@ -11,7 +11,7 @@ const observabilityBuilt = existsSync(
 test.skipIf(!observabilityBuilt)(
   "web Sentry envelope under Bun carries the exception and no sentinels",
   async () => {
-    const bodies: string[] = [];
+    const bodies: Array<string> = [];
     const sink = Bun.serve({
       port: 0,
       async fetch(request) {

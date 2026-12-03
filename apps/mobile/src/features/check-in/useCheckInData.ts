@@ -3,25 +3,25 @@
  * and a way to try again, or ready with the inputs the engine takes. A failure is never shown as an
  * empty list (plan section 2, failure 1): "ready" needs every read to have answered.
  */
-import {
-  type AccountDetailInput,
-  type CheckInAccountInput,
-  type CheckInMonth,
-  getUkCalendarDate,
-  type NetWorthBasis,
-  netWorthBasisFromProfile,
+import { getUkCalendarDate, netWorthBasisFromProfile } from "@flump/finance-engine/check-in";
+import type {
+  AccountDetailInput,
+  CheckInAccountInput,
+  CheckInMonth,
+  NetWorthBasis,
 } from "@flump/finance-engine/check-in";
 import { useMemo, useState } from "react";
 import { useCheckInQueries } from "../../data/checkIn";
-import { type ApiProblem, classifyApiError } from "../../data/problems";
+import { classifyApiError } from "../../data/problems";
+import type { ApiProblem } from "../../data/problems";
 
 export interface CheckInInputs {
   /** The Europe/London month being checked in. */
   month: CheckInMonth;
   /** Today in Europe/London, "YYYY-MM-DD". */
   today: string;
-  accounts: readonly CheckInAccountInput[];
-  details: readonly AccountDetailInput[];
+  accounts: ReadonlyArray<CheckInAccountInput>;
+  details: ReadonlyArray<AccountDetailInput>;
   basis: NetWorthBasis;
   checkInDay: number | null;
   latestCompletedMonth: CheckInMonth | null;
@@ -63,7 +63,9 @@ export function useCheckInData(now: () => Date = () => new Date()): CheckInDataS
 
   // Rebuilt only when an answer changes, so the engine's steps keep their identity between renders.
   const inputs = useMemo<CheckInInputs | null>(() => {
-    if (!a || !d || !p || !c) return null;
+    if (!a || !d || !p || !c) {
+      return null;
+    }
     return {
       month,
       today,
@@ -76,7 +78,9 @@ export function useCheckInData(now: () => Date = () => new Date()): CheckInDataS
     };
   }, [a, d, p, c, today, month]);
 
-  if (failed) return { status: "error", problem: classifyApiError(failed.error), retry: refetch };
+  if (failed) {
+    return { status: "error", problem: classifyApiError(failed.error), retry: refetch };
+  }
   // As web, which sends a person to onboarding until it is finished. Only once every read has
   // answered: a slower read that then fails shows its error, never "not set up" first.
   if (p === null || p?.onboardingCompleted === false) {

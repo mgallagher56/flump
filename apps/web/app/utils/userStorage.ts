@@ -15,7 +15,9 @@ export const USER_STORAGE_KEYS = [
 
 /** Removes everything the app keeps in this browser about the signed-in user (E19 A6). */
 export function clearUserStorage(): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
   for (const key of USER_STORAGE_KEYS) {
     try {
       window.localStorage.removeItem(key);
@@ -34,7 +36,9 @@ export function watchLogoutForms(doc: Document = document): () => void {
   const onSubmit = (event: Event) => {
     const form = event.target as HTMLFormElement | null;
     const action = form?.getAttribute?.("action");
-    if (action && new URL(action, doc.baseURI).pathname === "/logout") clearUserStorage();
+    if (action && new URL(action, doc.baseURI).pathname === "/logout") {
+      clearUserStorage();
+    }
   };
   doc.addEventListener("submit", onSubmit, true);
   return () => doc.removeEventListener("submit", onSubmit, true);

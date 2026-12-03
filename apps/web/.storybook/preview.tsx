@@ -97,8 +97,11 @@ const preview: Preview = {
         const marketingStory = String(context.parameters.fileName ?? "").includes(
           "apps/marketing/",
         );
-        if (marketingStory) document.documentElement.removeAttribute("data-look");
-        else document.documentElement.setAttribute("data-look", "app");
+        if (marketingStory) {
+          document.documentElement.removeAttribute("data-look");
+        } else {
+          document.documentElement.setAttribute("data-look", "app");
+        }
       }
       const routerParams = context.parameters.router || {};
       const routerValue = {

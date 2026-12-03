@@ -45,13 +45,17 @@ export class AddBudgetEntryLinkKind1795440000000 implements MigrationInterface {
     const columns: Array<{ column_name: string }> = await queryRunner.query(
       `SELECT "column_name" FROM information_schema.columns WHERE "table_schema" = current_schema() AND "table_name" = 'budget_entries' AND "column_name" = 'link_kind'`,
     );
-    if (columns.length === 0) return;
+    if (columns.length === 0) {
+      return;
+    }
     await queryRunner.query("SET LOCAL lock_timeout = '10s'");
     await queryRunner.query(`LOCK TABLE "budget_entries" IN ACCESS EXCLUSIVE MODE`);
     const rows: Array<{ found: boolean }> = await queryRunner.query(
       `SELECT EXISTS (SELECT 1 FROM "budget_entries" WHERE "link_kind" IS NOT NULL) AS "found"`,
     );
-    if (rows[0]?.found) throw new Error(LINK_KIND_DOWN_REFUSAL);
+    if (rows[0]?.found) {
+      throw new Error(LINK_KIND_DOWN_REFUSAL);
+    }
     await queryRunner.query(`DROP INDEX IF EXISTS "${LINK_KIND_UNIQUE_INDEX}"`);
     await queryRunner.query(
       `ALTER TABLE "budget_entries" DROP CONSTRAINT IF EXISTS "${LINK_KIND_CONSTRAINT}"`,

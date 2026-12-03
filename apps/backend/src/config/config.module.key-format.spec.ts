@@ -29,14 +29,17 @@ describe("AppConfigModule banking key format warning", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     for (const k of KEYS) {
-      if (saved[k] === undefined) delete process.env[k];
-      else process.env[k] = saved[k];
+      if (saved[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = saved[k];
+      }
     }
   });
 
   const compile = () =>
     NestFactory.createApplicationContext(AppConfigModule, { logger: false, abortOnError: false });
-  const keyWarnings = (warn: { mock: { calls: unknown[][] } }) =>
+  const keyWarnings = (warn: { mock: { calls: Array<Array<unknown>> } }) =>
     warn.mock.calls.map(([m]) => String(m)).filter((m) => m.includes("BANKING_TOKEN_ENCRYPTION"));
 
   it("a 32-character passphrase boots and warns once, naming the variable only", async () => {

@@ -1,5 +1,6 @@
 import { Logger } from "@nestjs/common";
-import { afterEach, describe, expect, it, type Mock, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 import { encodeCursor } from "../../contract/pagination";
 import { fakeBetaMembership } from "../../testing/fake-beta-membership";
 import { fakeTermsAcceptance } from "../../testing/fake-terms-acceptance";
@@ -107,7 +108,9 @@ describe("McpTokenService.findTokenByHash allowlist (E29-T8)", () => {
       "BETA_ADMIN_USER_IDS",
       "BETA_OPEN",
     ]) {
-      if (!(name in vars)) delete process.env[name];
+      if (!(name in vars)) {
+        delete process.env[name];
+      }
     }
   };
   const allowed = async () => (await withRepo().findTokenByHash("h"))?.id === "tok_1";
@@ -205,7 +208,9 @@ type UpdateBuilder = { update: Mock; set: Mock; where: Mock; setParameter: Mock;
 /** A chainable update query builder whose `execute` resolves. */
 const fakeUpdateBuilder = (): UpdateBuilder => {
   const qb = {} as UpdateBuilder;
-  for (const m of ["update", "set", "where", "setParameter"] as const) qb[m] = vi.fn(() => qb);
+  for (const m of ["update", "set", "where", "setParameter"] as const) {
+    qb[m] = vi.fn(() => qb);
+  }
   qb.execute = vi.fn().mockResolvedValue(undefined);
   return qb;
 };
@@ -299,10 +304,10 @@ describe("McpTokenService.listTokens expiry label", () => {
 describe("McpTokenService.listTokensPage (GET /mcp-tokens, BE-09)", () => {
   /** A chainable stand-in for TypeORM's query builder that records each call. */
   const builder = () => {
-    const calls: Array<[string, unknown[]]> = [];
+    const calls: Array<[string, Array<unknown>]> = [];
     const qb: Record<string, unknown> = {};
     for (const m of ["where", "andWhere", "addSelect", "orderBy", "addOrderBy", "limit"]) {
-      qb[m] = (...args: unknown[]) => {
+      qb[m] = (...args: Array<unknown>) => {
         calls.push([m, args]);
         return qb;
       };

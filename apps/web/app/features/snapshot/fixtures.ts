@@ -9,12 +9,12 @@ export const EXAMPLE_ACCOUNTS = [
     type: "Current",
     balance: 1850,
   },
-  { id: "a0000000-0000-4000-8000-000000000002", name: "Stocks ISA", type: "ISA", balance: 14200 },
+  { id: "a0000000-0000-4000-8000-000000000002", name: "Stocks ISA", type: "ISA", balance: 14_200 },
   {
     id: "a0000000-0000-4000-8000-000000000003",
     name: "Mortgage",
     type: "Mortgage",
-    balance: -172400,
+    balance: -172_400,
   },
   {
     id: "a0000000-0000-4000-8000-000000000004",
@@ -40,11 +40,11 @@ const month = (accountId: string, ym: string, value: number) => ({
 });
 
 /** Example months up to October 2026, with August skipped (a carried-forward gap). */
-export function exampleDetails(months: readonly string[]) {
+export function exampleDetails(months: ReadonlyArray<string>) {
   return months.flatMap((ym, i) => [
     month(current, ym, 1500 + i * 70),
-    month(isa, ym, 12000 + i * 310),
-    month(mortgage, ym, -(175000 - i * 430)),
+    month(isa, ym, 12_000 + i * 310),
+    month(mortgage, ym, -(175_000 - i * 430)),
     month(joint, ym, 900 + i * 10),
   ]);
 }
@@ -80,13 +80,13 @@ export const CHECK_IN_ACCOUNTS = [
     id: "b0000000-0000-4000-8000-000000000002",
     name: "Stocks ISA",
     type: "Investment",
-    balance: 14200,
+    balance: 14_200,
   },
   {
     id: "b0000000-0000-4000-8000-000000000003",
     name: "Residential mortgage",
     type: "Mortgage",
-    balance: -186550,
+    balance: -186_550,
     interestRate: 4.5,
     monthlyContribution: 1250,
   },
@@ -100,7 +100,7 @@ export const CHECK_IN_ACCOUNTS = [
 
 export const CHECK_IN_DETAILS = [
   { accountId: CHECK_IN_ACCOUNTS[0]?.id, year: 2026, month: 10, value: 3360, source: "manual" },
-  { accountId: CHECK_IN_ACCOUNTS[1]?.id, year: 2026, month: 10, value: 14200, source: "manual" },
-  { accountId: CHECK_IN_ACCOUNTS[2]?.id, year: 2026, month: 10, value: -186550, source: "manual" },
+  { accountId: CHECK_IN_ACCOUNTS[1]?.id, year: 2026, month: 10, value: 14_200, source: "manual" },
+  { accountId: CHECK_IN_ACCOUNTS[2]?.id, year: 2026, month: 10, value: -186_550, source: "manual" },
   { accountId: CHECK_IN_ACCOUNTS[3]?.id, year: 2026, month: 10, value: -640, source: "manual" },
 ];

@@ -2,8 +2,8 @@ import {
   calculateIncomeMultipleRange,
   DEFAULT_INCOME_MULTIPLE_HIGH,
   DEFAULT_INCOME_MULTIPLE_LOW,
-  type PropertyPriceTaxAnswers,
 } from "@flump/finance-engine";
+import type { PropertyPriceTaxAnswers } from "@flump/finance-engine";
 import {
   Button,
   CurrencyInput,
@@ -16,7 +16,8 @@ import {
   TextInput,
 } from "@repo/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { type FC, useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { formatEstimate } from "~/utils/roundEstimate";
 import {
@@ -112,10 +113,13 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
     ],
   );
 
-  const incomeMax = Math.max(150000, Math.ceil((primaryAnnualIncomeGbp ?? 50000) / 25000) * 50000);
+  const incomeMax = Math.max(
+    150_000,
+    Math.ceil((primaryAnnualIncomeGbp ?? 50_000) / 25_000) * 50_000,
+  );
   const secondIncomeMax = Math.max(
-    150000,
-    Math.ceil((secondAnnualIncomeGbp ?? 50000) / 25000) * 50000,
+    150_000,
+    Math.ceil((secondAnnualIncomeGbp ?? 50_000) / 25_000) * 50_000,
   );
 
   const commitMultiple = (

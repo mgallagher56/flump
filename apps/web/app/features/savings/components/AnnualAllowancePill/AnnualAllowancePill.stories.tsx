@@ -19,7 +19,7 @@ export const Isa: Story = {
 };
 
 export const Pension: Story = {
-  args: { type: "pension", currentAmount: 25000 },
+  args: { type: "pension", currentAmount: 25_000 },
 };
 
 /** Income saved, so the Personal Savings Allowance names the band. */

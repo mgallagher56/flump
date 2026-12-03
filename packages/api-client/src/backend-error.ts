@@ -27,7 +27,7 @@ export class BackendError extends Error {
   /** The request id to quote in a report: the envelope's, else `x-request-id`, else the one sent. */
   requestId?: string;
   /** For `bad-response` from a schema mismatch: the dotted paths that failed. Never values. */
-  issuePaths?: string[];
+  issuePaths?: Array<string>;
 
   constructor(kind: BackendErrorKind, endpoint: string, status?: number, options?: ErrorOptions) {
     super(`Backend request to ${endpoint} failed: ${kind}${status ? ` (${status})` : ""}`, options);
@@ -39,10 +39,20 @@ export class BackendError extends Error {
 }
 
 export function kindFromStatus(status: number): BackendErrorKind {
-  if (status === 401) return "unauthorised";
-  if (status === 403) return "forbidden";
-  if (status === 404) return "not-found";
-  if (status === 429) return "rate-limited";
-  if (status >= 500) return "server";
+  if (status === 401) {
+    return "unauthorised";
+  }
+  if (status === 403) {
+    return "forbidden";
+  }
+  if (status === 404) {
+    return "not-found";
+  }
+  if (status === 429) {
+    return "rate-limited";
+  }
+  if (status >= 500) {
+    return "server";
+  }
   return "client";
 }

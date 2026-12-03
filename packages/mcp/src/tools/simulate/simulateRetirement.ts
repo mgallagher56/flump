@@ -2,13 +2,13 @@ import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import { retirementFiguresSchema, runRetirementPlan } from "../read/getRetirementPicture.js";
 import {
-  type Assumption,
   agentSupplied,
   gbpInput,
   pctInput,
   SIMULATE_ANNOTATIONS,
   SIMULATION_NOTICE,
 } from "./common.js";
+import type { Assumption } from "./common.js";
 
 const result = z.object({
   ...retirementFiguresSchema,
@@ -70,10 +70,11 @@ export const simulateRetirement = defineFlumpTool({
   result,
   maxTokens: 1800,
   async handler(args, ctx) {
-    const supplied: Assumption[] = [];
+    const supplied: Array<Assumption> = [];
     const echo = (field: string, value: number | undefined) => {
-      if (value !== undefined)
+      if (value !== undefined) {
         supplied.push(agentSupplied(field, value, "Supplied for simulation."));
+      }
     };
     echo("retirementAge", args.retirementAge);
     echo("planToAge", args.planToAge);

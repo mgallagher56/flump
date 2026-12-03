@@ -72,7 +72,8 @@ import {
   CreateTaxRecordRequest,
   UpdateTaxRecordRequest,
 } from "./domains/tax.js";
-import { type PageKind, pageQuery } from "./pagination.js";
+import { pageQuery } from "./pagination.js";
+import type { PageKind } from "./pagination.js";
 import { Uuid } from "./primitives.js";
 import {
   AcceptTermsResponse,
@@ -200,7 +201,7 @@ export const IDEMPOTENCY_EXCLUDED_ROUTES = [
 export const isIdempotentRoute = (route: RouteDefinition): boolean =>
   route.method === "POST" &&
   successStatusOf(route) === 201 &&
-  !(IDEMPOTENCY_EXCLUDED_ROUTES as readonly string[]).includes(route.id);
+  !(IDEMPOTENCY_EXCLUDED_ROUTES as ReadonlyArray<string>).includes(route.id);
 
 /**
  * PATCH and PUT routes that take no `If-Match`, each with its reason (BE-16, audit M7). Every
@@ -1279,7 +1280,7 @@ export const NON_JSON_RESPONSE_ROUTES = [
   "tax.receipt",
 ] as const;
 
-export const allRoutes: readonly RouteDefinition[] = Object.values(routes).flatMap((group) =>
+export const allRoutes: ReadonlyArray<RouteDefinition> = Object.values(routes).flatMap((group) =>
   Object.values(group),
 );
 

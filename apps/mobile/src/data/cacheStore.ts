@@ -113,7 +113,9 @@ export function createCacheStore(deps: {
       return null;
     }
     const sealed = await deps.file.read().catch(() => null);
-    if (sealed === null) return null;
+    if (sealed === null) {
+      return null;
+    }
     if (sealed === "") {
       // An empty file (a write cut short on a platform without the move): never readable.
       await removeFile();
@@ -154,12 +156,14 @@ export function createCacheStore(deps: {
  * account called "Café") must come back exactly.
  */
 export function utf8Encode(text: string): Uint8Array {
-  const bytes: number[] = [];
+  const bytes: Array<number> = [];
   for (const char of text) {
     const code = char.codePointAt(0) ?? 0;
-    if (code < 0x80) bytes.push(code);
-    else if (code < 0x800) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
-    else if (code < 0x10000) {
+    if (code < 0x80) {
+      bytes.push(code);
+    } else if (code < 0x8_00) {
+      bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
+    } else if (code < 0x1_00_00) {
       bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
     } else {
       bytes.push(
@@ -179,18 +183,25 @@ export function utf8Decode(bytes: Uint8Array): string {
   let i = 0;
   const next = () => {
     const byte = bytes[i++];
-    if (byte === undefined || (byte & 0xc0) !== 0x80) throw new Error("Not UTF-8");
+    if (byte === undefined || (byte & 0xc0) !== 0x80) {
+      throw new Error("Not UTF-8");
+    }
     return byte & 0x3f;
   };
   while (i < bytes.length) {
     const first = bytes[i++] as number;
     let code: number;
-    if (first < 0x80) code = first;
-    else if ((first & 0xe0) === 0xc0) code = ((first & 0x1f) << 6) | next();
-    else if ((first & 0xf0) === 0xe0) code = ((first & 0x0f) << 12) | (next() << 6) | next();
-    else if ((first & 0xf8) === 0xf0) {
+    if (first < 0x80) {
+      code = first;
+    } else if ((first & 0xe0) === 0xc0) {
+      code = ((first & 0x1f) << 6) | next();
+    } else if ((first & 0xf0) === 0xe0) {
+      code = ((first & 0x0f) << 12) | (next() << 6) | next();
+    } else if ((first & 0xf8) === 0xf0) {
       code = ((first & 0x07) << 18) | (next() << 12) | (next() << 6) | next();
-    } else throw new Error("Not UTF-8");
+    } else {
+      throw new Error("Not UTF-8");
+    }
     text += String.fromCodePoint(code);
   }
   return text;

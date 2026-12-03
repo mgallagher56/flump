@@ -1,6 +1,7 @@
 import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { SAVED_FIGURES } from "../../copy/offline";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";

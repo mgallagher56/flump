@@ -31,7 +31,7 @@ const PLAN_FIELDS = [
   "cashSavingsNominalRate",
   "realRentGrowthRate",
   "excludedAccountIds",
-] as const satisfies readonly (keyof UpsertRetirementPlanRequest & keyof RetirementPlan)[];
+] as const satisfies ReadonlyArray<keyof UpsertRetirementPlanRequest & keyof RetirementPlan>;
 
 type PlanFields = Pick<RetirementPlan, (typeof PLAN_FIELDS)[number]>;
 
@@ -58,7 +58,9 @@ export interface RetirementPlanView {
 }
 
 function driverCode(err: unknown): { code?: string; constraint?: string } {
-  if (!err || typeof err !== "object") return {};
+  if (!err || typeof err !== "object") {
+    return {};
+  }
   const e = err as {
     code?: string;
     constraint?: string;
@@ -88,7 +90,9 @@ function assertAgeOrder(retirementAge: number | null, planToAge: number | null):
 function presentFields(input: UpsertRetirementPlanRequest): Partial<PlanFields> {
   const patch: Record<string, unknown> = {};
   for (const field of PLAN_FIELDS) {
-    if (input[field] !== undefined) patch[field] = input[field];
+    if (input[field] !== undefined) {
+      patch[field] = input[field];
+    }
   }
   return patch as Partial<PlanFields>;
 }
@@ -157,7 +161,9 @@ export class RetirementService {
   /** The saved plan, or the default plan without writing anything when none is saved. */
   async getPlan(userId: string): Promise<RetirementPlanView> {
     const row = await this.retirementPlanRepository.findOne({ where: { userId } });
-    if (!row) return { plan: defaultPlan(userId), updatedAt: null };
+    if (!row) {
+      return { plan: defaultPlan(userId), updatedAt: null };
+    }
     return view(row);
   }
 
@@ -174,12 +180,18 @@ export class RetirementService {
     const patch = presentFields(input);
     try {
       const updated = await this.updateExisting(userId, patch, expectedVersion);
-      if (updated) return view(updated);
+      if (updated) {
+        return view(updated);
+      }
       // Nothing saved yet, so an If-Match version can never match.
-      if (expectedVersion) throw preconditionFailed();
+      if (expectedVersion) {
+        throw preconditionFailed();
+      }
       return view(await this.createPlan(userId, patch));
     } catch (err) {
-      if (isAgeCheckViolation(err)) throw new BadRequestException(AGE_ORDER_MESSAGE);
+      if (isAgeCheckViolation(err)) {
+        throw new BadRequestException(AGE_ORDER_MESSAGE);
+      }
       throw err;
     }
   }
@@ -196,7 +208,9 @@ export class RetirementService {
         where: { userId },
         lock: { mode: "pessimistic_write" },
       });
-      if (!current) return null;
+      if (!current) {
+        return null;
+      }
       if (expectedVersion) {
         // The owner column, "user_id" (claimVersion also maps property names to columns).
         const claim = await claimVersion(
@@ -204,7 +218,9 @@ export class RetirementService {
           { id: current.id, user_id: userId },
           expectedVersion,
         );
-        if (claim !== "updated") throw preconditionFailed();
+        if (claim !== "updated") {
+          throw preconditionFailed();
+        }
       }
       assertAgeOrder(
         patch.retirementAge !== undefined ? patch.retirementAge : current.retirementAge,
@@ -214,7 +230,9 @@ export class RetirementService {
         await repo.update({ id: current.id, userId }, patch);
       }
       const row = await repo.findOneBy({ id: current.id });
-      if (!row) throw preconditionFailed();
+      if (!row) {
+        throw preconditionFailed();
+      }
       return row;
     });
   }
@@ -231,9 +249,13 @@ export class RetirementService {
         this.retirementPlanRepository.create({ userId, ...fields }),
       );
     } catch (err) {
-      if (!isUniqueViolation(err)) throw err;
+      if (!isUniqueViolation(err)) {
+        throw err;
+      }
       const winner = await this.updateExisting(userId, patch, undefined);
-      if (!winner) throw err;
+      if (!winner) {
+        throw err;
+      }
       return winner;
     }
   }

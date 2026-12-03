@@ -49,7 +49,7 @@ export const EMPTY_BASELINE: InteractionBaseline = { generated: false, frozenNow
 /** Folds this run's results into `previous`: flows and modes that did not run are kept. */
 export function mergeResults(
   previous: InteractionBaseline,
-  results: readonly FlowResult[],
+  results: ReadonlyArray<FlowResult>,
   frozenNow: string,
 ): InteractionBaseline {
   const flows = structuredClone(previous.flows);
@@ -67,7 +67,11 @@ export function serializeBaseline(baseline: InteractionBaseline): string {
   const flows: InteractionBaseline["flows"] = {};
   for (const [key, { title, runs }] of sortedFlows(baseline)) {
     const ordered: Partial<Record<RunMode, FlowCost>> = {};
-    for (const mode of RUN_MODES) if (runs[mode]) ordered[mode] = runs[mode];
+    for (const mode of RUN_MODES) {
+      if (runs[mode]) {
+        ordered[mode] = runs[mode];
+      }
+    }
     flows[key] = { title, runs: ordered };
   }
   return `${JSON.stringify({ generated: baseline.generated, frozenNow: baseline.frozenNow, flows }, null, 2)}\n`;
@@ -88,20 +92,24 @@ export interface CostChange {
  * so 100 gives 110, not 111 from a floating-point 110.00000000000001.
  */
 export function costLimit(metric: ComparedMetric, baseline: number): number {
-  if (metric === "clicks") return baseline + 1;
-  if (metric === "transitions") return baseline;
+  if (metric === "clicks") {
+    return baseline + 1;
+  }
+  if (metric === "transitions") {
+    return baseline;
+  }
   return Math.ceil((baseline * 11) / 10);
 }
 
 export interface Comparison {
-  regressions: CostChange[];
+  regressions: Array<CostChange>;
   /** Regressions above `costLimit`: these fail the run. */
-  overBudget: CostChange[];
-  improvements: CostChange[];
+  overBudget: Array<CostChange>;
+  improvements: Array<CostChange>;
   /** Flow runs with no baseline entry yet. */
-  unbaselined: string[];
+  unbaselined: Array<string>;
   /** Baseline flow runs this run did not record: the flow failed or was not run. */
-  missing: string[];
+  missing: Array<string>;
 }
 
 /**
@@ -110,7 +118,7 @@ export interface Comparison {
  */
 export function compareResults(
   baseline: InteractionBaseline,
-  results: readonly FlowResult[],
+  results: ReadonlyArray<FlowResult>,
 ): Comparison {
   const comparison: Comparison = {
     regressions: [],
@@ -120,10 +128,13 @@ export function compareResults(
     missing: [],
   };
   const recorded = new Set(results.map(({ flow, mode }) => `${flow} [${mode}]`));
-  for (const [flow, { runs }] of sortedFlows(baseline))
-    for (const mode of RUN_MODES)
-      if (runs[mode] && !recorded.has(`${flow} [${mode}]`))
+  for (const [flow, { runs }] of sortedFlows(baseline)) {
+    for (const mode of RUN_MODES) {
+      if (runs[mode] && !recorded.has(`${flow} [${mode}]`)) {
         comparison.missing.push(`${flow} [${mode}]`);
+      }
+    }
+  }
   for (const { flow, mode, cost } of results) {
     const expected = baseline.flows[flow]?.runs[mode];
     if (!expected) {
@@ -132,9 +143,14 @@ export function compareResults(
     }
     for (const metric of COMPARED_METRICS) {
       const change = { flow, mode, metric, baseline: expected[metric], actual: cost[metric] };
-      if (cost[metric] > expected[metric]) comparison.regressions.push(change);
-      if (cost[metric] > costLimit(metric, expected[metric])) comparison.overBudget.push(change);
-      else if (cost[metric] < expected[metric]) comparison.improvements.push(change);
+      if (cost[metric] > expected[metric]) {
+        comparison.regressions.push(change);
+      }
+      if (cost[metric] > costLimit(metric, expected[metric])) {
+        comparison.overBudget.push(change);
+      } else if (cost[metric] < expected[metric]) {
+        comparison.improvements.push(change);
+      }
     }
   }
   return comparison;
@@ -160,7 +176,9 @@ export function baselineTable(baseline: InteractionBaseline): string {
   for (const [key, { title, runs }] of sortedFlows(baseline)) {
     for (const mode of RUN_MODES) {
       const c = runs[mode];
-      if (!c) continue;
+      if (!c) {
+        continue;
+      }
       const clicks = c.syntheticClicks
         ? `${c.clicks} (${c.syntheticClicks} select picks)`
         : c.clicks;

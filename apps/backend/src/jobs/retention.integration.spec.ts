@@ -1,5 +1,6 @@
 import { Logger } from "@nestjs/common";
-import { DataSource, type DataSourceOptions, type QueryRunner } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions, QueryRunner } from "typeorm";
 import {
   afterAll,
   afterEach,
@@ -22,9 +23,9 @@ import {
   discardConnection,
   RETENTION_LOCK_KEY,
   RETENTION_POLICIES,
-  type RetentionPolicy,
   runRetentionPurge,
 } from "./retention";
+import type { RetentionPolicy } from "./retention";
 import { RetentionScheduler } from "./retention.scheduler";
 
 // BE-06 (H12, M-PRIV2; rulings D4, D5) on real Postgres: the retention job deletes exactly the rows
@@ -72,7 +73,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     afterAll(async () => {
       process.env.NODE_ENV = savedNodeEnv;
       await runner?.release();
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
     beforeEach(async () => {
@@ -182,7 +185,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
       }
       // The slice 5 before-image: one row past 90 days and one inside it.
-      const [rentLine]: { id: string }[] = await ds.query(
+      const [rentLine]: Array<{ id: string }> = await ds.query(
         "INSERT INTO budget_entries (user_id, category, name, amount) VALUES ($1, 'housing', 'Rent', 0) RETURNING id",
         [OWNER_ID],
       );
@@ -200,7 +203,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
       }
       // The invoice tax record category before-image: one row past 90 days and one inside it.
-      const [taxRecord]: { id: string }[] = await ds.query(
+      const [taxRecord]: Array<{ id: string }> = await ds.query(
         `INSERT INTO tax_records (user_id, type, source, category, name, amount, date)
          VALUES ($1, 'income', 'self-employed', 'self_employed_income', 'Invoice', 100, '2026-05-01') RETURNING id`,
         [OWNER_ID],
@@ -261,7 +264,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         name: string,
         cols: { expires?: string; redeemed?: string; revoked?: string },
       ): Promise<string> => {
-        const [row]: { id: string }[] = await ds.query(
+        const [row]: Array<{ id: string }> = await ds.query(
           `INSERT INTO beta_invites (token_hash, created_by, created_at, expires_at, redeemed_at, revoked_at)
            VALUES ($1, $2, ${ago("90 days")}, ${cols.expires ? ago(cols.expires) : ago("-14 days")},
                    ${cols.redeemed ? ago(cols.redeemed) : "NULL"}, ${cols.revoked ? ago(cols.revoked) : "NULL"})
@@ -548,7 +551,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           RETENTION_LOCK_KEY,
         ]);
         locked = row.locked;
-        if (!locked) await new Promise((r) => setTimeout(r, 20));
+        if (!locked) {
+          await new Promise((r) => setTimeout(r, 20));
+        }
       }
       expect(locked).toBe(true);
       await runner.query("SELECT pg_advisory_unlock($1)", [RETENTION_LOCK_KEY]);
@@ -558,13 +563,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const savedSwitch = process.env.RETENTION_SCHEDULE_ENABLED;
       afterEach(() => {
         vi.restoreAllMocks();
-        if (savedSwitch === undefined) delete process.env.RETENTION_SCHEDULE_ENABLED;
-        else process.env.RETENTION_SCHEDULE_ENABLED = savedSwitch;
+        if (savedSwitch === undefined) {
+          delete process.env.RETENTION_SCHEDULE_ENABLED;
+        } else {
+          process.env.RETENTION_SCHEDULE_ENABLED = savedSwitch;
+        }
       });
 
       it("two instances checking at once purge once, and log names and counts only", async () => {
         await seed();
-        const lines: string[] = [];
+        const lines: Array<string> = [];
         vi.spyOn(Logger.prototype, "log").mockImplementation((m: unknown) => {
           lines.push(String(m));
         });

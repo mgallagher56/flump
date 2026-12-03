@@ -10,7 +10,7 @@ const HIDDEN = { includeHiddenElements: true } as const;
 interface HostNode {
   type: string;
   props: Record<string, unknown>;
-  children: HostNode[] | null;
+  children: Array<HostNode> | null;
 }
 const hostOfType = (type: string): HostNode | undefined => {
   const walk = (node: HostNode): HostNode | undefined =>
@@ -57,7 +57,7 @@ describe("TokenGradient", () => {
       y1: 0,
       x2: 0.5,
       y2: 1,
-      gradient: [0, argb(0xf8fcfa, alpha), 1, argb(0xf8fcfa, 0)],
+      gradient: [0, argb(0xf8_fc_fa, alpha), 1, argb(0xf8_fc_fa, 0)],
     });
   });
 
@@ -69,9 +69,9 @@ describe("TokenGradient", () => {
     );
     expect(hostOfType("RNSVGLinearGradient")?.props.gradient).toEqual([
       0,
-      argb(0xf8fcfa, 0.12),
+      argb(0xf8_fc_fa, 0.12),
       0.6,
-      argb(0xf8fcfa, 0),
+      argb(0xf8_fc_fa, 0),
     ]);
   });
 
@@ -106,7 +106,7 @@ describe("TokenGradient", () => {
       cx: 0.4,
       cy: 0.3,
       rx: 0.922,
-      gradient: [0, argb(0x3a414b, 1), 0.72, argb(0x2a3038, 1)],
+      gradient: [0, argb(0x3a_41_4b, 1), 0.72, argb(0x2a_30_38, 1)],
     });
   });
 });

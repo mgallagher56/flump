@@ -18,7 +18,7 @@ type Env = Record<string, string | undefined>;
  * Production also refuses to boot with no allowlist, no admin and no `BETA_OPEN=true`
  * (`config/boot-guards.ts`).
  */
-function parseList(value: string | undefined, lower: boolean): string[] {
+function parseList(value: string | undefined, lower: boolean): Array<string> {
   return (value ?? "")
     .split(",")
     .map((item) => (lower ? item.trim().toLowerCase() : item.trim()))
@@ -53,16 +53,26 @@ export function isBetaAdmin(env: Env, userId: string | undefined): boolean {
  * Retirement and GET /app/beta, so they can never disagree.
  */
 export function isBetaInviteOnly(env: Env): boolean {
-  if (isBetaRestricted(env)) return true;
-  if (isBetaOpen(env)) return false;
+  if (isBetaRestricted(env)) {
+    return true;
+  }
+  if (isBetaOpen(env)) {
+    return false;
+  }
   return isProductionLike(env) || hasBetaAdmins(env);
 }
 
 /** Allowed without a database read: open beta, an admin, or on an env allowlist. */
 export function isBetaUserAllowedByEnv(env: Env, user: AuthenticatedUser): boolean {
-  if (!isBetaInviteOnly(env)) return true;
-  if (isBetaAdmin(env, user.id)) return true;
-  if (parseList(env.BETA_ALLOWED_USER_IDS, false).includes(user.id)) return true;
+  if (!isBetaInviteOnly(env)) {
+    return true;
+  }
+  if (isBetaAdmin(env, user.id)) {
+    return true;
+  }
+  if (parseList(env.BETA_ALLOWED_USER_IDS, false).includes(user.id)) {
+    return true;
+  }
   const email = user.email?.trim().toLowerCase();
   return !!email && parseList(env.BETA_ALLOWED_EMAILS, true).includes(email);
 }
@@ -88,8 +98,14 @@ export async function isBetaUserIdAllowed(
   userId: string,
   membership: BetaMembershipCheck | null,
 ): Promise<boolean> {
-  if (!isBetaInviteOnly(env)) return true;
-  if (isBetaAdmin(env, userId)) return true;
-  if (parseList(env.BETA_ALLOWED_USER_IDS, false).includes(userId)) return true;
+  if (!isBetaInviteOnly(env)) {
+    return true;
+  }
+  if (isBetaAdmin(env, userId)) {
+    return true;
+  }
+  if (parseList(env.BETA_ALLOWED_USER_IDS, false).includes(userId)) {
+    return true;
+  }
   return membership ? membership.isActiveMember(userId) : false;
 }

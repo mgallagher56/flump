@@ -1,10 +1,11 @@
 import {
   isFigureKnown,
-  type ProfileFacts,
   selectTakeHome,
   studentLoanThresholdNotPublishedNotice,
 } from "@flump/finance-engine";
-import { type OnboardingValues, ownsHome } from "./types";
+import type { ProfileFacts } from "@flump/finance-engine";
+import { ownsHome } from "./types";
+import type { OnboardingValues } from "./types";
 
 const percentFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
@@ -40,9 +41,13 @@ function takeHomeIncludesNote(values: OnboardingValues): string | null {
   if (values.pensionPercent === null) {
     return loan ? `Now includes your student loan. ${BEFORE_PENSION_NOTE}` : BEFORE_PENSION_NOTE;
   }
-  if (!pension && !loan) return null;
+  if (!pension && !loan) {
+    return null;
+  }
   const pensionPart = `your ${percentFormat.format(values.pensionPercent ?? 0)}% pension`;
-  if (pension && loan) return `Now includes ${pensionPart} and student loan`;
+  if (pension && loan) {
+    return `Now includes ${pensionPart} and student loan`;
+  }
   return pension ? `Now includes ${pensionPart}` : "Now includes your student loan";
 }
 

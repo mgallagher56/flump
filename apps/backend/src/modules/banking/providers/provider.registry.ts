@@ -35,7 +35,7 @@ export class BankProviderRegistry {
     return this.providers.has(institutionId.toLowerCase());
   }
 
-  getAllSupportedInstitutions(): string[] {
+  getAllSupportedInstitutions(): Array<string> {
     return Array.from(this.providers.keys());
   }
 }

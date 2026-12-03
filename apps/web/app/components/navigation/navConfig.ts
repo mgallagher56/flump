@@ -6,13 +6,13 @@ import {
   Coins,
   FileText,
   House,
-  type LucideIcon,
   PiggyBank,
   Scale,
   Settings,
   TrendingDown,
   Wallet,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { AppPageKey } from "~/utils/pageConfig";
 
 export interface NavRouteItem {
@@ -26,7 +26,7 @@ export interface NavRouteItem {
   label?: string;
   /** When a group collapses to one link: keep the group's label ("group") or the page's ("child"). */
   collapseTo?: "group" | "child";
-  children?: NavRouteItem[];
+  children?: Array<NavRouteItem>;
 }
 
 /** The signed-out demo. It has no sub-pages, so every other destination is "Sign up to open". */
@@ -54,7 +54,7 @@ export const DRAWER_FOOTER_ROUTES = [
   { key: "settings", route: "/app/profile", icon: Settings },
   { key: "connectAi", route: CONNECT_AI_ROUTE, icon: Bot },
   { key: "tools", label: "freeCalculators", route: "/tools", icon: Calculator },
-] as const satisfies readonly (NavRouteItem & { route: string; icon: LucideIcon })[];
+] as const satisfies ReadonlyArray<NavRouteItem & { route: string; icon: LucideIcon }>;
 
 export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: House };
 
@@ -64,7 +64,7 @@ export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: Hou
  * listed (it redirects to Savings) and Self Assessment is opt-in, so it only appears when enabled.
  * A group left with one visible page collapses to a direct link (see `filterNavRoutes`).
  */
-export const AUTH_NAV_ROUTES: NavRouteItem[] = [
+export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
   { key: "accounts", route: "/app/accounts", icon: Scale },
   { key: "budget", route: "/app/budget", icon: Wallet },
   {
@@ -140,10 +140,10 @@ export const AUTH_NAV_ROUTES: NavRouteItem[] = [
  * visible page becomes a direct link to it (labelled by the group when `collapseTo` is "group").
  */
 export function filterNavRoutes(
-  routes: NavRouteItem[],
-  enabled: string[],
-  isEnabled: (enabled: string[], key: AppPageKey) => boolean,
-): NavRouteItem[] {
+  routes: Array<NavRouteItem>,
+  enabled: Array<string>,
+  isEnabled: (enabled: Array<string>, key: AppPageKey) => boolean,
+): Array<NavRouteItem> {
   return routes
     .map((item) =>
       item.children
@@ -159,7 +159,9 @@ export function filterNavRoutes(
       item.children ? item.children.length > 0 : isEnabled(enabled, item.key as AppPageKey),
     )
     .map((item) => {
-      if (!item.children || item.children.length !== 1) return item;
+      if (!item.children || item.children.length !== 1) {
+        return item;
+      }
       const [only] = item.children;
       return item.collapseTo === "group"
         ? { ...only, key: item.key, icon: item.icon ?? only.icon }
@@ -178,7 +180,7 @@ export interface BottomBarTab {
  * Bottom bar tabs (IA review T-IA-4): Home, Accounts, Budget, Pay, then a More button.
  * All four are always-on pages. The signed-in bar and the signed-out sandbox bar share this list.
  */
-export const BOTTOM_BAR_TABS: BottomBarTab[] = [
+export const BOTTOM_BAR_TABS: Array<BottomBarTab> = [
   { key: "home", label: "Home", to: "/", icon: House },
   { key: "accounts", label: "Accounts", to: "/app/accounts", icon: Scale },
   { key: "budget", label: "Budget", to: "/app/budget", icon: Wallet },

@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../support/auth";
 import { waitForHydration } from "../support/page";
 
@@ -28,7 +29,7 @@ function runningOrbAnimations(page: Page): Promise<number> {
 }
 
 /** Every orb's animation, running or held: none means the orbs are at rest. */
-function orbAnimationNames(page: Page): Promise<string[]> {
+function orbAnimationNames(page: Page): Promise<Array<string>> {
   return page
     .locator("main header [data-orb-group] [data-orb]")
     .evaluateAll((orbs) => orbs.map((orb) => getComputedStyle(orb).animationName));

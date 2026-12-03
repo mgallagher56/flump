@@ -18,8 +18,12 @@ type ConnectionState = Pick<NetworkState, "isConnected" | "isInternetReachable">
  * Android is still checking a new network) never drops anyone to the offline state.
  */
 export function onlineFrom(state: ConnectionState): boolean | null {
-  if (state.isConnected === false || state.isInternetReachable === false) return false;
-  if (state.isConnected === true) return true;
+  if (state.isConnected === false || state.isInternetReachable === false) {
+    return false;
+  }
+  if (state.isConnected === true) {
+    return true;
+  }
   return null;
 }
 
@@ -36,7 +40,9 @@ export function createConnectivity(network: NetworkModule): Connectivity {
       let last: boolean | null = null;
       const tell = (state: ConnectionState) => {
         const online = onlineFrom(state);
-        if (stopped || online === null || online === last) return;
+        if (stopped || online === null || online === last) {
+          return;
+        }
         last = online;
         listener(online);
       };

@@ -20,8 +20,8 @@ describe("IncomeMultipleTool", () => {
         depositGbp={null}
         highMultiple={4.5}
         lowMultiple={4}
-        primaryAnnualIncomeGbp={38000}
-        secondAnnualIncomeGbp={27000}
+        primaryAnnualIncomeGbp={38_000}
+        secondAnnualIncomeGbp={27_000}
         {...noop}
       />,
     );
@@ -62,11 +62,11 @@ describe("IncomeMultipleTool", () => {
     render(
       <IncomeMultipleTool
         buyingCostsGbp={null}
-        depositGbp={30000}
+        depositGbp={30_000}
         highMultiple={4.5}
         lowMultiple={4}
-        primaryAnnualIncomeGbp={38000}
-        secondAnnualIncomeGbp={27000}
+        primaryAnnualIncomeGbp={38_000}
+        secondAnnualIncomeGbp={27_000}
         {...noop}
       />,
     );
@@ -84,7 +84,7 @@ describe("IncomeMultipleTool", () => {
         depositGbp={null}
         highMultiple={4.5}
         lowMultiple={4}
-        primaryAnnualIncomeGbp={38000}
+        primaryAnnualIncomeGbp={38_000}
         secondAnnualIncomeGbp={null}
         {...noop}
         onLowMultipleChange={onLowMultipleChange}

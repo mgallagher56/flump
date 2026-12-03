@@ -39,12 +39,12 @@ describe("useUserProfile", () => {
       housingStatus: "mortgage",
       monthlyHousingCost: 1400,
       monthlyOtherOutgoings: 900,
-      totalCashSavings: 15000,
-      totalPensionPot: 45000,
+      totalCashSavings: 15_000,
+      totalPensionPot: 45_000,
       totalUnsecuredDebt: 2000,
-      homeValue: 350000,
-      mortgageBalance: 240000,
-      annualSalary: 75000,
+      homeValue: 350_000,
+      mortgageBalance: 240_000,
+      annualSalary: 75_000,
       monthlyTakeHome: 4300,
       secondIncomeMonthly: 500,
       rentalIncomeMonthly: 800,
@@ -57,7 +57,7 @@ describe("useUserProfile", () => {
 
     expect(norm.firstName).toBe("Jane");
     expect(norm.age).toBe(34);
-    expect(norm.annualSalary).toBe(75000);
+    expect(norm.annualSalary).toBe(75_000);
     expect(norm.rentalIncomeMonthly).toBe(800);
     expect(norm.isSalarySacrifice).toBe(false);
     expect(norm.isSalarySacrificeEmployerNi).toBe(true);

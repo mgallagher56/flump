@@ -15,9 +15,11 @@ const YEAR_STEPS = [1, 2, 3, 4, 5, 10, 20, 25, 50] as const;
  * Evenly spaced calendar years from the first year on (every 1, 2, 3, 4, 5 or 10 years), using the
  * smallest step that keeps to `maxTicks`. Years with no row are skipped.
  */
-export const evenYearTicks = (years: readonly string[], maxTicks: number): string[] => {
+export const evenYearTicks = (years: ReadonlyArray<string>, maxTicks: number): Array<string> => {
   const numbers = years.map(Number).filter(Number.isFinite);
-  if (numbers.length === 0) return [];
+  if (numbers.length === 0) {
+    return [];
+  }
   const first = Math.min(...numbers);
   const last = Math.max(...numbers);
   const limit = Math.max(2, Math.trunc(maxTicks));
@@ -25,9 +27,11 @@ export const evenYearTicks = (years: readonly string[], maxTicks: number): strin
     YEAR_STEPS.find((s) => Math.floor((last - first) / s) + 1 <= limit) ??
     Math.ceil((last - first) / (limit - 1));
   const present = new Set(years);
-  const ticks: string[] = [];
+  const ticks: Array<string> = [];
   for (let year = first; year <= last; year += step) {
-    if (present.has(String(year))) ticks.push(String(year));
+    if (present.has(String(year))) {
+      ticks.push(String(year));
+    }
   }
   return ticks;
 };

@@ -1,5 +1,6 @@
 import { McpInputResponse } from "@flump/api-contract";
-import { type BuildContextPackInput, DEFAULT_FINANCIAL_BASELINE } from "@flump/finance-engine";
+import { DEFAULT_FINANCIAL_BASELINE } from "@flump/finance-engine";
+import type { BuildContextPackInput } from "@flump/finance-engine";
 import type { McpScope } from "@flump/mcp";
 import { describe, expect, it } from "vite-plus/test";
 import { toMcpInputToken, toMcpInputWire } from "./mcp-input";
@@ -208,7 +209,9 @@ describe("toMcpInputWire", () => {
     it("replaces every typed name with a neutral label and keeps every amount", () => {
       const wire = toMcpInputWire(sentinelRaw, true);
       const text = JSON.stringify(wire);
-      for (const sentinel of SENTINELS) expect(text, sentinel).not.toContain(sentinel);
+      for (const sentinel of SENTINELS) {
+        expect(text, sentinel).not.toContain(sentinel);
+      }
       expect(wire.budgetEntries.map((e) => [e.name, e.category, e.amount])).toEqual([
         ["Bills 1", "bills", 120],
         ["Bills 2", "bills", 80],
@@ -229,7 +232,9 @@ describe("toMcpInputWire", () => {
 
     it("a full-read token still gets the real names", () => {
       const text = JSON.stringify(toMcpInputWire(sentinelRaw, false));
-      for (const sentinel of SENTINELS) expect(text, sentinel).toContain(sentinel);
+      for (const sentinel of SENTINELS) {
+        expect(text, sentinel).toContain(sentinel);
+      }
     });
   });
 
@@ -243,7 +248,9 @@ describe("toMcpInputWire", () => {
     };
     const wire = toMcpInputWire(legacy, true);
     const text = JSON.stringify(wire);
-    for (const hidden of ["Jane", "4471"]) expect(text, hidden).not.toContain(hidden);
+    for (const hidden of ["Jane", "4471"]) {
+      expect(text, hidden).not.toContain(hidden);
+    }
     expect(wire.accounts.map((a) => [a.name, a.type])).toEqual([
       ["Other Account #1", "Other"],
       ["Credit Card Account #1", "Credit Card"],
@@ -423,7 +430,7 @@ describe("toMcpInputToken", () => {
   });
 
   it("reports a legacy row (flag off, no full-read scope) as anonymised", () => {
-    const token = (scopes: McpScope[]) =>
+    const token = (scopes: Array<McpScope>) =>
       toMcpInputToken({
         userId: "user_real",
         tokenId: TOKEN_ID,

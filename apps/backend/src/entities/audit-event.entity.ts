@@ -55,7 +55,7 @@ export class AuditEvent {
 
   /** Allow-listed identifiers and counts only (see audit-events.ts `sanitiseAuditMetadata`). */
   @Column({ type: "jsonb", default: () => "'{}'::jsonb" })
-  metadata: Record<string, string | number | boolean | string[]>;
+  metadata: Record<string, string | number | boolean | Array<string>>;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

@@ -33,7 +33,7 @@ type BubbleSpec = {
  * the prototype; the page shell clips sideways overflow, so the page never scrolls sideways.
  * Places are in `BubbleField.styles.ts` (`BUBBLE_PLACES`).
  */
-export const BUBBLE_LAYOUTS: Record<BubbleLayout, readonly BubbleSpec[]> = {
+export const BUBBLE_LAYOUTS: Record<BubbleLayout, ReadonlyArray<BubbleSpec>> = {
   a: [
     { size: 260, travel: 24 },
     { size: 120, travel: 60 },
@@ -79,7 +79,7 @@ export interface BubbleFieldProps {
   sets?: BubbleSets;
   fit?: BubbleFit;
   /** Bubbles placed by the page instead of the layout (with `fit="hero"`). */
-  spots?: readonly BubbleSpot[];
+  spots?: ReadonlyArray<BubbleSpot>;
 }
 
 /**

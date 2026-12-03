@@ -25,12 +25,12 @@ interface EditorRow {
 
 export interface EditorSectionView {
   category: string;
-  rows: readonly EditorRow[];
+  rows: ReadonlyArray<EditorRow>;
 }
 
 export interface BudgetEditorProps {
   /** Money in first, then the categories in the read view's order (`editorSections`). */
-  sections: readonly EditorSectionView[];
+  sections: ReadonlyArray<EditorSectionView>;
   onEdit(id: string): void;
   onAdd(category: string): void;
   /** Opens web's Budget page, where linked and joint entries are changed for now. */

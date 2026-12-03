@@ -5,7 +5,7 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 const loadWorkspaceSnapshot = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  loadWorkspaceSnapshot: (...a: unknown[]) => loadWorkspaceSnapshot(...a),
+  loadWorkspaceSnapshot: (...a: Array<unknown>) => loadWorkspaceSnapshot(...a),
 }));
 vi.mock("~/containers/budget/BudgetContainer", () => ({ default: () => null }));
 

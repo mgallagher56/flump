@@ -163,7 +163,7 @@ describe("KpiCard Primitive", () => {
   });
 
   it("renders a numeric value through Money with en-GB formatting", () => {
-    const { container } = render(<KpiCard label="Net worth" value={1234567} />);
+    const { container } = render(<KpiCard label="Net worth" value={1_234_567} />);
     expect(container.textContent).toContain("£1,234,567");
   });
 
@@ -180,7 +180,7 @@ describe("KpiCard Primitive", () => {
 
   it("supports compact valueFormat", () => {
     const { container } = render(
-      <KpiCard label="Pot" value={97800} valueFormat={{ compact: true }} />,
+      <KpiCard label="Pot" value={97_800} valueFormat={{ compact: true }} />,
     );
     expect(container.textContent).toContain("£97.8k");
   });
@@ -209,7 +209,9 @@ describe("KpiCard value size (R2-2)", () => {
       </>,
     );
     const labels = [...container.querySelectorAll("[data-kpi-eyebrow] > span")];
-    for (const label of labels) expect(label.className).toContain("fv-num_normal");
+    for (const label of labels) {
+      expect(label.className).toContain("fv-num_normal");
+    }
     const [date, word] = [...container.querySelectorAll("[data-kpi-value]")];
     // A date is a figure: it keeps tabular numerals and no override.
     expect(date?.className).toContain("fv-num_tabular-nums");
@@ -243,7 +245,7 @@ describe("KpiCard value size (R2-2)", () => {
   it("lets a long text value wrap at words, and never splits a money figure", () => {
     const { container } = render(<KpiCard label="Date" value="December 2029" />);
     expect(container.querySelector("[data-kpi-value]")?.className).toContain("ov-wrap_break-word");
-    const money = render(<KpiCard label="Total" value={1234567} />).container;
+    const money = render(<KpiCard label="Total" value={1_234_567} />).container;
     expect(money.querySelector("[data-kpi-value] > *")?.className).toContain("white-space_nowrap");
   });
 

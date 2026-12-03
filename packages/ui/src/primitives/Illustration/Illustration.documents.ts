@@ -43,7 +43,7 @@ export type DocumentOrbAccent = "violet" | "rose" | "teal" | "violetTint" | "tea
 export type DocumentPalette = "app" | "orb";
 
 /** The inks allowed on each orb accent that text sits on (checked in `Illustration.test.tsx`). */
-export const documentOrbInksByAccent: Record<DocumentOrbAccent, readonly DocumentInk[]> = {
+export const documentOrbInksByAccent: Record<DocumentOrbAccent, ReadonlyArray<DocumentInk>> = {
   violet: [],
   rose: [],
   teal: ["onBand"],
@@ -120,7 +120,7 @@ export const documentEffects = {
 } as const;
 
 /** The inks allowed on each surface (every pair is in `PASSING_PAIRS`, `@flump/tokens`). */
-export const documentInksBySurface: Record<DocumentSurface, readonly DocumentInk[]> = {
+export const documentInksBySurface: Record<DocumentSurface, ReadonlyArray<DocumentInk>> = {
   paper: ["ink", "inkSecondary", "primary"],
   charcoal: ["onCharcoal"],
   mint: ["ink", "inkSecondary"],
@@ -135,7 +135,7 @@ export interface DocumentText {
   /** Baseline of the first line. */
   y: number;
   /** One string per line: SVG text does not wrap. */
-  lines: readonly string[];
+  lines: ReadonlyArray<string>;
   size: number;
   weight?: 400 | 500 | 600 | 700;
   ink: DocumentInk;
@@ -214,7 +214,7 @@ export interface DocumentPiece {
   bare?: boolean;
   /** Its body takes this orb colour under `palette="orb"` only. */
   orb?: DocumentOrbAccent;
-  shapes: readonly DocumentShape[];
+  shapes: ReadonlyArray<DocumentShape>;
 }
 
 export type DocumentShape =
@@ -230,7 +230,7 @@ export interface DocumentPicture {
   height: number;
   /** What the picture shows, for stories and the image sheet. The picture itself is decorative. */
   subject: string;
-  pieces: readonly DocumentPiece[];
+  pieces: ReadonlyArray<DocumentPiece>;
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -251,7 +251,7 @@ export function tornEdgePath(width: number, height: number, tooth = 8): string {
 const text = (
   x: number,
   y: number,
-  line: string | readonly string[],
+  line: string | ReadonlyArray<string>,
   size: number,
   ink: DocumentInk,
   options: Omit<DocumentText, "kind" | "x" | "y" | "lines" | "size" | "ink"> = {},
@@ -265,7 +265,7 @@ const text = (
   ...options,
 });
 
-const title = (x: number, y: number, line: string | readonly string[], size = 16) =>
+const title = (x: number, y: number, line: string | ReadonlyArray<string>, size = 16) =>
   text(x, y, line, size, "ink", { weight: 700, font: "display" });
 
 const tag = (x: number, y: number, tone: DocumentTag["tone"] = "paper"): DocumentTag => ({
@@ -298,10 +298,10 @@ function rows(
   x: number,
   right: number,
   top: number,
-  list: readonly Row[],
+  list: ReadonlyArray<Row>,
   step = 29,
-): DocumentShape[] {
-  const out: DocumentShape[] = [];
+): Array<DocumentShape> {
+  const out: Array<DocumentShape> = [];
   list.forEach((row, i) => {
     const y = top + i * step;
     const labelX = row.tick ? x + 22 : x;
@@ -323,7 +323,9 @@ function rows(
         font: row.total ? "display" : "body",
       }),
     );
-    if (i < list.length - 1) out.push(rule(x, right, y + 10));
+    if (i < list.length - 1) {
+      out.push(rule(x, right, y + 10));
+    }
   });
   return out;
 }
@@ -335,7 +337,7 @@ const piece = (
   height: number,
   rotate: number,
   surface: DocumentSurface,
-  shapes: readonly DocumentShape[],
+  shapes: ReadonlyArray<DocumentShape>,
   options: Partial<Pick<DocumentPiece, "rx" | "shadow" | "edge" | "torn" | "bare" | "orb">> = {},
 ): DocumentPiece => ({
   kind: "piece",
@@ -357,7 +359,7 @@ const underSheet = (x: number, y: number, width: number, height: number, rotate:
   piece(x, y, width, height, rotate, "paper", []);
 
 /** The chip on a savings card: a rounded square with its contact lines. */
-const chip = (x: number, y: number): DocumentShape[] => [
+const chip = (x: number, y: number): Array<DocumentShape> => [
   { kind: "rect", x, y, width: 28, height: 22, rx: 5, fill: "markOnCharcoal", opacity: 0.55 },
   {
     kind: "path",
@@ -368,7 +370,7 @@ const chip = (x: number, y: number): DocumentShape[] => [
 ];
 
 /** The two overlapping discs on a credit card. */
-const discs = (x: number, y: number): DocumentShape[] => [
+const discs = (x: number, y: number): Array<DocumentShape> => [
   { kind: "circle", cx: x, cy: y, r: 10, fill: "primary", opacity: 0.45 },
   { kind: "circle", cx: x + 14, cy: y, r: 10, fill: "primary", opacity: 0.3 },
 ];
@@ -414,7 +416,7 @@ function creditCard(
   rotate: number,
   options: { figure?: boolean; meta?: string } = {},
 ): DocumentPiece {
-  const shapes: DocumentShape[] = [
+  const shapes: Array<DocumentShape> = [
     text(18, 32, "Credit card", 15, "ink", { weight: 600, font: "display" }),
     ...discs(28, 58),
   ];
@@ -909,7 +911,7 @@ export const documentSceneIds = [
   "check-in-done",
   "onboarding",
   "not-found",
-] as const satisfies readonly DocumentScene[];
+] as const satisfies ReadonlyArray<DocumentScene>;
 
 /** The features tiles' pictures and the security card. */
 export const documentExtraIds = [
@@ -920,21 +922,28 @@ export const documentExtraIds = [
   "feature-debt",
   "feature-ai-connection",
   "security",
-] as const satisfies readonly DocumentScene[];
+] as const satisfies ReadonlyArray<DocumentScene>;
 
-export const documentScenes: readonly DocumentScene[] = [...documentSceneIds, ...documentExtraIds];
+export const documentScenes: ReadonlyArray<DocumentScene> = [
+  ...documentSceneIds,
+  ...documentExtraIds,
+];
 
 /** Every shape in a picture, with the surface it sits on, depth first. */
 export function walkDocument(
   picture: DocumentPicture,
-): { shape: DocumentShape; surface: DocumentSurface; piece: DocumentPiece }[] {
-  const out: { shape: DocumentShape; surface: DocumentSurface; piece: DocumentPiece }[] = [];
+): Array<{ shape: DocumentShape; surface: DocumentSurface; piece: DocumentPiece }> {
+  const out: Array<{ shape: DocumentShape; surface: DocumentSurface; piece: DocumentPiece }> = [];
   const visit = (p: DocumentPiece) => {
     for (const shape of p.shapes) {
       out.push({ shape, surface: p.surface, piece: p });
-      if (shape.kind === "piece") visit(shape);
+      if (shape.kind === "piece") {
+        visit(shape);
+      }
     }
   };
-  for (const p of picture.pieces) visit(p);
+  for (const p of picture.pieces) {
+    visit(p);
+  }
   return out;
 }

@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
 import { controlProps, FormField } from "../FormField/FormField";
-import { Select, type SelectProps } from "./Select";
+import { Select } from "./Select";
+import type { SelectProps } from "./Select";
 
 const meta: Meta<typeof Select> = {
   title: "2. Primitives/Select",

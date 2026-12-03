@@ -65,7 +65,9 @@ export const Uuid = z.uuid();
 /** YYYY-MM-DD with a calendar check (rejects 2026-02-30). */
 export const IsoDate = z.string().refine((value) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return false;
+  if (!match) {
+    return false;
+  }
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const date = new Date(Date.UTC(year, month - 1, day));
   return (

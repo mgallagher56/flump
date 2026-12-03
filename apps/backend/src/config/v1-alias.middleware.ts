@@ -28,7 +28,9 @@ export function setDeprecationHeaders(
 ): void {
   res.setHeader("Deprecation", "true");
   res.setHeader("Link", `<${successorPath}>; rel="successor-version"`);
-  if (UNVERSIONED_SUNSET) res.setHeader("Sunset", UNVERSIONED_SUNSET);
+  if (UNVERSIONED_SUNSET) {
+    res.setHeader("Sunset", UNVERSIONED_SUNSET);
+  }
 }
 
 /**
@@ -41,7 +43,9 @@ export function setDeprecationHeaders(
 export function v1AliasMiddleware(req: Request, res: Response, next: NextFunction): void {
   if (V1_PATTERN.test(req.url)) {
     req.url = req.url.replace(V1_PATTERN, "") || "/";
-    if (req.url.startsWith("?")) req.url = `/${req.url}`;
+    if (req.url.startsWith("?")) {
+      req.url = `/${req.url}`;
+    }
   } else {
     const path = req.url.split("?")[0] ?? "/";
     if (path !== "/" && !NOT_DEPRECATED.test(path)) {

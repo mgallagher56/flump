@@ -60,8 +60,8 @@ export interface SeedBudgetEntry {
 export interface Persona {
   name: PersonaName;
   profile: Record<string, unknown>;
-  accounts: SeedAccount[];
-  budget: SeedBudgetEntry[];
+  accounts: Array<SeedAccount>;
+  budget: Array<SeedBudgetEntry>;
   /** Data beyond accounts and budget: only the "everything" persona has it (seedExtras). */
   extras?: PersonaExtras;
 }
@@ -98,7 +98,7 @@ export const RENTER: Persona = {
   profile: {
     firstName: "Sam",
     employmentType: "employed",
-    annualSalary: 32000,
+    annualSalary: 32_000,
     monthlyTakeHome: 2085,
     taxRegion: "ENGLAND",
     birthYear: birthYear(29),
@@ -143,7 +143,7 @@ export const RENTER: Persona = {
     {
       name: "Student loan",
       type: "Student Loan",
-      balance: 38500,
+      balance: 38_500,
       interestRate: 6.2,
       studentLoanPlan: "PLAN_2",
       monthlyChange: 120,
@@ -171,7 +171,7 @@ export const HOMEOWNER: Persona = {
   profile: {
     firstName: "Alex",
     employmentType: "employed",
-    annualSalary: 58000,
+    annualSalary: 58_000,
     monthlyTakeHome: 3450,
     taxRegion: "ENGLAND",
     birthYear: birthYear(44),
@@ -201,17 +201,17 @@ export const HOMEOWNER: Persona = {
     {
       name: "Cash ISA",
       type: "Saving",
-      balance: 10000,
+      balance: 10_000,
       interestRate: 4.2,
       monthlyContribution: 100,
       monthlyChange: 135,
     },
-    { name: "Home", type: "Property", balance: 310000, monthlyChange: 500 },
+    { name: "Home", type: "Property", balance: 310_000, monthlyChange: 500 },
     {
       // 4.5% over 218 months on £186,000 is a £1,250 monthly repayment.
       name: "Residential mortgage",
       type: "Mortgage",
-      balance: 186000,
+      balance: 186_000,
       interestRate: 4.5,
       termMonths: 218,
       monthlyContribution: 1250,
@@ -221,7 +221,7 @@ export const HOMEOWNER: Persona = {
     {
       name: "Workplace pension",
       type: "Pension",
-      balance: 96000,
+      balance: 96_000,
       interestRate: 5,
       // No monthlyContribution: the salary percentages above already pay into this pot, and the
       // pension page adds a pot's own contribution on top (it would count twice).
@@ -273,7 +273,7 @@ export const DEBT_PAYER: Persona = {
   profile: {
     firstName: "Jordan",
     employmentType: "employed",
-    annualSalary: 41000,
+    annualSalary: 41_000,
     monthlyTakeHome: 2610,
     taxRegion: "SCOTLAND",
     birthYear: birthYear(36),
@@ -301,7 +301,7 @@ export const DEBT_PAYER: Persona = {
     {
       name: "Workplace pension",
       type: "Pension",
-      balance: 21000,
+      balance: 21_000,
       interestRate: 5,
       monthlyChange: 280,
     },
@@ -365,7 +365,7 @@ export const SELF_EMPLOYED: Persona = {
   profile: {
     firstName: "Robin",
     employmentType: "self-employed",
-    annualSalary: 46000,
+    annualSalary: 46_000,
     monthlyTakeHome: 3050,
     taxRegion: "WALES",
     birthYear: birthYear(47),
@@ -393,12 +393,12 @@ export const SELF_EMPLOYED: Persona = {
       monthlyContribution: 650,
       monthlyChange: 650,
     },
-    { name: "Home", type: "Property", balance: 240000, monthlyChange: 300 },
-    { name: "Rental flat", type: "Property", balance: 165000, monthlyChange: 200 },
+    { name: "Home", type: "Property", balance: 240_000, monthlyChange: 300 },
+    { name: "Rental flat", type: "Property", balance: 165_000, monthlyChange: 200 },
     {
       name: "Buy-to-let mortgage",
       type: "Mortgage",
-      balance: 92000,
+      balance: 92_000,
       interestRate: 5.1,
       termMonths: 180,
       monthlyContribution: 391,
@@ -408,7 +408,7 @@ export const SELF_EMPLOYED: Persona = {
     {
       name: "Personal pension",
       type: "Pension",
-      balance: 54000,
+      balance: 54_000,
       interestRate: 5,
       monthlyContribution: 300,
       monthlyChange: 520,
@@ -438,7 +438,7 @@ export const NEAR_RETIREMENT: Persona = {
   profile: {
     firstName: "Morgan",
     employmentType: "employed",
-    annualSalary: 38000,
+    annualSalary: 38_000,
     monthlyTakeHome: 2480,
     taxRegion: "NORTHERN_IRELAND",
     birthYear: birthYear(61),
@@ -458,7 +458,7 @@ export const NEAR_RETIREMENT: Persona = {
     {
       name: "Stocks and shares ISA",
       type: "Investment",
-      balance: 48000,
+      balance: 48_000,
       interestRate: 5,
       monthlyContribution: 200,
       monthlyChange: 400,
@@ -466,29 +466,29 @@ export const NEAR_RETIREMENT: Persona = {
     {
       name: "Premium bonds",
       type: "Saving",
-      balance: 15000,
+      balance: 15_000,
       interestRate: 3.6,
       monthlyChange: 0,
     },
-    { name: "Home", type: "Property", balance: 285000, monthlyChange: 350 },
+    { name: "Home", type: "Property", balance: 285_000, monthlyChange: 350 },
     {
       name: "Current workplace pension",
       type: "Pension",
-      balance: 142000,
+      balance: 142_000,
       interestRate: 5,
       monthlyChange: 1100,
     },
     {
       name: "Earlier workplace pension",
       type: "Pension",
-      balance: 63000,
+      balance: 63_000,
       interestRate: 4,
       monthlyChange: 210,
     },
     {
       name: "SIPP",
       type: "Pension",
-      balance: 37000,
+      balance: 37_000,
       interestRate: 5,
       monthlyContribution: 150,
       monthlyChange: 300,
@@ -521,7 +521,7 @@ export const EVERYTHING: Persona = {
   profile: {
     firstName: "Charlie",
     employmentType: "employed",
-    annualSalary: 74000,
+    annualSalary: 74_000,
     monthlyTakeHome: 4310,
     taxRegion: "ENGLAND",
     birthYear: birthYear(52),
@@ -573,7 +573,7 @@ export const EVERYTHING: Persona = {
     {
       name: "Easy access savings",
       type: "Saving",
-      balance: 12400,
+      balance: 12_400,
       interestRate: 4.3,
       monthlyContribution: 250,
       monthlyChange: 290,
@@ -581,7 +581,7 @@ export const EVERYTHING: Persona = {
     {
       name: "Cash ISA",
       type: "Saving",
-      balance: 20000,
+      balance: 20_000,
       interestRate: 4.5,
       monthlyContribution: 300,
       monthlyChange: 370,
@@ -589,7 +589,7 @@ export const EVERYTHING: Persona = {
     {
       name: "Stocks and shares ISA",
       type: "Investment",
-      balance: 86500,
+      balance: 86_500,
       interestRate: 5,
       monthlyContribution: 500,
       monthlyChange: 860,
@@ -597,14 +597,14 @@ export const EVERYTHING: Persona = {
     {
       name: "General investment account",
       type: "Investment",
-      balance: 31200,
+      balance: 31_200,
       interestRate: 5,
       monthlyChange: 130,
     },
     {
       name: "Home",
       type: "Property",
-      balance: 525000,
+      balance: 525_000,
       monthlyChange: 900,
       ownership: "joint",
       sharePercent: 50,
@@ -613,7 +613,7 @@ export const EVERYTHING: Persona = {
       // 4.2% over 240 months on £312,000 is about £1,924 a month; the user's half is £962.
       name: "Residential mortgage",
       type: "Mortgage",
-      balance: 312000,
+      balance: 312_000,
       interestRate: 4.2,
       termMonths: 240,
       monthlyContribution: 1924,
@@ -622,11 +622,11 @@ export const EVERYTHING: Persona = {
       ownership: "joint",
       sharePercent: 50,
     },
-    { name: "Rental flat", type: "Property", balance: 230000, monthlyChange: 250 },
+    { name: "Rental flat", type: "Property", balance: 230_000, monthlyChange: 250 },
     {
       name: "Buy-to-let mortgage",
       type: "Mortgage",
-      balance: 138000,
+      balance: 138_000,
       interestRate: 5.4,
       termMonths: 204,
       monthlyContribution: 621,
@@ -636,14 +636,14 @@ export const EVERYTHING: Persona = {
     {
       name: "Workplace pension",
       type: "Pension",
-      balance: 241000,
+      balance: 241_000,
       interestRate: 5,
       monthlyChange: 2100,
     },
     {
       name: "Personal pension",
       type: "Pension",
-      balance: 58700,
+      balance: 58_700,
       interestRate: 5,
       monthlyContribution: 250,
       monthlyChange: 480,
@@ -659,7 +659,7 @@ export const EVERYTHING: Persona = {
     {
       name: "Car finance",
       type: "Loan",
-      balance: 14300,
+      balance: 14_300,
       interestRate: 6.9,
       monthlyContribution: 395,
       termMonths: 40,
@@ -777,7 +777,7 @@ export const EVERYTHING: Persona = {
     retirementPlan: {
       retirementAge: 63,
       planToAge: 95,
-      target: { kind: "typed", yearlyAmount: 36000 },
+      target: { kind: "typed", yearlyAmount: 36_000 },
       statePensionAge: 67,
     },
     aiConnectionName: "Audit assistant",
@@ -814,9 +814,9 @@ interface SeedPlan {
   persona: PersonaName;
   profile: Record<string, unknown>;
   accounts: Array<Record<string, unknown>>;
-  budget: SeedBudgetEntry[];
+  budget: Array<SeedBudgetEntry>;
   /** Oldest first: the month and each account's value, in `accounts` order. */
-  history: Array<{ month: string; values: number[] }>;
+  history: Array<{ month: string; values: Array<number> }>;
 }
 
 function planFor(persona: Persona, now: Date): SeedPlan {
@@ -861,7 +861,9 @@ export interface PersonaResult {
  */
 export async function agreeToTermsIfAsked(page: Page): Promise<void> {
   await page.goto("/terms-acceptance");
-  if (new URL(page.url()).pathname !== "/terms-acceptance") return;
+  if (new URL(page.url()).pathname !== "/terms-acceptance") {
+    return;
+  }
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: /^(Agree and continue|Continue)$/ }).click();
   await page.waitForURL((url) => url.pathname !== "/terms-acceptance");
@@ -875,12 +877,14 @@ export async function applyPersona(page: Page, name: PersonaName): Promise<Perso
   const binding = await allowRateLimitRetry(page);
   const outcome = await page.evaluate(
     async ({ seed, binding }) => {
-      const failures: string[] = [];
+      const failures: Array<string> = [];
       // On a 429, the Node side decides whether to wait and retry once (rate-limit-retry.ts,
       // onRateLimited). No binding: this suite does not retry.
       const send = async (path: string, init: RequestInit): Promise<Response> => {
         const response = await fetch(`/api${path}`, init);
-        if (response.status !== 429 || !binding) return response;
+        if (response.status !== 429 || !binding) {
+          return response;
+        }
         const decide = (window as unknown as Record<string, unknown>)[binding] as (
           method: string,
           path: string,
@@ -891,7 +895,9 @@ export async function applyPersona(page: Page, name: PersonaName): Promise<Perso
           path,
           response.headers.get("Retry-After"),
         );
-        if (waitMs === null) return response;
+        if (waitMs === null) {
+          return response;
+        }
         await new Promise((resolve) => setTimeout(resolve, waitMs));
         return fetch(`/api${path}`, init);
       };
@@ -920,11 +926,13 @@ export async function applyPersona(page: Page, name: PersonaName): Promise<Perso
         string,
         unknown
       > | null;
-      const accounts = ((await call("/accounts")) as Row[] | null) ?? [];
-      const entries = ((await call("/budget-entries")) as Row[] | null) ?? [];
-      if (failures.length > 0) return { failures, unchanged: false, reset: false };
+      const accounts = ((await call("/accounts")) as Array<Row> | null) ?? [];
+      const entries = ((await call("/budget-entries")) as Array<Row> | null) ?? [];
+      if (failures.length > 0) {
+        return { failures, unchanged: false, reset: false };
+      }
 
-      const sameSet = (a: string[], b: string[]) =>
+      const sameSet = (a: Array<string>, b: Array<string>) =>
         a.length === b.length && [...a].sort().join("|") === [...b].sort().join("|");
       // The browser proxy allows no GET of the profile (services/api-proxy.server.ts), so the
       // profile reads as null here; then only the accounts and budget decide. Without this, every
@@ -949,17 +957,22 @@ export async function applyPersona(page: Page, name: PersonaName): Promise<Perso
               `${e.name}:${e.amount}:${Boolean(e.isEssential)}:${(e as { frequency?: string }).frequency ?? "monthly"}`,
           ),
         );
-      if (matches) return { failures, unchanged: true, reset: false };
+      if (matches) {
+        return { failures, unchanged: true, reset: false };
+      }
 
       const hasData = accounts.length > 0 || entries.length > 0 || profile?.annualSalary != null;
-      if (hasData)
+      if (hasData) {
         await call("/user-profile/reset-financial-data", "POST", { confirmation: "RESET" });
-      if (failures.length > 0) return { failures, unchanged: false, reset: hasData };
+      }
+      if (failures.length > 0) {
+        return { failures, unchanged: false, reset: hasData };
+      }
 
       // Onboarded first: finishing onboarding after the accounts exist would record this month's
       // snapshot (E30 D8), and the persona is a returning user whose check-in is still due.
       await call("/user-profile", "PATCH", { ...seed.profile, onboardingCompleted: true });
-      const ids: string[] = [];
+      const ids: Array<string> = [];
       for (const account of seed.accounts) {
         const created = (await call("/accounts", "POST", account)) as { id: string } | null;
         ids.push(created?.id ?? "");
@@ -986,14 +999,18 @@ export async function applyPersona(page: Page, name: PersonaName): Promise<Perso
     { seed: plan, binding },
   );
 
-  if (outcome.reset) recordDestructive("POST", "/user-profile/reset-financial-data");
+  if (outcome.reset) {
+    recordDestructive("POST", "/user-profile/reset-financial-data");
+  }
   if (outcome.failures.length > 0) {
     throw new Error(
       `Seeding the ${name} persona through /api failed: ${outcome.failures.join(", ")}`,
     );
   }
   const extras = PERSONAS[name].extras;
-  if (extras) await seedExtras(extras);
+  if (extras) {
+    await seedExtras(extras);
+  }
   return { persona: name, unchanged: outcome.unchanged, reset: outcome.reset };
 }
 
@@ -1023,14 +1040,16 @@ async function seedExtras(extras: PersonaExtras): Promise<void> {
   // (apps/web/app/utils/auth.server.ts DEV_ACCESS_TOKEN). Only a dev-bypass backend accepts it.
   const auth = { Authorization: `Bearer ${["mock", "session", "token"].join("-")}` };
   const failures = await (async (s: typeof seed) => {
-    const failures: string[] = [];
+    const failures: Array<string> = [];
     const call = async (path: string, method = "GET", body?: unknown, headers = {}) => {
       const response = await fetch(`${BACKEND_URL}${path}`, {
         method,
         headers: { "Content-Type": "application/json", ...auth, ...headers },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      if (!response.ok) failures.push(`${method} ${path} ${response.status}`);
+      if (!response.ok) {
+        failures.push(`${method} ${path} ${response.status}`);
+      }
       const json = response.ok ? ((await response.json().catch(() => null)) as unknown) : null;
       return { json, etag: response.headers.get("etag") };
     };
@@ -1048,13 +1067,17 @@ async function seedExtras(extras: PersonaExtras): Promise<void> {
 
     const records = rows((await call("/tax-records")).json);
     for (const record of s.extras.taxRecords) {
-      if (records.some((r) => r.name === record.name)) continue;
+      if (records.some((r) => r.name === record.name)) {
+        continue;
+      }
       await call("/tax-records", "POST", { ...record, frequency: "monthly", date: s.taxYearStart });
     }
 
     const plan = await call("/retirement-plan");
     const saved = (plan.json as { plan?: { id?: string | null } } | null)?.plan;
-    if (!saved?.id) await call("/retirement-plan", "PUT", s.extras.retirementPlan);
+    if (!saved?.id) {
+      await call("/retirement-plan", "PUT", s.extras.retirementPlan);
+    }
 
     const tokens = rows((await call("/mcp-tokens")).json);
     if (!tokens.some((t) => t.name === s.extras.aiConnectionName)) {
@@ -1071,13 +1094,14 @@ async function seedExtras(extras: PersonaExtras): Promise<void> {
           await call("/imports", "POST", {
             idempotencyKey: key,
             accounts: [{ ref: "acc1", name: s.extras.importAccountName, type: "Investment" }],
-            balances: [{ accountRef: "acc1", month, value: 29800 }],
+            balances: [{ accountRef: "acc1", month, value: 29_800 }],
           })
         ).json as { id?: string; batch?: { id?: string } } | null;
       const committed = await stage("phone-audit-commit", s.commitMonth);
       const id = committed?.id ?? committed?.batch?.id;
-      if (id && target?.id)
+      if (id && target?.id) {
         await call(`/imports/${id}/commit`, "POST", { accountMap: { acc1: target.id } });
+      }
       await stage("phone-audit-staged", s.stageMonth);
     }
     return failures;

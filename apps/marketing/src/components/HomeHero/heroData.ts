@@ -1,8 +1,5 @@
-import {
-  buildFinancialPicture,
-  SAMPLE_HOUSEHOLDS,
-  type SampleHousehold,
-} from "@flump/finance-engine";
+import { buildFinancialPicture, SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
+import type { SampleHousehold } from "@flump/finance-engine";
 import { breathingRoomValue } from "@repo/ui";
 
 /**
@@ -14,7 +11,7 @@ import { breathingRoomValue } from "@repo/ui";
 type Fixture = SampleHousehold["fixture"];
 
 const balanceOf = (a?: { balance?: unknown }) => Number(a?.balance ?? 0);
-const sum = (entries: readonly { amount: number }[]) =>
+const sum = (entries: ReadonlyArray<{ amount: number }>) =>
   entries.reduce((total, entry) => total + entry.amount, 0);
 
 const gbp = new Intl.NumberFormat("en-GB", {
@@ -105,7 +102,7 @@ export interface HeroSource {
 }
 
 /** The "Made from" rows, in the order their pieces arrive. */
-export const HERO_SOURCES: readonly HeroSource[] = [
+export const HERO_SOURCES: ReadonlyArray<HeroSource> = [
   {
     key: "card",
     name: "Cash and savings",

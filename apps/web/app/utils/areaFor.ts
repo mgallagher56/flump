@@ -6,17 +6,37 @@ import type { OrbArea } from "@repo/ui";
  * Assessment and tax; pension covers retirement; anything unnamed is `other`.
  */
 export function areaFor(pathname: string): OrbArea {
-  if (pathname === "/" || pathname === "/app" || pathname === "/app/") return "home";
+  if (pathname === "/" || pathname === "/app" || pathname === "/app/") {
+    return "home";
+  }
   const under = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
-  if (under("/app/accounts")) return "accounts";
-  if (under("/app/budget")) return "budget";
-  if (under("/app/take-home") || under("/app/self-assessment") || under("/app/tax")) return "pay";
-  if (under("/app/debt")) return "debt";
-  if (under("/app/mortgage") || under("/app/mortgage-estimates")) return "mortgage";
-  if (under("/app/savings")) return "savings";
-  if (under("/app/pension") || under("/app/retirement")) return "pension";
-  if (under("/app/onboarding")) return "onboarding";
-  if (under("/app/profile")) return "settings";
+  if (under("/app/accounts")) {
+    return "accounts";
+  }
+  if (under("/app/budget")) {
+    return "budget";
+  }
+  if (under("/app/take-home") || under("/app/self-assessment") || under("/app/tax")) {
+    return "pay";
+  }
+  if (under("/app/debt")) {
+    return "debt";
+  }
+  if (under("/app/mortgage") || under("/app/mortgage-estimates")) {
+    return "mortgage";
+  }
+  if (under("/app/savings")) {
+    return "savings";
+  }
+  if (under("/app/pension") || under("/app/retirement")) {
+    return "pension";
+  }
+  if (under("/app/onboarding")) {
+    return "onboarding";
+  }
+  if (under("/app/profile")) {
+    return "settings";
+  }
   return "other";
 }
 

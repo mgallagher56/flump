@@ -48,7 +48,9 @@ describe("check-in account labels", () => {
 describe("CheckInPreview", () => {
   const renter = checkInAccountsFor("renter");
   const [first, second] = renter;
-  if (!first || !second) throw new Error("renter fixture needs two accounts");
+  if (!first || !second) {
+    throw new Error("renter fixture needs two accounts");
+  }
 
   it("renders the first account and steps with No change and Back", () => {
     render(<CheckInPreview household="renter" id="test-checkin" />);
@@ -103,7 +105,9 @@ describe("CheckInPreview", () => {
   it("shows the homeowner mortgage in sentence case with its saved balance", () => {
     const owner = checkInAccountsFor("homeowner");
     const mortgage = owner.find((a) => a.type === "Mortgage");
-    if (!mortgage) throw new Error("homeowner fixture needs a mortgage");
+    if (!mortgage) {
+      throw new Error("homeowner fixture needs a mortgage");
+    }
     render(<CheckInPreview household="homeowner" id="test-checkin-owner" />);
 
     for (let i = 0; i < owner.indexOf(mortgage); i++) {
@@ -128,7 +132,9 @@ describe("check-in labels, edge cases", () => {
     const accounts = SAMPLE_HOUSEHOLDS.renter.fixture.accounts;
     const before = checkInAccountsFor("renter").length;
     const valid = accounts[0];
-    if (!valid) throw new Error("renter fixture needs an account");
+    if (!valid) {
+      throw new Error("renter fixture needs an account");
+    }
     // Each broken copy differs from a valid account in one field only.
     const broken = [
       { ...valid, id: "" },
@@ -151,7 +157,9 @@ describe("CheckInPreview steps", () => {
   const renter = checkInAccountsFor("renter");
   const owner = checkInAccountsFor("homeowner");
   const [first, second, third] = renter;
-  if (!first || !second || !third) throw new Error("renter fixture needs three accounts");
+  if (!first || !second || !third) {
+    throw new Error("renter fixture needs three accounts");
+  }
 
   it("shows no Back button on the first account", () => {
     render(<CheckInPreview household="renter" id="t" />);
@@ -242,7 +250,9 @@ describe("CheckInPreview steps", () => {
     fireEvent.click(screen.getByTestId("t-reset"));
     // The first field shows the saved balance again, not the typed 1234.
     expect((screen.getByLabelText("New balance") as HTMLInputElement).value).not.toMatch(/1,?234/);
-    for (let i = 0; i < renter.length; i++) fireEvent.click(screen.getByTestId("t-no-change"));
+    for (let i = 0; i < renter.length; i++) {
+      fireEvent.click(screen.getByTestId("t-no-change"));
+    }
     expect(screen.getByText(`${gbp(first.savedBalance)} (confirmed)`)).toBeDefined();
     expect(screen.queryByText(/\(updated\)/)).toBeNull();
   });
@@ -250,7 +260,9 @@ describe("CheckInPreview steps", () => {
   it("shows the account type beside a name that does not already say it", () => {
     render(<CheckInPreview household="homeowner" id="t" />);
     const cash = owner[0];
-    if (!cash || cash.name === cash.type) throw new Error("homeowner fixture changed");
+    if (!cash || cash.name === cash.type) {
+      throw new Error("homeowner fixture changed");
+    }
     expect(screen.getByText(cash.type)).toBeDefined();
   });
 

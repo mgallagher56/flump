@@ -38,14 +38,14 @@ beforeEach(() => {
   mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts: [] });
 });
 
-const openAdd = async (accounts: unknown[] = [], partnerMode = false) => {
+const openAdd = async (accounts: Array<unknown> = [], partnerMode = false) => {
   mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
   const utils = customRender(<AddEditAccountsDialogBtn partnerMode={partnerMode} />);
   await utils.user.click(utils.getByText("addAccount"));
   return utils;
 };
 
-const openEdit = async (accounts: unknown[], accountId: string, partnerMode = false) => {
+const openEdit = async (accounts: Array<unknown>, accountId: string, partnerMode = false) => {
   mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
   const utils = customRender(
     <AddEditAccountsDialogBtn accountId={accountId} isEditAccount partnerMode={partnerMode} />,
@@ -58,7 +58,7 @@ describe("an add sends the fields its type shows", () => {
   // Each type added with the name "X" and 500 typed in the balance (or amount owed) field.
   // Always: intent, requestId, name, type, ownership "sole" (no Partner mode) and the balance.
   // A debt (Mortgage, Loan, Credit Card, Overdraft, Student Loan) sends 500 owed as "-500".
-  const cases: [string, Record<string, string>][] = [
+  const cases: Array<[string, Record<string, string>]> = [
     ["Current", { balance: "500" }],
     // Saving and Investment have kinds, so the empty kind is sent too.
     ["Saving", { accountSubtype: "", balance: "500" }],
@@ -238,7 +238,7 @@ describe("an edit sends only what changed", () => {
       name: "Mortgage",
       type: "Mortgage",
       accountSubtype: "residential_mortgage",
-      balance: -200000,
+      balance: -200_000,
       interestRate: 4.5,
       monthlyContribution: 1000,
       termMonths: 300,

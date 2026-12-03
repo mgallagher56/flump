@@ -1,6 +1,7 @@
 import { Slot } from "@radix-ui/react-slot";
 import type { ComponentProps, MouseEvent } from "react";
-import { cx, type RecipeVariantProps } from "../../../styled-system/css";
+import { cx } from "../../../styled-system/css";
+import type { RecipeVariantProps } from "../../../styled-system/css";
 import { LiveRegion } from "../LiveRegion";
 import {
   buttonContentRecipe,
@@ -120,7 +121,9 @@ export const Button = ({
   // A save-confirming button (one given `saved` at all) carries a polite live region beside it, so
   // "Saved" is spoken: the visible swap is hidden from assistive technology, and a live region
   // inside a button is not reliably read.
-  if (saved === undefined) return control;
+  if (saved === undefined) {
+    return control;
+  }
   return (
     <>
       {control}

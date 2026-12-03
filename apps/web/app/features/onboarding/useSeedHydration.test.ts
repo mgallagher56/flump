@@ -15,7 +15,7 @@ describe("useSeedHydration", () => {
 
   it("ignores a seed older than a day", () => {
     persistOnboardingSeed({
-      annualIncome: 50000,
+      annualIncome: 50_000,
       timestamp: Date.now() - 25 * 60 * 60 * 1000,
     } as never);
     const apply = vi.fn();
@@ -26,14 +26,14 @@ describe("useSeedHydration", () => {
 
   it("applies only what a fresh seed carries and shows the banner", () => {
     persistOnboardingSeed({
-      annualIncome: 75000,
-      initialCashSavings: 18000,
+      annualIncome: 75_000,
+      initialCashSavings: 18_000,
       timestamp: Date.now(),
     } as never);
     const apply = vi.fn();
     const { result } = renderHook(() => useSeedHydration(apply));
     expect(apply).toHaveBeenCalledWith(
-      expect.objectContaining({ grossSalary: 75000, cashSavings: 18000 }),
+      expect.objectContaining({ grossSalary: 75_000, cashSavings: 18_000 }),
     );
     expect(result.current.showBanner).toBe(true);
     expect(result.current.seedHasNumbers).toBe(true);
@@ -51,14 +51,14 @@ describe("useSeedHydration", () => {
 
 describe("valuesFromSeed", () => {
   it("leaves unset balances null", () => {
-    const patch = valuesFromSeed({ annualIncome: 60000, timestamp: Date.now() } as never);
-    expect(patch.grossSalary).toBe(60000);
+    const patch = valuesFromSeed({ annualIncome: 60_000, timestamp: Date.now() } as never);
+    expect(patch.grossSalary).toBe(60_000);
     expect(patch.mortgageBalance).toBeNull();
     expect(patch.unsecuredDebt).toBeNull();
   });
 
   it("never presumes renting, or a default rent or spending, when the seed has no housing answer", () => {
-    const patch = valuesFromSeed({ annualIncome: 60000, timestamp: Date.now() } as never);
+    const patch = valuesFromSeed({ annualIncome: 60_000, timestamp: Date.now() } as never);
     expect(patch.housingStatus).toBeUndefined();
     expect(patch.monthlyHousingCost).toBeUndefined();
     expect(patch.monthlyOtherOutgoings).toBeUndefined();
@@ -66,7 +66,7 @@ describe("valuesFromSeed", () => {
 
   it("carries a living with family answer and its amount", () => {
     const patch = valuesFromSeed({
-      annualIncome: 60000,
+      annualIncome: 60_000,
       housingStatus: "LIVING_WITH_FAMILY",
       monthlyHousingCost: 200,
       timestamp: Date.now(),
@@ -78,11 +78,11 @@ describe("valuesFromSeed", () => {
 
   it("reads a mortgage balance as a mortgage", () => {
     const patch = valuesFromSeed({
-      mortgageBalance: 150000,
-      propertyValue: 300000,
+      mortgageBalance: 150_000,
+      propertyValue: 300_000,
       timestamp: Date.now(),
     } as never);
     expect(patch.housingStatus).toBe("mortgage");
-    expect(patch.propertyValue).toBe(300000);
+    expect(patch.propertyValue).toBe(300_000);
   });
 });

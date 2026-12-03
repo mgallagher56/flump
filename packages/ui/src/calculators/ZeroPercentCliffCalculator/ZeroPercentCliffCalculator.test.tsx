@@ -47,7 +47,9 @@ describe("ZeroPercentCliffCalculator", () => {
       ZERO_PERCENT_COPY.kpiInterest,
       ZERO_PERCENT_COPY.kpiInterestSubtext,
     ];
-    for (const w of words) expect(w.replace("0%", "")).not.toMatch(/[0-9£]/);
+    for (const w of words) {
+      expect(w.replace("0%", "")).not.toMatch(/[0-9£]/);
+    }
     // Three figures in the cards: payment, amount left and interest.
     expect(cards.textContent?.match(/£[0-9,]+/g)).toHaveLength(3);
   });

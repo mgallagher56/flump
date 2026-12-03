@@ -8,8 +8,8 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 const mocks = vi.hoisted(() => {
   const workosLoader = vi.fn();
   // Recorded at import time because the global test setup clears mock call history between tests.
-  const authLoaderArgs: unknown[] = [];
-  const authLoader = vi.fn((...args: unknown[]) => {
+  const authLoaderArgs: Array<unknown> = [];
+  const authLoader = vi.fn((...args: Array<unknown>) => {
     authLoaderArgs.push(...args);
     return workosLoader;
   });

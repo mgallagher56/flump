@@ -6,7 +6,6 @@ import { Transaction } from "../../src/entities/transaction.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { ROUTE_MATRIX } from "./matrix";
 import {
-  type AuthzHarness,
   bootAuthzHarness,
   expectProbeRejected,
   MISSING_ID,
@@ -16,6 +15,7 @@ import {
   USER_A,
   USER_B,
 } from "./support";
+import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
@@ -372,7 +372,9 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
       expectProbeRejected(bCreate);
       await expectAccountUntouched();
       const bRows = await accounts().findBy({ userId: USER_B });
-      for (const row of bRows) expect(row.id).not.toBe(accountId);
+      for (const row of bRows) {
+        expect(row.id).not.toBe(accountId);
+      }
       expect(await accounts().findBy({ userId: USER_A })).toHaveLength(2);
       ran("POST /accounts");
     });
@@ -397,8 +399,8 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
 
     it("POST /accounts/mortgage-with-property: A 201 linked pair; B cannot re-parent it or link A's property", async () => {
       const own = await h.call("post", "/accounts/mortgage-with-property", h.tokens.a, {
-        mortgage: { name: "A mortgage", balance: 186000 },
-        property: { balance: 310000 },
+        mortgage: { name: "A mortgage", balance: 186_000 },
+        property: { balance: 310_000 },
       });
       expect(own.status).toBe(201);
       expect(own.body.mortgage.linkedAccountId).toBe(own.body.property.id);

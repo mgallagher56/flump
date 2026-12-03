@@ -9,11 +9,13 @@ import { collectTrackedFiles, trackedFiles } from "./scan";
 // machine (untracked or ignored) must never reach their counts.
 let dir = "";
 afterEach(() => {
-  if (dir) rmSync(dir, { recursive: true, force: true });
+  if (dir) {
+    rmSync(dir, { recursive: true, force: true });
+  }
   dir = "";
 });
 
-function repoWith(files: Record<string, string>, track: string[]): string {
+function repoWith(files: Record<string, string>, track: Array<string>): string {
   dir = mkdtempSync(join(tmpdir(), "scan-tracked-"));
   execFileSync("git", ["init", "-q"], { cwd: dir });
   for (const [rel, body] of Object.entries(files)) {

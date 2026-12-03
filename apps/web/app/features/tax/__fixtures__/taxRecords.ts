@@ -1,4 +1,5 @@
-import { calculateUKTax, type TaxRecord } from "@flump/finance-engine";
+import { calculateUKTax } from "@flump/finance-engine";
+import type { TaxRecord } from "@flump/finance-engine";
 
 const base = {
   userId: "user-1",
@@ -11,7 +12,7 @@ const base = {
   updatedAt: "2026-04-06T00:00:00Z",
 } as const;
 
-export const taxRecordsFixture: TaxRecord[] = [
+export const taxRecordsFixture: Array<TaxRecord> = [
   {
     ...base,
     id: "r1",
@@ -85,7 +86,7 @@ export const taxRecordsFixture: TaxRecord[] = [
 ];
 
 /** `count` one-off records in 2026/27, to exercise pagination. */
-export const manyRecords = (count: number): TaxRecord[] =>
+export const manyRecords = (count: number): Array<TaxRecord> =>
   Array.from({ length: count }, (_, i) => ({
     ...base,
     id: `m${i + 1}`,
@@ -98,4 +99,4 @@ export const manyRecords = (count: number): TaxRecord[] =>
     date: `2026-05-${String((i % 28) + 1).padStart(2, "0")}`,
   }));
 
-export const taxResultFixture = calculateUKTax("2026/27", taxRecordsFixture, 52000, 50);
+export const taxResultFixture = calculateUKTax("2026/27", taxRecordsFixture, 52_000, 50);

@@ -77,8 +77,12 @@ export function rowLine(
   currentMonth: CheckInMonth,
   lastCheckInMonth: CheckInMonth | null | undefined,
 ): string {
-  if (lastCheckInMonth) return `Last check-in: ${monthLabel(lastCheckInMonth)}`;
-  if (lastCheckInMonth === null) return "No monthly check-in yet";
+  if (lastCheckInMonth) {
+    return `Last check-in: ${monthLabel(lastCheckInMonth)}`;
+  }
+  if (lastCheckInMonth === null) {
+    return "No monthly check-in yet";
+  }
   return `Record your ${monthName(currentMonth)} balances`;
 }
 
@@ -110,7 +114,9 @@ export function progressText(position: number, total: number): string {
 
 /** The figure "No change" keeps: the saved current balance (D22), or no figure yet. */
 export function lastFigureText(lastValue: number | null): string {
-  if (lastValue === null) return "No balance recorded yet";
+  if (lastValue === null) {
+    return "No balance recorded yet";
+  }
   return `Current balance: ${wholePounds(lastValue)}`;
 }
 
@@ -134,10 +140,16 @@ export function cardSummary(input: {
   outsideNetWorth?: boolean;
 }): string {
   const parts = [input.name];
-  if (input.type) parts.push(input.type);
+  if (input.type) {
+    parts.push(input.type);
+  }
   parts.push(input.figure === null ? "no balance recorded yet" : wholePounds(input.figure));
-  if (input.lastMonth) parts.push(`recorded in ${monthLabel(input.lastMonth)}`);
-  if (input.outsideNetWorth) parts.push("not counted in net worth");
+  if (input.lastMonth) {
+    parts.push(`recorded in ${monthLabel(input.lastMonth)}`);
+  }
+  if (input.outsideNetWorth) {
+    parts.push("not counted in net worth");
+  }
   parts.push(`account ${input.position} of ${input.total}`);
   return parts.join(", ");
 }
@@ -163,8 +175,12 @@ export function statementPromptText(p: StatementPrompt): string {
 
 /** A done card: "Updated £3,400", "No change" or "Calculated £185,447". */
 export function doneText(kind: "updated" | "noChange" | "calculated", value: number): string {
-  if (kind === "noChange") return CHECK_IN.noChange;
-  if (kind === "calculated") return `${CHECK_IN.calculated} ${wholePounds(value)}`;
+  if (kind === "noChange") {
+    return CHECK_IN.noChange;
+  }
+  if (kind === "calculated") {
+    return `${CHECK_IN.calculated} ${wholePounds(value)}`;
+  }
   return `Updated ${wholePounds(value)}`;
 }
 
@@ -181,7 +197,9 @@ export function keepRestLabel(count: number, all: boolean): string {
 
 /** Said once the keep is saved. */
 export function keptText(count: number): string {
-  if (count === 1) return "1 balance kept as it is. You can still change it.";
+  if (count === 1) {
+    return "1 balance kept as it is. You can still change it.";
+  }
   return `${count} balances kept as they are. You can still change any of them.`;
 }
 
@@ -192,15 +210,21 @@ export function checkedInText(month: CheckInMonth): string {
 
 /** One change in the summary: "£3,400 to £3,450", or the new figure alone with nothing before. */
 export function changeText(previous: number | null, value: number): string {
-  if (previous === null) return wholePounds(value);
+  if (previous === null) {
+    return wholePounds(value);
+  }
   return `${wholePounds(previous)} to ${wholePounds(value)}`;
 }
 
 /** The line under net worth: "Up £1,250 on October 2026." The same sentence both ways (R1). */
 export function netWorthChangeText(change: number | null, since: CheckInMonth): string | null {
-  if (change === null) return null;
+  if (change === null) {
+    return null;
+  }
   const rounded = Math.round(change);
-  if (rounded === 0) return `The same as ${monthLabel(since)}.`;
+  if (rounded === 0) {
+    return `The same as ${monthLabel(since)}.`;
+  }
   const direction = rounded > 0 ? "Up" : "Down";
   return `${direction} ${formatCurrency(Math.abs(rounded))} on ${monthLabel(since)}.`;
 }
@@ -208,7 +232,9 @@ export function netWorthChangeText(change: number | null, since: CheckInMonth): 
 /** "+£1,200", "−£300" or "£0". */
 function signedChange(change: number): string {
   const rounded = Math.round(change);
-  if (rounded === 0) return "£0";
+  if (rounded === 0) {
+    return "£0";
+  }
   const body = formatCurrency(Math.abs(rounded));
   return rounded > 0 ? `+${body}` : `−${body}`;
 }
@@ -220,21 +246,29 @@ export function monthInBrief(
     change: number | null;
     debtsChange?: number | null;
     accountsAdded?: number;
-    changed: readonly unknown[];
+    changed: ReadonlyArray<unknown>;
   },
-): { heading: string; facts: string[] } | null {
-  const facts: string[] = [];
-  if (summary.change !== null) facts.push(`Net worth changed by ${signedChange(summary.change)}.`);
+): { heading: string; facts: Array<string> } | null {
+  const facts: Array<string> = [];
+  if (summary.change !== null) {
+    facts.push(`Net worth changed by ${signedChange(summary.change)}.`);
+  }
   if (summary.debtsChange !== null && summary.debtsChange !== undefined) {
     facts.push(`Debts changed by ${signedChange(summary.debtsChange)}.`);
   }
   const added = summary.accountsAdded ?? 0;
-  if (added === 1) facts.push("One account added.");
-  else if (added > 1) facts.push(`${added} accounts added.`);
-  else if (summary.changed.length > 0) {
+  if (added === 1) {
+    facts.push("One account added.");
+  } else if (added > 1) {
+    facts.push(`${added} accounts added.`);
+  } else if (summary.changed.length > 0) {
     const n = summary.changed.length;
     facts.push(`${n} ${n === 1 ? "account" : "accounts"} updated.`);
-  } else if (facts.length > 0) facts.push("No accounts added.");
-  if (facts.length === 0) return null;
+  } else if (facts.length > 0) {
+    facts.push("No accounts added.");
+  }
+  if (facts.length === 0) {
+    return null;
+  }
   return { heading: `${monthName(month)} in brief`, facts };
 }

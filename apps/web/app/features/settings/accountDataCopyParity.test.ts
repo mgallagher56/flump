@@ -20,7 +20,7 @@ const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 interface MobileAccountData {
   DELETE_PHRASE: string;
   WEB_EXPORT: Record<string, string>;
-  WEB_DELETE: Record<string, string | readonly string[]>;
+  WEB_DELETE: Record<string, string | ReadonlyArray<string>>;
   WEB_ACCOUNT_DELETED: Record<string, string>;
   WEB_FINISH_DELETION: Record<string, string>;
   typePhraseLabel(phrase: string): string;
@@ -36,10 +36,10 @@ const source = (component: string) =>
   readFileSync(
     new URL(`./components/${component}/${component}.tsx`, import.meta.url),
     "utf8",
-  ).replace(/\s+/g, " ");
+  ).replaceAll(/\s+/g, " ");
 
 /** Each string must appear in the source as written, quoted or as JSX text. */
-function expectAllIn(component: string, strings: readonly string[]) {
+function expectAllIn(component: string, strings: ReadonlyArray<string>) {
   const text = source(component);
   const missing = strings.filter((s) => !text.includes(s));
   expect(missing).toEqual([]);
@@ -70,7 +70,7 @@ describe("the mobile account data words are web's", () => {
     expect(recentLogin).toBe(RECENT_LOGIN_MESSAGE);
     expectAllIn("DeleteAccountSection", [
       ...Object.values(inline).filter((v): v is string => typeof v === "string"),
-      ...(list as readonly string[]),
+      ...(list as ReadonlyArray<string>),
     ]);
     // "Sign in again" is web's SignInAgainButton.
     expectAllIn("SignInAgainButton", [inline.signInAgain as string]);

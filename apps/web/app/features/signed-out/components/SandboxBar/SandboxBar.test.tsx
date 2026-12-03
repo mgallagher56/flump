@@ -54,6 +54,8 @@ describe("SandboxBar", () => {
     expect(personaTabs()).toMatch(/flex-wrap_wrap/);
     expect(personaTabs()).toMatch(/ov-x_visible/);
     expect(personaTabs()).toMatch(/white-space_normal/);
-    for (const tab of tabs) expect(container.contains(tab)).toBe(true);
+    for (const tab of tabs) {
+      expect(container.contains(tab)).toBe(true);
+    }
   });
 });

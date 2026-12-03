@@ -22,7 +22,9 @@ export const nodeAesBox: SealingBox = {
   },
   async open(key, sealed, associated) {
     const all = Buffer.from(sealed, "base64");
-    if (all.length < IV_BYTES + TAG_BYTES) throw new Error("Too short");
+    if (all.length < IV_BYTES + TAG_BYTES) {
+      throw new Error("Too short");
+    }
     const decipher = createDecipheriv(
       "aes-256-gcm",
       Buffer.from(key, "base64"),

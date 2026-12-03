@@ -18,7 +18,7 @@ export interface AppNavItem {
   label: string;
   href: string;
   icon?: ReactNode;
-  children?: AppNavChild[];
+  children?: Array<AppNavChild>;
   /** Short count or status, for example "3". Rendered with tabular numerals. */
   badge?: string | number;
   /**

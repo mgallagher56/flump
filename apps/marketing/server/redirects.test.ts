@@ -7,7 +7,7 @@ import express from "express";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { redirectMiddleware, redirectTarget } from "./redirects";
 
-const servers: { close: () => void }[] = [];
+const servers: Array<{ close: () => void }> = [];
 
 /** The middleware in front of a stand-in SSR handler, as server.ts mounts it. */
 async function start() {
@@ -28,7 +28,9 @@ async function start() {
 }
 
 afterEach(() => {
-  for (const s of servers.splice(0)) s.close();
+  for (const s of servers.splice(0)) {
+    s.close();
+  }
 });
 
 describe("redirectTarget", () => {

@@ -26,7 +26,7 @@ describe("Home words", () => {
 
   it("speaks a minus as minus", () => {
     expect(spokenPounds(-6400)).toBe("minus £6,400");
-    expect(spokenPounds(52100)).toBe("£52,100");
+    expect(spokenPounds(52_100)).toBe("£52,100");
   });
 
   it("leaves nothing to say when nothing is left out", () => {

@@ -1,4 +1,5 @@
-import { type FC, useRef } from "react";
+import { useRef } from "react";
+import type { FC } from "react";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { ALL_FEATURE_LINES, START_HERE } from "../../utils/featureIndex";
@@ -10,7 +11,9 @@ import { band, goal, goalCard, goalItem, goalLink, goalLinks, goalList } from ".
 
 const nameOf = (id: string): string => {
   const line = ALL_FEATURE_LINES.find((candidate) => candidate.id === id);
-  if (!line) throw new Error(`START_HERE names an unknown line: ${id}`);
+  if (!line) {
+    throw new Error(`START_HERE names an unknown line: ${id}`);
+  }
   return line.name;
 };
 
@@ -40,7 +43,9 @@ export const StartHere: FC = () => {
                         href={`#${id}`}
                         onClick={() => {
                           // The same hash again fires no hashchange, so open the line here.
-                          if (window.location.hash === `#${id}`) openFeatureLine(id);
+                          if (window.location.hash === `#${id}`) {
+                            openFeatureLine(id);
+                          }
                         }}
                       >
                         {nameOf(id)}

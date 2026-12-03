@@ -5,16 +5,18 @@ import path from "node:path";
 // A button with `title` but no `aria-label` has no reliable accessible name (title is a tooltip,
 // not a label). Buttons with real text children are exempt. Files owned by in-flight E8 work are
 // allowlisted only if they currently violate; remove entries as they are fixed.
-const ALLOWLIST: string[] = [];
+const ALLOWLIST: Array<string> = [];
 
 const APP_DIR = path.resolve(__dirname, "..");
 const BUTTON_TAG = /^(button|FLP\w*Button|\w*IconButton)$/;
 
-const walk = (dir: string, files: string[] = []): string[] => {
+const walk = (dir: string, files: Array<string> = []): Array<string> => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name !== "node_modules") walk(full, files);
+      if (entry.name !== "node_modules") {
+        walk(full, files);
+      }
     } else if (full.endsWith(".tsx") && !/\.(test|stories)\.tsx$/.test(full)) {
       files.push(full);
     }
@@ -30,7 +32,9 @@ const readOpeningTag = (src: string, start: number): { attrs: string; end: numbe
   for (let i = start + 1; i < src.length; i++) {
     const ch = src[i];
     if (quote) {
-      if (ch === quote && src[i - 1] !== "\\") quote = null;
+      if (ch === quote && src[i - 1] !== "\\") {
+        quote = null;
+      }
     } else if (depth === 0 && (ch === '"' || ch === "'")) {
       quote = ch;
     } else if (ch === "{") {
@@ -46,10 +50,12 @@ const readOpeningTag = (src: string, start: number): { attrs: string; end: numbe
 
 const hasTextChild = (src: string, tag: string, from: number): boolean => {
   const close = src.indexOf(`</${tag}>`, from);
-  if (close === -1) return false;
+  if (close === -1) {
+    return false;
+  }
   const inner = src
     .slice(from, close)
-    .replace(/<[^>]*>/g, "")
+    .replaceAll(/<[^>]*>/g, "")
     .trim();
   // Any remaining text or `{expression}` child counts as a visible label.
   return inner.length > 0;
@@ -57,13 +63,15 @@ const hasTextChild = (src: string, tag: string, from: number): boolean => {
 
 const TAG_START = /<(button|FLP\w*Button|\w*IconButton)(?=[\s>/])/g;
 
-const findViolations = (file: string): string[] => {
+const findViolations = (file: string): Array<string> => {
   const src = fs.readFileSync(file, "utf8");
-  const found: string[] = [];
+  const found: Array<string> = [];
   for (const match of src.matchAll(TAG_START)) {
     const start = match.index ?? 0;
     const opening = readOpeningTag(src, start);
-    if (!opening) continue;
+    if (!opening) {
+      continue;
+    }
     const { attrs, end } = opening;
     const unnamed =
       /\stitle=/.test(attrs) && !/\saria-label=/.test(attrs) && !/\saria-labelledby=/.test(attrs);

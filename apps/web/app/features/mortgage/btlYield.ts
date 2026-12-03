@@ -2,8 +2,8 @@ import {
   getRecordAnnualTotalForTaxYear,
   grossRentalYieldPct,
   isRecordActiveInTaxYear,
-  type TaxRecordFields,
 } from "@flump/finance-engine";
+import type { TaxRecordFields } from "@flump/finance-engine";
 
 /**
  * The rent recorded in Self Assessment for one property in a tax year: the `rental_income`
@@ -11,7 +11,7 @@ import {
  * Mortgage page reads it from there; unlinked rent cannot be put against a property.
  */
 export function rentForPropertyInYear(
-  records: readonly (TaxRecordFields & { accountId?: string | null })[],
+  records: ReadonlyArray<TaxRecordFields & { accountId?: string | null }>,
   propertyId: string,
   taxYear: string,
 ): number {
@@ -36,10 +36,10 @@ export interface BtlPropertyYield {
 
 /** Each rental property's gross yield for the tax year, from its linked rent and its value. */
 export function btlPropertyYields(
-  properties: readonly { id: string; name: string; balance?: number | string | null }[],
-  records: readonly (TaxRecordFields & { accountId?: string | null })[],
+  properties: ReadonlyArray<{ id: string; name: string; balance?: number | string | null }>,
+  records: ReadonlyArray<TaxRecordFields & { accountId?: string | null }>,
   taxYear: string,
-): BtlPropertyYield[] {
+): Array<BtlPropertyYield> {
   return properties.map((p) => ({
     id: p.id,
     name: p.name,

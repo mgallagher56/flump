@@ -67,7 +67,7 @@ export interface PropertyTransactionTaxResult {
   /** Effective tax rate as a percentage of `propertyPriceGbp` (2 decimal places), or 0 at £0. */
   effectiveRatePct: number;
   /** Band-by-band breakdown of the calculation. */
-  bands: readonly PropertyTransactionTaxBandBreakdown[];
+  bands: ReadonlyArray<PropertyTransactionTaxBandBreakdown>;
   /** Primary official source URL for the regime. */
   sourceUrl: string;
   /** Date the regime's current rates took effect (ISO 8601). */
@@ -85,7 +85,7 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 export const SDLT_FTB_MAX_PRICE_GBP = 500_000;
 
 /** England & Northern Ireland SDLT standard residential bands (from 1 April 2025). */
-export const SDLT_STANDARD_BANDS: readonly PropertyTaxBand[] = [
+export const SDLT_STANDARD_BANDS: ReadonlyArray<PropertyTaxBand> = [
   { fromGbp: 0, toGbp: 125_000, ratePct: 0 },
   { fromGbp: 125_000, toGbp: 250_000, ratePct: 2 },
   { fromGbp: 250_000, toGbp: 925_000, ratePct: 5 },
@@ -94,13 +94,13 @@ export const SDLT_STANDARD_BANDS: readonly PropertyTaxBand[] = [
 ];
 
 /** England & Northern Ireland SDLT first-time buyer relief bands (purchases up to £500,000). */
-export const SDLT_FTB_BANDS: readonly PropertyTaxBand[] = [
+export const SDLT_FTB_BANDS: ReadonlyArray<PropertyTaxBand> = [
   { fromGbp: 0, toGbp: 300_000, ratePct: 0 },
   { fromGbp: 300_000, toGbp: 500_000, ratePct: 5 },
 ];
 
 /** Scotland LBTT standard residential bands (from 1 April 2021). */
-export const LBTT_STANDARD_BANDS: readonly PropertyTaxBand[] = [
+export const LBTT_STANDARD_BANDS: ReadonlyArray<PropertyTaxBand> = [
   { fromGbp: 0, toGbp: 145_000, ratePct: 0 },
   { fromGbp: 145_000, toGbp: 250_000, ratePct: 2 },
   { fromGbp: 250_000, toGbp: 325_000, ratePct: 5 },
@@ -109,7 +109,7 @@ export const LBTT_STANDARD_BANDS: readonly PropertyTaxBand[] = [
 ];
 
 /** Scotland LBTT first-time buyer relief bands (from 1 April 2021; nil-rate band raised to £175,000). */
-export const LBTT_FTB_BANDS: readonly PropertyTaxBand[] = [
+export const LBTT_FTB_BANDS: ReadonlyArray<PropertyTaxBand> = [
   { fromGbp: 0, toGbp: 175_000, ratePct: 0 },
   { fromGbp: 175_000, toGbp: 250_000, ratePct: 2 },
   { fromGbp: 250_000, toGbp: 325_000, ratePct: 5 },
@@ -118,7 +118,7 @@ export const LBTT_FTB_BANDS: readonly PropertyTaxBand[] = [
 ];
 
 /** Wales LTT main residential bands (from 10 October 2022; Wales has no first-time buyer relief). */
-export const LTT_STANDARD_BANDS: readonly PropertyTaxBand[] = [
+export const LTT_STANDARD_BANDS: ReadonlyArray<PropertyTaxBand> = [
   { fromGbp: 0, toGbp: 225_000, ratePct: 0 },
   { fromGbp: 225_000, toGbp: 400_000, ratePct: 6 },
   { fromGbp: 400_000, toGbp: 750_000, ratePct: 7.5 },
@@ -170,7 +170,7 @@ function selectBandsForJurisdiction(
   jurisdiction: UkPropertyTaxJurisdiction,
   propertyPriceGbp: number,
   isFirstTimeBuyer: boolean,
-): { bands: readonly PropertyTaxBand[]; firstTimeBuyerReliefApplied: boolean } {
+): { bands: ReadonlyArray<PropertyTaxBand>; firstTimeBuyerReliefApplied: boolean } {
   switch (jurisdiction) {
     case "ENGLAND_NI": {
       const qualifies = isFirstTimeBuyer && propertyPriceGbp <= SDLT_FTB_MAX_PRICE_GBP;
@@ -196,10 +196,10 @@ function selectBandsForJurisdiction(
 
 function calculateBandedTax(
   propertyPriceGbp: number,
-  bands: readonly PropertyTaxBand[],
-): { totalTaxGbp: number; breakdown: PropertyTransactionTaxBandBreakdown[] } {
+  bands: ReadonlyArray<PropertyTaxBand>,
+): { totalTaxGbp: number; breakdown: Array<PropertyTransactionTaxBandBreakdown> } {
   let totalTaxGbp = 0;
-  const breakdown: PropertyTransactionTaxBandBreakdown[] = [];
+  const breakdown: Array<PropertyTransactionTaxBandBreakdown> = [];
 
   for (const band of bands) {
     const upperBound = band.toGbp ?? propertyPriceGbp;

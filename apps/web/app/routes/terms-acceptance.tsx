@@ -2,10 +2,8 @@ import { AcceptTermsResponse, TermsStatusResponse } from "@flump/api-contract";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, redirect, useActionData, useLoaderData, useNavigation } from "react-router";
-import {
-  type TermsAcceptanceError,
-  TermsAcceptanceScreen,
-} from "~/features/legal/components/TermsAcceptanceScreen";
+import { TermsAcceptanceScreen } from "~/features/legal/components/TermsAcceptanceScreen";
+import type { TermsAcceptanceError } from "~/features/legal/components/TermsAcceptanceScreen";
 import { safeNext } from "~/features/legal/terms";
 import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 import { offerDataDownload } from "~/features/settings/exportSummary.server";
@@ -36,11 +34,15 @@ export const loader = async (args: LoaderFunctionArgs) => {
       signal: args.request.signal,
     });
   } catch (error) {
-    if (isAccountErased(error)) throw redirect(ACCOUNT_ERASED_PATH);
+    if (isAccountErased(error)) {
+      throw redirect(ACCOUNT_ERASED_PATH);
+    }
     throwRouteError(error);
   }
   // Nothing to show: the newest versions are already recorded.
-  if (status.agreed) throw redirect(next, { headers: NO_STORE });
+  if (status.agreed) {
+    throw redirect(next, { headers: NO_STORE });
+  }
   return data(
     {
       status,
@@ -70,10 +72,16 @@ export const action = async (args: ActionFunctionArgs) => {
       signal: args.request.signal,
     });
   } catch (error) {
-    if (isAccountErased(error)) throw redirect(ACCOUNT_ERASED_PATH);
+    if (isAccountErased(error)) {
+      throw redirect(ACCOUNT_ERASED_PATH);
+    }
     // The versions shown are no longer the newest: the loader reloads the new ones.
-    if (error instanceof BackendError && error.status === 409) return failed("changed", 409);
-    if (error instanceof BackendError) return failed("failed", 502);
+    if (error instanceof BackendError && error.status === 409) {
+      return failed("changed", 409);
+    }
+    if (error instanceof BackendError) {
+      return failed("failed", 502);
+    }
     throw error;
   }
   throw redirect(next, { headers: NO_STORE });

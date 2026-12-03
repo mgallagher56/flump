@@ -9,7 +9,7 @@ const meta: Meta<typeof RateChangeTool> = {
     layout: "padded",
   },
   args: {
-    loanGbp: 200000,
+    loanGbp: 200_000,
     annualRatePct: 4,
     termYears: 25,
     deltaPct: 2,
@@ -36,7 +36,7 @@ export const NewLoan: Story = {
 
 export const SavedMortgageWithFixEnd: Story = {
   args: {
-    loanGbp: 186000,
+    loanGbp: 186_000,
     annualRatePct: 4.5,
     termYears: 18,
     deltaPct: 1,

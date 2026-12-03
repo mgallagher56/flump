@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { MortgageSummary, type MortgageSummaryProps } from "./MortgageSummary";
+import { MortgageSummary } from "./MortgageSummary";
+import type { MortgageSummaryProps } from "./MortgageSummary";
 
 const base = (over: Partial<MortgageSummaryProps> = {}): MortgageSummaryProps => ({
   propertyCategory: "residential",

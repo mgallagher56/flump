@@ -1,10 +1,5 @@
-import {
-  type ContractSchema,
-  callBackend,
-  callBackendAll,
-  type HttpMethod,
-  type TransportConfig,
-} from "@flump/api-client";
+import { callBackend, callBackendAll } from "@flump/api-client";
+import type { ContractSchema, HttpMethod, TransportConfig } from "@flump/api-client";
 
 interface ApiFetchBase {
   method?: HttpMethod;
@@ -83,8 +78,8 @@ export async function apiFetchVersioned<T>(
 /** GETs every page of a list: follows `X-Next-Cursor` until it is absent. */
 export async function apiFetchAll<T>(
   endpoint: string,
-  opts: { schema: ContractSchema<T[]>; signal?: AbortSignal; timeoutMs?: number },
-): Promise<T[]> {
+  opts: { schema: ContractSchema<Array<T>>; signal?: AbortSignal; timeoutMs?: number },
+): Promise<Array<T>> {
   const { data } = await callBackendAll<T>(PROXY, endpoint, opts);
   return data;
 }

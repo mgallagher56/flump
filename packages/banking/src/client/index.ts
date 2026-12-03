@@ -10,7 +10,9 @@ export function getConsentStatus(
   consentExpiresAt: string | undefined,
   referenceDate = new Date(),
 ): ConsentStatus {
-  if (!consentExpiresAt) return "MANUAL";
+  if (!consentExpiresAt) {
+    return "MANUAL";
+  }
 
   const expiry = new Date(consentExpiresAt);
   const diffMs = expiry.getTime() - referenceDate.getTime();

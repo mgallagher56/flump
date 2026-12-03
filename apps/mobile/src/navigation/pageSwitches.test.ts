@@ -45,7 +45,9 @@ describe("pageSwitches", () => {
     // Savings only: the page's own name.
     expect(savings).toMatchObject({ kind: "row", key: "savings", label: "Savings" });
     for (const entry of [savings, borrowing]) {
-      if (entry?.kind !== "row") throw new Error("expected a row");
+      if (entry?.kind !== "row") {
+        throw new Error("expected a row");
+      }
       expect(findMorePage(entry.pageKey)?.webRoute).toBe(entry.webRoute);
     }
   });

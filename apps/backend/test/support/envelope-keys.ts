@@ -26,14 +26,18 @@ const LEAKY_KEYS = [
  * Throws if any envelope contains a leaky key, a dynamic sampling context in its header, or an sdk
  * header with more than name and version. Shared by the backend and web Bun envelope tests.
  */
-export function assertNoLeakedKeys(envelopes: string[]): void {
+export function assertNoLeakedKeys(envelopes: Array<string>): void {
   const all = envelopes.join("\n");
   for (const key of LEAKY_KEYS) {
-    if (all.includes(key)) throw new Error(`envelope contains ${key}`);
+    if (all.includes(key)) {
+      throw new Error(`envelope contains ${key}`);
+    }
   }
   for (const envelope of envelopes) {
     const header = JSON.parse(envelope.split("\n")[0] ?? "{}") as Record<string, unknown>;
-    if ("trace" in header) throw new Error("envelope header carries a dynamic sampling context");
+    if ("trace" in header) {
+      throw new Error("envelope header carries a dynamic sampling context");
+    }
     const sdkKeys = Object.keys((header.sdk ?? {}) as Record<string, unknown>).sort();
     if (sdkKeys.join() !== "name,version") {
       throw new Error(`envelope sdk header has unexpected keys: ${sdkKeys.join()}`);

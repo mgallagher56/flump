@@ -1,9 +1,11 @@
 import "reflect-metadata";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
-import { type Env, resolvePoolConfig } from "./db.config";
+import { resolvePoolConfig } from "./db.config";
+import type { Env } from "./db.config";
 import { MIGRATION_LOCK_KEY, takeMigrationLock } from "./migration-lock";
 import { typeOrmOptionsFromEnv } from "./typeorm.options";
 
@@ -17,7 +19,7 @@ const DEFAULT_LOCK_TIMEOUT_MS = resolvePoolConfig({}).lockTimeoutMillis;
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "database pool limits (real Postgres)",
   () => {
-    const open: DataSource[] = [];
+    const open: Array<DataSource> = [];
 
     const connect = async (overrides: Env = {}): Promise<DataSource> => {
       assertSafeTestDatabase(TEST_DATABASE_URL as string, process.env);
@@ -34,7 +36,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     afterEach(async () => {
       for (const ds of open.splice(0)) {
-        if (ds.isInitialized) await ds.destroy();
+        if (ds.isInitialized) {
+          await ds.destroy();
+        }
       }
     });
 
@@ -74,7 +78,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
         expect(String(error)).toMatch(/lock timeout/i);
         expect(ms).toBeGreaterThanOrEqual(DEFAULT_LOCK_TIMEOUT_MS - 100);
-        expect(ms).toBeLessThan(DEFAULT_LOCK_TIMEOUT_MS + 3_000);
+        expect(ms).toBeLessThan(DEFAULT_LOCK_TIMEOUT_MS + 3000);
       } finally {
         await holder.rollbackTransaction();
         await holder.release();
@@ -90,16 +94,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await first.query("SELECT pg_advisory_lock($1)", [MIGRATION_LOCK_KEY]);
         setTimeout(() => {
           void first.query("SELECT pg_advisory_unlock($1)", [MIGRATION_LOCK_KEY]);
-        }, 1_500);
+        }, 1500);
         await second.startTransaction();
         const { ms, error } = await elapsed(() => takeMigrationLock(second));
         expect(error).toBeUndefined();
-        expect(ms).toBeGreaterThanOrEqual(1_000);
+        expect(ms).toBeGreaterThanOrEqual(1000);
         await second.commitTransaction();
         // SET LOCAL ended with the transaction: the pool's limits are back.
         expect(await second.query("SHOW lock_timeout")).toEqual([{ lock_timeout: "500ms" }]);
       } finally {
-        if (second.isTransactionActive) await second.rollbackTransaction();
+        if (second.isTransactionActive) {
+          await second.rollbackTransaction();
+        }
         await second.release();
         await first.release();
       }
@@ -109,7 +115,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const ds = await connect({ DB_STATEMENT_TIMEOUT_MS: "300", DB_LOCK_TIMEOUT_MS: "200" });
       const { ms, error } = await elapsed(() => ds.query("SELECT pg_sleep(5)"));
       expect(String(error)).toMatch(/statement timeout/i);
-      expect(ms).toBeLessThan(2_000);
+      expect(ms).toBeLessThan(2000);
     });
 
     it("fails a request that waits past DB_POOL_CONNECTION_TIMEOUT_MS for a free connection", async () => {
@@ -119,7 +125,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await busy.connect(); // takes the only connection
         const { ms, error } = await elapsed(() => ds.query("SELECT 1"));
         expect(String(error)).toMatch(/timeout/i);
-        expect(ms).toBeLessThan(2_000);
+        expect(ms).toBeLessThan(2000);
       } finally {
         await busy.release();
       }
@@ -132,7 +138,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       try {
         await runner.startTransaction();
         await runner.query("SELECT 1");
-        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        await new Promise((resolve) => setTimeout(resolve, 1500));
         await expect(runner.query("SELECT 1")).rejects.toThrow();
       } finally {
         await runner.release();

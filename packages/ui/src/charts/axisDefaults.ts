@@ -37,7 +37,7 @@ export const xTickAnchor = (index: number, count: number): "middle" | "end" =>
 
 /** en-GB writes September as "Sept"; charts use the three-letter "Sep" like every other month. */
 export const normaliseMonthAbbreviation = (text: string): string =>
-  text.replace(/\bSept\b/g, "Sep");
+  text.replaceAll(/\bSept\b/g, "Sep");
 
 export type MonthTickYear = "none" | "2-digit" | "numeric";
 
@@ -48,7 +48,7 @@ const tickFormatter = (year: MonthTickYear): Intl.DateTimeFormat => {
   if (!formatter) {
     formatter = new Intl.DateTimeFormat("en-GB", {
       month: "short",
-      ...(year === "none" ? {} : { year: year }),
+      ...(year === "none" ? {} : { year }),
       timeZone: "UTC",
     });
     tickFormatters.set(year, formatter);
@@ -59,7 +59,9 @@ const tickFormatter = (year: MonthTickYear): Intl.DateTimeFormat => {
 const MONTH_KEY = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/;
 
 const toDate = (value: Date | string | number): Date | null => {
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
   if (typeof value === "string") {
     const key = MONTH_KEY.exec(value);
     if (key) {
@@ -81,13 +83,17 @@ export function formatMonthTick(
   year: MonthTickYear = "numeric",
 ): string {
   const date = toDate(value);
-  if (!date) return "";
+  if (!date) {
+    return "";
+  }
   return normaliseMonthAbbreviation(tickFormatter(year).format(date));
 }
 
 /** A round step (1, 2, 2.5 or 5 times a power of ten) at least `raw` wide. */
 export const niceStep = (raw: number): number => {
-  if (!Number.isFinite(raw) || raw <= 0) return 1;
+  if (!Number.isFinite(raw) || raw <= 0) {
+    return 1;
+  }
   const power = 10 ** Math.floor(Math.log10(raw));
   const fraction = raw / power;
   const nice =
@@ -111,7 +117,7 @@ export interface NiceYDomainOptions {
  * Non-finite values are ignored; with none left it returns [0, 1].
  */
 export function niceYDomain(
-  values: readonly (number | null | undefined)[],
+  values: ReadonlyArray<number | null | undefined>,
   options: NiceYDomainOptions = {},
 ): [number, number] {
   const {
@@ -120,12 +126,16 @@ export function niceYDomain(
     tickCount = CHART_AXIS_DEFAULTS.yTickCount,
   } = options;
   const finite = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-  if (finite.length === 0) return [0, 1];
+  if (finite.length === 0) {
+    return [0, 1];
+  }
   let lo = Math.min(...finite);
   let hi = Math.max(...finite);
 
   const largest = Math.max(Math.abs(lo), Math.abs(hi));
-  if (largest === 0) return [0, 1];
+  if (largest === 0) {
+    return [0, 1];
+  }
   const allPositive = lo >= 0;
   const allNegative = hi <= 0;
   // Near zero: the bound closest to zero is a small share of the largest value.
@@ -140,8 +150,12 @@ export function niceYDomain(
   lo = anchorLow ? 0 : lo - pad;
   hi = anchorHigh ? 0 : hi + pad;
   // Padding never pushes one-signed data across zero.
-  if (allPositive && lo < 0) lo = 0;
-  if (allNegative && hi > 0) hi = 0;
+  if (allPositive && lo < 0) {
+    lo = 0;
+  }
+  if (allNegative && hi > 0) {
+    hi = 0;
+  }
 
   const step = niceStep((hi - lo) / Math.max(1, Math.trunc(tickCount)));
   const niceLo = Math.floor(lo / step) * step;

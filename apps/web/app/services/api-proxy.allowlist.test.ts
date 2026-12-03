@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { allRoutes, type RouteDefinition } from "@flump/api-contract";
+import { allRoutes } from "@flump/api-contract";
+import type { RouteDefinition } from "@flump/api-contract";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("~/config.server", () => ({ apiConfig: { apiBaseUrl: "https://backend.test" } }));
@@ -47,12 +48,18 @@ interface BrowserCall {
   endpoint: string;
 }
 
-function sourceFiles(dir: string): string[] {
+function sourceFiles(dir: string): Array<string> {
   return readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
-    if (statSync(full).isDirectory()) return name === "test" ? [] : sourceFiles(full);
-    if (!/\.tsx?$/.test(name) || /\.(test|stories)\.tsx?$/.test(name)) return [];
-    if (name.endsWith(".server.ts") || name === "api-client.ts") return [];
+    if (statSync(full).isDirectory()) {
+      return name === "test" ? [] : sourceFiles(full);
+    }
+    if (!/\.tsx?$/.test(name) || /\.(test|stories)\.tsx?$/.test(name)) {
+      return [];
+    }
+    if (name.endsWith(".server.ts") || name === "api-client.ts") {
+      return [];
+    }
     return [full];
   });
 }
@@ -61,8 +68,11 @@ function sourceFiles(dir: string): string[] {
 function callArguments(source: string, open: number): string {
   let depth = 0;
   for (let i = open; i < source.length; i++) {
-    if (source[i] === "(") depth++;
-    else if (source[i] === ")" && --depth === 0) return source.slice(open + 1, i);
+    if (source[i] === "(") {
+      depth++;
+    } else if (source[i] === ")" && --depth === 0) {
+      return source.slice(open + 1, i);
+    }
   }
   return source.slice(open + 1);
 }
@@ -70,14 +80,14 @@ function callArguments(source: string, open: number): string {
 /** Removes import declarations and comments, so the only `apiFetch` mentions left are uses. */
 function withoutImports(source: string): string {
   return source
-    .replace(/^import\s[\s\S]*?\sfrom\s*["'][^"']+["'];?/gm, "")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
+    .replaceAll(/^import\s[\s\S]*?\sfrom\s*["'][^"']+["'];?/gm, "")
+    .replaceAll(/\/\*[\s\S]*?\*\//g, "")
+    .replaceAll(/^\s*\/\/.*$/gm, "");
 }
 
-function browserCalls(): { calls: BrowserCall[]; unlisted: string[] } {
-  const calls: BrowserCall[] = [];
-  const unlisted: string[] = [];
+function browserCalls(): { calls: Array<BrowserCall>; unlisted: Array<string> } {
+  const calls: Array<BrowserCall> = [];
+  const unlisted: Array<string> = [];
   for (const full of sourceFiles(APP_DIR)) {
     const file = relative(APP_DIR, full);
     const source = withoutImports(readFileSync(full, "utf8"));
@@ -109,7 +119,9 @@ function browserCalls(): { calls: BrowserCall[]; unlisted: string[] } {
     }
   }
   for (const [file, entry] of Object.entries(DYNAMIC_CALLS)) {
-    for (const request of entry.requests) calls.push({ file, ...request });
+    for (const request of entry.requests) {
+      calls.push({ file, ...request });
+    }
   }
   return { calls, unlisted };
 }
@@ -118,9 +130,13 @@ function browserCalls(): { calls: BrowserCall[]; unlisted: string[] } {
 function contractRouteFor(method: string, path: string): RouteDefinition | undefined {
   const segments = path.replace(/^\//, "").split("/");
   return allRoutes.find((route) => {
-    if (route.method !== method || route.aliasOf) return false;
+    if (route.method !== method || route.aliasOf) {
+      return false;
+    }
     const template = route.path.split("/");
-    if (template.length !== segments.length) return false;
+    if (template.length !== segments.length) {
+      return false;
+    }
     return template.every((part, i) =>
       part.startsWith(":") ? segments[i] !== "" : part === segments[i],
     );
@@ -133,7 +149,9 @@ function concretePath(route: RouteDefinition, path: string): string {
   const template = route.path.split("/");
   return `/${template
     .map((part, i) => {
-      if (!part.startsWith(":")) return part;
+      if (!part.startsWith(":")) {
+        return part;
+      }
       const segment = segments[i] ?? "";
       return segment.includes("${") ? (SAMPLE_PARAM[part.slice(1)] ?? segment) : segment;
     })
@@ -143,7 +161,9 @@ function concretePath(route: RouteDefinition, path: string): string {
 function sampleQuery(query: string): URLSearchParams {
   const params = new URLSearchParams(query);
   for (const [key, value] of [...params]) {
-    if (value.includes("${")) params.set(key, SAMPLE_QUERY[key] ?? value);
+    if (value.includes("${")) {
+      params.set(key, SAMPLE_QUERY[key] ?? value);
+    }
   }
   return params;
 }
@@ -167,7 +187,9 @@ describe("/api proxy allow-list covers every browser call", () => {
       const [path, query = ""] = call.endpoint.split("?");
       const route = contractRouteFor(call.method, path ?? "");
       expect(route, "no contract route matches this call").toBeDefined();
-      if (!route) return;
+      if (!route) {
+        return;
+      }
       expect(route.auth).toBe("user");
       const probe = concretePath(route, path ?? "");
       expect(matchAllowList(call.method, probe), `${call.method} ${probe} is not allowed`).toBe(
@@ -182,7 +204,9 @@ describe("/api proxy allow-list covers every browser call", () => {
       const regex = new RegExp(`^${rule.pattern}$`);
       for (const method of rule.methods) {
         const matches = allRoutes.filter((route) => {
-          if (route.method !== method) return false;
+          if (route.method !== method) {
+            return false;
+          }
           const sample = `/${route.path
             .split("/")
             .map((part) => (part.startsWith(":") ? (SAMPLE_PARAM[part.slice(1)] ?? part) : part))
@@ -193,7 +217,9 @@ describe("/api proxy allow-list covers every browser call", () => {
           matches.length,
           `${method} ${rule.pattern} matches no contract route`,
         ).toBeGreaterThan(0);
-        for (const route of matches) expect(route.auth).toBe("user");
+        for (const route of matches) {
+          expect(route.auth).toBe("user");
+        }
       }
     }
   });

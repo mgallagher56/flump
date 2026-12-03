@@ -6,7 +6,9 @@ import { FeatureIndex, openFeatureLine, toggleLine } from "./FeatureIndex";
 
 const detailsOf = (id: string) => {
   const element = document.getElementById(id);
-  if (!(element instanceof HTMLDetailsElement)) throw new Error(`No details #${id}`);
+  if (!(element instanceof HTMLDetailsElement)) {
+    throw new Error(`No details #${id}`);
+  }
   return element;
 };
 
@@ -57,8 +59,8 @@ describe("FeatureIndex", () => {
     render(<FeatureIndex />);
     const details = detailsOf("net-worth");
     const panel = details.querySelector<HTMLElement>("[data-line-panel]") as HTMLElement;
-    const runs: { frames: Keyframe[]; finish: () => void }[] = [];
-    panel.animate = ((frames: Keyframe[]) => {
+    const runs: Array<{ frames: Array<Keyframe>; finish: () => void }> = [];
+    panel.animate = ((frames: Array<Keyframe>) => {
       const run = { frames, finish: () => {}, onfinish: null as null | (() => void) };
       run.finish = () => run.onfinish?.();
       runs.push(run);
@@ -104,8 +106,8 @@ describe("FeatureIndex", () => {
     render(<FeatureIndex />);
     const details = detailsOf("net-worth");
     const panel = details.querySelector<HTMLElement>("[data-line-panel]") as HTMLElement;
-    const runs: Keyframe[][] = [];
-    panel.animate = ((frames: Keyframe[]) => {
+    const runs: Array<Array<Keyframe>> = [];
+    panel.animate = ((frames: Array<Keyframe>) => {
       runs.push(frames);
       return { onfinish: null } as unknown as Animation;
     }) as typeof panel.animate;

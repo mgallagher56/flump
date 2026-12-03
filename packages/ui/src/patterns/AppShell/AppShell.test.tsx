@@ -79,7 +79,9 @@ describe("AppShell", () => {
         activeKey="home"
         items={sampleNavItems.slice(0, 2)}
         renderLink={(item, className, children, ariaCurrent) => {
-          if (item.key === "home") seen.push(ariaCurrent);
+          if (item.key === "home") {
+            seen.push(ariaCurrent);
+          }
           return (
             <a aria-current={ariaCurrent} className={className} href={item.href}>
               {children}
@@ -104,7 +106,9 @@ describe("AppShell", () => {
 describe("isActiveItem", () => {
   it("marks a group active only for its own key or one of its children", () => {
     const plan = sampleNavItems.find((item) => item.key === "plan");
-    if (!plan) throw new Error("fixture needs the plan group");
+    if (!plan) {
+      throw new Error("fixture needs the plan group");
+    }
     expect(isActiveItem(plan, "pension")).toBe(true);
     expect(isActiveItem(plan, "plan")).toBe(true);
     expect(isActiveItem(plan, "home")).toBe(false);

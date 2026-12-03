@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { connectTestClient, type TestHarness } from "../testing/client.js";
+import { connectTestClient } from "../testing/client.js";
+import type { TestHarness } from "../testing/client.js";
 import { renterWithUnknownAprCard } from "../testing/personas.js";
 import { MINIMAL_TOOL_ARGS } from "../testing/tool-args.js";
 

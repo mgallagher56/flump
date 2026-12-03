@@ -1,15 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import {
-  type BuildManifest,
   entryKey,
   fontPreloadLinks,
-  type ManifestChunk,
   pageFiles,
   pageLazyFiles,
   pagePreloadLinks,
   staticClosure,
 } from "./pageChunks";
+import type { BuildManifest, ManifestChunk } from "./pageChunks";
 
 // A small build as Vite's manifest describes it: the entry loads every page by dynamic import;
 // home and pricing share a card chunk; home loads GSAP later, and GSAP shares the card chunk too.

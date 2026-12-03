@@ -4,11 +4,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   ACCOUNT_SUBTYPE_LABEL,
-  type NetWorthLeftOut,
-  type RecordedMonthComparison,
   selectRecordedMonthComparison,
   selectSeriesChange,
 } from "@flump/finance-engine";
+import type { NetWorthLeftOut, RecordedMonthComparison } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import {
   sourceLabel as accountSourceNote,
@@ -17,10 +16,10 @@ import {
 } from "~/components/accounts/AccountDetails/AccountDetails";
 import {
   ACCOUNT_CHART_NOT_ENOUGH,
-  type AccountChartRow,
   accountChartSummary,
   accountSourceLabel,
 } from "~/components/charts/AccountDetailChart/AccountDetailChart";
+import type { AccountChartRow } from "~/components/charts/AccountDetailChart/AccountDetailChart";
 import {
   ACCOUNT_DETAIL_COPY,
   balanceDateLine,
@@ -69,7 +68,7 @@ const COMMON = JSON.parse(
   readFileSync(new URL("../../../public/locales/en/common.json", import.meta.url), "utf8"),
 ) as Record<string, string>;
 
-type Fn<A extends unknown[], R> = (...args: A) => R;
+type Fn<A extends Array<unknown>, R> = (...args: A) => R;
 interface MobileAccounts {
   ACCOUNTS: Record<string, string>;
   ACCOUNT: Record<string, string>;
@@ -96,7 +95,7 @@ interface MobileAccounts {
     ],
     string | null
   >;
-  heroSentences: Fn<(string | null)[], string | null>;
+  heroSentences: Fn<Array<string | null>, string | null>;
   accountTypeSubtitle: Fn<
     [{ name: string; type: string; accountSubtype?: string | null }],
     string | null
@@ -107,8 +106,8 @@ interface MobileAccounts {
   fewMonthsPrompt: Fn<[number], string>;
   comparedMonthsText: Fn<[RecordedMonthComparison], string>;
   notRecordedPrompt: Fn<[string], string>;
-  basisSentence: Fn<[readonly NetWorthLeftOut[]], string>;
-  sentences: Fn<string[], string>;
+  basisSentence: Fn<[ReadonlyArray<NetWorthLeftOut>], string>;
+  sentences: Fn<Array<string>, string>;
   historyChartSummary: Fn<[string | null, number | null, boolean, boolean], string>;
   recordedForSentence: Fn<[string, number], string>;
   formatMonth: Fn<[string], string>;
@@ -293,12 +292,12 @@ describe("the mobile account page says what web's says", () => {
   });
 
   it.each([
-    [[189300, 188750, 186000], true],
+    [[189_300, 188_750, 186_000], true],
     [[1000, 1300], false],
     [[1000, 1000.4], false],
   ])("the chart summary for %j, carried end %s", async (values, carried) => {
     const m = await mobile();
-    const rows: AccountChartRow[] = values.map((value, i) => ({
+    const rows: Array<AccountChartRow> = values.map((value, i) => ({
       month: 5 + i,
       year: 2026,
       value,
@@ -345,12 +344,14 @@ describe("the mobile net worth history says what web's says", () => {
 
   it("the prompts, the months compared and the leave-out sentence", async () => {
     const m = await mobile();
-    for (const n of [0, 1, 2]) expect(m.fewMonthsPrompt(n)).toBe(fewMonthsPrompt(n));
+    for (const n of [0, 1, 2]) {
+      expect(m.fewMonthsPrompt(n)).toBe(fewMonthsPrompt(n));
+    }
     expect(m.notRecordedPrompt("November")).toBe(notRecordedPrompt("November"));
     for (const series of [
       [
-        { month: "2026-09", netWorth: 10770, allCarried: false },
-        { month: "2026-10", netWorth: 11235, allCarried: false },
+        { month: "2026-09", netWorth: 10_770, allCarried: false },
+        { month: "2026-10", netWorth: 11_235, allCarried: false },
       ],
       [
         { month: "2025-12", netWorth: 100, allCarried: false },
@@ -358,10 +359,14 @@ describe("the mobile net worth history says what web's says", () => {
       ],
     ]) {
       const { comparison } = selectRecordedMonthComparison(series, "2026-11");
-      if (!comparison) throw new Error("expected a comparison");
+      if (!comparison) {
+        throw new Error("expected a comparison");
+      }
       expect(m.comparedMonthsText(comparison)).toBe(comparedMonthsText(comparison));
     }
-    for (const leftOut of [[], ["studentLoan"], ["homeValueMissing"]] as NetWorthLeftOut[][]) {
+    for (const leftOut of [[], ["studentLoan"], ["homeValueMissing"]] as Array<
+      Array<NetWorthLeftOut>
+    >) {
       expect(m.basisSentence(leftOut)).toBe(basisSentence(leftOut));
     }
     expect(m.sentences("Up £100 since July 2026", "", "Next.")).toBe(
@@ -371,7 +376,7 @@ describe("the mobile net worth history says what web's says", () => {
 
   it.each([
     // The home owner's series: May recorded to October, November carried.
-    [[215950, 218525, 221100, 223675, 226250, 228825, 231400], [6]],
+    [[215_950, 218_525, 221_100, 223_675, 226_250, 228_825, 231_400], [6]],
     // A gap in August, and this month recorded.
     [[1000, 1100, 1100, 1300, 1250, 1250, 1500], [2]],
     [[500, 500, 500], []],
@@ -412,7 +417,7 @@ describe("the mobile net worth history says what web's says", () => {
       expect(m.historySourceLabel(source)).toBe(historySourceLabel(source as never));
     }
     for (const [first, change] of [
-      ["2026-05", 15450],
+      ["2026-05", 15_450],
       ["2026-05", -1200],
       ["2026-05", 0],
     ] as const) {

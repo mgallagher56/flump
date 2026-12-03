@@ -9,7 +9,8 @@
  * After any of them the accounts, their months and the check-in months are read again, so the
  * list, the account page, Home's hero and the two-figure strip show the change at once.
  */
-import { type ApiClient, BackendError, type BackendErrorKind } from "@flump/api-client";
+import { BackendError } from "@flump/api-client";
+import type { ApiClient, BackendErrorKind } from "@flump/api-client";
 import {
   AccountDto,
   CreateAccountRequest,
@@ -18,7 +19,8 @@ import {
   DeleteAccountResponse,
   UpdateAccountRequest,
 } from "@flump/api-contract";
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useApi } from "./ApiProvider";
 import { ifMatchFor } from "./profile";
@@ -46,7 +48,9 @@ export type AccountWriteResult =
   | { status: "invalid" };
 
 function need(api: ApiClient | null): ApiClient {
-  if (!api) throw new Error("No API client");
+  if (!api) {
+    throw new Error("No API client");
+  }
   return api;
 }
 
@@ -119,11 +123,12 @@ function invalidateAccounts(queryClient: QueryClient): Promise<void> {
  * it is showing, and a failed delete would need putting back.
  */
 function dropAccount(queryClient: QueryClient, id: string): void {
-  queryClient.setQueryData<readonly { id: string }[]>(queryKeys.accounts(), (rows) =>
+  queryClient.setQueryData<ReadonlyArray<{ id: string }>>(queryKeys.accounts(), (rows) =>
     rows?.filter((row) => row.id !== id),
   );
-  queryClient.setQueryData<readonly { accountId: string }[]>(queryKeys.accountDetails(), (rows) =>
-    rows?.filter((row) => row.accountId !== id),
+  queryClient.setQueryData<ReadonlyArray<{ accountId: string }>>(
+    queryKeys.accountDetails(),
+    (rows) => rows?.filter((row) => row.accountId !== id),
   );
 }
 
@@ -146,14 +151,18 @@ async function settle(
       return { status: "failed", kind: error.kind };
     }
     // The contract refused the body before anything was sent.
-    if (error instanceof Error && error.name === "ZodError") return { status: "invalid" };
+    if (error instanceof Error && error.name === "ZodError") {
+      return { status: "invalid" };
+    }
     return { status: "failed", kind: "unknown" };
   }
   landed?.();
   // A failed refresh keeps what is on screen; the save itself landed. After a delete the screen
   // leaves first: waiting would show the deleted account as not found for a moment.
   const refresh = invalidateAccounts(queryClient).catch(() => undefined);
-  if (awaitRefresh) await refresh;
+  if (awaitRefresh) {
+    await refresh;
+  }
   return id ? { status: "saved", id } : { status: "saved" };
 }
 

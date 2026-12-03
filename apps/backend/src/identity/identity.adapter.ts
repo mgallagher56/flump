@@ -73,7 +73,9 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
   }
 
   async updateName(userId: string, firstName?: string, lastName?: string): Promise<void> {
-    if (!this.client) return;
+    if (!this.client) {
+      return;
+    }
     try {
       await this.client.userManagement.updateUser({
         userId,
@@ -86,24 +88,34 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
   }
 
   async getUserEmail(userId: string): Promise<string | null> {
-    if (!this.client) return null;
+    if (!this.client) {
+      return null;
+    }
     try {
       const user = await this.client.userManagement.getUser(userId);
       return user?.email ?? null;
     } catch (err: unknown) {
-      if (isIdentityNotFound(err)) return null;
+      if (isIdentityNotFound(err)) {
+        return null;
+      }
       throw err;
     }
   }
 
   async getUserContact(userId: string): Promise<UserContact | null> {
-    if (!this.client) return null;
+    if (!this.client) {
+      return null;
+    }
     try {
       const user = await this.client.userManagement.getUser(userId);
-      if (!user?.email) return null;
+      if (!user?.email) {
+        return null;
+      }
       return { email: user.email, name: joinName(user.firstName, user.lastName) };
     } catch (err: unknown) {
-      if (isIdentityNotFound(err)) return null;
+      if (isIdentityNotFound(err)) {
+        return null;
+      }
       throw err;
     }
   }
@@ -117,16 +129,22 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
    * If it does not, the returned URL must be emailed by our own mailer.
    */
   async sendPasswordReset(email: string): Promise<void> {
-    if (!this.client) throw new Error("WorkOS client not configured");
+    if (!this.client) {
+      throw new Error("WorkOS client not configured");
+    }
     await this.client.userManagement.createPasswordReset({ email });
   }
 
   async deleteUser(userId: string): Promise<void> {
-    if (!this.client) throw new Error("WorkOS client not configured");
+    if (!this.client) {
+      throw new Error("WorkOS client not configured");
+    }
     try {
       await this.client.userManagement.deleteUser(userId);
     } catch (err: unknown) {
-      if (isIdentityNotFound(err)) return;
+      if (isIdentityNotFound(err)) {
+        return;
+      }
       throw err;
     }
   }
@@ -136,11 +154,15 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
    * never gets here, since the dev-bypass user carries no session id.
    */
   async revokeSession(sessionId: string): Promise<void> {
-    if (!this.client) throw new Error("WorkOS client not configured");
+    if (!this.client) {
+      throw new Error("WorkOS client not configured");
+    }
     try {
       await this.client.userManagement.revokeSession({ sessionId });
     } catch (err: unknown) {
-      if (isIdentityNotFound(err)) return;
+      if (isIdentityNotFound(err)) {
+        return;
+      }
       throw err;
     }
   }
@@ -152,11 +174,11 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
 export class InMemoryIdentityAdapter implements UserIdentityAdapter {
   public updatedNames: Array<{ userId: string; firstName?: string; lastName?: string }> = [];
   public emails = new Map<string, string>();
-  public resetEmails: string[] = [];
-  public deletedUsers: string[] = [];
+  public resetEmails: Array<string> = [];
+  public deletedUsers: Array<string> = [];
   /** Set to make the next deleteUser calls fail (simulates a WorkOS outage). */
   public deleteFailure: Error | null = null;
-  public revokedSessions: string[] = [];
+  public revokedSessions: Array<string> = [];
   /** Set to make the next revokeSession calls fail (simulates a WorkOS outage). */
   public revokeFailure: Error | null = null;
 
@@ -181,12 +203,16 @@ export class InMemoryIdentityAdapter implements UserIdentityAdapter {
   }
 
   async deleteUser(userId: string): Promise<void> {
-    if (this.deleteFailure) throw this.deleteFailure;
+    if (this.deleteFailure) {
+      throw this.deleteFailure;
+    }
     this.deletedUsers.push(userId);
   }
 
   async revokeSession(sessionId: string): Promise<void> {
-    if (this.revokeFailure) throw this.revokeFailure;
+    if (this.revokeFailure) {
+      throw this.revokeFailure;
+    }
     this.revokedSessions.push(sessionId);
   }
 }

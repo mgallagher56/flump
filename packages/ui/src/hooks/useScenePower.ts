@@ -44,14 +44,24 @@ export interface SceneDecision {
 /** The policy, pure. Checks run in this order and the first that fails names the reason. */
 export function decideScenePower(inputs: ScenePowerInputs): SceneDecision {
   const still = (reason: StillReason): SceneDecision => ({ mode: "still", reason });
-  if (inputs.reducedMotion) return still("reduced-motion");
-  if (inputs.saveData === true) return still("save-data");
+  if (inputs.reducedMotion) {
+    return still("reduced-motion");
+  }
+  if (inputs.saveData === true) {
+    return still("save-data");
+  }
   if (inputs.deviceMemoryGb !== undefined && inputs.deviceMemoryGb < MIN_DEVICE_MEMORY_GB) {
     return still("low-memory");
   }
-  if (inputs.cores !== undefined && inputs.cores < MIN_CORES) return still("few-cores");
-  if (!inputs.webgl) return still("no-webgl");
-  if (inputs.fps !== undefined && inputs.fps < MIN_FPS) return still("slow-frames");
+  if (inputs.cores !== undefined && inputs.cores < MIN_CORES) {
+    return still("few-cores");
+  }
+  if (!inputs.webgl) {
+    return still("no-webgl");
+  }
+  if (inputs.fps !== undefined && inputs.fps < MIN_FPS) {
+    return still("slow-frames");
+  }
   return { mode: "live", reason: null };
 }
 
@@ -75,14 +85,18 @@ export function readDeviceHints(
 
 /** True when a canvas gives a WebGL 2 or WebGL context. The probe's context is released at once. */
 export function hasWebgl(doc: Pick<Document, "createElement"> | undefined): boolean {
-  if (!doc) return false;
+  if (!doc) {
+    return false;
+  }
   try {
     const canvas = doc.createElement("canvas");
     const gl = (canvas.getContext("webgl2") ?? canvas.getContext("webgl")) as
       | WebGLRenderingContext
       | WebGL2RenderingContext
       | null;
-    if (!gl) return false;
+    if (!gl) {
+      return false;
+    }
     gl.getExtension("WEBGL_lose_context")?.loseContext();
     return true;
   } catch {
@@ -144,15 +158,21 @@ export function createFrameRateCheck({ isHidden = documentHidden }: FrameRateChe
   };
   return {
     tick(now: number): FrameVerdict | null {
-      if (stage === "done") return null;
+      if (stage === "done") {
+        return null;
+      }
       if (isHidden()) {
         restart();
         settle();
         return null;
       }
       if (settling) {
-        if (settleFrom === null) settleFrom = now;
-        if (now - settleFrom < SETTLE_MS) return null;
+        if (settleFrom === null) {
+          settleFrom = now;
+        }
+        if (now - settleFrom < SETTLE_MS) {
+          return null;
+        }
         settling = false;
         settleFrom = null;
       }
@@ -162,7 +182,9 @@ export function createFrameRateCheck({ isHidden = documentHidden }: FrameRateChe
       }
       frames += 1;
       const elapsed = now - windowStart;
-      if (elapsed < FRAME_WINDOW_MS) return null;
+      if (elapsed < FRAME_WINDOW_MS) {
+        return null;
+      }
       const fps = (frames * 1000) / elapsed;
       frames = 0;
       windowStart = now;
@@ -176,7 +198,9 @@ export function createFrameRateCheck({ isHidden = documentHidden }: FrameRateChe
     },
     reset() {
       restart();
-      if (isHidden()) settle();
+      if (isHidden()) {
+        settle();
+      }
     },
   };
 }

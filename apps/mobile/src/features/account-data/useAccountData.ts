@@ -33,7 +33,9 @@ export function useExportData(): { state: ExportState; download(): void; availab
   const actions = app?.accountData;
 
   async function run() {
-    if (inFlight.current || !app || !actions) return;
+    if (inFlight.current || !app || !actions) {
+      return;
+    }
     inFlight.current = true;
     setState("pending");
     try {
@@ -109,7 +111,9 @@ export function useDeletionFlow(step: DeletionStep): DeletionFlow {
 
   async function run() {
     const actions = app?.accountData;
-    if (inFlight.current || !app || !actions) return;
+    if (inFlight.current || !app || !actions) {
+      return;
+    }
     inFlight.current = true;
     setPending(true);
     setMessage(null);
@@ -149,7 +153,9 @@ export function useDeletionFlow(step: DeletionStep): DeletionFlow {
   }
 
   async function signInAgain() {
-    if (!app || reauthPending) return;
+    if (!app || reauthPending) {
+      return;
+    }
     setReauthPending(true);
     let result: ReauthResult;
     try {

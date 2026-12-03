@@ -17,16 +17,15 @@
 import type { AuthConfig } from "../config";
 import type { ServerSignOutResult } from "../data/serverSignOut";
 import type { TokenResult, WorkosClient } from "../data/workos";
-import { type AuthorizeScreen, buildAuthorizeUrl, parseCallback } from "./authorizeUrl";
+import { buildAuthorizeUrl, parseCallback } from "./authorizeUrl";
+import type { AuthorizeScreen } from "./authorizeUrl";
 import { readClaims } from "./claims";
-import { base64Url, createPkce, createState, type PkceCrypto } from "./pkce";
-import {
-  INITIAL_STATE,
-  type SessionEvent,
-  type SessionState,
-  sessionReducer,
-} from "./sessionMachine";
-import { type CacheOwner, OWNER_UNAVAILABLE, type TokenStore } from "./tokenStore";
+import { base64Url, createPkce, createState } from "./pkce";
+import type { PkceCrypto } from "./pkce";
+import { INITIAL_STATE, sessionReducer } from "./sessionMachine";
+import type { SessionEvent, SessionState } from "./sessionMachine";
+import { OWNER_UNAVAILABLE } from "./tokenStore";
+import type { CacheOwner, TokenStore } from "./tokenStore";
 
 /** What the system browser sheet returned: the redirect it stopped at, or nothing. */
 export type BrowserResult = { type: "success"; url: string } | { type: "closed" };
@@ -57,7 +56,7 @@ export type ReauthResult =
   | "unavailable";
 
 /** The states a re-authentication may start from: signed in, with a live login. */
-const REAUTH_FROM: readonly SessionState["status"][] = [
+const REAUTH_FROM: ReadonlyArray<SessionState["status"]> = [
   "signedIn",
   "notInvited",
   "termsRequired",
@@ -155,9 +154,13 @@ export function createSession(deps: SessionDeps): Session {
 
   function dispatch(event: SessionEvent) {
     const next = sessionReducer(state, event);
-    if (next === state) return;
+    if (next === state) {
+      return;
+    }
     state = next;
-    for (const listener of listeners) listener(state);
+    for (const listener of listeners) {
+      listener(state);
+    }
   }
 
   /** Clears memory and the store. The store's failure is not fatal: memory is already clear. */
@@ -202,7 +205,9 @@ export function createSession(deps: SessionDeps): Session {
    * false, saving nothing, when the device was cleared since `startedAt`.
    */
   async function adopt(result: Extract<TokenResult, { ok: true }>, startedAt: number) {
-    if (epoch !== startedAt) return false;
+    if (epoch !== startedAt) {
+      return false;
+    }
     await deps.tokens.save(result.tokens.refreshToken);
     if (epoch !== startedAt) {
       // Cleared while saving: take the new token back out.
@@ -224,7 +229,9 @@ export function createSession(deps: SessionDeps): Session {
    * owner, which only turns the cache off. Never throws.
    */
   async function saveOwner(token: string) {
-    if (!deps.tokens.saveOwner) return;
+    if (!deps.tokens.saveOwner) {
+      return;
+    }
     try {
       const sub = subjectOf(token);
       await deps.tokens.saveOwner(sub ? base64Url(await deps.crypto.sha256(sub)) : "");
@@ -236,12 +243,19 @@ export function createSession(deps: SessionDeps): Session {
   /** After new tokens: is this person on the beta, and does the API take the token? */
   async function settle() {
     const account = await deps.checkAccount();
-    if (account === "ok") dispatch({ type: "SIGNED_IN" });
-    else if (account === "not-invited") await leaveData({ type: "NOT_INVITED" });
-    else if (account === "terms-not-accepted") await leaveData({ type: "TERMS_REQUIRED" });
-    else if (account === "unavailable") dispatch({ type: "OFFLINE" });
-    else if (account === "account-deleted") await leaveData({ type: "DELETION_PENDING" });
-    else await endSession();
+    if (account === "ok") {
+      dispatch({ type: "SIGNED_IN" });
+    } else if (account === "not-invited") {
+      await leaveData({ type: "NOT_INVITED" });
+    } else if (account === "terms-not-accepted") {
+      await leaveData({ type: "TERMS_REQUIRED" });
+    } else if (account === "unavailable") {
+      dispatch({ type: "OFFLINE" });
+    } else if (account === "account-deleted") {
+      await leaveData({ type: "DELETION_PENDING" });
+    } else {
+      await endSession();
+    }
   }
 
   /**
@@ -270,13 +284,19 @@ export function createSession(deps: SessionDeps): Session {
         const dropsAtStart = drops;
         const result = await deps.workos.refresh(stored);
         // Signed out while WorkOS answered: nothing to save, nothing more to end.
-        if (epoch !== startedAt) return "ended";
+        if (epoch !== startedAt) {
+          return "ended";
+        }
         if (result.ok) {
           try {
-            if (!(await adopt(result, startedAt))) return "ended";
+            if (!(await adopt(result, startedAt))) {
+              return "ended";
+            }
             // Dropped while WorkOS answered: the new refresh token is kept (it is the live one),
             // but no read goes to Flump until a reconnect's account check passes.
-            if (drops !== dropsAtStart && state.status === "restoredOffline") accessToken = null;
+            if (drops !== dropsAtStart && state.status === "restoredOffline") {
+              accessToken = null;
+            }
           } catch {
             // The store refused the new token. The old one may be spent; the next refresh will say.
             return "retryable";
@@ -298,7 +318,9 @@ export function createSession(deps: SessionDeps): Session {
   let prepared = false;
 
   async function restore() {
-    if (state.status !== "loading") return;
+    if (state.status !== "loading") {
+      return;
+    }
     if (!prepared) {
       prepared = true;
       await deps.beforeFirstRestore?.();
@@ -316,13 +338,18 @@ export function createSession(deps: SessionDeps): Session {
       return dispatch({ type: "NO_SESSION" });
     }
     const outcome = await refresh();
-    if (outcome === "refreshed") await settle();
-    else if (outcome === "retryable") dispatch({ type: "OFFLINE" });
+    if (outcome === "refreshed") {
+      await settle();
+    } else if (outcome === "retryable") {
+      dispatch({ type: "OFFLINE" });
+    }
     // "ended" has already moved to sessionEnded.
   }
 
   async function signIn(screen: AuthorizeScreen = "sign-in") {
-    if (state.status !== "signedOut" && state.status !== "sessionEnded") return;
+    if (state.status !== "signedOut" && state.status !== "sessionEnded") {
+      return;
+    }
     dispatch({ type: "SIGN_IN_STARTED" });
     // Every sign-in starts with no saved figures, whoever signed in last.
     await clearCache();
@@ -332,18 +359,26 @@ export function createSession(deps: SessionDeps): Session {
       const expectedState = createState(deps.crypto);
       const url = buildAuthorizeUrl(deps.config, { challenge, state: expectedState }, screen);
       const browser = await deps.openBrowser(url, deps.config.redirectUri);
-      if (browser.type !== "success") return dispatch({ type: "SIGN_IN_CANCELLED" });
+      if (browser.type !== "success") {
+        return dispatch({ type: "SIGN_IN_CANCELLED" });
+      }
 
       const callback = parseCallback(browser.url, deps.config.redirectUri, expectedState);
-      if (callback.kind === "denied") return dispatch({ type: "SIGN_IN_FAILED", notice: "denied" });
-      if (callback.kind !== "code") return dispatch({ type: "SIGN_IN_FAILED", notice: "failed" });
+      if (callback.kind === "denied") {
+        return dispatch({ type: "SIGN_IN_FAILED", notice: "denied" });
+      }
+      if (callback.kind !== "code") {
+        return dispatch({ type: "SIGN_IN_FAILED", notice: "failed" });
+      }
 
       const exchanged = await deps.workos.exchangeCode(callback.code, verifier);
       if (!exchanged.ok) {
         const notice = exchanged.reason === "unavailable" ? "unavailable" : "failed";
         return dispatch({ type: "SIGN_IN_FAILED", notice });
       }
-      if (!(await adopt(exchanged, startedAt))) return;
+      if (!(await adopt(exchanged, startedAt))) {
+        return;
+      }
       await settle();
     } catch {
       // The secure store or the browser failed. Leave nothing half signed in.
@@ -355,7 +390,9 @@ export function createSession(deps: SessionDeps): Session {
   let reconnecting: Promise<void> | null = null;
 
   function reconnect(): Promise<void> {
-    if (state.status !== "restoredOffline") return Promise.resolve();
+    if (state.status !== "restoredOffline") {
+      return Promise.resolve();
+    }
     if (!reconnecting) {
       reconnecting = (async () => {
         let outcome = await refresh();
@@ -365,12 +402,18 @@ export function createSession(deps: SessionDeps): Session {
         if (outcome === "refreshed" && !accessToken && state.status === "restoredOffline") {
           outcome = await refresh();
         }
-        if (outcome !== "refreshed" || !accessToken) return;
-        if (state.status !== "restoredOffline") return;
+        if (outcome !== "refreshed" || !accessToken) {
+          return;
+        }
+        if (state.status !== "restoredOffline") {
+          return;
+        }
         await settle();
         // Still offline (the account check did not answer): drop the new access token, so no read
         // goes to Flump before the check passes. The saved refresh token is kept for the next try.
-        if (state.status === "restoredOffline") accessToken = null;
+        if (state.status === "restoredOffline") {
+          accessToken = null;
+        }
       })()
         .catch(() => undefined)
         .finally(() => {
@@ -381,25 +424,33 @@ export function createSession(deps: SessionDeps): Session {
   }
 
   function connectionLost() {
-    if (state.status !== "signedIn") return;
+    if (state.status !== "signedIn") {
+      return;
+    }
     drops += 1;
     accessToken = null;
     dispatch({ type: "CONNECTION_LOST" });
   }
 
   async function retry() {
-    if (state.status !== "restoredOffline" && state.status !== "termsRequired") return;
+    if (state.status !== "restoredOffline" && state.status !== "termsRequired") {
+      return;
+    }
     dispatch({ type: "RETRY_STARTED" });
     await restore();
   }
 
   async function signOut() {
-    if (state.status === "signingOut") return;
+    if (state.status === "signingOut") {
+      return;
+    }
     // Held in local variables only, for the server call after the device is clear.
     const heldAccess = accessToken;
     dispatch({ type: "SIGN_OUT_STARTED" });
     // Re-read: dispatch may have moved it (TypeScript still holds the earlier narrowing).
-    if ((state as SessionState).status !== "signingOut") return;
+    if ((state as SessionState).status !== "signingOut") {
+      return;
+    }
     let heldRefresh: string | null = null;
     try {
       heldRefresh = await deps.tokens.read();
@@ -435,7 +486,9 @@ export function createSession(deps: SessionDeps): Session {
   let reauthenticating: Promise<ReauthResult> | null = null;
 
   function reauthenticate(): Promise<ReauthResult> {
-    if (!REAUTH_FROM.includes(state.status)) return Promise.resolve("failed");
+    if (!REAUTH_FROM.includes(state.status)) {
+      return Promise.resolve("failed");
+    }
     if (!reauthenticating) {
       reauthenticating = runReauthentication().finally(() => {
         reauthenticating = null;
@@ -458,13 +511,21 @@ export function createSession(deps: SessionDeps): Session {
       const expectedState = createState(deps.crypto);
       const url = buildAuthorizeUrl(deps.config, { challenge, state: expectedState }, "sign-in");
       const browser = await deps.openBrowser(url, deps.config.redirectUri);
-      if (browser.type !== "success") return "cancelled";
+      if (browser.type !== "success") {
+        return "cancelled";
+      }
       const callback = parseCallback(browser.url, deps.config.redirectUri, expectedState);
-      if (callback.kind !== "code") return "failed";
+      if (callback.kind !== "code") {
+        return "failed";
+      }
       const exchanged = await deps.workos.exchangeCode(callback.code, verifier);
-      if (!exchanged.ok) return exchanged.reason === "unavailable" ? "unavailable" : "failed";
+      if (!exchanged.ok) {
+        return exchanged.reason === "unavailable" ? "unavailable" : "failed";
+      }
       // Signed out while the browser was open: the new tokens belong to nothing.
-      if (epoch !== startedAt || !accessToken) return "failed";
+      if (epoch !== startedAt || !accessToken) {
+        return "failed";
+      }
 
       const heldAccess = accessToken;
       const currentSub = subjectOf(heldAccess);
@@ -480,8 +541,12 @@ export function createSession(deps: SessionDeps): Session {
       // One lock with refresh: wait out a refresh in flight (it would save the old session's
       // token after ours), then take the refresh slot before the first await, so a refresh asked
       // for while the new tokens go in joins them instead of rotating the old session's token.
-      while (refreshing) await refreshing.catch(() => undefined);
-      if (epoch !== startedAt) return "failed";
+      while (refreshing) {
+        await refreshing.catch(() => undefined);
+      }
+      if (epoch !== startedAt) {
+        return "failed";
+      }
       let release: (outcome: RefreshOutcome) => void = () => {};
       const lock = new Promise<RefreshOutcome>((resolve) => {
         release = resolve;
@@ -502,9 +567,13 @@ export function createSession(deps: SessionDeps): Session {
         release("retryable");
         throw error;
       } finally {
-        if (refreshing === lock) refreshing = null;
+        if (refreshing === lock) {
+          refreshing = null;
+        }
       }
-      if (!adopted) return "failed";
+      if (!adopted) {
+        return "failed";
+      }
       // WorkOS may hand back the same session through Android's Custom Tab: revoking it would end
       // the new sign-in. Only a session id that is readable in both and differs is revoked.
       const oldSid = sessionIdOf(oldAccess);
@@ -538,11 +607,17 @@ export function createSession(deps: SessionDeps): Session {
     try {
       if (access) {
         const first = await deps.endServerSession(access);
-        if (first !== "unauthorised") return;
+        if (first !== "unauthorised") {
+          return;
+        }
       }
-      if (!refreshToken) return;
+      if (!refreshToken) {
+        return;
+      }
       const fresh = await deps.workos.refresh(refreshToken);
-      if (fresh.ok) await deps.endServerSession(fresh.tokens.accessToken);
+      if (fresh.ok) {
+        await deps.endServerSession(fresh.tokens.accessToken);
+      }
     } catch {
       // Nothing to undo: the device is clear.
     }

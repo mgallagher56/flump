@@ -1,4 +1,5 @@
-import { type FC, useId } from "react";
+import { useId } from "react";
+import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
 import { floorLayout, LOGO_FLOOR, LOGO_ORBS, LOGO_VIEWBOX, orbLayout } from "./FlumpLogo.art";
 import { flumpLogoRecipe, logoClasses, logoOpacity, logoStop } from "./FlumpLogo.styles";
@@ -17,7 +18,7 @@ const floor = floorLayout(LOGO_FLOOR);
  * follows the light and dark themes through the logo tokens. Static: no motion.
  */
 export const FlumpLogo: FC<FlumpLogoProps> = ({ size = "md", label, id }) => {
-  const uid = `flump-logo-${useId().replace(/[^\w-]/g, "")}`;
+  const uid = `flump-logo-${useId().replaceAll(/[^\w-]/g, "")}`;
   const labelled = Boolean(label);
 
   return (

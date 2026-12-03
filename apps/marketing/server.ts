@@ -12,7 +12,8 @@ import { brandBookRouter } from "./server/brandBook";
 import { applyServerHardening } from "./server/hardening";
 import { buildHeadMeta, splitHoistables } from "./server/headMeta";
 import { registerOps } from "./server/ops";
-import { type BuildManifest, fontPreloadLinks, pagePreloadLinks } from "./server/pageChunks";
+import { fontPreloadLinks, pagePreloadLinks } from "./server/pageChunks";
+import type { BuildManifest } from "./server/pageChunks";
 import { rateLimit } from "./server/rateLimit";
 import { redirectMiddleware } from "./server/redirects";
 import {
@@ -24,7 +25,7 @@ import {
 } from "./server/security";
 import { pageForPath, pageSource } from "./src/pageSet";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __dirname = import.meta.dirname;
 
 async function createServer() {
   // Public launch (indexing allowed) must not boot with placeholder business details.
@@ -33,7 +34,9 @@ async function createServer() {
   applyServerHardening(app);
   const isProd = process.env.NODE_ENV === "production";
   // Railway terminates TLS one hop in front; needed so req.ip is the client, not the proxy.
-  if (isProd) app.set("trust proxy", 1);
+  if (isProd) {
+    app.set("trust proxy", 1);
+  }
   // Resolved once at boot. SSR reads it through getAppUrl() (process.env.VITE_APP_URL).
   const resolvedAppUrl = resolveAppUrl();
   process.env.VITE_APP_URL = resolvedAppUrl;
@@ -71,7 +74,7 @@ async function createServer() {
   // page's chunk, read from the client build's manifest, so hydration needs no second round trip.
   const manifest: BuildManifest = isProd
     ? JSON.parse(
-        fs.readFileSync(path.resolve(__dirname, "dist/client/.vite/manifest.json"), "utf-8"),
+        fs.readFileSync(path.resolve(__dirname, "dist/client/.vite/manifest.json"), "utf8"),
       )
     : {};
   // The Latin web font files, preloaded on every page so the text swaps in early (pageChunks.ts).
@@ -119,11 +122,11 @@ async function createServer() {
       let template: string;
       let render: (url: string) => { html: string; helmet: any; status?: number };
       if (!isProd && vite) {
-        template = fs.readFileSync(path.resolve(__dirname, "index.html"), "utf-8");
+        template = fs.readFileSync(path.resolve(__dirname, "index.html"), "utf8");
         template = await vite.transformIndexHtml(url, template);
         render = (await vite.ssrLoadModule("/src/entry-server.tsx")).render;
       } else {
-        template = fs.readFileSync(path.resolve(__dirname, "dist/client/index.html"), "utf-8");
+        template = fs.readFileSync(path.resolve(__dirname, "dist/client/index.html"), "utf8");
         // @ts-expect-error
         render = (await import("./dist/server/entry-server.js")).render;
       }

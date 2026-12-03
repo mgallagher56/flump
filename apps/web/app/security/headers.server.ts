@@ -46,7 +46,9 @@ function withHeaders(response: Response, apply: (headers: Headers) => void): Res
  */
 export function applySecurityHeaders(response: Response): Response {
   return withHeaders(response, (headers) => {
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      headers.set(name, value);
+    }
   });
 }
 
@@ -72,7 +74,9 @@ export function applyCachePolicy(response: Response): Response {
   const setsCookie = response.headers.getSetCookie().length > 0;
   const keepsOwn = !setsCookie && /\b(no-store|private)\b/i.test(cacheControl);
   const noStore = !keepsOwn || /\bno-store\b/i.test(cacheControl);
-  if (keepsOwn && noStore) return response;
+  if (keepsOwn && noStore) {
+    return response;
+  }
   return withHeaders(response, (headers) => {
     if (!keepsOwn) {
       headers.set("Cache-Control", "no-store");

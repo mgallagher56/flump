@@ -35,7 +35,9 @@ export function isDestructive(method: string, path: string): boolean {
 
 /** Records one destructive call (attempted, whether or not the backend accepted it). */
 export function recordDestructive(method: string, path: string): void {
-  if (!retryEnabled() || !isDestructive(method, path)) return;
+  if (!retryEnabled() || !isDestructive(method, path)) {
+    return;
+  }
   let title = "global setup";
   try {
     title = test.info().titlePath.join(" > ");
@@ -48,8 +50,10 @@ export function recordDestructive(method: string, path: string): void {
 }
 
 /** The destructive calls this run logged. */
-export function readDestructive(file: string = DESTRUCTIVE_LOG): DestructiveRecord[] {
-  if (!existsSync(file)) return [];
+export function readDestructive(file: string = DESTRUCTIVE_LOG): Array<DestructiveRecord> {
+  if (!existsSync(file)) {
+    return [];
+  }
   return readFileSync(file, "utf8")
     .split("\n")
     .filter(Boolean)

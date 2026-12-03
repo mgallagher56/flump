@@ -1,4 +1,5 @@
-import { createElement, type FC, type ReactNode } from "react";
+import { createElement } from "react";
+import type { FC, ReactNode } from "react";
 import { emptyStateRecipe } from "./EmptyState.styles";
 
 export interface EmptyStateProps {

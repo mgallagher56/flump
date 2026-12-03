@@ -14,7 +14,7 @@ export interface AccountTile {
 }
 
 export interface AccountTilesProps {
-  tiles: readonly AccountTile[];
+  tiles: ReadonlyArray<AccountTile>;
   /** Net worth: what you have minus what you owe. */
   netWorth: number;
 }

@@ -83,7 +83,7 @@ const HOUSING_ENTRY: Partial<Record<NonNullable<OnboardingSeedInput["housingStat
  * The baseline accounts and budget entries onboarding creates. Payloads match the backend's
  * Account and BudgetEntry fields exactly (budget entries use `name`, like BudgetContainer).
  */
-export function buildOnboardingSeedJobs(input: OnboardingSeedInput): OnboardingSeedJob[] {
+export function buildOnboardingSeedJobs(input: OnboardingSeedInput): Array<OnboardingSeedJob> {
   const housingEntry = input.housingStatus ? HOUSING_ENTRY[input.housingStatus] : undefined;
   const homeValue = input.propertyValue ?? 0;
   // Only a home the person owns is saved; any other answer's leftover value is not.

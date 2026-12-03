@@ -3,10 +3,14 @@ import type { PortfolioSnapshot, RawAccount } from "../portfolio.js";
 import type { UkTaxYear } from "../types.js";
 import type { Figure } from "./figure.js";
 import type { ProfileFacts } from "./input.js";
-import { type BudgetTotals, selectBudgetTotals } from "./selectors/budget-totals.js";
-import { type HousingPayment, selectHousingPayment } from "./selectors/housing-cost.js";
-import { type LinkedBudgetRows, withLinkedBudgetRows } from "./selectors/linked-budget-rows.js";
-import { selectTakeHome, type TakeHome, takeHomeLeavesOut } from "./selectors/take-home.js";
+import { selectBudgetTotals } from "./selectors/budget-totals.js";
+import type { BudgetTotals } from "./selectors/budget-totals.js";
+import { selectHousingPayment } from "./selectors/housing-cost.js";
+import type { HousingPayment } from "./selectors/housing-cost.js";
+import { withLinkedBudgetRows } from "./selectors/linked-budget-rows.js";
+import type { LinkedBudgetRows } from "./selectors/linked-budget-rows.js";
+import { selectTakeHome, takeHomeLeavesOut } from "./selectors/take-home.js";
+import type { TakeHome } from "./selectors/take-home.js";
 
 /** The take-home, the housing payment, the budget with its linked lines, and its totals. */
 export interface BudgetFigures {
@@ -21,7 +25,7 @@ export interface BudgetFigures {
  * mobile app's strip (`selectHomeStripFromRows`) share, so both count the same lines (E12 S5b).
  */
 export function selectBudgetFigures(
-  input: { profile: ProfileFacts; accounts: RawAccount[]; budget: BudgetEntryItem[] },
+  input: { profile: ProfileFacts; accounts: Array<RawAccount>; budget: Array<BudgetEntryItem> },
   snapshot: PortfolioSnapshot,
   opts: { taxYear?: UkTaxYear } = {},
 ): BudgetFigures {

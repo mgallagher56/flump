@@ -1,7 +1,8 @@
 import { MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
-import { ASK_NO_ACCOUNTS, capMissing, loadReadModel, type Missing, round2 } from "./common.js";
+import { ASK_NO_ACCOUNTS, capMissing, loadReadModel, round2 } from "./common.js";
+import type { Missing } from "./common.js";
 
 const result = z.object({
   debts: z.array(
@@ -43,7 +44,7 @@ export const getDebtOverview = defineFlumpTool({
     const m = await loadReadModel(ctx);
     const items = m.snapshot.toDebtItems();
     const byId = new Map(m.accounts.map((a) => [a.id, a]));
-    const aprMissing: Missing[] = [];
+    const aprMissing: Array<Missing> = [];
 
     const debts = items.map((d) => {
       const acct = byId.get(d.id);
@@ -71,7 +72,7 @@ export const getDebtOverview = defineFlumpTool({
       };
     });
 
-    const missing: Missing[] = [
+    const missing: Array<Missing> = [
       ...(m.accounts.length === 0 ? [ASK_NO_ACCOUNTS] : []),
       ...capMissing(aprMissing, {
         field: "debts.aprPct",

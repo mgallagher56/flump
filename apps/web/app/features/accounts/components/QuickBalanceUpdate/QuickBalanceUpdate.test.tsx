@@ -1,9 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
-import { QuickBalanceUpdate, type QuickBalanceUpdateProps } from "./QuickBalanceUpdate";
+import { QuickBalanceUpdate } from "./QuickBalanceUpdate";
+import type { QuickBalanceUpdateProps } from "./QuickBalanceUpdate";
 
 /** Stands in for the page: a save resolves to `result` once the component calls onSave. */
 const Harness: FC<

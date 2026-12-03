@@ -1,5 +1,6 @@
 import { McpInputResponse } from "@flump/api-contract";
-import { type BuildContextPackInput, buildFlumpAiContextPack } from "@flump/finance-engine";
+import { buildFlumpAiContextPack } from "@flump/finance-engine";
+import type { BuildContextPackInput } from "@flump/finance-engine";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -33,7 +34,7 @@ const okInput = {
       taxYear: "2026/27",
       ukRegion: "ENGLAND_NI_WALES",
       employmentStatus: "PAYE",
-      annualGrossSalary: 42000,
+      annualGrossSalary: 42_000,
       annualBonusOrSideIncome: 0,
       pensionContributionPct: 5,
       employerPensionMatchPct: 3,
@@ -44,7 +45,7 @@ const okInput = {
       enabledModules: ["accounts", "budget"],
     },
     profileFacts: {
-      annualSalary: 42000,
+      annualSalary: 42_000,
       employmentType: "employed",
       taxRegion: "ENGLAND",
       studentLoanPlans: [],
@@ -391,7 +392,7 @@ describe("runStdio", () => {
       };
       const picture = (await call("get_retirement_picture")) as {
         result: Record<string, unknown>;
-        missing: unknown[];
+        missing: Array<unknown>;
       };
       return {
         netWorth: snapshot.result.netWorthGbp,

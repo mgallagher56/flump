@@ -1,5 +1,6 @@
 import { ADVICE_PATTERNS } from "@flump/finance-engine";
-import { getToolGuide, TOOL_SLUGS, type ToolSlug } from "@repo/ui/tools";
+import { getToolGuide, TOOL_SLUGS } from "@repo/ui/tools";
+import type { ToolSlug } from "@repo/ui/tools";
 import { describe, expect, it } from "vite-plus/test";
 import { loader } from "./tools.$slug";
 

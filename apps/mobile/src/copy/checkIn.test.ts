@@ -43,7 +43,7 @@ describe("check-in words", () => {
       type: "Loan",
       interestRate: rate,
       monthlyPayment: 1250,
-      base: { value: 10000, month: "2026-10" },
+      base: { value: 10_000, month: "2026-10" },
       month: "2026-11",
     });
     expect(calc && calculatedExplain(calc)).toBe(

@@ -1,4 +1,5 @@
-import { fixedRateEndSentence, type RefinanceWarning } from "@flump/finance-engine";
+import { fixedRateEndSentence } from "@flump/finance-engine";
+import type { RefinanceWarning } from "@flump/finance-engine";
 import { Button } from "@repo/ui";
 import type { FC } from "react";
 import { alertLine, alertText } from "./MortgageAlerts.styles";
@@ -18,7 +19,9 @@ export const MortgageAlerts: FC<MortgageAlertsProps> = ({
   refinanceWarning,
   onModelRateChange,
 }) => {
-  if (!refinanceWarning) return null;
+  if (!refinanceWarning) {
+    return null;
+  }
   return (
     <div
       className={alertLine()}

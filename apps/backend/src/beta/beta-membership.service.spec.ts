@@ -1,9 +1,10 @@
-import { IsNull, type Repository } from "typeorm";
+import { IsNull } from "typeorm";
+import type { Repository } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { BetaMember } from "../entities/beta-member.entity";
 import { BetaMembershipService } from "./beta-membership.service";
 
-function fakeMembers(activeIds: string[]) {
+function fakeMembers(activeIds: Array<string>) {
   const exists = vi.fn(async ({ where }: { where: { userId: string } }) =>
     activeIds.includes(where.userId),
   );

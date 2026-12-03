@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BRAND_BOOK_FILE } from "./brandBook";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 
 /** docs/brand stays the one source: the build copies it next to the client build, never into git. */
 export const BRAND_BOOK_SOURCE = path.resolve(here, "../../../docs/brand");
@@ -14,7 +14,9 @@ export function copyBrandBook(src: string, dest: string): void {
   const page = path.join(src, BRAND_BOOK_FILE);
   const assets = path.join(src, "assets");
   for (const required of [page, assets]) {
-    if (!fs.existsSync(required)) throw new Error(`Brand book copy: missing ${required}`);
+    if (!fs.existsSync(required)) {
+      throw new Error(`Brand book copy: missing ${required}`);
+    }
   }
   fs.rmSync(dest, { recursive: true, force: true });
   fs.mkdirSync(dest, { recursive: true });

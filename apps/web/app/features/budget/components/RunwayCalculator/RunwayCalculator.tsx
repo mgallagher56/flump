@@ -1,11 +1,10 @@
 import {
   clampRunwayCut,
   clampRunwayLump,
-  type Figure,
-  type MonthsOfCover,
   runwayIllustration,
   runwaySetup,
 } from "@flump/finance-engine";
+import type { Figure, MonthsOfCover } from "@flump/finance-engine";
 import {
   CollapsibleDrawer,
   CurrencyInput,
@@ -17,7 +16,8 @@ import {
   ScenarioZone,
   Switch,
 } from "@repo/ui";
-import { type FC, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { BudgetEntry } from "~/types/budget";
 import {
@@ -54,9 +54,9 @@ interface AccountDetail {
 }
 
 export interface RunwayCalculatorProps {
-  entries: BudgetEntry[];
-  accounts: Account[];
-  accountDetails: AccountDetail[];
+  entries: Array<BudgetEntry>;
+  accounts: Array<Account>;
+  accountDetails: Array<AccountDetail>;
   /**
    * Breathing room from saved data (`monthsOfCover`), from the engine's financial picture (E23). The illustration
    * starts from it. The saved figure itself is shown by `BreathingRoom`, in its own section: this
@@ -88,7 +88,7 @@ interface OptionItem {
 }
 
 /** One group of switches inside "Accounts and spending to include": a plain label, no heading, no nested card. */
-const OptionGroup: FC<{ label: string; items: OptionItem[] }> = ({ label, items }) =>
+const OptionGroup: FC<{ label: string; items: Array<OptionItem> }> = ({ label, items }) =>
   items.length === 0 ? null : (
     <fieldset className={optionGroup()}>
       <legend className={optionLegend()}>{label}</legend>

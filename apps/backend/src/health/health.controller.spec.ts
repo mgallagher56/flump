@@ -32,8 +32,11 @@ describe("HealthController", () => {
   });
   afterEach(() => {
     vi.useRealTimers();
-    if (originalSha === undefined) delete process.env.RAILWAY_GIT_COMMIT_SHA;
-    else process.env.RAILWAY_GIT_COMMIT_SHA = originalSha;
+    if (originalSha === undefined) {
+      delete process.env.RAILWAY_GIT_COMMIT_SHA;
+    } else {
+      process.env.RAILWAY_GIT_COMMIT_SHA = originalSha;
+    }
   });
 
   it("liveness returns ok without touching the DataSource", () => {
@@ -75,8 +78,11 @@ describe("HealthController", () => {
   });
 
   it.each([undefined, "", "   "])("commit falls back to unknown for %j", async (sha) => {
-    if (sha === undefined) delete process.env.RAILWAY_GIT_COMMIT_SHA;
-    else process.env.RAILWAY_GIT_COMMIT_SHA = sha;
+    if (sha === undefined) {
+      delete process.env.RAILWAY_GIT_COMMIT_SHA;
+    } else {
+      process.env.RAILWAY_GIT_COMMIT_SHA = sha;
+    }
     const { controller } = makeController(async () => []);
     const body = await controller.ready(makeRes() as never);
     expect(body).toMatchObject({ status: "ok", commit: "unknown" });
@@ -144,8 +150,11 @@ describe("HealthController", () => {
       expect(body).toMatchObject({ retentionLastRunHoursAgo: 25, retentionSchedule: "off" });
       expect(ReadinessResponse.safeParse(body).success).toBe(true);
     } finally {
-      if (saved === undefined) delete process.env.RETENTION_SCHEDULE_ENABLED;
-      else process.env.RETENTION_SCHEDULE_ENABLED = saved;
+      if (saved === undefined) {
+        delete process.env.RETENTION_SCHEDULE_ENABLED;
+      } else {
+        process.env.RETENTION_SCHEDULE_ENABLED = saved;
+      }
     }
   });
 

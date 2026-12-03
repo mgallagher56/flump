@@ -2,9 +2,9 @@ import { useFetcher } from "react-router";
 import {
   DELETE_ACCOUNT_CONFIRMATION,
   DELETE_ACCOUNT_INTENT,
-  type DeleteAccountStatus,
   isDeleteAccountActionData,
 } from "~/features/settings/account";
+import type { DeleteAccountStatus } from "~/features/settings/account";
 
 /** The settings route that handles the delete-account action. */
 const DELETE_ACCOUNT_ACTION_ROUTE = "/app/profile";

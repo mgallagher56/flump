@@ -1,7 +1,6 @@
 import { createCipheriv, createHash, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  type BankingKeyring,
   bankingTokenNeedsReencrypt,
   decryptBankingToken,
   decryptReceiptData,
@@ -16,6 +15,7 @@ import {
   resolveReceiptKeyring,
   safeDecryptBankingToken,
 } from "./crypto.js";
+import type { BankingKeyring } from "./crypto.js";
 
 const KEY_A = "a".repeat(32);
 const KEY_B = "b".repeat(32);

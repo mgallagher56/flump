@@ -3,11 +3,9 @@ import {
   budgetLeavesOut,
   budgetRefusalNotice,
   budgetSurplusOrNull,
-  type TaxRecord as EngineTaxRecord,
   getCurrentUKTaxYear,
   isFigureKnown,
   isRecordActiveInTaxYear,
-  type MissingKey,
   PortfolioSnapshot,
   profileFactsFromProfile,
   recordedTotalsForTaxYear,
@@ -15,8 +13,10 @@ import {
   selectNetWorthTrend,
   selectTakeHome,
 } from "@flump/finance-engine";
+import type { TaxRecord as EngineTaxRecord, MissingKey } from "@flump/finance-engine";
 import type { ReactElement } from "react";
-import { type LoaderFunctionArgs, type MetaFunction, redirect, useLoaderData } from "react-router";
+import { redirect, useLoaderData } from "react-router";
+import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { HomeDashboard } from "~/features/dashboard/components/HomeDashboard";
 import { priorNetWorth } from "~/features/dashboard/netWorthDelta";
 import { pickResidentialMortgage } from "~/features/mortgage/residentialMortgage";
@@ -47,9 +47,13 @@ const MISSING_LABELS: Partial<Record<MissingKey, string>> = {
  */
 export function describeMissingTakeHome(profile: TakeHomeProfile | undefined): string | undefined {
   const figure = selectTakeHome(profileFactsFromProfile(profile));
-  if (isFigureKnown(figure) || figure.missing.includes("annualSalary")) return undefined;
+  if (isFigureKnown(figure) || figure.missing.includes("annualSalary")) {
+    return undefined;
+  }
   const labels = figure.missing.flatMap((key) => MISSING_LABELS[key] ?? []);
-  if (labels.length === 0) return undefined;
+  if (labels.length === 0) {
+    return undefined;
+  }
   const list =
     labels.length === 1
       ? labels[0]
@@ -83,7 +87,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     return redirect("/app/onboarding");
   }
 
-  const completedSteps = (userProfile?.setupChecklistCompletedSteps as string[]) ?? [];
+  const completedSteps = (userProfile?.setupChecklistCompletedSteps as Array<string>) ?? [];
 
   // Every derived figure comes from the one financial picture, which the shared loader builds
   // from every saved row it needs (E23 section 2; audit slice 3, decision 10).
@@ -126,7 +130,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
   // The residential mortgage's rate (the one linked to the home first), never a buy-to-let one's.
   const storedMortgageRate = pickResidentialMortgage<any>(accounts)?.interestRate;
   const toKnownNumber = (value: unknown): number | null => {
-    if (value === null || value === undefined || value === "") return null;
+    if (value === null || value === undefined || value === "") {
+      return null;
+    }
     const n = Number(value);
     return Number.isFinite(n) ? n : null;
   };
@@ -143,7 +149,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   );
   // Finance costs brought forward are not a cost of the year, so the engine's totals leave them out.
   const { income: totalTaxIncome, expenses: totalTaxExpenses } = recordedTotalsForTaxYear(
-    currentYearRecords as EngineTaxRecord[],
+    currentYearRecords as Array<EngineTaxRecord>,
     currentTaxYear,
   );
   const netProfit = Math.max(0, totalTaxIncome - totalTaxExpenses);
@@ -151,11 +157,11 @@ export const loader = async (args: LoaderFunctionArgs) => {
   // year, from the picture. Unknown (no income outside PAYE) stays null, never £0.
   const estimatedTaxDue: number | null = knownOrNull(picture.estimatedTaxDue)?.amount ?? null;
   // Any assumption notes the engine gives go with it.
-  const estimatedTaxDueNotes: string[] = isFigureKnown(picture.estimatedTaxDue)
+  const estimatedTaxDueNotes: Array<string> = isFigureKnown(picture.estimatedTaxDue)
     ? [...(picture.estimatedTaxDue.assumptions ?? [])]
     : [];
   // What an unknown estimate is missing, so the card names the fact to add.
-  const estimatedTaxDueMissing: string[] = isFigureKnown(picture.estimatedTaxDue)
+  const estimatedTaxDueMissing: Array<string> = isFigureKnown(picture.estimatedTaxDue)
     ? []
     : [...picture.estimatedTaxDue.missing];
   // Refused (the year's rates for this person are not published): the line to show instead.

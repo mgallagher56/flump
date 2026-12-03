@@ -1,4 +1,5 @@
-import { Children, type ReactNode, useMemo } from "react";
+import { Children, useMemo } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";

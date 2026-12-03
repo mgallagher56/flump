@@ -9,17 +9,14 @@ import {
   TaxTrapCalculator,
   ZeroPercentCliffCalculator,
 } from "@repo/ui/calculators";
-import { getToolEntry, getToolGuide, resolveToolSlug, type ToolSlug } from "@repo/ui/tools";
-import { ToolBreadcrumbs, type ToolBreadcrumbsRenderLink } from "@repo/ui/tools/breadcrumbs";
+import { getToolEntry, getToolGuide, resolveToolSlug } from "@repo/ui/tools";
+import type { ToolSlug } from "@repo/ui/tools";
+import { ToolBreadcrumbs } from "@repo/ui/tools/breadcrumbs";
+import type { ToolBreadcrumbsRenderLink } from "@repo/ui/tools/breadcrumbs";
 import { ToolGuide } from "@repo/ui/tools/guide";
 import type { ComponentType, FC } from "react";
-import {
-  type LoaderFunctionArgs,
-  type MetaFunction,
-  Link as RouterLink,
-  redirect,
-  useLoaderData,
-} from "react-router";
+import { Link as RouterLink, redirect, useLoaderData } from "react-router";
+import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { SignedOutPage } from "~/features/signed-out/components/SignedOutPage";
 import { getMarketingUrl } from "~/utils/marketingUrl";
 
@@ -95,7 +92,9 @@ export const loader = async ({ params, request }: LoaderFunctionArgs) => {
 export const ToolDetailPage: FC = () => {
   const { tool, previewHref } = useLoaderData<typeof loader>();
 
-  if (!tool) return null;
+  if (!tool) {
+    return null;
+  }
   const Calculator = TOOL_COMPONENTS[tool.slug];
   const guide = getToolGuide(tool.slug);
 

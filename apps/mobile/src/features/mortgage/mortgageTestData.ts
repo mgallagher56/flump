@@ -6,10 +6,11 @@
  * (£40 a month); and the persona's budget. The clock is the check-in tests' (20 November 2026).
  */
 import type { AccountListResponse } from "@flump/api-contract";
-import { type BudgetSeed, type Household, household } from "../check-in/checkInTestData";
+import { household } from "../check-in/checkInTestData";
+import type { BudgetSeed, Household } from "../check-in/checkInTestData";
 
 /** personas.ts `HOMEOWNER.budget`. */
-const OWNER_BUDGET: readonly BudgetSeed[] = [
+const OWNER_BUDGET: ReadonlyArray<BudgetSeed> = [
   { name: "Salary after tax", category: "income", amount: 3450, isIncome: true },
   { name: "Mortgage payment", category: "housing", amount: 1250, isEssential: true },
   { name: "Council tax", category: "bills", amount: 190, isEssential: true },
@@ -38,24 +39,24 @@ const MORTGAGE_EXTRA: Partial<Account> = {
 
 /** The home owner's household, recorded this month, with the budget and the profile's facts. */
 export function ownerHousehold(
-  extra: { accounts?: (accounts: Account[]) => Account[] } = {},
+  extra: { accounts?: (accounts: Array<Account>) => Array<Account> } = {},
 ): Household {
   const h = household(
     [
       { name: "Current account", type: "Current", balance: 3400, nov: 3400 },
       { name: "Easy access savings", type: "Saving", balance: 7600, nov: 7600 },
-      { name: "Cash ISA", type: "Saving", balance: 10000, nov: 10000 },
-      { name: "Home", type: "Property", balance: 310000, nov: 310000, accountSubtype: "home" },
+      { name: "Cash ISA", type: "Saving", balance: 10_000, nov: 10_000 },
+      { name: "Home", type: "Property", balance: 310_000, nov: 310_000, accountSubtype: "home" },
       {
         name: "Residential mortgage",
         type: "Mortgage",
-        balance: -186000,
-        nov: -186000,
+        balance: -186_000,
+        nov: -186_000,
         interestRate: 4.5,
         monthlyContribution: 1250,
         accountSubtype: "residential_mortgage",
       },
-      { name: "Workplace pension", type: "Pension", balance: 96000, nov: 96000 },
+      { name: "Workplace pension", type: "Pension", balance: 96_000, nov: 96_000 },
       {
         name: "Car loan",
         type: "Loan",
@@ -85,7 +86,7 @@ export function ownerHousehold(
     profile: {
       ...h.profile,
       employmentType: "employed",
-      annualSalary: 58000,
+      annualSalary: 58_000,
       monthlyTakeHome: 3450,
       taxRegion: "ENGLAND",
       housingStatus: "mortgage",

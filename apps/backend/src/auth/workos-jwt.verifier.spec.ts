@@ -45,7 +45,7 @@ describe("WorkOsJwtVerifier", { timeout: 15_000 }, () => {
 
   it("leaves sessionId unset when sid is absent, empty or not a string", async () => {
     const { t, verifier } = await setup();
-    for (const claims of [{}, { sid: "" }, { sid: 12345 }, { sid: null }, { sid: ["s"] }]) {
+    for (const claims of [{}, { sid: "" }, { sid: 12_345 }, { sid: null }, { sid: ["s"] }]) {
       const user = await verifier.verify(await t.sign({ sub: "user_1", ...claims }));
       expect(user.id, JSON.stringify(claims)).toBe("user_1");
       expect(user.sessionId, JSON.stringify(claims)).toBeUndefined();
@@ -218,8 +218,8 @@ describe("WorkOsJwtVerifier client_id check", { timeout: 15_000 }, () => {
   it("passes a numeric auth_time through as authTime and ignores any other type", async () => {
     const { t, verifier } = await make();
     await expect(
-      verifier.verify(await t.sign({ sub: "u", client_id: "client_x", auth_time: 1700000000 })),
-    ).resolves.toEqual({ id: "u", email: undefined, authTime: 1700000000 });
+      verifier.verify(await t.sign({ sub: "u", client_id: "client_x", auth_time: 1_700_000_000 })),
+    ).resolves.toEqual({ id: "u", email: undefined, authTime: 1_700_000_000 });
     const loose = await verifier.verify(
       await t.sign({ sub: "u", client_id: "client_x", auth_time: "1700000000" }),
     );
@@ -320,7 +320,7 @@ describe("WorkOsJwtVerifier claim shapes", { timeout: 15_000 }, () => {
 
   it.each([
     ["an empty string", ""],
-    ["a number", 12345],
+    ["a number", 12_345],
   ])("rejects a token whose sub is %s", async (_name, sub) => {
     // The user id must be a non-empty string: an empty or numeric sub names no WorkOS user.
     const { t, verifier } = await setup();

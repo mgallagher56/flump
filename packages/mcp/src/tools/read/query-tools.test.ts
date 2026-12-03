@@ -1,17 +1,13 @@
-import {
-  type BuildContextPackInput,
-  calculateUKTax,
-  getUkCalendarDate,
-  type ProfileFacts,
-  type TaxRecord,
-} from "@flump/finance-engine";
+import { calculateUKTax, getUkCalendarDate } from "@flump/finance-engine";
+import type { BuildContextPackInput, ProfileFacts, TaxRecord } from "@flump/finance-engine";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../../auth/token-verifier.js";
 import { collectToolOutputViolations } from "../../policy/output-policy.js";
 import { inMemoryQueries } from "../../provider/in-memory.js";
 import { SCHEMA_DOCUMENT } from "../../resources/schema.resource.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
-import { connectTestClient, TEST_TOKEN, type TestHarness } from "../../testing/client.js";
+import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
+import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 
 type Env = {
@@ -56,7 +52,7 @@ const taxRecord = (r: Partial<TaxRecord> & Pick<TaxRecord, "id">): TaxRecord =>
     ...r,
   }) as TaxRecord;
 
-const TAX_RECORDS: TaxRecord[] = [
+const TAX_RECORDS: Array<TaxRecord> = [
   // 12 x 1,000 rent in 2025/26.
   taxRecord({ id: "t-rent", date: "2025-04-01" }),
   // 12 x 400 mortgage interest.
@@ -102,10 +98,10 @@ const facts = (over: Partial<ProfileFacts> = {}): ProfileFacts => ({
 });
 
 const persona: BuildContextPackInput = {
-  profileFacts: facts({ annualSalary: 98000, employmentType: "employed", taxRegion: "ENGLAND" }),
+  profileFacts: facts({ annualSalary: 98_000, employmentType: "employed", taxRegion: "ENGLAND" }),
   baseline: {
     ...emptyUser.baseline,
-    annualGrossSalary: 98000,
+    annualGrossSalary: 98_000,
     ukRegion: "ENGLAND_NI_WALES",
     ukRegionAssumed: false,
   },
@@ -117,7 +113,7 @@ const persona: BuildContextPackInput = {
       id: ID.mortgage,
       name: "Halifax Mortgage",
       type: "Mortgage",
-      balance: 200000,
+      balance: 200_000,
       interestRate: 4.1,
       termMonths: 240,
       fixedRateEndDate: "2027-06-30",
@@ -126,10 +122,10 @@ const persona: BuildContextPackInput = {
       id: ID.pension,
       name: "Work Pension",
       type: "Pension",
-      balance: 50000,
+      balance: 50_000,
       monthlyContribution: 450,
     },
-    { id: ID.student, name: "SLC", type: "Student Loan", balance: 30000 },
+    { id: ID.student, name: "SLC", type: "Student Loan", balance: 30_000 },
   ],
   accountDetails: [
     // Saver: seeds before the range, a gap (2025-03 to 2025-05), connected source later.
@@ -142,10 +138,10 @@ const persona: BuildContextPackInput = {
     row(ID.card, 2025, 1, -1500),
     row(ID.card, 2025, 6, -1200),
     // Mortgage.
-    row(ID.mortgage, 2025, 1, 202000, "backfill"),
-    row(ID.mortgage, 2025, 7, 200000, "weird-source"),
+    row(ID.mortgage, 2025, 1, 202_000, "backfill"),
+    row(ID.mortgage, 2025, 7, 200_000, "weird-source"),
     // Student loan rows never enter history.
-    row(ID.student, 2025, 1, 30000),
+    row(ID.student, 2025, 1, 30_000),
   ],
   taxRecords: TAX_RECORDS as never,
   budgetEntries: [],
@@ -207,17 +203,17 @@ describe("query reads (re-plan PR B)", () => {
         ...emptyUser,
         accounts: [
           { id: "s1", name: "s", type: "Saving", balance: 5000 },
-          { id: "m1", name: "m", type: "Mortgage", balance: 150000 },
+          { id: "m1", name: "m", type: "Mortgage", balance: 150_000 },
         ],
         accountDetails: [
           { accountId: "s1", year: prev.y, month: prev.m, value: 4000 },
-          { accountId: "m1", year: prev.y, month: prev.m, value: 151000 },
+          { accountId: "m1", year: prev.y, month: prev.m, value: 151_000 },
         ],
       });
       try {
         const e = (await p.callJson("get_balance_history", { from: now, to: now })) as Env;
         // Saved balances, not the carried previous month: 5,000 - 150,000.
-        expect(e.result.series[0].points[0].value).toBe(5000 - 150000);
+        expect(e.result.series[0].points[0].value).toBe(5000 - 150_000);
       } finally {
         await p.close();
       }
@@ -236,7 +232,7 @@ describe("query reads (re-plan PR B)", () => {
             id: "s1",
             name: "s",
             type: "Saving",
-            balance: 10000,
+            balance: 10_000,
             ownership: "joint",
             sharePercent: 50,
           },
@@ -244,7 +240,7 @@ describe("query reads (re-plan PR B)", () => {
             id: "m1",
             name: "m",
             type: "Mortgage",
-            balance: 150000,
+            balance: 150_000,
             ownership: "joint",
             sharePercent: 50,
           },
@@ -252,13 +248,13 @@ describe("query reads (re-plan PR B)", () => {
         accountDetails: [
           { accountId: "c1", year: prev.y, month: prev.m, value: 1000 },
           { accountId: "s1", year: prev.y, month: prev.m, value: 8000 },
-          { accountId: "m1", year: prev.y, month: prev.m, value: 152000 },
+          { accountId: "m1", year: prev.y, month: prev.m, value: 152_000 },
         ],
       });
       try {
         const h = (await p.callJson("get_balance_history", { from: prevLabel, to: now })) as Env;
         const points = h.result.series[0].points.map((x: { value: number }) => x.value);
-        expect(points).toEqual([1000 + 4000 - 76000, 2000 + 5000 - 75000]);
+        expect(points).toEqual([1000 + 4000 - 76_000, 2000 + 5000 - 75_000]);
         const today = (await p.callJson("get_financial_snapshot", {})) as Env;
         expect(today.result.netWorthGbp).toBe(points[1]);
         const before = (await p.callJson("get_financial_snapshot", {
@@ -292,7 +288,7 @@ describe("query reads (re-plan PR B)", () => {
           to: now,
           groupBy: "account",
         })) as Env;
-        const joint = h.result.series.find((s: { points: unknown[]; label: string }) =>
+        const joint = h.result.series.find((s: { points: Array<unknown>; label: string }) =>
           s.label.startsWith("Saving"),
         );
         // The previous month is shared once (8,000 at 50%); the current month has no saved
@@ -425,7 +421,7 @@ describe("query reads (re-plan PR B)", () => {
           accountId: a.id,
           year: 2016 + Math.floor(m / 12),
           month: (m % 12) + 1,
-          value: -123456.78 + i + m,
+          value: -123_456.78 + i + m,
           source: m % 3 ? "connected" : "manual",
         })),
       );
@@ -561,10 +557,10 @@ describe("query reads (re-plan PR B)", () => {
     it("totals, category groups and capped rows with no names, notes or receipts when anonymised", async () => {
       const e = await call("list_tax_records", { taxYear: "2025/26" });
       expect(e.taxYear).toBe("2025/26");
-      expect(e.result.totals).toMatchObject({ incomeGbp: 17000, expensesGbp: 4850 });
+      expect(e.result.totals).toMatchObject({ incomeGbp: 17_000, expensesGbp: 4850 });
       expect(e.result.groups).toEqual(
         expect.arrayContaining([
-          { key: "rental_income", source: "rental", incomeGbp: 12000, expensesGbp: 0 },
+          { key: "rental_income", source: "rental", incomeGbp: 12_000, expensesGbp: 0 },
           { key: "mortgage_interest", source: "rental", incomeGbp: 0, expensesGbp: 4800 },
           { key: "other", source: "rental", incomeGbp: 0, expensesGbp: 50 },
         ]),
@@ -633,7 +629,7 @@ describe("query reads (re-plan PR B)", () => {
     it("matches the Tax page calculation for the same records and salary", async () => {
       const e = await call("get_tax_year_position", { taxYear: "2025/26" });
       const inYear = TAX_RECORDS.filter((r) => r.id !== "t-old");
-      const ledger = calculateUKTax("2025/26", inYear, 98000, 100);
+      const ledger = calculateUKTax("2025/26", inYear, 98_000, 100);
       expect(e.result.income.totalGbp).toBe(Math.round(ledger.totalGrossIncome * 100) / 100);
       expect(e.result.estimate.selfAssessmentGbp).toBe(
         Math.round(ledger.netAdditionalTaxToPay * 100) / 100,
@@ -649,15 +645,15 @@ describe("query reads (re-plan PR B)", () => {
       // profit before finance costs = 114,000: inside the taper, 7,000 of the allowance lost. The 50
       // expense has a category the engine does not know, so it is left out (as on the Tax page).
       expect(e.result.personalAllowance).toMatchObject({
-        standardGbp: 12570,
-        taperStartGbp: 100000,
-        taperEndGbp: 125140,
+        standardGbp: 12_570,
+        taperStartGbp: 100_000,
+        taperEndGbp: 125_140,
         position: "in_taper",
         reducedByGbp: 7000,
       });
       expect(e.result.childBenefitCharge).toMatchObject({
-        thresholdGbp: 60000,
-        fullChargeAtGbp: 80000,
+        thresholdGbp: 60_000,
+        fullChargeAtGbp: 80_000,
         chargePctAtThisIncome: 100,
       });
       expect(e.result.regionAssumed).toBe(false);
@@ -709,7 +705,7 @@ describe("query reads (re-plan PR B)", () => {
             i.savingsInterestGbp +
             i.dividendsGbp,
         ).toBe(i.totalGbp);
-        const ledger = calculateUKTax("2025/26", records, 98000, 100);
+        const ledger = calculateUKTax("2025/26", records, 98_000, 100);
         expect(i.totalGbp).toBe(Math.round(ledger.totalGrossIncome * 100) / 100);
       } finally {
         await sav.close();
@@ -720,12 +716,12 @@ describe("query reads (re-plan PR B)", () => {
       const scot = await connectTestClient({
         ...persona,
         baseline: { ...persona.baseline, ukRegion: "SCOTLAND", ukRegionAssumed: false },
-        profileFacts: { ...facts({ annualSalary: 98000 }), taxRegion: "SCOTLAND" },
+        profileFacts: { ...facts({ annualSalary: 98_000 }), taxRegion: "SCOTLAND" },
       });
       const assumed = await connectTestClient({
         ...emptyUser,
-        baseline: { ...emptyUser.baseline, annualGrossSalary: 40000, ukRegionAssumed: true },
-        profileFacts: facts({ annualSalary: 40000, employmentType: "employed" }),
+        baseline: { ...emptyUser.baseline, annualGrossSalary: 40_000, ukRegionAssumed: true },
+        profileFacts: facts({ annualSalary: 40_000, employmentType: "employed" }),
       });
       try {
         const s = (await scot.callJson("get_tax_year_position", { taxYear: "2025/26" })) as Env;
@@ -749,7 +745,7 @@ describe("query reads (re-plan PR B)", () => {
       const scot = await connectTestClient({
         ...persona,
         baseline: { ...persona.baseline, ukRegion: "SCOTLAND", ukRegionAssumed: false },
-        profileFacts: { ...facts({ annualSalary: 98000 }), taxRegion: "SCOTLAND" },
+        profileFacts: { ...facts({ annualSalary: 98_000 }), taxRegion: "SCOTLAND" },
       });
       try {
         const s = (await scot.callJson("get_tax_year_position", { taxYear: "2027/28" })) as Env;
@@ -758,7 +754,7 @@ describe("query reads (re-plan PR B)", () => {
         expect(s.result.estimate).toBeNull();
         expect(s.result.section24.taxCreditGbp).toBeNull();
         // Income does not depend on the region: the saved salary is still reported.
-        expect(s.result.income.payeSalaryGbp).toBe(98000);
+        expect(s.result.income.payeSalaryGbp).toBe(98_000);
         expect(s.missing).toContainEqual(
           expect.objectContaining({
             field: "taxRates",
@@ -780,15 +776,15 @@ describe("query reads (re-plan PR B)", () => {
         baseline: {
           ...emptyUser.baseline,
           employmentStatus: "SELF_EMPLOYED",
-          annualGrossSalary: 40000,
+          annualGrossSalary: 40_000,
         },
-        profileFacts: facts({ annualSalary: 40000, employmentType: "self-employed" }),
+        profileFacts: facts({ annualSalary: 40_000, employmentType: "self-employed" }),
         taxRecords: [
           taxRecord({
             id: "se1",
             source: "self-employed",
             category: "self_employed_income",
-            amount: 40000,
+            amount: 40_000,
             frequency: "annual",
             date: "2026-05-01",
           }),
@@ -823,9 +819,9 @@ describe("query reads (re-plan PR B)", () => {
         } as never);
       const scot = await connectTestClient({
         ...emptyUser,
-        baseline: { ...emptyUser.baseline, employmentStatus: "PAYE", annualGrossSalary: 40000 },
+        baseline: { ...emptyUser.baseline, employmentStatus: "PAYE", annualGrossSalary: 40_000 },
         profileFacts: {
-          ...facts({ annualSalary: 40000, employmentType: "employed" }),
+          ...facts({ annualSalary: 40_000, employmentType: "employed" }),
           taxRegion: "SCOTLAND",
         },
         accounts: [
@@ -834,7 +830,7 @@ describe("query reads (re-plan PR B)", () => {
             name: "Flat",
             type: "Property",
             accountSubtype: "rental",
-            balance: 230000,
+            balance: 230_000,
             ownership: "joint",
             sharePercent: 50,
           },
@@ -844,20 +840,20 @@ describe("query reads (re-plan PR B)", () => {
             type: "Mortgage",
             accountSubtype: "btl_mortgage",
             linkedAccountId: "flat",
-            balance: -150000,
+            balance: -150_000,
             ownership: "joint",
             sharePercent: 50,
           },
         ] as never,
         taxRecords: [
-          rec("rental_income", 22000, "flat", "income"),
+          rec("rental_income", 22_000, "flat", "income"),
           rec("repairs_maintenance", 2000, "flat"),
           rec("mortgage_interest", 6000, "btl"),
         ] as never,
       });
       try {
         const e = (await scot.callJson("get_tax_year_position", { taxYear: "2026/27" })) as Env;
-        expect(e.result.income.rentalProfitShareGbp).toBe(10000);
+        expect(e.result.income.rentalProfitShareGbp).toBe(10_000);
         expect(e.result.section24.financeCostsShareGbp).toBe(3000);
         expect(e.result.section24.taxCreditGbp).toBe(600);
         expect(e.result.estimate.selfAssessmentGbp).toBe(2830.98);
@@ -874,17 +870,17 @@ describe("query reads (re-plan PR B)", () => {
         taxRecord({ id, type, source, category, amount, frequency: "annual", date: "2026-05-01" });
       const legacy = await connectTestClient({
         ...emptyUser,
-        baseline: { ...emptyUser.baseline, employmentStatus: "PAYE", annualGrossSalary: 58000 },
-        profileFacts: facts({ annualSalary: 58000, employmentType: "employed" }),
+        baseline: { ...emptyUser.baseline, employmentStatus: "PAYE", annualGrossSalary: 58_000 },
+        profileFacts: facts({ annualSalary: 58_000, employmentType: "employed" }),
         taxRecords: [
-          rec("p1", "paye", "paye_salary", 40000),
-          rec("r1", "rental", "rental_income", 12000),
+          rec("p1", "paye", "paye_salary", 40_000),
+          rec("r1", "rental", "rental_income", 12_000),
           rec("r2", "rental", "repairs_maintenance", 2000, "expense"),
         ] as never,
       });
       try {
         const e = (await legacy.callJson("get_tax_year_position", { taxYear: "2026/27" })) as Env;
-        expect(e.result.income.payeSalaryGbp).toBe(58000);
+        expect(e.result.income.payeSalaryGbp).toBe(58_000);
         expect(e.result.estimate.selfAssessmentGbp).toBe(4000);
       } finally {
         await legacy.close();
@@ -900,15 +896,15 @@ describe("query reads (re-plan PR B)", () => {
         baseline: {
           ...emptyUser.baseline,
           employmentStatus: "SELF_EMPLOYED",
-          annualGrossSalary: 40000,
+          annualGrossSalary: 40_000,
         },
-        profileFacts: facts({ annualSalary: 40000, employmentType: "self-employed" }),
+        profileFacts: facts({ annualSalary: 40_000, employmentType: "self-employed" }),
         taxRecords: [
           taxRecord({
             id: "r1",
             source: "rental",
             category: "rental_income",
-            amount: 10000,
+            amount: 10_000,
             frequency: "annual",
             date: "2026-05-01",
           }),
@@ -935,7 +931,7 @@ describe("query reads (re-plan PR B)", () => {
             id: "r1",
             source: "rental",
             category: "rental_income",
-            amount: 20000,
+            amount: 20_000,
             frequency: "annual",
             date: "2026-05-01",
           }),
@@ -998,10 +994,10 @@ describe("query reads (re-plan PR B)", () => {
         asOfMonth: "2025-04",
         liquidCashGbp: 6400,
         consumerDebtGbp: 1500,
-        mortgageGbp: 202000,
-        netWorthGbp: 6400 - 1500 - 202000,
-        liabilitiesGbp: 1500 + 202000,
-        studentLoanGbp: 30000,
+        mortgageGbp: 202_000,
+        netWorthGbp: 6400 - 1500 - 202_000,
+        liabilitiesGbp: 1500 + 202_000,
+        studentLoanGbp: 30_000,
         monthlyIncomeGbp: null,
         emergencyRunwayMonths: null,
         accountCount: 4,
@@ -1017,10 +1013,10 @@ describe("query reads (re-plan PR B)", () => {
       try {
         const e = (await p.callJson("get_financial_snapshot", { asOfMonth: "2025-04" })) as Env;
         expect(e.result).toMatchObject({
-          mortgageGbp: 202000,
-          studentLoanGbp: 30000,
-          netWorthGbp: 6400 - 1500 - 30000,
-          liabilitiesGbp: 1500 + 30000,
+          mortgageGbp: 202_000,
+          studentLoanGbp: 30_000,
+          netWorthGbp: 6400 - 1500 - 30_000,
+          liabilitiesGbp: 1500 + 30_000,
           netWorthLeavesOut: ["mortgage"],
         });
         expect(e.result.notes.join(" ")).toMatch(/propertyGbp and mortgageGbp still show/);
@@ -1144,7 +1140,7 @@ describe("list_tax_records and finance costs brought forward", () => {
   it("lists the record but does not count it as a cost of the year", async () => {
     // Same totals as without it: income 17,000, costs 4,850 (the 1,570 is not a cost).
     const e = (await h.callJson("list_tax_records", { taxYear: "2025/26" })) as Env;
-    expect(e.result.totals).toMatchObject({ incomeGbp: 17000, expensesGbp: 4850 });
+    expect(e.result.totals).toMatchObject({ incomeGbp: 17_000, expensesGbp: 4850 });
     expect(e.result.rowCount).toBe(5);
   });
 });

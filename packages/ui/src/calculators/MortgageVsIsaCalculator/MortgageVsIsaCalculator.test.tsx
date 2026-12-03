@@ -18,7 +18,7 @@ describe("MortgageVsIsaCalculator", () => {
     render(<MortgageVsIsaCalculator />);
     // £240,000 at 4.5% over 20 years, £350 a month, 7% assumed ISA growth: interest saved
     // £36,349, ISA growth £99,388, so the ISA growth is £63,039 more.
-    const res = calculateMortgageVsIsa(240000, 4.5, 20, 350, 7);
+    const res = calculateMortgageVsIsa(240_000, 4.5, 20, 350, 7);
     const cards = outcomes();
     expect(cards.getByText(MORTGAGE_ISA_COPY.kpiDifference)).toBeDefined();
     expect(cards.getByText("£63,039")).toBeDefined();
@@ -60,7 +60,7 @@ describe("MortgageVsIsaCalculator", () => {
   it("recalculates when the extra money a month changes", () => {
     render(<MortgageVsIsaCalculator />);
     fireEvent.change(slider(MORTGAGE_ISA_COPY.extra), { target: { value: "500" } });
-    const res = calculateMortgageVsIsa(240000, 4.5, 20, 500, 7);
+    const res = calculateMortgageVsIsa(240_000, 4.5, 20, 500, 7);
     expect(outcomes().getByText(pounds(res.netWealthDelta))).toBeDefined();
     expect(outcomes().getByText(pounds(res.interestSaved))).toBeDefined();
   });
@@ -95,7 +95,9 @@ describe("MortgageVsIsaCalculator", () => {
       screen.getByTestId("mortgage-vs-isa-tool").querySelectorAll("h1, h2, h3, h4, h5, h6"),
     ).map((h) => Number(h.tagName.slice(1)));
     // The explainer is a closed drawer now, so the embedded body may hold no heading at all.
-    if (levels.length > 0) expect(levels[0]).toBe(2);
+    if (levels.length > 0) {
+      expect(levels[0]).toBe(2);
+    }
     for (let i = 1; i < levels.length; i++) {
       expect((levels[i] ?? 0) - (levels[i - 1] ?? 0)).toBeLessThanOrEqual(1);
     }
@@ -113,7 +115,7 @@ describe("MortgageVsIsaCalculator", () => {
     openMoreOptions();
     expect((slider(MORTGAGE_ISA_COPY.term) as HTMLInputElement).value).toBe("20");
     fireEvent.change(slider(MORTGAGE_ISA_COPY.term), { target: { value: "10" } });
-    const res = calculateMortgageVsIsa(240000, 4.5, 10, 350, 7);
+    const res = calculateMortgageVsIsa(240_000, 4.5, 10, 350, 7);
     expect(outcomes().getByText(pounds(res.isaGrowth))).toBeDefined();
   });
 
@@ -169,7 +171,7 @@ describe("MortgageVsIsaCalculator", () => {
 
   it("keeps the years left between 1 and 40", () => {
     render(<MortgageVsIsaCalculator initialTermYears={0} />);
-    const res = calculateMortgageVsIsa(240000, 4.5, 1, 350, 7);
+    const res = calculateMortgageVsIsa(240_000, 4.5, 1, 350, 7);
     expect(outcomes().getByText(pounds(res.isaGrowth))).toBeDefined();
     openMoreOptions();
     expect((slider(MORTGAGE_ISA_COPY.term) as HTMLInputElement).value).toBe("1");
@@ -203,8 +205,8 @@ describe("MortgageVsIsaCalculator", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue to sign up" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
-        annualIncome: 75000,
-        mortgageBalance: 300000,
+        annualIncome: 75_000,
+        mortgageBalance: 300_000,
         monthlyContribution: 350,
         inferredModules: ["mortgage", "accounts", "forecast"],
       }),
@@ -268,7 +270,7 @@ describe("MortgageVsIsaCalculator", () => {
       fireEvent.change(slider(MORTGAGE_ISA_COPY.isaGrowth), { target: { value: "5.25" } });
       fireEvent.change(slider(MORTGAGE_ISA_COPY.term), { target: { value: "1" } });
       expect(line()).toBe("Assumes ISA growth of 5.25% a year and 1 year left on the mortgage.");
-      const res = calculateMortgageVsIsa(240000, 4.5, 1, 350, 5.25);
+      const res = calculateMortgageVsIsa(240_000, 4.5, 1, 350, 5.25);
       expect(outcomes().getByText(pounds(res.isaGrowth))).toBeDefined();
     });
 

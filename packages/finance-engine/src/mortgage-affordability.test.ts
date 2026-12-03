@@ -16,16 +16,16 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       // Low (4x): 65000 * 4 = 260000
       // High (4.5x): 65000 * 4.5 = 292500
       const res = calculateIncomeMultipleRange({
-        primaryAnnualIncomeGbp: 38000,
-        secondAnnualIncomeGbp: 27000,
+        primaryAnnualIncomeGbp: 38_000,
+        secondAnnualIncomeGbp: 27_000,
       });
       expect(DEFAULT_INCOME_MULTIPLE_LOW).toBe(4);
       expect(DEFAULT_INCOME_MULTIPLE_HIGH).toBe(4.5);
-      expect(res.combinedAnnualIncomeGbp).toBe(65000);
+      expect(res.combinedAnnualIncomeGbp).toBe(65_000);
       expect(res.lowMultiple).toBe(4);
       expect(res.highMultiple).toBe(4.5);
-      expect(res.lowLoanGbp).toBe(260000);
-      expect(res.highLoanGbp).toBe(292500);
+      expect(res.lowLoanGbp).toBe(260_000);
+      expect(res.highLoanGbp).toBe(292_500);
       expect(res.netDepositGbp).toBeNull();
       expect(res.lowPropertyPriceGbp).toBeNull();
       expect(res.highPropertyPriceGbp).toBeNull();
@@ -39,20 +39,20 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       // Low price: 200000 + 50000 = 250000; LTV: 200000 / 250000 = 80.0%
       // High price: 225000 + 50000 = 275000; LTV: 225000 / 275000 = 81.818... -> 81.8%
       const res = calculateIncomeMultipleRange({
-        primaryAnnualIncomeGbp: 50000,
-        depositGbp: 55000,
+        primaryAnnualIncomeGbp: 50_000,
+        depositGbp: 55_000,
         buyingCostsGbp: 5000,
       });
-      expect(res.netDepositGbp).toBe(50000);
-      expect(res.lowPropertyPriceGbp).toBe(250000);
-      expect(res.highPropertyPriceGbp).toBe(275000);
+      expect(res.netDepositGbp).toBe(50_000);
+      expect(res.lowPropertyPriceGbp).toBe(250_000);
+      expect(res.highPropertyPriceGbp).toBe(275_000);
       expect(res.lowLtvPct).toBe(80);
       expect(res.highLtvPct).toBe(81.8);
     });
 
     it("normalises reversed multiples and floors net deposit at 0 when buying costs exceed it", () => {
       const res = calculateIncomeMultipleRange({
-        primaryAnnualIncomeGbp: 40000,
+        primaryAnnualIncomeGbp: 40_000,
         lowMultiple: 4.5,
         highMultiple: 3.5,
         depositGbp: 4000,
@@ -60,8 +60,8 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       });
       expect(res.lowMultiple).toBe(3.5);
       expect(res.highMultiple).toBe(4.5);
-      expect(res.lowLoanGbp).toBe(140000);
-      expect(res.highLoanGbp).toBe(180000);
+      expect(res.lowLoanGbp).toBe(140_000);
+      expect(res.highLoanGbp).toBe(180_000);
       expect(res.netDepositGbp).toBe(0);
       expect(res.lowPropertyPriceGbp).toBeNull();
       expect(res.lowLtvPct).toBeNull();
@@ -69,7 +69,7 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
 
     it("handles negative, NaN, zero deposit, and negative multiple inputs safely", () => {
       const res = calculateIncomeMultipleRange({
-        primaryAnnualIncomeGbp: -10000,
+        primaryAnnualIncomeGbp: -10_000,
         secondAnnualIncomeGbp: Number.NaN,
         lowMultiple: -2,
         highMultiple: Number.NaN,
@@ -96,14 +96,14 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
         monthlyPaymentGbp: 1000,
         termMonths: 300,
         annualRatePct: 4.5,
-        depositGbp: 35000,
+        depositGbp: 35_000,
         buyingCostsGbp: 5000,
       });
-      expect(res.loanGbp).toBe(179910.32);
-      expect(res.lowLoanGbp).toBe(179910.32);
-      expect(res.highLoanGbp).toBe(179910.32);
-      expect(res.netDepositGbp).toBe(30000);
-      expect(res.propertyPriceGbp).toBe(209910.32);
+      expect(res.loanGbp).toBe(179_910.32);
+      expect(res.lowLoanGbp).toBe(179_910.32);
+      expect(res.highLoanGbp).toBe(179_910.32);
+      expect(res.netDepositGbp).toBe(30_000);
+      expect(res.propertyPriceGbp).toBe(209_910.32);
       expect(res.ltvPct).toBe(85.7);
       expect(res.matchedRateBand).toBeNull();
     });
@@ -116,7 +116,7 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       const res = calculateBudgetLoanEstimate({
         monthlyPaymentGbp: 1000,
         termMonths: 300,
-        depositGbp: 50000,
+        depositGbp: 50_000,
       });
       expect(res.matchedRateBand).toEqual({
         maxLtvPct: 80,
@@ -126,10 +126,10 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       expect(res.loanGbp).toBeNull();
       expect(res.lowAnnualRatePct).toBe(4.41);
       expect(res.highAnnualRatePct).toBe(4.77);
-      expect(res.lowLoanGbp).toBe(175049.1);
-      expect(res.highLoanGbp).toBe(181575.06);
-      expect(res.lowPropertyPriceGbp).toBe(225049.1);
-      expect(res.highPropertyPriceGbp).toBe(231575.06);
+      expect(res.lowLoanGbp).toBe(175_049.1);
+      expect(res.highLoanGbp).toBe(181_575.06);
+      expect(res.lowPropertyPriceGbp).toBe(225_049.1);
+      expect(res.highPropertyPriceGbp).toBe(231_575.06);
       expect(res.lowLtvPct).toBe(77.8);
       expect(res.highLtvPct).toBe(78.4);
     });
@@ -162,15 +162,15 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       });
       // At 5%: 900 * ((1.0041666667^300 - 1) / (0.0041666667 * 1.0041666667^300)) = £153,954.04
       // At 4%: 900 * ((1.0033333333^300 - 1) / (0.0033333333 * 1.0033333333^300)) = £170,507.23
-      expect(bandRes.lowLoanGbp).toBe(153954.04);
-      expect(bandRes.highLoanGbp).toBe(170507.23);
+      expect(bandRes.lowLoanGbp).toBe(153_954.04);
+      expect(bandRes.highLoanGbp).toBe(170_507.23);
 
       const zeroRes = calculateBudgetLoanEstimate({
         monthlyPaymentGbp: 900,
         termMonths: 300,
         annualRatePct: 0,
       });
-      expect(zeroRes.loanGbp).toBe(270000);
+      expect(zeroRes.loanGbp).toBe(270_000);
     });
 
     it("handles invalid payment, term, negative rate, and 60% / 90% LTV band edges", () => {
@@ -199,7 +199,7 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       });
       expect(zeroRateBand.lowAnnualRatePct).toBe(0);
       expect(zeroRateBand.highAnnualRatePct).toBe(5);
-      expect(zeroRateBand.highLoanGbp).toBe(120000);
+      expect(zeroRateBand.highLoanGbp).toBe(120_000);
 
       const badRate = calculateBudgetLoanEstimate({
         monthlyPaymentGbp: 1000,
@@ -213,7 +213,7 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       const lowLtv = calculateBudgetLoanEstimate({
         monthlyPaymentGbp: 1000,
         termMonths: 300,
-        depositGbp: 200000,
+        depositGbp: 200_000,
       });
       expect(lowLtv.matchedRateBand?.maxLtvPct).toBe(60);
 
@@ -221,7 +221,7 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       const highLtv = calculateBudgetLoanEstimate({
         monthlyPaymentGbp: 1000,
         termMonths: 300,
-        depositGbp: 25000,
+        depositGbp: 25_000,
       });
       expect(highLtv.matchedRateBand?.maxLtvPct).toBe(90);
     });
@@ -235,7 +235,7 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       const res = calculateBudgetLoanEstimate({
         monthlyPaymentGbp: 1001,
         termMonths: 300,
-        depositGbp: 45439.16,
+        depositGbp: 45_439.16,
       });
       expect(res.matchedRateBand?.maxLtvPct).toBe(80);
       expect(res.highLtvPct).toBe(80);
@@ -249,7 +249,7 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
         termMonths: 300,
         annualRatePct: 4.5,
       });
-      expect(res.loanGbp).toBeCloseTo(179910.32, 2);
+      expect(res.loanGbp).toBeCloseTo(179_910.32, 2);
       expect(res.propertyPriceGbp).toBeNull();
       expect(res.lowPropertyPriceGbp).toBeNull();
       expect(res.highPropertyPriceGbp).toBeNull();
@@ -290,8 +290,8 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
         termMonths: 300,
         rateBand: { lowAnnualRatePct: 0, highAnnualRatePct: 4.5 },
       });
-      expect(zeroLow.highLoanGbp).toBe(300000);
-      expect(zeroLow.lowLoanGbp).toBeCloseTo(179910.32, 2);
+      expect(zeroLow.highLoanGbp).toBe(300_000);
+      expect(zeroLow.lowLoanGbp).toBeCloseTo(179_910.32, 2);
 
       for (const rateBand of [
         { lowAnnualRatePct: -1, highAnnualRatePct: 4.5 },
@@ -315,7 +315,7 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
         termMonths: 300,
         rateBand: { lowAnnualRatePct: 4.5, highAnnualRatePct: 4.5 },
       });
-      expect(res.loanGbp).toBeCloseTo(179910.32, 2);
+      expect(res.loanGbp).toBeCloseTo(179_910.32, 2);
     });
 
     it("keeps the matched band when its loan lands just inside a lower band's LTV", () => {
@@ -331,7 +331,7 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       const res = calculateBudgetLoanEstimate({
         monthlyPaymentGbp: 1000,
         termMonths: 300,
-        depositGbp: 45030,
+        depositGbp: 45_030,
       });
       expect(res.matchedRateBand).toEqual({
         maxLtvPct: 90,
@@ -367,8 +367,8 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       if (res.highPriceSolution?.status !== "solved" || res.lowPriceSolution?.status !== "solved") {
         throw new Error("expected both ends solved");
       }
-      expect(res.highPriceSolution.propertyTax.taxGbp).toBe(2_500);
-      expect(res.lowPriceSolution.propertyTax.taxGbp).toBe(2_009);
+      expect(res.highPriceSolution.propertyTax.taxGbp).toBe(2500);
+      expect(res.lowPriceSolution.propertyTax.taxGbp).toBe(2009);
     });
 
     it("income view: other buying costs and tax both come off; a short deposit gives no price", () => {
@@ -382,7 +382,7 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       const res = calculateIncomeMultipleRange({
         primaryAnnualIncomeGbp: 60_000,
         depositGbp: 12_000,
-        buyingCostsGbp: 2_000,
+        buyingCostsGbp: 2000,
         propertyTax: { jurisdiction: "WALES" },
       });
       expect(res.netDepositGbp).toBe(10_000);
@@ -394,8 +394,8 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       // Low: tax at £240,000 = 6% x 15,000 = £900; 3,000 + 900 = 3,900 <= 5,000 fits.
       const short = calculateIncomeMultipleRange({
         primaryAnnualIncomeGbp: 60_000,
-        depositGbp: 5_000,
-        buyingCostsGbp: 3_000,
+        depositGbp: 5000,
+        buyingCostsGbp: 3000,
         propertyTax: { jurisdiction: "WALES" },
       });
       expect(short.highPropertyPriceGbp).toBeNull();
@@ -424,8 +424,8 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       expect(noDeposit.lowPriceSolution).toBeNull();
       const costsTakeAll = calculateIncomeMultipleRange({
         primaryAnnualIncomeGbp: 50_000,
-        depositGbp: 1_000,
-        buyingCostsGbp: 1_000,
+        depositGbp: 1000,
+        buyingCostsGbp: 1000,
         propertyTax: { jurisdiction: "SCOTLAND" },
       });
       expect(costsTakeAll.netDepositGbp).toBe(0);
@@ -461,7 +461,7 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       // LTV 183,262.57 / 303,107.57 = 60.46% -> fits. Low loan B = 302,906.02, P = 298,006.02
       // (5% x 48,006.02 = 2,400.301 -> 2,400.30; total 4,900.30 -> £4,900 -> = B).
       // LTV 177,906.02 / 298,006.02 = 59.698% -> 59.7%.
-      const base = { monthlyPaymentGbp: 1_000, termMonths: 300, depositGbp: 125_000 };
+      const base = { monthlyPaymentGbp: 1000, termMonths: 300, depositGbp: 125_000 };
       const plain = calculateBudgetLoanEstimate(base);
       expect(plain.matchedRateBand?.maxLtvPct).toBe(60);
 
@@ -488,9 +488,9 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       // 2% x (180,000 - 125,000) = £1,100 > £1,000: every band is short, so none fits and there is
       // no rate, no loan and no solution.
       const res = calculateBudgetLoanEstimate({
-        monthlyPaymentGbp: 1_000,
+        monthlyPaymentGbp: 1000,
         termMonths: 300,
-        depositGbp: 1_000,
+        depositGbp: 1000,
         propertyTax: { jurisdiction: "ENGLAND_NI" },
       });
       expect(res.matchedRateBand).toBeNull();
@@ -502,16 +502,16 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       // 0% over 300 months: £1,000 x 300 = £300,000. Deposit £4,000, England.
       // tax(300,000) = 2,500 + 5% x 50,000 = £5,000 > 4,000: short by £1,000.
       const res = calculateBudgetLoanEstimate({
-        monthlyPaymentGbp: 1_000,
+        monthlyPaymentGbp: 1000,
         termMonths: 300,
         annualRatePct: 0,
-        depositGbp: 4_000,
+        depositGbp: 4000,
         propertyTax: { jurisdiction: "ENGLAND_NI" },
       });
       expect(res.loanGbp).toBe(300_000);
       expect(res.propertyPriceGbp).toBeNull();
       expect(res.ltvPct).toBeNull();
-      expect(res.lowPriceSolution).toMatchObject({ status: "deposit-short", shortfallGbp: 1_000 });
+      expect(res.lowPriceSolution).toMatchObject({ status: "deposit-short", shortfallGbp: 1000 });
     });
   });
 

@@ -1,6 +1,8 @@
 import { css, cva, cx } from "@repo/ui/styled-system/css";
-import { type FC, useEffect, useState } from "react";
-import { type UserProfile, useSavedProfile } from "~/hooks/useUserProfile";
+import { useEffect, useState } from "react";
+import type { FC } from "react";
+import { useSavedProfile } from "~/hooks/useUserProfile";
+import type { UserProfile } from "~/hooks/useUserProfile";
 import { resolveUserInitials } from "~/utils/avatar";
 
 interface UserAvatarProps {
@@ -13,9 +15,15 @@ interface UserAvatarProps {
 }
 
 function resolveSizeVariant(size: number): "sm" | "md" | "lg" | "xl" {
-  if (size >= 64) return "xl";
-  if (size >= 36) return "lg";
-  if (size >= 30) return "md";
+  if (size >= 64) {
+    return "xl";
+  }
+  if (size >= 36) {
+    return "lg";
+  }
+  if (size >= 30) {
+    return "md";
+  }
   return "sm";
 }
 

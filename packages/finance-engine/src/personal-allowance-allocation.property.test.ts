@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  allocatePersonalAllowance,
-  type PersonalAllowanceAllocation,
-  type PersonalAllowanceAllocationInput,
+import { allocatePersonalAllowance } from "./personal-allowance-allocation.js";
+import type {
+  PersonalAllowanceAllocation,
+  PersonalAllowanceAllocationInput,
 } from "./personal-allowance-allocation.js";
 import type { UkTaxRegion } from "./types.js";
 import {
   calculatePersonalAllowanceForYear,
   getUkTaxYearRules,
   SUPPORTED_UK_TAX_YEARS,
-  type UkTaxYearRules,
 } from "./uk-tax-year.js";
+import type { UkTaxYearRules } from "./uk-tax-year.js";
 
 /**
  * Property test for the allowance search. The tax of an allocation is worked out here by an
@@ -30,11 +30,11 @@ import {
 function seeded(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
+    a = (a + 0x6d_2b_79_f5) >>> 0;
     let t = a;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
 }
 
@@ -45,7 +45,7 @@ interface Band {
 }
 
 /** UK limits, built here (not with the engine's helpers), at the given rates. */
-function ukBands(r: UkTaxYearRules, ext: number, rates: readonly number[]): Band[] {
+function ukBands(r: UkTaxYearRules, ext: number, rates: ReadonlyArray<number>): Array<Band> {
   const b = r.ewni.basicRateBandWidth + ext;
   const h = r.ewni.additionalRateThreshold + ext;
   return [
@@ -56,7 +56,7 @@ function ukBands(r: UkTaxYearRules, ext: number, rates: readonly number[]): Band
 }
 
 /** Non-savings bands; in Scotland the extension lifts the 20% band's top and every limit above. */
-function nonSavingsBands(r: UkTaxYearRules, region: UkTaxRegion, ext: number): Band[] {
+function nonSavingsBands(r: UkTaxYearRules, region: UkTaxRegion, ext: number): Array<Band> {
   if (region !== "SCOTLAND") {
     return ukBands(r, ext, [r.ewni.basicRate, r.ewni.higherRate, r.ewni.additionalRate]);
   }
@@ -70,9 +70,10 @@ function nonSavingsBands(r: UkTaxYearRules, region: UkTaxRegion, ext: number): B
 }
 
 /** Exact tax on [lo, hi] in 1/10,000 of a pound (whole-pound amounts, rates to 0.01%). */
-const slice = (bands: Band[], lo: number, hi: number): number =>
+const slice = (bands: Array<Band>, lo: number, hi: number): number =>
   bands.reduce(
-    (t, b) => t + Math.round(b.rate * 10000) * Math.max(0, Math.min(hi, b.hi) - Math.max(lo, b.lo)),
+    (t, b) =>
+      t + Math.round(b.rate * 10_000) * Math.max(0, Math.min(hi, b.hi) - Math.max(lo, b.lo)),
     0,
   );
 
@@ -139,16 +140,26 @@ function referenceMinimum(i: PersonalAllowanceAllocationInput): number {
   ];
   const mLines = [T - D, T, SR, SR + P, T - DA, ...limits, ...limits.map((l) => l - DA)];
   const kLines = [0, S, P];
-  const points: [number, number][] = [];
+  const points: Array<[number, number]> = [];
   for (const n of nLines) {
-    for (const m of mLines) points.push([n, m]);
-    for (const k of kLines) points.push([n, n + k]);
+    for (const m of mLines) {
+      points.push([n, m]);
+    }
+    for (const k of kLines) {
+      points.push([n, n + k]);
+    }
   }
-  for (const m of mLines) for (const k of kLines) points.push([m - k, m]);
+  for (const m of mLines) {
+    for (const k of kLines) {
+      points.push([m - k, m]);
+    }
+  }
   let best = Number.POSITIVE_INFINITY;
   for (const [n, m] of points) {
     const feasible = n >= nMin && n <= nMax && m >= Math.max(T - D, n) && m <= Math.min(T, n + S);
-    if (!feasible) continue;
+    if (!feasible) {
+      continue;
+    }
     const a = { onNonSavings: N - n, onSavings: S - (m - n), onDividends: D - (T - m) };
     best = Math.min(best, exactTax(i, a));
   }
@@ -167,7 +178,9 @@ function gridMinimum(i: PersonalAllowanceAllocationInput): number {
     for (let q = 0; q <= 40; q++) {
       const onSavings = Math.round((sHi * q) / 40);
       const onDividends = used - onNonSavings - onSavings;
-      if (onDividends < 0 || onDividends > i.dividends) continue;
+      if (onDividends < 0 || onDividends > i.dividends) {
+        continue;
+      }
       best = Math.min(best, exactTax(i, { onNonSavings, onSavings, onDividends }));
     }
   }
@@ -190,12 +203,12 @@ function randomCase(rnd: () => number): PersonalAllowanceAllocationInput {
   // and a PSA band straddling the basic rate limit.
   const [nonSavings, savings, dividends] =
     mode < 0.25
-      ? [pick(20000), pick(20000), pick(30000)]
+      ? [pick(20_000), pick(20_000), pick(30_000)]
       : mode < 0.55
-        ? [35000 + pick(20000), pick(8000), pick(20000)]
+        ? [35_000 + pick(20_000), pick(8000), pick(20_000)]
         : mode < 0.75
-          ? [pick(140000), pick(30000), pick(60000)]
-          : [40000 + pick(10000), 400 + pick(1500), pick(3000)];
+          ? [pick(140_000), pick(30_000), pick(60_000)]
+          : [40_000 + pick(10_000), 400 + pick(1500), pick(3000)];
   const bandExtension = rnd() < 0.5 ? 0 : pick(8000);
   const total = nonSavings + savings + dividends;
   // Gift Aid and relief at source also lower adjusted net income for the taper (ITA 2007 s.58).
@@ -210,7 +223,7 @@ function randomCase(rnd: () => number): PersonalAllowanceAllocationInput {
   // From 2027/28 s.25(3A) always applies: other income (often under the allowance, so some is left
   // to share) and the rest property. Before, a lock is drawn now and then to test the mechanism.
   const otherIncomeFirst = propertyYear
-    ? Math.min(nonSavings, pick(rnd() < 0.6 ? 12570 : nonSavings))
+    ? Math.min(nonSavings, pick(rnd() < 0.6 ? 12_570 : nonSavings))
     : rnd() < 0.2
       ? pick(nonSavings)
       : undefined;
@@ -229,7 +242,7 @@ function randomCase(rnd: () => number): PersonalAllowanceAllocationInput {
 
 describe("allocatePersonalAllowance property", () => {
   it("matches every corner of every bend, and moves only when strictly lower", () => {
-    const rnd = seeded(20261120);
+    const rnd = seeded(20_261_120);
     let moved = 0;
     let ties = 0;
     for (let k = 0; k < 600; k++) {
@@ -251,7 +264,9 @@ describe("allocatePersonalAllowance property", () => {
       const found = pence(exactTax(i, a));
       const lowest = pence(referenceMinimum(i));
       expect(found, label).toBe(lowest);
-      if (k < 60) expect(found, label).toBeLessThanOrEqual(pence(gridMinimum(i)));
+      if (k < 60) {
+        expect(found, label).toBeLessThanOrEqual(pence(gridMinimum(i)));
+      }
       // Today's order always meets s.25(3A): it puts the most on non-savings income.
       const today = todayOrder(i);
       if (pence(exactTax(i, today)) === lowest) {

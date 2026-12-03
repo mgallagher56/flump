@@ -30,7 +30,7 @@ const SAVINGS = { id: "row-savings", category: "savings", name: "Easy access", a
 const SPENDING = [RENT, GROCERIES, EATING_OUT, SAVINGS];
 
 const EMPLOYEE = {
-  annualSalary: 36000,
+  annualSalary: 36_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -40,12 +40,12 @@ const EMPLOYEE = {
 
 const CURRENT = { id: "acc-current", name: "Current account", type: "Current", balance: 1200 };
 const CARD = { id: "acc-card", name: "Credit card", type: "Credit Card", balance: 1800 };
-const PENSION = { id: "acc-pension", name: "Workplace pension", type: "Pension", balance: 24000 };
+const PENSION = { id: "acc-pension", name: "Workplace pension", type: "Pension", balance: 24_000 };
 
 interface Case {
   profile?: Record<string, unknown> | null;
-  budgetEntries?: Record<string, unknown>[];
-  accounts?: Record<string, unknown>[];
+  budgetEntries?: Array<Record<string, unknown>>;
+  accounts?: Array<Record<string, unknown>>;
   /** The London date the picture is built on (the take-home reads the clock). */
   today?: string;
 }
@@ -93,7 +93,7 @@ const INCOME = {
 const EMPLOYEE_TAKE_HOME_VALUE = {
   basis: "worked-out",
   monthly: 2333,
-  annual: 28000,
+  annual: 28_000,
   incomeTax: 4326,
   nationalInsurance: 1874.4,
   studentLoan: 0,
@@ -146,7 +146,7 @@ describe("the strip's figures from the picture (characterisation)", () => {
     expect(
       stripFigures({
         profile: {
-          annualSalary: 40000,
+          annualSalary: 40_000,
           employmentType: "self-employed",
           taxRegion: "ENGLAND",
           studentLoanPlans: [],
@@ -166,7 +166,7 @@ describe("the strip's figures from the picture (characterisation)", () => {
         value: {
           basis: "worked-out",
           monthly: 2739,
-          annual: 32868,
+          annual: 32_868,
           incomeTax: 5486,
           nationalInsurance: 1645.8,
           studentLoan: 0,
@@ -194,7 +194,7 @@ describe("the strip's figures from the picture (characterisation)", () => {
         value: {
           basis: "typed",
           monthly: 2085,
-          annual: 25020,
+          annual: 25_020,
           incomeTax: null,
           nationalInsurance: null,
           studentLoan: null,

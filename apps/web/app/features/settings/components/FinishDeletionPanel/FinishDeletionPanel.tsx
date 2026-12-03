@@ -1,11 +1,12 @@
 import { Button, Card, FormField, TextInput } from "@repo/ui";
-import { type FC, type FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC, FormEvent } from "react";
 import {
   ACCOUNT_DELETION_PENDING_PATH,
   DELETE_ACCOUNT_CONFIRMATION,
-  type DeleteAccountStatus,
   RECENT_LOGIN_MESSAGE,
 } from "~/features/settings/account";
+import type { DeleteAccountStatus } from "~/features/settings/account";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton";
 import { statusText } from "~/features/settings/settings.styles";
 import {
@@ -41,7 +42,9 @@ export const FinishDeletionPanel: FC<FinishDeletionPanelProps> = ({ status, onCo
   // Blocks a second submit before the pending status has rendered (a fast double click).
   const inFlight = useRef(false);
   useEffect(() => {
-    if (status !== "submitting") inFlight.current = false;
+    if (status !== "submitting") {
+      inFlight.current = false;
+    }
   }, [status]);
 
   const pending = status === "submitting";
@@ -50,7 +53,9 @@ export const FinishDeletionPanel: FC<FinishDeletionPanelProps> = ({ status, onCo
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!matches || pending || inFlight.current) return;
+    if (!matches || pending || inFlight.current) {
+      return;
+    }
     inFlight.current = true;
     setAttempted(true);
     onConfirm();

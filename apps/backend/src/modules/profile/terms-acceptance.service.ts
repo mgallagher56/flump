@@ -1,15 +1,15 @@
 import type { LegalDocumentStatus, TermsStatusResponse } from "@flump/api-contract";
 import {
-  type AcceptanceDocument,
   LEGAL_PAGES,
-  type LegalPage,
   pageIn,
   versionInEffect,
   versionsAtLeastInEffect,
 } from "@flump/business-details";
+import type { AcceptanceDocument, LegalPage } from "@flump/business-details";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { In, type Repository } from "typeorm";
+import { In } from "typeorm";
+import type { Repository } from "typeorm";
 import type { TermsAcceptanceCheck } from "../../auth/terms-acceptance";
 import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 
@@ -19,7 +19,7 @@ const CACHE_LIMIT = 10_000;
 export const AGREED_CACHE_MS = 30_000;
 
 /** The newest version of each page: what the person is shown and what an agreement records. */
-export function newestPair(pages: readonly LegalPage[] = LEGAL_PAGES): {
+export function newestPair(pages: ReadonlyArray<LegalPage> = LEGAL_PAGES): {
   termsVersion: string;
   privacyNoticeVersion: string;
 } {
@@ -47,7 +47,7 @@ export class TermsAcceptanceService implements TermsAcceptanceCheck {
   /** Positive results only, keyed by user and the pair in force, with when each stops counting. */
   private readonly agreed = new Map<string, number>();
   /** The legal pages and their versions. A test may set another list (a version coming up). */
-  pages: readonly LegalPage[] = LEGAL_PAGES;
+  pages: ReadonlyArray<LegalPage> = LEGAL_PAGES;
 
   constructor(
     @InjectRepository(TermsAcceptance)
@@ -59,7 +59,9 @@ export class TermsAcceptanceService implements TermsAcceptanceCheck {
     const privacy = versionInEffect("privacy", now, this.pages).version;
     const key = `${userId}\u0000${terms}\u0000${privacy}`;
     const until = this.agreed.get(key);
-    if (until !== undefined && until > now.getTime()) return true;
+    if (until !== undefined && until > now.getTime()) {
+      return true;
+    }
     this.agreed.delete(key);
     // Throws on a failed read; the guard turns that into 503.
     const count = await this.repository.count({
@@ -69,10 +71,14 @@ export class TermsAcceptanceService implements TermsAcceptanceCheck {
         privacyNoticeVersionShown: In(versionsAtLeastInEffect("privacy", now, this.pages)),
       },
     });
-    if (count === 0) return false;
+    if (count === 0) {
+      return false;
+    }
     if (this.agreed.size >= CACHE_LIMIT) {
       const oldest = this.agreed.keys().next().value;
-      if (oldest !== undefined) this.agreed.delete(oldest);
+      if (oldest !== undefined) {
+        this.agreed.delete(oldest);
+      }
     }
     this.agreed.set(key, now.getTime() + AGREED_CACHE_MS);
     return true;
@@ -95,7 +101,9 @@ export class TermsAcceptanceService implements TermsAcceptanceCheck {
     const document = (key: AcceptanceDocument, last: string | undefined): LegalDocumentStatus => {
       const page = pageIn(this.pages, key);
       const [current] = page.history;
-      if (!current) throw new Error(`Legal page ${key} has no version`);
+      if (!current) {
+        throw new Error(`Legal page ${key} has no version`);
+      }
       return {
         version: current.version,
         updated: current.updated,
@@ -138,7 +146,7 @@ export class TermsAcceptanceService implements TermsAcceptanceCheck {
         .orIgnore()
         .execute(),
     );
-    const recorded = (result.raw as unknown[]).length > 0;
+    const recorded = (result.raw as Array<unknown>).length > 0;
     return { recorded };
   }
 }

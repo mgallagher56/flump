@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { ActivityIndicator, Platform, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Platform } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { PlainIcons } from "../Icon";
 import { Pressable } from "../Pressable";
@@ -7,8 +8,6 @@ import type { PressableProps } from "../Pressable/Pressable";
 import { Text } from "../Text";
 import { TokenGradient } from "../TokenGradient";
 import {
-  type ButtonSize,
-  type ButtonVariant,
   createStyles,
   pressedColours,
   pressedStyle,
@@ -16,6 +15,7 @@ import {
   SIZE_TEXT,
   VARIANT_COLOURS,
 } from "./Button.styles";
+import type { ButtonSize, ButtonVariant } from "./Button.styles";
 
 export interface ButtonProps extends Omit<
   PressableProps,

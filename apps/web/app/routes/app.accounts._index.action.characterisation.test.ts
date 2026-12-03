@@ -13,7 +13,7 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 const backendFetch = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
   loadWorkspacePicture: vi.fn(),
-  backendFetch: (...a: unknown[]) => backendFetch(...a),
+  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
   backendFetchAll: vi.fn(),
 }));
 vi.mock("~/utils/auth.server", () => ({
@@ -91,9 +91,9 @@ describe("create", () => {
         ownership: "joint",
         sharePercent: 40,
         accountSubtype: null,
-        balance: -200000,
+        balance: -200_000,
       },
-      property: { balance: 250000.13 },
+      property: { balance: 250_000.13 },
     });
   });
 
@@ -145,7 +145,7 @@ describe("create", () => {
       name: "Home (your estimate)",
       type: "Property",
       accountSubtype: "home",
-      balance: 300000,
+      balance: 300_000,
     });
     expect(call(1)[0]).toBe("/accounts/m1");
     expect(call(1)[1]).toMatchObject({ method: "PATCH", body: { linkedAccountId: "new1" } });

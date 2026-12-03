@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { type AllowEntry, evaluateAudit } from "./lib/audit";
+import { evaluateAudit } from "./lib/audit";
+import type { AllowEntry } from "./lib/audit";
 
 export type Runner = () => { stdout: string; error?: string };
 
@@ -11,8 +12,9 @@ export function defaultRunner(env: Record<string, string | undefined> = process.
   return () => {
     const file = env.AUDIT_COMMAND_JSON_FILE;
     if (file) {
-      if (!existsSync(file))
+      if (!existsSync(file)) {
         return { stdout: "", error: `AUDIT_COMMAND_JSON_FILE not found: ${file}` };
+      }
       return { stdout: readFileSync(file, "utf8") };
     }
     try {
@@ -52,7 +54,9 @@ export function run(opts: {
 
   const attempt = (): { report: unknown } | { failure: string } => {
     const { stdout, error } = opts.runner();
-    if (error) return { failure: `could not run bun audit: ${error}` };
+    if (error) {
+      return { failure: `could not run bun audit: ${error}` };
+    }
     try {
       return { report: JSON.parse(stdout) };
     } catch {
@@ -71,10 +75,12 @@ export function run(opts: {
     }
   }
   const report = outcome.report;
-  let allow: AllowEntry[];
+  let allow: Array<AllowEntry>;
   try {
     allow = JSON.parse(readFileSync(opts.allowFile, "utf8"));
-    if (!Array.isArray(allow)) throw new Error("not an array");
+    if (!Array.isArray(allow)) {
+      throw new Error("not an array");
+    }
   } catch (err) {
     log(
       `check-audit: cannot read allow-list ${opts.allowFile}: ${err instanceof Error ? err.message : err}`,
@@ -88,9 +94,15 @@ export function run(opts: {
     log(`check-audit: ${err instanceof Error ? err.message : err}`);
     return 3;
   }
-  for (const w of result.warnings) log(`warning: ${w}`);
-  for (const f of result.failures) log(`FAIL: ${f}`);
-  if (result.failures.length > 0) return 1;
+  for (const w of result.warnings) {
+    log(`warning: ${w}`);
+  }
+  for (const f of result.failures) {
+    log(`FAIL: ${f}`);
+  }
+  if (result.failures.length > 0) {
+    return 1;
+  }
   log("check-audit: no high or critical advisories outside the allow-list");
   return 0;
 }

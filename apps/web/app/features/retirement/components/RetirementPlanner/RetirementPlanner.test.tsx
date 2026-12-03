@@ -12,8 +12,8 @@ import {
   CONTRIBUTION_BASIS_LINE,
   EXTRA_CONTRIBUTION_HELPER,
   RetirementPlanner,
-  type RetirementPlannerProps,
 } from "./RetirementPlanner";
+import type { RetirementPlannerProps } from "./RetirementPlanner";
 
 // Router links as plain anchors, so their targets can be checked.
 vi.mock("react-router", async () => {
@@ -77,7 +77,9 @@ const renderPlanner = (props: Partial<RetirementPlannerProps> = {}, { openZone =
     </MemoryRouter>,
   );
   const toggle = screen.queryByRole("button", { name: ZONE_SHOW });
-  if (openZone && toggle) fireEvent.click(toggle);
+  if (openZone && toggle) {
+    fireEvent.click(toggle);
+  }
   return result;
 };
 

@@ -27,7 +27,7 @@ describe("<BtlOverview />", () => {
     // 1,150 a month for the year (13,800) against a value of 230,000: 6.0%.
     render(
       <BtlOverview
-        properties={[{ id: "r1", name: "Flat 2", yieldPct: (13800 / 230000) * 100 }]}
+        properties={[{ id: "r1", name: "Flat 2", yieldPct: (13_800 / 230_000) * 100 }]}
         onManage={vi.fn()}
       />,
     );

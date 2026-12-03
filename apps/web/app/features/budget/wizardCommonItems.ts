@@ -1,5 +1,6 @@
 import type { BudgetEntry } from "~/types/budget";
-import { type CommonEntryKey, hasCommonEntry } from "./commonEntries";
+import { hasCommonEntry } from "./commonEntries";
+import type { CommonEntryKey } from "./commonEntries";
 
 /** The fields the wizard creates a common entry with. */
 export type WizardCommonItem = Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">;

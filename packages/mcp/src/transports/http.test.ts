@@ -1,7 +1,8 @@
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { FailedAuthLimiter } from "../auth/failed-auth-limiter.js";
-import { AuthenticationError, hashPatToken, type VerifiedToken } from "../auth/token-verifier.js";
+import { AuthenticationError, hashPatToken } from "../auth/token-verifier.js";
+import type { VerifiedToken } from "../auth/token-verifier.js";
 import { createFakeImports, SEEDED_BATCH_ID } from "../testing/fake-imports.js";
 import type { McpUserDataProvider } from "../types.js";
 import { countToolCalls, HttpMcpHandler, MAX_BATCH_COUNTED, MAX_BODY_BYTES } from "./http.js";
@@ -104,7 +105,9 @@ describe("HttpMcpHandler hardening", () => {
       );
       return out;
     };
-    for (let i = 0; i < 10; i++) expect((await call()).status).toBe(401);
+    for (let i = 0; i < 10; i++) {
+      expect((await call()).status).toBe(401);
+    }
     const last = await call();
     expect(last.status).toBe(429);
     expect(Number(last.headers["retry-after"])).toBeGreaterThan(0);
@@ -250,7 +253,7 @@ describe("usage counted per tools/call", () => {
   });
   const setup = (allowed: boolean) => {
     const calls: Array<[string, number]> = [];
-    const keys: string[] = [];
+    const keys: Array<string> = [];
     const handler = new HttpMcpHandler({
       dataProvider: {} as McpUserDataProvider,
       devToken: "dev-secret",
@@ -813,7 +816,7 @@ describe("isToolAvailable per verified caller", () => {
   });
 
   it("asks per tool with the verified caller, and leaves rejected tools out", async () => {
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     const handler = handlerFor("stranger", (name, v) => {
       seen.push(v.userId);
       return onlyFriends(name, v);
@@ -829,7 +832,7 @@ describe("isToolAvailable per verified caller", () => {
 describe("HttpMcpHandler responses and limiter wiring", () => {
   // Built at run time so no token-shaped literal sits in the file.
   const pat = ["flump", "pat", "b".repeat(32)].join("_");
-  const tokenRecord = (scopes: string[] = ["mcp:read:anonymized"], userId = "user-1") => ({
+  const tokenRecord = (scopes: Array<string> = ["mcp:read:anonymized"], userId = "user-1") => ({
     id: "tok-1",
     userId,
     tokenHash: hashPatToken(pat),
@@ -1189,7 +1192,7 @@ describe("express: the client name reaches the audit sink", () => {
       },
     });
     const server = createServer((req, res) => {
-      const chunks: Buffer[] = [];
+      const chunks: Array<Buffer> = [];
       req.on("data", (c: Buffer) => chunks.push(c));
       req.on("end", () => {
         const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));

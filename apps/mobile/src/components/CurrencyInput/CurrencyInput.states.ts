@@ -10,7 +10,7 @@ export const currencyInputStates = {
     onValueChange: ignore,
     accessibilityLabel: "Current account balance",
   },
-  wholePounds: { value: 185000, onValueChange: ignore, accessibilityLabel: "Mortgage balance" },
+  wholePounds: { value: 185_000, onValueChange: ignore, accessibilityLabel: "Mortgage balance" },
   notEditable: {
     value: 900,
     onValueChange: ignore,

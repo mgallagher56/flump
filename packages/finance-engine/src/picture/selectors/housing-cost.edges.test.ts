@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
-import { PortfolioSnapshot, type RawAccount } from "../../portfolio.js";
-import { type Figure, figureKnown, figureUnknown } from "../figure.js";
+import { PortfolioSnapshot } from "../../portfolio.js";
+import type { RawAccount } from "../../portfolio.js";
+import { figureKnown, figureUnknown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { ProfileFacts } from "../input.js";
 import {
   fixedRateEnd,
@@ -16,7 +18,7 @@ import type { TakeHome } from "./take-home.js";
 // how an unknown take-home passes its reason on.
 
 const facts = (over: Partial<ProfileFacts> = {}): ProfileFacts => ({
-  annualSalary: 40000,
+  annualSalary: 40_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -43,7 +45,7 @@ const mortgage = (over: Partial<RawAccount> = {}): RawAccount => ({
   id: "m1",
   name: "Home mortgage",
   type: "Mortgage",
-  balance: 200000,
+  balance: 200_000,
   interestRate: 4.5,
   termMonths: 300,
   ...over,
@@ -62,15 +64,15 @@ const row = (over: Partial<BudgetEntryItem>): BudgetEntryItem => ({
 
 const payment = (
   profile: ProfileFacts,
-  accounts: RawAccount[] = [],
-  budget: BudgetEntryItem[] = [],
+  accounts: Array<RawAccount> = [],
+  budget: Array<BudgetEntryItem> = [],
 ) => selectHousingPayment(profile, new PortfolioSnapshot(accounts), accounts, budget);
 
 const cost = (
   profile: ProfileFacts,
   th: Figure<TakeHome>,
-  accounts: RawAccount[] = [],
-  budget: BudgetEntryItem[] = [],
+  accounts: Array<RawAccount> = [],
+  budget: Array<BudgetEntryItem> = [],
 ) => selectHousingCost(profile, th, new PortfolioSnapshot(accounts), accounts, budget);
 
 describe("a saved housing amount that is not a real figure", () => {
@@ -134,7 +136,7 @@ describe("the payment saved on a mortgage account", () => {
     expect(
       payment(facts({ housingStatus: "mortgage", monthlyHousingCost: 1250 }), [
         mortgage({ monthlyContribution: 1000 }),
-        mortgage({ id: "m2", balance: 20000, interestRate: 1e-300, termMonths: 60 }),
+        mortgage({ id: "m2", balance: 20_000, interestRate: 1e-300, termMonths: 60 }),
       ]),
     ).toEqual({ kind: "mortgage", monthly: 1250, paymentEstimated: false, sharePercent: 100 });
   });

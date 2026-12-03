@@ -1,5 +1,6 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
-import { type FC, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { Button } from "../../primitives/Button";
 import { useDialogFocusReturn } from "../../primitives/Dialog/useDialogFocusReturn";
 import {
@@ -110,10 +111,14 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
-      if (event.key === "Enter") enterHeld.current = true;
+      if (event.key === "Enter") {
+        enterHeld.current = true;
+      }
     };
     const up = (event: KeyboardEvent) => {
-      if (event.key !== "Enter") return;
+      if (event.key !== "Enter") {
+        return;
+      }
       enterHeld.current = false;
       enterArmed.current = true;
     };
@@ -146,18 +151,24 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   // second failure with the same text re-arms it too) or reports a new error.
   const wasPending = useRef(pending);
   useEffect(() => {
-    if (wasPending.current && !pending) enterFired.current = false;
+    if (wasPending.current && !pending) {
+      enterFired.current = false;
+    }
     wasPending.current = pending;
   }, [pending]);
   useEffect(() => {
-    if (error) enterFired.current = false;
+    if (error) {
+      enterFired.current = false;
+    }
   }, [error]);
 
   const textMatches =
     requireText === undefined || typed.trim().toLowerCase() === requireText.trim().toLowerCase();
 
   const handleOpenChange = (next: boolean) => {
-    if (pending && !next) return;
+    if (pending && !next) {
+      return;
+    }
     onOpenChange(next);
   };
 
@@ -175,52 +186,81 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
             event.preventDefault();
             // Focus without scrolling to the button: on a short phone screen the dialog scrolls,
             // and the reader must start at the title, not at the foot (phone audit P09).
-            if (bulk) cancelRef.current?.focus({ preventScroll: true });
-            else confirmRef.current?.focus({ preventScroll: true });
+            if (bulk) {
+              cancelRef.current?.focus({ preventScroll: true });
+            } else {
+              confirmRef.current?.focus({ preventScroll: true });
+            }
             const content = event.currentTarget as HTMLElement | null;
-            if (content) content.scrollTop = 0;
+            if (content) {
+              content.scrollTop = 0;
+            }
           }}
           onCloseAutoFocus={focusReturn.onCloseAutoFocus}
           onKeyDown={(event) => {
-            if (event.defaultPrevented) return;
+            if (event.defaultPrevented) {
+              return;
+            }
             const target = event.target;
             const onConfirmButton = target === confirmRef.current;
             // Space on Confirm is the button's own click: hold it back while arming, and never
             // from a held key.
             if (event.key === " ") {
-              if (!onConfirmButton) return;
-              if (!event.repeat) spaceBeganArming.current = armingWait();
-              if (event.repeat || armingWait()) event.preventDefault();
+              if (!onConfirmButton) {
+                return;
+              }
+              if (!event.repeat) {
+                spaceBeganArming.current = armingWait();
+              }
+              if (event.repeat || armingWait()) {
+                event.preventDefault();
+              }
               return;
             }
-            if (event.key !== "Enter") return;
+            if (event.key !== "Enter") {
+              return;
+            }
             const onCancel = target === cancelRef.current;
             const onField = inputRef.current !== null && target === inputRef.current;
             const onDialog = target === event.currentTarget;
             // Any other control (a link in the description, "Sign in again") keeps its own Enter.
-            if (!onCancel && !onConfirmButton && !onField && !onDialog) return;
+            if (!onCancel && !onConfirmButton && !onField && !onDialog) {
+              return;
+            }
             // These Enters are handled here, never by a button's own click, so a held or
             // repeating key cannot fire twice.
             event.preventDefault();
-            if (event.repeat || !enterArmed.current || pending) return;
+            if (event.repeat || !enterArmed.current || pending) {
+              return;
+            }
             if (onCancel) {
               handleOpenChange(false);
               return;
             }
             // A bulk dialog confirms only from Confirm itself (or the type-to-confirm field).
-            if (bulk && onDialog) return;
-            if (armingWait()) return;
-            if (!textMatches || enterFired.current) return;
+            if (bulk && onDialog) {
+              return;
+            }
+            if (armingWait()) {
+              return;
+            }
+            if (!textMatches || enterFired.current) {
+              return;
+            }
             enterFired.current = true;
             void onConfirm();
           }}
           onKeyUp={(event) => {
             // Some browsers click a button on Space's keyup: hold that back while arming too, and
             // for a press that began while arming, even when it is released after the delay.
-            if (event.key !== " " || event.target !== confirmRef.current) return;
+            if (event.key !== " " || event.target !== confirmRef.current) {
+              return;
+            }
             const beganArming = spaceBeganArming.current;
             spaceBeganArming.current = false;
-            if (beganArming || armingWait()) event.preventDefault();
+            if (beganArming || armingWait()) {
+              event.preventDefault();
+            }
           }}
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}

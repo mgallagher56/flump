@@ -1,4 +1,5 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
 import { holdIdle, motionRangeEntered, releaseIdle } from "../support/idleHold";
 import { axeBothThemes, scrollInSteps, untilStill } from "../support/marketingMotion";
@@ -31,7 +32,9 @@ async function scrollThrough(page: Page): Promise<void> {
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
       document.documentElement.dataset.motion === "reduce",
   ));
-  if (motion) await liveBeforeScroll(page);
+  if (motion) {
+    await liveBeforeScroll(page);
+  }
   const notReady = await page.evaluate(async (motion) => {
     const atFoot = () =>
       window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
@@ -52,8 +55,12 @@ async function scrollThrough(page: Page): Promise<void> {
       await frame();
       // A stop sets itself up as it nears (useGsapMoment); allow it 3 s, then count it missed.
       const since = Date.now();
-      while (motion && waitingStops().length > 0 && Date.now() - since < 3000) await frame();
-      for (const stop of motion ? waitingStops() : []) missed.add(stop.dataset.stop ?? "?");
+      while (motion && waitingStops().length > 0 && Date.now() - since < 3000) {
+        await frame();
+      }
+      for (const stop of motion ? waitingStops() : []) {
+        missed.add(stop.dataset.stop ?? "?");
+      }
     }
     return [...missed];
   }, motion);
@@ -107,7 +114,7 @@ async function tabTo(page: Page, selector: string): Promise<void> {
 }
 
 /** The bubble fields' animation names, each once. */
-async function driftNames(page: Page): Promise<string[]> {
+async function driftNames(page: Page): Promise<Array<string>> {
   const names = await page
     .locator("[data-bubble-field] span")
     .evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
@@ -239,9 +246,11 @@ test.describe("marketing home: without JavaScript and with reduced motion (MK1)"
     browser,
   }) => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
-    const scripts: string[] = [];
+    const scripts: Array<string> = [];
     page.on("request", (request) => {
-      if (request.resourceType() === "script") scripts.push(request.url());
+      if (request.resourceType() === "script") {
+        scripts.push(request.url());
+      }
     });
     await page.goto(HOME);
     const preloaded = await page
@@ -272,7 +281,7 @@ test.describe("marketing home: without JavaScript and with reduced motion (MK1)"
  * Each close piece's key, place in the stack's box and size, rounded to the pixel. In the box, not
  * on the page: with motion the pinned hero makes the page longer above the close.
  */
-async function stackPlaces(page: Page): Promise<string[]> {
+async function stackPlaces(page: Page): Promise<Array<string>> {
   return page.locator("#get-started [data-close-piece]").evaluateAll((els) =>
     els.map((el) => {
       const box = el.closest("[data-close-stack]")?.getBoundingClientRect();
@@ -355,7 +364,9 @@ test.describe("marketing home: the close's stack (owner, 28 Nov 2026)", () => {
  */
 function heroDrawn() {
   const root = document.getElementById("home-hero");
-  if (!root) throw new Error("no hero");
+  if (!root) {
+    throw new Error("no hero");
+  }
   const styles = (selector: string) =>
     Array.from(root.querySelectorAll(selector)).map((el) => getComputedStyle(el));
   const layer = styles("[data-hero-layer]")[0];
@@ -401,8 +412,11 @@ test.describe("marketing home: the hero's start state (owner, 28 Nov 2026)", () 
       expect(drawn.rows).toEqual(["0", "0", "0", "0", "0", "0"]);
       expect(drawn.values).toEqual(["0", "0", "0"]);
       // From 1024px the dashboard is pushed back under the pieces; stacked it stays flat.
-      if (width >= 1024) expect(drawn.dash).not.toBe("none");
-      else expect(drawn.dash).toBe("none");
+      if (width >= 1024) {
+        expect(drawn.dash).not.toBe("none");
+      } else {
+        expect(drawn.dash).toBe("none");
+      }
       // Every piece is drawn apart from the others, wholly inside the window's width.
       const boxes = await page.evaluate(pieceBoxes);
       expect(new Set(boxes.map((b) => `${b[0]},${b[1]}`)).size).toBe(6);
@@ -429,7 +443,7 @@ test.describe("marketing home: the hero's start state (owner, 28 Nov 2026)", () 
         // a pixel or more, from load on: the web fonts are preloaded and their fallbacks
         // metric-matched (@repo/ui/fonts.css), so the font swap moves none of them either.
         w.__shift = 0;
-        w.__shiftSources = [] as string[];
+        w.__shiftSources = [] as Array<string>;
         type Source = {
           node: Node | null;
           previousRect: DOMRectReadOnly;
@@ -447,11 +461,11 @@ test.describe("marketing home: the hero's start state (owner, 28 Nov 2026)", () 
           );
         };
         new PerformanceObserver((list) => {
-          for (const entry of list.getEntries() as unknown as {
+          for (const entry of list.getEntries() as unknown as Array<{
             value: number;
             hadRecentInput: boolean;
-            sources: Source[];
-          }[]) {
+            sources: Array<Source>;
+          }>) {
             if (!entry.hadRecentInput && entry.sources.some(taken)) {
               w.__shift = (w.__shift as number) + entry.value;
               for (const source of entry.sources.filter(taken)) {
@@ -459,7 +473,7 @@ test.describe("marketing home: the hero's start state (owner, 28 Nov 2026)", () 
                   source.node instanceof Element ? source.node : source.node?.parentElement;
                 const a = source.previousRect;
                 const b = source.currentRect;
-                (w.__shiftSources as string[]).push(
+                (w.__shiftSources as Array<string>).push(
                   `${Math.round(performance.now())}ms ${el?.tagName ?? "?"}${el?.id ? `#${el.id}` : ""} ${el?.getAttribute("data-hero-piece") ?? el?.className.toString().slice(0, 40) ?? ""} ${Math.round(a.x)},${Math.round(a.y)} to ${Math.round(b.x)},${Math.round(b.y)}`,
                 );
               }
@@ -470,7 +484,9 @@ test.describe("marketing home: the hero's start state (owner, 28 Nov 2026)", () 
         // just before GSAP takes the pieces.
         let watching = true;
         const frame = () => {
-          if (!watching) return;
+          if (!watching) {
+            return;
+          }
           if (document.querySelector("[data-hero-piece]")) {
             w.__painted = boxes();
           }
@@ -505,10 +521,10 @@ test.describe("marketing home: the hero's start state (owner, 28 Nov 2026)", () 
       });
       expect(painted).toBeTruthy();
       // Within a pixel of where the CSS drew each piece.
-      const near = (a: number[][], b: number[][]) =>
+      const near = (a: Array<Array<number>>, b: Array<Array<number>>) =>
         a.every((box, i) => box.every((v, j) => Math.abs(v - (b[i]?.[j] ?? Number.NaN)) <= 1));
       expect(
-        near(painted as number[][], taken as number[][]),
+        near(painted as Array<Array<number>>, taken as Array<Array<number>>),
         JSON.stringify({ painted, taken }),
       ).toBe(true);
       expect(shift, JSON.stringify(sources)).toBe(0);
@@ -541,7 +557,9 @@ test.describe("marketing home: the hero's start state (owner, 28 Nov 2026)", () 
         reducedMotion: "reduce",
       });
       const page = await context.newPage();
-      if (blockScripts) await page.route(/\/assets\/.*\.js(\?|$)/, (route) => route.abort());
+      if (blockScripts) {
+        await page.route(/\/assets\/.*\.js(\?|$)/, (route) => route.abort());
+      }
       await page.goto(HOME, { waitUntil: blockScripts ? "domcontentloaded" : "load" });
       expect(await page.evaluate(heroDrawn)).toEqual(FILLED);
       await context.close();
@@ -582,7 +600,9 @@ test.describe("marketing home: the hero's bubbles (owner, 28 Nov 2026)", () => {
       await page.goto(HOME, { waitUntil: "domcontentloaded" });
       const { bubbles, clashes } = await page.evaluate((margin) => {
         const hero = document.getElementById("home-hero");
-        if (!hero) throw new Error("no hero");
+        if (!hero) {
+          throw new Error("no hero");
+        }
         const keepClear = [
           hero.querySelector("h1"),
           hero.querySelector("h1 + p"),
@@ -597,7 +617,7 @@ test.describe("marketing home: the hero's bubbles (owner, 28 Nov 2026)", () => {
           .map((el) => el.getBoundingClientRect())
           // Drawn and at least partly in the window.
           .filter((r) => r.width > 0 && r.right > 0 && r.left < window.innerWidth);
-        const clashes: string[] = [];
+        const clashes: Array<string> = [];
         for (const b of shown) {
           for (const { name, r } of keepClear) {
             const apart =
@@ -605,7 +625,9 @@ test.describe("marketing home: the hero's bubbles (owner, 28 Nov 2026)", () => {
               b.left >= r.right + margin ||
               b.bottom + margin <= r.top ||
               b.top >= r.bottom + margin;
-            if (!apart) clashes.push(`${Math.round(b.left)},${Math.round(b.top)} on "${name}"`);
+            if (!apart) {
+              clashes.push(`${Math.round(b.left)},${Math.round(b.top)} on "${name}"`);
+            }
           }
         }
         return { bubbles: shown.length, clashes };
@@ -674,9 +696,11 @@ test.describe("marketing home: controls", () => {
     test.setTimeout(SCENE_SCROLL_BUDGET);
     await page.goto(HOME);
     await page.getByRole("banner").getByRole("button", { name: "Reduce motion" }).click();
-    const scripts: string[] = [];
+    const scripts: Array<string> = [];
     page.on("request", (request) => {
-      if (request.resourceType() === "script") scripts.push(request.url());
+      if (request.resourceType() === "script") {
+        scripts.push(request.url());
+      }
     });
     await page.reload();
     const preloaded = await page
@@ -708,9 +732,11 @@ test.describe("marketing home: controls", () => {
     await page.goto(HOME);
     // The hero's moment has asked for GSAP: its observer has fired, so loadGsapKit is waiting.
     await expect.poll(() => motionRangeEntered(page, "#home-hero")).toBe(true);
-    const scripts: string[] = [];
+    const scripts: Array<string> = [];
     page.on("request", (request) => {
-      if (request.resourceType() === "script") scripts.push(new URL(request.url()).pathname);
+      if (request.resourceType() === "script") {
+        scripts.push(new URL(request.url()).pathname);
+      }
     });
     const reduce = page.getByRole("banner").getByRole("button", { name: "Reduce motion" });
     await reduce.click();
@@ -839,10 +865,12 @@ test.describe("marketing home: controls", () => {
     browser,
   }) => {
     const page = await openPage(browser, { viewport: { width: 1440, height: 900 } });
-    const scripts: string[] = [];
-    const problems: string[] = [];
+    const scripts: Array<string> = [];
+    const problems: Array<string> = [];
     page.on("request", (request) => {
-      if (request.resourceType() === "script") scripts.push(request.url());
+      if (request.resourceType() === "script") {
+        scripts.push(request.url());
+      }
     });
     page.on("pageerror", (error) => problems.push(error.message));
     await page.goto(`${HOME}?hero=timed`);
@@ -910,7 +938,9 @@ test.describe("marketing home: controls", () => {
         for (let j = 1; j < boxes.length; j++) {
           const above = boxes[j - 1];
           const below = boxes[j];
-          if (above && below) expect(below.top).toBeGreaterThanOrEqual(above.bottom - 0.5);
+          if (above && below) {
+            expect(below.top).toBeGreaterThanOrEqual(above.bottom - 0.5);
+          }
         }
         await page.waitForTimeout(150);
       }
@@ -1019,11 +1049,17 @@ test.describe("marketing home: controls", () => {
               const rest =
                 Number(getComputedStyle(s).opacity) > 0.999 &&
                 (!m || (Math.abs(Number(m[2])) < 0.5 && Math.abs(Number(m[3])) < 0.5));
-              if ((watch.left[i] ?? 0) < 0 && t !== start[i]) watch.left[i] = frame;
-              if ((watch.landed[i] ?? 0) < 0 && rest && t !== start[i]) watch.landed[i] = frame;
+              if ((watch.left[i] ?? 0) < 0 && t !== start[i]) {
+                watch.left[i] = frame;
+              }
+              if ((watch.landed[i] ?? 0) < 0 && rest && t !== start[i]) {
+                watch.landed[i] = frame;
+              }
             });
             watch.done = sheets.every((s) => s.style.transform === "");
-            if (!watch.done) requestAnimationFrame(tick);
+            if (!watch.done) {
+              requestAnimationFrame(tick);
+            }
           };
           requestAnimationFrame(tick);
         }, moving);
@@ -1042,7 +1078,7 @@ test.describe("marketing home: controls", () => {
           .toBe(true);
         const watch = await page.evaluate(
           () =>
-            (window as unknown as { unstackWatch: { left: number[]; landed: number[] } })
+            (window as unknown as { unstackWatch: { left: Array<number>; landed: Array<number> } })
               .unstackWatch,
         );
         // The sheets behind the first leave the stack in document order, and land in it too.
@@ -1151,7 +1187,9 @@ test.describe("marketing home: controls", () => {
     const box = await journey.boundingBox();
     const span = Math.round(box?.height ?? 3000);
     // Fast down and up twice, as a visitor flicking past would.
-    for (const direction of [1, -1, 1, -1, 1]) await scrollInSteps(page, direction * span, 8, 40);
+    for (const direction of [1, -1, 1, -1, 1]) {
+      await scrollInSteps(page, direction * span, 8, 40);
+    }
     // Time completes every changeover (leave, beat, arrive is under 3 s at the calm scale): wait
     // until the journey is still, then nothing may be part-way.
     const parts = "h2, p, [data-stop-side], [data-stop-pair]";
@@ -1287,7 +1325,9 @@ test.describe("marketing home: journey stops that scroll with the page (?stops=s
         const stop = document.querySelectorAll<HTMLElement>("#journey [data-journey-stop]")[k];
         const frame = stop?.querySelector<HTMLElement>("[data-stop-frame]");
         const pair = stop?.querySelector<HTMLElement>("[data-stop-pair]");
-        if (!stop || !frame || !pair) throw new Error(`stop ${k + 1} is missing its pair`);
+        if (!stop || !frame || !pair) {
+          throw new Error(`stop ${k + 1} is missing its pair`);
+        }
         const head = document.querySelector("header")?.offsetHeight ?? 0;
         const top = stop.getBoundingClientRect().top + window.scrollY;
         const hold = stop.offsetHeight - frame.offsetHeight;
@@ -1299,7 +1339,9 @@ test.describe("marketing home: journey stops that scroll with the page (?stops=s
           here: undefined,
         }[where];
         // "here" never scrolls: a scroll of its own would stop a smooth move still on its way.
-        if (to !== undefined) window.scrollTo({ top: to, behavior: "instant" });
+        if (to !== undefined) {
+          window.scrollTo({ top: to, behavior: "instant" });
+        }
         const drawn = () => new Promise((resolve) => requestAnimationFrame(resolve));
         await drawn();
         await drawn();
@@ -1347,7 +1389,9 @@ test.describe("marketing home: journey stops that scroll with the page (?stops=s
         shownInJourney.toString(),
       );
     expect(parts.length).toBeGreaterThan(0);
-    for (const part of parts) expect(part).toEqual({ opacity: 1, hidden: false });
+    for (const part of parts) {
+      expect(part).toEqual({ opacity: 1, hidden: false });
+    }
   };
 
   /** Everything in the pairs, the samples' moving parts included: still once each moment has finished. */
@@ -1394,7 +1438,9 @@ test.describe("marketing home: journey stops that scroll with the page (?stops=s
           };
         }),
       );
-      for (const join of joins) expect(join).toEqual({ gap: 0, lift: "0px" });
+      for (const join of joins) {
+        expect(join).toEqual({ gap: 0, lift: "0px" });
+      }
       await expect(page.locator("#journey")).toHaveAttribute("data-stops", "scroll");
       await page.context().close();
     });
@@ -1442,7 +1488,9 @@ test.describe("marketing home: journey stops that scroll with the page (?stops=s
       expectCentred(await pairAt(page, k, "here"), `stop ${k + 1} by the stop control`);
       await expectWhole(page, k);
       // The stops either side are out of the window, not waiting faded in the same place.
-      if (k > 0) expect((await pairAt(page, k - 1, "here")).bottom).toBeLessThanOrEqual(0);
+      if (k > 0) {
+        expect((await pairAt(page, k - 1, "here")).bottom).toBeLessThanOrEqual(0);
+      }
       expect((await pairAt(page, k + 1, "here")).top).toBeGreaterThanOrEqual(900);
     };
     for (const k of [0, 1, 2, 3]) {
@@ -1659,10 +1707,12 @@ test.describe("marketing home: no errors", () => {
     test(`a full scroll at ${width}px throws nothing and logs no error`, async ({ browser }) => {
       test.setTimeout(SCENE_SCROLL_BUDGET);
       const page = await openPage(browser, { viewport: { width, height: 900 } });
-      const problems: string[] = [];
+      const problems: Array<string> = [];
       page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
       page.on("console", (message) => {
-        if (message.type() === "error") problems.push(`console: ${message.text()}`);
+        if (message.type() === "error") {
+          problems.push(`console: ${message.text()}`);
+        }
       });
       await scrollThrough(page);
       // Back up through the journey, so its scene resizes and redraws on the way.

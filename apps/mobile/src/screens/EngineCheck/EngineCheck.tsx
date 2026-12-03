@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { Card } from "../../components/Card";
 import { Screen } from "../../components/Screen";
 import { Text } from "../../components/Text";
-import { type CheckReport, runChecks } from "./runChecks";
+import { runChecks } from "./runChecks";
+import type { CheckReport } from "./runChecks";
 
 export interface EngineCheckProps {
   /** For tests. The screen runs the checks itself when this is left unset. */

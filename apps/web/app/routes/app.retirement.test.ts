@@ -7,8 +7,8 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 const backendFetch = vi.fn();
 const loadWorkspaceSnapshot = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: unknown[]) => backendFetch(...a),
-  loadWorkspaceSnapshot: (...a: unknown[]) => loadWorkspaceSnapshot(...a),
+  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
+  loadWorkspaceSnapshot: (...a: Array<unknown>) => loadWorkspaceSnapshot(...a),
 }));
 vi.mock("~/utils/auth.server", () => ({
   getAuthSession: async () => ({ user: { id: "u1" }, accessToken: "tok" }),
@@ -78,7 +78,7 @@ describe("app.retirement (open to everyone the beta lets in; owner, 20 Nov 2026)
       }),
     );
     backendFetch.mockResolvedValue({ plan: retirementPlanFixture });
-    const result = (await loader(loaderArgs())) as { budgetEntries: unknown[] };
+    const result = (await loader(loaderArgs())) as { budgetEntries: Array<unknown> };
     expect(loadWorkspaceSnapshot).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ includeBudget: true }),

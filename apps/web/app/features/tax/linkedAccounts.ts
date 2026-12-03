@@ -3,13 +3,10 @@ import {
   calculatedSavingsInterest,
   isIsaAccount,
   isRecordActiveInTaxYear,
-  type MonthlyBalance,
-  type RentalShares,
   rentalSharesFromAccounts,
   resolveAccountSharePercent,
-  type TaxRecord,
-  type TaxSource,
 } from "@flump/finance-engine";
+import type { MonthlyBalance, RentalShares, TaxRecord, TaxSource } from "@flump/finance-engine";
 
 /**
  * The account fields the Self Assessment pages read: which accounts a record can be linked to,
@@ -26,7 +23,7 @@ export interface TaxAccount {
   linkedAccountId?: string | null;
   interestRate?: number | string | null;
   balance?: number | string | null;
-  details?: readonly MonthlyBalance[] | null;
+  details?: ReadonlyArray<MonthlyBalance> | null;
 }
 
 type WithId = TaxAccount & { id: string };
@@ -40,7 +37,10 @@ const isRentalProperty = (a: TaxAccount) => a.type === "Property" && a.accountSu
  * Property or a Mortgage, savings income to a Saving or Investment account. Self-employed and
  * PAYE records are never linked.
  */
-export function linkableAccountsFor(source: TaxSource, accounts: readonly TaxAccount[]): WithId[] {
+export function linkableAccountsFor(
+  source: TaxSource,
+  accounts: ReadonlyArray<TaxAccount>,
+): Array<WithId> {
   const withIds = accounts.filter(hasId);
   if (source === "rental") {
     return withIds.filter((a) => isRentalProperty(a) || a.type === "Mortgage");
@@ -55,9 +55,11 @@ export function linkableAccountsFor(source: TaxSource, accounts: readonly TaxAcc
 export function linkFits(
   source: TaxSource,
   accountId: string | null | undefined,
-  accounts: readonly TaxAccount[],
+  accounts: ReadonlyArray<TaxAccount>,
 ): boolean {
-  if (!accountId) return false;
+  if (!accountId) {
+    return false;
+  }
   return linkableAccountsFor(source, accounts).some((a) => a.id === accountId);
 }
 
@@ -66,8 +68,12 @@ export function linkFits(
  * the `btl_mortgage` subtype, or a Mortgage linked to a rental Property.
  */
 function isBtlMortgage(account: TaxAccount, rentalIds: ReadonlySet<string>): boolean {
-  if (account.type !== "Mortgage") return false;
-  if (account.accountSubtype === "btl_mortgage") return true;
+  if (account.type !== "Mortgage") {
+    return false;
+  }
+  if (account.accountSubtype === "btl_mortgage") {
+    return true;
+  }
   return !!account.linkedAccountId && rentalIds.has(account.linkedAccountId);
 }
 
@@ -83,7 +89,7 @@ export interface CalculatedInterestOffer {
 }
 
 const hasLinkedRecord = (
-  records: readonly TaxRecord[],
+  records: ReadonlyArray<TaxRecord>,
   accountId: string,
   category: string,
   taxYear: string,
@@ -104,19 +110,21 @@ export function calculatedInterestOffers({
   records,
   taxYear,
 }: {
-  accounts: readonly TaxAccount[];
-  records: readonly TaxRecord[];
+  accounts: ReadonlyArray<TaxAccount>;
+  records: ReadonlyArray<TaxRecord>;
   taxYear: string;
-}): CalculatedInterestOffer[] {
+}): Array<CalculatedInterestOffer> {
   const withIds = accounts.filter(hasId);
   const rentalIds = new Set(withIds.filter(isRentalProperty).map((a) => a.id));
-  const offers: CalculatedInterestOffer[] = [];
+  const offers: Array<CalculatedInterestOffer> = [];
 
   for (const account of withIds) {
     const balances = account.details ?? [];
     const ratePct = Number(account.interestRate);
     if (isBtlMortgage(account, rentalIds)) {
-      if (hasLinkedRecord(records, account.id, "mortgage_interest", taxYear)) continue;
+      if (hasLinkedRecord(records, account.id, "mortgage_interest", taxYear)) {
+        continue;
+      }
       const figure = calculatedMortgageInterest({
         taxYear,
         ratePct: account.interestRate,
@@ -133,7 +141,9 @@ export function calculatedInterestOffers({
         });
       }
     } else if (account.type === "Saving" && !isIsaAccount(account)) {
-      if (hasLinkedRecord(records, account.id, "savings_interest", taxYear)) continue;
+      if (hasLinkedRecord(records, account.id, "savings_interest", taxYear)) {
+        continue;
+      }
       const sharePercent = resolveAccountSharePercent(account);
       const figure = calculatedSavingsInterest({
         taxYear,
@@ -156,7 +166,7 @@ export function calculatedInterestOffers({
   return offers;
 }
 
-const rentalRecordsInYear = (records: readonly TaxRecord[], taxYear: string) =>
+const rentalRecordsInYear = (records: ReadonlyArray<TaxRecord>, taxYear: string) =>
   records.filter((r) => r.source === "rental" && isRecordActiveInTaxYear(r, taxYear));
 
 /** True for a rental record whose link names an account the shares know. */
@@ -169,13 +179,15 @@ const isLinked = (record: TaxRecord, shares: RentalShares) =>
  * every rental record in the year is linked, or the one share of the rental properties applies.
  */
 export function rentalShareNotice(
-  accounts: readonly TaxAccount[],
-  records: readonly TaxRecord[],
+  accounts: ReadonlyArray<TaxAccount>,
+  records: ReadonlyArray<TaxRecord>,
   taxYear: string,
 ): "no-rental-property" | "shares-differ" | null {
   const shares = rentalSharesFromAccounts(accounts);
   const unlinked = rentalRecordsInYear(records, taxYear).some((r) => !isLinked(r, shares));
-  if (!unlinked) return null;
+  if (!unlinked) {
+    return null;
+  }
   const { basis } = shares.unlinked;
   return basis === "only-rental" ? null : basis;
 }
@@ -192,15 +204,17 @@ export interface RentalShareLine {
  * the unlinked records use.
  */
 export function rentalShareLines(
-  accounts: readonly TaxAccount[],
-  records: readonly TaxRecord[],
+  accounts: ReadonlyArray<TaxAccount>,
+  records: ReadonlyArray<TaxRecord>,
   taxYear: string,
-): RentalShareLine[] {
+): Array<RentalShareLine> {
   const shares = rentalSharesFromAccounts(accounts);
   const inYear = rentalRecordsInYear(records, taxYear);
   const used = new Set(inYear.filter((r) => isLinked(r, shares)).map((r) => r.accountId as string));
   if (shares.unlinked.basis === "only-rental" && inYear.some((r) => !isLinked(r, shares))) {
-    for (const a of accounts.filter(hasId).filter(isRentalProperty)) used.add(a.id);
+    for (const a of accounts.filter(hasId).filter(isRentalProperty)) {
+      used.add(a.id);
+    }
   }
   return accounts
     .filter(hasId)
@@ -217,8 +231,8 @@ export function rentalShareLines(
  * (or there are none). The source page's allowance comparison names it.
  */
 export function uniformRentalShare(
-  accounts: readonly TaxAccount[],
-  records: readonly TaxRecord[],
+  accounts: ReadonlyArray<TaxAccount>,
+  records: ReadonlyArray<TaxRecord>,
   taxYear: string,
 ): number | null {
   const shares = rentalSharesFromAccounts(accounts);

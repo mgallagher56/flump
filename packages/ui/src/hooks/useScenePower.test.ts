@@ -7,9 +7,9 @@ import {
   decideScenePower,
   hasWebgl,
   readDeviceHints,
-  type ScenePowerInputs,
   useScenePower,
 } from "./useScenePower";
+import type { ScenePowerInputs } from "./useScenePower";
 
 function mockReducedMotion(initial: boolean) {
   let matches = initial;
@@ -24,7 +24,9 @@ function mockReducedMotion(initial: boolean) {
   Object.defineProperty(window, "matchMedia", { value: () => mql, configurable: true });
   return (value: boolean) => {
     matches = value;
-    for (const l of [...listeners]) l();
+    for (const l of [...listeners]) {
+      l();
+    }
   };
 }
 
@@ -126,7 +128,9 @@ describe("createFrameRateCheck", () => {
     let now = start;
     for (; now <= start + ms; now += step) {
       const v = check.tick(now);
-      if (v) verdicts.push(v.kind);
+      if (v) {
+        verdicts.push(v.kind);
+      }
     }
     return { verdicts, end: now };
   }
@@ -153,7 +157,7 @@ describe("createFrameRateCheck", () => {
     run(check, 60, 1000);
     check.reset();
     // Ten seconds hidden, then steady frames again: still fast.
-    expect(run(check, 60, 2500, 11000).verdicts).toEqual(["settled"]);
+    expect(run(check, 60, 2500, 11_000).verdicts).toEqual(["settled"]);
   });
 
   /** A check whose page visibility the test sets. */
@@ -192,10 +196,14 @@ describe("createFrameRateCheck", () => {
     expect(check.tick(0)).toBeNull();
     page.hidden = false;
     // The settle runs from the first visible frame (at 100) to 1100; frames 4 apart then count.
-    for (let now = 100; now < 1100; now += 4) expect(check.tick(now)).toBeNull();
+    for (let now = 100; now < 1100; now += 4) {
+      expect(check.tick(now)).toBeNull();
+    }
     // At 1100 the window starts; 2 s of 4 ms frames is 250 fps: settled, never a downgrade.
     let verdict = null;
-    for (let now = 1100; now <= 3100 && !verdict; now += 4) verdict = check.tick(now);
+    for (let now = 1100; now <= 3100 && !verdict; now += 4) {
+      verdict = check.tick(now);
+    }
     expect(verdict).toEqual({ kind: "settled", fps: 250 });
   });
 

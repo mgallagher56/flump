@@ -8,10 +8,14 @@ export type Theme = "light" | "dark";
 export type ThemePreference = "system" | Theme;
 
 function readPreference(): ThemePreference {
-  if (typeof window === "undefined") return "system";
+  if (typeof window === "undefined") {
+    return "system";
+  }
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored === "light" || stored === "dark") return stored;
+    if (stored === "light" || stored === "dark") {
+      return stored;
+    }
   } catch {
     // Storage can throw in private windows; fall back to the system theme.
   }
@@ -19,7 +23,9 @@ function readPreference(): ThemePreference {
 }
 
 function systemTheme(fallback: Theme): Theme {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return fallback;
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return fallback;
+  }
   return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
 }
 
@@ -71,23 +77,32 @@ export function useThemePreference({
 
   // Follow live operating-system changes while no manual override is set.
   useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
+    if (typeof window.matchMedia !== "function") {
+      return;
+    }
     const query = window.matchMedia(DARK_QUERY);
-    if (typeof query.addEventListener !== "function") return;
+    if (typeof query.addEventListener !== "function") {
+      return;
+    }
     const onChange = (event: MediaQueryListEvent) => setSystem(event.matches ? "dark" : "light");
     query.addEventListener("change", onChange);
     return () => query.removeEventListener("change", onChange);
   }, []);
 
   useEffect(() => {
-    if (synced) applyTheme(theme);
+    if (synced) {
+      applyTheme(theme);
+    }
   }, [theme, synced]);
 
   const setPreference = useCallback((next: ThemePreference) => {
     setPreferenceState(next);
     try {
-      if (next === "system") localStorage.removeItem(THEME_STORAGE_KEY);
-      else localStorage.setItem(THEME_STORAGE_KEY, next);
+      if (next === "system") {
+        localStorage.removeItem(THEME_STORAGE_KEY);
+      } else {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      }
     } catch {
       // Ignore storage failures; the preference still applies for this page view.
     }

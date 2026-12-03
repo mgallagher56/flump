@@ -43,7 +43,7 @@ describe("normalizeDebtItem and filterConsumerDebts", () => {
 
   it("treats an id containing STUDENT_LOAN in capitals as a student loan", () => {
     const { consumerDebts, excludedStudentLoans } = filterConsumerDebts([
-      debt("STUDENT_LOAN_1", "Loan", 20000, 6, 0, { debtType: "other" }),
+      debt("STUDENT_LOAN_1", "Loan", 20_000, 6, 0, { debtType: "other" }),
     ]);
     expect(consumerDebts).toHaveLength(0);
     expect(excludedStudentLoans.map((d) => d.id)).toEqual(["STUDENT_LOAN_1"]);
@@ -138,7 +138,7 @@ describe("projectCrossoverWealth", () => {
     const [first] = projectCrossoverWealth(1_000_000, REF, 6);
     expect(first?.projectedWealthGbp).toBe(1_004_868);
     // Interest earned = 1,004,867.55 - 1,000,000 = 4,867.55, rounded to 4,868.
-    expect(first?.interestEarnedGbp).toBe(4_868);
+    expect(first?.interestEarnedGbp).toBe(4868);
   });
 
   it("labels the first month as the month after the debt-free date", () => {
@@ -396,7 +396,7 @@ describe("calculateDebtSchedule edges and summary fields", () => {
 
   it("calls a one-month cap with a rising balance BALANCE_GROWING", () => {
     // 10000 at 24% (2% a month), min 5: 10000 + 200 - 5 = 10195, above 10000.
-    const res = calculateDebtSchedule([debt("d", "Card", 10000, 24, 5)], 0, "AVALANCHE", {
+    const res = calculateDebtSchedule([debt("d", "Card", 10_000, 24, 5)], 0, "AVALANCHE", {
       referenceDate: REF,
       maxMonths: 1,
     });
@@ -457,7 +457,7 @@ describe("calculateAvalanche and calculateSnowball wrappers", () => {
   }
 
   it("gives a non-empty label in place of a date when payoff is not achievable", () => {
-    const res = calculateAvalanche([debt("d", "Card", 10000, 24, 5)], 0);
+    const res = calculateAvalanche([debt("d", "Card", 10_000, 24, 5)], 0);
     expect(res.payoffAchievable).toBe(false);
     expect(typeof res.debtFreeDate).toBe("string");
     expect(res.debtFreeDate.length).toBeGreaterThan(0);
@@ -569,7 +569,7 @@ describe("calculateCarFinanceBalloon", () => {
       balloonAmount: 6000,
       dueMonths: 24,
       monthlySinkingFundNeeded: 250,
-      totalCostOfFinance: 10800,
+      totalCostOfFinance: 10_800,
     });
   });
 

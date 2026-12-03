@@ -28,7 +28,11 @@ export const BothOff: Story = {
 };
 
 export const SaveFails: Story = {
-  args: { onSave: fn(async () => Promise.reject(new Error("failed"))) },
+  args: {
+    onSave: fn(async () => {
+      throw new Error("failed");
+    }),
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(

@@ -57,18 +57,24 @@ const LIABILITY_PATTERN =
 const STUDENT_LOAN_PATTERN = /\bstudent loans?\b/i;
 
 function normalizeInput(input?: AccountShareInput | string | null): AccountShareInput {
-  if (!input) return {};
-  if (typeof input === "string") return { type: input };
+  if (!input) {
+    return {};
+  }
+  if (typeof input === "string") {
+    return { type: input };
+  }
   return input;
 }
 
 function normalizeTokens(text?: string | null): string {
-  return typeof text === "string" ? text.replace(/[_-]+/g, " ").trim() : "";
+  return typeof text === "string" ? text.replaceAll(/[_-]+/g, " ").trim() : "";
 }
 
 function resolveRawType(input: AccountShareInput): string {
   const type = typeof input.type === "string" ? input.type.trim() : "";
-  if (type) return type;
+  if (type) {
+    return type;
+  }
   return typeof input.rawType === "string" ? input.rawType.trim() : "";
 }
 
@@ -80,13 +86,19 @@ function resolveRawType(input: AccountShareInput): string {
  */
 export function isIsaAccount(input?: AccountShareInput | string | null): boolean {
   const normalized = normalizeInput(input);
-  if (normalized.isIsa === true) return true;
+  if (normalized.isIsa === true) {
+    return true;
+  }
   const subtype =
     typeof normalized.accountSubtype === "string" ? normalized.accountSubtype.trim() : "";
   // A chosen subtype is the user's own answer, so it wins over a guess from the type or name.
-  if (subtype) return ISA_ACCOUNT_SUBTYPES.has(subtype);
+  if (subtype) {
+    return ISA_ACCOUNT_SUBTYPES.has(subtype);
+  }
   const rawType = normalizeTokens(resolveRawType(normalized));
-  if (rawType && ISA_PATTERN.test(rawType)) return true;
+  if (rawType && ISA_PATTERN.test(rawType)) {
+    return true;
+  }
   const name = normalizeTokens(normalized.name);
   return Boolean(name && (ISA_NAME_PATTERN.test(name) || LISA_NAME_PATTERN.test(name)));
 }
@@ -98,7 +110,9 @@ export function isIsaAccount(input?: AccountShareInput | string | null): boolean
 export function isPensionAccount(input?: AccountShareInput | string | null): boolean {
   const normalized = normalizeInput(input);
   const rawType = resolveRawType(normalized);
-  if (!rawType) return false;
+  if (!rawType) {
+    return false;
+  }
   return (
     PENSION_PATTERN.test(normalizeTokens(rawType)) || categorizeAccountType(rawType) === "pensions"
   );
@@ -131,7 +145,9 @@ export function resolveAccountOwnership(input?: AccountShareInput | null): Accou
 
 function parseRawSharePercent(input: AccountShareInput): number | null {
   const raw = input.sharePercent ?? input.sharePct ?? input.share_pct;
-  if (raw === null || raw === undefined || raw === "") return null;
+  if (raw === null || raw === undefined || raw === "") {
+    return null;
+  }
   const num = typeof raw === "number" ? raw : Number(raw);
   return Number.isFinite(num) ? num : null;
 }
@@ -161,7 +177,9 @@ export function resolveAccountSharePercent(input?: AccountShareInput | null): nu
 }
 
 function roundSignedPence(value: number): number {
-  if (value === 0) return 0;
+  if (value === 0) {
+    return 0;
+  }
   const rounded = value < 0 ? -roundPence(-value) : roundPence(value);
   return rounded + 0;
 }
@@ -203,14 +221,24 @@ export function splitJointSavingsInterest(
 }
 
 function isLiabilityAccount(input: AccountShareInput): boolean {
-  if (input.isLiability === true) return true;
-  if (input.isLiability === false) return false;
+  if (input.isLiability === true) {
+    return true;
+  }
+  if (input.isLiability === false) {
+    return false;
+  }
   const rawType = resolveRawType(input);
-  if (!rawType) return false;
+  if (!rawType) {
+    return false;
+  }
   const normalized = normalizeTokens(rawType);
-  if (STUDENT_LOAN_PATTERN.test(normalized)) return false;
+  if (STUDENT_LOAN_PATTERN.test(normalized)) {
+    return false;
+  }
   const category = categorizeAccountType(rawType);
-  if (isLiabilityCategory(category)) return true;
+  if (isLiabilityCategory(category)) {
+    return true;
+  }
   return LIABILITY_PATTERN.test(normalized);
 }
 
@@ -235,7 +263,9 @@ const SHARE_PERCENT_FORMAT = new Intl.NumberFormat("en-GB", { maximumFractionDig
  * `null` for a sole account. One home for the words, shared by web and mobile.
  */
 export function jointShareLabel(input: AccountShareInput | null | undefined): string | null {
-  if (resolveAccountOwnership(input) !== "joint") return null;
+  if (resolveAccountOwnership(input) !== "joint") {
+    return null;
+  }
   return `Joint, ${SHARE_PERCENT_FORMAT.format(resolveAccountSharePercent(input))}%`;
 }
 
@@ -248,7 +278,9 @@ export function describeJointWholeValue(
   input: AccountShareInput | null | undefined,
   wholeOf: string,
 ): string | null {
-  if (resolveAccountOwnership(input) !== "joint") return null;
+  if (resolveAccountOwnership(input) !== "joint") {
+    return null;
+  }
   const share = SHARE_PERCENT_FORMAT.format(resolveAccountSharePercent(input));
   return `This is the whole ${wholeOf}. Your share is ${share}% of it.`;
 }
@@ -264,7 +296,9 @@ export function describeJointShareOfWhole(
   wholeOf: string,
   wholeText: string,
 ): string | null {
-  if (resolveAccountOwnership(input) !== "joint") return null;
+  if (resolveAccountOwnership(input) !== "joint") {
+    return null;
+  }
   const share = SHARE_PERCENT_FORMAT.format(resolveAccountSharePercent(input));
   return `Your ${share}% share. The whole ${wholeOf} is ${wholeText}.`;
 }
@@ -278,7 +312,9 @@ export function describeJointWholeHistory(
   input: AccountShareInput | null | undefined,
   wholeOf: string,
 ): string | null {
-  if (resolveAccountOwnership(input) !== "joint") return null;
+  if (resolveAccountOwnership(input) !== "joint") {
+    return null;
+  }
   const share = SHARE_PERCENT_FORMAT.format(resolveAccountSharePercent(input));
   return `The whole ${wholeOf} each month, as recorded. Your share is ${share}% of it.`;
 }

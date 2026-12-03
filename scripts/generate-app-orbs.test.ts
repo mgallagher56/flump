@@ -57,11 +57,13 @@ describe("the app's orb images", () => {
 
   test("are eight 256px WebPs with alpha, at most 25 KB together", () => {
     let total = 0;
-    const names: string[] = [];
+    const names: Array<string> = [];
     for (const theme of ORB_THEMES) {
       for (const tone of APP_ORB_TONES) {
         const file = join(ORB_DIR, orbFileName(tone, theme));
-        if (!existsSync(file)) throw new Error(`Missing ${file}: ${REGENERATE}`);
+        if (!existsSync(file)) {
+          throw new Error(`Missing ${file}: ${REGENERATE}`);
+        }
         expect(readWebpInfo(readFileSync(file))).toEqual({
           width: ORB_SIZE,
           height: ORB_SIZE,
@@ -77,7 +79,7 @@ describe("the app's orb images", () => {
 });
 
 describe("readWebpInfo", () => {
-  const riff = (chunk: string, body: number[]) =>
+  const riff = (chunk: string, body: Array<number>) =>
     new Uint8Array([
       ...Buffer.from("RIFF"),
       0,

@@ -4,7 +4,7 @@ import { expect, within } from "storybook/test";
 import { toLinePoints } from "~/features/snapshot/snapshotModel";
 import { MonthLinePlot } from "./MonthLinePlot";
 
-const balances = [183000, 182500, 182000, 181500, 181000, 180500, 180000];
+const balances = [183_000, 182_500, 182_000, 181_500, 181_000, 180_500, 180_000];
 const points = toLinePoints(
   balances.map((value, i) => ({
     month: `2026-${String(i + 5).padStart(2, "0")}`,

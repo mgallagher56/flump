@@ -91,10 +91,10 @@ describe("resolveDbConfig", () => {
         migrationsRun: false,
         pool: {
           max: 10,
-          connectionTimeoutMillis: 5_000,
+          connectionTimeoutMillis: 5000,
           idleTimeoutMillis: 30_000,
           statementTimeoutMillis: 10_000,
-          lockTimeoutMillis: 5_000,
+          lockTimeoutMillis: 5000,
           idleInTransactionTimeoutMillis: 30_000,
         },
         warnings: [],
@@ -256,10 +256,10 @@ describe("resolvePoolConfig", () => {
       }),
     ).toEqual({
       max: 20,
-      connectionTimeoutMillis: 2_000,
+      connectionTimeoutMillis: 2000,
       idleTimeoutMillis: 60_000,
       statementTimeoutMillis: 15_000,
-      lockTimeoutMillis: 3_000,
+      lockTimeoutMillis: 3000,
       idleInTransactionTimeoutMillis: 45_000,
     });
   });
@@ -282,7 +282,7 @@ describe("resolvePoolConfig", () => {
 
   it("requires the lock timeout to be below the statement timeout", () => {
     expect(poolError({ DB_LOCK_TIMEOUT_MS: "10000" })).toContain("DB_LOCK_TIMEOUT_MS");
-    expect(resolvePoolConfig({ DB_LOCK_TIMEOUT_MS: "9999" }).lockTimeoutMillis).toBe(9_999);
+    expect(resolvePoolConfig({ DB_LOCK_TIMEOUT_MS: "9999" }).lockTimeoutMillis).toBe(9999);
   });
 
   it("is part of resolveDbConfig", () => {

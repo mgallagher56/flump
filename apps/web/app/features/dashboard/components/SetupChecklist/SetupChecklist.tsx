@@ -8,7 +8,8 @@ import {
   useSetupProgressOnce,
 } from "@repo/ui";
 import { ChevronDown, ChevronUp, Circle, CircleCheck, X } from "lucide-react";
-import { type FC, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import type { FC } from "react";
 import { Link } from "react-router";
 import { formatWarmConfirmation } from "../../../snapshot/snapshotCopy";
 
@@ -54,8 +55,8 @@ export interface SetupChecklistProps {
   hasMortgageAccount: boolean;
   hasRunForecast: boolean;
   hasTax?: boolean;
-  completedSteps: string[];
-  enabledPages?: string[];
+  completedSteps: Array<string>;
+  enabledPages?: Array<string>;
   /** Marks a setup step as "Not for me" so it counts toward setup completion. */
   onSkipStep?: (stepKey: string) => void | Promise<void>;
   /** Gentle inline error if saving a skipped step failed. */
@@ -75,7 +76,7 @@ export interface SetupChecklistProps {
 }
 
 /** App housekeeping only: each step adds figures to Flump, never a money task (R4). */
-export const buildSteps = (props: SetupChecklistProps): ChecklistStep[] => [
+export const buildSteps = (props: SetupChecklistProps): Array<ChecklistStep> => [
   {
     key: "budget",
     label: "Add your monthly spending",
@@ -128,7 +129,7 @@ export const buildSteps = (props: SetupChecklistProps): ChecklistStep[] => [
   },
 ];
 
-const selectStepsForPages = (props: SetupChecklistProps): ChecklistStep[] => {
+const selectStepsForPages = (props: SetupChecklistProps): Array<ChecklistStep> => {
   const all = buildSteps(props);
   return props.enabledPages ? all.filter((s) => props.enabledPages?.includes(s.key)) : all;
 };
@@ -144,7 +145,7 @@ export const SetupChecklist: FC<SetupChecklistProps> = (props) => {
   // Hidden at once on "Hide"; the saved flag keeps it hidden after the reload.
   const [hiddenNow, setHiddenNow] = useState(false);
   const dismissed = Boolean(props.dismissed) || hiddenNow;
-  const [localSkipped, setLocalSkipped] = useState<string[]>([]);
+  const [localSkipped, setLocalSkipped] = useState<Array<string>>([]);
   // Captured once on mount so the finish card appears when a user finishes during a visit,
   // while users whose setup was already done when opening the dashboard never see it.
   const [startedIncomplete] = useState(() => {
@@ -166,7 +167,9 @@ export const SetupChecklist: FC<SetupChecklistProps> = (props) => {
 
   const handleDismiss = () => {
     setHiddenNow(true);
-    if (props.onDismiss) void Promise.resolve(props.onDismiss()).catch(() => undefined);
+    if (props.onDismiss) {
+      void Promise.resolve(props.onDismiss()).catch(() => undefined);
+    }
   };
 
   const handleSkip = (stepKey: string) => {
@@ -177,10 +180,14 @@ export const SetupChecklist: FC<SetupChecklistProps> = (props) => {
     setLocalSkipped((prev) => (prev.includes(stepKey) ? prev : [...prev, stepKey]));
   };
 
-  if (dismissed || steps.length === 0) return null;
+  if (dismissed || steps.length === 0) {
+    return null;
+  }
 
   if (completedCount === steps.length) {
-    if (!startedIncomplete || props.anotherNoticeShows) return null;
+    if (!startedIncomplete || props.anotherNoticeShows) {
+      return null;
+    }
     return (
       <section
         aria-labelledby={`${panelId}-finished-title`}

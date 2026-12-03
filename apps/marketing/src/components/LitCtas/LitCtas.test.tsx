@@ -61,7 +61,7 @@ describe("LitCtas", () => {
 
   it("writes the light under a mouse, once a frame, and settles the lean on leave", () => {
     stubMotion(false);
-    const frames: FrameRequestCallback[] = [];
+    const frames: Array<FrameRequestCallback> = [];
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
     render(<LitCtas />);
     const preview = screen.getByRole("link", { name: "Interactive preview" });
@@ -81,7 +81,7 @@ describe("LitCtas", () => {
 
   it("writes nothing for touch, or with reduced motion", () => {
     stubMotion(false);
-    const frames: FrameRequestCallback[] = [];
+    const frames: Array<FrameRequestCallback> = [];
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
     const { unmount } = render(<LitCtas />);
     moveOver(screen.getByRole("link", { name: "Interactive preview" }), "touch");

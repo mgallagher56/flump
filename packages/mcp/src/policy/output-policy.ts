@@ -19,8 +19,8 @@ export interface PolicyViolation {
 }
 
 export class OutputPolicyError extends Error {
-  readonly violations: PolicyViolation[];
-  constructor(violations: PolicyViolation[]) {
+  readonly violations: Array<PolicyViolation>;
+  constructor(violations: Array<PolicyViolation>) {
     super(
       `MCP output policy: ${violations.length} violation(s)\n${violations
         .map((v) => `  [${v.kind}] ${v.path} (${v.detail}): ${v.text}`)
@@ -35,7 +35,7 @@ export class OutputPolicyError extends Error {
 export const BANNED_KEY_PATTERN = /recommend|favou?rsOption|^best|guaranteed/i;
 
 /** Providers and platforms the MCP must never name in output (no product steering). */
-export const PROVIDER_NAMES: readonly string[] = [
+export const PROVIDER_NAMES: ReadonlyArray<string> = [
   "Vanguard",
   "Hargreaves Lansdown",
   "AJ Bell",
@@ -55,14 +55,14 @@ export const PROVIDER_NAMES: readonly string[] = [
 
 const PROVIDER_PATTERNS = PROVIDER_NAMES.map((name) => ({
   name,
-  pattern: new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"),
+  pattern: new RegExp(`\\b${name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}\\b`, "i"),
 }));
 
 const clip = (s: string) => (s.length > 120 ? `${s.slice(0, 117)}...` : s);
 
 /** Violations in one string value: advice language and provider names. */
-export function collectStringViolations(text: string, path: string): PolicyViolation[] {
-  const out: PolicyViolation[] = [];
+export function collectStringViolations(text: string, path: string): Array<PolicyViolation> {
+  const out: Array<PolicyViolation> = [];
   for (const { id, pattern } of ADVICE_PATTERNS) {
     if (pattern.test(text)) {
       out.push({ kind: "advice-language", path, detail: id, text: clip(text) });
@@ -76,7 +76,7 @@ export function collectStringViolations(text: string, path: string): PolicyViola
   return out;
 }
 
-function walk(value: unknown, path: string, out: PolicyViolation[]): void {
+function walk(value: unknown, path: string, out: Array<PolicyViolation>): void {
   if (typeof value === "string") {
     out.push(...collectStringViolations(value, path));
   } else if (Array.isArray(value)) {
@@ -95,8 +95,8 @@ function walk(value: unknown, path: string, out: PolicyViolation[]): void {
 }
 
 /** Every policy violation in a tool result, without throwing. */
-export function collectToolOutputViolations(output: unknown): PolicyViolation[] {
-  const out: PolicyViolation[] = [];
+export function collectToolOutputViolations(output: unknown): Array<PolicyViolation> {
+  const out: Array<PolicyViolation> = [];
   const notice =
     output && typeof output === "object" ? (output as Record<string, unknown>).notice : undefined;
   if (notice !== MCP_NOTICE) {
@@ -114,16 +114,20 @@ export function collectToolOutputViolations(output: unknown): PolicyViolation[] 
 /** Throws `OutputPolicyError` unless the tool result is policy-clean and carries `MCP_NOTICE`. */
 export function assertToolOutputPolicy(output: unknown): void {
   const violations = collectToolOutputViolations(output);
-  if (violations.length > 0) throw new OutputPolicyError(violations);
+  if (violations.length > 0) {
+    throw new OutputPolicyError(violations);
+  }
 }
 
 /** Every policy violation in a tool description or prompt text. No `notice` is required. */
-export function collectDescriptionViolations(text: string): PolicyViolation[] {
+export function collectDescriptionViolations(text: string): Array<PolicyViolation> {
   return collectStringViolations(text, "$");
 }
 
 /** Throws `OutputPolicyError` if a tool description or prompt text breaks the policy. */
 export function assertDescriptionPolicy(text: string): void {
   const violations = collectDescriptionViolations(text);
-  if (violations.length > 0) throw new OutputPolicyError(violations);
+  if (violations.length > 0) {
+    throw new OutputPolicyError(violations);
+  }
 }

@@ -1,4 +1,5 @@
-import { type BreathingRoomFixedReason, describeBreathingRoom } from "@flump/finance-engine/budget";
+import { describeBreathingRoom } from "@flump/finance-engine/budget";
+import type { BreathingRoomFixedReason } from "@flump/finance-engine/budget";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import {
@@ -41,8 +42,8 @@ interface BasisSpending {
 export interface BreathingRoomProps {
   figure: BreathingRoomFigure | null;
   /** The accounts it draws on, each at its latest balance (never below £0). */
-  drawOn: readonly { id: string; name: string; balance: number }[];
-  spending: readonly BasisSpending[];
+  drawOn: ReadonlyArray<{ id: string; name: string; balance: number }>;
+  spending: ReadonlyArray<BasisSpending>;
   /** How many spending rows count (the engine's count). */
   counted: number;
   /** Saves one entry's Essential flag. Rejects or resolves false on failure. */
@@ -74,7 +75,9 @@ export function BreathingRoom({
   const wording = figure ? describeBreathingRoom(figure.months) : null;
 
   const toggle = async (id: string, next: boolean) => {
-    if (pending.has(id)) return;
+    if (pending.has(id)) {
+      return;
+    }
     setPending((was) => new Set(was).add(id));
     try {
       await onSetEssential(id, next);

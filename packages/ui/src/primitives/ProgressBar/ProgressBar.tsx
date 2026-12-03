@@ -1,5 +1,6 @@
 import type { CSSProperties, FC, ReactNode } from "react";
-import { cx, type RecipeVariantProps } from "../../../styled-system/css";
+import { cx } from "../../../styled-system/css";
+import type { RecipeVariantProps } from "../../../styled-system/css";
 import {
   progressFillRecipe,
   progressHeaderRecipe,

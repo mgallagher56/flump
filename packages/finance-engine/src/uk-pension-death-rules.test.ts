@@ -4,8 +4,8 @@ import {
   arePensionInheritanceRulesInForce,
   UK_PENSION_INHERITANCE_RULES,
   UK_SELF_EMPLOYED_PENSION_RULES,
-  type UkPensionInheritanceRules,
 } from "./uk-pension-death-rules.js";
+import type { UkPensionInheritanceRules } from "./uk-pension-death-rules.js";
 import { reliefAtSourceGross } from "./uk-tax-year.js";
 
 const GOV_URL = /^https:\/\/www\.(gov\.uk|legislation\.gov\.uk)\//;
@@ -18,15 +18,15 @@ describe("UK_PENSION_INHERITANCE_RULES (E33 S7)", () => {
     expect(r.appliesToDeathsFrom).toBe("2027-04-06");
     // GOV.UK inheritance-tax: 40% above the thresholds; NRB 325,000, RNRB 175,000, taper from 2m.
     expect(r.rate).toBe(0.4);
-    expect(r.nilRateBandGbp).toBe(325000);
-    expect(r.residenceNilRateBandGbp).toBe(175000);
-    expect(r.residenceTaperThresholdGbp).toBe(2000000);
+    expect(r.nilRateBandGbp).toBe(325_000);
+    expect(r.residenceNilRateBandGbp).toBe(175_000);
+    expect(r.residenceTaperThresholdGbp).toBe(2_000_000);
     expect(r.residenceTaperDivisor).toBe(2);
     // FA 2026 s.72: frozen to the end of 2030-31.
     expect(r.thresholdsFixedUntil).toBe("2031-04-05");
     expect(r.paymentDueMonthAfterDeath).toBe(6);
     expect(r.incomeTaxFreeBeforeAge).toBe(75);
-    expect(r.lumpSumAndDeathBenefitAllowanceGbp).toBe(1073100);
+    expect(r.lumpSumAndDeathBenefitAllowanceGbp).toBe(1_073_100);
     expect(r.enactedBy).toBe("Finance Act 2026, sections 66 to 71");
     expect(r.checkedOn).toBe("2026-11-25");
     expect(r.checkedBy).toBe("fable-decider");
@@ -37,7 +37,9 @@ describe("UK_PENSION_INHERITANCE_RULES (E33 S7)", () => {
       technicalNote:
         "https://www.gov.uk/government/publications/inheritance-tax-on-pensions-technical-note/technical-note-inheritance-tax-on-pensions",
     });
-    for (const url of Object.values(r.sources)) expect(url).toMatch(GOV_URL);
+    for (const url of Object.values(r.sources)) {
+      expect(url).toMatch(GOV_URL);
+    }
   });
 
   it("is in force from 6 April 2027, not the day before", () => {
@@ -72,7 +74,9 @@ describe("UK_SELF_EMPLOYED_PENSION_RULES (E33 S7)", () => {
       taxRelief: "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
       nationalInsurance: "https://www.gov.uk/self-employed-national-insurance-rates",
     });
-    for (const url of Object.values(r.sources)) expect(url).toMatch(GOV_URL);
+    for (const url of Object.values(r.sources)) {
+      expect(url).toMatch(GOV_URL);
+    }
   });
 });
 

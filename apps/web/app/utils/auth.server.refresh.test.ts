@@ -7,7 +7,7 @@ import { getAuthSession, requireAccessToken } from "./auth.server";
 const mockAuthkitLoader = vi.fn();
 
 vi.mock("@workos-inc/authkit-react-router", () => ({
-  authkitLoader: (...args: any[]) => mockAuthkitLoader(...args),
+  authkitLoader: (...args: Array<any>) => mockAuthkitLoader(...args),
 }));
 // The global test setup stubs react-router; this file needs the real RouterContextProvider.
 vi.mock("react-router", async () => await vi.importActual("react-router"));

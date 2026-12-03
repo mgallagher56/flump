@@ -1,5 +1,6 @@
 import { AlertCircle } from "lucide-react";
-import { type FC, type ReactNode, useId } from "react";
+import { useId } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon/Icon";
 import { formFieldRecipe } from "./FormField.styles";
@@ -54,7 +55,7 @@ export const FormField: FC<FormFieldProps> = ({
   className,
 }) => {
   const generatedId = useId();
-  const controlId = id ?? generatedId.replace(/:/g, "");
+  const controlId = id ?? generatedId.replaceAll(":", "");
   const hintId = hint ? `${controlId}-hint` : undefined;
   const errorId = error ? `${controlId}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;

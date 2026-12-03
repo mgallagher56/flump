@@ -8,7 +8,8 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { BudgetEntryListResponse, etagFor } from "@flump/api-contract";
-import { type FixtureServer, startFixtureServer } from "./server";
+import { startFixtureServer } from "./server";
+import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
 
 const signingKey = newSigningKey();
@@ -82,7 +83,9 @@ describe("the budget's writes", () => {
   it("PATCH with the current version saves, moves the version on, and GET returns it", async () => {
     const api = await signedIn();
     const rent = (await rowsOf(api)).find((r) => r.name === "Rent");
-    if (!rent) throw new Error("no rent");
+    if (!rent) {
+      throw new Error("no rent");
+    }
     const res = await api(`/v1/budget-entries/${rent.id}`, {
       method: "PATCH",
       body: { amount: 1000 },
@@ -100,7 +103,9 @@ describe("the budget's writes", () => {
   it("an old version is 412 and saves nothing", async () => {
     const api = await signedIn();
     const rent = (await rowsOf(api)).find((r) => r.name === "Rent");
-    if (!rent) throw new Error("no rent");
+    if (!rent) {
+      throw new Error("no rent");
+    }
     const res = await api(`/v1/budget-entries/${rent.id}`, {
       method: "PATCH",
       body: { amount: 1000 },
@@ -141,7 +146,9 @@ describe("the budget's writes", () => {
   it("a reset brings the persona's budget back", async () => {
     const api = await signedIn();
     const rent = (await rowsOf(api)).find((r) => r.name === "Rent");
-    if (!rent) throw new Error("no rent");
+    if (!rent) {
+      throw new Error("no rent");
+    }
     await api(`/v1/budget-entries/${rent.id}`, { method: "DELETE" });
     await fetch(`${server.origin}/__fixture/reset`, { method: "POST" });
     server.setScenario({ data: "renter" });

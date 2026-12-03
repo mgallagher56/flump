@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-const pluginOptions = vi.hoisted(() => ({ calls: [] as Record<string, any>[] }));
+const pluginOptions = vi.hoisted(() => ({ calls: [] as Array<Record<string, any>> }));
 
 vi.mock("@sentry/vite-plugin", () => ({
   sentryVitePlugin: (options: Record<string, any>) => {

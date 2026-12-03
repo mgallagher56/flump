@@ -1,4 +1,5 @@
-import { Inject, Logger, Module, type OnApplicationBootstrap } from "@nestjs/common";
+import { Inject, Logger, Module } from "@nestjs/common";
+import type { OnApplicationBootstrap } from "@nestjs/common";
 import { APP_GUARD, APP_INTERCEPTOR, HttpAdapterHost } from "@nestjs/core";
 import { IpRateLimitGuard } from "./ip-rate-limit.guard";
 import { RateLimitStore } from "./rate-limit.store";
@@ -24,7 +25,9 @@ export class SecurityModule implements OnApplicationBootstrap {
    * ceiling would throttle all users together. Revisit TRUST_PROXY_HOPS if the edge changes.
    */
   onApplicationBootstrap(): void {
-    if (process.env.NODE_ENV !== "production") return;
+    if (process.env.NODE_ENV !== "production") {
+      return;
+    }
     const instance = this.adapterHost.httpAdapter?.getInstance?.();
     const trust = typeof instance?.get === "function" ? instance.get("trust proxy") : undefined;
     if (!trust) {

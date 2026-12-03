@@ -14,7 +14,7 @@ export interface SelectProps extends Omit<ComponentPropsWithRef<"select">, "size
   size?: "sm" | "md";
   invalid?: boolean;
   /** Short list of options. Alternatively pass `<option>` children. */
-  options?: readonly SelectOption[];
+  options?: ReadonlyArray<SelectOption>;
   /** Leading empty option (value ""), e.g. "Choose an account". Keeps empty empty. */
   placeholder?: string;
   /** Classes for the outer wrapper. */

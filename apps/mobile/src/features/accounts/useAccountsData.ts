@@ -6,16 +6,15 @@
  */
 import { useMemo } from "react";
 import { useCheckInQueries } from "../../data/checkIn";
-import { type CheckInDataState, useCheckInData } from "../check-in/useCheckInData";
-import {
-  type AccountDetail,
-  type AccountsList,
-  type AppAccount,
-  type AppAccountMonth,
-  buildAccountDetail,
-  buildAccountsList,
-  buildNetWorthHistory,
-  type NetWorthHistory,
+import { useCheckInData } from "../check-in/useCheckInData";
+import type { CheckInDataState } from "../check-in/useCheckInData";
+import { buildAccountDetail, buildAccountsList, buildNetWorthHistory } from "./accountsModel";
+import type {
+  AccountDetail,
+  AccountsList,
+  AppAccount,
+  AppAccountMonth,
+  NetWorthHistory,
 } from "./accountsModel";
 
 type DataState<T> =
@@ -38,7 +37,9 @@ type Ready = Extract<CheckInDataState, { status: "ready" }>["inputs"];
  */
 function homeValueOf(profile: unknown): number | null {
   const value = (profile as { homeValue?: unknown } | null | undefined)?.homeValue;
-  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
   if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) {
     return Number(value);
   }
@@ -53,8 +54,8 @@ function useReadyRows(now: () => Date) {
   return {
     checkIn,
     ready,
-    accounts: accounts.data as readonly AppAccount[] | undefined,
-    details: details.data as readonly AppAccountMonth[] | undefined,
+    accounts: accounts.data as ReadonlyArray<AppAccount> | undefined,
+    details: details.data as ReadonlyArray<AppAccountMonth> | undefined,
     homeValue: homeValueOf(profile.data),
     refresh: refreshAll,
   };
@@ -115,7 +116,9 @@ export function useNetWorthHistory(now: () => Date = () => new Date()): {
     [ready, accounts, details],
   );
   const waiting = notReady(checkIn);
-  if (waiting) return { state: waiting, refresh };
+  if (waiting) {
+    return { state: waiting, refresh };
+  }
   return history
     ? { state: { status: "ready", history }, refresh }
     : { state: { status: "loading" }, refresh };

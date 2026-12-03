@@ -17,7 +17,7 @@ export interface MoreProps {
    * The pages the person has switched on (the profile's `enabledPages`). Missing until the profile
    * has been read, or when it cannot be: the default set, Self Assessment off.
    */
-  enabledPages?: readonly string[] | null;
+  enabledPages?: ReadonlyArray<string> | null;
 }
 
 /**

@@ -51,7 +51,7 @@ export const AccountSubtype = z.enum(ACCOUNT_SUBTYPES);
 
 /** The subtypes each account type takes. A subtype on any other type is refused. */
 export const ACCOUNT_SUBTYPES_BY_TYPE: Readonly<
-  Partial<Record<(typeof ACCOUNT_TYPES)[number], readonly (typeof ACCOUNT_SUBTYPES)[number][]>>
+  Partial<Record<(typeof ACCOUNT_TYPES)[number], ReadonlyArray<(typeof ACCOUNT_SUBTYPES)[number]>>>
 > = {
   Saving: [
     "easy_access",
@@ -74,7 +74,7 @@ export const MortgageRepaymentType = z.enum(MORTGAGE_REPAYMENT_TYPES);
 export type MortgageRepaymentType = z.infer<typeof MortgageRepaymentType>;
 
 /** The account types that take a credit limit and a 0% interest end date. */
-export const CREDIT_FIELD_ACCOUNT_TYPES: readonly (typeof ACCOUNT_TYPES)[number][] = [
+export const CREDIT_FIELD_ACCOUNT_TYPES: ReadonlyArray<(typeof ACCOUNT_TYPES)[number]> = [
   "Credit Card",
   "Overdraft",
 ];

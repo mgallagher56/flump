@@ -19,8 +19,8 @@ import {
 } from "./ToolGuide.styles";
 
 export interface ToolGuideProps {
-  guideSections: readonly ToolGuideSection[];
-  faqs: readonly ToolFaq[];
+  guideSections: ReadonlyArray<ToolGuideSection>;
+  faqs: ReadonlyArray<ToolFaq>;
 }
 
 const countFormat = new Intl.NumberFormat("en-GB");

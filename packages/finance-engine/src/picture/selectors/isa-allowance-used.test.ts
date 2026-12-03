@@ -47,7 +47,7 @@ describe("estimateIsaUsed and selectIsaAllowanceUsed", () => {
     // £300 x 8 months = £2,400.
     expect(estimateIsaUsed([{ name: "Cash ISA", monthlyContribution: 300 }], today)).toBe(2400);
     // £5,000 x 8 = £40,000, capped at the 2026/27 allowance of £20,000.
-    expect(estimateIsaUsed([{ name: "Cash ISA", monthlyContribution: 5000 }], today)).toBe(20000);
+    expect(estimateIsaUsed([{ name: "Cash ISA", monthlyContribution: 5000 }], today)).toBe(20_000);
     // Two ISAs: (£150 + "£100") x 8 = £2,000; a non-ISA saver is left out.
     expect(
       selectIsaAllowanceUsed(
@@ -69,7 +69,7 @@ describe("estimateIsaUsed and selectIsaAllowanceUsed", () => {
 
   it("takes the allowance from the engine's tax year rules", () => {
     // gov.uk: the adult ISA allowance is £20,000 a year.
-    expect(isaAllowanceFor(today)).toBe(20000);
+    expect(isaAllowanceFor(today)).toBe(20_000);
   });
 });
 

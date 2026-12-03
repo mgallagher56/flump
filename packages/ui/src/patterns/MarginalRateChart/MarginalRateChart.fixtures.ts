@@ -6,21 +6,33 @@ import type {
 
 /** Simplified 2026/27 England curve for stories and tests (no engine import in patterns). */
 const rateAt = (g: number): number => {
-  if (g < 12_570) return 0;
-  if (g < 50_270) return 28;
-  if (g < 60_000) return 42;
-  if (g < 80_000) return 42 + 11;
-  if (g < 100_000) return 42;
-  if (g < 125_140) return 62;
+  if (g < 12_570) {
+    return 0;
+  }
+  if (g < 50_270) {
+    return 28;
+  }
+  if (g < 60_000) {
+    return 42;
+  }
+  if (g < 80_000) {
+    return 42 + 11;
+  }
+  if (g < 100_000) {
+    return 42;
+  }
+  if (g < 125_140) {
+    return 62;
+  }
   return 47;
 };
 
-export const SAMPLE_POINTS: MarginalRatePoint[] = Array.from({ length: 601 }, (_, i) => {
+export const SAMPLE_POINTS: Array<MarginalRatePoint> = Array.from({ length: 601 }, (_, i) => {
   const gross = i * 250;
   return { gross, ratePct: rateAt(gross) };
 });
 
-export const SAMPLE_THRESHOLDS: MarginalRateThresholdMarker[] = [
+export const SAMPLE_THRESHOLDS: Array<MarginalRateThresholdMarker> = [
   { gross: 12_570, label: "Income Tax starts" },
   { gross: 12_570, label: "National Insurance starts" },
   { gross: 50_270, label: "Higher rate (40%)" },
@@ -32,7 +44,7 @@ export const SAMPLE_THRESHOLDS: MarginalRateThresholdMarker[] = [
   { gross: 125_140, label: "Additional rate (45%)" },
 ];
 
-export const SAMPLE_ZONES: MarginalRateSteppedZone[] = [
+export const SAMPLE_ZONES: Array<MarginalRateSteppedZone> = [
   { from: 60_000, to: 80_000, label: "Child Benefit charge, in steps" },
 ];
 

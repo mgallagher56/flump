@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { computeUkTakeHome, type UkIncomeScenario } from "./uk-take-home.js";
+import { computeUkTakeHome } from "./uk-take-home.js";
+import type { UkIncomeScenario } from "./uk-take-home.js";
 
 // The live sign-off state changes as years are signed. This stands in a fixed sign-off state so
 // the rule "an estimate is verified only when nothing it rests on is unverified" can be checked:

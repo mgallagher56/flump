@@ -1,7 +1,7 @@
-import {
-  calculatePropertyTransactionTax,
-  type PropertyTransactionTaxResult,
-  type UkPropertyTaxJurisdiction,
+import { calculatePropertyTransactionTax } from "./uk-property-transaction-tax.js";
+import type {
+  PropertyTransactionTaxResult,
+  UkPropertyTaxJurisdiction,
 } from "./uk-property-transaction-tax.js";
 
 /**
@@ -94,7 +94,9 @@ const MAX_PENCE = PROPERTY_PRICE_SOLVER_MAX_GBP * 100;
 
 /** Whole pence for a usable amount, or null when it is not finite, negative or over the limit. */
 function toPence(value: number): number | null {
-  if (!Number.isFinite(value) || value < 0) return null;
+  if (!Number.isFinite(value) || value < 0) {
+    return null;
+  }
   const pence = Math.round(value * 100);
   return pence <= MAX_PENCE ? pence : null;
 }
@@ -105,14 +107,20 @@ function toPence(value: number): number | null {
  */
 export function solvePropertyPrice(input: PropertyPriceSolverInput): PropertyPriceSolution {
   const loanPence = toPence(input.loanGbp);
-  if (loanPence === null) return { status: "invalid-input", field: "loanGbp" };
+  if (loanPence === null) {
+    return { status: "invalid-input", field: "loanGbp" };
+  }
   const depositPence = toPence(input.depositGbp);
-  if (depositPence === null) return { status: "invalid-input", field: "depositGbp" };
+  if (depositPence === null) {
+    return { status: "invalid-input", field: "depositGbp" };
+  }
   const costsPence =
     input.otherBuyingCostsGbp === null || input.otherBuyingCostsGbp === undefined
       ? 0
       : toPence(input.otherBuyingCostsGbp);
-  if (costsPence === null) return { status: "invalid-input", field: "otherBuyingCostsGbp" };
+  if (costsPence === null) {
+    return { status: "invalid-input", field: "otherBuyingCostsGbp" };
+  }
 
   const isFirstTimeBuyer = Boolean(input.isFirstTimeBuyer);
   const taxAt = (pricePence: number): PropertyTransactionTaxResult =>
@@ -152,8 +160,11 @@ export function solvePropertyPrice(input: PropertyPriceSolverInput): PropertyPri
   let steps = 0;
   while (high - low > 1) {
     const mid = low + Math.floor((high - low) / 2);
-    if (fits(mid)) low = mid;
-    else high = mid;
+    if (fits(mid)) {
+      low = mid;
+    } else {
+      high = mid;
+    }
     steps++;
   }
 

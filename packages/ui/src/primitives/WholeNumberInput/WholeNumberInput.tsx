@@ -1,7 +1,8 @@
 import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
 import { useNumericText } from "../CurrencyInput/useNumericText";
-import { TextInput, type TextInputProps } from "../TextInput/TextInput";
+import { TextInput } from "../TextInput/TextInput";
+import type { TextInputProps } from "../TextInput/TextInput";
 import { wholeNumberInputRecipe } from "./WholeNumberInput.styles";
 
 /** Digits and spaces only: no sign, decimal point, grouping comma or symbol. */

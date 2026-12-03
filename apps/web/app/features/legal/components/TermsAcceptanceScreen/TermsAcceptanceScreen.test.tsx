@@ -3,7 +3,8 @@ import { createRoutesStub } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { TermsStatus } from "~/features/legal/terms";
 import { DELETE_ACCOUNT_CONFIRMATION, DELETE_ACCOUNT_INTENT } from "~/features/settings/account";
-import { TermsAcceptanceScreen, type TermsAcceptanceScreenProps } from "./TermsAcceptanceScreen";
+import { TermsAcceptanceScreen } from "./TermsAcceptanceScreen";
+import type { TermsAcceptanceScreenProps } from "./TermsAcceptanceScreen";
 
 // The global test setup stubs parts of react-router; the form and fetcher need the real ones.
 vi.mock("react-router", async () => await vi.importActual("react-router"));

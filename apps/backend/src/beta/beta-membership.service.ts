@@ -13,7 +13,9 @@ export class BetaMembershipService implements BetaMembershipCheck {
   constructor(@InjectRepository(BetaMember) private readonly members: Repository<BetaMember>) {}
 
   async isActiveMember(userId: string): Promise<boolean> {
-    if (!userId) return false;
+    if (!userId) {
+      return false;
+    }
     return this.members.exists({ where: { userId, removedAt: IsNull() } });
   }
 }

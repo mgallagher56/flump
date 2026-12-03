@@ -1,6 +1,7 @@
 import { DEFAULT_JOINT_SHARE_PERCENT } from "@flump/finance-engine";
 import { PercentInput, Select } from "@repo/ui";
-import { type FC, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC } from "react";
 import { ownershipField, shareField, shareLabel } from "./EntryOwnershipField.styles";
 
 export type EntryOwnership = "sole" | "joint";
@@ -55,7 +56,9 @@ export const EntryOwnershipField: FC<EntryOwnershipFieldProps> = ({
       setShare(savedShare);
       return;
     }
-    if (next !== savedShare) onChange("joint", next);
+    if (next !== savedShare) {
+      onChange("joint", next);
+    }
   };
 
   return (

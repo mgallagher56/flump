@@ -35,9 +35,9 @@ describe("selectNetWorthTrend", () => {
     // 10,000 then 10,500 then 11,000: range 0 to 11,000. Heights 10,000/11,000 = 90.91%,
     // 10,500/11,000 = 95.45%, 100%. A cropped scale would have drawn the first bar at 0.
     const trend = selectNetWorthTrend([
-      rec("2026-09", 10000),
-      rec("2026-10", 10500),
-      rec("2026-11", 11000),
+      rec("2026-09", 10_000),
+      rec("2026-10", 10_500),
+      rec("2026-11", 11_000),
     ]);
     expect(geometry(trend)).toEqual([
       ["2026-09", 9.09, 90.91],

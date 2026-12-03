@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const loadWorkspaceSnapshot = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  loadWorkspaceSnapshot: (...a: unknown[]) => loadWorkspaceSnapshot(...a),
+  loadWorkspaceSnapshot: (...a: Array<unknown>) => loadWorkspaceSnapshot(...a),
 }));
 
 const { loader } = await import("./app.accounts.history");

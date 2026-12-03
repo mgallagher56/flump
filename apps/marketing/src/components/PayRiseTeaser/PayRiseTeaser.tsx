@@ -6,7 +6,8 @@ import {
   ProjectionNotice,
   SliderField,
 } from "@repo/ui";
-import { type FC, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FC } from "react";
 import { Link } from "react-router-dom";
 import { signupCta } from "../../utils/site";
 import { MarketingSection } from "../MarketingSection";
@@ -31,7 +32,7 @@ import {
 
 /** Illustrative starting salary (E31): a typical full-time UK salary, not the £100k band. */
 export const DEFAULT_SALARY_GBP = 39_000;
-export const DEFAULT_RISE_GBP = 2_000;
+export const DEFAULT_RISE_GBP = 2000;
 
 export const PAY_RISE_TITLE = "What you keep from a pay rise";
 const PAY_RISE_SUBTITLE =
@@ -61,7 +62,9 @@ export const PayRiseTeaser: FC<PayRiseTeaserProps> = ({ link = "area", embedded 
 
   const handleStart = () => {
     seedSalaryForOnboarding(salary);
-    if (cta) window.location.href = cta.href;
+    if (cta) {
+      window.location.href = cta.href;
+    }
   };
 
   const card = (

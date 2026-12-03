@@ -62,7 +62,7 @@ fi`,
 );
 
 let counter = 0;
-function run(args: string[], env: Record<string, string> = {}, stdin = "") {
+function run(args: Array<string>, env: Record<string, string> = {}, stdin = "") {
   const log = join(work, `calls-${counter++}.log`);
   const proc = Bun.spawnSync(["bash", RESTORE, ...args], {
     env: {
@@ -93,7 +93,9 @@ function run(args: string[], env: Record<string, string> = {}, stdin = "") {
 function expectRefusal(result: ReturnType<typeof run>, text: string) {
   expect(result.exitCode).toBe(2);
   expect(result.stderr).toContain(text);
-  for (const secret of SECRETS) expect(result.out).not.toContain(secret);
+  for (const secret of SECRETS) {
+    expect(result.out).not.toContain(secret);
+  }
   expect(result.calls).not.toContain("pg_restore");
 }
 
@@ -333,7 +335,9 @@ function resolveTools(serverMajor: number): Tools {
     return { PSQL: env.PSQL, PG_DUMP: env.PG_DUMP, PG_RESTORE: env.PG_RESTORE };
   }
   const hostMajor = (tool: string): number => {
-    if (!Bun.which(tool)) return 0;
+    if (!Bun.which(tool)) {
+      return 0;
+    }
     const out = Bun.spawnSync([tool, "--version"], { stdout: "pipe" }).stdout.toString();
     return Number(/(\d+)/.exec(out)?.[1] ?? 0);
   };
@@ -373,7 +377,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("backup-dump + restore-to-staging (real Postg
       await client.end();
     }
   };
-  const restore = (args: string[], stdin = "", env: Record<string, string> = {}) => {
+  const restore = (args: Array<string>, stdin = "", env: Record<string, string> = {}) => {
     const proc = Bun.spawnSync(
       [
         "bash",
@@ -417,7 +421,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("backup-dump + restore-to-staging (real Postg
       const r = await c.query("SHOW server_version_num");
       return Number(r.rows[0].server_version_num);
     });
-    tools = resolveTools(Math.floor(serverVersion / 10000));
+    tools = resolveTools(Math.floor(serverVersion / 10_000));
 
     const source = new URL(sourceUrl);
     stagingDb = `${decodeURIComponent(source.pathname.replace(/^\//, ""))}_restore`;
@@ -437,7 +441,9 @@ describe.skipIf(!DB_TESTS_ENABLED)("backup-dump + restore-to-staging (real Postg
   }, 60_000);
 
   afterAll(async () => {
-    if (!TEST_DATABASE_URL) return;
+    if (!TEST_DATABASE_URL) {
+      return;
+    }
     await withClient(async (c) => {
       await c.query(`DROP DATABASE IF EXISTS "${stagingDb}" WITH (FORCE)`);
       await c.query("DROP SCHEMA public CASCADE");

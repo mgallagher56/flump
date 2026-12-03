@@ -25,7 +25,11 @@ export const Default: Story = {
 export const DayChosen: Story = { args: { checkInDay: 31 } };
 
 export const SaveFails: Story = {
-  args: { onSave: fn(async () => Promise.reject(new Error("failed"))) },
+  args: {
+    onSave: fn(async () => {
+      throw new Error("failed");
+    }),
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Check-in day" }), "15");

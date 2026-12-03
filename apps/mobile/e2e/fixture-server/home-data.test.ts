@@ -23,7 +23,8 @@ import {
   selectAccountGroups,
   selectRecordedMonthComparison,
 } from "@flump/finance-engine/accounts";
-import { type HomeStrip, selectHomeStripFromRows } from "@flump/finance-engine/home-strip";
+import { selectHomeStripFromRows } from "@flump/finance-engine/home-strip";
+import type { HomeStrip } from "@flump/finance-engine/home-strip";
 import {
   netWorthBasisFromProfile,
   PortfolioSnapshot,
@@ -40,13 +41,13 @@ import {
   HOMEOWNER_BUDGET,
   HOMEOWNER_FACTS,
   PERSONA_HISTORY_MONTHS,
-  type PersonaAccount,
-  type PersonaBudgetRow,
   RENTER_ACCOUNTS,
   RENTER_BUDGET,
   RENTER_FACTS,
 } from "./fixtures";
-import { type FixtureServer, startFixtureServer } from "./server";
+import type { PersonaAccount, PersonaBudgetRow } from "./fixtures";
+import { startFixtureServer } from "./server";
+import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
 
 /** One key for the file: a fresh RSA key per test cost seconds of CI time. */
@@ -137,7 +138,7 @@ describe("Home's households", () => {
     const block = source.slice(start, source.indexOf("budget:", start));
     // Each account's object literal in the persona, comments and whitespace removed.
     const objects = [...block.matchAll(/\{([^{}]*name: "[^"]+"[^{}]*)\}/g)].map((m) =>
-      (m[1] ?? "").replace(/\/\/[^\n]*/g, ""),
+      (m[1] ?? "").replaceAll(/\/\/[^\n]*/g, ""),
     );
     const field = (text: string, key: string) =>
       new RegExp(`\\b${key}: ("[^"]*"|-?[\\d.]+)`).exec(text)?.[1]?.replaceAll('"', "");
@@ -170,7 +171,7 @@ describe("Home's households", () => {
     expect(new Set(details.map((d) => `${d.year}-${d.month}`)).size).toBe(6);
     expect(checkIns.latestCompletedMonth).toBe("2026-10");
     // 1,300 + 3,200 + 9,000 - 1,800; the student loan is not counted by default.
-    expect(totals.netWorth).toBe(11700);
+    expect(totals.netWorth).toBe(11_700);
     expect(totals.leftOut).toEqual(["studentLoan"]);
     // October: 1,280 + 3,050 + 8,740 - 1,835.
     expect(change).toEqual({ priorMonth: "2026-10", change: 465 });
@@ -179,22 +180,22 @@ describe("Home's households", () => {
       ["2026-05", 8910],
       ["2026-06", 9375],
       ["2026-07", 9840],
-      ["2026-08", 10305],
-      ["2026-09", 10770],
-      ["2026-10", 11235],
+      ["2026-08", 10_305],
+      ["2026-09", 10_770],
+      ["2026-10", 11_235],
     ]);
   });
 
   it("the home owner: the home and mortgage counted, a change since October", async () => {
     const { accounts, totals, change, trend } = await heroFor("owner");
-    expect(accounts.find((a) => a.name === "Residential mortgage")?.balance).toBe(-186000);
+    expect(accounts.find((a) => a.name === "Residential mortgage")?.balance).toBe(-186_000);
     // 3,400 + 7,600 + 10,000 + 310,000 - 186,000 + 96,000 - 8,400 - 1,200.
-    expect(totals.netWorth).toBe(231400);
+    expect(totals.netWorth).toBe(231_400);
     expect(totals.leftOut).toEqual([]);
     // October: 3,360 + 7,380 + 9,865 + 309,500 - 186,550 + 95,100 - 8,610 - 1,220.
     expect(change).toEqual({ priorMonth: "2026-10", change: 2575 });
     expect(trend?.bars).toHaveLength(6);
-    expect(trend?.bars.at(-1)).toMatchObject({ month: "2026-10", netWorth: 228825, latest: true });
+    expect(trend?.bars.at(-1)).toMatchObject({ month: "2026-10", netWorth: 228_825, latest: true });
   });
 
   it("everything: the net worth is the prototype's £641,700, joint accounts at 50%", async () => {
@@ -208,13 +209,13 @@ describe("Home's households", () => {
       ownership: "joint",
       sharePercent: 50,
     });
-    expect(totals.netWorth).toBe(641700);
+    expect(totals.netWorth).toBe(641_700);
   });
 
   it("malformed: GET /accounts has an account with no balance, which the contract refuses", async () => {
     server.setScenario({ data: "malformed" });
     const api = await signedIn();
-    const body = (await (await api("/v1/accounts")).json()) as Record<string, unknown>[];
+    const body = (await (await api("/v1/accounts")).json()) as Array<Record<string, unknown>>;
     expect(body).toHaveLength(6);
     expect("balance" in (body[0] ?? {})).toBe(false);
     expect(body.slice(1).every((a) => typeof a.balance === "number")).toBe(true);
@@ -420,7 +421,7 @@ async function accountsFor(data: "joint" | "twoMonths") {
   };
 }
 
-const pairs = (rows: readonly { name: string; balance?: number | null }[]) =>
+const pairs = (rows: ReadonlyArray<{ name: string; balance?: number | null }>) =>
   rows.map((r) => [r.name, r.balance]);
 
 describe("the accounts screens' households (S6)", () => {
@@ -428,15 +429,15 @@ describe("the accounts screens' households (S6)", () => {
     const { totals, groups, history } = await accountsFor("joint");
     // Own 4,000 + half of 310,000 = 159,000; owe 350 + half of 186,000 = 93,350.
     expect([totals.totalAssets, totals.totalLiabilities, totals.netWorth]).toEqual([
-      159000, 93350, 65650,
+      159_000, 93_350, 65_650,
     ]);
     expect(pairs(groups.own)).toEqual([
       ["Easy access savings", 4000],
-      ["Home", 155000],
+      ["Home", 155_000],
     ]);
     expect(pairs(groups.owe)).toEqual([
       ["Current account", 350],
-      ["Residential mortgage", 93000],
+      ["Residential mortgage", 93_000],
     ]);
     // October 3,900 + 154,750 - 200 - 93,275 = 65,175; September 3,800 + 154,500 + 120
     // - 93,550 = 64,870; 65,175 - 64,870 = 305.

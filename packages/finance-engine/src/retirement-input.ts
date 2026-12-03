@@ -6,22 +6,25 @@ import { SAVINGS_CATEGORY } from "./picture/selectors/budget-totals.js";
 import { rentAtShare } from "./picture/selectors/housing-cost.js";
 import { withLinkedBudgetRows } from "./picture/selectors/linked-budget-rows.js";
 import { isBuyToLetAccount } from "./picture/selectors/loan-to-value.js";
-import { PortfolioSnapshot, type RawAccount } from "./portfolio.js";
+import { PortfolioSnapshot } from "./portfolio.js";
+import type { RawAccount } from "./portfolio.js";
 import type { RetirementWithdrawalMethod } from "./retirement-tax.js";
 import {
-  type BudgetLineRetirementStatus,
   DEFAULT_RETIREMENT_GROWTH_CASES,
   DEFAULT_RETIREMENT_INFLATION_RATE,
   doesAccountCountTowardsRetirement,
   isHousingBudgetLine,
-  type RetirementBudgetTargetLine,
-  type RetirementGrowthBand,
-  type RetirementHousingInput,
-  type RetirementHousingOverride,
-  type RetirementPlanInput,
-  type RetirementPotAccountInput,
-  type RetirementStatePensionInput,
-  type RetirementTargetInput,
+} from "./retirement.js";
+import type {
+  BudgetLineRetirementStatus,
+  RetirementBudgetTargetLine,
+  RetirementGrowthBand,
+  RetirementHousingInput,
+  RetirementHousingOverride,
+  RetirementPlanInput,
+  RetirementPotAccountInput,
+  RetirementStatePensionInput,
+  RetirementTargetInput,
 } from "./retirement.js";
 import type { UkTaxRegion } from "./types.js";
 import { resolveUkTaxYear } from "./uk-tax-year.js";
@@ -41,7 +44,7 @@ export interface RetirementSavedPlanInput {
     | { kind: "typed"; yearlyAmount: number }
     | {
         kind: "budget";
-        lineSettings: readonly { budgetEntryId: string; status?: BudgetLineRetirementStatus }[];
+        lineSettings: ReadonlyArray<{ budgetEntryId: string; status?: BudgetLineRetirementStatus }>;
       }
     | null;
   housingOverride?: RetirementHousingOverride | null;
@@ -52,7 +55,7 @@ export interface RetirementSavedPlanInput {
   inflationRate?: number | null;
   cashSavingsNominalRate?: number | null;
   realRentGrowthRate?: number | null;
-  excludedAccountIds?: readonly string[] | null;
+  excludedAccountIds?: ReadonlyArray<string> | null;
 }
 
 /** What-if values that sit on top of the saved plan. They are never saved. */
@@ -85,9 +88,9 @@ export interface BuildRetirementPlanInputArgs {
   /** The saved monthly rent or housing payment. */
   monthlyHousingCostGbp?: number | null;
   /** The user's accounts as stored (signed balances, ownership and share fields). */
-  accounts: readonly RawAccount[];
+  accounts: ReadonlyArray<RawAccount>;
   /** Saved budget entries, needed when the saved target is built from budget lines. */
-  budgetEntries?: readonly BudgetEntryItem[];
+  budgetEntries?: ReadonlyArray<BudgetEntryItem>;
   /** The saved workplace pension (`workplacePensionFromProfile`), or null without a salary. */
   workplacePension?: WorkplacePensionInput | null;
   /**
@@ -113,9 +116,9 @@ export interface RetirementCountableAccount {
 
 interface BuildCommon {
   /** Accounts mapped for the engine (shared balances, exclusions applied). */
-  accounts: (RetirementPotAccountInput & { id: string })[];
+  accounts: Array<RetirementPotAccountInput & { id: string }>;
   /** Accounts the user can choose to count: never property or debts. */
-  countableAccounts: RetirementCountableAccount[];
+  countableAccounts: Array<RetirementCountableAccount>;
   currentAge: number | null;
 }
 
@@ -127,28 +130,34 @@ export type RetirementInputBuildResult =
       /** True when the saved retirement age was below the current age and was raised to it. */
       retirementAgeAdjusted: boolean;
       /** What stops the State Pension going into the estimate; empty when it is included. */
-      statePensionMissing: RetirementStatePensionMissingField[];
+      statePensionMissing: Array<RetirementStatePensionMissingField>;
     })
-  | (BuildCommon & { ok: false; missing: RetirementInputMissingField[] });
+  | (BuildCommon & { ok: false; missing: Array<RetirementInputMissingField> });
 
 const HOUSING_STATUSES = ["renting", "mortgage", "own_outright", "living_with_family"] as const;
 type HousingStatus = (typeof HOUSING_STATUSES)[number];
 
 function normaliseHousingStatus(raw: string | null | undefined): HousingStatus | null {
   const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
-  return (HOUSING_STATUSES as readonly string[]).includes(value) ? (value as HousingStatus) : null;
+  return (HOUSING_STATUSES as ReadonlyArray<string>).includes(value)
+    ? (value as HousingStatus)
+    : null;
 }
 
 const EWNI_REGIONS = new Set(["ENGLAND", "WALES", "NORTHERN_IRELAND", "ENGLAND_NI_WALES"]);
 
 /** The saved profile region as a tax region, or null when none is saved (an assumed region). */
 export function retirementTaxRegion(raw: string | null | undefined): UkTaxRegion | null {
-  if (raw === "SCOTLAND") return "SCOTLAND";
+  if (raw === "SCOTLAND") {
+    return "SCOTLAND";
+  }
   return typeof raw === "string" && EWNI_REGIONS.has(raw) ? "ENGLAND_NI_WALES" : null;
 }
 
 function finiteOrNull(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 }
@@ -168,12 +177,14 @@ function shareInput(a: RawAccount) {
 }
 
 function mapAccounts(
-  accounts: readonly RawAccount[],
+  accounts: ReadonlyArray<RawAccount>,
   excluded: ReadonlySet<string>,
-): (RetirementPotAccountInput & { id: string })[] {
-  const out: (RetirementPotAccountInput & { id: string })[] = [];
+): Array<RetirementPotAccountInput & { id: string }> {
+  const out: Array<RetirementPotAccountInput & { id: string }> = [];
   for (const a of accounts) {
-    if (!a.id) continue;
+    if (!a.id) {
+      continue;
+    }
     const id = String(a.id);
     const share = shareInput(a);
     const balance = finiteOrNull(a.balance) ?? 0;
@@ -188,15 +199,17 @@ function mapAccounts(
       ownership: a.ownership ?? undefined,
       sharePercent: a.sharePercent ?? undefined,
     };
-    if (excluded.has(id)) mapped.countsTowardsRetirement = false;
+    if (excluded.has(id)) {
+      mapped.countsTowardsRetirement = false;
+    }
     out.push(mapped);
   }
   return out;
 }
 
 function countableAccounts(
-  mapped: readonly (RetirementPotAccountInput & { id: string })[],
-): RetirementCountableAccount[] {
+  mapped: ReadonlyArray<RetirementPotAccountInput & { id: string }>,
+): Array<RetirementCountableAccount> {
   return mapped
     .filter(
       (a) =>
@@ -212,19 +225,23 @@ function countableAccounts(
     }));
 }
 
-function mortgageDetails(accounts: readonly RawAccount[]): RetirementHousingInput["mortgage"] {
+function mortgageDetails(accounts: ReadonlyArray<RawAccount>): RetirementHousingInput["mortgage"] {
   // The home mortgage only: a buy-to-let mortgage is not a housing cost (HM-8).
   const mortgage = accounts.find(
     (a) => categorizeAccountType(a.type) === "mortgages" && !isBuyToLetAccount(a),
   );
-  if (!mortgage) return null;
+  if (!mortgage) {
+    return null;
+  }
   const share = shareInput(mortgage);
   const balance = Math.abs(finiteOrNull(mortgage.balance) ?? 0);
   const payment = finiteOrNull(mortgage.monthlyContribution);
   const rate = finiteOrNull(mortgage.interestRate);
   const term = finiteOrNull(mortgage.termMonths);
   // No invented interest rate: without a saved rate or payment the term cannot be costed.
-  if (rate === null && (payment === null || payment <= 0)) return null;
+  if (rate === null && (payment === null || payment <= 0)) {
+    return null;
+  }
   return {
     balanceGbp: applyAccountShare(balance, share),
     interestRateApr: rate,
@@ -260,20 +277,26 @@ export interface RetirementBudgetLine {
  * line on screen and the figure the plan counts are one value.
  */
 export function retirementBudgetLines(
-  entries: readonly BudgetEntryItem[],
-  accounts: readonly RawAccount[],
-): RetirementBudgetLine[] {
+  entries: ReadonlyArray<BudgetEntryItem>,
+  accounts: ReadonlyArray<RawAccount>,
+): Array<RetirementBudgetLine> {
   const resolved = withLinkedBudgetRows(entries, {
     takeHome: figureUnknown(["annualSalary"], "not-set"),
     housing: null,
     accounts: new PortfolioSnapshot([...accounts]),
   }).rows;
-  const lines: RetirementBudgetLine[] = [];
+  const lines: Array<RetirementBudgetLine> = [];
   for (const row of resolved) {
-    if (row.isIncome || isHousingBudgetLine({ category: row.category })) continue;
-    if (row.category.trim().toLowerCase() === SAVINGS_CATEGORY) continue;
+    if (row.isIncome || isHousingBudgetLine({ category: row.category })) {
+      continue;
+    }
+    if (row.category.trim().toLowerCase() === SAVINGS_CATEGORY) {
+      continue;
+    }
     if (row.linked) {
-      if (row.linked !== "debt" || row.notSet || !row.linkedRowId) continue;
+      if (row.linked !== "debt" || row.notSet || !row.linkedRowId) {
+        continue;
+      }
       // Keyed by its stored id, so its continues/stops setting stays with the line.
       lines.push({
         id: row.linkedRowId,
@@ -309,17 +332,19 @@ export function retirementBudgetLines(
 function savedHousingAtShare(args: BuildRetirementPlanInputArgs): number | null {
   const saved = finiteOrNull(args.monthlyHousingCostGbp);
   const status = normaliseHousingStatus(args.housingStatus);
-  if (saved === null || status !== "renting") return saved;
+  if (saved === null || status !== "renting") {
+    return saved;
+  }
   return rentAtShare(saved, args.budgetEntries ?? []);
 }
 
 function budgetTarget(
-  lineSettings: readonly { budgetEntryId: string; status?: BudgetLineRetirementStatus }[],
-  entries: readonly BudgetEntryItem[],
-  accounts: readonly RawAccount[],
+  lineSettings: ReadonlyArray<{ budgetEntryId: string; status?: BudgetLineRetirementStatus }>,
+  entries: ReadonlyArray<BudgetEntryItem>,
+  accounts: ReadonlyArray<RawAccount>,
 ): RetirementTargetInput | null {
   const statuses = new Map(lineSettings.map((s) => [s.budgetEntryId, s.status]));
-  const lines: RetirementBudgetTargetLine[] = retirementBudgetLines(entries, accounts).map(
+  const lines: Array<RetirementBudgetTargetLine> = retirementBudgetLines(entries, accounts).map(
     (line) => ({ ...line, status: statuses.get(line.id) ?? "continues" }),
   );
   return lines.length === 0 ? null : { kind: "budget", lines };
@@ -346,10 +371,16 @@ export function buildRetirementPlanInput(
   const savedRetirementAge = wholeAge(overrides.retirementAge ?? plan?.retirementAge ?? null);
   const savedPlanToAge = wholeAge(overrides.planToAge ?? plan?.planToAge ?? null);
 
-  const missing: RetirementInputMissingField[] = [];
-  if (currentAge === null) missing.push("birthYear");
-  if (savedRetirementAge === null) missing.push("retirementAge");
-  if (savedPlanToAge === null) missing.push("planToAge");
+  const missing: Array<RetirementInputMissingField> = [];
+  if (currentAge === null) {
+    missing.push("birthYear");
+  }
+  if (savedRetirementAge === null) {
+    missing.push("retirementAge");
+  }
+  if (savedPlanToAge === null) {
+    missing.push("planToAge");
+  }
   if (currentAge === null || savedRetirementAge === null || savedPlanToAge === null) {
     return { ok: false, missing, accounts, countableAccounts: countable, currentAge };
   }
@@ -373,9 +404,13 @@ export function buildRetirementPlanInput(
   const qualifyingYears = finiteOrNull(
     overrides.statePensionQualifyingYears ?? plan?.statePensionQualifyingYears ?? null,
   );
-  const statePensionMissing: RetirementStatePensionMissingField[] = [];
-  if (statePensionAge === null) statePensionMissing.push("statePensionAge");
-  if (forecast === null && qualifyingYears === null) statePensionMissing.push("statePensionAmount");
+  const statePensionMissing: Array<RetirementStatePensionMissingField> = [];
+  if (statePensionAge === null) {
+    statePensionMissing.push("statePensionAge");
+  }
+  if (forecast === null && qualifyingYears === null) {
+    statePensionMissing.push("statePensionAmount");
+  }
   const statePension: RetirementStatePensionInput | null =
     statePensionMissing.length === 0
       ? { statePensionAge, annualForecastGbp: forecast, qualifyingYears }

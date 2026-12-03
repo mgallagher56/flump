@@ -81,22 +81,36 @@ const HAS_LETTER = /[A-Za-z]/;
 /** True when a free-standing string reads as a sentence or label rather than a code value. */
 export function looksLikeProse(text: string): boolean {
   const t = text.trim();
-  if (t.length < 4 || !/\s/.test(t)) return false;
+  if (t.length < 4 || !/\s/.test(t)) {
+    return false;
+  }
   // Prose starts with a capital, a digit, a currency sign or a placeholder.
-  if (!/^[A-Z0-9£{"'(]/.test(t)) return false;
+  if (!/^[A-Z0-9£{"'(]/.test(t)) {
+    return false;
+  }
   const words = t.split(/\s+/).filter((w) => /[A-Za-z]{2,}/.test(w));
-  if (words.length < 2) return false;
+  if (words.length < 2) {
+    return false;
+  }
   // At least one ordinary lower-case word, which CSS values and constants rarely have.
-  if (!words.some((w) => /^[("']?[a-z]{2,}[.,:;?!)"']*$/.test(w))) return false;
+  if (!words.some((w) => /^[("']?[a-z]{2,}[.,:;?!)"']*$/.test(w))) {
+    return false;
+  }
   // SQL, selectors, paths, class lists.
-  if (/^(SELECT|INSERT|UPDATE|DELETE|Bearer)\b/.test(t)) return false;
-  if (/^-?[\d.]+(px|rem|em|ms|s|fr|vh|vw|deg)\b/.test(t)) return false;
-  if (/[{}]\s*$/.test(t) && /[;:]\s/.test(t) && /\b(px|rem|solid|rgba?)\b/.test(t)) return false;
+  if (/^(SELECT|INSERT|UPDATE|DELETE|Bearer)\b/.test(t)) {
+    return false;
+  }
+  if (/^-?[\d.]+(px|rem|em|ms|s|fr|vh|vw|deg)\b/.test(t)) {
+    return false;
+  }
+  if (/[{}]\s*$/.test(t) && /[;:]\s/.test(t) && /\b(px|rem|solid|rgba?)\b/.test(t)) {
+    return false;
+  }
   return true;
 }
 
 function collapse(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
+  return text.replaceAll(/\s+/g, " ").trim();
 }
 
 // A loose view of a Babel AST node: enough for a generic walk.
@@ -109,24 +123,39 @@ const isNode = (v: unknown): v is AstNode =>
   typeof v === "object" && v !== null && typeof (v as AstNode).type === "string";
 
 function nameOf(node: unknown): string | undefined {
-  if (!isNode(node)) return undefined;
-  if (node.type === "Identifier" || node.type === "JSXIdentifier") return node.name as string;
-  if (node.type === "StringLiteral") return node.value as string;
-  if (node.type === "JSXNamespacedName") return `${nameOf(node.namespace)}:${nameOf(node.name)}`;
+  if (!isNode(node)) {
+    return undefined;
+  }
+  if (node.type === "Identifier" || node.type === "JSXIdentifier") {
+    return node.name as string;
+  }
+  if (node.type === "StringLiteral") {
+    return node.value as string;
+  }
+  if (node.type === "JSXNamespacedName") {
+    return `${nameOf(node.namespace)}:${nameOf(node.name)}`;
+  }
   return undefined;
 }
 
 function calleeName(callee: unknown): { object?: string; name?: string } {
-  if (!isNode(callee)) return {};
-  if (callee.type === "Identifier") return { name: callee.name as string };
-  if (callee.type === "MemberExpression" || callee.type === "OptionalMemberExpression")
+  if (!isNode(callee)) {
+    return {};
+  }
+  if (callee.type === "Identifier") {
+    return { name: callee.name as string };
+  }
+  if (callee.type === "MemberExpression" || callee.type === "OptionalMemberExpression") {
     return { object: nameOf(callee.object), name: nameOf(callee.property) };
+  }
   return {};
 }
 
 /** Text of a string-like node, with `${...}` shown as `{…}` so rules see the fixed words only. */
 function stringValue(node: AstNode): string | undefined {
-  if (node.type === "StringLiteral") return node.value as string;
+  if (node.type === "StringLiteral") {
+    return node.value as string;
+  }
   if (node.type === "TemplateLiteral") {
     const quasis = node.quasis as Array<{ value: { cooked?: string | null; raw: string } }>;
     return quasis.map((q) => q.value.cooked ?? q.value.raw).join("{…}");
@@ -144,38 +173,49 @@ const TS_EXPRESSION_WRAPPERS = new Set([
   "TSTypeAssertion",
 ]);
 
-export function extractCopyStrings(source: string, fileName = "file.tsx"): CopyString[] {
+export function extractCopyStrings(source: string, fileName = "file.tsx"): Array<CopyString> {
   const ast = parse(source, {
     sourceType: "module",
     sourceFilename: fileName,
     errorRecovery: true,
     plugins: /\.tsx$/.test(fileName) ? ["typescript", "jsx"] : ["typescript"],
   });
-  const out: CopyString[] = [];
+  const out: Array<CopyString> = [];
   const push = (node: AstNode, text: string, kind: CopyString["kind"]) => {
     const t = collapse(text);
-    if (t && HAS_LETTER.test(t)) out.push({ line: node.loc?.start.line ?? 0, text: t, kind });
+    if (t && HAS_LETTER.test(t)) {
+      out.push({ line: node.loc?.start.line ?? 0, text: t, kind });
+    }
   };
 
   const visit = (node: AstNode, parent?: AstNode): void => {
     const { type } = node;
     // Whole subtrees that never hold copy.
-    if (type === "ImportDeclaration" || type === "ExportAllDeclaration") return;
+    if (type === "ImportDeclaration" || type === "ExportAllDeclaration") {
+      return;
+    }
     if (type.startsWith("TS") && !TS_EXPRESSION_WRAPPERS.has(type)) {
-      if (type !== "TSEnumDeclaration" && type !== "TSModuleDeclaration") return;
+      if (type !== "TSEnumDeclaration" && type !== "TSModuleDeclaration") {
+        return;
+      }
     }
     if (type === "CallExpression" || type === "OptionalCallExpression") {
       const { object, name } = calleeName(node.callee);
-      if ((name && NON_COPY_CALLS.has(name)) || (object && NON_COPY_CALLEE_OBJECTS.has(object)))
+      if ((name && NON_COPY_CALLS.has(name)) || (object && NON_COPY_CALLEE_OBJECTS.has(object))) {
         return;
+      }
     }
     if (type === "NewExpression") {
       const name = nameOf(node.callee);
-      if (name && NON_COPY_CONSTRUCTORS.has(name)) return;
+      if (name && NON_COPY_CONSTRUCTORS.has(name)) {
+        return;
+      }
     }
     if (type === "JSXAttribute") {
       const key = nameOf(node.name);
-      if (key && NON_COPY_ATTRS.test(key)) return;
+      if (key && NON_COPY_ATTRS.test(key)) {
+        return;
+      }
     }
     if (type === "JSXText") {
       push(node, node.value as string, "jsx-text");
@@ -186,11 +226,15 @@ export function extractCopyStrings(source: string, fileName = "file.tsx"): CopyS
     if (value !== undefined) {
       if (parent?.type === "JSXAttribute") {
         const key = nameOf(parent.name);
-        if ((key && COPY_KEYS.has(key)) || looksLikeProse(value)) push(node, value, "attribute");
+        if ((key && COPY_KEYS.has(key)) || looksLikeProse(value)) {
+          push(node, value, "attribute");
+        }
       } else if (parent?.type === "ObjectProperty" && parent.value === node) {
         const key = nameOf(parent.key);
         const named = key && COPY_KEYS.has(key) && /^[A-Z0-9£{]/.test(value.trim());
-        if (named || looksLikeProse(value)) push(node, value, "property");
+        if (named || looksLikeProse(value)) {
+          push(node, value, "property");
+        }
       } else if (parent?.type === "ObjectProperty" && parent.key === node) {
         // An object key, not a value.
       } else if (parent?.type === "ExportNamedDeclaration") {
@@ -198,14 +242,22 @@ export function extractCopyStrings(source: string, fileName = "file.tsx"): CopyS
       } else if (looksLikeProse(value)) {
         push(node, value, "literal");
       }
-      if (type !== "TemplateLiteral") return;
+      if (type !== "TemplateLiteral") {
+        return;
+      }
     }
 
     for (const key of Object.keys(node)) {
-      if (key === "loc" || key === "leadingComments" || key === "trailingComments") continue;
+      if (key === "loc" || key === "leadingComments" || key === "trailingComments") {
+        continue;
+      }
       const child = node[key];
       if (Array.isArray(child)) {
-        for (const c of child) if (isNode(c)) visit(c, node);
+        for (const c of child) {
+          if (isNode(c)) {
+            visit(c, node);
+          }
+        }
       } else if (isNode(child)) {
         visit(child, node);
       }
@@ -216,11 +268,13 @@ export function extractCopyStrings(source: string, fileName = "file.tsx"): CopyS
 }
 
 /** Every string value in a locale JSON file, with the line it sits on. */
-export function extractJsonStrings(source: string): CopyString[] {
-  const out: CopyString[] = [];
+export function extractJsonStrings(source: string): Array<CopyString> {
+  const out: Array<CopyString> = [];
   source.split("\n").forEach((line, i) => {
     const m = /^\s*"[^"]+"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,?\s*$/.exec(line);
-    if (m?.[1]) out.push({ line: i + 1, text: JSON.parse(`"${m[1]}"`), kind: "property" });
+    if (m?.[1]) {
+      out.push({ line: i + 1, text: JSON.parse(`"${m[1]}"`), kind: "property" });
+    }
   });
   return out;
 }

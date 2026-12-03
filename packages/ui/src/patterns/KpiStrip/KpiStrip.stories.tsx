@@ -179,7 +179,7 @@ export const ThreeColumns: Story = {
 const ThreeOnPhoneStrip = () => (
   <KpiStrip>
     <KpiCard label="Monthly payment" value={1150} />
-    <KpiCard label="Interest you pay over the whole term" value={98400} />
+    <KpiCard label="Interest you pay over the whole term" value={98_400} />
     <KpiCard label="Mortgage-free date" value="March 2051" />
   </KpiStrip>
 );
@@ -188,11 +188,15 @@ const threeOnPhonePlay: Story["play"] = async ({ canvasElement }) => {
   const values = Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-kpi-value]"));
   await expect(values).toHaveLength(3);
   const [first, second, third] = values.map((v) => v.getBoundingClientRect());
-  if (!first || !second || !third) return;
+  if (!first || !second || !third) {
+    return;
+  }
   // First row: side by side, figures on one line whatever the labels do.
   await expect(Math.abs(first.top - second.top)).toBeLessThanOrEqual(1);
   // Third card: under them, full width (below `sm`, 40em).
-  if (window.innerWidth < 640) await expect(third.top).toBeGreaterThan(first.bottom);
+  if (window.innerWidth < 640) {
+    await expect(third.top).toBeGreaterThan(first.bottom);
+  }
   const [a, , c] = values.map((v) => getComputedStyle(v).fontSize);
   await expect(c).toBe(a);
 };
@@ -242,14 +246,14 @@ export const LongLabels: Story = {
 const ItemsTupleStrip = () => (
   <KpiStrip
     items={[
-      <KpiCard key="nw" label="Net worth" value={184250} />,
+      <KpiCard key="nw" label="Net worth" value={184_250} />,
       <KpiCard
         delta={{ direction: "down", text: "-£1,240 this month", polarity: "liability" }}
         key="mortgage"
         label="Mortgage balance"
-        value={182450}
+        value={182_450}
       />,
-      <KpiCard key="cash" label="Cash" value={12400} valueFormat={{ compact: true }} />,
+      <KpiCard key="cash" label="Cash" value={12_400} valueFormat={{ compact: true }} />,
       <KpiCard
         emptyAction={<Button size="sm">Add</Button>}
         key="pension"
@@ -285,10 +289,10 @@ const LongValuesStrip = () => (
         delta={{ direction: "down", text: "-£12,400", polarity: "liability" }}
         key="a"
         label="Net worth"
-        value={-1234567}
+        value={-1_234_567}
       />,
-      <KpiCard key="b" label="Mortgage balance" value={1234567} />,
-      <KpiCard key="c" label="Pension pot" value={-987654} />,
+      <KpiCard key="b" label="Mortgage balance" value={1_234_567} />,
+      <KpiCard key="c" label="Pension pot" value={-987_654} />,
       <KpiCard emptyAction={<Button size="sm">Add</Button>} key="d" label="Cash" value={null} />,
     ]}
   />
@@ -315,7 +319,9 @@ export const PhoneLongValues: Story = {
     for (const strip of Array.from(strips)) {
       await expect(strip.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
       for (const el of Array.from(strip.querySelectorAll<HTMLElement>("*"))) {
-        if (el.getBoundingClientRect().width <= 1) continue;
+        if (el.getBoundingClientRect().width <= 1) {
+          continue;
+        }
         await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth + 1);
       }
     }
@@ -335,7 +341,7 @@ const MostlyUnsetStrip = () => (
       ),
     }}
   >
-    <KpiCard label="Balance" value={182450} />
+    <KpiCard label="Balance" value={182_450} />
     <KpiCard label="Monthly payment" value={null} />
     <KpiCard label="Interest rate" value={null} />
   </KpiStrip>

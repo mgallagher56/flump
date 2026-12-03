@@ -142,7 +142,7 @@ describe("StudentLoanCalculator", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue to sign up" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
-        annualIncome: 38000,
+        annualIncome: 38_000,
         studentLoanPlan: "plan5",
         inferredModules: ["accounts", "budget", "tax"],
       }),

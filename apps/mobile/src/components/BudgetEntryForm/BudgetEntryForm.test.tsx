@@ -3,7 +3,8 @@ import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { BudgetEntryForm, type BudgetEntryFormProps } from "./BudgetEntryForm";
+import { BudgetEntryForm } from "./BudgetEntryForm";
+import type { BudgetEntryFormProps } from "./BudgetEntryForm";
 import { budgetEntryFormStates } from "./BudgetEntryForm.states";
 
 const draw = (props: BudgetEntryFormProps) =>
@@ -108,7 +109,7 @@ describe("BudgetEntryForm", () => {
     await user.type(amount, "9999999999.99");
     await user.press(screen.getByRole("button", { name: "Save" }));
     expect(screen.queryByText("Enter an amount below £10,000,000,000.")).toBeNull();
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ amount: 9999999999.99 }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ amount: 9_999_999_999.99 }));
     // Every press told the screen, so it can clear the last save's error first.
     expect(onTry).toHaveBeenCalledTimes(3);
   });

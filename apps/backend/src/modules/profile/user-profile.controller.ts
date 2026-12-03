@@ -1,15 +1,17 @@
 import {
   AcceptTermsRequest,
-  type AcceptTermsResponse,
-  type AccountExportKey,
-  type AccountExportSummaryResponse,
   DeleteUserRequest,
-  type DeleteUserResponse,
   ResetFinancialDataRequest,
-  type TermsStatusResponse,
-  type UpdateChecklistRequest,
-  type UpdateProfileRequest,
-  type UserEmailResponse,
+} from "@flump/api-contract";
+import type {
+  AcceptTermsResponse,
+  AccountExportKey,
+  AccountExportSummaryResponse,
+  DeleteUserResponse,
+  TermsStatusResponse,
+  UpdateChecklistRequest,
+  UpdateProfileRequest,
+  UserEmailResponse,
 } from "@flump/api-contract";
 import {
   BadRequestException,
@@ -47,11 +49,8 @@ import {
   isAccountExportKey,
 } from "../privacy/account-export.service";
 import { newestPair, TermsAcceptanceService } from "./terms-acceptance.service";
-import {
-  type ProfileView,
-  type ResetFinancialDataResult,
-  UserProfileService,
-} from "./user-profile.service";
+import { UserProfileService } from "./user-profile.service";
+import type { ProfileView, ResetFinancialDataResult } from "./user-profile.service";
 
 @Controller()
 @UseGuards(AuthGuard)
@@ -253,8 +252,12 @@ export class UserProfileController {
     res.setHeader("X-Content-Type-Options", "nosniff");
     const write = (chunk: string) =>
       new Promise<void>((resolve, reject) => {
-        if (res.destroyed) return reject(new Error("client closed the export"));
-        if (res.write(chunk, "utf8")) return resolve();
+        if (res.destroyed) {
+          return reject(new Error("client closed the export"));
+        }
+        if (res.write(chunk, "utf8")) {
+          return resolve();
+        }
         const onDrain = () => {
           res.off("close", onClose);
           resolve();

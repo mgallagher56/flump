@@ -1,6 +1,7 @@
 import { optionalSessionStorage } from "@repo/ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { type Location, NavigationType, useLocation, useNavigationType } from "react-router-dom";
+import { NavigationType, useLocation, useNavigationType } from "react-router-dom";
+import type { Location } from "react-router-dom";
 
 /** sessionStorage key for the scroll position of each history entry, so back works after a reload. */
 export const SCROLL_STORAGE_KEY = "flump-marketing-scroll";
@@ -33,7 +34,9 @@ function writePositions(positions: Positions): void {
 }
 
 function hashTarget(hash: string): HTMLElement | null {
-  if (!hash || hash === "#") return null;
+  if (!hash || hash === "#") {
+    return null;
+  }
   try {
     return document.getElementById(decodeURIComponent(hash.slice(1)));
   } catch {
@@ -58,7 +61,9 @@ export function positionKey(
 /** The first load is a reload or back/forward (restore), not a fresh visit (leave at the top). */
 function isReturnVisit(): boolean {
   try {
-    const [entry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+    const [entry] = performance.getEntriesByType(
+      "navigation",
+    ) as Array<PerformanceNavigationTiming>;
     return entry?.type === "reload" || entry?.type === "back_forward";
   } catch {
     return false;
@@ -90,8 +95,9 @@ export function applyScroll(
     }
   }
   window.scrollTo(0, 0);
-  if (navigationType !== NavigationType.Pop)
+  if (navigationType !== NavigationType.Pop) {
     document.getElementById(MAIN_ID)?.focus({ preventScroll: true });
+  }
 }
 
 /**
@@ -125,7 +131,9 @@ export function ScrollManager(): null {
       writePositions(positions.current);
     };
     const onScroll = () => {
-      if (frame) return;
+      if (frame) {
+        return;
+      }
       frame = window.requestAnimationFrame(() => {
         frame = 0;
         save();
@@ -151,7 +159,9 @@ export function ScrollManager(): null {
       positions.current = readPositions();
       const saved = positions.current[currentKey.current];
       // History is manual from here on, so the browser no longer restores a reload itself.
-      if (isReturnVisit() && !hash && saved !== undefined) window.scrollTo(0, saved);
+      if (isReturnVisit() && !hash && saved !== undefined) {
+        window.scrollTo(0, saved);
+      }
       return;
     }
     applyScroll(current, navigationType, positions.current);

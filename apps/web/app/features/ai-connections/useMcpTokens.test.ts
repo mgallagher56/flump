@@ -11,8 +11,8 @@ import { BackendError } from "~/services/backend-error";
 const apiFetch = vi.fn();
 // One mock for both: the list goes through apiFetchAll (it follows X-Next-Cursor).
 vi.mock("~/services/api-client", () => ({
-  apiFetch: (...a: unknown[]) => apiFetch(...a),
-  apiFetchAll: (...a: unknown[]) => apiFetch(...a),
+  apiFetch: (...a: Array<unknown>) => apiFetch(...a),
+  apiFetchAll: (...a: Array<unknown>) => apiFetch(...a),
 }));
 
 const { useMcpTokens, TOKENS_UNAVAILABLE, CREATE_FAILED, RATE_LIMITED, REVOKE_FAILED } =
@@ -136,7 +136,7 @@ describe("useMcpTokens", () => {
 
       // The first create fails with a 504; its refresh is slow and reads the list before the
       // retry below, so its answer does not hold the retried token.
-      let finishStaleRead: (list: unknown[]) => void = () => undefined;
+      let finishStaleRead: (list: Array<unknown>) => void = () => undefined;
       apiFetch
         .mockRejectedValueOnce(new BackendError("server", "/mcp-tokens", 504))
         .mockReturnValueOnce(new Promise((resolve) => (finishStaleRead = resolve)))

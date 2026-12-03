@@ -21,11 +21,11 @@ interface MapPage {
   id: string;
   route: string;
   auth: string;
-  sections: string[];
+  sections: Array<string>;
 }
 
 /** The top-level fields and section ids of each web page in the functionality map. */
-const mapPages: MapPage[] = readdirSync(MAP_DIR)
+const mapPages: Array<MapPage> = readdirSync(MAP_DIR)
   .filter((name) => name.endsWith(".yaml"))
   .map((name) => {
     const text = readFileSync(resolve(MAP_DIR, name), "utf8");
@@ -62,10 +62,14 @@ describe("featureIndex: one source of truth with the app", () => {
 
   it("points every line at a page and section the functionality map has", () => {
     for (const line of ALL_FEATURE_LINES) {
-      if (!("page" in line.app)) continue;
+      if (!("page" in line.app)) {
+        continue;
+      }
       const page = pageById.get(line.app.page);
       expect(page, `${line.id} -> ${line.app.page}`).toBeDefined();
-      if (line.app.section) expect(page?.sections, line.id).toContain(line.app.section);
+      if (line.app.section) {
+        expect(page?.sections, line.id).toContain(line.app.section);
+      }
     }
   });
 
@@ -133,8 +137,12 @@ describe("featureIndex: the page's shape", () => {
     );
     const groupOf = (id: string) => FEATURE_GROUPS.find((g) => g.lines.some((l) => l.id === id));
     for (const [id, tag] of Object.entries(tagged)) {
-      if (tag === "preview") expect(groupOf(id)?.key, id).toBe("ai-connection");
-      if (tag === "off-by-default") expect(groupOf(id)?.key, id).toBe("pay");
+      if (tag === "preview") {
+        expect(groupOf(id)?.key, id).toBe("ai-connection");
+      }
+      if (tag === "off-by-default") {
+        expect(groupOf(id)?.key, id).toBe("pay");
+      }
     }
     expect(tagged["ask-ai"]).toBe("preview");
     expect(tagged["self-assessment"]).toBe("off-by-default");
@@ -157,18 +165,26 @@ describe("featureIndex: the page's shape", () => {
     expect(START_HERE.length).toBeLessThanOrEqual(4);
     const ids = ALL_FEATURE_LINES.map((line) => line.id);
     for (const entry of START_HERE) {
-      for (const id of entry.lines) expect(ids, entry.goal).toContain(id);
+      for (const id of entry.lines) {
+        expect(ids, entry.goal).toContain(id);
+      }
     }
   });
 
   it("sends every 'more' link to a real page and an anchor that page renders", () => {
     const htmlByPath = new Map<string, string>();
     for (const line of ALL_FEATURE_LINES) {
-      if (!line.more) continue;
+      if (!line.more) {
+        continue;
+      }
       const [path = "", anchor] = line.more.href.split("#");
       expect(STATIC_PATHS, line.id).toContain(path);
-      if (!anchor) continue;
-      if (!htmlByPath.has(path)) htmlByPath.set(path, render(path).html);
+      if (!anchor) {
+        continue;
+      }
+      if (!htmlByPath.has(path)) {
+        htmlByPath.set(path, render(path).html);
+      }
       expect(htmlByPath.get(path), `${line.id} -> ${line.more.href}`).toContain(`id="${anchor}"`);
     }
   });

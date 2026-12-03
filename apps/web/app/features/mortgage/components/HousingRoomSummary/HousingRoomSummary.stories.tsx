@@ -1,4 +1,5 @@
-import { figureKnown, figureUnknown, type HousingRoom } from "@flump/finance-engine";
+import { figureKnown, figureUnknown } from "@flump/finance-engine";
+import type { HousingRoom } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { HousingRoomSummary } from "./HousingRoomSummary";

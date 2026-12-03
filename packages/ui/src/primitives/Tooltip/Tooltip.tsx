@@ -1,5 +1,6 @@
 import * as RadixTooltip from "@radix-ui/react-tooltip";
-import { createContext, type FC, type ReactElement, type ReactNode, useContext } from "react";
+import { createContext, useContext } from "react";
+import type { FC, ReactElement, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { tooltipContentRecipe } from "./Tooltip.styles";
 

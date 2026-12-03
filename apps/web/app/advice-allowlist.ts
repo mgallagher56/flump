@@ -14,7 +14,7 @@ export interface AdviceAllowEntry {
   owner: string;
 }
 
-export const ADVICE_ALLOWLIST: AdviceAllowEntry[] = [
+export const ADVICE_ALLOWLIST: Array<AdviceAllowEntry> = [
   // Permanent: legitimate uses.
   {
     file: "packages/finance-engine/src/tax-rules.ts",

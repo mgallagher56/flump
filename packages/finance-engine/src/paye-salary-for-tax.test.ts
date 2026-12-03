@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { payeSalaryForTax } from "./paye-salary-for-tax.js";
-import { calculateUKTax, type TaxRecord } from "./tax-calculator.js";
+import { calculateUKTax } from "./tax-calculator.js";
+import type { TaxRecord } from "./tax-calculator.js";
 
 const tradingIncome: TaxRecord = {
   id: "se1",
@@ -8,20 +9,20 @@ const tradingIncome: TaxRecord = {
   source: "self-employed",
   category: "self_employed_income",
   name: "Trading income",
-  amount: 40000,
+  amount: 40_000,
   date: "2026-05-01",
   frequency: "annual",
 };
 
 describe("payeSalaryForTax (SA-1)", () => {
   it("passes an employee's saved salary as PAYE pay", () => {
-    expect(payeSalaryForTax({ employmentType: "employed", annualSalary: 40000 })).toBe(40000);
-    expect(payeSalaryForTax({ employmentType: "PAYE", annualSalary: 40000 })).toBe(40000);
+    expect(payeSalaryForTax({ employmentType: "employed", annualSalary: 40_000 })).toBe(40_000);
+    expect(payeSalaryForTax({ employmentType: "PAYE", annualSalary: 40_000 })).toBe(40_000);
   });
 
   it("passes no PAYE pay for a self-employed person, in either spelling", () => {
-    expect(payeSalaryForTax({ employmentType: "self-employed", annualSalary: 40000 })).toBe(0);
-    expect(payeSalaryForTax({ employmentType: "SELF_EMPLOYED", annualSalary: 40000 })).toBe(0);
+    expect(payeSalaryForTax({ employmentType: "self-employed", annualSalary: 40_000 })).toBe(0);
+    expect(payeSalaryForTax({ employmentType: "SELF_EMPLOYED", annualSalary: 40_000 })).toBe(0);
   });
 
   it("counts an unknown or invalid salary as none", () => {
@@ -38,10 +39,10 @@ describe("payeSalaryForTax (SA-1)", () => {
     // Class 4 NI: (39,000 - 12,570 lower profits limit) = 26,430 at 6% = 1,585.80.
     // No PAYE pay, so nothing was taxed at source: 5,286 + 1,585.80 = 6,871.80, about £6,872.
     // Passing the salary as PAYE pay instead gave £15,132 (the audit's SA-1 figure).
-    const salary = payeSalaryForTax({ employmentType: "self-employed", annualSalary: 40000 });
+    const salary = payeSalaryForTax({ employmentType: "self-employed", annualSalary: 40_000 });
     const result = calculateUKTax("2026/27", [tradingIncome], salary, 100);
     expect(result.effectivePayeSalary).toBe(0);
-    expect(result.seProfit).toBe(39000);
+    expect(result.seProfit).toBe(39_000);
     expect(Math.round(result.netAdditionalTaxToPay)).toBe(6872);
   });
 });

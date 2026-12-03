@@ -1,15 +1,9 @@
-import {
-  DASHBOARD_SECTION_KEYS,
-  type UpdateChecklistRequest,
-  type UpdateProfileRequest,
-} from "@flump/api-contract";
+import { DASHBOARD_SECTION_KEYS } from "@flump/api-contract";
+import type { UpdateChecklistRequest, UpdateProfileRequest } from "@flump/api-contract";
 import { BadRequestException } from "@nestjs/common";
-import {
-  STUDENT_LOAN_PLANS,
-  type StudentLoanPlan,
-  UserProfile,
-} from "../../entities/user-profile.entity";
-import { type RemovedCounts } from "../privacy/user-data-registry";
+import { STUDENT_LOAN_PLANS, UserProfile } from "../../entities/user-profile.entity";
+import type { StudentLoanPlan } from "../../entities/user-profile.entity";
+import type { RemovedCounts } from "../privacy/user-data-registry";
 
 /** Profile formatting, field validation and update defaults behind UserProfileService. */
 const PG_UNIQUE_VIOLATION = "23505";
@@ -25,26 +19,31 @@ export function isUniqueViolation(err: unknown): boolean {
  * forecaster became a tab in Savings. Stored rows may still carry it; it is filtered out on read
  * (non-destructive: the row is rewritten the next time the user saves).
  */
-const RETIRED_MODULE_KEYS: readonly string[] = ["forecast"];
+const RETIRED_MODULE_KEYS: ReadonlyArray<string> = ["forecast"];
 
-function withoutRetiredModules(keys: string[]): string[] {
+function withoutRetiredModules(keys: Array<string>): Array<string> {
   return keys.filter((k) => !RETIRED_MODULE_KEYS.includes(k));
 }
 
 // E23 profile facts: validated here so a bad value is a 400, never a CHECK-violation 500.
 export function oneOfOrNull<T extends string>(
   value: unknown,
-  allowed: readonly T[],
+  allowed: ReadonlyArray<T>,
   field: string,
 ): T | null {
-  if (value === null) return null;
-  if (typeof value === "string" && (allowed as readonly string[]).includes(value))
+  if (value === null) {
+    return null;
+  }
+  if (typeof value === "string" && (allowed as ReadonlyArray<string>).includes(value)) {
     return value as T;
+  }
   throw new BadRequestException(`${field} must be one of ${allowed.join(", ")} or null`);
 }
 
 export function birthYearOrNull(value: unknown): number | null {
-  if (value === null) return null;
+  if (value === null) {
+    return null;
+  }
   const thisYear = new Date().getUTCFullYear();
   if (typeof value === "number" && Number.isInteger(value) && value >= 1900 && value <= thisYear) {
     return value;
@@ -53,15 +52,19 @@ export function birthYearOrNull(value: unknown): number | null {
 }
 
 export function checkInDayOrNull(value: unknown): number | null {
-  if (value === null) return null;
+  if (value === null) {
+    return null;
+  }
   if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 31) {
     return value;
   }
   throw new BadRequestException("checkInDay must be a whole day from 1 to 31 or null");
 }
 
-export function studentLoanPlansOrNull(value: unknown): StudentLoanPlan[] | null {
-  if (value === null) return null;
+export function studentLoanPlansOrNull(value: unknown): Array<StudentLoanPlan> | null {
+  if (value === null) {
+    return null;
+  }
   if (!Array.isArray(value)) {
     throw new BadRequestException("studentLoanPlans must be an array or null");
   }
@@ -70,7 +73,9 @@ export function studentLoanPlansOrNull(value: unknown): StudentLoanPlan[] | null
 }
 
 export function moneyOrNull(value: unknown, field: string): number | null {
-  if (value === null) return null;
+  if (value === null) {
+    return null;
+  }
   if (typeof value === "number" && Number.isFinite(value) && value >= 0 && value < 1e10) {
     return Math.round(value * 100) / 100;
   }
@@ -160,7 +165,7 @@ export function formatProfileRow(profile: UserProfile) {
       ? [
           ...new Set(
             profile.dashboardWidgetOrder.filter((k) =>
-              (DASHBOARD_SECTION_KEYS as readonly string[]).includes(k),
+              (DASHBOARD_SECTION_KEYS as ReadonlyArray<string>).includes(k),
             ),
           ),
         ]

@@ -1,6 +1,7 @@
 import { focusWithoutJump, Icon } from "@repo/ui";
 import { Bot, Calculator, ChevronDown, LogOut, MessageSquare, Settings } from "lucide-react";
-import { type FC, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { FC, KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link } from "react-router";
 import { useHydrated } from "~/hooks/useHydrated";
@@ -30,15 +31,21 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
   const close = (restoreFocus: boolean) => {
     setOpen(false);
     // Back to the trigger without scrolling the page to it (phone audit P12).
-    if (restoreFocus && triggerRef.current) focusWithoutJump(triggerRef.current);
+    if (restoreFocus && triggerRef.current) {
+      focusWithoutJump(triggerRef.current);
+    }
   };
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const items = rootRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');
     items?.[0]?.focus();
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
@@ -54,7 +61,9 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
       close(true);
       return;
     }
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
+      return;
+    }
     event.preventDefault();
     const items = Array.from(
       rootRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [],
@@ -76,7 +85,9 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
         ref={triggerRef}
         type="button"
         onClick={() => {
-          if (hydrated) setOpen((value) => !value);
+          if (hydrated) {
+            setOpen((value) => !value);
+          }
         }}
       >
         <span aria-hidden="true">

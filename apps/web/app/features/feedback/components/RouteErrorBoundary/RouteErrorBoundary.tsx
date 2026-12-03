@@ -3,14 +3,16 @@ import type { ReactElement } from "react";
 import { isRouteErrorResponse, useLocation, useRevalidator, useRouteError } from "react-router";
 import { NotInvitedDataActions } from "~/features/settings/components/NotInvitedDataActions";
 import { forgetRootUserOnAuthError, useRootUser } from "../../../../hooks/useRootUser";
-import { BACKEND_ERROR_KINDS, type BackendErrorKind } from "../../../../services/backend-error";
-import { RouteErrorState, type RouteErrorStateProps } from "../RouteErrorState";
+import { BACKEND_ERROR_KINDS } from "../../../../services/backend-error";
+import type { BackendErrorKind } from "../../../../services/backend-error";
+import { RouteErrorState } from "../RouteErrorState";
+import type { RouteErrorStateProps } from "../RouteErrorState";
 import { boundaryRoot } from "./RouteErrorBoundary.styles";
 
 const ACCOUNT_DETAIL = /^\/app\/accounts\/[^/]+/;
 
 /** Dynamic routes whose segment is always a record id, whatever it looks like. */
-const ID_ROUTES: readonly RegExp[] = [
+const ID_ROUTES: ReadonlyArray<RegExp> = [
   /^(\/app\/accounts\/)[^/]+/,
   /^(\/app\/tax\/receipts\/)[^/]+/,
   // An invite token: a secret, never in a feedback subject whatever it looks like.
@@ -23,15 +25,19 @@ const ID_ROUTES: readonly RegExp[] = [
  * Dynamic routes whose segment is a public slug, never a record id: kept as is even when it mixes
  * letters and digits (`uk-100k-tax-trap-calculator`).
  */
-const PUBLIC_SLUG_ROUTES: readonly RegExp[] = [/^\/tools\/[a-z0-9-]+$/];
+const PUBLIC_SLUG_ROUTES: ReadonlyArray<RegExp> = [/^\/tools\/[a-z0-9-]+$/];
 
 /**
  * A segment that looks like a record id or token: all digits, a UUID, or 8+ characters mixing
  * letters and digits. Plain words (`debt`, `take-home`, a tool slug) are kept.
  */
 function looksLikeId(segment: string): boolean {
-  if (/^\d+$/.test(segment)) return true;
-  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment)) return true;
+  if (/^\d+$/.test(segment)) {
+    return true;
+  }
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment)) {
+    return true;
+  }
   return segment.length >= 8 && /\d/.test(segment) && /^[\w-]+$/.test(segment);
 }
 
@@ -41,7 +47,9 @@ function looksLikeId(segment: string): boolean {
  * dynamic route cannot leak its id into the mailto subject.
  */
 export function routeKeyFor(pathname: string): string {
-  if (PUBLIC_SLUG_ROUTES.some((route) => route.test(pathname))) return pathname;
+  if (PUBLIC_SLUG_ROUTES.some((route) => route.test(pathname))) {
+    return pathname;
+  }
   const known = ID_ROUTES.reduce((path, route) => path.replace(route, "$1:id"), pathname);
   return known
     .split("/")
@@ -54,10 +62,14 @@ const CONNECTION_FAILURE = /fetch|network|load failed/i;
 
 function kindFromError(error: unknown): RouteErrorStateProps["kind"] {
   // A failed fetch in the browser has no status; show the connection copy, never the message.
-  if (error instanceof TypeError && CONNECTION_FAILURE.test(error.message)) return "unavailable";
-  if (!isRouteErrorResponse(error)) return "unknown";
+  if (error instanceof TypeError && CONNECTION_FAILURE.test(error.message)) {
+    return "unavailable";
+  }
+  if (!isRouteErrorResponse(error)) {
+    return "unknown";
+  }
   const kind = (error.data as { kind?: unknown } | null)?.kind;
-  if (typeof kind === "string" && (BACKEND_ERROR_KINDS as readonly string[]).includes(kind)) {
+  if (typeof kind === "string" && (BACKEND_ERROR_KINDS as ReadonlyArray<string>).includes(kind)) {
     // A page the user may not open looks exactly like a page that does not exist.
     return kind === "forbidden" ? "not-found" : (kind as BackendErrorKind);
   }
@@ -67,7 +79,9 @@ function kindFromError(error: unknown): RouteErrorStateProps["kind"] {
 
 /** Only an explicit `false` from the server hides the download (unknown: offered). */
 function offerDownloadFrom(error: unknown): boolean {
-  if (!isRouteErrorResponse(error)) return true;
+  if (!isRouteErrorResponse(error)) {
+    return true;
+  }
   return (error.data as { offerDataDownload?: unknown } | null)?.offerDataDownload !== false;
 }
 
@@ -76,7 +90,9 @@ function offerDownloadFrom(error: unknown): boolean {
  * its real 403 either; it reports the 404 it is pretending to be.
  */
 function statusFor(error: unknown, kind: RouteErrorStateProps["kind"]): number | undefined {
-  if (!isRouteErrorResponse(error)) return undefined;
+  if (!isRouteErrorResponse(error)) {
+    return undefined;
+  }
   return kind === "not-found" ? 404 : error.status;
 }
 
@@ -100,7 +116,9 @@ export function RouteErrorBoundary({
   isRoot = false,
 }: RouteErrorBoundaryProps = {}): ReactElement {
   const error = useRouteError();
-  if (!isRoot && kindFromError(error) === "not-invited") throw error;
+  if (!isRoot && kindFromError(error) === "not-invited") {
+    throw error;
+  }
   const revalidator = useRevalidator();
   const { pathname } = useLocation();
   // Signed-out visitors have no dashboard, so the home link gets a neutral label for them.

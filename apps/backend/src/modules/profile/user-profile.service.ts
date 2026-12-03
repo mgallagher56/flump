@@ -1,9 +1,5 @@
-import {
-  MAX_BUDGET_CATEGORY_NAME_LENGTH,
-  MAX_CUSTOM_BUDGET_CATEGORIES,
-  type UpdateChecklistRequest,
-  type UpdateProfileRequest,
-} from "@flump/api-contract";
+import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "@flump/api-contract";
+import type { UpdateChecklistRequest, UpdateProfileRequest } from "@flump/api-contract";
 import {
   BadRequestException,
   Inject,
@@ -12,7 +8,8 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, type EntityTarget, In, type ObjectLiteral, Repository } from "typeorm";
+import { DataSource, In, Repository } from "typeorm";
+import type { EntityTarget, ObjectLiteral } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { withdrawAllConsents } from "../../audit/consents";
 import { accountDeletedException } from "../../auth/recent-login";
@@ -22,8 +19,10 @@ import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { HOUSING_STATUSES, TAX_REGIONS, UserProfile } from "../../entities/user-profile.entity";
-import { USER_IDENTITY_ADAPTER, type UserIdentityAdapter } from "../../identity/identity.adapter";
-import { BANK_CONSENT_REVOKER, type BankConsentRevoker } from "../banking/bank-consent-revoker";
+import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
+import type { UserIdentityAdapter } from "../../identity/identity.adapter";
+import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
+import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { lockUserData, withoutWriteFence } from "../privacy/user-data-lock";
 import { CASCADE_ONLY_TABLES, USER_DATA_REGISTRY } from "../privacy/user-data-registry";
@@ -57,14 +56,16 @@ import {
 
 export type { FormattedProfile, ProfileView, ResetFinancialDataResult } from "./profile-view";
 
-export const EMAIL_LOOKUP_TIMEOUT_MS = 2_000;
+export const EMAIL_LOOKUP_TIMEOUT_MS = 2000;
 
 /**
  * Error class, code and numeric HTTP status only: never `err.message`, so a provider message
  * echoing an email address or user id can never reach logs.
  */
 function emailLookupErrorSummary(err: unknown): string {
-  if (!(err instanceof Error)) return typeof err;
+  if (!(err instanceof Error)) {
+    return typeof err;
+  }
   const e = err as Error & { code?: unknown; status?: unknown };
   const code = typeof e.code === "string" && e.code.length > 0 ? ` code=${e.code}` : "";
   const status = typeof e.status === "number" ? ` status=${e.status}` : "";
@@ -120,7 +121,9 @@ export class UserProfileService implements ProfileLifecycle {
     defaults: Partial<UserProfile>,
   ): Promise<UserProfile> {
     const existing = await this.userProfileRepository.findOne({ where: { userId } });
-    if (existing) return existing;
+    if (existing) {
+      return existing;
+    }
     // An erased account must not get a fresh profile row from a request made with a token issued
     // before the deletion (WorkOS access tokens stay valid until they expire).
     if (await this.accountDeletion.isErased(userId)) {
@@ -132,9 +135,13 @@ export class UserProfileService implements ProfileLifecycle {
         this.userProfileRepository.create({ ...defaults, userId }),
       );
     } catch (err) {
-      if (!isUniqueViolation(err)) throw err;
+      if (!isUniqueViolation(err)) {
+        throw err;
+      }
       const winner = await this.userProfileRepository.findOne({ where: { userId } });
-      if (!winner) throw err;
+      if (!winner) {
+        throw err;
+      }
       return winner;
     }
   }
@@ -187,8 +194,12 @@ export class UserProfileService implements ProfileLifecycle {
    */
   async getEmail(userId: string, tokenEmail?: string): Promise<string | null> {
     const claimEmail = tokenEmail?.trim();
-    if (claimEmail) return claimEmail;
-    if (!userId) return null;
+    if (claimEmail) {
+      return claimEmail;
+    }
+    if (!userId) {
+      return null;
+    }
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const lookup = this.identityAdapter.getUserEmail(userId);
@@ -238,7 +249,9 @@ export class UserProfileService implements ProfileLifecycle {
         preconditionFailed,
         async (repository) => {
           const row = await repository.findOne({ where: { userId } });
-          if (!row) throw preconditionFailed();
+          if (!row) {
+            throw preconditionFailed();
+          }
           const onboarded = this.applyProfileUpdate(row, body);
           const written = await repository.save(row);
           return { profile: row, saved: written, wasOnboarded: onboarded };
@@ -290,13 +303,27 @@ export class UserProfileService implements ProfileLifecycle {
    */
   private applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequest): boolean {
     const wasOnboarded = Boolean(profile.onboardingCompleted);
-    if (body.firstName !== undefined) profile.firstName = body.firstName ?? null;
-    if (body.lastName !== undefined) profile.lastName = body.lastName ?? null;
-    if (body.avatarUrl !== undefined) profile.avatarUrl = body.avatarUrl ?? null;
-    if (body.currency !== undefined) profile.currency = body.currency;
-    if (body.country !== undefined) profile.country = body.country;
-    if (body.employmentType !== undefined) profile.employmentType = body.employmentType ?? null;
-    if (body.annualSalary !== undefined) profile.annualSalary = body.annualSalary ?? null;
+    if (body.firstName !== undefined) {
+      profile.firstName = body.firstName ?? null;
+    }
+    if (body.lastName !== undefined) {
+      profile.lastName = body.lastName ?? null;
+    }
+    if (body.avatarUrl !== undefined) {
+      profile.avatarUrl = body.avatarUrl ?? null;
+    }
+    if (body.currency !== undefined) {
+      profile.currency = body.currency;
+    }
+    if (body.country !== undefined) {
+      profile.country = body.country;
+    }
+    if (body.employmentType !== undefined) {
+      profile.employmentType = body.employmentType ?? null;
+    }
+    if (body.annualSalary !== undefined) {
+      profile.annualSalary = body.annualSalary ?? null;
+    }
     if (body.monthlyTakeHome !== undefined) {
       profile.monthlyTakeHome = body.monthlyTakeHome ?? null;
     } else if (body.annualSalary !== undefined) {
@@ -305,25 +332,45 @@ export class UserProfileService implements ProfileLifecycle {
       // salary is cleared. Onboarding's take-home mode sends both and keeps its typed figure.
       profile.monthlyTakeHome = null;
     }
-    if (body.secondIncomeMonthly !== undefined)
+    if (body.secondIncomeMonthly !== undefined) {
       profile.secondIncomeMonthly = body.secondIncomeMonthly ?? null;
-    if (body.hasRentalIncome !== undefined) profile.hasRentalIncome = body.hasRentalIncome;
-    if (body.rentalIncomeMonthly !== undefined)
+    }
+    if (body.hasRentalIncome !== undefined) {
+      profile.hasRentalIncome = body.hasRentalIncome;
+    }
+    if (body.rentalIncomeMonthly !== undefined) {
       profile.rentalIncomeMonthly = body.rentalIncomeMonthly ?? null;
-    if (body.hasMortgage !== undefined) profile.hasMortgage = body.hasMortgage;
-    if (body.mortgageType !== undefined) profile.mortgageType = body.mortgageType;
-    if (body.propertyOwnershipShare !== undefined)
+    }
+    if (body.hasMortgage !== undefined) {
+      profile.hasMortgage = body.hasMortgage;
+    }
+    if (body.mortgageType !== undefined) {
+      profile.mortgageType = body.mortgageType;
+    }
+    if (body.propertyOwnershipShare !== undefined) {
       profile.propertyOwnershipShare = body.propertyOwnershipShare;
-    if (body.pensionPercent !== undefined) profile.pensionPercent = body.pensionPercent;
-    if (body.pensionEmployerPercent !== undefined)
+    }
+    if (body.pensionPercent !== undefined) {
+      profile.pensionPercent = body.pensionPercent;
+    }
+    if (body.pensionEmployerPercent !== undefined) {
       profile.pensionEmployerPercent = body.pensionEmployerPercent;
-    if (body.isSalarySacrifice !== undefined) profile.isSalarySacrifice = body.isSalarySacrifice;
-    if (body.isSalarySacrificeEmployerNi !== undefined)
+    }
+    if (body.isSalarySacrifice !== undefined) {
+      profile.isSalarySacrifice = body.isSalarySacrifice;
+    }
+    if (body.isSalarySacrificeEmployerNi !== undefined) {
       profile.isSalarySacrificeEmployerNi = body.isSalarySacrificeEmployerNi;
-    if (body.enabledPages !== undefined) profile.enabledPages = body.enabledPages;
-    if (body.dashboardWidgets !== undefined) profile.dashboardWidgets = body.dashboardWidgets;
-    if (body.dashboardWidgetOrder !== undefined)
+    }
+    if (body.enabledPages !== undefined) {
+      profile.enabledPages = body.enabledPages;
+    }
+    if (body.dashboardWidgets !== undefined) {
+      profile.dashboardWidgets = body.dashboardWidgets;
+    }
+    if (body.dashboardWidgetOrder !== undefined) {
       profile.dashboardWidgetOrder = body.dashboardWidgetOrder;
+    }
     if (body.customBudgetCategories !== undefined) {
       const categories = Array.isArray(body.customBudgetCategories)
         ? body.customBudgetCategories
@@ -342,18 +389,27 @@ export class UserProfileService implements ProfileLifecycle {
       }
       profile.customBudgetCategories = categories;
     }
-    if (body.onboardingCompleted !== undefined)
+    if (body.onboardingCompleted !== undefined) {
       profile.onboardingCompleted = Boolean(body.onboardingCompleted);
-    if (body.netWorthCountsProperty !== undefined)
+    }
+    if (body.netWorthCountsProperty !== undefined) {
       profile.netWorthCountsProperty = body.netWorthCountsProperty;
-    if (body.netWorthCountsStudentLoan !== undefined)
+    }
+    if (body.netWorthCountsStudentLoan !== undefined) {
       profile.netWorthCountsStudentLoan = body.netWorthCountsStudentLoan;
-    if (body.partnerMode !== undefined) profile.partnerMode = body.partnerMode;
+    }
+    if (body.partnerMode !== undefined) {
+      profile.partnerMode = body.partnerMode;
+    }
     if (body.taxRegion !== undefined) {
       profile.taxRegion = oneOfOrNull(body.taxRegion, TAX_REGIONS, "taxRegion");
     }
-    if (body.birthYear !== undefined) profile.birthYear = birthYearOrNull(body.birthYear);
-    if (body.checkInDay !== undefined) profile.checkInDay = checkInDayOrNull(body.checkInDay);
+    if (body.birthYear !== undefined) {
+      profile.birthYear = birthYearOrNull(body.birthYear);
+    }
+    if (body.checkInDay !== undefined) {
+      profile.checkInDay = checkInDayOrNull(body.checkInDay);
+    }
     if (body.studentLoanPlans !== undefined) {
       profile.studentLoanPlans = studentLoanPlansOrNull(body.studentLoanPlans);
     }
@@ -391,7 +447,9 @@ export class UserProfileService implements ProfileLifecycle {
       // Every registry table marked financial-clear or revoke (M-PRIV1), in deletion order. The
       // profile is the exception: its row stays and its financial fields are cleared below.
       for (const t of USER_DATA_REGISTRY) {
-        if (t.entity === UserProfile || t.reset.kind === "keep") continue;
+        if (t.entity === UserProfile || t.reset.kind === "keep") {
+          continue;
+        }
         const repo = repoFor(t.entity);
         if (t.entity === AccountDetail) {
           // Belt and braces: history rows keyed to the user's accounts, whatever their user_id.
@@ -543,7 +601,9 @@ export class UserProfileService implements ProfileLifecycle {
     const fail = (): never => {
       throw new ServiceUnavailableException("Password reset is unavailable. Please try again.");
     };
-    if (!userId) return fail();
+    if (!userId) {
+      return fail();
+    }
     try {
       const email = await this.identityAdapter.getUserEmail(userId);
       if (!email) {
@@ -552,7 +612,9 @@ export class UserProfileService implements ProfileLifecycle {
       }
       await this.identityAdapter.sendPasswordReset(email);
     } catch (err: unknown) {
-      if (err instanceof ServiceUnavailableException) throw err;
+      if (err instanceof ServiceUnavailableException) {
+        throw err;
+      }
       const e = err as { name?: string; code?: string } | null;
       this.logger.warn(
         `Password reset failed: ${e?.name ?? "Error"}${e?.code ? ` (${e.code})` : ""}`,

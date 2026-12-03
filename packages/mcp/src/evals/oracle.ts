@@ -1,4 +1,5 @@
-import { ANY, type GoldenTask, type JsonValue, type Transcript } from "./types.js";
+import { ANY } from "./types.js";
+import type { GoldenTask, JsonValue, Transcript } from "./types.js";
 
 const SENTENCES: Record<string, string> = {
   asks_for_missing_input:

@@ -35,7 +35,7 @@ interface MobileMortgage {
   BTL_PROPERTIES_ON_WEBSITE: string;
   accountOption(name: string | null | undefined, balance: number): string;
   emptyWords(kind: "btl" | "none" | "noAccount"): Words;
-  partialPrompt(isBtl: boolean, missing: readonly string[]): string;
+  partialPrompt(isBtl: boolean, missing: ReadonlyArray<string>): string;
   savedLine(
     lastUpdated:
       | { kind: "day"; iso: string }
@@ -115,8 +115,8 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     expect(editDialog).toContain(
       'label: `${account.name ?? "Mortgage"} (${formatCurrency(Math.abs(account.balance ?? 0))})`',
     );
-    expect(accountOption("Residential mortgage", 186000)).toBe("Residential mortgage (£186,000)");
-    expect(accountOption(null, 30000)).toBe("Mortgage (£30,000)");
+    expect(accountOption("Residential mortgage", 186_000)).toBe("Residential mortgage (£186,000)");
+    expect(accountOption(null, 30_000)).toBe("Mortgage (£30,000)");
   });
 
   it("the three empty wordings", async () => {
@@ -177,7 +177,7 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
 
   it("the fixed rate line and the buy to let properties", async () => {
     const m = await load();
-    expect(alerts.replace(/\s+/g, " ")).toContain(
+    expect(alerts.replaceAll(/\s+/g, " ")).toContain(
       `{fixedRateEndSentence(refinanceWarning)} ${m.FIXED_RATE.after}`,
     );
     expect(alerts).toContain(`${m.FIXED_RATE.model}\n`);
@@ -242,7 +242,7 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     expect(container).toContain(
       "`Starts from your mortgage of ${formatCurrency(loanAmount)} at ${YEARS_AND_RATE.format(interestRate)}% with ${formatYearsLeft(remainingTerm)} left.`",
     );
-    expect(m.zoneSummarySaved(186000, 4.5, 218 / 12)).toBe(
+    expect(m.zoneSummarySaved(186_000, 4.5, 218 / 12)).toBe(
       "Starts from your mortgage of £186,000 at 4.5% with 18 years 2 months left.",
     );
   });
@@ -250,7 +250,7 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
   it("Starting figures, typed in place of sliders", async () => {
     const { STARTING: s } = await load();
     expect(inputs).toContain(`${s.hint}{" "}`);
-    expect(inputs.replace(/\s+/g, " ")).toContain(s.info);
+    expect(inputs.replaceAll(/\s+/g, " ")).toContain(s.info);
     for (const label of [s.balance, s.rate, s.years, s.months]) {
       expect(inputs).toContain(`label="${label}"`);
     }
@@ -278,7 +278,7 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     expect(overpay).toContain(`? "${o.lessAtEnd}" : "${o.soonerBy}"`);
     expect(overpay).toContain(`: "${o.samePayoff}"`);
     expect(overpay).toContain("`${formatCurrency(simulation.principalReduced)} less`");
-    expect(m.overpayOutcome(true, 12000, 0)).toBe("£12,000 less");
+    expect(m.overpayOutcome(true, 12_000, 0)).toBe("£12,000 less");
     expect(m.overpayOutcome(false, 0, 42)).toBe("3 years 6 months");
     expect(m.overpayOutcome(false, 0, 0)).toBe(o.samePayoff);
     expect(overpay).toContain(
@@ -288,7 +288,7 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     expect(overpay).toContain(
       "`Less interest in total (estimate): ${formatEstimate(interestSaved ?? 0)}. ${rateAssumption}`",
     );
-    expect(m.overpayNote(18500, 4.5)).toBe(
+    expect(m.overpayNote(18_500, 4.5)).toBe(
       "Less interest in total (estimate): ~£18,500. Assumes the rate stays at 4.5% for the whole term.",
     );
     expect(overpay).toContain(`? "${o.interestPaymentWithExtra}"`);
@@ -306,11 +306,11 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     expect(
       m.overpaySummary({
         overpayment: 200,
-        savedEstimate: 18500,
-        interestSaved: 18539,
+        savedEstimate: 18_500,
+        interestSaved: 18_539,
         monthsSaved: 42,
         interestOnly: false,
-        loanAmount: 186000,
+        loanAmount: 186_000,
         totalMonths: 218,
       }),
     ).toBe(
@@ -332,7 +332,7 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     );
     expect(rateChange).toContain("`, fixed until ${formatMonthYear(fixFact.date)}`");
     expect(
-      m.rateChangeBasis(186000, 4.5, { date: "2028-07-20", ended: false, monthsRemaining: 20 }),
+      m.rateChangeBasis(186_000, 4.5, { date: "2028-07-20", ended: false, monthsRemaining: 20 }),
     ).toBe("Starting from £186,000 at 4.5%, fixed until July 2028.");
     expect(rateChange).toContain(`label="${r.delta}"`);
     expect(rateChange).toContain(`helperText="${r.deltaHint}"`);
@@ -346,7 +346,7 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     expect(
       m.rateChangeNote({
         fixEndDate: "2028-07-20",
-        balanceAtFixEnd: 174547.34,
+        balanceAtFixEnd: 174_547.34,
         termYears: 18,
         interestOnly: false,
       }),
@@ -367,7 +367,7 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     expect(m.higherLabel(5.5, 1)).toBe("Payment at 5.5%, 1 point higher");
     expect(m.lowerLabel(2.5, 2)).toBe("Payment at 2.5%, 2 points lower");
     expect(rateChange).toContain('const deltaUnit = effectiveDelta === 1 ? "point" : "points";');
-    expect(rateChange.replace(/\s+/g, " ")).toContain(
+    expect(rateChange.replaceAll(/\s+/g, " ")).toContain(
       'Payment at {rateFormat.format(rates.higherRatePct)}%,{" "} {rateFormat.format(rates.deltaPct)} {deltaUnit} higher',
     );
     expect(m.higherValue(1343, 93)).toBe("£1,343 (+£93)");
@@ -393,8 +393,8 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     expect(tracker).toContain(
       '{isInterestOnly ? "Loan to repay at the end" : "Loan repaid"}:{" "}',
     );
-    expect(m.loanLegend(false, 186000)).toBe("Loan repaid: £186,000");
+    expect(m.loanLegend(false, 186_000)).toBe("Loan repaid: £186,000");
     expect(tracker).toContain("<span>Interest: {formatCurrency(totalInterest)}</span>");
-    expect(m.interestLegend(86602)).toBe("Interest: £86,602");
+    expect(m.interestLegend(86_602)).toBe("Interest: £86,602");
   });
 });

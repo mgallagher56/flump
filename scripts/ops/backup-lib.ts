@@ -8,7 +8,8 @@
 import { createReadStream, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { copyFile } from "node:fs/promises";
 import { join } from "node:path";
-import { S3Client, type SQL } from "bun";
+import { S3Client } from "bun";
+import type { SQL } from "bun";
 
 export const MANIFEST_FORMAT = 1;
 
@@ -26,7 +27,7 @@ export type Destination =
 export interface BackupConfig {
   databaseUrl: string;
   destination: Destination;
-  ageRecipients: string[];
+  ageRecipients: Array<string>;
   label: string;
   heartbeatUrl?: string;
   heartbeatFailUrl?: string;
@@ -37,7 +38,7 @@ export interface RestoreConfig {
   destination: Destination;
   identityFile: string;
   /** Production URLs the target must never equal (BACKUP_DATABASE_URL, DATABASE_URL). */
-  forbiddenUrls: string[];
+  forbiddenUrls: Array<string>;
 }
 
 type Env = Record<string, string | undefined>;
@@ -48,50 +49,61 @@ const LABEL = /^[A-Za-z0-9_-]{1,40}$/;
 
 function required(env: Env, name: string): string {
   const value = env[name]?.trim();
-  if (!value) throw new ConfigError(`${name} is required`);
+  if (!value) {
+    throw new ConfigError(`${name} is required`);
+  }
   return value;
 }
 
 function postgresUrl(env: Env, name: string): string {
   const value = required(env, name);
-  if (!POSTGRES_URL.test(value)) throw new ConfigError(`${name} must be a postgres:// URL`);
+  if (!POSTGRES_URL.test(value)) {
+    throw new ConfigError(`${name} must be a postgres:// URL`);
+  }
   return value;
 }
 
 function httpsUrl(env: Env, name: string): string | undefined {
   const value = env[name]?.trim();
-  if (!value) return undefined;
-  if (!value.startsWith("https://")) throw new ConfigError(`${name} must be an https:// URL`);
+  if (!value) {
+    return undefined;
+  }
+  if (!value.startsWith("https://")) {
+    throw new ConfigError(`${name} must be an https:// URL`);
+  }
   return value;
 }
 
 /** `s3://bucket/optional/prefix` or `file:///absolute/dir`. */
 export function parseDestination(raw: string | undefined): Destination {
   const value = raw?.trim();
-  if (!value)
+  if (!value) {
     throw new ConfigError("BACKUP_DESTINATION is required (s3://bucket/prefix or file:///dir)");
+  }
   if (value.startsWith("file://")) {
     const dir = value.slice("file://".length);
-    if (!dir.startsWith("/"))
+    if (!dir.startsWith("/")) {
       throw new ConfigError("BACKUP_DESTINATION file:// path must be absolute");
+    }
     return { kind: "file", dir };
   }
   if (value.startsWith("s3://")) {
     const rest = value.slice("s3://".length);
     const slash = rest.indexOf("/");
     const bucket = slash === -1 ? rest : rest.slice(0, slash);
-    const prefix = slash === -1 ? "" : rest.slice(slash + 1).replace(/^\/+|\/+$/g, "");
+    const prefix = slash === -1 ? "" : rest.slice(slash + 1).replaceAll(/^\/+|\/+$/g, "");
     if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket)) {
       throw new ConfigError("BACKUP_DESTINATION has an invalid bucket name");
     }
-    if (prefix.includes(".."))
+    if (prefix.includes("..")) {
       throw new ConfigError("BACKUP_DESTINATION prefix may not contain ..");
+    }
     return { kind: "s3", bucket, prefix };
   }
   throw new ConfigError("BACKUP_DESTINATION must start with s3:// or file://");
 }
 
-export function parseRecipients(raw: string | undefined): string[] {
+export function parseRecipients(raw: string | undefined): Array<string> {
   const value = raw?.trim();
   if (!value) {
     throw new ConfigError(
@@ -114,8 +126,9 @@ export function parseBackupEnv(env: Env): BackupConfig {
     ? postgresUrl(env, "BACKUP_DATABASE_URL")
     : postgresUrl(env, "DATABASE_URL");
   const label = env.BACKUP_LABEL?.trim() || "prod";
-  if (!LABEL.test(label))
+  if (!LABEL.test(label)) {
     throw new ConfigError("BACKUP_LABEL may contain only letters, digits, - and _");
+  }
   return {
     databaseUrl,
     destination: parseDestination(env.BACKUP_DESTINATION),
@@ -154,7 +167,9 @@ export function connTarget(url: string): string {
 }
 
 export function sameDatabase(a: string, b: string): boolean {
-  if (a === b) return true;
+  if (a === b) {
+    return true;
+  }
   try {
     return connTarget(a) === connTarget(b);
   } catch {
@@ -172,10 +187,14 @@ export const RESTORE_TARGET_MARKER = "flump-restore-target";
  */
 export function withoutPassword(url: string): { url: string; env: Record<string, string> } {
   const m = url.match(/^(postgres(?:ql)?:\/\/)([^@/?#]*)@(.*)$/);
-  if (!m) return { url, env: {} };
+  if (!m) {
+    return { url, env: {} };
+  }
   const [, scheme, auth, rest] = m;
   const colon = auth.indexOf(":");
-  if (colon === -1) return { url, env: {} };
+  if (colon === -1) {
+    return { url, env: {} };
+  }
   return {
     url: `${scheme}${auth.slice(0, colon)}@${rest}`,
     env: { PGPASSWORD: decodeURIComponent(auth.slice(colon + 1)) },
@@ -189,8 +208,12 @@ export function databaseName(url: string): string {
 /** Removes every secret from text before it reaches a terminal or log. */
 export function redact(text: string, secrets: Array<string | undefined>): string {
   let out = text;
-  for (const s of secrets) if (s) out = out.split(s).join("[redacted]");
-  return out.replace(/postgres(ql)?:\/\/[^\s'"]+/g, "postgres://[redacted]");
+  for (const s of secrets) {
+    if (s) {
+      out = out.split(s).join("[redacted]");
+    }
+  }
+  return out.replaceAll(/postgres(ql)?:\/\/[^\s'"]+/g, "postgres://[redacted]");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -199,7 +222,7 @@ export function redact(text: string, secrets: Array<string | undefined>): string
 export function backupBaseName(label: string, at: Date): string {
   const stamp = at
     .toISOString()
-    .replace(/[-:]/g, "")
+    .replaceAll(/[-:]/g, "")
     .replace(/\.\d{3}Z$/, "Z");
   return `flump-${label}-${stamp}`;
 }
@@ -214,7 +237,7 @@ export const dumpObject = (base: string) => `${base}.dump.age`;
 export const manifestObject = (base: string) => `${base}.manifest.json.age`;
 
 /** Newest complete backup: one whose manifest exists (the manifest is uploaded last). */
-export function latestBackup(objectNames: string[], label = "prod"): string | undefined {
+export function latestBackup(objectNames: Array<string>, label = "prod"): string | undefined {
   const names = new Set(objectNames);
   return objectNames
     .filter((n) => n.endsWith(".manifest.json.age"))
@@ -273,15 +296,17 @@ export interface TableFingerprint {
 export interface DatabaseFingerprint {
   serverVersion: string;
   migrations: number | null;
-  tables: TableFingerprint[];
+  tables: Array<TableFingerprint>;
 }
 
 /** Runs inside a transaction the caller opened (REPEATABLE READ for a consistent view). */
 export async function fingerprintInTransaction(tx: SQL): Promise<DatabaseFingerprint> {
-  for (const stmt of FINGERPRINT_SETTINGS) await tx.unsafe(stmt);
+  for (const stmt of FINGERPRINT_SETTINGS) {
+    await tx.unsafe(stmt);
+  }
   const [{ server_version: serverVersion }] = await tx.unsafe("SHOW server_version");
   const list = (await tx.unsafe(LIST_TABLES_SQL)) as Array<{ schema: string; table: string }>;
-  const tables: TableFingerprint[] = [];
+  const tables: Array<TableFingerprint> = [];
   for (const { schema, table } of list) {
     const [row] = await tx.unsafe(tableFingerprintSql(schema, table));
     tables.push({ schema, table, rows: Number(row.rows), checksum: String(row.checksum) });
@@ -295,7 +320,9 @@ export async function fingerprintInTransaction(tx: SQL): Promise<DatabaseFingerp
 }
 
 /** Same lines restore-fingerprint.sql prints, so a manifest can be diffed against psql output. */
-export function fingerprintLines(fp: Pick<DatabaseFingerprint, "tables" | "migrations">): string[] {
+export function fingerprintLines(
+  fp: Pick<DatabaseFingerprint, "tables" | "migrations">,
+): Array<string> {
   return [
     ...fp.tables.map((t) => `${t.schema}.${t.table}|${t.rows}|${t.checksum}`),
     `migrations|${fp.migrations ?? "none"}`,
@@ -312,22 +339,25 @@ export interface FingerprintDiff {
 export function compareFingerprints(
   expected: Pick<DatabaseFingerprint, "tables" | "migrations">,
   actual: Pick<DatabaseFingerprint, "tables" | "migrations">,
-): { ok: boolean; diffs: FingerprintDiff[]; migrationsMatch: boolean } {
+): { ok: boolean; diffs: Array<FingerprintDiff>; migrationsMatch: boolean } {
   const key = (t: TableFingerprint) => `${t.schema}.${t.table}`;
   const actualByKey = new Map(actual.tables.map((t) => [key(t), t]));
   const expectedKeys = new Set(expected.tables.map(key));
-  const diffs: FingerprintDiff[] = [];
+  const diffs: Array<FingerprintDiff> = [];
   for (const e of expected.tables) {
     const a = actualByKey.get(key(e));
-    if (!a) diffs.push({ table: key(e), problem: "missing", expectedRows: e.rows });
-    else if (a.rows !== e.rows)
+    if (!a) {
+      diffs.push({ table: key(e), problem: "missing", expectedRows: e.rows });
+    } else if (a.rows !== e.rows) {
       diffs.push({ table: key(e), problem: "rows", expectedRows: e.rows, actualRows: a.rows });
-    else if (a.checksum !== e.checksum)
+    } else if (a.checksum !== e.checksum) {
       diffs.push({ table: key(e), problem: "checksum", expectedRows: e.rows, actualRows: a.rows });
+    }
   }
   for (const a of actual.tables) {
-    if (!expectedKeys.has(key(a)))
+    if (!expectedKeys.has(key(a))) {
       diffs.push({ table: key(a), problem: "unexpected", actualRows: a.rows });
+    }
   }
   const migrationsMatch = expected.migrations === actual.migrations;
   return { ok: diffs.length === 0 && migrationsMatch, diffs, migrationsMatch };
@@ -361,11 +391,18 @@ export interface Manifest extends DatabaseFingerprint {
 
 export function parseManifest(text: string): Manifest {
   const m = JSON.parse(text) as Partial<Manifest>;
-  if (m.format !== MANIFEST_FORMAT)
+  if (m.format !== MANIFEST_FORMAT) {
     throw new Error(`unsupported manifest format: ${String(m.format)}`);
-  if (!m.base || !isBaseName(m.base)) throw new Error("manifest has no valid base name");
-  if (!/^[0-9a-f]{64}$/.test(m.dumpSha256 ?? "")) throw new Error("manifest has no dump sha256");
-  if (!Array.isArray(m.tables)) throw new Error("manifest has no tables");
+  }
+  if (!m.base || !isBaseName(m.base)) {
+    throw new Error("manifest has no valid base name");
+  }
+  if (!/^[0-9a-f]{64}$/.test(m.dumpSha256 ?? "")) {
+    throw new Error("manifest has no dump sha256");
+  }
+  if (!Array.isArray(m.tables)) {
+    throw new Error("manifest has no tables");
+  }
   return m as Manifest;
 }
 
@@ -375,7 +412,7 @@ export function parseManifest(text: string): Manifest {
 export interface Store {
   put(name: string, fromPath: string): Promise<void>;
   get(name: string, toPath: string): Promise<void>;
-  list(): Promise<string[]>;
+  list(): Promise<Array<string>>;
   describe(): string;
 }
 
@@ -411,7 +448,7 @@ export function openStore(dest: Destination): Store {
       await Bun.write(toPath, client.file(key(name)));
     },
     async list() {
-      const names: string[] = [];
+      const names: Array<string> = [];
       let startAfter: string | undefined;
       for (;;) {
         const page = await client.list({
@@ -420,9 +457,12 @@ export function openStore(dest: Destination): Store {
           maxKeys: 1000,
         });
         const contents = page.contents ?? [];
-        for (const obj of contents)
+        for (const obj of contents) {
           names.push(obj.key.slice(dest.prefix ? dest.prefix.length + 1 : 0));
-        if (!page.isTruncated || contents.length === 0) break;
+        }
+        if (!page.isTruncated || contents.length === 0) {
+          break;
+        }
         startAfter = contents.at(-1)?.key;
       }
       return names;
@@ -435,7 +475,7 @@ export function openStore(dest: Destination): Store {
 // Processes and files
 
 /** Splits a tool override such as PG_DUMP="docker exec -i pg pg_dump" into argv. */
-export function toolCommand(env: Env, name: string, fallback: string): string[] {
+export function toolCommand(env: Env, name: string, fallback: string): Array<string> {
   return (env[name]?.trim() || fallback).split(/\s+/).filter(Boolean);
 }
 
@@ -446,7 +486,7 @@ export interface RunResult {
 }
 
 export async function run(
-  argv: string[],
+  argv: Array<string>,
   opts: {
     stdoutPath?: string;
     stdinPath?: string;
@@ -498,7 +538,9 @@ export function errorTail(stderr: string, lines = 6): string {
 
 export async function sha256File(path: string): Promise<string> {
   const hasher = new Bun.CryptoHasher("sha256");
-  for await (const chunk of createReadStream(path)) hasher.update(chunk as Uint8Array);
+  for await (const chunk of createReadStream(path)) {
+    hasher.update(chunk as Uint8Array);
+  }
   return hasher.digest("hex");
 }
 
@@ -508,7 +550,9 @@ export function countTableData(listing: string): number {
 }
 
 export async function ping(url: string | undefined, body?: string): Promise<boolean> {
-  if (!url) return true;
+  if (!url) {
+    return true;
+  }
   try {
     const res = await fetch(url, {
       method: body ? "POST" : "GET",

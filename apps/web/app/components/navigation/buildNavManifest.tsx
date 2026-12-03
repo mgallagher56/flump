@@ -1,4 +1,5 @@
-import { type AppNavChild, type AppNavItem, Icon } from "@repo/ui";
+import { Icon } from "@repo/ui";
+import type { AppNavChild, AppNavItem } from "@repo/ui";
 import type { TFunction } from "i18next";
 import { Ellipsis } from "lucide-react";
 import enCommon from "../../../public/locales/en/common.json";
@@ -7,10 +8,10 @@ import {
   BOTTOM_BAR_TABS,
   filterNavRoutes,
   HOME_NAV_ROUTE,
-  type NavRouteItem,
   SANDBOX_HOME_NAV_ROUTE,
   SANDBOX_ROUTE,
 } from "./navConfig";
+import type { NavRouteItem } from "./navConfig";
 
 export const MORE_NAV_KEY = "more";
 
@@ -59,8 +60,8 @@ export interface NavManifestOptions {
   signedIn: boolean;
   /** Signed-out demo: Home points at the sandbox. */
   sandbox?: boolean;
-  enabledPages: string[];
-  isPageEnabled: (enabled: string[], key: never) => boolean;
+  enabledPages: Array<string>;
+  isPageEnabled: (enabled: Array<string>, key: never) => boolean;
   t: Translate;
 }
 
@@ -71,11 +72,13 @@ export function buildNavManifest({
   enabledPages,
   isPageEnabled,
   t,
-}: NavManifestOptions): AppNavItem[] {
+}: NavManifestOptions): Array<AppNavItem> {
   // "Home" is a real nav item at every width (owner ruling): inline wherever links are inline,
   // in the phone bottom bar below that. Signed out it is the only item.
   const home = toItem(t, sandbox ? SANDBOX_HOME_NAV_ROUTE : HOME_NAV_ROUTE);
-  if (!signedIn) return [home];
+  if (!signedIn) {
+    return [home];
+  }
   const routes = filterNavRoutes(
     AUTH_NAV_ROUTES,
     enabledPages,
@@ -96,16 +99,18 @@ const matches = (pathname: string, href: string): boolean =>
   href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
 /** Key of the manifest entry (child first, then top level) that owns `pathname`. */
-export function findActiveNavKey(items: AppNavItem[], pathname: string): string | undefined {
+export function findActiveNavKey(items: Array<AppNavItem>, pathname: string): string | undefined {
   for (const item of items) {
     const child = item.children?.find((c) => matches(pathname, c.href));
-    if (child) return child.key;
+    if (child) {
+      return child.key;
+    }
   }
   return items.find((item) => !item.children && matches(pathname, item.href))?.key;
 }
 
 /** Bottom bar tabs (Home, Accounts, Budget, Pay) plus the More button that opens the drawer. */
-export function buildBottomBarItems(t: Translate, sandbox = false): AppNavItem[] {
+export function buildBottomBarItems(t: Translate, sandbox = false): Array<AppNavItem> {
   const tabs = BOTTOM_BAR_TABS.map<AppNavItem>((tab) => ({
     key: tab.key,
     label: label(t, tab.key, tab.label),
@@ -125,8 +130,14 @@ export function buildBottomBarItems(t: Translate, sandbox = false): AppNavItem[]
 
 /** Active bottom bar tab. Pay also owns Self Assessment. */
 export function findActiveBottomBarKey(pathname: string): string | undefined {
-  if (pathname === SANDBOX_ROUTE || pathname === `${SANDBOX_ROUTE}/`) return "home";
-  if (pathname === "/") return "home";
-  if (matches(pathname, "/app/self-assessment")) return "taxAndPay";
+  if (pathname === SANDBOX_ROUTE || pathname === `${SANDBOX_ROUTE}/`) {
+    return "home";
+  }
+  if (pathname === "/") {
+    return "home";
+  }
+  if (matches(pathname, "/app/self-assessment")) {
+    return "taxAndPay";
+  }
   return BOTTOM_BAR_TABS.find((tab) => tab.to !== "/" && matches(pathname, tab.to))?.key;
 }

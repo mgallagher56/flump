@@ -1,13 +1,13 @@
 import type { McpInputResponse } from "@flump/api-contract";
 import {
   anonymiseContextPackInput,
-  type BuildContextPackInput,
   budgetRowLinkOf,
   DEFAULT_RETIREMENT_GROWTH_CASES,
   DEFAULT_RETIREMENT_INFLATION_RATE,
-  type RetirementSavedPlanInput,
 } from "@flump/finance-engine";
-import { effectiveAnonymize, type VerifiedToken } from "@flump/mcp";
+import type { BuildContextPackInput, RetirementSavedPlanInput } from "@flump/finance-engine";
+import { effectiveAnonymize } from "@flump/mcp";
+import type { VerifiedToken } from "@flump/mcp";
 
 type WireInput = McpInputResponse["input"];
 type WirePlan = NonNullable<WireInput["retirementPlan"]>;
@@ -199,7 +199,9 @@ const ownershipOf = (value: unknown): "sole" | "joint" | undefined =>
  * gets the value the engine falls back to, so the local figures match the remote ones.
  */
 function toWirePlan(plan: RetirementSavedPlanInput | null): WirePlan | null {
-  if (plan === null) return null;
+  if (plan === null) {
+    return null;
+  }
   return {
     retirementAge: plan.retirementAge ?? null,
     planToAge: plan.planToAge ?? null,

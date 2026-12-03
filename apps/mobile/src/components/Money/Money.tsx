@@ -2,7 +2,8 @@ import { formatCurrency } from "@flump/format";
 import { useMemo } from "react";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
-import { createStyles, fitScale, type MoneyColor, type MoneySize, SIZE_TEXT } from "./Money.styles";
+import { createStyles, fitScale, SIZE_TEXT } from "./Money.styles";
+import type { MoneyColor, MoneySize } from "./Money.styles";
 
 export interface MoneyProps {
   /** Pounds. `null` is unknown and shows "Not set", never £0. */

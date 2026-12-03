@@ -21,7 +21,7 @@ export interface LogoOrb {
   readonly glint: boolean;
 }
 
-export const LOGO_ORBS: readonly LogoOrb[] = [
+export const LOGO_ORBS: ReadonlyArray<LogoOrb> = [
   { cx: 108, cy: 54, r: 20, tone: "violet", light: "rose", glint: false },
   { cx: 140, cy: 92, r: 28, tone: "sky", light: "violet", glint: true },
   { cx: 84, cy: 122, r: 48, tone: "teal", light: "violet", glint: true },

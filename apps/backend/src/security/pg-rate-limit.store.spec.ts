@@ -11,8 +11,8 @@ const T0 = 1_794_632_012_000;
 type Row = { count: number | null; retry: number | null };
 
 /** A fake DataSource whose hit statement answers from `answer(params)`. */
-function fakeDataSource(answer: (params: unknown[]) => Row[] | Promise<Row[]>) {
-  const calls: unknown[][] = [];
+function fakeDataSource(answer: (params: Array<unknown>) => Array<Row> | Promise<Array<Row>>) {
+  const calls: Array<Array<unknown>> = [];
   const runner = {
     isTransactionActive: false,
     connect: vi.fn(async () => undefined),
@@ -26,13 +26,13 @@ function fakeDataSource(answer: (params: unknown[]) => Row[] | Promise<Row[]>) {
       runner.isTransactionActive = false;
     }),
     release: vi.fn(async () => undefined),
-    query: vi.fn(async (_sql: string, params: unknown[]) => {
+    query: vi.fn(async (_sql: string, params: Array<unknown>) => {
       calls.push(params);
       return answer(params);
     }),
   };
   const dataSource = {
-    query: vi.fn(async (_sql: string, params: unknown[]) => {
+    query: vi.fn(async (_sql: string, params: Array<unknown>) => {
       calls.push(params);
       return answer(params);
     }),
@@ -54,7 +54,7 @@ describe("PgRateLimitStore (unit)", () => {
     const store = new PgRateLimitStore(dataSource);
     await store.hit("mcp:fail:203.0.113.7", [{ limit: 5, windowMs: MIN }], T0);
     await store.hit("mcp:fail:203.0.113.7", [{ limit: 5, windowMs: 60 * MIN }]);
-    const [first, second] = calls as [unknown[], unknown[]];
+    const [first, second] = calls as [Array<unknown>, Array<unknown>];
     // The stored key is rl1: plus 32 hex characters, never the address.
     expect(first[0]).toMatch(/^rl1:[0-9a-f]{32}$/);
     expect(String(first[0])).not.toContain("203.0.113.7");

@@ -2,12 +2,12 @@ import { ExampleTag, VisuallyHidden } from "@repo/ui";
 import type { FC } from "react";
 import { AccountTiles } from "../AccountTiles";
 import { CountUpFigure } from "../CountUpFigure";
-import { DrawnLineChart, type DrawnLineChartProps } from "../DrawnLineChart";
+import { DrawnLineChart } from "../DrawnLineChart";
+import type { DrawnLineChartProps } from "../DrawnLineChart";
 import type { JourneyStopKey } from "../JourneyStop/journeyStops";
 import { Payslip } from "../Payslip";
 import * as s from "./JourneySample.styles";
 import {
-  type ChartPoint,
   formatGbp,
   SAMPLE_ACCOUNT_CARDS,
   SAMPLE_BUDGET,
@@ -16,6 +16,7 @@ import {
   SAMPLE_PAYSLIP,
   SAMPLE_SAVINGS,
 } from "./journeySamples";
+import type { ChartPoint } from "./journeySamples";
 
 /*
  * The journey's samples, one per stop, each a different way of showing the sample household's
@@ -99,7 +100,7 @@ const BudgetSample: FC<SampleProps> = () => (
 );
 
 /** A chart's readouts: "£21,000, Nov" at each point. */
-const readouts = (points: readonly ChartPoint[]) =>
+const readouts = (points: ReadonlyArray<ChartPoint>) =>
   points.map((p) => `${formatGbp(p.value)}, ${p.when}`);
 
 const savingsValues = SAMPLE_SAVINGS.points.map((p) => p.value);
@@ -147,7 +148,7 @@ const SavingsSample: FC<SampleProps> = ({ setPiece = false }) => (
 );
 
 /** Each new year's first point, under the debt chart. */
-const yearTicks = (points: readonly ChartPoint[]) =>
+const yearTicks = (points: ReadonlyArray<ChartPoint>) =>
   points.flatMap((p, index) =>
     index > 0 && p.tick !== points[index - 1]?.tick ? [{ label: p.tick, index }] : [],
   );

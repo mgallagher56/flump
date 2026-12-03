@@ -14,10 +14,12 @@ import {
   UpsertSnapshotResponse,
 } from "@flump/api-contract";
 import type { SnapshotPayload } from "@flump/finance-engine/check-in";
-import { type QueryClient, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useApi } from "./ApiProvider";
-import { type AppProfile, fetchProfile } from "./profile";
+import { fetchProfile } from "./profile";
+import type { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 
 /**
@@ -55,7 +57,9 @@ class NoApiClientError extends Error {
 }
 
 function need(api: ApiClient | null): ApiClient {
-  if (!api) throw new NoApiClientError();
+  if (!api) {
+    throw new NoApiClientError();
+  }
   return api;
 }
 
@@ -123,7 +127,9 @@ export function useCheckInQueries(): CheckInQueries {
     checkIns,
     refetch: () => {
       for (const q of [accounts, details, profile, checkIns]) {
-        if (q.isError) void q.refetch();
+        if (q.isError) {
+          void q.refetch();
+        }
       }
     },
     refreshAll: () =>

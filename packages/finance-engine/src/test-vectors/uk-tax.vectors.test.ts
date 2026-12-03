@@ -6,8 +6,8 @@ import {
   selectUkTaxVectors,
   UK_TAX_VECTOR_YEARS,
   UK_TAX_VECTORS,
-  type UkTaxVectorKind,
 } from "./uk-tax.vectors.js";
+import type { UkTaxVectorKind } from "./uk-tax.vectors.js";
 
 /**
  * Signed vectors are read from `signedOffBy`; no second list of ids is kept. The hash check in
@@ -64,7 +64,7 @@ describe("UK tax vector catalogue", () => {
     for (const v of UK_TAX_VECTORS) {
       expect(UK_TAX_VECTOR_YEARS, v.id).toContain(v.taxYear);
     }
-    const kinds: UkTaxVectorKind[] = [
+    const kinds: Array<UkTaxVectorKind> = [
       "incomeTax",
       "giftAid",
       "employeeNi",
@@ -95,12 +95,12 @@ describe("UK tax vector catalogue", () => {
   it("contains the key EWNI figures at the correct additional-rate threshold", () => {
     const get = (id: string) => UK_TAX_VECTORS.find((v) => v.id === id)?.expected;
     for (const y of ["2025-26", "2026-27"]) {
-      expect(get(`ewni.incomeTax.${y}.100000`)).toBe(27432);
-      expect(get(`ewni.incomeTax.${y}.110000`)).toBe(33432);
-      expect(get(`ewni.incomeTax.${y}.125140`)).toBe(42516);
-      expect(get(`ewni.incomeTax.${y}.150000`)).toBe(53703);
-      expect(get(`ewni.incomeTax.${y}.60000`)).toBe(11432);
-      expect(get(`ewni.giftAid.${y}.60000.net1000`)).toBe(11182);
+      expect(get(`ewni.incomeTax.${y}.100000`)).toBe(27_432);
+      expect(get(`ewni.incomeTax.${y}.110000`)).toBe(33_432);
+      expect(get(`ewni.incomeTax.${y}.125140`)).toBe(42_516);
+      expect(get(`ewni.incomeTax.${y}.150000`)).toBe(53_703);
+      expect(get(`ewni.incomeTax.${y}.60000`)).toBe(11_432);
+      expect(get(`ewni.giftAid.${y}.60000.net1000`)).toBe(11_182);
       expect(get(`employeeNi.${y}.60000`)).toBe(3210.6);
       expect(get(`employerNiSaving.${y}.60000.3000`)).toBe(450);
     }
@@ -108,8 +108,8 @@ describe("UK tax vector catalogue", () => {
     expect(get("studentLoan.2026-27.plan2.35000")).toBe(505.35);
     expect(get("scotland.incomeTax.2026-27.50000")).toBe(8982.05);
     // 2020/21-2022/23 additional rate starts at 150,000, not 125,140.
-    expect(get("ewni.incomeTax.2021-22.150000")).toBe(52460);
-    expect(get("ewni.incomeTax.2020-21.150000")).toBe(52500);
+    expect(get("ewni.incomeTax.2021-22.150000")).toBe(52_460);
+    expect(get("ewni.incomeTax.2020-21.150000")).toBe(52_500);
   });
 
   it("keeps approximated NI as UNVERIFIED; Plan 5 pre-2026 and taper-dependent pre-2023 vectors are VERIFIED (ITA 2007 s.35)", () => {
@@ -192,18 +192,18 @@ describe("Scottish Gift Aid band-extension vectors (ITA 2007 s.414(2)(b))", () =
     expect(get("scotland.giftAid.2025-26.30000.net1000")).toBe(3470.32);
     expect(get("scotland.giftAid.2025-26.28000.net1000")).toBe(3057.73);
     expect(get("scotland.giftAid.2025-26.29000.net1000")).toBe(3260.32);
-    expect(get("scotland.giftAid.2025-26.60000.net1000")).toBe(12938.8);
-    expect(get("scotland.giftAid.2025-26.70000.net4000")).toBe(16313.8);
-    expect(get("scotland.giftAid.2025-26.110000.net1000")).toBe(36920.05);
-    expect(get("scotland.giftAid.2025-26.130000.net1000")).toBe(49716.1);
+    expect(get("scotland.giftAid.2025-26.60000.net1000")).toBe(12_938.8);
+    expect(get("scotland.giftAid.2025-26.70000.net4000")).toBe(16_313.8);
+    expect(get("scotland.giftAid.2025-26.110000.net1000")).toBe(36_920.05);
+    expect(get("scotland.giftAid.2025-26.130000.net1000")).toBe(49_716.1);
     expect(get("scotland.giftAid.2026-27.30000.net1000")).toBe(3446.33);
-    expect(get("scotland.giftAid.2026-27.60000.net1000")).toBe(12907.05);
-    expect(get("scotland.giftAid.2026-27.110000.net1000")).toBe(36888.3);
+    expect(get("scotland.giftAid.2026-27.60000.net1000")).toBe(12_907.05);
+    expect(get("scotland.giftAid.2026-27.110000.net1000")).toBe(36_888.3);
     expect(get("scotland.giftAid.2020-21.30000.net1000")).toBe(3515.07);
     expect(get("scotland.giftAid.2020-21.26000.net1000")).toBe(2679.15);
     expect(get("scotland.giftAid.2020-21.27000.net1000")).toBe(2885.07);
-    expect(get("scotland.giftAid.2020-21.60000.net1000")).toBe(12879.07);
-    expect(get("scotland.giftAid.2020-21.110000.net1000")).toBe(35172.82);
-    expect(get("scotland.giftAid.2020-21.160000.net1000")).toBe(59441.57);
+    expect(get("scotland.giftAid.2020-21.60000.net1000")).toBe(12_879.07);
+    expect(get("scotland.giftAid.2020-21.110000.net1000")).toBe(35_172.82);
+    expect(get("scotland.giftAid.2020-21.160000.net1000")).toBe(59_441.57);
   });
 });

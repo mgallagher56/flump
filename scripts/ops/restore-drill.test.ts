@@ -7,7 +7,7 @@ import { isolatedPath } from "../lib/fake-bin";
 const SCRIPT = resolve(import.meta.dir, "restore-drill.sh");
 
 // Argument validation runs before Docker is touched, so these need no Docker daemon.
-function run(args: string[], env: Record<string, string> = {}) {
+function run(args: Array<string>, env: Record<string, string> = {}) {
   const proc = Bun.spawnSync(["bash", SCRIPT, ...args], {
     env: { ...process.env, OWNER: "", ...env },
     stdout: "pipe",

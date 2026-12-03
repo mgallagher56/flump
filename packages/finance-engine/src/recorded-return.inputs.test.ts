@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { estimateRecordedReturn, type RecordedBalance } from "./recorded-return.js";
+import { estimateRecordedReturn } from "./recorded-return.js";
+import type { RecordedBalance } from "./recorded-return.js";
 
 const bal = (year: number, month: number, value: number): RecordedBalance => ({
   year,
@@ -15,7 +16,9 @@ describe("estimateRecordedReturn contribution setting", () => {
   it("counts a missing contribution setting as nothing paid in", () => {
     const result = estimateRecordedReturn({ balances });
     expect(result.status).toBe("ok");
-    if (result.status !== "ok") return;
+    if (result.status !== "ok") {
+      return;
+    }
     expect(result.monthlyContribution).toBe(0);
     expect(result.overall.months).toBe(2);
     // toBeCloseTo: the chained ratios carry floating point error.
@@ -26,7 +29,9 @@ describe("estimateRecordedReturn contribution setting", () => {
     for (const monthlyContribution of [Number.NaN, Number.POSITIVE_INFINITY]) {
       const result = estimateRecordedReturn({ balances, monthlyContribution });
       expect(result.status).toBe("ok");
-      if (result.status !== "ok") return;
+      if (result.status !== "ok") {
+        return;
+      }
       expect(result.monthlyContribution).toBe(0);
       expect(result.overall.return).toBeCloseTo(0.02, 10);
     }
@@ -37,7 +42,7 @@ describe("estimateRecordedReturn impossible months", () => {
   // Each case is three good months rising 1,000, 1,010, 1,020 (0.02 overall, see above) plus one
   // impossible entry given last. Read as a month, the impossible entry would land on one of the
   // good months and replace its balance with 9,999, a jump far beyond 25%. Ignoring it keeps 0.02.
-  const cases: { name: string; good: RecordedBalance[]; bad: RecordedBalance }[] = [
+  const cases: Array<{ name: string; good: Array<RecordedBalance>; bad: RecordedBalance }> = [
     {
       name: "a year that is not a whole number",
       // 2024.5 * 12 + 0 is the same month index as July 2024 (2024 * 12 + 6).
@@ -62,7 +67,9 @@ describe("estimateRecordedReturn impossible months", () => {
     it(`ignores a balance with ${name}`, () => {
       const result = estimateRecordedReturn({ balances: [...good, bad] });
       expect(result.status).toBe("ok");
-      if (result.status !== "ok") return;
+      if (result.status !== "ok") {
+        return;
+      }
       expect(result.overall.months).toBe(2);
       expect(result.overall.return).toBeCloseTo(0.02, 10);
     });
@@ -82,15 +89,19 @@ describe("estimateRecordedReturn annualising", () => {
     // 13 balances, Jan 2024 to Jan 2025, each 1% above the last: 12 monthly returns of 0.01.
     // Total 1.01^12 - 1 = 0.126825030131969 (bc). Annualised over 12 months the power is 12 / 12,
     // so the figure is the same 0.126825.
-    const balances: RecordedBalance[] = [];
+    const balances: Array<RecordedBalance> = [];
     let value = 1000;
     for (let i = 0; i <= 12; i++) {
-      if (i > 0) value *= 1.01;
+      if (i > 0) {
+        value *= 1.01;
+      }
       balances.push(bal(2024 + Math.floor(i / 12), (i % 12) + 1, value));
     }
     const result = estimateRecordedReturn({ balances });
     expect(result.status).toBe("ok");
-    if (result.status !== "ok") return;
+    if (result.status !== "ok") {
+      return;
+    }
     expect(result.overall.months).toBe(12);
     expect(result.overall.annualised).toBe(true);
     expect(result.overall.return).toBeCloseTo(0.126825030131969, 10);

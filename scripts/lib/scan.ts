@@ -23,16 +23,20 @@ export function shouldSkip(relPath: string): boolean {
   );
 }
 
-export function collectFiles(root = repoRoot, dirs = SCAN_DIRS): string[] {
-  const out: string[] = [];
+export function collectFiles(root = repoRoot, dirs = SCAN_DIRS): Array<string> {
+  const out: Array<string> = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
       const full = join(dir, name);
       if (statSync(full).isDirectory()) {
-        if (!SKIP_DIRS.has(name)) walk(full);
+        if (!SKIP_DIRS.has(name)) {
+          walk(full);
+        }
       } else {
         const rel = relative(root, full).split("\\").join("/");
-        if (!shouldSkip(rel)) out.push(rel);
+        if (!shouldSkip(rel)) {
+          out.push(rel);
+        }
       }
     }
   };
@@ -49,7 +53,7 @@ export function collectFiles(root = repoRoot, dirs = SCAN_DIRS): string[] {
  * local files are never listed, so a ratchet gives the same answer on every machine and in CI.
  * A tracked file deleted in the working tree is left out.
  */
-export function trackedFiles(root = repoRoot, dirs: string[] = []): string[] {
+export function trackedFiles(root = repoRoot, dirs: Array<string> = []): Array<string> {
   return execFileSync("git", ["ls-files", "-z", "--cached", "--", ...dirs], {
     cwd: root,
     encoding: "utf8",
@@ -61,7 +65,7 @@ export function trackedFiles(root = repoRoot, dirs: string[] = []): string[] {
 }
 
 /** collectFiles over tracked files only: same skips, but untracked local files never count. */
-export function collectTrackedFiles(root = repoRoot, dirs = SCAN_DIRS): string[] {
+export function collectTrackedFiles(root = repoRoot, dirs = SCAN_DIRS): Array<string> {
   return trackedFiles(root, dirs).filter(
     (rel) => !shouldSkip(rel) && !rel.split("/").some((part) => SKIP_DIRS.has(part)),
   );

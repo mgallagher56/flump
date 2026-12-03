@@ -1,6 +1,8 @@
 /** Markdown and agent rule files whose prose follows the copy law's no-em-dash rule. */
 export function isDashCheckedFile(file: string): boolean {
-  if (/(^|\/)CHANGELOG\.md$/.test(file)) return false; // written by release-please
+  if (/(^|\/)CHANGELOG\.md$/.test(file)) {
+    return false;
+  } // written by release-please
   return /\.mdx?$/.test(file) || file === ".cursorrules";
 }
 

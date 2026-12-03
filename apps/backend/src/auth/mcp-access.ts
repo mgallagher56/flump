@@ -1,10 +1,5 @@
-import {
-  type CanActivate,
-  type ExecutionContext,
-  Injectable,
-  NotFoundException,
-  ServiceUnavailableException,
-} from "@nestjs/common";
+import { Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import type { CanActivate, ExecutionContext } from "@nestjs/common";
 
 type Env = Record<string, string | undefined>;
 
@@ -22,7 +17,7 @@ export function mcpOpenAccessBootWarning(env: Env): string | null {
   return null;
 }
 
-function parseOriginList(env: Env): string[] {
+function parseOriginList(env: Env): Array<string> {
   return (env.MCP_ALLOWED_ORIGINS ?? "")
     .split(",")
     .map((o) => o.trim().replace(/\/+$/, ""))
@@ -39,14 +34,14 @@ export interface McpAccessConfig {
   /** `MCP_OPEN_ACCESS`: true opens MCP to everyone. Unset means off in production-like environments, on elsewhere. */
   openAccess: boolean;
   /** `MCP_ALLOWED_USER_IDS`: comma-separated WorkOS user ids. */
-  allowedUserIds: string[];
+  allowedUserIds: Array<string>;
   /**
    * `MCP_ALLOWED_ORIGINS` (E20-N18): comma-separated browser origins that may call /mcp. Default
    * empty in every environment, so any request carrying an `Origin` header is rejected with 403.
    * Requests without an Origin (Claude/ChatGPT connectors, CLIs and other non-browser clients)
    * are unaffected.
    */
-  allowedOrigins: string[];
+  allowedOrigins: Array<string>;
 }
 
 /**
@@ -68,7 +63,9 @@ export function readMcpAccessConfig(env: Env): McpAccessConfig {
 }
 
 export function isMcpUserAllowed(config: McpAccessConfig, userId: string | undefined): boolean {
-  if (config.openAccess) return true;
+  if (config.openAccess) {
+    return true;
+  }
   return Boolean(userId && config.allowedUserIds.includes(userId));
 }
 
@@ -76,7 +73,9 @@ export function isMcpUserAllowed(config: McpAccessConfig, userId: string | undef
 @Injectable()
 export class McpKillSwitchGuard implements CanActivate {
   canActivate(_context: ExecutionContext): boolean {
-    if (readMcpAccessConfig(process.env).enabled) return true;
+    if (readMcpAccessConfig(process.env).enabled) {
+      return true;
+    }
     throw new ServiceUnavailableException({
       statusCode: 503,
       error: "mcp_disabled",
@@ -90,7 +89,9 @@ export class McpKillSwitchGuard implements CanActivate {
 export class McpAllowlistGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();
-    if (isMcpUserAllowed(readMcpAccessConfig(process.env), request.user?.id)) return true;
+    if (isMcpUserAllowed(readMcpAccessConfig(process.env), request.user?.id)) {
+      return true;
+    }
     throw new NotFoundException({
       statusCode: 404,
       error: "feature_disabled",
@@ -107,6 +108,8 @@ export function mcpAllowedOriginsBootWarning(env: Env): string | null {
   const bad = parseOriginList(env).filter(
     (o) => isDroppedOrigin(o) || !/^https?:\/\/[^/\s]+$/i.test(o),
   );
-  if (bad.length === 0) return null;
+  if (bad.length === 0) {
+    return null;
+  }
   return `MCP_ALLOWED_ORIGINS has invalid entries (${bad.join(", ")}); "*" and "null" are ignored and entries without an http(s) scheme never match. Use exact origins such as https://app.example.com.`;
 }

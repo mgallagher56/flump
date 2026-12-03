@@ -30,7 +30,7 @@ function build() {
     { id: "a1", name: "Current", type: "Current", balance: 6000 },
   ]);
   const getAccountDetails = vi.fn(async () => []);
-  const getProfile = vi.fn(async () => ({ annualSalary: 30000, pensionPercent: 5 }));
+  const getProfile = vi.fn(async () => ({ annualSalary: 30_000, pensionPercent: 5 }));
   const service = new FinancialPictureService(
     { find: budgetFind } as never,
     { find: taxFind } as never,

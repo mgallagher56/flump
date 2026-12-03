@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vite-plus/test";
 import { UK_TAX_VECTORS } from "../../test-vectors/uk-tax.vectors.js";
-import { type Figure, figureUnknown, isFigureKnown } from "../figure.js";
+import { figureUnknown, isFigureKnown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { ProfileFacts } from "../input.js";
 import { profileFactsFromProfile } from "../input.js";
 import {
   ASSUMED_NO_STUDENT_LOAN_NOTE,
   ASSUMED_REGION_NOTE,
   selectTakeHome,
-  type TakeHome,
   takeHomeLeavesOut,
 } from "./take-home.js";
+import type { TakeHome } from "./take-home.js";
 
 const FACTS: ProfileFacts = {
-  annualSalary: 50000,
+  annualSalary: 50_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -21,7 +22,9 @@ const FACTS: ProfileFacts = {
 };
 
 function value(fig: Figure<TakeHome>): TakeHome {
-  if (!isFigureKnown(fig)) throw new Error(`expected known, got unknown: ${JSON.stringify(fig)}`);
+  if (!isFigureKnown(fig)) {
+    throw new Error(`expected known, got unknown: ${JSON.stringify(fig)}`);
+  }
   return fig.value;
 }
 
@@ -44,7 +47,7 @@ describe("selectTakeHome", () => {
   });
 
   it("applies a Plan 2 student loan at £38,000", () => {
-    const base = { ...FACTS, annualSalary: 38000 };
+    const base = { ...FACTS, annualSalary: 38_000 };
     const none = value(selectTakeHome(base, opts));
     const plan2 = value(selectTakeHome({ ...base, studentLoanPlans: ["PLAN_2"] }, opts));
     expect(none.studentLoan).toBe(0);
@@ -55,12 +58,12 @@ describe("selectTakeHome", () => {
   it("prefers an undergraduate plan over postgraduate", () => {
     const fig = value(
       selectTakeHome(
-        { ...FACTS, annualSalary: 38000, studentLoanPlans: ["POSTGRAD", "PLAN_2"] },
+        { ...FACTS, annualSalary: 38_000, studentLoanPlans: ["POSTGRAD", "PLAN_2"] },
         opts,
       ),
     );
     const plan2 = value(
-      selectTakeHome({ ...FACTS, annualSalary: 38000, studentLoanPlans: ["PLAN_2"] }, opts),
+      selectTakeHome({ ...FACTS, annualSalary: 38_000, studentLoanPlans: ["PLAN_2"] }, opts),
     );
     expect(fig.studentLoan).toBe(plan2.studentLoan);
   });
@@ -144,16 +147,16 @@ describe("selectTakeHome", () => {
     // £40,000 with 5% sacrificed: pay 38,000; tax (38,000 - 12,570) x 20% = 5,086;
     // NI (38,000 - 12,570) x 8% = 2,034.40; net 30,879.60.
     const fig = selectTakeHome(
-      { ...FACTS, annualSalary: 40000, pensionPercent: 5, isSalarySacrifice: true },
+      { ...FACTS, annualSalary: 40_000, pensionPercent: 5, isSalarySacrifice: true },
       opts,
     );
-    expect(value(fig)).toMatchObject({ pension: 2000, annual: 30880, monthly: 2573 });
+    expect(value(fig)).toMatchObject({ pension: 2000, annual: 30_880, monthly: 2573 });
     expect(value(fig).incomeTax).toBeCloseTo(5086, 2);
     expect(value(fig).nationalInsurance).toBeCloseTo(2034.4, 2);
   });
 
   it("combines Scottish bands with a Plan 2 loan; the loan does not depend on region", () => {
-    const base = { ...FACTS, annualSalary: 38000, studentLoanPlans: ["PLAN_2"] };
+    const base = { ...FACTS, annualSalary: 38_000, studentLoanPlans: ["PLAN_2"] };
     const scot = value(selectTakeHome({ ...base, taxRegion: "SCOTLAND" }, opts));
     const eng = value(selectTakeHome({ ...base, taxRegion: "ENGLAND" }, opts));
     expect(scot.region).toBe("SCOTLAND");
@@ -179,7 +182,7 @@ describe("selectTakeHome", () => {
     expect(Number.isInteger(v.monthly)).toBe(true);
     expect(Number.isInteger(v.annual)).toBe(true);
     expect(v.annual).toBe(
-      Math.round(50000 - v.pension - v.incomeTax - v.nationalInsurance - v.studentLoan),
+      Math.round(50_000 - v.pension - v.incomeTax - v.nationalInsurance - v.studentLoan),
     );
     expect(v.taxYear).toBe("2026/27");
   });
@@ -221,7 +224,7 @@ describe("profileFactsFromProfile", () => {
       isSalarySacrifice: false,
     });
     expect(facts).toMatchObject({
-      annualSalary: 42000,
+      annualSalary: 42_000,
       pensionPercent: 0,
       studentLoanPlans: [],
       isSalarySacrifice: false,
@@ -245,7 +248,7 @@ describe("profileFactsFromProfile", () => {
 // user's answer, including exactly 5% and 3%, and an unset rate is unknown, never 5% or 0.
 describe("pension answers (slice 6)", () => {
   const employee30k: ProfileFacts = {
-    annualSalary: 30000,
+    annualSalary: 30_000,
     employmentType: "employed",
     taxRegion: "ENGLAND",
     studentLoanPlans: [],
@@ -274,7 +277,7 @@ describe("pension answers (slice 6)", () => {
     // Tax (30,000 - 1,500 - 12,570) x 20% = 3,186. NI (30,000 - 12,570) x 8% = 1,394.40.
     // Take-home 30,000 - 1,500 - 3,186 - 1,394.40 = 23,919.60 a year; / 12 = 1,993.30 -> £1,993.
     const v = value(selectTakeHome({ ...employee30k, pensionPercent: 5 }, opts));
-    expect(v).toMatchObject({ basis: "worked-out", annual: 23920, monthly: 1993, pension: 1500 });
+    expect(v).toMatchObject({ basis: "worked-out", annual: 23_920, monthly: 1993, pension: 1500 });
   });
 
   it("a chosen 5% with salary sacrifice is kept as chosen: £2,003 a month", () => {
@@ -283,7 +286,7 @@ describe("pension answers (slice 6)", () => {
     // 24,039.60; / 12 = 2,003.30 -> £2,003. (Before slice 6 a stored true beside 5% and 3% was
     // read as not set.)
     const facts = profileFactsFromProfile({
-      annualSalary: 30000,
+      annualSalary: 30_000,
       employmentType: "employed",
       taxRegion: "ENGLAND",
       studentLoanPlans: [],
@@ -327,7 +330,7 @@ describe("typed take-home (slice 6)", () => {
       value: {
         basis: "typed",
         monthly: 2500,
-        annual: 30000,
+        annual: 30_000,
         incomeTax: null,
         nationalInsurance: null,
         studentLoan: null,
@@ -349,7 +352,7 @@ describe("typed take-home (slice 6)", () => {
       selectTakeHome(
         {
           ...typedOnly,
-          annualSalary: 30000,
+          annualSalary: 30_000,
           pensionPercent: 5,
           isSalarySacrifice: false,
           taxRegion: "ENGLAND",
@@ -401,7 +404,7 @@ describe("typed take-home: when it is used", () => {
 // rate band (FA 2004 s.192; ITA 2007 s.414 by analogy).
 describe("pension method answers", () => {
   const selfEmployed80k: ProfileFacts = {
-    annualSalary: 80000,
+    annualSalary: 80_000,
     employmentType: "self-employed",
     taxRegion: "ENGLAND",
     studentLoanPlans: [],
@@ -418,7 +421,7 @@ describe("pension method answers", () => {
     const v = value(
       selectTakeHome({ ...selfEmployed80k, pensionMethod: "relief-at-source" }, opts),
     );
-    expect(v.incomeTax).toBe(18632);
+    expect(v.incomeTax).toBe(18_632);
     // Floating point: 2,856.60 to the penny.
     expect(v.nationalInsurance).toBeCloseTo(2856.6, 2);
     expect(v.pension).toBe(3200);
@@ -431,7 +434,7 @@ describe("pension method answers", () => {
     const v = value(
       selectTakeHome({ ...selfEmployed80k, pensionMethod: "salary-sacrifice" }, opts),
     );
-    expect(v.incomeTax).toBe(17832);
+    expect(v.incomeTax).toBe(17_832);
     expect(v.pension).toBe(4000);
   });
 
@@ -442,7 +445,7 @@ describe("pension method answers", () => {
     const v = value(
       selectTakeHome(
         {
-          annualSalary: 30000,
+          annualSalary: 30_000,
           employmentType: "employed",
           taxRegion: "ENGLAND",
           studentLoanPlans: [],

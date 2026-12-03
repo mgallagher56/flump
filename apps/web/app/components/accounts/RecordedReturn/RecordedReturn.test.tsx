@@ -52,7 +52,9 @@ describe("recordedReturnBalances", () => {
     const balances = recordedReturnBalances([...recorded, ...confirmed]);
     expect(balances).toHaveLength(13);
     const result = estimateRecordedReturn({ balances, monthlyContribution: null });
-    if (result.status !== "ok") throw new Error(`expected ok, got ${result.status}`);
+    if (result.status !== "ok") {
+      throw new Error(`expected ok, got ${result.status}`);
+    }
     expect(result.overall.months).toBe(12);
     expect(result.overall.return).toBeCloseTo(0.1268, 4);
   });

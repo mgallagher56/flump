@@ -52,7 +52,9 @@ describe("AppController", () => {
       BETA_OPEN: "",
     };
     const read = (env: Record<string, string>) => {
-      for (const [key, value] of Object.entries({ ...BASE, ...env })) vi.stubEnv(key, value);
+      for (const [key, value] of Object.entries({ ...BASE, ...env })) {
+        vi.stubEnv(key, value);
+      }
       try {
         const setHeader = vi.fn();
         const body = new AppController(new AppService(), bootConfig()).getBetaMode({
@@ -105,7 +107,9 @@ describe("AppController", () => {
       });
       expect(Object.keys(body)).toEqual(["inviteOnly"]);
       const text = JSON.stringify(body);
-      for (const leak of ["@", "example", "user_", "2", "4"]) expect(text).not.toContain(leak);
+      for (const leak of ["@", "example", "user_", "2", "4"]) {
+        expect(text).not.toContain(leak);
+      }
       expect(setHeader).toHaveBeenCalledWith("Cache-Control", "no-store");
       // The only header it sets: never a cookie.
       expect(setHeader).toHaveBeenCalledTimes(1);

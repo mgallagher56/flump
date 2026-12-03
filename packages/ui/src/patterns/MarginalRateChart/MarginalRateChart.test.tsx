@@ -443,8 +443,12 @@ describe("MarginalRateChart data handling", () => {
 
   it("keeps a focused marker's tooltip when the pointer leaves another marker", () => {
     renderChart();
-    const [first, second] = screen.getAllByTestId("marginal-rate-threshold-hit") as HTMLElement[];
-    if (!first || !second) throw new Error("needs two markers");
+    const [first, second] = screen.getAllByTestId(
+      "marginal-rate-threshold-hit",
+    ) as Array<HTMLElement>;
+    if (!first || !second) {
+      throw new Error("needs two markers");
+    }
     fireEvent.mouseEnter(second);
     fireEvent.focus(first);
     fireEvent.mouseLeave(second);

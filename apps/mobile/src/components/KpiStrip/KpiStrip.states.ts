@@ -131,7 +131,7 @@ export const kpiStripStates = {
   /** The Mortgage screen's three figures, stacked (S11), loan to value left out with its reason. */
   mortgageFigures: {
     items: [
-      { key: "balance", label: "Remaining balance", value: 186000 },
+      { key: "balance", label: "Remaining balance", value: 186_000 },
       { key: "rate", label: "Interest rate", value: null, text: "4.5%" },
       {
         key: "ltv",

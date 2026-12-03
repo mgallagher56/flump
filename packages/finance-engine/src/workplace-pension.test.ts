@@ -34,14 +34,14 @@ describe("calculateWorkplacePensionContributions", () => {
         .pensionableSalary;
     expect(at(50_000)).toBe(50_000 - UK_QUALIFYING_EARNINGS_LOWER);
     expect(at(60_000)).toBe(UK_QUALIFYING_EARNINGS_UPPER - UK_QUALIFYING_EARNINGS_LOWER);
-    expect(at(5_000)).toBe(0);
+    expect(at(5000)).toBe(0);
   });
 
   it("adds the employer's National Insurance only for salary sacrifice passed on", () => {
     const sacrifice = { ...base, isSalarySacrifice: true };
     expect(calculateWorkplacePensionContributions(sacrifice).monthlyEmployerNi).toBe(0);
     const passed = calculateWorkplacePensionContributions({ ...sacrifice, passEmployerNi: true });
-    expect(passed.monthlyEmployerNi).toBeCloseTo(calculateEmployerNISavings(50_000, 2_500) / 12, 6);
+    expect(passed.monthlyEmployerNi).toBeCloseTo(calculateEmployerNISavings(50_000, 2500) / 12, 6);
     expect(passed.monthlyEmployer).toBeCloseTo(125 + passed.monthlyEmployerNi, 6);
   });
 
@@ -144,10 +144,10 @@ describe("contributionMonthlyFromPercent", () => {
     // £60,000 is capped at the upper limit: 50,270 − 6,240 = 44,030; × 0.05 = 2,201.50; ÷ 12.
     expect(
       contributionMonthlyFromPercent(5, { annualSalary: 60_000, useQualifyingEarnings: true }),
-    ).toBeCloseTo(2_201.5 / 12, 10);
+    ).toBeCloseTo(2201.5 / 12, 10);
     // £6,000 is under the lower limit: no pay counts, so 5% of it is £0.
     expect(
-      contributionMonthlyFromPercent(5, { annualSalary: 6_000, useQualifyingEarnings: true }),
+      contributionMonthlyFromPercent(5, { annualSalary: 6000, useQualifyingEarnings: true }),
     ).toBe(0);
   });
 
@@ -203,7 +203,7 @@ describe("contributionPercentFromMonthly", () => {
     expect(contributionPercentFromMonthly(null, { annualSalary: 30_000 })).toBeNull();
     // Under the qualifying earnings band no pay counts, so there is nothing to divide by.
     expect(
-      contributionPercentFromMonthly(100, { annualSalary: 6_000, useQualifyingEarnings: true }),
+      contributionPercentFromMonthly(100, { annualSalary: 6000, useQualifyingEarnings: true }),
     ).toBeNull();
   });
 });
@@ -225,7 +225,7 @@ describe("workplaceSalaryNotSet", () => {
   });
 
   it("is false with a salary, with no rate saved, or with no workplace scheme", () => {
-    expect(workplaceSalaryNotSet({ pensionPercent: 5, annualSalary: 30000 })).toBe(false);
+    expect(workplaceSalaryNotSet({ pensionPercent: 5, annualSalary: 30_000 })).toBe(false);
     expect(workplaceSalaryNotSet({ pensionPercent: null, pensionEmployerPercent: null })).toBe(
       false,
     );

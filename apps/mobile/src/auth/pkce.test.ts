@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import { base64Url, createPkce, createState, type PkceCrypto } from "./pkce";
+import { base64Url, createPkce, createState } from "./pkce";
+import type { PkceCrypto } from "./pkce";
 
 const nodeCrypto: PkceCrypto = {
   randomBytes: (n) => new Uint8Array(randomBytes(n)),
@@ -26,7 +27,7 @@ describe("pkce", () => {
   });
 
   it("asks for 32 random bytes for the verifier and 16 for the state", async () => {
-    const asked: number[] = [];
+    const asked: Array<number> = [];
     const counting: PkceCrypto = {
       ...nodeCrypto,
       randomBytes: (n) => {

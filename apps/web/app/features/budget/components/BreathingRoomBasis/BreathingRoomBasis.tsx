@@ -1,21 +1,19 @@
-import {
-  type BreathingRoomFixedReason,
-  type RawAccount,
-  type RawAccountDetail,
-  selectBreathingRoomBasis,
-} from "@flump/finance-engine";
+import { selectBreathingRoomBasis } from "@flump/finance-engine";
+import type { BreathingRoomFixedReason, RawAccount, RawAccountDetail } from "@flump/finance-engine";
 import { CollapsibleDrawer, IconTile, Money, Switch } from "@repo/ui";
 import { Landmark, ListChecks } from "lucide-react";
-import { type FC, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FC } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
-import { type BudgetEntry, getCategoryLabel } from "~/types/budget";
+import { getCategoryLabel } from "~/types/budget";
+import type { BudgetEntry } from "~/types/budget";
 import { breathingRoomBasis } from "./BreathingRoomBasis.styles";
 
 export interface BreathingRoomBasisProps {
   /** The page's rows, linked ones included (they show as always counted). */
-  entries: BudgetEntry[];
-  accounts: readonly RawAccount[];
-  accountDetails: readonly RawAccountDetail[];
+  entries: Array<BudgetEntry>;
+  accounts: ReadonlyArray<RawAccount>;
+  accountDetails: ReadonlyArray<RawAccountDetail>;
   /**
    * Saves one entry's Essential flag: the one stored value the editor's Essential switch also
    * reads and writes (owner item 32b). Rejects on failure (the page shows the error).
@@ -51,7 +49,9 @@ export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
   );
 
   const toggle = async (entry: BudgetEntry, next: boolean) => {
-    if (pendingIds.has(entry.id)) return;
+    if (pendingIds.has(entry.id)) {
+      return;
+    }
     setPendingIds((prev) => new Set(prev).add(entry.id));
     try {
       await onSetEssential(entry.id, next);
@@ -135,7 +135,7 @@ export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
                           {reason ? `. ${reason}` : null}
                         </span>
                       }
-                      id={`breathing-basis-essential-${entry.id.replace(/[^a-z0-9-]/gi, "-")}`}
+                      id={`breathing-basis-essential-${entry.id.replaceAll(/[^a-z0-9-]/gi, "-")}`}
                       label={entry.name}
                       onChange={(event) => void toggle(entry, event.target.checked)}
                     />

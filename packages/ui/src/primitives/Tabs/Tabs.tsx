@@ -1,8 +1,6 @@
 import * as RadixTabs from "@radix-ui/react-tabs";
 import {
   createContext,
-  type FC,
-  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -10,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { tabPanel, tabsList, tabsRoot, tabsScroller, tabTrigger } from "./Tabs.styles";
 
@@ -19,11 +18,16 @@ import { tabPanel, tabsList, tabsRoot, tabsScroller, tabTrigger } from "./Tabs.s
  */
 export const scrollSelectedTabIntoView = (scroller: HTMLElement | null): void => {
   const active = scroller?.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
-  if (!scroller || !active) return;
+  if (!scroller || !active) {
+    return;
+  }
   const box = scroller.getBoundingClientRect();
   const tab = active.getBoundingClientRect();
-  if (tab.left < box.left) scroller.scrollLeft -= box.left - tab.left;
-  else if (tab.right > box.right) scroller.scrollLeft += tab.right - box.right;
+  if (tab.left < box.left) {
+    scroller.scrollLeft -= box.left - tab.left;
+  } else if (tab.right > box.right) {
+    scroller.scrollLeft += tab.right - box.right;
+  }
 };
 
 /**
@@ -32,7 +36,9 @@ export const scrollSelectedTabIntoView = (scroller: HTMLElement | null): void =>
  * carries neither attribute and draws no fade.
  */
 export const updateOverflowCue = (scroller: HTMLElement | null): void => {
-  if (!scroller) return;
+  if (!scroller) {
+    return;
+  }
   const max = scroller.scrollWidth - scroller.clientWidth;
   scroller.toggleAttribute("data-overflow-start", max > 1 && scroller.scrollLeft > 1);
   scroller.toggleAttribute("data-overflow-end", max > 1 && scroller.scrollLeft < max - 1);
@@ -84,7 +90,9 @@ const endPress = () => {
   }, 0);
 };
 const markIfPressed = (event: { currentTarget: HTMLElement }) => {
-  if (pressedTab === event.currentTarget) event.currentTarget.setAttribute(POINTER_FOCUS, "");
+  if (pressedTab === event.currentTarget) {
+    event.currentTarget.setAttribute(POINTER_FOCUS, "");
+  }
 };
 const clearPointerFocus = (event: { currentTarget: HTMLElement }) =>
   event.currentTarget.removeAttribute(POINTER_FOCUS);
@@ -98,7 +106,7 @@ export interface TabItem {
 }
 
 export interface TabsProps {
-  items: TabItem[];
+  items: Array<TabItem>;
   value: string;
   onValueChange: (value: string) => void;
   className?: string;
@@ -175,10 +183,14 @@ const TabPanel: FC<InternalPanelProps> = ({
   // content, re-checked whenever its content changes.
   const [inTabOrder, setInTabOrder] = useState(true);
   useEffect(() => {
-    if (!node) return;
+    if (!node) {
+      return;
+    }
     const update = () => setInTabOrder(!hasFocusableContent(node));
     update();
-    if (typeof MutationObserver !== "function") return;
+    if (typeof MutationObserver !== "function") {
+      return;
+    }
     const observer = new MutationObserver(update);
     observer.observe(node, {
       childList: true,
@@ -229,10 +241,15 @@ const TabsRoot: FC<TabsProps> = ({
   const [mounted, setMountedState] = useState<ReadonlySet<string>>(() => new Set());
   const setMounted = useCallback((panelValue: string, isMounted: boolean) => {
     setMountedState((prev) => {
-      if (prev.has(panelValue) === isMounted) return prev;
+      if (prev.has(panelValue) === isMounted) {
+        return prev;
+      }
       const next = new Set(prev);
-      if (isMounted) next.add(panelValue);
-      else next.delete(panelValue);
+      if (isMounted) {
+        next.add(panelValue);
+      } else {
+        next.delete(panelValue);
+      }
       return next;
     });
   }, []);
@@ -249,13 +266,17 @@ const TabsRoot: FC<TabsProps> = ({
   // render has no cue and nothing to mismatch on hydration. Re-measured when the items change.
   useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!scroller) return;
+    if (!scroller) {
+      return;
+    }
     const update = () => updateOverflowCue(scroller);
     update();
     scroller.addEventListener("scroll", update, { passive: true });
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
     observer?.observe(scroller);
-    if (scroller.firstElementChild) observer?.observe(scroller.firstElementChild);
+    if (scroller.firstElementChild) {
+      observer?.observe(scroller.firstElementChild);
+    }
     return () => {
       scroller.removeEventListener("scroll", update);
       observer?.disconnect();

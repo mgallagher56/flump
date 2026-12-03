@@ -22,15 +22,15 @@ const FILLED = [
     id: "acc-2",
     name: "Cash ISA",
     type: "Saving",
-    balance: 12000,
+    balance: 12_000,
     interestRate: 4,
     monthlyContribution: 200,
   },
 ];
 
 const loader = vi.hoisted(() => ({
-  accounts: [] as unknown[],
-  accountDetails: [] as unknown[],
+  accounts: [] as Array<unknown>,
+  accountDetails: [] as Array<unknown>,
   /** Loader fields to send as they are, in place of the ones built from the picture. */
   overrides: {} as Record<string, unknown>,
 }));
@@ -210,7 +210,7 @@ describe("SavingsContainer", () => {
         name: "Joint saver",
         type: "Saving",
         accountSubtype: "easy_access",
-        balance: 10000,
+        balance: 10_000,
         interestRate: 5,
         monthlyContribution: 200,
         ownership: "joint",

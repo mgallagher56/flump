@@ -1,5 +1,6 @@
 import "reflect-metadata";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
@@ -43,7 +44,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     afterEach(async () => {
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
     const insertAccount = async (name: string, type: string, balance: number): Promise<string> => {
@@ -70,7 +73,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       asOfDate: string;
       importBatchId: string | null;
     }
-    const history = async (accountId: string): Promise<HistoryRow[]> =>
+    const history = async (accountId: string): Promise<Array<HistoryRow>> =>
       ds.query(
         `SELECT month, value::float AS value, source, as_of_date::text AS "asOfDate",
                 import_batch_id AS "importBatchId"

@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { MomentTimeline } from "../../motion/moments/arrive";
 import { plotPath, pointAt, readoutWidth, shareFromTop } from "./chartGeometry";
 import { drawChartMoment, placeChart, settleDrawnCharts } from "./drawChartMoment";
-import { DrawnLineChart, type DrawnLineChartProps } from "./DrawnLineChart";
+import { DrawnLineChart } from "./DrawnLineChart";
+import type { DrawnLineChartProps } from "./DrawnLineChart";
 
 const PROPS: DrawnLineChartProps = {
   id: "test",

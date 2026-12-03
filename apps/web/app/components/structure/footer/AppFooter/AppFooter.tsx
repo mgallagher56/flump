@@ -1,5 +1,6 @@
 import { shortCompanyLine } from "@flump/business-details";
-import { HomeLogo, SiteFooter, type SiteFooterLink, type SiteFooterRenderLink } from "@repo/ui";
+import { HomeLogo, SiteFooter } from "@repo/ui";
+import type { SiteFooterLink, SiteFooterRenderLink } from "@repo/ui";
 import type { FC } from "react";
 import { Link as RouterLink } from "react-router";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
@@ -23,7 +24,7 @@ const renderLink: SiteFooterRenderLink = (link, className, children) => (
  * Privacy and Terms join from 1024px and open the marketing site, the one home of the legal pages;
  * all four legal pages are linked from Settings, "Data and export", at every width.
  */
-export const APP_FOOTER_LINKS: SiteFooterLink[] = [
+export const APP_FOOTER_LINKS: Array<SiteFooterLink> = [
   { key: "settings", label: "Settings", href: "/app/profile" },
   { key: "security", label: "Security", href: "/app/profile?tab=security", show: "fromMd" },
   { key: "data", label: "Data and export", href: "/app/profile?tab=data", show: "fromMd" },
@@ -38,7 +39,7 @@ export const APP_FOOTER_LINKS: SiteFooterLink[] = [
 ];
 
 /** Privacy and Terms, on the marketing site, from 1024px (seven links do not fit at 768px). */
-export const appFooterLegalLinks = (marketingOrigin: string): SiteFooterLink[] => [
+export const appFooterLegalLinks = (marketingOrigin: string): Array<SiteFooterLink> => [
   {
     key: "privacy",
     label: "Privacy",

@@ -14,7 +14,8 @@ import {
   TOOL_SCOPES,
   withScopeEnforcement,
 } from "./scopes.js";
-import { hashPatToken, TokenVerifier, type VerifiedToken } from "./token-verifier.js";
+import { hashPatToken, TokenVerifier } from "./token-verifier.js";
+import type { VerifiedToken } from "./token-verifier.js";
 
 const CALL_ARGS = MINIMAL_TOOL_ARGS;
 function token(scopes: VerifiedToken["scopes"]): VerifiedToken {
@@ -68,7 +69,7 @@ describe("scope helpers", () => {
     const scoped = withScopeEnforcement(fake, ["mcp:read:full"]);
     expect(() => scoped.registerTool("unlisted", {}, async () => ({}))).toThrow("no scope entry");
     expect(() =>
-      (scoped.registerTool as (...a: unknown[]) => void)("simulate_debt_payoff", {}),
+      (scoped.registerTool as (...a: Array<unknown>) => void)("simulate_debt_payoff", {}),
     ).toThrow("must be a function");
     expect(() => scoped.resource("schema", "flump://schema", async () => ({}))).not.toThrow();
     expect(() => scoped.resource("budget", "flump://context/budget", async () => ({}))).toThrow(
@@ -86,7 +87,7 @@ describe("scope helpers", () => {
 
 describe("TokenVerifier scope handling", () => {
   const raw = "flump_pat_0123456789abcdef0123456789abcdef";
-  const verify = (scopes: string[], anonymizeInstitutions: boolean) =>
+  const verify = (scopes: Array<string>, anonymizeInstitutions: boolean) =>
     new TokenVerifier({
       tokenStore: {
         async findTokenByHash() {
@@ -168,8 +169,11 @@ describe("scope enforcement through the MCP server", () => {
       });
       await withToken(["mcp:read:anonymized"], async (h) => {
         const text = await h.callText(name, args);
-        if (extra) expect(text).toContain("INSUFFICIENT_SCOPE");
-        else expect(text).not.toContain("INSUFFICIENT_SCOPE");
+        if (extra) {
+          expect(text).toContain("INSUFFICIENT_SCOPE");
+        } else {
+          expect(text).not.toContain("INSUFFICIENT_SCOPE");
+        }
       });
       await withToken(["mcp:read:anonymized", ...req.allOf], async (h) => {
         expect(await h.callText(name, args)).not.toContain("INSUFFICIENT_SCOPE");

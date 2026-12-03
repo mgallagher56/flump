@@ -41,7 +41,7 @@ const stubList = stub(
 printf '1; 0 0 TABLE public a x\\n2; 0 0 TABLE DATA public a x\\n3; 0 0 TABLE DATA public b x\\n4; 0 0 TABLE DATA public c x\\n'`,
 );
 
-function run(args: string[], env: Record<string, string | undefined> = {}) {
+function run(args: Array<string>, env: Record<string, string | undefined> = {}) {
   const home = mkdtempSync(join(work, "home-"));
   const proc = Bun.spawnSync([Bun.which("bash") ?? "bash", SCRIPT, ...args], {
     env: {
@@ -131,7 +131,9 @@ describe("backup-dump.sh output (stub tools)", () => {
     expect(files.some((f) => f.endsWith(".schema.sql"))).toBe(true);
     expect(files.some((f) => f.endsWith(".sha256"))).toBe(true);
     expect(files.some((f) => f.includes("partial") || f.includes(".tmp"))).toBe(false);
-    for (const f of files) expect(statSync(join(outDir, f)).mode & 0o777).toBe(0o600);
+    for (const f of files) {
+      expect(statSync(join(outDir, f)).mode & 0o777).toBe(0o600);
+    }
     const sums = readFileSync(join(outDir, files.find((f) => f.endsWith(".sha256")) ?? ""), "utf8");
     expect(sums).toMatch(/^[0-9a-f]{64} +flump-pre-test-.*\.dump$/m);
     expect(sums).not.toContain("sha256 ");

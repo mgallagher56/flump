@@ -104,10 +104,10 @@ describe("scrubEvent", () => {
 
   it("keeps exception type and stack frames but drops source and vars", () => {
     const frame = (
-      (scrubEvent(fixture())?.exception?.values ?? []) as {
+      (scrubEvent(fixture())?.exception?.values ?? []) as Array<{
         type: string;
-        stacktrace: { frames: unknown[] };
-      }[]
+        stacktrace: { frames: Array<unknown> };
+      }>
     )[0];
     expect(frame?.type).toBe("TypeError");
     expect(frame?.stacktrace.frames[0]).toEqual({
@@ -308,7 +308,7 @@ describe("scrubEvent field checks", () => {
         ],
       },
     });
-    const values = out?.exception?.values as { stacktrace: { frames: unknown[] } }[];
+    const values = out?.exception?.values as Array<{ stacktrace: { frames: Array<unknown> } }>;
     expect(values[0]?.stacktrace.frames).toEqual([
       { filename: "node_modules/@sentry/core/build/index.js" },
     ]);
@@ -320,7 +320,7 @@ describe("scrubEvent field checks", () => {
         values: [{ stacktrace: { frames: [{ filename: "file:///app/dist/main.js" }] } }],
       },
     });
-    const values = out?.exception?.values as { stacktrace: { frames: unknown[] } }[];
+    const values = out?.exception?.values as Array<{ stacktrace: { frames: Array<unknown> } }>;
     expect(values[0]?.stacktrace.frames).toEqual([{ filename: "/app/dist/main.js" }]);
   });
 

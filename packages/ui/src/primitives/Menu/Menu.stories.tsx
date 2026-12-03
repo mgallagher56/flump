@@ -9,7 +9,8 @@ import { Icon } from "../Icon";
 import { InfoTip } from "../InfoTip";
 import { Popover } from "../Popover";
 import { Tooltip } from "../Tooltip";
-import { Menu, type MenuEntry } from "./Menu";
+import { Menu } from "./Menu";
+import type { MenuEntry } from "./Menu";
 
 const trigger = (
   <Button
@@ -114,7 +115,7 @@ export const ShortcutHintOnly: Story = {
   },
 };
 
-const menuItems: MenuEntry[] = [
+const menuItems: Array<MenuEntry> = [
   { id: "edit", label: "Edit account", icon: Pencil },
   { type: "separator" },
   { id: "delete", label: "Delete account", icon: Trash2, tone: "danger" },

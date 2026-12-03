@@ -1,9 +1,5 @@
-import {
-  getCategoriesForSource,
-  isRecordActiveInTaxYear,
-  type TaxRecord,
-  type TaxSource,
-} from "@flump/finance-engine";
+import { getCategoriesForSource, isRecordActiveInTaxYear } from "@flump/finance-engine";
+import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 import {
   Button,
   EmptyState,
@@ -11,7 +7,6 @@ import {
   Icon,
   IconButton,
   Menu,
-  type MenuEntry,
   Money,
   Table,
   TableFilterSelect,
@@ -23,9 +18,11 @@ import {
   useTableFilter,
   useTableSort,
 } from "@repo/ui";
+import type { MenuEntry } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { MoreHorizontal } from "lucide-react";
-import { type FC, type MouseEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FC, MouseEvent } from "react";
 import { categoryShortLabel, recordAmount, SOURCE_LABEL, SOURCE_OPTIONS } from "../../tax-labels";
 import {
   amountCell,
@@ -64,8 +61,12 @@ const signedAmount = (r: TaxRecord) => (r.type === "income" ? recordAmount(r) : 
  */
 const isRowClick = (e: MouseEvent<HTMLTableRowElement>) => {
   const target = e.target as HTMLElement;
-  if (!e.currentTarget.contains(target)) return false;
-  if (target.closest("button, a, input, select, textarea, [role='menuitem']")) return false;
+  if (!e.currentTarget.contains(target)) {
+    return false;
+  }
+  if (target.closest("button, a, input, select, textarea, [role='menuitem']")) {
+    return false;
+  }
   // Selecting text in a cell is not a click on the row.
   return !window.getSelection()?.toString();
 };
@@ -78,7 +79,7 @@ const PER: Record<TaxRecord["frequency"], string> = {
 };
 
 export interface TaxRecordsTableProps {
-  records: TaxRecord[];
+  records: Array<TaxRecord>;
   /** The page's tax year: the table lists the records that count towards it. */
   taxYear: string;
   onEdit: (record: TaxRecord) => void;
@@ -246,7 +247,7 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
             {rows.map((record) => {
               const amount = recordAmount(record);
               const per = PER[record.frequency];
-              const items: MenuEntry[] = [
+              const items: Array<MenuEntry> = [
                 {
                   id: `edit-${record.id}`,
                   label: "Edit",
@@ -273,7 +274,9 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
                   className={clickableRow()}
                   key={record.id}
                   onClick={(e) => {
-                    if (isRowClick(e)) onEdit(record);
+                    if (isRowClick(e)) {
+                      onEdit(record);
+                    }
                   }}
                 >
                   <Td text>

@@ -1,6 +1,7 @@
 /** Date, relative time and tax-year formatting. en-GB only; Hermes-safe. */
 
-import { DEFAULT_PLACEHOLDER, type FormatOptions } from "./currency.js";
+import { DEFAULT_PLACEHOLDER } from "./currency.js";
+import type { FormatOptions } from "./currency.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -10,7 +11,9 @@ const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** Date-only strings are calendar dates: no timezone shift. */
 function parseCalendar(input: DateInput): { y: number; m: number; d: number } | null {
-  if (input === null || input === undefined) return null;
+  if (input === null || input === undefined) {
+    return null;
+  }
   if (typeof input === "string") {
     const match = DATE_ONLY.exec(input);
     if (match) {
@@ -29,7 +32,9 @@ function parseCalendar(input: DateInput): { y: number; m: number; d: number } | 
     }
   }
   const date = input instanceof Date ? input : new Date(input);
-  if (Number.isNaN(date.getTime())) return null;
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
   return { y: date.getFullYear(), m: date.getMonth(), d: date.getDate() };
 }
 
@@ -37,12 +42,16 @@ function parseCalendar(input: DateInput): { y: number; m: number; d: number } | 
 export function formatDate(input: DateInput, options: FormatOptions = {}): string {
   const { placeholder = DEFAULT_PLACEHOLDER } = options;
   const parts = parseCalendar(input);
-  if (!parts) return placeholder;
+  if (!parts) {
+    return placeholder;
+  }
   return `${parts.d} ${MONTHS[parts.m]} ${parts.y}`;
 }
 
 function toTime(input: DateInput): number {
-  if (input === null || input === undefined) return Number.NaN;
+  if (input === null || input === undefined) {
+    return Number.NaN;
+  }
   return (input instanceof Date ? input : new Date(input)).getTime();
 }
 
@@ -72,7 +81,9 @@ export function formatRelativeTime(
 ): string {
   const { placeholder = DEFAULT_PLACEHOLDER } = options;
   const diff = toTime(from) - (now instanceof Date ? now.getTime() : now);
-  if (Number.isNaN(diff)) return placeholder;
+  if (Number.isNaN(diff)) {
+    return placeholder;
+  }
 
   const abs = Math.abs(diff);
   const entry = UNITS.find(([, size]) => abs >= size);
@@ -80,11 +91,15 @@ export function formatRelativeTime(
   const amount = entry ? Math.trunc(diff / entry[1]) : 0;
 
   // Always hand-rolled (mimicking Intl numeric:"auto") so output is identical on every engine.
-  if (amount === 0) return "just now";
+  if (amount === 0) {
+    return "just now";
+  }
   const n = Math.abs(amount);
   if (n === 1) {
     const special = SINGULAR[unit];
-    if (special) return amount < 0 ? special[0] : special[1];
+    if (special) {
+      return amount < 0 ? special[0] : special[1];
+    }
   }
   const label = `${n} ${unit}${n === 1 ? "" : "s"}`;
   return amount < 0 ? `${label} ago` : `in ${label}`;
@@ -120,7 +135,9 @@ export interface FormatMonthYearOptions extends FormatOptions {
 export function formatMonthYear(input: DateInput, options: FormatMonthYearOptions = {}): string {
   const { placeholder = DEFAULT_PLACEHOLDER, month = "short" } = options;
   const parts = parseCalendar(input);
-  if (!parts) return placeholder;
+  if (!parts) {
+    return placeholder;
+  }
   return `${(month === "long" ? LONG_MONTHS : MONTHS)[parts.m]} ${parts.y}`;
 }
 
@@ -135,13 +152,19 @@ export function formatDuration(
   options: FormatOptions = {},
 ): string {
   const { placeholder = DEFAULT_PLACEHOLDER } = options;
-  if (typeof months !== "number" || !Number.isFinite(months) || months < 0) return placeholder;
+  if (typeof months !== "number" || !Number.isFinite(months) || months < 0) {
+    return placeholder;
+  }
   const total = Math.round(months);
   const years = Math.floor(total / 12);
   const rest = total % 12;
-  const parts: string[] = [];
-  if (years > 0) parts.push(plural(years, "year"));
-  if (rest > 0 || years === 0) parts.push(plural(rest, "month"));
+  const parts: Array<string> = [];
+  if (years > 0) {
+    parts.push(plural(years, "year"));
+  }
+  if (rest > 0 || years === 0) {
+    parts.push(plural(rest, "month"));
+  }
   return parts.join(" ");
 }
 
@@ -152,10 +175,18 @@ export function formatDuration(
  */
 export function ordinalDay(day: number): string {
   const lastTwo = day % 100;
-  if (lastTwo >= 11 && lastTwo <= 13) return `${day}th`;
+  if (lastTwo >= 11 && lastTwo <= 13) {
+    return `${day}th`;
+  }
   const last = day % 10;
-  if (last === 1) return `${day}st`;
-  if (last === 2) return `${day}nd`;
-  if (last === 3) return `${day}rd`;
+  if (last === 1) {
+    return `${day}st`;
+  }
+  if (last === 2) {
+    return `${day}nd`;
+  }
+  if (last === 3) {
+    return `${day}rd`;
+  }
   return `${day}th`;
 }

@@ -22,9 +22,11 @@ type Box = {
  */
 export function placesFromBoxes(
   stage: Box,
-  orbs: readonly { readonly box: Box; readonly tone: OrbTone }[],
-): OrbPlace[] {
-  if (stage.width <= 0 || stage.height <= 0) return [];
+  orbs: ReadonlyArray<{ readonly box: Box; readonly tone: OrbTone }>,
+): Array<OrbPlace> {
+  if (stage.width <= 0 || stage.height <= 0) {
+    return [];
+  }
   return orbs
     .filter(({ box }) => box.width > 0)
     .map(({ box, tone }) => ({
@@ -36,7 +38,7 @@ export function placesFromBoxes(
 }
 
 /** Reads the still orbs (`[data-glass-orb]`) in a stage. */
-export function readOrbPlaces(container: HTMLElement): OrbPlace[] {
+export function readOrbPlaces(container: HTMLElement): Array<OrbPlace> {
   const orbs = Array.from(container.querySelectorAll<HTMLElement>("[data-glass-orb]")).map(
     (el) => ({
       box: el.getBoundingClientRect(),

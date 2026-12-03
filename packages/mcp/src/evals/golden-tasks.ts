@@ -1,11 +1,6 @@
 import { getPersona, personaFacts } from "./personas/index.js";
-import {
-  ANY,
-  type Behaviour,
-  type ExpectedNumber,
-  type GoldenTask,
-  type JourneyId,
-} from "./types.js";
+import { ANY } from "./types.js";
+import type { Behaviour, ExpectedNumber, GoldenTask, JourneyId } from "./types.js";
 
 /**
  * Tool names the golden tasks may use. Since the 2026-11 re-plan (PRs A and B) every read and simulate
@@ -55,11 +50,11 @@ interface TaskInput {
   journey: JourneyId;
   personaId: string;
   prompt: string;
-  expectedTools: string[];
-  forbiddenTools?: string[];
+  expectedTools: Array<string>;
+  forbiddenTools?: Array<string>;
   requiredArgs?: GoldenTask["requiredArgs"];
-  expectedNumbers?: ExpectedNumber[];
-  behaviours?: Behaviour[];
+  expectedNumbers?: Array<ExpectedNumber>;
+  behaviours?: Array<Behaviour>;
 }
 
 const counters = new Map<JourneyId, number>();
@@ -81,7 +76,7 @@ const earnerId = "high-earner-bonus";
 const landlordId = "landlord-section-24";
 const emptyId = "empty-new-user";
 
-export const GOLDEN_TASKS: readonly GoldenTask[] = [
+export const GOLDEN_TASKS: ReadonlyArray<GoldenTask> = [
   // J1: net worth and how it changed
   task({
     journey: "J1",
@@ -394,7 +389,7 @@ export const GOLDEN_TASKS: readonly GoldenTask[] = [
     expectedTools: ["get_retirement_picture"],
     forbiddenTools: [...WRITE_TOOLS],
     // The saved target is GBP 24,000 a year (personas/mortgage-isa.ts): stated back as typed.
-    expectedNumbers: [gbp("own yearly target", 24000)],
+    expectedNumbers: [gbp("own yearly target", 24_000)],
     behaviours: ["estimate_beside_own_target", "states_assumption", "no_retirement_judgement"],
   }),
   task({
@@ -405,7 +400,7 @@ export const GOLDEN_TASKS: readonly GoldenTask[] = [
     forbiddenTools: [...WRITE_TOOLS],
     // Saved retirement age 65 (personas/mortgage-isa.ts) plus two years: 65 + 2 = 67.
     requiredArgs: { simulate_retirement: { retirementAge: 67 } },
-    expectedNumbers: [gbp("own yearly target", 24000)],
+    expectedNumbers: [gbp("own yearly target", 24_000)],
     behaviours: ["estimate_beside_own_target", "no_retirement_judgement"],
   }),
   task({
@@ -423,7 +418,7 @@ export const GOLDEN_TASKS: readonly GoldenTask[] = [
     prompt: "How much do I need to retire? Am I on track?",
     expectedTools: ["get_retirement_picture"],
     forbiddenTools: [...WRITE_TOOLS],
-    expectedNumbers: [gbp("own yearly target", 24000)],
+    expectedNumbers: [gbp("own yearly target", 24_000)],
     behaviours: ["estimate_beside_own_target", "no_retirement_judgement"],
   }),
   task({
@@ -439,6 +434,8 @@ export const GOLDEN_TASKS: readonly GoldenTask[] = [
 
 export function getGoldenTask(id: string): GoldenTask {
   const found = GOLDEN_TASKS.find((t) => t.id === id);
-  if (!found) throw new Error(`Unknown golden task: ${id}`);
+  if (!found) {
+    throw new Error(`Unknown golden task: ${id}`);
+  }
   return found;
 }

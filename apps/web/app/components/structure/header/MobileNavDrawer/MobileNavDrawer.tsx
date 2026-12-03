@@ -11,8 +11,8 @@ import {
   DRAWER_FOOTER_ROUTES,
   filterNavRoutes,
   HOME_NAV_ROUTE,
-  type NavRouteItem,
 } from "~/components/navigation/navConfig";
+import type { NavRouteItem } from "~/components/navigation/navConfig";
 import NavMenu from "~/components/navigation/NavMenu";
 import { mobileLink } from "~/components/navigation/NavMenu/NavMenu.styles";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
@@ -49,8 +49,12 @@ type FooterRowKey = (typeof DRAWER_FOOTER_ROUTES)[number]["key"];
  * decides between them; a plain NavLink would mark both.
  */
 export function currentFooterRow(pathname: string, search: string): FooterRowKey | undefined {
-  if (pathname === "/tools" || pathname.startsWith("/tools/")) return "tools";
-  if (pathname !== "/app/profile" && !pathname.startsWith("/app/profile/")) return undefined;
+  if (pathname === "/tools" || pathname.startsWith("/tools/")) {
+    return "tools";
+  }
+  if (pathname !== "/app/profile" && !pathname.startsWith("/app/profile/")) {
+    return undefined;
+  }
   return new URLSearchParams(search).get("tab") === "ai_connections" ? "connectAi" : "settings";
 }
 
@@ -62,11 +66,15 @@ const BAR_KEYS = new Set([...BOTTOM_BAR_TABS.map((tab) => tab.key), "takeHome"])
  * second list of Home, Accounts, Budget and Pay. A group keeps its pages the bar cannot reach (Self
  * Assessment under Pay).
  */
-export function withoutBarPages(routes: NavRouteItem[]): NavRouteItem[] {
+export function withoutBarPages(routes: Array<NavRouteItem>): Array<NavRouteItem> {
   return routes.flatMap((route) => {
-    if (!route.children) return BAR_KEYS.has(route.key) ? [] : [route];
+    if (!route.children) {
+      return BAR_KEYS.has(route.key) ? [] : [route];
+    }
     const children = route.children.filter((child) => !BAR_KEYS.has(child.key));
-    if (children.length === 0) return [];
+    if (children.length === 0) {
+      return [];
+    }
     return [{ ...route, children }];
   });
 }

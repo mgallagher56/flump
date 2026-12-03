@@ -8,7 +8,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { EMPTY_BASELINE, type FlowResult, type InteractionBaseline } from "./report";
+import { EMPTY_BASELINE } from "./report";
+import type { FlowResult, InteractionBaseline } from "./report";
 
 /** The committed baseline and its Markdown summary (E38 S0). */
 export const BASELINE_DIR = path.resolve(
@@ -34,7 +35,9 @@ export const UPDATE_HINT =
   "commit docs/audit/interaction-cost/ (or download the interaction-cost-baseline artifact).";
 
 export function readBaseline(): InteractionBaseline {
-  if (!existsSync(BASELINE_PATH)) return EMPTY_BASELINE;
+  if (!existsSync(BASELINE_PATH)) {
+    return EMPTY_BASELINE;
+  }
   const parsed = JSON.parse(readFileSync(BASELINE_PATH, "utf8")) as Partial<InteractionBaseline>;
   return {
     generated: parsed.generated === true,
@@ -56,8 +59,10 @@ export function writeFragment(result: FlowResult): void {
   );
 }
 
-export function readFragments(): FlowResult[] {
-  if (!existsSync(FRAGMENTS_DIR)) return [];
+export function readFragments(): Array<FlowResult> {
+  if (!existsSync(FRAGMENTS_DIR)) {
+    return [];
+  }
   return readdirSync(FRAGMENTS_DIR)
     .filter((name) => name.endsWith(".json"))
     .sort()
@@ -67,5 +72,7 @@ export function readFragments(): FlowResult[] {
 /** Adds to the GitHub Actions job summary when there is one. */
 export function appendJobSummary(markdown: string): void {
   const file = process.env.GITHUB_STEP_SUMMARY;
-  if (file) appendFileSync(file, `${markdown}\n`);
+  if (file) {
+    appendFileSync(file, `${markdown}\n`);
+  }
 }

@@ -20,7 +20,9 @@ export interface PauseMotionButtonProps {
  */
 export const PauseMotionButton: FC<PauseMotionButtonProps> = ({ className }) => {
   const { system, chosen, setChosen } = useMotionPreference();
-  if (system) return null;
+  if (system) {
+    return null;
+  }
   return (
     <button
       aria-pressed={chosen}

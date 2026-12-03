@@ -30,10 +30,12 @@ export class RentalShareOntoPropertyAccounts1795550100000 implements MigrationIn
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
     await queryRunner.query("SET LOCAL lock_timeout = '10s'");
-    const existing: unknown[] = await queryRunner.query(
+    const existing: Array<unknown> = await queryRunner.query(
       `SELECT 1 FROM information_schema.tables WHERE "table_schema" = current_schema() AND "table_name" = '${RENTAL_SHARE_BACKFILL_TABLE}'`,
     );
-    if (existing.length > 0) return;
+    if (existing.length > 0) {
+      return;
+    }
     await queryRunner.query(
       `CREATE TABLE "${RENTAL_SHARE_BACKFILL_TABLE}" (
          "id" serial PRIMARY KEY,
@@ -49,7 +51,7 @@ export class RentalShareOntoPropertyAccounts1795550100000 implements MigrationIn
       `CREATE INDEX "IDX_${RENTAL_SHARE_BACKFILL_TABLE}_account" ON "${RENTAL_SHARE_BACKFILL_TABLE}" ("account_id")`,
     );
     await queryRunner.query(`LOCK TABLE "accounts" IN SHARE ROW EXCLUSIVE MODE`);
-    const changed: unknown[] = await queryRunner.query(
+    const changed: Array<unknown> = await queryRunner.query(
       `WITH t AS (
          SELECT a."id", a."ownership", a."share_percent",
                 round(u."property_ownership_share")::int AS "profile_share"
@@ -76,10 +78,12 @@ export class RentalShareOntoPropertyAccounts1795550100000 implements MigrationIn
   public async down(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
     await queryRunner.query("SET LOCAL lock_timeout = '10s'");
-    const existing: unknown[] = await queryRunner.query(
+    const existing: Array<unknown> = await queryRunner.query(
       `SELECT 1 FROM information_schema.tables WHERE "table_schema" = current_schema() AND "table_name" = '${RENTAL_SHARE_BACKFILL_TABLE}'`,
     );
-    if (existing.length === 0) return;
+    if (existing.length === 0) {
+      return;
+    }
     await queryRunner.query(`LOCK TABLE "accounts" IN SHARE ROW EXCLUSIVE MODE`);
     await queryRunner.query(
       // Only where the account still holds what up() wrote: a share the person set since is kept.

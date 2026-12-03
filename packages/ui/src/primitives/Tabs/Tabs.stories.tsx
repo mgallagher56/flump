@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { useState } from "react";
 import { css } from "../../../styled-system/css";
-import { type TabItem, Tabs, type TabsSize } from "./Tabs";
+import { Tabs } from "./Tabs";
+import type { TabItem, TabsSize } from "./Tabs";
 
 const meta: Meta<typeof Tabs> = {
   title: "2. Primitives/Tabs",
@@ -43,7 +44,7 @@ export const DefaultDark: Story = { ...Default, globals: { theme: "dark" } };
 
 export const Small: Story = { args: { size: "sm", "aria-label": "Scenario tools" } };
 
-const SETS: { label: string; items: TabItem[] }[] = [
+const SETS: Array<{ label: string; items: Array<TabItem> }> = [
   {
     label: "Two views",
     items: [
@@ -78,7 +79,7 @@ const ControlledTabs = ({
   label,
   size,
 }: {
-  items: TabItem[];
+  items: Array<TabItem>;
   label: string;
   size: TabsSize;
 }) => {

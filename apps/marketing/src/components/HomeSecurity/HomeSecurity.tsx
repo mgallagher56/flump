@@ -1,5 +1,6 @@
 import { Card, Illustration, marketingMs } from "@repo/ui";
-import { type FC, useRef } from "react";
+import { useRef } from "react";
+import type { FC } from "react";
 import { Link } from "react-router-dom";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";

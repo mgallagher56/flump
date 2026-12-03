@@ -14,14 +14,15 @@ import type { FC, ReactNode } from "react";
 import { ChartDataRow } from "~/components/charts/ChartDataRow";
 import { MonthLinePlot } from "~/components/charts/MonthLinePlot";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { formatMonth, type HistoryChartPoint } from "../../snapshotModel";
+import { formatMonth } from "../../snapshotModel";
+import type { HistoryChartPoint } from "../../snapshotModel";
 import { chartStack } from "./NetWorthHistoryChart.styles";
 
 /** Fewest recorded months worth drawing as a line (plan P10.6). */
 export const MIN_CHART_MONTHS = 3;
 
 export interface NetWorthHistoryChartProps {
-  points: readonly HistoryChartPoint[];
+  points: ReadonlyArray<HistoryChartPoint>;
   /** One sentence with at most 2 figures, shown under the title and read instead of the drawing. */
   summary: string;
   /** Months with a recorded value. Below `MIN_CHART_MONTHS` no line is drawn (P10.6). */
@@ -50,7 +51,7 @@ const SOURCE_OPTIONS = [
  * recorded or carried-forward months.
  */
 const NetWorthMonthTable: FC<{
-  points: readonly HistoryChartPoint[];
+  points: ReadonlyArray<HistoryChartPoint>;
   formatCurrency: (value: number) => string;
 }> = ({ points, formatCurrency }) => {
   const { filteredRows, filterValues, setFilter } = useTableFilter({

@@ -123,7 +123,9 @@ export class RemovePayeSalaryRecords1795480300000 implements MigrationInterface 
     const [{ ran }] = await queryRunner.query("SELECT to_regclass($1) IS NOT NULL AS ran", [
       `public.${PAYE_SALARY_RECORD_BACKFILL_TABLE}`,
     ]);
-    if (ran !== true) return;
+    if (ran !== true) {
+      return;
+    }
     await queryRunner.query(
       `INSERT INTO "tax_records" (${FIELDS_LIST})
        SELECT ${FIELDS_FROM_RECORD}

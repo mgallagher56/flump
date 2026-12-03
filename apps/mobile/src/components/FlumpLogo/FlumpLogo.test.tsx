@@ -14,15 +14,19 @@ const HIDDEN = { includeHiddenElements: true } as const;
 
 interface SvgNode {
   type: string;
-  props: { fill?: { type: number; payload?: number }; d?: string; gradient?: number[] };
-  children: SvgNode[] | null;
+  props: { fill?: { type: number; payload?: number }; d?: string; gradient?: Array<number> };
+  children: Array<SvgNode> | null;
 }
 
-function svgNodes(type: string): SvgNode[] {
-  const out: SvgNode[] = [];
+function svgNodes(type: string): Array<SvgNode> {
+  const out: Array<SvgNode> = [];
   const walk = (node: SvgNode) => {
-    if (node.type === type) out.push(node);
-    for (const child of node.children ?? []) walk(child);
+    if (node.type === type) {
+      out.push(node);
+    }
+    for (const child of node.children ?? []) {
+      walk(child);
+    }
   };
   walk(screen.toJSON() as unknown as SvgNode);
   return out;
@@ -85,7 +89,9 @@ describe("FlumpLogo", () => {
     expect(circles).toHaveLength(4 * LOGO_ART.orbs.length);
     const backings = circles.filter((c) => c.props.fill?.type === 0);
     expect(backings).toHaveLength(LOGO_ART.orbs.length);
-    for (const b of backings) expect(b.props.fill?.payload).toBe(asInt(set.colors["logo.backing"]));
+    for (const b of backings) {
+      expect(b.props.fill?.payload).toBe(asInt(set.colors["logo.backing"]));
+    }
     const gradients = svgNodes("RNSVGRadialGradient");
     expect(gradients).toHaveLength(2 + 3 * LOGO_ART.orbs.length);
     // Each bubble's tint is its own tone at three opacities, lit by its second colour.
@@ -94,15 +100,15 @@ describe("FlumpLogo", () => {
       const rim = gradients[3 + i * 3]?.props.gradient ?? [];
       const tone = asInt(set.colors[`logo.${orb.tone}`]);
       const lit = asInt(set.colors[`logo.${orb.light}`]);
-      expect([body[1], body[3], body[5]].map((c) => (c ?? 0) & 0xffffff)).toEqual([
-        tone & 0xffffff,
-        tone & 0xffffff,
-        tone & 0xffffff,
+      expect([body[1], body[3], body[5]].map((c) => (c ?? 0) & 0xff_ff_ff)).toEqual([
+        tone & 0xff_ff_ff,
+        tone & 0xff_ff_ff,
+        tone & 0xff_ff_ff,
       ]);
-      expect([rim[1], rim[3], rim[5]].map((c) => (c ?? 0) & 0xffffff)).toEqual([
-        lit & 0xffffff,
-        lit & 0xffffff,
-        lit & 0xffffff,
+      expect([rim[1], rim[3], rim[5]].map((c) => (c ?? 0) & 0xff_ff_ff)).toEqual([
+        lit & 0xff_ff_ff,
+        lit & 0xff_ff_ff,
+        lit & 0xff_ff_ff,
       ]);
     });
   });

@@ -1,7 +1,7 @@
 import { createBrowserActivity, createDeviceHousekeeping } from "./deviceHousekeeping";
 
 function deps() {
-  const order: string[] = [];
+  const order: Array<string> = [];
   return {
     order,
     sweepExports: jest.fn(async () => {

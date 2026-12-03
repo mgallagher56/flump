@@ -44,7 +44,7 @@ interface OwnerKey {
   label: string;
 }
 
-const KEYS: OwnerKey[] = [
+const KEYS: Array<OwnerKey> = [
   {
     table: "invoices",
     column: "tax_record_id",
@@ -123,7 +123,7 @@ export class InvoiceOwnerKeys1795635000000 implements MigrationInterface {
       await queryRunner.query(`LOCK TABLE "${table}" IN ACCESS EXCLUSIVE MODE`);
     }
     for (const key of KEYS) {
-      const kept: unknown[] = await queryRunner.query(
+      const kept: Array<unknown> = await queryRunner.query(
         `SELECT 1 FROM pg_constraint WHERE conname = $1 AND conrelid = $2::regclass`,
         [key.oldKey, key.table],
       );

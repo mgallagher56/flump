@@ -6,7 +6,7 @@ import type { ThemePreference } from "../../device/themePreference";
 import { useThemeChoice } from "../../theme/ThemeProvider";
 import { AppLockRow } from "../AppLockRow";
 
-const THEME_OPTIONS: readonly { value: ThemePreference; label: string }[] = [
+const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = [
   { value: "system", label: PHONE.system },
   { value: "light", label: PHONE.light },
   { value: "dark", label: PHONE.dark },

@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, fn, within } from "storybook/test";
-import { IncomeMultipleTool, type IncomeMultipleToolProps } from "./IncomeMultipleTool";
+import { IncomeMultipleTool } from "./IncomeMultipleTool";
+import type { IncomeMultipleToolProps } from "./IncomeMultipleTool";
 
 const Stateful = (initial: Partial<IncomeMultipleToolProps>) => {
-  const [primary, setPrimary] = useState<number | null>(initial.primaryAnnualIncomeGbp ?? 38000);
+  const [primary, setPrimary] = useState<number | null>(initial.primaryAnnualIncomeGbp ?? 38_000);
   const [second, setSecond] = useState<number | null>(initial.secondAnnualIncomeGbp ?? null);
   const [low, setLow] = useState<number>(initial.lowMultiple ?? 4);
   const [high, setHigh] = useState<number>(initial.highMultiple ?? 4.5);
@@ -36,8 +37,8 @@ const meta: Meta<typeof IncomeMultipleTool> = {
     layout: "padded",
   },
   args: {
-    primaryAnnualIncomeGbp: 38000,
-    secondAnnualIncomeGbp: 27000,
+    primaryAnnualIncomeGbp: 38_000,
+    secondAnnualIncomeGbp: 27_000,
     lowMultiple: 4,
     highMultiple: 4.5,
     depositGbp: null,
@@ -56,7 +57,7 @@ type Story = StoryObj<typeof IncomeMultipleTool>;
 
 export const JointWithDeposit: Story = {
   render: () => (
-    <Stateful depositGbp={30000} primaryAnnualIncomeGbp={38000} secondAnnualIncomeGbp={27000} />
+    <Stateful depositGbp={30_000} primaryAnnualIncomeGbp={38_000} secondAnnualIncomeGbp={27_000} />
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

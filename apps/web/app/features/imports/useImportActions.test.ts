@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const apiFetch = vi.fn();
 const revalidate = vi.fn();
 
-vi.mock("~/services/api-client", () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }));
+vi.mock("~/services/api-client", () => ({ apiFetch: (...a: Array<unknown>) => apiFetch(...a) }));
 vi.mock("react-router", () => ({ useRevalidator: () => ({ revalidate }) }));
 
 const { useImportActions } = await import("./useImportActions");

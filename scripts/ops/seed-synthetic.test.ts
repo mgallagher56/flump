@@ -3,13 +3,8 @@ import type { Client } from "pg";
 import { discoverMigrations } from "../../apps/backend/src/testing/discoverMigrations";
 import { CreateTaxRecordRequest } from "../../packages/api-contract/src/domains/tax";
 import { DB_TESTS_ENABLED, resetSchema, runInTransaction, withClient } from "./db-test-support";
-import {
-  parseArgs,
-  type SeedClient,
-  seedSynthetic,
-  USER_DATA_TABLES,
-  validateAssignment,
-} from "./seed-synthetic";
+import { parseArgs, seedSynthetic, USER_DATA_TABLES, validateAssignment } from "./seed-synthetic";
+import type { SeedClient } from "./seed-synthetic";
 import { SYNTHETIC_PERSONAS } from "./synthetic-personas";
 
 const P1_ID = "user_SYNTHETICP1TEST01";
@@ -50,12 +45,14 @@ describe("argument and persona validation (no database)", () => {
   test("every persona is clearly synthetic", () => {
     for (const persona of Object.values(SYNTHETIC_PERSONAS)) {
       expect(persona.profile.displayName).toStartWith("Synthetic");
-      for (const account of persona.accounts) expect(account.name).toStartWith("Synthetic");
+      for (const account of persona.accounts) {
+        expect(account.name).toStartWith("Synthetic");
+      }
     }
   });
 
   test("refuses when the database comment query reports anything but flump-staging", async () => {
-    const calls: string[] = [];
+    const calls: Array<string> = [];
     const fake: SeedClient = {
       query: async (sql: string) => {
         calls.push(sql.split(/\s+/)[0] ?? "");
@@ -82,7 +79,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
     Number((await client.query(`SELECT count(*)::int AS n FROM "${table}"`)).rows[0].n);
 
   const snapshot = async (client: Client) => {
-    const out: Record<string, unknown[]> = {};
+    const out: Record<string, Array<unknown>> = {};
     for (const table of USER_DATA_TABLES) {
       // Drop generated ids and timestamps: they differ between runs by design.
       const { rows } = await client.query(`SELECT * FROM "${table}"`);
@@ -143,7 +140,9 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
   });
 
   afterAll(async () => {
-    if (!DB_TESTS_ENABLED) return;
+    if (!DB_TESTS_ENABLED) {
+      return;
+    }
     await withClient(async (client) => {
       await setComment(client, originalComment === "" ? null : originalComment);
     });
@@ -188,14 +187,30 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
 
       const ids = [P1_ID, P2_ID, P3_ID, P5_ID];
       for (const table of USER_DATA_TABLES) {
-        if (table === "account_details") continue; // keyed by account id, checked below
-        if (table === "liability_sign_backfill") continue; // keyed by account id, no user_id
-        if (table.endsWith("_backfill")) continue; // slice 4 and 6 images: keyed by account or profile id, no user_id
-        if (table === "account_deletion_tombstones") continue; // a keyed hash, no user_id
-        if (table === "rate_limit_buckets") continue; // counters by key, no user_id; emptied
-        if (table === "beta_invites") continue; // the admin's links, no user_id; emptied
-        if (table === "household_invitations") continue; // inviter_user_id, not user_id; emptied
-        if (table === "households") continue; // no user id at all; emptied
+        if (table === "account_details") {
+          continue;
+        } // keyed by account id, checked below
+        if (table === "liability_sign_backfill") {
+          continue;
+        } // keyed by account id, no user_id
+        if (table.endsWith("_backfill")) {
+          continue;
+        } // slice 4 and 6 images: keyed by account or profile id, no user_id
+        if (table === "account_deletion_tombstones") {
+          continue;
+        } // a keyed hash, no user_id
+        if (table === "rate_limit_buckets") {
+          continue;
+        } // counters by key, no user_id; emptied
+        if (table === "beta_invites") {
+          continue;
+        } // the admin's links, no user_id; emptied
+        if (table === "household_invitations") {
+          continue;
+        } // inviter_user_id, not user_id; emptied
+        if (table === "households") {
+          continue;
+        } // no user id at all; emptied
         const { rows } = await client.query(
           `SELECT count(*)::int AS n FROM "${table}" WHERE NOT (user_id = ANY($1::text[]))`,
           [ids],

@@ -134,7 +134,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
 
   describe("student loan repayment plan", () => {
     const planAccounts = [
-      { id: "sl1", name: "SLC", type: "Student Loan", balance: -40000, studentLoanPlan: "PLAN_5" },
+      { id: "sl1", name: "SLC", type: "Student Loan", balance: -40_000, studentLoanPlan: "PLAN_5" },
       { id: "c1", name: "Current", type: "Current", balance: 10, studentLoanPlan: null },
     ];
     const lastSubmit = () =>

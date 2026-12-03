@@ -18,7 +18,7 @@ vi.mock("react-router", async () => {
     useFetcher: () => ({
       state: fetcherState.state,
       data: fetcherState.data,
-      submit: (...args: unknown[]) => {
+      submit: (...args: Array<unknown>) => {
         fetcherState.submit(...args);
         fetcherState.state = "submitting";
       },

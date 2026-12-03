@@ -24,7 +24,9 @@ type Story = StoryObj<typeof MortgageSummary>;
 export const Residential: Story = {
   play: async ({ canvasElement, args }) => {
     const edit = within(canvasElement).getAllByRole("button", { name: "Edit" })[0];
-    if (!edit) throw new Error("Edit button missing");
+    if (!edit) {
+      throw new Error("Edit button missing");
+    }
     await userEvent.click(edit);
     await expect(args.onEdit).toHaveBeenCalled();
   },

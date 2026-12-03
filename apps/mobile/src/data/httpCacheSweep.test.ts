@@ -1,26 +1,33 @@
-import { ANDROID_HTTP_CACHE, type SweepFiles, sweepHttpCache } from "./httpCacheSweep";
+import { ANDROID_HTTP_CACHE, sweepHttpCache } from "./httpCacheSweep";
+import type { SweepFiles } from "./httpCacheSweep";
 
 /** A memory folder tree: a path ending in "/" is a folder. */
-function tree(paths: string[], root = "file:///app/cache/") {
+function tree(paths: Array<string>, root = "file:///app/cache/") {
   const entries = new Set(paths.map((p) => `${root}${p}`));
-  const removed: string[] = [];
-  const files: SweepFiles & { entries: Set<string>; removed: string[] } = {
+  const removed: Array<string> = [];
+  const files: SweepFiles & { entries: Set<string>; removed: Array<string> } = {
     entries,
     removed,
     cacheDirectory: root,
     async list(uri) {
       const names = new Set<string>();
       for (const entry of entries) {
-        if (!entry.startsWith(uri) || entry === uri) continue;
+        if (!entry.startsWith(uri) || entry === uri) {
+          continue;
+        }
         names.add(entry.slice(uri.length).split("/")[0] ?? "");
       }
-      if (names.size === 0 && ![...entries].some((e) => e === uri)) throw new Error("no folder");
+      if (names.size === 0 && ![...entries].some((e) => e === uri)) {
+        throw new Error("no folder");
+      }
       return [...names];
     },
     async remove(uri) {
       removed.push(uri);
       for (const entry of [...entries]) {
-        if (entry === uri || entry.startsWith(`${uri}/`)) entries.delete(entry);
+        if (entry === uri || entry.startsWith(`${uri}/`)) {
+          entries.delete(entry);
+        }
       }
     },
   };
@@ -85,7 +92,9 @@ describe("the HTTP cache sweep", () => {
     const files = tree(["http-cache/a.0", "http-cache/b.0"]);
     const remove = files.remove.bind(files);
     files.remove = async (uri) => {
-      if (uri.endsWith("a.0")) throw new Error("busy");
+      if (uri.endsWith("a.0")) {
+        throw new Error("busy");
+      }
       await remove(uri);
     };
     await expect(sweepHttpCache(files)).resolves.toBeUndefined();

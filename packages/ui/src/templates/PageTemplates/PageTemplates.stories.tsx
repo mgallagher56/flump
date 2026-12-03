@@ -173,7 +173,9 @@ const headerGapPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const header = canvasElement.querySelector('[data-testid="page-body-gap"] > header');
   const hero = canvas.getByTestId("page-body-gap-hero");
-  if (!header) throw new Error("header missing");
+  if (!header) {
+    throw new Error("header missing");
+  }
   const gap = hero.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
   // PageBody zeroes the header's own margin; app-look.css adds the 20px back on top of the 36px gap.
   await expect(Math.round(gap)).toBe(56);

@@ -16,7 +16,7 @@ export class SlowQueryLogger implements TypeOrmLogger {
 
   // TypeORM passes the parameters third; they are deliberately ignored.
   logQuerySlow(time: number, query: string, _parameters?: unknown): void {
-    const sql = query.replace(/\s+/g, " ").trim();
+    const sql = query.replaceAll(/\s+/g, " ").trim();
     this.logger.warn({
       event: "slow_query",
       durationMs: time,

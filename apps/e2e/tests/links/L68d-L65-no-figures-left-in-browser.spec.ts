@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
 import { waitForHydration } from "../../support/page";
@@ -51,7 +52,9 @@ test("L65 signed-in pages keep no figures in the browser, and sign-out clears ol
 
   // An earlier version's leftovers, then sign out.
   await page.evaluate((keys) => {
-    for (const key of keys) localStorage.setItem(key, "left by an earlier version");
+    for (const key of keys) {
+      localStorage.setItem(key, "left by an earlier version");
+    }
   }, RETIRED_KEYS);
   await page.route(/\/logout(\.data)?(\?.*)?$/, (route) =>
     route.fulfill({ status: 200, contentType: "text/html", body: "<p>Signed out</p>" }),

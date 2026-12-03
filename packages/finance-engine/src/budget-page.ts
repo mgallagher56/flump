@@ -1,37 +1,34 @@
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import { budgetCountsWorkedOutTakeHome } from "./home-strip.js";
 import { selectBudgetFigures } from "./picture/budget-figures.js";
-import { type BudgetRowLike, budgetEntryFromRow } from "./picture/budget-rows.js";
-import { type Figure, isFigureKnown } from "./picture/figure.js";
+import { budgetEntryFromRow } from "./picture/budget-rows.js";
+import type { BudgetRowLike } from "./picture/budget-rows.js";
+import { isFigureKnown } from "./picture/figure.js";
+import type { Figure } from "./picture/figure.js";
 import { profileFactsFromProfile } from "./picture/input.js";
-import {
-  type BudgetTotals,
-  budgetRowMonthly,
-  DEBT_CATEGORY,
-} from "./picture/selectors/budget-totals.js";
+import { budgetRowMonthly, DEBT_CATEGORY } from "./picture/selectors/budget-totals.js";
+import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
 import {
   accountFitsBudgetLink,
-  type BudgetAccountLink,
-  type BudgetRowLink,
   isBudgetAccountLink,
 } from "./picture/selectors/linked-budget-rows.js";
-import {
-  type MonthsOfCover,
-  monthsOfCoverFor,
-  selectMonthsOfCover,
-} from "./picture/selectors/months-of-cover.js";
-import { type SafeToSpend, selectSafeToSpend } from "./picture/selectors/safe-to-spend.js";
+import type { BudgetAccountLink, BudgetRowLink } from "./picture/selectors/linked-budget-rows.js";
+import { monthsOfCoverFor, selectMonthsOfCover } from "./picture/selectors/months-of-cover.js";
+import type { MonthsOfCover } from "./picture/selectors/months-of-cover.js";
+import { selectSafeToSpend } from "./picture/selectors/safe-to-spend.js";
+import type { SafeToSpend } from "./picture/selectors/safe-to-spend.js";
 import type { TakeHome } from "./picture/selectors/take-home.js";
-import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
+import { PortfolioSnapshot } from "./portfolio.js";
+import type { RawAccount, RawAccountDetail } from "./portfolio.js";
 import type { UserProfileData } from "./profile.js";
 import type { UkTaxYear } from "./types.js";
 import {
   getUkCalendarDate,
   getUkTaxYearContext,
   getUkTaxYearForDate,
-  type UkTaxYearContext,
   UnsupportedUkTaxYearError,
 } from "./uk-tax-year-calendar.js";
+import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
 
 /**
  * The Budget page's figures and rules (E12 S10): the sums and decisions web's Budget page made
@@ -43,7 +40,7 @@ import {
 export const INCOME_CATEGORY = "income";
 
 /** The categories every budget page lists first, in this order. */
-export const STANDARD_BUDGET_CATEGORIES: readonly string[] = [
+export const STANDARD_BUDGET_CATEGORIES: ReadonlyArray<string> = [
   "housing",
   "bills",
   "expenses",
@@ -77,10 +74,12 @@ export function isIncomeEntry(entry: { isIncome: boolean; category: string }): b
 /** True when a category holds nothing but income, so a stray spending row never hides. */
 export function isIncomeCategory(
   category: string,
-  entries: readonly { isIncome: boolean; category: string }[],
+  entries: ReadonlyArray<{ isIncome: boolean; category: string }>,
 ): boolean {
   const inCategory = entries.filter((e) => e.category === category);
-  if (inCategory.some((e) => !isIncomeEntry(e))) return false;
+  if (inCategory.some((e) => !isIncomeEntry(e))) {
+    return false;
+  }
   return category === INCOME_CATEGORY || inCategory.length > 0;
 }
 
@@ -93,9 +92,9 @@ export function budgetEntryShownMonthly(
 
 /** The page's categories: the standard ones, then the person's own, then any an entry sits in. */
 export function budgetPageCategories(
-  customCategories: readonly string[],
-  entries: readonly { category: string }[],
-): string[] {
+  customCategories: ReadonlyArray<string>,
+  entries: ReadonlyArray<{ category: string }>,
+): Array<string> {
   const fromEntries = entries
     .map((e) => e.category)
     .filter((c) => !STANDARD_BUDGET_CATEGORIES.includes(c));
@@ -118,10 +117,10 @@ export interface BudgetCategoryRank {
  * ones) is left out too, unless `keepEmpty` (the editor keeps them, so they can be filled in).
  */
 export function rankBudgetCategories(
-  categories: readonly string[],
-  entries: readonly BudgetPageEntry[],
+  categories: ReadonlyArray<string>,
+  entries: ReadonlyArray<BudgetPageEntry>,
   options: { keepEmpty?: boolean } = {},
-): BudgetCategoryRank[] {
+): Array<BudgetCategoryRank> {
   const all = Array.from(new Set([...categories, ...entries.map((e) => e.category)])).filter(
     (category) => !isIncomeCategory(category, entries),
   );
@@ -162,8 +161,8 @@ export type BudgetCategoryEntryFigure =
 /** An opened category's entries (income left out), each with how its figure shows. */
 export function budgetCategoryEntries<E extends BudgetPageEntry>(
   category: string,
-  entries: readonly E[],
-): { entry: E; figure: BudgetCategoryEntryFigure }[] {
+  entries: ReadonlyArray<E>,
+): Array<{ entry: E; figure: BudgetCategoryEntryFigure }> {
   const rows = entries.filter((e) => e.category === category && !e.isIncome);
   return rows.map((entry) => ({
     entry,
@@ -203,11 +202,11 @@ export interface LinkedBudgetPageRow {
  * place), each saved row as it was loaded. So a row on screen and the figures it adds to agree.
  */
 export function pageBudgetRows<T extends { id: string }>(
-  saved: readonly T[],
-  budgetRows: readonly BudgetEntryItem[],
-): (T | LinkedBudgetPageRow)[] {
+  saved: ReadonlyArray<T>,
+  budgetRows: ReadonlyArray<BudgetEntryItem>,
+): Array<T | LinkedBudgetPageRow> {
   const byId = new Map(saved.map((e) => [e.id, e]));
-  const rows: (T | LinkedBudgetPageRow)[] = [];
+  const rows: Array<T | LinkedBudgetPageRow> = [];
   for (const row of budgetRows) {
     if (row.linked) {
       rows.push({
@@ -235,7 +234,9 @@ export function pageBudgetRows<T extends { id: string }>(
       continue;
     }
     const kept = byId.get(row.id);
-    if (kept) rows.push(kept);
+    if (kept) {
+      rows.push(kept);
+    }
   }
   return rows;
 }
@@ -253,9 +254,11 @@ export interface BudgetLinkableAccount {
  */
 export function linkedAccountFor<A extends { id: string; type: string }>(
   entry: { linked?: BudgetRowLink; linkAccountId?: string | null },
-  accounts: readonly A[],
+  accounts: ReadonlyArray<A>,
 ): A | null {
-  if (!isBudgetAccountLink(entry.linked) || !entry.linkAccountId) return null;
+  if (!isBudgetAccountLink(entry.linked) || !entry.linkAccountId) {
+    return null;
+  }
   const account = accounts.find((a) => a.id === entry.linkAccountId);
   return account && accountFitsBudgetLink(entry.linked, account.type) ? account : null;
 }
@@ -270,13 +273,15 @@ export type LinkedBudgetSource =
 /** The source of a linked line, as a kind and an account name; null when there is nothing to say. */
 export function linkedBudgetSource(
   entry: { linked?: BudgetRowLink; linkAccountId?: string | null; notSet?: boolean },
-  accounts: readonly BudgetLinkableAccount[],
+  accounts: ReadonlyArray<BudgetLinkableAccount>,
 ): LinkedBudgetSource | null {
   if (!isBudgetAccountLink(entry.linked)) {
     return entry.notSet ? { kind: "housingNotSet" } : null;
   }
   const account = linkedAccountFor(entry, accounts);
-  if (!account) return { kind: "accountGone" };
+  if (!account) {
+    return { kind: "accountGone" };
+  }
   return {
     kind: entry.notSet ? "accountNotSet" : "fromAccount",
     link: entry.linked,
@@ -322,7 +327,7 @@ export interface BudgetOverviewFacts {
 export function selectBudgetOverview(picture: {
   budget: Figure<BudgetTotals>;
   safeToSpend: Figure<SafeToSpend>;
-  budgetRows?: readonly Pick<BudgetEntryItem, "linked" | "notSet">[];
+  budgetRows?: ReadonlyArray<Pick<BudgetEntryItem, "linked" | "notSet">>;
   takeHome?: Figure<TakeHome>;
 }): BudgetOverviewFacts {
   const budget = isFigureKnown(picture.budget) ? picture.budget.value : null;
@@ -388,10 +393,12 @@ export function selectBudgetOverview(picture: {
  * whatever its stored amount. Web's empty state and the phone's both read it.
  */
 export function isBudgetEmpty(
-  rows: readonly ({ amount?: unknown; linkKind?: unknown } | null | undefined)[],
+  rows: ReadonlyArray<{ amount?: unknown; linkKind?: unknown } | null | undefined>,
 ): boolean {
   const saved = rows.filter((row) => row != null);
-  if (saved.some((row) => Boolean(row.linkKind))) return false;
+  if (saved.some((row) => Boolean(row.linkKind))) {
+    return false;
+  }
   const total = saved.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
   return total === 0;
 }
@@ -403,30 +410,34 @@ export function breathingRoomFixedReason(entry: {
   linked?: BudgetRowLink;
   category: string;
 }): BreathingRoomFixedReason | null {
-  if (entry.linked === "housing") return "housing";
-  if (entry.category === DEBT_CATEGORY) return "debt";
+  if (entry.linked === "housing") {
+    return "housing";
+  }
+  if (entry.category === DEBT_CATEGORY) {
+    return "debt";
+  }
   return null;
 }
 
 export interface BreathingRoomBasisFacts<A, E> {
   /** Current and savings accounts, each at its latest balance and never below £0. */
-  drawOn: { account: A; balance: number }[];
+  drawOn: Array<{ account: A; balance: number }>;
   /** Spending rows above £0 a month, each with whether it counts and why it always does. */
-  spending: {
+  spending: Array<{
     entry: E;
     monthly: number;
     fixedReason: BreathingRoomFixedReason | null;
     counted: boolean;
-  }[];
+  }>;
   /** How many spending rows count. */
   counted: number;
 }
 
 /** "What Breathing room counts": the accounts it draws on and the spending it covers. */
 export function selectBreathingRoomBasis<A extends RawAccount, E extends BudgetPageEntry>(
-  entries: readonly E[],
-  accounts: readonly A[],
-  details: readonly RawAccountDetail[],
+  entries: ReadonlyArray<E>,
+  accounts: ReadonlyArray<A>,
+  details: ReadonlyArray<RawAccountDetail>,
 ): BreathingRoomBasisFacts<A, E> {
   const snapshot = new PortfolioSnapshot([...accounts], [...details]);
   // The engine's own rule for money to draw on: current and savings accounts.
@@ -462,7 +473,7 @@ export interface RunwayScenarioInputs {
 }
 
 /** The highest lump sum the illustration takes. */
-export const RUNWAY_LUMP_MAX = 100000;
+export const RUNWAY_LUMP_MAX = 100_000;
 
 /** A lump sum held between £0 and £100,000. */
 export function clampRunwayLump(value: number): number {
@@ -481,11 +492,11 @@ export interface RunwaySetup<A, E> {
   /** Debt minimums the saved figure counts that are not budget rows. */
   debtNotInBudget: number;
   /** Current, savings and investment accounts, each with its latest balance. */
-  poolAccounts: { account: A; balance: number }[];
+  poolAccounts: Array<{ account: A; balance: number }>;
   /** Income rows the person typed (no linked line): kept only when switched on. */
-  otherIncome: { entry: E; monthly: number }[];
+  otherIncome: Array<{ entry: E; monthly: number }>;
   /** Spending and savings rows. */
-  expenses: { entry: E; monthly: number }[];
+  expenses: Array<{ entry: E; monthly: number }>;
   /** Current and savings on, investments off. */
   defaultAccounts: Record<string, boolean>;
   /** Every other income row off: income stopping is the question. */
@@ -497,9 +508,9 @@ export interface RunwaySetup<A, E> {
 /** The illustration's setup from the saved figure and the page's rows. */
 export function runwaySetup<A extends RawAccount & { id: string }, E extends BudgetPageEntry>(
   baseline: Figure<MonthsOfCover>,
-  entries: readonly E[],
-  accounts: readonly A[],
-  details: readonly RawAccountDetail[],
+  entries: ReadonlyArray<E>,
+  accounts: ReadonlyArray<A>,
+  details: ReadonlyArray<RawAccountDetail>,
 ): RunwaySetup<A, E> {
   const saved = isFigureKnown(baseline) ? baseline.value : null;
   const snapshot = new PortfolioSnapshot([...accounts], [...details]);
@@ -628,9 +639,9 @@ export function selectRunwayIllustration<
   E extends BudgetPageEntry,
 >(input: {
   baseline: Figure<MonthsOfCover>;
-  entries: readonly E[];
-  accounts: readonly A[];
-  details: readonly RawAccountDetail[];
+  entries: ReadonlyArray<E>;
+  accounts: ReadonlyArray<A>;
+  details: ReadonlyArray<RawAccountDetail>;
   scenario?: RunwayScenarioInputs | null;
 }): RunwaySetup<A, E> & RunwayIllustration {
   const setup = runwaySetup(input.baseline, input.entries, input.accounts, input.details);
@@ -640,7 +651,7 @@ export function selectRunwayIllustration<
 /** The figures the page is built from, as `buildFinancialPicture` names them. */
 export interface BudgetPageFigures {
   takeHome: Figure<TakeHome>;
-  budgetRows: BudgetEntryItem[];
+  budgetRows: Array<BudgetEntryItem>;
   budget: Figure<BudgetTotals>;
   safeToSpend: Figure<SafeToSpend>;
   monthsOfCover: Figure<MonthsOfCover>;
@@ -650,15 +661,17 @@ export interface BudgetPageFigures {
 export interface BudgetPage<A, E> extends BudgetPageFigures {
   overview: BudgetOverviewFacts;
   /** The rows the page lists: saved rows with the linked lines in place. */
-  rows: (E | LinkedBudgetPageRow)[];
+  rows: Array<E | LinkedBudgetPageRow>;
   /** "Where your money goes", ranked, each with its entries and their source lines. */
-  categories: (BudgetCategoryRank & {
-    entries: {
-      entry: E | LinkedBudgetPageRow;
-      figure: BudgetCategoryEntryFigure;
-      source: LinkedBudgetSource | null;
-    }[];
-  })[];
+  categories: Array<
+    BudgetCategoryRank & {
+      entries: Array<{
+        entry: E | LinkedBudgetPageRow;
+        figure: BudgetCategoryEntryFigure;
+        source: LinkedBudgetSource | null;
+      }>;
+    }
+  >;
   basis: BreathingRoomBasisFacts<A, E | LinkedBudgetPageRow>;
   /** The illustration's starting point, with no inputs changed. */
   runway: RunwaySetup<A & { id: string }, E | LinkedBudgetPageRow> & RunwayIllustration;
@@ -670,10 +683,10 @@ export function selectBudgetPage<
   E extends BudgetPageEntry,
 >(input: {
   figures: BudgetPageFigures;
-  saved: readonly E[];
-  accounts: readonly A[];
-  details: readonly RawAccountDetail[];
-  customCategories?: readonly string[] | null;
+  saved: ReadonlyArray<E>;
+  accounts: ReadonlyArray<A>;
+  details: ReadonlyArray<RawAccountDetail>;
+  customCategories?: ReadonlyArray<string> | null;
 }): BudgetPage<A, E> {
   const { figures, accounts, details } = input;
   const rows = pageBudgetRows(input.saved, figures.budgetRows);
@@ -711,16 +724,18 @@ function ratesContextOn(today: Date): UkTaxYearContext | null {
   try {
     return getUkTaxYearContext(today);
   } catch (error) {
-    if (error instanceof UnsupportedUkTaxYearError) return null;
+    if (error instanceof UnsupportedUkTaxYearError) {
+      return null;
+    }
     throw error;
   }
 }
 
 /** The saved rows the mobile app reads, as the API returns them. */
 export interface BudgetPageRows {
-  accounts?: readonly RawAccount[] | null;
-  details?: readonly RawAccountDetail[] | null;
-  budgetEntries?: readonly (BudgetRowLike | null | undefined)[] | null;
+  accounts?: ReadonlyArray<RawAccount> | null;
+  details?: ReadonlyArray<RawAccountDetail> | null;
+  budgetEntries?: ReadonlyArray<BudgetRowLike | null | undefined> | null;
   profile?: (Partial<UserProfileData> & { customBudgetCategories?: unknown }) | null;
   /** The date the take-home's tax year is read from. */
   today: Date;

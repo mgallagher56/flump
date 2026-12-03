@@ -91,7 +91,7 @@ describe("AccountGoalService", () => {
   });
 
   it("creates a goal on upsert when none exists and no If-Match is sent", async () => {
-    const saved = makeGoalRow({ targetAmount: 50000, targetDate: null, label: null });
+    const saved = makeGoalRow({ targetAmount: 50_000, targetDate: null, label: null });
     const accountRepo = {} as Repository<Account>;
     const txAccountRepo = { findOne: vi.fn().mockResolvedValue({ id: "a-1" }) };
     const txGoalRepo = {
@@ -110,8 +110,8 @@ describe("AccountGoalService", () => {
     } as unknown as Repository<AccountGoal>;
     const service = new AccountGoalService(accountRepo, goalRepo);
 
-    const result = await service.upsertGoal("u-1", "a-1", { targetAmount: 50000 });
-    expect(result.goal.targetAmount).toBe(50000);
+    const result = await service.upsertGoal("u-1", "a-1", { targetAmount: 50_000 });
+    expect(result.goal.targetAmount).toBe(50_000);
     expect(txGoalRepo.save).toHaveBeenCalledOnce();
   });
 

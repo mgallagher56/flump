@@ -16,15 +16,18 @@ const UI_SRC = path.join(REPO, "packages/ui/src");
 const WEB_APP = path.join(REPO, "apps/web/app");
 const MARKETING_SRC = path.join(REPO, "apps/marketing/src");
 
-const read = (...parts: string[]) => fs.readFileSync(path.join(REPO, ...parts), "utf-8");
+const read = (...parts: Array<string>) => fs.readFileSync(path.join(REPO, ...parts), "utf8");
 
-function sourceFiles(dir: string): string[] {
-  const out: string[] = [];
+function sourceFiles(dir: string): Array<string> {
+  const out: Array<string> = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name === "styled-system") continue;
+    if (entry.name === "node_modules" || entry.name === "styled-system") {
+      continue;
+    }
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...sourceFiles(full));
-    else if (/\.(ts|tsx)$/.test(entry.name) && !/\.(test|stories)\.tsx?$/.test(entry.name)) {
+    if (entry.isDirectory()) {
+      out.push(...sourceFiles(full));
+    } else if (/\.(ts|tsx)$/.test(entry.name) && !/\.(test|stories)\.tsx?$/.test(entry.name)) {
       out.push(full);
     }
   }
@@ -47,7 +50,7 @@ describe("Shared chrome law (marketing and web)", () => {
   describe("logo", () => {
     it("neither app defines its own logo component or text wordmark", () => {
       const offenders = APP_FILES.filter((file) => {
-        const src = fs.readFileSync(file, "utf-8");
+        const src = fs.readFileSync(file, "utf8");
         return (
           /(const|function|class)\s+[A-Z]\w*Logo\b/.test(src) ||
           /Logo\.tsx$/.test(file) ||
@@ -72,7 +75,7 @@ describe("Shared chrome law (marketing and web)", () => {
   describe("theme switcher", () => {
     it("neither app defines its own theme switcher component", () => {
       const offenders = APP_FILES.filter((file) => {
-        const src = fs.readFileSync(file, "utf-8");
+        const src = fs.readFileSync(file, "utf8");
         return (
           /(const|function|class)\s+(ThemeToggle|ThemeSwitch\w*|ColorModeSwitch|DarkModeToggle)\b/.test(
             src,
@@ -85,7 +88,7 @@ describe("Shared chrome law (marketing and web)", () => {
     it("neither app reads or writes the theme storage key itself", () => {
       const offenders = APP_FILES.filter((file) =>
         /["'`]flump-theme["'`]|localStorage\.(get|set|remove)Item\([^)]*theme/i.test(
-          fs.readFileSync(file, "utf-8"),
+          fs.readFileSync(file, "utf8"),
         ),
       ).map(rel);
       expect(offenders, "Use useThemePreference / THEME_STORAGE_KEY from @repo/ui").toEqual([]);

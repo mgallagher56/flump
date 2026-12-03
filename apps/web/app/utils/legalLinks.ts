@@ -1,4 +1,5 @@
-import { LEGAL_PAGES, type LegalPageKey, legalPage } from "@flump/business-details";
+import { LEGAL_PAGES, legalPage } from "@flump/business-details";
+import type { LegalPageKey } from "@flump/business-details";
 import type { SiteFooterLink } from "@repo/ui";
 import { useRouteLoaderData } from "react-router";
 
@@ -13,7 +14,7 @@ export const legalHref = (key: LegalPageKey, origin: string): string =>
   `${origin.replace(/\/+$/, "")}${legalPage(key).path}`;
 
 /** Every legal page as a footer link that leaves the app. */
-export const legalFooterLinks = (origin: string): SiteFooterLink[] =>
+export const legalFooterLinks = (origin: string): Array<SiteFooterLink> =>
   LEGAL_PAGES.map((page) => ({
     key: page.key,
     label: page.label,

@@ -15,8 +15,10 @@ import { CHECK_IN } from "../../copy/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { AccountRow as Row } from "../../features/accounts/accountsModel";
 import { accountTypeTile, GROUP_TILE } from "../../features/accounts/accountTiles";
-import { type AccountsListState, useAccountsList } from "../../features/accounts/useAccountsData";
-import { ShellContext, type WebLink } from "../../navigation/shell";
+import { useAccountsList } from "../../features/accounts/useAccountsData";
+import type { AccountsListState } from "../../features/accounts/useAccountsData";
+import { ShellContext } from "../../navigation/shell";
+import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
@@ -79,7 +81,9 @@ export function Accounts({
       />
     );
   }
-  if (state.status === "notSetUp") return <NotSetUp setUp={links.setUp} edges={TAB_EDGES} />;
+  if (state.status === "notSetUp") {
+    return <NotSetUp setUp={links.setUp} edges={TAB_EDGES} />;
+  }
   return (
     <Screen edges={TAB_EDGES} testID="accounts" onRefresh={refresh}>
       <Toast message={notice} testID="accounts-notice" />

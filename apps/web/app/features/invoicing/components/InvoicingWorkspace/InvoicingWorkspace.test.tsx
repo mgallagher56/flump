@@ -17,7 +17,7 @@ const settingsFixture: InvoicingSettingsDto = {
   updatedAt: "2026-11-15T10:00:00.000Z",
 };
 
-const workLogsFixture: WorkLogEntryDto[] = [
+const workLogsFixture: Array<WorkLogEntryDto> = [
   {
     id: "22222222-2222-4222-8222-222222222201",
     date: "2026-11-18",
@@ -62,7 +62,7 @@ const workLogsFixture: WorkLogEntryDto[] = [
   },
 ];
 
-const invoicesFixture: InvoiceDto[] = [
+const invoicesFixture: Array<InvoiceDto> = [
   {
     id: "33333333-3333-4333-8333-333333333301",
     invoiceNumber: "INV-0001",
@@ -315,7 +315,9 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     URL.revokeObjectURL = revokeObjectUrlSpy;
 
     const baseInvoice = invoicesFixture[0];
-    if (!baseInvoice) throw new Error("Missing base invoice fixture");
+    if (!baseInvoice) {
+      throw new Error("Missing base invoice fixture");
+    }
 
     const paidUnsynced = {
       ...baseInvoice,

@@ -16,7 +16,8 @@ import {
   WholeNumberInput,
 } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { type FC, type ReactNode, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import {
   cardSubtitle,
@@ -38,7 +39,7 @@ import {
 type ToolId = "cliff" | "overdraft" | "balloon" | "student";
 type StudentPlan = "plan1" | "plan2" | "plan4" | "plan5" | "postgrad";
 
-const STUDENT_PLAN_OPTIONS: { value: StudentPlan; label: string }[] = [
+const STUDENT_PLAN_OPTIONS: Array<{ value: StudentPlan; label: string }> = [
   { value: "plan1", label: "Plan 1 (before 2012 England and Wales, Northern Ireland)" },
   { value: "plan2", label: "Plan 2 (2012 to 2023 England and Wales)" },
   { value: "plan4", label: "Plan 4 (Scotland)" },
@@ -46,7 +47,7 @@ const STUDENT_PLAN_OPTIONS: { value: StudentPlan; label: string }[] = [
   { value: "postgrad", label: "Postgraduate loan" },
 ];
 
-const TOOLS: { value: ToolId; label: string }[] = [
+const TOOLS: Array<{ value: ToolId; label: string }> = [
   { value: "cliff", label: "When a 0% deal ends" },
   { value: "overdraft", label: "Arranged overdraft cost" },
   { value: "balloon", label: "Car finance final payment" },
@@ -142,8 +143,8 @@ export const UkDebtInstrumentsCard: FC<UkDebtInstrumentsCardProps> = ({ classNam
   );
 
   // 4. Student loan
-  const [studentSalary, setStudentSalary] = useState<number | null>(36000);
-  const [studentBalance, setStudentBalance] = useState<number | null>(45000);
+  const [studentSalary, setStudentSalary] = useState<number | null>(36_000);
+  const [studentBalance, setStudentBalance] = useState<number | null>(45_000);
   const [studentPlan, setStudentPlan] = useState<StudentPlan>("plan2");
 
   const studentOutcome = useMemo(

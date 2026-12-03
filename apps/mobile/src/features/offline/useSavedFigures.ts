@@ -9,7 +9,8 @@
  * - checks the figures' age each minute while they show, and past 7 days (or with the clock turned
  *   back) forgets them and leaves the offline screen in their place.
  */
-import { type QueryClient, QueryClientContext } from "@tanstack/react-query";
+import { QueryClientContext } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import type { OfflineCache, SavedFigures } from "../../data/offlineCache";
@@ -20,7 +21,7 @@ import { queryKeys } from "../../data/queryKeys";
  * often, at most every 30 seconds. The steps start again whenever the saved figures change (shown,
  * or forgotten for their age), since then no screen reads data and nothing else would try.
  */
-export const RECONNECT_STEPS_MS = [5_000, 10_000, 20_000, 30_000] as const;
+export const RECONNECT_STEPS_MS = [5000, 10_000, 20_000, 30_000] as const;
 /** The longest wait between two quiet reconnects. */
 export const RECONNECT_EVERY_MS = 30_000;
 /** How often the saved figures' age is checked while they show. */
@@ -74,12 +75,16 @@ export function useSavedFigures({
       setPhase("idle");
       setSaved(null);
       // Back online: what was read from the cache (or failed to load) is fetched again now.
-      if (wasOffline.current) void queryClient?.invalidateQueries({ queryKey: queryKeys.all });
+      if (wasOffline.current) {
+        void queryClient?.invalidateQueries({ queryKey: queryKeys.all });
+      }
       wasOffline.current = false;
       return;
     }
     wasOffline.current = true;
-    if (!queryClient || !canRead || phase !== "idle") return;
+    if (!queryClient || !canRead || phase !== "idle") {
+      return;
+    }
     if (!cache) {
       // No cache on this phone: only figures still in memory from before a drop can show.
       setSaved(heldFigures(queryClient));
@@ -91,10 +96,14 @@ export function useSavedFigures({
       .restore(queryClient, canReadNow)
       .catch(() => null)
       .then((figures) => {
-        if (!mounted.current) return;
+        if (!mounted.current) {
+          return;
+        }
         // Stopped because the lock came on (not because nothing was saved): try again once the
         // shell shows. After a sign-out the state is not offline, which resets this anyway.
-        if (!figures && !canReadNow()) return setPhase("idle");
+        if (!figures && !canReadNow()) {
+          return setPhase("idle");
+        }
         setSaved(figures ?? heldFigures(queryClient));
         setPhase("done");
       });
@@ -102,9 +111,13 @@ export function useSavedFigures({
 
   // Past the age limit while on screen: forgotten, and the offline screen takes their place.
   useEffect(() => {
-    if (!offline || !saved || !cache) return;
+    if (!offline || !saved || !cache) {
+      return;
+    }
     const check = () => {
-      if (cache.isFresh(saved.savedAt)) return;
+      if (cache.isFresh(saved.savedAt)) {
+        return;
+      }
       queryClient?.removeQueries({ queryKey: queryKeys.all });
       setSaved(null);
       void cache.wipe();
@@ -112,7 +125,9 @@ export function useSavedFigures({
     const timer = setInterval(check, AGE_CHECK_EVERY_MS);
     // iOS stops timers in the background: check again whenever the app comes back to the front.
     const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "active") check();
+      if (next === "active") {
+        check();
+      }
     });
     return () => {
       clearInterval(timer);
@@ -121,7 +136,9 @@ export function useSavedFigures({
   }, [offline, saved, cache, queryClient]);
 
   useEffect(() => {
-    if (!offline || !canRead) return;
+    if (!offline || !canRead) {
+      return;
+    }
     let step = 0;
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
@@ -129,13 +146,17 @@ export function useSavedFigures({
       step += 1;
       timer = setTimeout(() => {
         // Not from the background, where timers may still fire on Android.
-        if (AppState.currentState !== "background") void reconnect();
+        if (AppState.currentState !== "background") {
+          void reconnect();
+        }
         schedule();
       }, wait);
     };
     schedule();
     const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "active") void reconnect();
+      if (next === "active") {
+        void reconnect();
+      }
     });
     return () => {
       clearTimeout(timer);
@@ -146,7 +167,9 @@ export function useSavedFigures({
   const tryAgain = useCallback(() => {
     setChecking(true);
     void reconnect().finally(() => {
-      if (mounted.current) setChecking(false);
+      if (mounted.current) {
+        setChecking(false);
+      }
     });
   }, [reconnect]);
 
@@ -166,7 +189,9 @@ export function useSavedFigures({
 function heldFigures(queryClient: QueryClient): SavedFigures | null {
   let oldest = Number.POSITIVE_INFINITY;
   for (const query of queryClient.getQueryCache().findAll({ queryKey: queryKeys.all })) {
-    if (query.state.data === undefined) continue;
+    if (query.state.data === undefined) {
+      continue;
+    }
     oldest = Math.min(oldest, query.state.dataUpdatedAt);
   }
   return Number.isFinite(oldest) ? { savedAt: oldest } : null;

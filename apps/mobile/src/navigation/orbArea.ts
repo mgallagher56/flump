@@ -25,9 +25,17 @@ const TAB_AREAS: Readonly<Record<string, OrbArea>> = {
  * page's path such as `accounts/[id]` or `page/[key]`); `key` is a More page's key.
  */
 export function orbAreaFor(name: string, key?: string): OrbArea {
-  if (name in TAB_AREAS) return TAB_AREAS[name] ?? "other";
-  if (name === "accounts" || name.startsWith("accounts/")) return "accounts";
-  if (name === "settings" || name.startsWith("settings/")) return "settings";
-  if (name === "page/[key]") return (key && PAGE_AREAS[key]) || "other";
+  if (name in TAB_AREAS) {
+    return TAB_AREAS[name] ?? "other";
+  }
+  if (name === "accounts" || name.startsWith("accounts/")) {
+    return "accounts";
+  }
+  if (name === "settings" || name.startsWith("settings/")) {
+    return "settings";
+  }
+  if (name === "page/[key]") {
+    return (key && PAGE_AREAS[key]) || "other";
+  }
   return "other";
 }

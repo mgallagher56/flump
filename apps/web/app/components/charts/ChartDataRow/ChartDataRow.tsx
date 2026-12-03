@@ -19,7 +19,9 @@ export interface ChartDataRowProps {
  * note below. Shared by net worth history and the account page so both read the same.
  */
 export const ChartDataRow: FC<ChartDataRowProps> = ({ table, actions, note }) => {
-  if (!table && !actions && !note) return null;
+  if (!table && !actions && !note) {
+    return null;
+  }
   return (
     <div className={dataRow()}>
       {table ? (

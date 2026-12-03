@@ -6,7 +6,7 @@ const meta: Meta<typeof SavingsWidget> = {
   title: "3. Patterns/Dashboard/SavingsWidget",
   component: SavingsWidget,
   parameters: { layout: "padded" },
-  args: { data: { totalSavingsBalance: 12000, accountsCount: 2 } },
+  args: { data: { totalSavingsBalance: 12_000, accountsCount: 2 } },
 };
 
 export default meta;

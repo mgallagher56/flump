@@ -5,16 +5,19 @@
  * (`useCheckInData`) and the saved budget, each once, and every figure comes from an engine
  * selector that web's Home calls too: the app adds, subtracts and compares nothing.
  */
-import { type HomeStrip, selectHomeStripFromRows } from "@flump/finance-engine/home-strip";
+import { selectHomeStripFromRows } from "@flump/finance-engine/home-strip";
+import type { HomeStrip } from "@flump/finance-engine/home-strip";
 import {
-  type NetWorthChange,
-  type NetWorthLeftOut,
-  type NetWorthTrend,
   PortfolioSnapshot,
   selectNetWorth,
   selectNetWorthChange,
   selectNetWorthTrend,
   selectSavedNetWorthSeries,
+} from "@flump/finance-engine/net-worth";
+import type {
+  NetWorthChange,
+  NetWorthLeftOut,
+  NetWorthTrend,
 } from "@flump/finance-engine/net-worth";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -22,7 +25,8 @@ import { parseStripProfile, useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { classifyApiError } from "../../data/problems";
 import { queryKeys } from "../../data/queryKeys";
-import { type CheckInDataState, useCheckInData } from "../check-in/useCheckInData";
+import { useCheckInData } from "../check-in/useCheckInData";
+import type { CheckInDataState } from "../check-in/useCheckInData";
 
 interface NetWorthHero {
   /** Today's net worth under the person's choices. */
@@ -32,7 +36,7 @@ interface NetWorthHero {
   /** The last recorded months' bars; null below three months or when every month is equal. */
   trend: NetWorthTrend | null;
   /** What the figure leaves out, in display order. */
-  leftOut: NetWorthLeftOut[];
+  leftOut: Array<NetWorthLeftOut>;
   /** Net worth counts the person's own home estimate (web's `homeCounted`). */
   homeCounted: boolean;
   /** The Europe/London month, "YYYY-MM". */
@@ -68,7 +72,9 @@ function selectNetWorthHero(
   basis: Parameters<typeof selectNetWorth>[1],
   currentMonth: string,
 ): NetWorthHero | null {
-  if (accounts.length === 0) return null;
+  if (accounts.length === 0) {
+    return null;
+  }
   const totals = selectNetWorth(new PortfolioSnapshot([...accounts], [...details]), basis);
   const series = selectSavedNetWorthSeries(accounts, details, currentMonth, basis);
   return {
@@ -102,7 +108,9 @@ export function useHomeData(now: () => Date = () => new Date()): {
   );
   const queryClient = useQueryClient();
   const strip = useMemo((): HomeStripState | null => {
-    if (!ready || !b) return null;
+    if (!ready || !b) {
+      return null;
+    }
     const facts = parseStripProfile(p);
     if (!facts) {
       const retry = () => void queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() });
@@ -118,18 +126,28 @@ export function useHomeData(now: () => Date = () => new Date()): {
     return { status: "ready", value };
   }, [ready, a, d, p, b, today, queryClient]);
   // Not set up wins: the set-up screen shows whatever the budget read did.
-  if (checkIn.status === "notSetUp") return { home: checkIn, checkIn };
+  if (checkIn.status === "notSetUp") {
+    return { home: checkIn, checkIn };
+  }
   // One Try again reads again whatever failed, the check-in's reads and the budget alike.
   const retry = () => {
-    if (checkIn.status === "error") checkIn.retry();
-    if (budget.error) void budget.refetch();
+    if (checkIn.status === "error") {
+      checkIn.retry();
+    }
+    if (budget.error) {
+      void budget.refetch();
+    }
   };
-  if (checkIn.status === "error") return { home: { ...checkIn, retry }, checkIn };
+  if (checkIn.status === "error") {
+    return { home: { ...checkIn, retry }, checkIn };
+  }
   // A failed budget read is Home's error, never the budget prompt; a refetch that fails keeps the
   // strip on screen, as the check-in's reads do.
   if (budget.error && b === undefined && !budget.isFetching) {
     return { home: { status: "error", problem: classifyApiError(budget.error), retry }, checkIn };
   }
-  if (checkIn.status !== "ready" || !strip) return { home: { status: "loading" }, checkIn };
+  if (checkIn.status !== "ready" || !strip) {
+    return { home: { status: "loading" }, checkIn };
+  }
   return { home: { status: "ready", hero, strip }, checkIn };
 }

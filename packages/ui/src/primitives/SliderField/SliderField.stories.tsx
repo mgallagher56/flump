@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
 import { useState } from "react";
 import { InfoTip } from "../InfoTip";
-import { SliderField, type SliderFieldProps } from "./SliderField";
+import { SliderField } from "./SliderField";
+import type { SliderFieldProps } from "./SliderField";
 
 // SliderField is controlled, so a static `value` arg would reset the pill after every keystroke
 // (typing "150" into a pill fixed at 50 yields 501, clamped to 500). Keep real state in the story.
@@ -119,9 +120,9 @@ export const FocusWithinPill: Story = {
 export const Currency: Story = {
   args: {
     label: "Mortgage balance",
-    value: 250000,
+    value: 250_000,
     min: 0,
-    max: 600000,
+    max: 600_000,
     step: 1000,
     format: "currency",
     unitPrefix: "",

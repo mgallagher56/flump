@@ -1,6 +1,7 @@
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
 import { Eraser } from "lucide-react";
-import { type FC, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC } from "react";
 import { useNavigate } from "react-router";
 import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import { DataExportSection } from "~/features/settings/components/DataExportSection";
@@ -38,7 +39,9 @@ export const DataTab: FC = () => {
     navigate = useNavigate();
   } catch {
     navigate = (to: string) => {
-      if (typeof window !== "undefined") window.location.href = to;
+      if (typeof window !== "undefined") {
+        window.location.href = to;
+      }
     };
   }
 
@@ -54,13 +57,17 @@ export const DataTab: FC = () => {
   const resetInFlight = useRef(false);
   useEffect(
     () => () => {
-      if (redirectTimer.current) clearTimeout(redirectTimer.current);
+      if (redirectTimer.current) {
+        clearTimeout(redirectTimer.current);
+      }
     },
     [],
   );
 
   const handleResetFinancialData = async () => {
-    if (resetInFlight.current) return;
+    if (resetInFlight.current) {
+      return;
+    }
     resetInFlight.current = true;
     setResettingData(true);
     setResetError(null);

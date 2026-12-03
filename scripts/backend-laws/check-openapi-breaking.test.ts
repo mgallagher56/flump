@@ -3,14 +3,15 @@ import { readFileSync } from "node:fs";
 import { serializeOpenApiDocument } from "../../packages/api-contract/src/openapi";
 import {
   ALLOWLIST_PATH,
-  type AllowEntry,
   applyAllowlist,
   loadBaseDocument,
   OPENAPI_PATH,
   parseAllowlist,
   runCheck,
 } from "./check-openapi-breaking";
-import { type BreakingKind, findBreakingChanges } from "./openapi-diff";
+import type { AllowEntry } from "./check-openapi-breaking";
+import { findBreakingChanges } from "./openapi-diff";
+import type { BreakingKind } from "./openapi-diff";
 
 type Json = Record<string, unknown>;
 
@@ -20,7 +21,7 @@ const json = (schema: Json) => ({ content: { "application/json": { schema } } })
 const doc = (parts: {
   response?: Json;
   body?: Json;
-  query?: Json[];
+  query?: Array<Json>;
   successCode?: string;
   extraPath?: boolean;
 }): Json => ({
@@ -83,7 +84,7 @@ const without = (schema: Json, name: string): Json => {
   return { ...schema, properties: props };
 };
 
-const kinds = (before: Json, after: Json): BreakingKind[] =>
+const kinds = (before: Json, after: Json): Array<BreakingKind> =>
   findBreakingChanges(before, after).map((c) => c.kind);
 
 describe("findBreakingChanges", () => {
@@ -223,7 +224,7 @@ describe("findBreakingChanges", () => {
   });
 
   test("a new required field inside a nested response object, or an array's items", () => {
-    const nested = (props: Json, required: string[]): Json => ({
+    const nested = (props: Json, required: Array<string>): Json => ({
       ...baseResponse,
       properties: {
         ...(baseResponse.properties as Json),
@@ -246,7 +247,7 @@ describe("findBreakingChanges", () => {
   });
 
   test("allOf members are walked like one merged object", () => {
-    const split = (props: Json, required: string[]): Json => ({
+    const split = (props: Json, required: Array<string>): Json => ({
       allOf: [
         { type: "object", required: ["id"], properties: { id: { type: "string" } } },
         { type: "object", required, properties: props },
@@ -416,10 +417,11 @@ describe("applyAllowlist and parseAllowlist", () => {
 });
 
 describe("loadBaseDocument", () => {
-  const fake = (answers: Record<string, { ok: boolean; stdout?: string }>) => (args: string[]) => {
-    const answer = answers[args.join(" ")] ?? { ok: false };
-    return { ok: answer.ok, stdout: answer.stdout ?? "" };
-  };
+  const fake =
+    (answers: Record<string, { ok: boolean; stdout?: string }>) => (args: Array<string>) => {
+      const answer = answers[args.join(" ")] ?? { ok: false };
+      return { ok: answer.ok, stdout: answer.stdout ?? "" };
+    };
 
   test("reads openapi.json at the merge base with origin/main", () => {
     const git = fake({

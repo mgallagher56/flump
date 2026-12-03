@@ -28,7 +28,9 @@ const backend = (replies: Record<string, Reply>) => {
   const all: Record<string, Reply> = { "anon:household": ANON_ON, ...replies };
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const reply = all[keyFor(input, init)];
-    if (!reply) throw new Error(`unexpected ${keyFor(input, init)}`);
+    if (!reply) {
+      throw new Error(`unexpected ${keyFor(input, init)}`);
+    }
     return new Response(JSON.stringify(reply.body), {
       status: reply.status,
       headers: { "Content-Type": "application/json" },

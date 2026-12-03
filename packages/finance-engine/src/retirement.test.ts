@@ -29,7 +29,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
       });
       expect(sp.source).toBe("qualifying-years");
       expect(sp.weeklyAmountGbp).toBe(241.3);
-      expect(sp.annualAmountGbp).toBe(12547.6);
+      expect(sp.annualAmountGbp).toBe(12_547.6);
       expect(sp.qualifyingYearsUsed).toBe(35);
     });
 
@@ -39,7 +39,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
         taxYear: "2026/27",
       });
       expect(sp.weeklyAmountGbp).toBe(193.04);
-      expect(sp.annualAmountGbp).toBe(10038.08);
+      expect(sp.annualAmountGbp).toBe(10_038.08);
       expect(sp.qualifyingYearsUsed).toBe(28);
     });
 
@@ -90,7 +90,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
           balanceGbp: 200_000,
           interestRateApr: 4.0,
           remainingTermMonths: 25 * 12,
-          monthlyPaymentGbp: 1_055.67,
+          monthlyPaymentGbp: 1055.67,
         },
       });
       expect(housing.kind).toBe("mortgage-continues");
@@ -107,15 +107,15 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
       // Monthly at the start of retirement: 1,055.67 ÷ 1.485947 = 710.44.
       // Total 40,986.98; average over 25 years 40,986.98 ÷ 25 = 1,639.48.
       expect(housing.monthlyCostAtRetirementGbp).toBe(710.44);
-      expect(housing.annualCostAtRetirementGbp).toBe(8_525.23);
+      expect(housing.annualCostAtRetirementGbp).toBe(8525.23);
       expect(housing.yearlySchedule.slice(0, 5).map((p) => p.annualCostGbp)).toEqual([
-        8_525.23, 8_358.07, 8_194.18, 8_033.51, 7_875.99,
+        8525.23, 8358.07, 8194.18, 8033.51, 7875.99,
       ]);
       for (let i = 5; i < 25; i++) {
         expect(housing.yearlySchedule[i]?.annualCostGbp).toBe(0);
       }
       expect(housing.totalRetirementHousingCostGbp).toBe(40_986.98);
-      expect(housing.averageAnnualCostGbp).toBe(1_639.48);
+      expect(housing.averageAnnualCostGbp).toBe(1639.48);
     });
 
     it("RV5 override: a typed continuing mortgage payment also falls in today's prices", () => {
@@ -129,12 +129,12 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
         inflationRate: 0.02,
         override: {
           kind: "mortgage-continues",
-          monthlyPaymentGbp: 1_000,
+          monthlyPaymentGbp: 1000,
           remainingYearsInRetirement: 2,
         },
       });
       expect(housing.yearlySchedule.slice(0, 3).map((p) => p.annualCostGbp)).toEqual([
-        9_844.18, 9_651.16, 0,
+        9844.18, 9651.16, 0,
       ]);
     });
 
@@ -144,11 +144,11 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
         retirementAge: 67,
         planToAge: 92,
         housingStatus: "renting",
-        monthlyHousingCostGbp: 1_250,
+        monthlyHousingCostGbp: 1250,
         realRentGrowthRate: 0,
       });
       expect(housing.kind).toBe("rent-for-life");
-      expect(housing.monthlyCostAtRetirementGbp).toBe(1_250);
+      expect(housing.monthlyCostAtRetirementGbp).toBe(1250);
       expect(housing.annualCostAtRetirementGbp).toBe(15_000);
       expect(housing.averageAnnualCostGbp).toBe(15_000);
       expect(housing.yearlySchedule).toHaveLength(25);
@@ -187,14 +187,14 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
           id: "4",
           name: "Rent",
           category: "housing",
-          monthlyAmount: 1_200,
+          monthlyAmount: 1200,
           status: "continues",
         },
         {
           id: "5",
           name: "Salary",
           category: "income",
-          monthlyAmount: 3_500,
+          monthlyAmount: 3500,
           isIncome: true,
           status: "continues",
         },
@@ -211,12 +211,12 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
       const accounts = [
         { id: "pen-1", name: "Workplace Pension", type: "Pension", balanceGbp: 42_000 },
         { id: "isa-1", name: "Stocks ISA", type: "ISA", balanceGbp: 18_000 },
-        { id: "cur-1", name: "Current Account", type: "Current", balanceGbp: 2_500 },
+        { id: "cur-1", name: "Current Account", type: "Current", balanceGbp: 2500 },
       ];
       const rows = [
         { accountId: "pen-1", year: 2026, month: 9, value: 40_000 },
         { accountId: "isa-1", year: 2026, month: 9, value: 15_000 },
-        { accountId: "cur-1", year: 2026, month: 9, value: 2_000 },
+        { accountId: "cur-1", year: 2026, month: 9, value: 2000 },
         // October 2026: pen-1 updated, isa-1 missing (carried forward from September)
         { accountId: "pen-1", year: 2026, month: 10, value: 41_200 },
         // November 2026: both updated
@@ -249,7 +249,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
           { accountId: "isa-1", value: 15_000, carried: true },
           { accountId: "pen-1", value: 41_200, carried: false },
         ],
-        changeFromPreviousGbp: 1_200,
+        changeFromPreviousGbp: 1200,
       });
 
       expect(series[2]).toEqual({
@@ -261,7 +261,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
           { accountId: "isa-1", value: 18_000, carried: false },
           { accountId: "pen-1", value: 42_000, carried: false },
         ],
-        changeFromPreviousGbp: 3_800,
+        changeFromPreviousGbp: 3800,
       });
     });
   });
@@ -380,7 +380,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
         monthlyHousingCostGbp: 300,
       });
       expect(family.kind).toBe("custom");
-      expect(family.annualCostAtRetirementGbp).toBe(3_600);
+      expect(family.annualCostAtRetirementGbp).toBe(3600);
 
       const overriddenToRent = resolveRetirementHousing({
         currentAge: 30,
@@ -388,7 +388,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
         planToAge: 85,
         housingStatus: "living_with_family",
         monthlyHousingCostGbp: 200,
-        override: { kind: "rent-for-life", monthlyRentGbp: 1_100, realRentGrowthRate: 0 },
+        override: { kind: "rent-for-life", monthlyRentGbp: 1100, realRentGrowthRate: 0 },
       });
       expect(overriddenToRent.kind).toBe("rent-for-life");
       expect(overriddenToRent.overridden).toBe(true);
@@ -410,7 +410,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
       expect(housing.kind).toBe("mortgage-continues");
       expect(housing.mortgageYearsInRetirement).toBeGreaterThan(5);
       // £950 × 12 = 11,400 in pounds of the day; 10 years away at 2%: 11,400 ÷ 1.218994 = 9,351.97.
-      expect(housing.annualCostAtRetirementGbp).toBe(9_351.97);
+      expect(housing.annualCostAtRetirementGbp).toBe(9351.97);
     });
   });
 
@@ -436,9 +436,9 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
         assumptions: flatGrowth,
       });
       expect(plan.estimatedYearlyIncomeBeforeStatePensionAgeGbp).toEqual({
-        lower: 5_000,
-        middle: 5_000,
-        higher: 5_000,
+        lower: 5000,
+        middle: 5000,
+        higher: 5000,
       });
       expect(plan.estimatedYearlyIncomeFromStatePensionAgeGbp).toEqual({
         lower: 16_000,
@@ -446,9 +446,9 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
         higher: 16_000,
       });
       // The headline is the income from the retirement age, never an average across years.
-      expect(plan.estimatedYearlyIncomeGbp.middle).toBe(5_000);
+      expect(plan.estimatedYearlyIncomeGbp.middle).toBe(5000);
       expect(plan.differenceBeforeStatePensionAgeYearly?.middle).toBe(-15_000);
-      expect(plan.differenceFromStatePensionAgeYearly?.middle).toBe(-4_000);
+      expect(plan.differenceFromStatePensionAgeYearly?.middle).toBe(-4000);
       expect(plan.differenceYearly?.middle).toBe(-15_000);
       expect(plan.yearlySchedule[6]?.statePensionYearlyGbp).toBe(0); // age 66
       expect(plan.yearlySchedule[7]?.statePensionYearlyGbp).toBe(11_000); // age 67
@@ -479,7 +479,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
       });
       expect(noAge.statePension).toBeNull();
       expect(noAge.estimatedYearlyIncomeFromStatePensionAgeGbp).toBeNull();
-      expect(noAge.estimatedYearlyIncomeGbp.middle).toBe(5_000);
+      expect(noAge.estimatedYearlyIncomeGbp.middle).toBe(5000);
 
       const noAmount = calculateRetirementPlan({
         currentAge: 60,
@@ -490,7 +490,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
         assumptions: flatGrowth,
       });
       expect(noAmount.statePension).toBeNull();
-      expect(noAmount.estimatedYearlyIncomeGbp.middle).toBe(5_000);
+      expect(noAmount.estimatedYearlyIncomeGbp.middle).toBe(5000);
     });
 
     it("renter for life: rent stays at £12,000 a year in today's prices and comes off income", () => {
@@ -501,16 +501,16 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
         retirementAge: 65,
         planToAge: 85,
         accounts: [{ id: "p1", type: "Pension", balanceGbp: 50_000 }],
-        housing: { housingStatus: "renting", monthlyHousingCostGbp: 1_000 },
+        housing: { housingStatus: "renting", monthlyHousingCostGbp: 1000 },
         assumptions: flatGrowth,
       });
       expect(plan.housing.kind).toBe("rent-for-life");
       expect(plan.projectedPotAtRetirementGbp.middle).toBe(50_000);
-      expect(plan.estimatedYearlyIncomeGbp.middle).toBe(2_500);
+      expect(plan.estimatedYearlyIncomeGbp.middle).toBe(2500);
       expect(plan.yearlySchedule).toHaveLength(20);
       for (const row of plan.yearlySchedule) {
         expect(row.housingCostYearlyGbp).toBe(12_000);
-        expect(row.yearlyIncomeAfterHousing.middle).toBe(-9_500);
+        expect(row.yearlyIncomeAfterHousing.middle).toBe(-9500);
       }
     });
 
@@ -546,9 +546,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
         },
         assumptions: flatGrowth,
       });
-      expect(plan.yearlySchedule.map((r) => r.housingCostYearlyGbp)).toEqual([
-        7_200, 3_529.41, 0, 0,
-      ]);
+      expect(plan.yearlySchedule.map((r) => r.housingCostYearlyGbp)).toEqual([7200, 3529.41, 0, 0]);
     });
   });
 
@@ -585,7 +583,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
             id: "cur-1",
             name: "Main Current",
             type: "Current",
-            balanceGbp: 3_000,
+            balanceGbp: 3000,
           },
         ],
         target: { kind: "typed", yearlyAmount: 26_000 },
@@ -625,7 +623,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
 
       // Target and signed difference (estimated − target): 32,129.69 − 26,000 = 6,129.69.
       expect(plan.targetYearlyIncome).toBe(26_000);
-      expect(plan.differenceYearly?.middle).toBe(6_129.69);
+      expect(plan.differenceYearly?.middle).toBe(6129.69);
 
       // Neutral factual summary contains no advice or judgement words
       const serialized = JSON.stringify(plan);
@@ -661,15 +659,15 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
             {
               name: "Food and bills",
               category: "essentials",
-              monthlyAmount: 1_000,
+              monthlyAmount: 1000,
               status: "continues",
             },
-            { name: "Rent", category: "housing", monthlyAmount: 1_200, status: "continues" },
+            { name: "Rent", category: "housing", monthlyAmount: 1200, status: "continues" },
           ],
         },
         housing: {
           housingStatus: "renting",
-          monthlyHousingCostGbp: 1_200,
+          monthlyHousingCostGbp: 1200,
         },
       });
 
@@ -691,7 +689,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
       expect(plan.projectedPotByGroupGbp.savings).toBe(
         roundPence(10_000 * calculateRealRate(0, 0.02) ** 0 + 10_000 * (1 / 1.02) ** 10 - 10_000),
       );
-      expect(plan.projectedPotByGroupGbp.savings).toBe(8_203.48);
+      expect(plan.projectedPotByGroupGbp.savings).toBe(8203.48);
     });
 
     it("excludes all savings-category budget rows regardless of status", () => {
@@ -707,7 +705,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
         { name: "Emergency fund", category: "savings", monthlyAmount: 100, status: "stops" },
       ]);
       expect(target.monthlyAmount).toBe(400);
-      expect(target.yearlyAmount).toBe(4_800);
+      expect(target.yearlyAmount).toBe(4800);
       expect(target.includedLineCount).toBe(1);
     });
 
@@ -738,7 +736,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
       ).toThrow(RangeError);
       expect(() =>
         projectRealPotBalance({
-          initialBalance: 1_000,
+          initialBalance: 1000,
           monthlyContribution: 100,
           nominalRate: -1.1,
           inflationRate: 0.02,
@@ -763,7 +761,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
       ];
       const series = selectRetirementCountedSeries(accounts, rows);
       expect(series).toHaveLength(1);
-      expect(series[0]?.totalCountedGbp).toBe(9_500);
+      expect(series[0]?.totalCountedGbp).toBe(9500);
     });
 
     it("resolves the share from the name too, as the balance does (an ISA cannot be joint)", () => {
@@ -780,19 +778,19 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
           id: "sav-1",
           name: "House fund",
           type: "Saving",
-          balanceGbp: 4_000,
+          balanceGbp: 4000,
           ownership: "joint" as const,
           sharePercent: 50,
         },
       ];
       const rows = [
         { accountId: "isa-1", year: 2026, month: 10, value: 10_000 },
-        { accountId: "sav-1", year: 2026, month: 10, value: 4_000 },
+        { accountId: "sav-1", year: 2026, month: 10, value: 4000 },
       ];
       const series = selectRetirementCountedSeries(accounts, rows);
       expect(series[0]?.accounts).toEqual([
         { accountId: "isa-1", value: 10_000, carried: false },
-        { accountId: "sav-1", value: 2_000, carried: false },
+        { accountId: "sav-1", value: 2000, carried: false },
       ]);
       expect(series[0]?.totalCountedGbp).toBe(12_000);
     });
@@ -803,7 +801,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
     // for retirement.ts does not change from run to run. The setting is reset after these
     // properties, so it never reaches a property test that runs after them in the same process.
     beforeAll(() => {
-      fc.configureGlobal({ seed: 20261119 });
+      fc.configureGlobal({ seed: 20_261_119 });
     });
     afterAll(() => {
       fc.resetConfigureGlobal();
@@ -829,7 +827,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
           fc.integer({ min: 0, max: 35 }),
           fc.integer({ min: 5, max: 35 }),
           fc.double({ min: 0, max: 500_000, noNaN: true }),
-          fc.double({ min: 0, max: 3_000, noNaN: true }),
+          fc.double({ min: 0, max: 3000, noNaN: true }),
           fc.double({ min: 0, max: 0.04, noNaN: true }),
           fc.double({ min: 0, max: 0.04, noNaN: true }),
           fc.double({ min: 0, max: 0.04, noNaN: true }),
@@ -907,7 +905,7 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
     it("depletes the pot to £0 over `yearsInRetirement` under annuity-style even real drawdown", () => {
       fc.assert(
         fc.property(
-          fc.double({ min: 1_000, max: 1_000_000, noNaN: true }),
+          fc.double({ min: 1000, max: 1_000_000, noNaN: true }),
           fc.double({ min: -0.05, max: 0.1, noNaN: true }),
           fc.integer({ min: 1, max: 50 }),
           (pot, realRate, years) => {
@@ -927,8 +925,8 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
         fc.property(
           fc.double({ min: 0, max: 200_000, noNaN: true }),
           fc.double({ min: 0, max: 50_000, noNaN: true }),
-          fc.double({ min: 0, max: 2_000, noNaN: true }),
-          fc.double({ min: 0, max: 1_000, noNaN: true }),
+          fc.double({ min: 0, max: 2000, noNaN: true }),
+          fc.double({ min: 0, max: 1000, noNaN: true }),
           fc.double({ min: -0.02, max: 0.08, noNaN: true }),
           fc.double({ min: 0, max: 0.05, noNaN: true }),
           fc.integer({ min: 0, max: 40 }),
@@ -1001,9 +999,9 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
     it("keeps budget target invariant when adding `stops` or housing rows", () => {
       fc.assert(
         fc.property(
-          fc.double({ min: 0, max: 5_000, noNaN: true }),
-          fc.double({ min: 0, max: 5_000, noNaN: true }),
-          fc.double({ min: 0, max: 5_000, noNaN: true }),
+          fc.double({ min: 0, max: 5000, noNaN: true }),
+          fc.double({ min: 0, max: 5000, noNaN: true }),
+          fc.double({ min: 0, max: 5000, noNaN: true }),
           (continuingAmt, stoppedAmt, housingAmt) => {
             const base = calculateTargetFromBudgetLines([
               {
@@ -1065,24 +1063,24 @@ describe("E33 one pension projection (RD6)", () => {
 
   it("projectRealPotBalance reports the balance at the end of each whole year", () => {
     const withMonthly = projectRealPotBalance({
-      initialBalance: 1_000,
+      initialBalance: 1000,
       monthlyContribution: 50,
       nominalRate: 0.05,
       years: 3,
     });
     expect(withMonthly.yearEndBalances).toHaveLength(3);
     expect(withMonthly.yearEndBalances[2]).toBe(withMonthly.endBalance);
-    expect(withMonthly.yearEndContributions).toEqual([600, 1_200, 1_800]);
+    expect(withMonthly.yearEndContributions).toEqual([600, 1200, 1800]);
 
     const closedForm = projectRealPotBalance({
-      initialBalance: 1_000,
+      initialBalance: 1000,
       nominalRate: 0.05,
       years: 2,
     });
     const real = calculateRealRate(0.05, DEFAULT_RETIREMENT_INFLATION_RATE);
     expect(closedForm.yearEndBalances).toEqual([
-      roundPence(1_000 * (1 + real)),
-      roundPence(1_000 * (1 + real) ** 2),
+      roundPence(1000 * (1 + real)),
+      roundPence(1000 * (1 + real) ** 2),
     ]);
   });
 

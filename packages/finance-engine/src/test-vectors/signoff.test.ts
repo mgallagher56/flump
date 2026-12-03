@@ -9,7 +9,8 @@ import {
 } from "./signoff.js";
 import { UK_RETIREMENT_VECTORS } from "./uk-retirement.vectors.js";
 import { UK_SELF_ASSESSMENT_VECTORS } from "./uk-self-assessment.vectors.js";
-import { UK_TAX_VECTORS, type UkTaxVector } from "./uk-tax.vectors.js";
+import { UK_TAX_VECTORS } from "./uk-tax.vectors.js";
+import type { UkTaxVector } from "./uk-tax.vectors.js";
 import { UK_WHATIF_VECTORS } from "./uk-whatif.vectors.js";
 
 // Fixture: a catalogue vector with its signature removed. Since 24 Nov 2026 every vector in the
@@ -158,7 +159,9 @@ describe("vector sign-off", () => {
   it("every committed signature validates, the owner's v1 2027/28 ones included", () => {
     // The hash is unkeyed: this catches an edit made after signing, not a signature someone
     // computed by hand. That is caught in review, by the vector diff and its baseline diff.
-    for (const v of UK_TAX_VECTORS) expect(evaluateSignoff(v).state, v.id).not.toBe("invalid");
+    for (const v of UK_TAX_VECTORS) {
+      expect(evaluateSignoff(v).state, v.id).not.toBe("invalid");
+    }
     expect(UK_TAX_VECTORS.some((v) => v.signedOffBy === "owner")).toBe(true);
   });
 

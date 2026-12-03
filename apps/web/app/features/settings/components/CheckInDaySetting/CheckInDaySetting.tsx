@@ -6,11 +6,12 @@ import {
   ordinalDay,
   PageSection,
   Select,
-  type SelectOption,
   useOptionalToast,
 } from "@repo/ui";
+import type { SelectOption } from "@repo/ui";
 import { CalendarCheck } from "lucide-react";
-import { type ChangeEvent, type FC, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ChangeEvent, FC } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { dayField } from "./CheckInDaySetting.styles";
 
@@ -27,7 +28,7 @@ export const CHECK_IN_DAY_ERROR = "We could not save that change. Nothing has ch
 /** "1st" to "31st", from `@flump/format` so the mobile app lists the same days (E12 S9). */
 export { ordinalDay };
 
-const DAY_OPTIONS: readonly SelectOption[] = CHECK_IN_DAYS.map((day) => ({
+const DAY_OPTIONS: ReadonlyArray<SelectOption> = CHECK_IN_DAYS.map((day) => ({
   value: String(day),
   label: ordinalDay(day),
 }));
@@ -59,7 +60,9 @@ export const CheckInDaySetting: FC<CheckInDaySettingProps> = ({ checkInDay, onSa
   }, [checkInDay]);
 
   const change = async (e: ChangeEvent<HTMLSelectElement>) => {
-    if (saving) return;
+    if (saving) {
+      return;
+    }
     const next = Number(e.target.value);
     const previous = value;
     setValue(next);

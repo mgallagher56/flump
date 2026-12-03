@@ -1,4 +1,5 @@
-import { type BrandTokens, colorVar } from "../tokens";
+import { colorVar } from "../tokens";
+import type { BrandTokens } from "../tokens";
 
 export function renderChartAnatomyDiagram(_tokens: BrandTokens): string {
   return `<figure class="diagram-figure" data-diagram="chart-anatomy">

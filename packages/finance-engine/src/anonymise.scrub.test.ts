@@ -5,7 +5,7 @@ describe("scrubInstitutionNames maps every listed look-alike letter to Latin", (
   // Each case swaps one Latin letter of a listed institution for its Cyrillic or Greek
   // look-alike. The scrubber maps the look-alike back to the Latin letter, so the name is
   // still caught. If the mapping for that letter were lost, the name would leak through.
-  const cases: [string, string][] = [
+  const cases: Array<[string, string]> = [
     ["Cyrillic a (U+0430) in barclays", "bаrclays"],
     ["Cyrillic es (U+0441) in hsbc", "hsbс"],
     ["Cyrillic ie (U+0435) in natwest", "natwеst"],

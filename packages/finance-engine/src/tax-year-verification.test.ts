@@ -8,7 +8,7 @@ import { PROVISIONAL_UK_TAX_YEARS, SUPPORTED_UK_TAX_YEARS } from "./types.js";
 
 // Fixture: the same vectors with their signatures removed, so a test does not depend on which
 // years happen to be signed in the live catalogue.
-const unsigned = <T extends object>(vs: readonly T[]): T[] =>
+const unsigned = <T extends object>(vs: ReadonlyArray<T>): Array<T> =>
   vs.map((v) => {
     const { signedOffAt, signedOffHash, rulingRef, ...rest } = v as T & {
       signedOffAt?: unknown;
@@ -28,7 +28,7 @@ it("the unsigned fixture leaves vectors unsigned, not invalid", () => {
 // Assent flips it to verified with no other edit.
 describe("a provisional year never reports verified", () => {
   const Y = "2027/28";
-  const signed = (vs: readonly { taxYear: string }[]) =>
+  const signed = (vs: ReadonlyArray<{ taxYear: string }>) =>
     vs.filter((v) => v.taxYear === Y).every((v) => evaluateSignoff(v as never).state === "signed");
 
   it("2027/28 is provisional and its core and Self Assessment vectors are all signed", () => {
@@ -94,7 +94,9 @@ describe("a provisional year never reports verified", () => {
 describe("getTaxYearVerification", () => {
   it("matches yearVerification for every supported year that is not provisional", () => {
     for (const y of SUPPORTED_UK_TAX_YEARS) {
-      if ((PROVISIONAL_UK_TAX_YEARS as readonly string[]).includes(y)) continue;
+      if ((PROVISIONAL_UK_TAX_YEARS as ReadonlyArray<string>).includes(y)) {
+        continue;
+      }
       expect(getTaxYearVerification(y).status).toBe(yearVerification(y, UK_TAX_VECTORS));
     }
   });
@@ -125,7 +127,9 @@ describe("getTaxYearVerification", () => {
       getTaxYearVerification("2027/28", []).detail,
       getTaxYearVerification("1999/00").detail,
     ];
-    for (const d of details) expect(d).not.toMatch(/owner|accountant|sign(ed)?[- ]?off|—/i);
+    for (const d of details) {
+      expect(d).not.toMatch(/owner|accountant|sign(ed)?[- ]?off|—/i);
+    }
   });
 });
 

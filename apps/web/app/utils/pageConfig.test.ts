@@ -30,8 +30,8 @@ describe("opt-in modules (Self Assessment)", () => {
 
 describe("retired module keys", () => {
   it("no longer lists forecast as a module", () => {
-    expect(ALL_PAGE_KEYS as string[]).not.toContain("forecast");
-    expect(DEFAULT_ENABLED_PAGES as string[]).not.toContain("forecast");
+    expect(ALL_PAGE_KEYS as Array<string>).not.toContain("forecast");
+    expect(DEFAULT_ENABLED_PAGES as Array<string>).not.toContain("forecast");
   });
 
   it("strips forecast from stored lists", () => {

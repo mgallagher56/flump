@@ -25,7 +25,7 @@ describe("mulberry32", () => {
 
   it("takes a seed as an unsigned 32-bit integer", () => {
     // -1 >>> 0 is 0xffffffff, and 2^32 + 1 wraps to 1.
-    expect(take(-1, 2)).toEqual(take(0xffffffff, 2));
+    expect(take(-1, 2)).toEqual(take(0xff_ff_ff_ff, 2));
     expect(take(2 ** 32 + 1, 3)).toEqual(take(1, 3));
   });
 

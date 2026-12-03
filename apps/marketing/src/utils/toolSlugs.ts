@@ -6,7 +6,7 @@ import { FEATURES, FEATURES_INDEX } from "./featureAreas";
  * status and the analytics route keys. `/mcp`, `/tools` and the former calculator pages are not
  * here: they answer 301 (`server/redirects.ts`).
  */
-export const STATIC_PATHS: readonly string[] = [
+export const STATIC_PATHS: ReadonlyArray<string> = [
   "/",
   FEATURES_INDEX.path,
   ...FEATURES.map((feature) => feature.path),

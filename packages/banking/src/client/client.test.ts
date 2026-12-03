@@ -26,7 +26,7 @@ describe("banking client: helpers & bundle boundary verification", () => {
   });
 
   it("provides metadata for all account categories", () => {
-    const categories: FlumpAccountCategory[] = [
+    const categories: Array<FlumpAccountCategory> = [
       "CURRENT",
       "SAVINGS",
       "CASH_ISA",
@@ -51,7 +51,7 @@ describe("banking client: helpers & bundle boundary verification", () => {
   });
 
   it("provides metadata for all budget buckets", () => {
-    const buckets: FlumpBudgetBucket[] = [
+    const buckets: Array<FlumpBudgetBucket> = [
       "PRIORITY_HOUSING_COUNCIL_ENERGY",
       "ESSENTIAL_BILLS_GROCERIES",
       "DEBT_MINIMUM_REPAYMENT",
@@ -75,7 +75,7 @@ describe("banking client: helpers & bundle boundary verification", () => {
 
   it("VERIFICATION GATE: client source file must NEVER import from server or node built-ins", () => {
     const clientIndexPath = resolve(new URL(".", import.meta.url).pathname, "index.ts");
-    const clientCode = readFileSync(clientIndexPath, "utf-8");
+    const clientCode = readFileSync(clientIndexPath, "utf8");
 
     expect(clientCode).not.toContain("../server");
     expect(clientCode).not.toContain("/server");
@@ -118,7 +118,7 @@ describe("account category groups", () => {
   });
 
   it("gives every category its own label", () => {
-    const categories: FlumpAccountCategory[] = [
+    const categories: Array<FlumpAccountCategory> = [
       "CURRENT",
       "SAVINGS",
       "CASH_ISA",
@@ -158,7 +158,7 @@ describe("budget bucket priority", () => {
 
 describe("budget bucket labels", () => {
   it("gives every bucket its own label and colour", () => {
-    const buckets: FlumpBudgetBucket[] = [
+    const buckets: Array<FlumpBudgetBucket> = [
       "PRIORITY_HOUSING_COUNCIL_ENERGY",
       "ESSENTIAL_BILLS_GROCERIES",
       "DEBT_MINIMUM_REPAYMENT",

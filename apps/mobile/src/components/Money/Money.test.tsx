@@ -1,6 +1,7 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { TextStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { formatWholePounds, Money, spokenPounds } from "./Money";
@@ -80,7 +81,7 @@ describe("Money", () => {
   ] as const)("a debt is in the primary text colour, not red, in %s", async (scheme, tokens) => {
     await render(
       <ThemeProvider scheme={scheme}>
-        <Money value={-23500} testID="m" />
+        <Money value={-23_500} testID="m" />
       </ThemeProvider>,
     );
     expect(screen.getByTestId("m")).toHaveTextContent("-£23,500");
@@ -136,8 +137,8 @@ describe("Money", () => {
     // Device check (M1 step 5, iOS at the largest text size): "£641,70 / 0" on the Home hero.
     await render(
       <ThemeProvider scheme="light">
-        <Money value={641700} size="lg" testID="lg" />
-        <Money value={641700} size="sm" testID="sm" />
+        <Money value={641_700} size="lg" testID="lg" />
+        <Money value={641_700} size="sm" testID="sm" />
       </ThemeProvider>,
     );
     const lg = screen.getByTestId("lg").props;

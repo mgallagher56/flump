@@ -35,9 +35,9 @@ describe("relief at source given as a percentage: the total including relief", (
       salary: 30_000,
       pension: { method: "relief-at-source", pct: 5 },
     });
-    expect(b.pensionGross).toBe(1_500);
-    expect(b.pensionEmployee).toBe(1_200);
-    expect(b.incomeTax).toBe(3_486);
+    expect(b.pensionGross).toBe(1500);
+    expect(b.pensionEmployee).toBe(1200);
+    expect(b.incomeTax).toBe(3486);
     expect(b.takeHome).toBeCloseTo(23_919.6, 2); // toBeCloseTo: pence in floating point
   });
 
@@ -52,9 +52,9 @@ describe("relief at source given as a percentage: the total including relief", (
       salary: 60_000,
       pension: { method: "relief-at-source", pct: 5 },
     });
-    expect(b.pensionGross).toBe(3_000);
-    expect(b.pensionEmployee).toBe(2_400);
-    expect(b.bandExtension).toBe(3_000);
+    expect(b.pensionGross).toBe(3000);
+    expect(b.pensionEmployee).toBe(2400);
+    expect(b.bandExtension).toBe(3000);
     expect(b.incomeTax).toBe(10_832);
     expect(b.takeHome).toBeCloseTo(43_557.4, 2);
   });
@@ -72,7 +72,7 @@ describe("relief at source given as a percentage: the total including relief", (
       salary: 60_000,
       pension: { method: "relief-at-source", pct: 5 },
     });
-    expect(b.bandExtension).toBe(3_000);
+    expect(b.bandExtension).toBe(3000);
     expect(b.incomeTax).toBeCloseTo(12_553.8, 2);
   });
 
@@ -85,8 +85,8 @@ describe("relief at source given as a percentage: the total including relief", (
       pensionContributionPct: 5,
       pensionMethod: "relief-at-source",
     });
-    expect(r.allowances.pensionAllowanceUsedGbp).toBe(3_000);
-    expect(r.employeePensionDeductionGbp).toBe(2_400);
+    expect(r.allowances.pensionAllowanceUsedGbp).toBe(3000);
+    expect(r.employeePensionDeductionGbp).toBe(2400);
   });
 });
 
@@ -98,10 +98,10 @@ describe("relief at source given as a £ amount: what the member pays", () => {
     const b = computeUkTakeHome({
       ...england,
       salary: 60_000,
-      pension: { method: "relief-at-source", amount: 3_000 },
+      pension: { method: "relief-at-source", amount: 3000 },
     });
-    expect(b.pensionGross).toBe(3_750);
-    expect(b.pensionEmployee).toBe(3_000);
+    expect(b.pensionGross).toBe(3750);
+    expect(b.pensionEmployee).toBe(3000);
     expect(b.incomeTax).toBe(10_682);
     expect(b.takeHome).toBeCloseTo(43_107.4, 2);
   });
@@ -115,11 +115,11 @@ describe("what-if on a relief-at-source percentage", () => {
     // Income tax 10,582. Take-home 60,000 - 10,582 - 3,210.60 - 3,400 = 42,807.40.
     const r = whatIfSacrificeChange(
       { ...england, salary: 60_000, pension: { method: "relief-at-source", pct: 5 } },
-      1_000,
+      1000,
     );
     expect(r.before.takeHome).toBeCloseTo(43_557.4, 2);
-    expect(r.after.pensionEmployee).toBe(3_400);
-    expect(r.after.pensionGross).toBe(4_250);
+    expect(r.after.pensionEmployee).toBe(3400);
+    expect(r.after.pensionGross).toBe(4250);
     expect(r.after.takeHome).toBeCloseTo(42_807.4, 2);
   });
 });

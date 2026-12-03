@@ -10,8 +10,6 @@ import {
   formatYearsLeft,
   getCurrentUKTaxYear,
   HOME_ESTIMATE_LABEL,
-  type HomeProperty,
-  type MortgagePageRow,
   monthlyMortgagePayment,
   mortgageAccountFigures,
   pickHomeProperty,
@@ -21,6 +19,7 @@ import {
   selectMortgagePage,
   storedMonthlyPayment,
 } from "@flump/finance-engine";
+import type { HomeProperty, MortgagePageRow } from "@flump/finance-engine";
 import {
   Button,
   CollapsibleDrawer,
@@ -37,7 +36,8 @@ import {
   ScenarioZone,
   Tabs,
 } from "@repo/ui";
-import { type FC, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
 import { btlPropertyYields } from "~/features/mortgage/btlYield";
 import { BtlOverview } from "~/features/mortgage/components/BtlOverview";
@@ -83,7 +83,7 @@ const typedTermMonths = (years: string, months: string): number => {
   return Number.isFinite(total) && total > 0 ? Math.min(600, Math.max(1, total)) : 0;
 };
 
-const formatList = (items: string[]): string =>
+const formatList = (items: Array<string>): string =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 /** Shown when the mortgage figures were stored but the home value was not. */
@@ -186,7 +186,9 @@ const MortgageContainer: FC = () => {
   const saveMessageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
-      if (saveMessageTimer.current !== null) clearTimeout(saveMessageTimer.current);
+      if (saveMessageTimer.current !== null) {
+        clearTimeout(saveMessageTimer.current);
+      }
     },
     [],
   );
@@ -240,7 +242,7 @@ const MortgageContainer: FC = () => {
   const page = useMemo(
     () =>
       selectMortgagePage({
-        accounts: pictureAccounts as PropertyRow[],
+        accounts: pictureAccounts as Array<PropertyRow>,
         details: accountDetails,
         profile: {
           hasMortgage: profileFacts.hasMortgage,
@@ -273,7 +275,7 @@ const MortgageContainer: FC = () => {
   const { selectedFixEnd, storedPayment, mortgageAccounts, btlMortgageAccounts } = page;
   const { selectedMortgageRow, homeRow, homeAmbiguous, rentalProperties } = page;
   // The edit dialog takes the rows as the loader sent them.
-  const categoryAccounts = page.categoryAccounts as any[];
+  const categoryAccounts = page.categoryAccounts as Array<any>;
   const { savedPropertyValue, mortgageSharePercent, homeSharePercent, mortgageType } = page;
   const selectedFixEndDate = selectedFixEnd?.date ?? null;
 
@@ -325,7 +327,9 @@ const MortgageContainer: FC = () => {
   const handleSaveMortgageDetails = async () => {
     // One save at a time: a second click while one is being sent does nothing (the ref catches a
     // click before the disabled Save button has rendered).
-    if (savingRef.current) return;
+    if (savingRef.current) {
+      return;
+    }
     savingRef.current = true;
     setSaving(true);
     try {
@@ -342,7 +346,7 @@ const MortgageContainer: FC = () => {
     const termMonths = typedTermMonths(editTermYears, editTermMonths);
     const term = termMonths / 12;
     setSaveError(null);
-    const saved: string[] = [];
+    const saved: Array<string> = [];
     // What this save stores, applied to the saved figures only once the request has succeeded.
     const next = { loanAmount, interestRate, remainingTerm };
     // A typed property value above 0; an emptied field never clears or deletes a stored value.
@@ -371,7 +375,9 @@ const MortgageContainer: FC = () => {
       }));
     };
     try {
-      if (!isBtl) await updateProfile({ hasMortgage: true });
+      if (!isBtl) {
+        await updateProfile({ hasMortgage: true });
+      }
       if (selectedAccountId) {
         // The proxy adds the session; the browser never holds a token. Term is stored in
         // months, and the balance on a liability account is stored as a negative figure. Only
@@ -386,8 +392,12 @@ const MortgageContainer: FC = () => {
         } = {};
         const storedRate = Number(selectedMortgageRow?.interestRate) || 0;
         const storedTermMonths = Number(selectedMortgageRow?.termMonths) || 0;
-        if (editLoanAmount > 0 && editLoanAmount !== loanAmount) body.balance = -editLoanAmount;
-        if (rate > 0 && rate !== storedRate) body.interestRate = rate;
+        if (editLoanAmount > 0 && editLoanAmount !== loanAmount) {
+          body.balance = -editLoanAmount;
+        }
+        if (rate > 0 && rate !== storedRate) {
+          body.interestRate = rate;
+        }
         if (canSaveTerm && termMonths > 0 && termMonths !== storedTermMonths) {
           body.termMonths = termMonths;
         }
@@ -422,7 +432,9 @@ const MortgageContainer: FC = () => {
             [accountId]: { ...prev[accountId], ...body, updatedAt: updated.updatedAt },
           }));
         }
-        if (body.repaymentType !== undefined) saved.push("repayment type");
+        if (body.repaymentType !== undefined) {
+          saved.push("repayment type");
+        }
         if (body.balance !== undefined) {
           next.loanAmount = editLoanAmount;
           saved.push("balance");
@@ -435,8 +447,12 @@ const MortgageContainer: FC = () => {
           next.remainingTerm = term;
           saved.push("term");
         }
-        if (body.fixedRateEndDate !== undefined) saved.push("fixed rate end date");
-        if (body.monthlyContribution !== undefined) saved.push("monthly payment");
+        if (body.fixedRateEndDate !== undefined) {
+          saved.push("fixed rate end date");
+        }
+        if (body.monthlyContribution !== undefined) {
+          saved.push("monthly payment");
+        }
       }
       mortgageStored = true;
       // The property value is stored on a Property account. With two or more candidates the form
@@ -453,7 +469,7 @@ const MortgageContainer: FC = () => {
           if (!isBtl) {
             const current = (await apiFetchAll("/accounts", {
               schema: AccountListResponse,
-            })) as PropertyRow[];
+            })) as Array<PropertyRow>;
             existing = pickHomeProperty(current.filter((a) => !!a.id));
           }
           if (existing.status === "one" && existing.account.id) {
@@ -500,18 +516,24 @@ const MortgageContainer: FC = () => {
           }
         }
         // Two possible homes found at save time: neither is written.
-        if (propertySaved) saved.push(isBtl ? "property value" : "home value");
+        if (propertySaved) {
+          saved.push(isBtl ? "property value" : "home value");
+        }
       }
       // Reload saved data after any stored change (audit slice 8, L63), so loan to value, equity
       // and the next page read what was saved, not this page's copy.
-      if (saved.length > 0) revalidator.revalidate();
+      if (saved.length > 0) {
+        revalidator.revalidate();
+      }
       setLoanAmount(next.loanAmount);
       setInterestRate(next.interestRate);
       setRemainingTerm(next.remainingTerm);
       setSavedAt(new Date().toISOString());
       setSaveMessage(saved.length > 0 ? `Saved ${formatList(saved)}` : "No changes to save");
       setIsEditing(false);
-      if (saveMessageTimer.current !== null) clearTimeout(saveMessageTimer.current);
+      if (saveMessageTimer.current !== null) {
+        clearTimeout(saveMessageTimer.current);
+      }
       saveMessageTimer.current = setTimeout(() => setSaveMessage(null), 3000);
     } catch (err) {
       console.error("Failed to save mortgage details:", err);
@@ -562,7 +584,9 @@ const MortgageContainer: FC = () => {
   const toolParam = searchParams.get("tool");
   const handledToolParam = useRef<string | null>(null);
   useEffect(() => {
-    if (!isComplete || !isScenarioTool(toolParam) || handledToolParam.current === toolParam) return;
+    if (!isComplete || !isScenarioTool(toolParam) || handledToolParam.current === toolParam) {
+      return;
+    }
     handledToolParam.current = toolParam;
     setScenarioTool(toolParam);
     setScenarioOpen(true);
@@ -593,9 +617,15 @@ const MortgageContainer: FC = () => {
     if (selectedAccountId) {
       // A stored balance, rate or term is real data; an unset one leaves the figure as it is.
       const saved = savedMortgageFigures(pictureAccounts, accountDetails, selectedAccountId);
-      if (saved.balance !== null) setLoanAmount(saved.balance);
-      if (saved.rate !== null) setInterestRate(saved.rate);
-      if (saved.termYears !== null) setRemainingTerm(saved.termYears);
+      if (saved.balance !== null) {
+        setLoanAmount(saved.balance);
+      }
+      if (saved.rate !== null) {
+        setInterestRate(saved.rate);
+      }
+      if (saved.termYears !== null) {
+        setRemainingTerm(saved.termYears);
+      }
     }
   }, [selectedAccountId, pictureAccounts, accountDetails]);
 
@@ -637,7 +667,9 @@ const MortgageContainer: FC = () => {
   // A user with only a buy to let mortgage lands on it, since no tabs are shown.
   const openedBtl = useRef(false);
   useEffect(() => {
-    if (openedBtl.current || hasResidential || !hasBtl) return;
+    if (openedBtl.current || hasResidential || !hasBtl) {
+      return;
+    }
     openedBtl.current = true;
     switchToCategory("btl");
   });
@@ -677,8 +709,12 @@ const MortgageContainer: FC = () => {
   // linked account, else when the profile was last changed.
   const lastUpdated = useMemo(() => {
     const at = page.lastUpdated;
-    if (!at) return null;
-    if (at.kind === "day") return `Last updated ${longDate(at.iso)}`;
+    if (!at) {
+      return null;
+    }
+    if (at.kind === "day") {
+      return `Last updated ${longDate(at.iso)}`;
+    }
     const month = new Date(at.year, at.month - 1, 1).toLocaleDateString("en-GB", {
       month: "long",
       year: "numeric",
@@ -790,7 +826,7 @@ const MortgageContainer: FC = () => {
   // PARTIAL STATE (E16 PR 6): what is saved as at most two plain figures, and one prompt with one
   // button. No strip of "Not set", no empty cards and no scenario zone.
   if (!isComplete) {
-    const known: { label: string; value: ReactNode }[] = page.partialFigures.map((figure) =>
+    const known: Array<{ label: string; value: ReactNode }> = page.partialFigures.map((figure) =>
       figure.kind === "balance"
         ? { label: "Remaining balance", value: <Money size="md" value={figure.value} /> }
         : figure.kind === "payment"

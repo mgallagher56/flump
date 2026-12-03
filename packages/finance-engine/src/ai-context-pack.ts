@@ -14,47 +14,32 @@ import {
   evaluateUkStudentLoanOrRefusal,
   filterConsumerDebts,
 } from "./debt-payoff.js";
-import {
-  joinNetWorthLeftOut,
-  type NetWorthBasis,
-  type NetWorthLeftOut,
-} from "./net-worth-basis.js";
+import { joinNetWorthLeftOut } from "./net-worth-basis.js";
+import type { NetWorthBasis, NetWorthLeftOut } from "./net-worth-basis.js";
 import { isSelfEmployedType, payeSalaryForTax } from "./paye-salary-for-tax.js";
-import {
-  budgetEntryFromRow,
-  buildFinancialPicture,
-  type FinancialPicture,
-} from "./picture/build.js";
+import { budgetEntryFromRow, buildFinancialPicture } from "./picture/build.js";
+import type { FinancialPicture } from "./picture/build.js";
 import { isFigureKnown } from "./picture/figure.js";
-import { type ProfileFacts, profileFactsFromProfile } from "./picture/input.js";
+import { profileFactsFromProfile } from "./picture/input.js";
+import type { ProfileFacts } from "./picture/input.js";
 import { isaAllowanceFor } from "./picture/selectors/isa-allowance-used.js";
-import {
-  type BudgetLinkOffer,
-  listedBudgetEntries,
-} from "./picture/selectors/linked-budget-rows.js";
+import { listedBudgetEntries } from "./picture/selectors/linked-budget-rows.js";
+import type { BudgetLinkOffer } from "./picture/selectors/linked-budget-rows.js";
 import { withoutRefusedPlans } from "./picture/selectors/take-home.js";
-import {
-  type MonthlyPortfolioHistoryPoint,
-  PortfolioSnapshot,
-  type RawAccount,
-  type RawAccountDetail,
-  type ResolvedAccount,
+import { PortfolioSnapshot } from "./portfolio.js";
+import type {
+  MonthlyPortfolioHistoryPoint,
+  RawAccount,
+  RawAccountDetail,
+  ResolvedAccount,
 } from "./portfolio.js";
-import {
-  normalizeStudentLoanPlan,
-  pickEnginePlan,
-  type SavedFinancialBaseline,
-  type UnsavedBaselineField,
-} from "./profile.js";
+import { normalizeStudentLoanPlan, pickEnginePlan } from "./profile.js";
+import type { SavedFinancialBaseline, UnsavedBaselineField } from "./profile.js";
 import type { RetirementSavedPlanInput } from "./retirement-input.js";
 import type { NetWorthPoint } from "./snapshots.js";
 import type { TaxCalculationResult, TaxRecordFields } from "./tax-calculator.js";
-import {
-  calculateEstimatedTax,
-  estimateInputsFor,
-  type TaxEstimateFacts,
-  type TaxEstimateMissingFact,
-} from "./tax-estimate-inputs.js";
+import { calculateEstimatedTax, estimateInputsFor } from "./tax-estimate-inputs.js";
+import type { TaxEstimateFacts, TaxEstimateMissingFact } from "./tax-estimate-inputs.js";
 import type {
   AvalancheVsSnowballComparison,
   FinancialBaseline,
@@ -140,11 +125,11 @@ export type ContextPackBudgetLineNotSet = Omit<BudgetEntryItem, "amount" | "notS
  * whose saved fact is not set (they have no amount): a linked row's stored £0 is never listed.
  */
 function contextPackLines(
-  entries: readonly BudgetEntryItem[],
-  resolved: readonly BudgetEntryItem[],
-): { entries: BudgetEntryItem[]; entriesNotSet: ContextPackBudgetLineNotSet[] } {
-  const listed: BudgetEntryItem[] = [];
-  const notSet: ContextPackBudgetLineNotSet[] = [];
+  entries: ReadonlyArray<BudgetEntryItem>,
+  resolved: ReadonlyArray<BudgetEntryItem>,
+): { entries: Array<BudgetEntryItem>; entriesNotSet: Array<ContextPackBudgetLineNotSet> } {
+  const listed: Array<BudgetEntryItem> = [];
+  const notSet: Array<ContextPackBudgetLineNotSet> = [];
   for (const entry of listedBudgetEntries(entries, resolved)) {
     // The pack's amount is already the person's; the display-only source share stays out (E34 C1).
     const { linkedRowId: _id, notSet: isNotSet, sourceSharePercent: _share, ...line } = entry;
@@ -161,10 +146,10 @@ function contextPackLines(
 export interface BuildContextPackInput {
   /** Its `notSet` (userProfileToSavedBaseline) names stand-in zeros the pack leaves out (AI-1). */
   baseline: SavedFinancialBaseline;
-  accounts?: RawAccount[];
-  accountDetails?: RawAccountDetail[];
-  budgetEntries?: BudgetEntryItem[];
-  taxRecords?: TaxRecordFields[];
+  accounts?: Array<RawAccount>;
+  accountDetails?: Array<RawAccountDetail>;
+  budgetEntries?: Array<BudgetEntryItem>;
+  taxRecords?: Array<TaxRecordFields>;
   /**
    * The saved profile facts (no defaults). The budget summary's safe to spend needs them for
    * take-home; without them it is null rather than a guess from the defaulted baseline.
@@ -201,7 +186,9 @@ export const ANONYMOUS_USER_ID = "anonymous-user";
  * by group ("Bills 1"), a category the user typed becomes "Custom category 1" (built-in categories
  * stay, so totals are unchanged) and notes are dropped. Amounts, frequencies and flags stay.
  */
-export function anonymiseBudgetEntries(entries: readonly BudgetEntryItem[]): BudgetEntryItem[] {
+export function anonymiseBudgetEntries(
+  entries: ReadonlyArray<BudgetEntryItem>,
+): Array<BudgetEntryItem> {
   const entryLabel = createBudgetEntryAnonymiser();
   const categoryLabel = createBudgetCategoryAnonymiser();
   return entries.map((entry) => {
@@ -219,7 +206,9 @@ export function anonymiseBudgetEntries(entries: readonly BudgetEntryItem[]): Bud
  * source ("Rental 1"), a category outside the app's fixed list becomes "Custom category 1" and notes
  * are dropped. Amounts, dates, sources and fixed category ids stay, so the tax maths is unchanged.
  */
-export function anonymiseTaxRecords<T extends TaxRecordFields>(records: readonly T[]): T[] {
+export function anonymiseTaxRecords<T extends TaxRecordFields>(
+  records: ReadonlyArray<T>,
+): Array<T> {
   const nameLabel = createTaxRecordAnonymiser();
   const categoryLabel = createTaxCategoryAnonymiser();
   return records.map((record) => ({
@@ -281,7 +270,9 @@ export interface UkTaxCalculationNotApplicable {
 }
 
 /** The salary tax calculation, with any assumption it makes in plain words. */
-export type UkTaxCalculationWithAssumptions = UkTaxCalculationResult & { assumptions?: string[] };
+export type UkTaxCalculationWithAssumptions = UkTaxCalculationResult & {
+  assumptions?: Array<string>;
+};
 
 /**
  * A figure refused because the year's rate or threshold for this person is not published
@@ -319,7 +310,7 @@ export function isPackFigureNotAvailable(value: unknown): value is PackFigureNot
 
 /** The Self Assessment estimate when a fact it depends on is not set (estimateInputsFor). */
 export interface SelfAssessmentNotSet {
-  notSet: TaxEstimateMissingFact[];
+  notSet: Array<TaxEstimateMissingFact>;
 }
 
 /** True when the pack's Self Assessment ledger holds worked-out figures. */
@@ -341,7 +332,7 @@ export interface FlumpAiContextPack {
    * Neutral sentences that each state one of the person's figures, in a fixed order. The pack
    * carries figures only: no score, grade, stage or priority (copy audit ruling 2, 2026-11-14).
    */
-  observations: string[];
+  observations: Array<string>;
   portfolio: {
     netWorth: number;
     totalAssets: number;
@@ -362,16 +353,16 @@ export interface FlumpAiContextPack {
     /** Balance-weighted rate on those accounts, or null with no savings balance (never a default). */
     weightedSavingsRate: number | null;
     /** Net worth by month from the engine's saved-balance series, ending this month. */
-    monthlyHistory: MonthlyPortfolioHistoryPoint[];
-    accounts: ResolvedAccount[];
+    monthlyHistory: Array<MonthlyPortfolioHistoryPoint>;
+    accounts: Array<ResolvedAccount>;
     /** The basis net worth, totals and history were computed under. */
     netWorthBasis: NetWorthBasis;
     /** What net worth leaves out under that basis, in display order. */
-    netWorthLeavesOut: NetWorthLeftOut[];
+    netWorthLeavesOut: Array<NetWorthLeftOut>;
   };
   /** From picture.debtSummary: consumer debt on minimum payments only (no assumed extra). */
   debtSummary: {
-    consumerDebts: NormalizedDebtItem[];
+    consumerDebts: Array<NormalizedDebtItem>;
     /** All consumer debt, overdrawn current accounts included (picture.debt.consumerDebt). */
     totalStartingDebtGbp: number;
     /** Minimum payments a month, or null with no consumer debt. */
@@ -386,7 +377,7 @@ export interface FlumpAiContextPack {
     totalInterestGbp: number | null;
     /** Highest rate first against smallest balance first, on minimum payments; null with no date. */
     avalancheVsSnowballComparison: AvalancheVsSnowballComparison | null;
-    promoCliffAlerts: PromoCliffAlert[];
+    promoCliffAlerts: Array<PromoCliffAlert>;
     /**
      * Run only when a plan and a saved Student Loan account balance exist. Not available, with
      * the reason, when the plan's threshold for the year is not published.
@@ -411,15 +402,15 @@ export interface FlumpAiContextPack {
      * The saved entries. A row the person linked to a saved fact carries the resolved figure a
      * month; one whose fact is not set is in `entriesNotSet` instead, never at its stored £0.
      */
-    entries: BudgetEntryItem[];
+    entries: Array<BudgetEntryItem>;
     /** Linked entries whose saved fact is not set: listed apart, with no amount. */
-    entriesNotSet: ContextPackBudgetLineNotSet[];
+    entriesNotSet: Array<ContextPackBudgetLineNotSet>;
     /**
      * Saved facts (take-home pay, the housing payment) that are not in this budget: the budget has
      * rows of that kind of its own and the user has not added the fact or picked a row for it to
      * replace. Not counted in any figure above. `rowIds` are left out.
      */
-    savedFactsNotInBudget: Omit<BudgetLinkOffer, "rowIds">[];
+    savedFactsNotInBudget: Array<Omit<BudgetLinkOffer, "rowIds">>;
   };
   taxSummary: {
     currentTaxYear: string;
@@ -506,7 +497,7 @@ export function buildFlumpAiContextPack(
   const categoryCounters: Record<string, number> = {};
   const accountNameMap = new Map<string, string>();
 
-  const sanitizedRawAccounts: RawAccount[] = rawAccounts.map((acc, idx) => {
+  const sanitizedRawAccounts: Array<RawAccount> = rawAccounts.map((acc, idx) => {
     const typeKey = genericAccountLabel(acc.type, 0).replace(/ Account #0$/, "");
 
     if (isAnonymized) {
@@ -850,8 +841,8 @@ function buildObservations(args: {
   consumerDebtGbp: number;
   monthsOfCover: number | null;
   leftOverMonthly: number | null;
-}): string[] {
-  const out: string[] = [];
+}): Array<string> {
+  const out: Array<string> = [];
   if (args.consumerDebtGbp > 0) {
     out.push(`Debts total ${gbp(args.consumerDebtGbp)}, not counting mortgages and student loans.`);
   }
@@ -880,7 +871,9 @@ function formatSignedGbp(value: number): string {
 
 /** The debt lines from the picture's minimum-only schedule; nothing when there is no debt. */
 function formatDebtSchedule(d: FlumpAiContextPack["debtSummary"]): string {
-  if (d.monthlyMinimumsGbp === null) return "";
+  if (d.monthlyMinimumsGbp === null) {
+    return "";
+  }
   const lines = [
     `\n- **Minimum payments, a month:** £${d.monthlyMinimumsGbp.toLocaleString("en-GB")}${d.monthlyMinimumsEstimated ? " (some are estimates)" : ""}`,
   ];
@@ -909,10 +902,12 @@ function formatDebtSchedule(d: FlumpAiContextPack["debtSummary"]): string {
 /**
  * Formats a FlumpAiContextPack into human-readable Markdown suitable for clipboard export.
  */
-function formatLeavesOut(leftOut: readonly NetWorthLeftOut[]): string {
-  const lines: string[] = [];
+function formatLeavesOut(leftOut: ReadonlyArray<NetWorthLeftOut>): string {
+  const lines: Array<string> = [];
   const joined = joinNetWorthLeftOut(leftOut);
-  if (joined !== "") lines.push(`\n- **Not counted in net worth (the user's choice):** ${joined}`);
+  if (joined !== "") {
+    lines.push(`\n- **Not counted in net worth (the user's choice):** ${joined}`);
+  }
   if (leftOut.includes("homeValueMissing")) {
     lines.push("\n- **Home value:** not saved, so the mortgage counts without it");
   }
@@ -1010,8 +1005,12 @@ const SELF_ASSESSMENT_MISSING_LINE: Record<TaxEstimateMissingFact, string> = {
 function formatSelfAssessment(
   ledger: TaxCalculationResult | SelfAssessmentNotSet | PackFigureNotAvailable | undefined,
 ): string {
-  if (!ledger) return "";
-  if (isPackFigureNotAvailable(ledger)) return `- **Self Assessment estimate:** ${ledger.notice}\n`;
+  if (!ledger) {
+    return "";
+  }
+  if (isPackFigureNotAvailable(ledger)) {
+    return `- **Self Assessment estimate:** ${ledger.notice}\n`;
+  }
   if (!isSelfAssessmentEstimated(ledger)) {
     const missing = ledger.notSet[0] ?? "untaxedIncomeRecords";
     return `- **Self Assessment estimate:** ${SELF_ASSESSMENT_MISSING_LINE[missing]}\n`;
@@ -1026,7 +1025,7 @@ function formatSelfAssessment(
 function withPictureIsa(
   base: UkTaxCalculationResult,
   isa: ContextPackIsaAllowance,
-  assumptions: string[] | undefined,
+  assumptions: Array<string> | undefined,
 ): ContextPackUkTaxResult {
   return {
     ...base,

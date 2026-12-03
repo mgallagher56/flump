@@ -5,7 +5,7 @@ import { isJointAccount, withWholeBalances } from "./mortgage-page.js";
 import { selectLoanToValue } from "./picture/selectors/loan-to-value.js";
 import { PortfolioSnapshot } from "./portfolio.js";
 
-const ltvOf = (accounts: Record<string, unknown>[]) => {
+const ltvOf = (accounts: Array<Record<string, unknown>>) => {
   const figure = selectLoanToValue(new PortfolioSnapshot(withWholeBalances(accounts), []));
   return figure.status === "known" ? figure.value : null;
 };
@@ -13,19 +13,19 @@ const ltvOf = (accounts: Record<string, unknown>[]) => {
 describe("withWholeBalances (E34: the mortgage page works on the whole loan)", () => {
   it("a joint mortgage on a joint property: whole loan over whole property value", () => {
     const accounts = [
-      { id: "m", name: "Mortgage", type: "Mortgage", balance: -200000, ownership: "joint" },
+      { id: "m", name: "Mortgage", type: "Mortgage", balance: -200_000, ownership: "joint" },
       {
         id: "h",
         name: "Home",
         type: "Property",
-        balance: 400000,
+        balance: 400_000,
         ownership: "joint",
         sharePercent: 50,
       },
     ];
-    expect(ltvOf(accounts)).toEqual({ percent: 50, homeValue: 400000, mortgageBalance: 200000 });
+    expect(ltvOf(accounts)).toEqual({ percent: 50, homeValue: 400_000, mortgageBalance: 200_000 });
     expect(new PortfolioSnapshot(withWholeBalances(accounts), []).getLatestBalance("m")).toBe(
-      200000,
+      200_000,
     );
   });
 
@@ -35,11 +35,11 @@ describe("withWholeBalances (E34: the mortgage page works on the whole loan)", (
         id: "m",
         name: "Mortgage",
         type: "Mortgage",
-        balance: -200000,
+        balance: -200_000,
         ownership: "joint",
         sharePercent: 50,
       },
-      { id: "h", name: "Home", type: "Property", balance: 400000 },
+      { id: "h", name: "Home", type: "Property", balance: 400_000 },
     ];
     // The shared balance (100,000) over the whole value would read 25%.
     expect(ltvOf(accounts)?.percent).toBe(50);

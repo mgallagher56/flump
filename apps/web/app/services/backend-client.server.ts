@@ -1,12 +1,5 @@
-import {
-  BackendError,
-  type ContractSchema,
-  callBackend,
-  kindFromStatus,
-  type QueryValue,
-  type TransportConfig,
-  versionedPath,
-} from "@flump/api-client";
+import { BackendError, callBackend, kindFromStatus, versionedPath } from "@flump/api-client";
+import type { ContractSchema, QueryValue, TransportConfig } from "@flump/api-client";
 import {
   AccountListResponse,
   BankConnectionListResponse,
@@ -15,11 +8,11 @@ import {
   TaxRecordListResponse,
   UserProfileResponse,
 } from "@flump/api-contract";
-import {
-  type FinancialPicture,
-  type LoadedFinancialPicture,
-  loadFinancialPicture,
-  type PictureRowSource,
+import { loadFinancialPicture } from "@flump/finance-engine";
+import type {
+  FinancialPicture,
+  LoadedFinancialPicture,
+  PictureRowSource,
 } from "@flump/finance-engine";
 import type { LoaderFunctionArgs } from "react-router";
 import { apiConfig } from "~/config.server";
@@ -107,9 +100,13 @@ interface InFlight {
 const inFlight = new Map<string, InFlight>();
 
 function clearRequestMemo(requestId: string | undefined) {
-  if (!requestId) return;
+  if (!requestId) {
+    return;
+  }
   for (const key of inFlight.keys()) {
-    if (key.startsWith(`${requestId} `)) inFlight.delete(key);
+    if (key.startsWith(`${requestId} `)) {
+      inFlight.delete(key);
+    }
   }
 }
 
@@ -150,7 +147,9 @@ export async function backendFetch<T>(
     // The shared body was parsed by this same schema; parsing it again types it without a cast
     // (the deduped schemas have no transforms, so a second parse is a pure check).
     const shared = await existing.promise;
-    if (shared === undefined || opts.schema === null) return undefined;
+    if (shared === undefined || opts.schema === null) {
+      return undefined;
+    }
     const parsed = opts.schema.safeParse(shared);
     if (!parsed.success) {
       const error = new BackendError("bad-response", endpoint);
@@ -163,7 +162,9 @@ export async function backendFetch<T>(
   const entry: InFlight = { accessToken: opts.accessToken, schema: opts.schema, promise };
   inFlight.set(key, entry);
   const forget = () => {
-    if (inFlight.get(key) === entry) inFlight.delete(key);
+    if (inFlight.get(key) === entry) {
+      inFlight.delete(key);
+    }
   };
   promise.then(forget, forget);
   return promise;
@@ -195,7 +196,9 @@ async function runWithRetries<T>(
       });
       return data;
     } catch (err) {
-      if (!(err instanceof BackendError)) throw err;
+      if (!(err instanceof BackendError)) {
+        throw err;
+      }
       failure = err;
     }
     const transient =
@@ -203,15 +206,19 @@ async function runWithRetries<T>(
       failure.status === 502 ||
       failure.status === 503 ||
       failure.status === 504;
-    if (method !== "GET" || !transient || attempt >= retries) throw failure;
+    if (method !== "GET" || !transient || attempt >= retries) {
+      throw failure;
+    }
     attempt += 1;
     await sleep(RETRY_DELAY_MS, opts.signal);
-    if (opts.signal?.aborted) throw opts.signal.reason;
+    if (opts.signal?.aborted) {
+      throw opts.signal.reason;
+    }
   }
 }
 
 export interface BackendFetchAllOptions<T> extends Omit<
-  BackendFetchSchemaOptions<T[]>,
+  BackendFetchSchemaOptions<Array<T>>,
   "method" | "body" | "idempotencyKey" | "ifMatch"
 > {}
 
@@ -225,8 +232,8 @@ const MAX_LIST_PAGES = 100;
 export async function backendFetchAll<T>(
   endpoint: string,
   opts: BackendFetchAllOptions<T>,
-): Promise<T[]> {
-  const rows: T[] = [];
+): Promise<Array<T>> {
+  const rows: Array<T> = [];
   let cursor: string | null = null;
   const cfgFetch = (query: Record<string, QueryValue>) =>
     pageWithRetries<T>(endpoint, { ...opts, query });
@@ -234,7 +241,9 @@ export async function backendFetchAll<T>(
     const result = await cfgFetch(cursor ? { ...opts.query, cursor } : { ...opts.query });
     rows.push(...result.data);
     cursor = result.nextCursor;
-    if (!cursor) return rows;
+    if (!cursor) {
+      return rows;
+    }
   }
   throw new BackendError("bad-response", endpoint);
 }
@@ -243,16 +252,18 @@ export async function backendFetchAll<T>(
 async function pageWithRetries<T>(
   endpoint: string,
   opts: BackendFetchAllOptions<T>,
-): Promise<{ data: T[]; nextCursor: string | null }> {
+): Promise<{ data: Array<T>; nextCursor: string | null }> {
   const { accessToken, retries = 1, timeoutMs = DEFAULT_TIMEOUT_MS, ...rest } = opts;
   const cfg = transport(accessToken);
   let attempt = 0;
   while (true) {
     let failure: BackendError;
     try {
-      return await callBackend<T[]>(cfg, endpoint, { ...rest, method: "GET", timeoutMs });
+      return await callBackend<Array<T>>(cfg, endpoint, { ...rest, method: "GET", timeoutMs });
     } catch (err) {
-      if (!(err instanceof BackendError)) throw err;
+      if (!(err instanceof BackendError)) {
+        throw err;
+      }
       failure = err;
     }
     const transient =
@@ -260,10 +271,14 @@ async function pageWithRetries<T>(
       failure.status === 502 ||
       failure.status === 503 ||
       failure.status === 504;
-    if (!transient || attempt >= retries) throw failure;
+    if (!transient || attempt >= retries) {
+      throw failure;
+    }
     attempt += 1;
     await sleep(RETRY_DELAY_MS, opts.signal);
-    if (opts.signal?.aborted) throw opts.signal.reason;
+    if (opts.signal?.aborted) {
+      throw opts.signal.reason;
+    }
   }
 }
 
@@ -271,12 +286,12 @@ export interface WorkspaceSnapshot {
   user: any;
   /** Server-only. Must never be returned from a loader (it would be serialised into the page). */
   accessToken?: string;
-  accounts: any[];
-  accountDetails: any[];
+  accounts: Array<any>;
+  accountDetails: Array<any>;
   userProfile: any | null;
-  budgetEntries: any[];
-  taxRecords: any[];
-  bankConnections: any[];
+  budgetEntries: Array<any>;
+  taxRecords: Array<any>;
+  bankConnections: Array<any>;
   /**
    * The newest month with a completed monthly check-in ("YYYY-MM"), from `snapshot_checkins`
    * (CH-3). `null` when there has never been one; `undefined` when not asked for or when the
@@ -308,8 +323,11 @@ export async function backendFetchBytes(
 ): Promise<BackendBytes> {
   const controller = new AbortController();
   const onCallerAbort = () => controller.abort(opts.signal?.reason);
-  if (opts.signal?.aborted) onCallerAbort();
-  else opts.signal?.addEventListener("abort", onCallerAbort, { once: true });
+  if (opts.signal?.aborted) {
+    onCallerAbort();
+  } else {
+    opts.signal?.addEventListener("abort", onCallerAbort, { once: true });
+  }
   const timer = setTimeout(
     () => controller.abort(new Error("timeout")),
     opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
@@ -322,7 +340,9 @@ export async function backendFetchBytes(
       ),
       signal: controller.signal,
     });
-    if (!res.ok) throw new BackendError(kindFromStatus(res.status), endpoint, res.status);
+    if (!res.ok) {
+      throw new BackendError(kindFromStatus(res.status), endpoint, res.status);
+    }
     // Headers are read through a name variable so the route-inventory scan never mistakes them for calls.
     const header = (name: string) => res.headers.get(name);
     const disposition = header("Content-Disposition") ?? "";
@@ -341,8 +361,12 @@ export async function backendFetchBytes(
       filename,
     };
   } catch (err) {
-    if (err instanceof BackendError) throw err;
-    if (opts.signal?.aborted) throw err;
+    if (err instanceof BackendError) {
+      throw err;
+    }
+    if (opts.signal?.aborted) {
+      throw err;
+    }
     throw new BackendError("unavailable", endpoint, undefined, { cause: err });
   } finally {
     clearTimeout(timer);
@@ -391,16 +415,18 @@ export async function loadWorkspaceSnapshot(
     };
   }
 
-  if (!accessToken) throwRouteError(new BackendError("unauthorised", "/accounts"));
+  if (!accessToken) {
+    throwRouteError(new BackendError("unauthorised", "/accounts"));
+  }
   const signal = args.request.signal;
-  const list = <T>(endpoint: string, schema: ContractSchema<T[]>) =>
+  const list = <T>(endpoint: string, schema: ContractSchema<Array<T>>) =>
     backendFetchAll(endpoint, { accessToken, signal, schema });
 
-  let accounts: any[];
+  let accounts: Array<any>;
   let userProfile: any | null;
-  let budgetEntries: any[];
-  let taxRecords: any[];
-  let bankConnections: any[];
+  let budgetEntries: Array<any>;
+  let taxRecords: Array<any>;
+  let bankConnections: Array<any>;
   const checkIns = includeCheckIns
     ? fetchCheckInMonths(accessToken, signal)
     : Promise.resolve(undefined);
@@ -537,11 +563,13 @@ export async function loadWorkspacePicture(
       picture: null,
     };
   }
-  if (!accessToken) throwRouteError(new BackendError("unauthorised", "/accounts"));
+  if (!accessToken) {
+    throwRouteError(new BackendError("unauthorised", "/accounts"));
+  }
   const signal = args.request.signal;
 
   let loaded: LoadedFinancialPicture;
-  let bankConnections: any[];
+  let bankConnections: Array<any>;
   const checkIns = includeCheckIns
     ? fetchCheckInMonths(accessToken, signal)
     : Promise.resolve(undefined);
@@ -563,11 +591,11 @@ export async function loadWorkspacePicture(
   return {
     user,
     accessToken,
-    accounts: loaded.rows.accounts as any[],
-    accountDetails: loaded.rows.accountDetails as any[],
+    accounts: loaded.rows.accounts as Array<any>,
+    accountDetails: loaded.rows.accountDetails as Array<any>,
     userProfile: loaded.rows.profile,
-    budgetEntries: loaded.rows.budgetEntries as any[],
-    taxRecords: loaded.rows.taxRecords as any[],
+    budgetEntries: loaded.rows.budgetEntries as Array<any>,
+    taxRecords: loaded.rows.taxRecords as Array<any>,
     bankConnections,
     ...(includeCheckIns ? checkInFields(await checkIns) : {}),
     picture: loaded.picture,

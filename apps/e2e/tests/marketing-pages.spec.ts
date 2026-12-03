@@ -1,4 +1,5 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
 import { holdIdle, motionRangeEntered, releaseIdle } from "../support/idleHold";
 import { axeViolations, scrollToFoot, untilStill, withoutWebgl } from "../support/marketingMotion";
@@ -37,7 +38,7 @@ interface PageRow {
 const HERO_ORBS = { selector: '[data-testid="hero-stage"]', count: 4 } as const;
 const LEGAL_ORBS = { selector: "[data-legal-orbs]", count: 3 } as const;
 
-const PAGES: readonly PageRow[] = [
+const PAGES: ReadonlyArray<PageRow> = [
   { name: "features index", path: "/features", h1: "Everything Flump does" },
   { name: "accounts", path: "/features/accounts", h1: "Accounts and net worth" },
   { name: "budget", path: "/features/budget", h1: "Budget and breathing room" },
@@ -173,7 +174,7 @@ for (const row of PAGES.filter((page) => page.path.startsWith("/features/"))) {
  * 2026): the close card `showcase` (28px), the "What you see" and AI cards `panel` (20px), the
  * features groups and goal cards `tray` (24px; the prototype's goal cards are 22px).
  */
-const CORNERS: readonly { path: string; card: string; selector: string; px: number }[] = [
+const CORNERS: ReadonlyArray<{ path: string; card: string; selector: string; px: number }> = [
   {
     path: "/features",
     card: "feature group",
@@ -336,7 +337,9 @@ for (const row of PAGES) {
       const orbs = page.locator(row.orbs.selector);
       await expect(orbs).toHaveAttribute("aria-hidden", "true");
       await expect(orbs.locator("[data-glass-orb]")).toHaveCount(row.orbs.count);
-      if (row.orbs === HERO_ORBS) await expect(orbs).toHaveAttribute("data-scene", "still");
+      if (row.orbs === HERO_ORBS) {
+        await expect(orbs).toHaveAttribute("data-scene", "still");
+      }
       await expect(page.locator("canvas")).toHaveCount(0);
       await page.context().close();
     });
@@ -349,9 +352,11 @@ for (const row of PAGES) {
         viewport: { width: 1280, height: 900 },
       });
       // Listening before the page loads, so no request made on the way is missed.
-      const scripts: string[] = [];
+      const scripts: Array<string> = [];
       context.on("request", (request) => {
-        if (request.resourceType() === "script") scripts.push(request.url());
+        if (request.resourceType() === "script") {
+          scripts.push(request.url());
+        }
       });
       const page = await context.newPage();
       await page.goto(`${MARKETING_URL}${row.path}`);
@@ -394,7 +399,9 @@ for (const row of PAGES) {
         await expect(reduce).toHaveAttribute("aria-pressed", "false");
         for (let i = 0; i < 30; i++) {
           await page.keyboard.press("Tab");
-          if (await reduce.evaluate((el) => el === document.activeElement)) break;
+          if (await reduce.evaluate((el) => el === document.activeElement)) {
+            break;
+          }
         }
         await expect(reduce).toBeFocused();
         await page.keyboard.press("Enter");
@@ -416,7 +423,7 @@ for (const row of PAGES) {
         browser,
       }) => {
         const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-        const loaded: { url: string; body: Promise<string> }[] = [];
+        const loaded: Array<{ url: string; body: Promise<string> }> = [];
         context.on("response", (response) => {
           if (response.request().resourceType() === "script") {
             loaded.push({ url: response.url(), body: response.text().catch(() => "") });
@@ -463,7 +470,9 @@ for (const row of PAGES) {
             .getByRole("heading", { level: 1, name: row.h1 })
             .evaluate((h1) => {
               const column = h1.parentElement?.parentElement;
-              if (!column) throw new Error("The h1 has no reading column around it");
+              if (!column) {
+                throw new Error("The h1 has no reading column around it");
+              }
               const r = column.getBoundingClientRect();
               return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
             });
@@ -490,10 +499,12 @@ for (const row of PAGES) {
     for (const width of [390, 1000, 1440] as const) {
       test(`a full scroll at ${width}px throws nothing and logs no error`, async ({ browser }) => {
         const page = await openPage(browser, row.path, { viewport: { width, height: 900 } });
-        const problems: string[] = [];
+        const problems: Array<string> = [];
         page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
         page.on("console", (message) => {
-          if (message.type() === "error") problems.push(`console: ${message.text()}`);
+          if (message.type() === "error") {
+            problems.push(`console: ${message.text()}`);
+          }
         });
         await scrollToFoot(page);
         await page.waitForLoadState("networkidle");
@@ -515,7 +526,9 @@ for (const row of PAGES) {
           viewport: { width: 1280, height: 900 },
           colorScheme: theme,
         });
-        if (row.scene === "live") await withoutWebgl(context);
+        if (row.scene === "live") {
+          await withoutWebgl(context);
+        }
         const page = await context.newPage();
         await page.goto(`${MARKETING_URL}${row.path}`);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -543,7 +556,9 @@ test.describe("marketing: the header's Reduce motion across pages (MK14)", () =>
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await context.addInitScript(() => {
       const record = new MutationObserver(() => {
-        if (!document.body) return;
+        if (!document.body) {
+          return;
+        }
         (window as unknown as { motionAtBody: string | null }).motionAtBody =
           document.documentElement.getAttribute("data-motion");
         record.disconnect();
@@ -610,9 +625,11 @@ test.describe("marketing: the header's Reduce motion across pages (MK14)", () =>
     await expect
       .poll(() => motionRangeEntered(page, 'section:has([data-testid="hero-stage"])'))
       .toBe(true);
-    const scripts: string[] = [];
+    const scripts: Array<string> = [];
     context.on("request", (request) => {
-      if (request.resourceType() === "script") scripts.push(new URL(request.url()).pathname);
+      if (request.resourceType() === "script") {
+        scripts.push(new URL(request.url()).pathname);
+      }
     });
     await press("true");
     await releaseIdle(page);
@@ -629,9 +646,11 @@ test.describe("marketing: the header's Reduce motion across pages (MK14)", () =>
     const { context, page, reduce, press } = await openRecorded(browser);
     await page.goto(`${MARKETING_URL}/features/budget`);
     await press("true");
-    const scripts: string[] = [];
+    const scripts: Array<string> = [];
     context.on("request", (request) => {
-      if (request.resourceType() === "script") scripts.push(request.url());
+      if (request.resourceType() === "script") {
+        scripts.push(request.url());
+      }
     });
     await page.goto(`${MARKETING_URL}/features/pay`);
     const preloaded = await page

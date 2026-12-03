@@ -1,9 +1,9 @@
 import {
-  type AccountOwnership,
   resolveAccountOwnership,
   resolveAccountSharePercent,
   selectAccountBalance,
 } from "@flump/finance-engine";
+import type { AccountOwnership } from "@flump/finance-engine";
 import type { AccountDetail } from "~/containers/accounts/types";
 import { isFutureMonth, monthYearSort } from "~/utils/accounts";
 import { londonMonth } from "~/utils/londonMonth";
@@ -46,10 +46,10 @@ const monthLabel = (month: number, year: number): string =>
  * `selectAccountBalance`, so the mobile app shows the same ones (E12 S6).
  */
 export const buildAccountRows = (
-  accounts: AccountRowSource[],
-  accountDetails: DetailWithAccount[],
+  accounts: Array<AccountRowSource>,
+  accountDetails: Array<DetailWithAccount>,
   now: Date = new Date(),
-): AccountRow[] =>
+): Array<AccountRow> =>
   accounts.map((account) => {
     const id = account.id ?? "";
     const own = accountDetails.filter((detail) => (detail.account_id || detail.accountId) === id);
@@ -81,11 +81,13 @@ export const buildAccountRows = (
   });
 
 /** "March 2026" for the latest recorded month, or null when there is no history yet. */
-export const lastUpdatedLabel = (accountDetails: AccountDetail[]): string | null => {
+export const lastUpdatedLabel = (accountDetails: Array<AccountDetail>): string | null => {
   const latest = [...accountDetails]
     .filter((detail) => !isFutureMonth(detail.month as number, detail.year as number))
     .sort(monthYearSort)
     .pop();
-  if (!latest?.month || !latest.year) return null;
+  if (!latest?.month || !latest.year) {
+    return null;
+  }
   return monthLabel(latest.month, latest.year);
 };

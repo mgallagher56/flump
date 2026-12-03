@@ -17,7 +17,8 @@
  * instead. It creates and drops its own `<database>_contract` database on that server.
  */
 
-import { type ChildProcess, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import path from "node:path";
@@ -51,7 +52,9 @@ const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 // Same contract as apps/backend/src/testing/dbTestMode.ts (not imported: the web tsconfig is a
 // separate composite project). A missing URL skips locally and fails where REQUIRE_DB_TESTS=1.
 function resolveDbTestMode(env: Record<string, string | undefined>): "run" | "skip" {
-  if (env.TEST_DATABASE_URL) return "run";
+  if (env.TEST_DATABASE_URL) {
+    return "run";
+  }
   if (env.REQUIRE_DB_TESTS === "1") {
     throw new Error(
       "REQUIRE_DB_TESTS=1 but TEST_DATABASE_URL is not set; contract tests would be skipped.",
@@ -172,32 +175,44 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
                 privacyNoticeVersion: status.privacyNotice.version,
               }),
             });
-            if (!agreed.ok) throw new Error(`agreeing to the terms failed: ${agreed.status}`);
+            if (!agreed.ok) {
+              throw new Error(`agreeing to the terms failed: ${agreed.status}`);
+            }
             break;
           }
         } catch (error) {
-          if (error instanceof Error && error.message.startsWith("agreeing")) throw error;
+          if (error instanceof Error && error.message.startsWith("agreeing")) {
+            throw error;
+          }
           // Not listening yet.
         }
-        if (backend.exitCode !== null) throw new Error(`backend exited early:\n${backendLog}`);
+        if (backend.exitCode !== null) {
+          throw new Error(`backend exited early:\n${backendLog}`);
+        }
         await new Promise((r) => setTimeout(r, 300));
       }
-      if (Date.now() >= deadline) throw new Error(`backend did not start:\n${backendLog}`);
+      if (Date.now() >= deadline) {
+        throw new Error(`backend did not start:\n${backendLog}`);
+      }
 
       apiConfig.apiBaseUrl = baseUrl;
     }, 90_000);
 
     afterAll(async () => {
       backend?.kill("SIGTERM");
-      if (backend && backend.exitCode === null) await new Promise((r) => backend.once("exit", r));
+      if (backend && backend.exitCode === null) {
+        await new Promise((r) => backend.once("exit", r));
+      }
       await dropDatabase();
     });
 
-    const get = <T>(endpoint: string, schema: ContractSchema<T[]>) =>
+    const get = <T>(endpoint: string, schema: ContractSchema<Array<T>>) =>
       backendFetchAll(endpoint, { accessToken: DEV_TOKEN, schema });
     const form = (fields: Record<string, string>) => {
       const body = new FormData();
-      for (const [k, v] of Object.entries(fields)) body.set(k, v);
+      for (const [k, v] of Object.entries(fields)) {
+        body.set(k, v);
+      }
       return new Request("http://localhost/app", { method: "POST", body });
     };
     const run = (action: (args: any) => Promise<any>, fields: Record<string, string>) =>
@@ -214,8 +229,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     it("seeds the onboarding baseline accounts and budget entries", async () => {
       const jobs = buildOnboardingSeedJobs({
         cash: 4000,
-        pensionPot: 25000,
-        mortgageBalance: 180000,
+        pensionPot: 25_000,
+        mortgageBalance: 180_000,
         unsecuredDebt: 2500,
         monthlyTakeHome: 3200,
         housingStatus: "mortgage",

@@ -1,7 +1,8 @@
 import { isBuyToLetAccount } from "../../buy-to-let.js";
 import { pickHomeProperty } from "../../home-equity.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
-import { type Figure, figureKnown, figureUnknown } from "../figure.js";
+import { figureKnown, figureUnknown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { MissingKey } from "../input.js";
 
 // The buy-to-let rule moved to buy-to-let.ts (so home-equity.ts can use it without a cycle).
@@ -35,7 +36,7 @@ export function selectLoanToValue(
   snapshot: PortfolioSnapshot,
   opts: SelectLoanToValueOptions = {},
 ): Figure<LoanToValue> {
-  const withSubtype = <T extends { id: string; name: string; rawType: string }>(rows: T[]) =>
+  const withSubtype = <T extends { id: string; name: string; rawType: string }>(rows: Array<T>) =>
     rows.map((a) => ({ ...a, type: a.rawType, accountSubtype: snapshot.getAccountSubtype(a.id) }));
   const properties = withSubtype(snapshot.getAccountsByCategory("property"));
   const linkedId = opts.mortgageAccountId
@@ -53,12 +54,20 @@ export function selectLoanToValue(
   );
   const mortgageBalance = mortgages.reduce((sum, a) => sum + a.nominalBalance, 0);
 
-  const missing: MissingKey[] = [];
-  if (!(homeValue > 0)) missing.push("homeValue");
-  if (!(mortgageBalance > 0)) missing.push("mortgageBalance");
+  const missing: Array<MissingKey> = [];
+  if (!(homeValue > 0)) {
+    missing.push("homeValue");
+  }
+  if (!(mortgageBalance > 0)) {
+    missing.push("mortgageBalance");
+  }
   // Two or more properties that could each be the home: no way to tell which, so left out.
-  if (home.status === "ambiguous") return figureUnknown(missing, "ambiguous-home");
-  if (missing.length > 0) return figureUnknown(missing, "not-set");
+  if (home.status === "ambiguous") {
+    return figureUnknown(missing, "ambiguous-home");
+  }
+  if (missing.length > 0) {
+    return figureUnknown(missing, "not-set");
+  }
 
   return figureKnown<LoanToValue>({
     percent: Math.round((mortgageBalance / homeValue) * 1000) / 10,

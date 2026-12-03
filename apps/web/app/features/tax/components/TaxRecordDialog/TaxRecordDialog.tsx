@@ -1,4 +1,5 @@
-import { SUPPORTED_UK_TAX_YEARS, type TaxRecord, type TaxSource } from "@flump/finance-engine";
+import { SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
+import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 import {
   Button,
   CollapsibleDrawer,
@@ -12,9 +13,11 @@ import {
   TextInput,
 } from "@repo/ui";
 import { Camera, FileText, Image as ImageIcon, Upload } from "lucide-react";
-import { type ChangeEvent, type FC, type FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent, FC, FormEvent } from "react";
 import { isAcceptableReceiptFile, RECEIPT_ACCEPT } from "~/containers/tax/receipt-file";
-import { linkableAccountsFor, linkFits, type TaxAccount } from "../../linkedAccounts";
+import { linkableAccountsFor, linkFits } from "../../linkedAccounts";
+import type { TaxAccount } from "../../linkedAccounts";
 import {
   CATEGORY_HINT,
   categoryShortLabel,
@@ -68,7 +71,7 @@ export interface TaxRecordDialogProps {
   /** Why the last save failed, shown inside the dialog (the page behind a modal is hidden). */
   saveError?: string | null;
   /** The user's accounts, for the "Linked account" choice on rental and savings records. */
-  accounts?: readonly TaxAccount[];
+  accounts?: ReadonlyArray<TaxAccount>;
   /**
    * Adding only: saves this record and keeps the dialog open for the next one (E38 S2). The
    * caller then passes a fresh `initial` and `savedName`; the dialog moves the focus to Name.
@@ -101,10 +104,15 @@ export const RECORD_DATE_RANGE_ERROR = `Enter a date between 6 April ${firstStar
 
 const validate = (draft: TaxRecordDraft): Errors => {
   const errors: Errors = {};
-  if (!draft.name.trim()) errors.name = "Enter a name for this record.";
-  if (draft.amount === null || draft.amount <= 0) errors.amount = "Enter an amount above £0.";
-  if (!draft.date) errors.date = "Enter the date of the first payment.";
-  else if (draft.date < EARLIEST_RECORD_DATE || draft.date > LATEST_RECORD_DATE) {
+  if (!draft.name.trim()) {
+    errors.name = "Enter a name for this record.";
+  }
+  if (draft.amount === null || draft.amount <= 0) {
+    errors.amount = "Enter an amount above £0.";
+  }
+  if (!draft.date) {
+    errors.date = "Enter the date of the first payment.";
+  } else if (draft.date < EARLIEST_RECORD_DATE || draft.date > LATEST_RECORD_DATE) {
     errors.date = RECORD_DATE_RANGE_ERROR;
   }
   return errors;
@@ -160,7 +168,9 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
 
   const onFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     if (!isAcceptableReceiptFile(file)) {
       e.target.value = "";
       setErrors((x) => ({ ...x, receipt: "Use a PNG, JPEG, WebP or PDF file up to 5 MB." }));
@@ -191,31 +201,45 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   /** The draft to save, or null (with the errors shown) when it is not complete. */
   const checked = (): TaxRecordDraft | null => {
     const found = validate(draft);
-    if (!categories.some((c) => c.id === draft.category)) found.category = UNLISTED_CATEGORY_ERROR;
+    if (!categories.some((c) => c.id === draft.category)) {
+      found.category = UNLISTED_CATEGORY_ERROR;
+    }
     setErrors(found);
-    if (Object.keys(found).length > 0) return null;
+    if (Object.keys(found).length > 0) {
+      return null;
+    }
     return { ...draft, accountId: linkedAccountId || null };
   };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (pending) return;
+    if (pending) {
+      return;
+    }
     focusNameNext.current = false;
     const ready = checked();
-    if (ready) onSave(ready);
+    if (ready) {
+      onSave(ready);
+    }
   };
 
   const saveAndAddAnother = () => {
-    if (pending) return;
+    if (pending) {
+      return;
+    }
     const ready = checked();
-    if (!ready || !onSaveAndAddAnother) return;
+    if (!ready || !onSaveAndAddAnother) {
+      return;
+    }
     focusNameNext.current = true;
     onSaveAndAddAnother(ready);
   };
 
   // The next blank record has arrived after "Add and start another": start it at Name.
   useEffect(() => {
-    if (!focusNameNext.current || !savedName) return;
+    if (!focusNameNext.current || !savedName) {
+      return;
+    }
     focusNameNext.current = false;
     document.getElementById(NAME_FIELD_ID)?.focus();
   }, [savedName, lastInitial]);

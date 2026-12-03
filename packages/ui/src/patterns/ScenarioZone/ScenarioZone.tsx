@@ -1,5 +1,6 @@
 import { ChevronDown, CircleDashed, RotateCcw } from "lucide-react";
-import { type FC, type ReactNode, useId, useState } from "react";
+import { useId, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Button } from "../../primitives/Button/Button";
 import { Heading } from "../../primitives/Heading/Heading";
@@ -133,10 +134,14 @@ export const ScenarioZone: FC<ScenarioZoneProps> = ({
   // The tools mount the first time the zone opens, not before (so a closed zone runs nothing),
   // and stay mounted after, hidden while closed, so what was typed survives closing it.
   const [everOpened, setEverOpened] = useState(isOpen);
-  if (isOpen && !everOpened) setEverOpened(true);
+  if (isOpen && !everOpened) {
+    setEverOpened(true);
+  }
   const toggle = () => {
     const next = !isOpen;
-    if (open === undefined) setUncontrolledOpen(next);
+    if (open === undefined) {
+      setUncontrolledOpen(next);
+    }
     onOpenChange?.(next);
   };
   const headerLine = isOpen ? basis : (summary ?? basis);

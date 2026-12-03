@@ -6,8 +6,8 @@ import {
   linkFits,
   rentalShareLines,
   rentalShareNotice,
-  type TaxAccount,
 } from "./linkedAccounts";
+import type { TaxAccount } from "./linkedAccounts";
 
 const flat: TaxAccount = {
   id: "p1",
@@ -16,7 +16,7 @@ const flat: TaxAccount = {
   accountSubtype: "rental",
   ownership: "joint",
   sharePercent: 50,
-  balance: 230000,
+  balance: 230_000,
 };
 const home: TaxAccount = { id: "h1", name: "Home", type: "Property", accountSubtype: "home" };
 const btl: TaxAccount = {
@@ -26,11 +26,11 @@ const btl: TaxAccount = {
   accountSubtype: null,
   linkedAccountId: "p1",
   interestRate: 4.5,
-  balance: -150000,
+  balance: -150_000,
   details: Array.from({ length: 13 }, (_, i) => ({
     year: i < 9 ? 2026 : 2027,
     month: ((i + 3) % 12) + 1,
-    value: -150000,
+    value: -150_000,
   })),
 };
 const homeLoan: TaxAccount = {
@@ -39,7 +39,7 @@ const homeLoan: TaxAccount = {
   type: "Mortgage",
   accountSubtype: "residential_mortgage",
   interestRate: 4,
-  details: [{ year: 2026, month: 4, value: -100000 }],
+  details: [{ year: 2026, month: 4, value: -100_000 }],
 };
 const saver: TaxAccount = {
   id: "s1",
@@ -48,14 +48,14 @@ const saver: TaxAccount = {
   ownership: "joint",
   sharePercent: 50,
   interestRate: 4,
-  details: [{ year: 2026, month: 4, value: 40000 }],
+  details: [{ year: 2026, month: 4, value: 40_000 }],
 };
 const isa: TaxAccount = {
   id: "s2",
   name: "Cash ISA",
   type: "Saving",
   interestRate: 4.2,
-  details: [{ year: 2026, month: 4, value: 10000 }],
+  details: [{ year: 2026, month: 4, value: 10_000 }],
 };
 const shares: TaxAccount = { id: "i1", name: "Shares", type: "Investment" };
 

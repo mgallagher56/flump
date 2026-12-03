@@ -1,10 +1,12 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 import { calculateSafeToSpend } from "../../safe-to-spend-allowance.js";
-import { type Figure, figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
+import { figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { MissingKey } from "../input.js";
 import { selectBudgetTotals } from "./budget-totals.js";
-import { type EssentialCommitments, essentialCommitments } from "./commitments.js";
+import { essentialCommitments } from "./commitments.js";
+import type { EssentialCommitments } from "./commitments.js";
 import type { TakeHome } from "./take-home.js";
 
 export interface SafeToSpend {
@@ -41,7 +43,7 @@ function round2(n: number): number {
  */
 export function selectSafeToSpend(
   takeHome: Figure<TakeHome>,
-  budget: readonly BudgetEntryItem[],
+  budget: ReadonlyArray<BudgetEntryItem>,
   snapshot: PortfolioSnapshot,
 ): Figure<SafeToSpend> {
   const totals = selectBudgetTotals(budget);
@@ -57,14 +59,20 @@ export function selectSafeToSpend(
     }
     const missing = new Set<MissingKey>(isFigureKnown(takeHome) ? [] : takeHome.missing);
     if (!isFigureKnown(totals)) {
-      for (const key of totals.missing) missing.add(key);
+      for (const key of totals.missing) {
+        missing.add(key);
+      }
     } else {
       missing.add("budgetIncome");
-      if (!totals.value.hasEssentials) missing.add("budgetEssentials");
+      if (!totals.value.hasEssentials) {
+        missing.add("budgetEssentials");
+      }
     }
     return figureUnknown([...missing], "not-set");
   }
-  if (!totals.value.hasEssentials) return figureUnknown(["budgetEssentials"], "not-set");
+  if (!totals.value.hasEssentials) {
+    return figureUnknown(["budgetEssentials"], "not-set");
+  }
 
   const commitments = essentialCommitments(budget, snapshot);
   const plannedSavings = totals.value.savings;

@@ -29,11 +29,11 @@ describe("debt chart axis", () => {
   });
 
   it("gives round, even y ticks that stop within one step of the largest balance", () => {
-    expect(yAxisScale([10000, 6000, 0])).toEqual({
-      domain: [0, 10000],
-      ticks: [0, 2500, 5000, 7500, 10000],
+    expect(yAxisScale([10_000, 6000, 0])).toEqual({
+      domain: [0, 10_000],
+      ticks: [0, 2500, 5000, 7500, 10_000],
     });
-    for (const max of [1350, 8200, 13500, 15000, 47000]) {
+    for (const max of [1350, 8200, 13_500, 15_000, 47_000]) {
       const { ticks, domain } = yAxisScale([max, max / 2, 0]);
       const gaps = ticks.slice(1).map((t, i) => t - (ticks[i] ?? 0));
       expect(new Set(gaps).size).toBe(1);

@@ -49,7 +49,9 @@ export function tiltLightAt(
   pointer: PointerInBox,
   { maxDeg = MAX_TILT_DEG, tilt = true }: { maxDeg?: number; tilt?: boolean } = {},
 ): TiltLight {
-  if (!tilt || pointer.width <= 0 || pointer.height <= 0) return TILT_LIGHT_REST;
+  if (!tilt || pointer.width <= 0 || pointer.height <= 0) {
+    return TILT_LIGHT_REST;
+  }
   const clamp = (n: number) => Math.min(1, Math.max(0, n));
   const px = clamp((pointer.clientX - pointer.left) / pointer.width);
   const py = clamp((pointer.clientY - pointer.top) / pointer.height);
@@ -98,12 +100,16 @@ export function useTiltLight<T extends HTMLElement>(
   const ref = useCallback((node: T | null) => setElement(node), []);
 
   useEffect(() => {
-    if (!element || reduced) return;
+    if (!element || reduced) {
+      return;
+    }
     let frame = 0;
     let latest: PointerEvent | null = null;
     const paint = () => {
       frame = 0;
-      if (!latest) return;
+      if (!latest) {
+        return;
+      }
       const rect = element.getBoundingClientRect();
       write(
         element,
@@ -121,14 +127,22 @@ export function useTiltLight<T extends HTMLElement>(
       );
     };
     const move = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
+      if (event.pointerType !== "mouse") {
+        return;
+      }
       element.dataset.tiltLight = "on";
-      if (!tilt) return;
+      if (!tilt) {
+        return;
+      }
       latest = event;
-      if (!frame) frame = requestAnimationFrame(paint);
+      if (!frame) {
+        frame = requestAnimationFrame(paint);
+      }
     };
     const leave = () => {
-      if (frame) cancelAnimationFrame(frame);
+      if (frame) {
+        cancelAnimationFrame(frame);
+      }
       frame = 0;
       latest = null;
       write(element, TILT_LIGHT_REST);

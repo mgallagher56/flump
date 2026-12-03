@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import type { RawAccount } from "./portfolio.js";
-import {
-  type BuildRetirementPlanInputArgs,
-  buildRetirementPlanInput,
-  type RetirementSavedPlanInput,
-} from "./retirement-input.js";
+import { buildRetirementPlanInput } from "./retirement-input.js";
+import type { BuildRetirementPlanInputArgs, RetirementSavedPlanInput } from "./retirement-input.js";
 
 // Born 1981, so 45 in 2026.
 const NOW = new Date("2026-11-17T12:00:00Z");
@@ -27,13 +24,17 @@ function build(over: Partial<BuildRetirementPlanInputArgs>) {
     accounts: [],
     ...over,
   });
-  if (!built.ok) throw new Error("expected a built input");
+  if (!built.ok) {
+    throw new Error("expected a built input");
+  }
   return built;
 }
 
-function accountById(accounts: RawAccount[], id: string) {
+function accountById(accounts: Array<RawAccount>, id: string) {
   const found = build({ accounts }).accounts.find((a) => a.id === id);
-  if (!found) throw new Error(`expected account ${id}`);
+  if (!found) {
+    throw new Error(`expected account ${id}`);
+  }
   return found;
 }
 
@@ -192,7 +193,7 @@ describe("buildRetirementPlanInput: home mortgage details", () => {
     termMonths: 300,
     ...over,
   });
-  const mortgageOf = (accounts: RawAccount[]) => build({ accounts }).input.housing?.mortgage;
+  const mortgageOf = (accounts: Array<RawAccount>) => build({ accounts }).input.housing?.mortgage;
 
   it("has no mortgage when no account is a mortgage, whatever the first account is", () => {
     expect(

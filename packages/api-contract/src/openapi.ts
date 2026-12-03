@@ -7,7 +7,8 @@ import {
   IDEMPOTENT_REPLAYED_HEADER,
   IF_MATCH_HEADER,
 } from "./http-headers.js";
-import { allRoutes, isIdempotentRoute, type RouteDefinition, successStatusOf } from "./manifest.js";
+import { allRoutes, isIdempotentRoute, successStatusOf } from "./manifest.js";
+import type { RouteDefinition } from "./manifest.js";
 import { NEXT_CURSOR_HEADER } from "./pagination.js";
 import { MONEY_WIRE_DESCRIPTION } from "./primitives.js";
 import { API_VERSION } from "./version.js";
@@ -25,16 +26,18 @@ const toJsonSchema = (schema: z.ZodType, io: "input" | "output" = "input"): Json
 
 /** Nest `accounts/:id` to OpenAPI `/v1/accounts/{id}`. */
 export const openApiPath = (route: RouteDefinition): string =>
-  `/${API_VERSION}/${route.path.replace(/:([A-Za-z0-9_]+)/g, "{$1}")}`;
+  `/${API_VERSION}/${route.path.replaceAll(/:([A-Za-z0-9_]+)/g, "{$1}")}`;
 
-const parametersFor = (route: RouteDefinition): JsonObject[] => {
-  const out: JsonObject[] = [];
+const parametersFor = (route: RouteDefinition): Array<JsonObject> => {
+  const out: Array<JsonObject> = [];
   for (const [where, schema] of [
     ["path", route.params],
     ["query", route.query],
   ] as const) {
-    if (!schema) continue;
-    const json = toJsonSchema(schema) as { properties?: JsonObject; required?: string[] };
+    if (!schema) {
+      continue;
+    }
+    const json = toJsonSchema(schema) as { properties?: JsonObject; required?: Array<string> };
     for (const [name, property] of Object.entries(json.properties ?? {})) {
       out.push({
         name,
@@ -50,7 +53,7 @@ const parametersFor = (route: RouteDefinition): JsonObject[] => {
       in: "header",
       required: false,
       description: `Makes the create safe to retry. A repeat with the same key and body within ${IDEMPOTENCY_KEY_TTL_HOURS} hours replays the first response (with ${IDEMPOTENT_REPLAYED_HEADER}: true) and creates nothing.`,
-      schema: { type: "string", minLength: 1, maxLength: 255, pattern: "^[\\x20-\\x7E]+$" },
+      schema: { type: "string", minLength: 1, maxLength: 255, pattern: String.raw`^[\x20-\x7E]+$` },
     });
   }
   if (route.etag === "conditional") {
@@ -170,7 +173,9 @@ const successHeadersFor = (route: RouteDefinition): JsonObject | undefined => {
 
 const successResponseFor = (route: RouteDefinition): Record<string, JsonObject> => {
   const status = String(successStatusOf(route));
-  if (status === "204") return { [status]: { description: "Success. No body." } };
+  if (status === "204") {
+    return { [status]: { description: "Success. No body." } };
+  }
   const headers = successHeadersFor(route);
   return {
     [status]: {
@@ -198,7 +203,9 @@ const operationFor = (route: RouteDefinition): JsonObject => {
     responses: { ...successResponseFor(route), ...errorResponsesFor(route) },
   };
   const parameters = parametersFor(route);
-  if (parameters.length > 0) operation.parameters = parameters;
+  if (parameters.length > 0) {
+    operation.parameters = parameters;
+  }
   if (route.body) {
     operation.requestBody = {
       required: true,
@@ -250,8 +257,12 @@ export const buildOpenApiDocument = (): JsonObject => {
 
 /** A copy of `value` with every object's keys sorted, so the serialised document is stable. */
 export const sortKeysDeep = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(sortKeysDeep);
-  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) {
+    return value.map(sortKeysDeep);
+  }
+  if (value === null || typeof value !== "object") {
+    return value;
+  }
   return Object.fromEntries(
     Object.keys(value)
       .sort()

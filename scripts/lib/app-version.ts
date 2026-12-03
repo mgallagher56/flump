@@ -25,17 +25,23 @@ export interface AppVersionInput {
 function firstSha(env: AppVersionInput["env"]): string | undefined {
   for (const key of ["RAILWAY_GIT_COMMIT_SHA", "GITHUB_SHA"]) {
     const value = env[key]?.trim();
-    if (value && SHA_PATTERN.test(value)) return value.slice(0, 7).toLowerCase();
+    if (value && SHA_PATTERN.test(value)) {
+      return value.slice(0, 7).toLowerCase();
+    }
   }
   return undefined;
 }
 
 export function resolveAppVersion({ packageVersion, env }: AppVersionInput): string {
   const explicit = env.VITE_APP_VERSION?.trim();
-  if (explicit && EXPLICIT_PATTERN.test(explicit)) return explicit;
+  if (explicit && EXPLICIT_PATTERN.test(explicit)) {
+    return explicit;
+  }
 
   const version = packageVersion?.trim();
-  if (!version || !VERSION_PATTERN.test(version)) return DEV_VERSION;
+  if (!version || !VERSION_PATTERN.test(version)) {
+    return DEV_VERSION;
+  }
 
   return `${version}+${firstSha(env) ?? DEV_VERSION}`;
 }

@@ -10,7 +10,7 @@ import { listAccounts } from "./listAccounts.js";
 import { listTaxRecords } from "./listTaxRecords.js";
 
 /** Read tools (E17-N9 and the 2026-11 re-plan PR B), in the order they are listed to clients. */
-export const READ_TOOLS: readonly DefinedFlumpTool[] = [
+export const READ_TOOLS: ReadonlyArray<DefinedFlumpTool> = [
   getFinancialSnapshot,
   getBalanceHistory,
   getDataCoverage,

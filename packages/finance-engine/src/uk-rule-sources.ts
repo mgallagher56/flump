@@ -12,12 +12,8 @@
  * Imports only types, so there is no cycle with uk-tax-year.ts.
  */
 
-import {
-  PROVISIONAL_UK_TAX_YEARS,
-  SUPPORTED_UK_TAX_YEARS,
-  type UkProvisionalTaxYear,
-  type UkTaxYear,
-} from "./types.js";
+import { PROVISIONAL_UK_TAX_YEARS, SUPPORTED_UK_TAX_YEARS } from "./types.js";
+import type { UkProvisionalTaxYear, UkTaxYear } from "./types.js";
 
 export type UkRuleKey =
   | "personalAllowance"
@@ -50,7 +46,7 @@ export interface UkRuleSource {
   /** Primary page. Always https://www.gov.uk/, gov.scot, revenue.scot, gov.wales or legislation.gov.uk. */
   url: string;
   /** Further pages the figure group also rests on. */
-  additionalUrls?: readonly string[];
+  additionalUrls?: ReadonlyArray<string>;
   status: UkRuleStatus;
   /**
    * Present exactly when status is not "verified": starts with "UNVERIFIED: " or
@@ -62,7 +58,7 @@ export interface UkRuleSource {
 export type UkRuleSources = Record<UkRuleKey, UkRuleSource>;
 
 /** Iteration order. Also the order of derived `unverified` notes. */
-export const UK_RULE_KEYS: readonly UkRuleKey[] = [
+export const UK_RULE_KEYS: ReadonlyArray<UkRuleKey> = [
   "personalAllowance",
   "personalAllowanceTaper",
   "incomeTaxEwni",
@@ -151,20 +147,20 @@ function childBenefitSource(year: UkLawYear): UkRuleSource {
 // allowance, the frame the engine uses, 125,140 included. Named, not linked: every registry URL is
 // on gov.uk or legislation.gov.uk.
 
-const PRE_2023: readonly UkTaxYear[] = ["2020/21", "2021/22", "2022/23"];
+const PRE_2023: ReadonlyArray<UkTaxYear> = ["2020/21", "2021/22", "2022/23"];
 
 function employerPage(year: UkTaxYear): string {
   const [a, b] = year.split("/");
   return `https://www.gov.uk/guidance/rates-and-thresholds-for-employers-${a}-to-${(a?.slice(0, 2) ?? "20") + b}`;
 }
 
-const verified = (url: string, additionalUrls?: readonly string[]): UkRuleSource =>
+const verified = (url: string, additionalUrls?: ReadonlyArray<string>): UkRuleSource =>
   additionalUrls ? { url, additionalUrls, status: "verified" } : { url, status: "verified" };
 
 const unverified = (
   url: string,
   note: string,
-  additionalUrls?: readonly string[],
+  additionalUrls?: ReadonlyArray<string>,
 ): UkRuleSource => ({
   url,
   ...(additionalUrls ? { additionalUrls } : {}),
@@ -367,7 +363,7 @@ function buildYear(year: UkLawYear): UkRuleSources {
 }
 
 /** Unique source URLs for a year: primary pages first, then additional ones, in key order. */
-export function ruleSourceUrls(year: UkTaxYear): string[] {
+export function ruleSourceUrls(year: UkTaxYear): Array<string> {
   const sources = ruleSourcesFor(year);
   const entries = ruleKeysFor(year).map((k) => sources[k as UkRuleKey]);
   return [
@@ -388,7 +384,7 @@ export type UkProvisionalRuleSources = UkRuleSources & {
 const announced = (
   url: string,
   note: string,
-  additionalUrls?: readonly string[],
+  additionalUrls?: ReadonlyArray<string>,
 ): UkRuleSource => ({
   url,
   ...(additionalUrls ? { additionalUrls } : {}),
@@ -494,7 +490,7 @@ export const UK_PROVISIONAL_RULE_SOURCES: Record<UkProvisionalTaxYear, UkProvisi
 const PROVISIONAL_KEYS = [...UK_RULE_KEYS, "propertyRates", "savingsRates"] as const;
 
 function isProvisional(year: string): year is UkProvisionalTaxYear {
-  return (PROVISIONAL_UK_TAX_YEARS as readonly string[]).includes(year);
+  return (PROVISIONAL_UK_TAX_YEARS as ReadonlyArray<string>).includes(year);
 }
 
 /**
@@ -513,27 +509,31 @@ export function ruleSourcesFor(year: UkTaxYear): UkRuleSources {
   return UK_RULE_SOURCES[year];
 }
 
-function ruleKeysFor(year: UkTaxYear): readonly string[] {
+function ruleKeysFor(year: UkTaxYear): ReadonlyArray<string> {
   return isProvisional(year) ? PROVISIONAL_KEYS : UK_RULE_KEYS;
 }
 
 /** Unique "ANNOUNCED, NOT YET LAW: <reason>" lines for a provisional year, in key order. */
-export function ruleAnnouncedNotes(year: UkProvisionalTaxYear): string[] {
-  const notes: string[] = [];
+export function ruleAnnouncedNotes(year: UkProvisionalTaxYear): Array<string> {
+  const notes: Array<string> = [];
   for (const key of PROVISIONAL_KEYS) {
     const e = UK_PROVISIONAL_RULE_SOURCES[year][key];
-    if (e.status === "announced" && e.note && !notes.includes(e.note)) notes.push(e.note);
+    if (e.status === "announced" && e.note && !notes.includes(e.note)) {
+      notes.push(e.note);
+    }
   }
   return notes;
 }
 
 /** Unique "UNVERIFIED: <reason>" lines for a year, in key order. */
-export function ruleUnverifiedNotes(year: UkTaxYear): string[] {
-  const notes: string[] = [];
+export function ruleUnverifiedNotes(year: UkTaxYear): Array<string> {
+  const notes: Array<string> = [];
   const sources = ruleSourcesFor(year);
   for (const key of ruleKeysFor(year)) {
     const e = sources[key as UkRuleKey];
-    if (e.status === "unverified" && e.note && !notes.includes(e.note)) notes.push(e.note);
+    if (e.status === "unverified" && e.note && !notes.includes(e.note)) {
+      notes.push(e.note);
+    }
   }
   return notes;
 }

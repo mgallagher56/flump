@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { CHECK_IN_ACCOUNTS, CHECK_IN_DETAILS } from "../../fixtures";
 import type { SaveSnapshotArgs } from "../../useSaveSnapshot";
-import { CheckInSheet, type CheckInSheetProps } from "./CheckInSheet";
+import { CheckInSheet } from "./CheckInSheet";
+import type { CheckInSheetProps } from "./CheckInSheet";
 
 const CURRENT = "a0000000-0000-4000-8000-000000000001";
 const MORTGAGE = "a0000000-0000-4000-8000-000000000003";
@@ -12,12 +13,12 @@ const BANK = "a0000000-0000-4000-8000-000000000004";
 
 const accounts = [
   { id: CURRENT, name: "Current account", type: "Current", balance: 1500 },
-  { id: MORTGAGE, name: "Mortgage", type: "Mortgage", balance: -180000 },
+  { id: MORTGAGE, name: "Mortgage", type: "Mortgage", balance: -180_000 },
   { id: BANK, name: "Joint account", type: "Current", balance: 900, connectionId: "c1" },
 ];
 const details = [
   { accountId: CURRENT, year: 2026, month: 10, value: 1200 },
-  { accountId: MORTGAGE, year: 2026, month: 10, value: -181000 },
+  { accountId: MORTGAGE, year: 2026, month: 10, value: -181_000 },
   { accountId: CURRENT, year: 2024, month: 3, value: 640 },
 ];
 
@@ -83,7 +84,7 @@ describe("CheckInSheet", () => {
         payload: {
           values: [
             { accountId: CURRENT, value: 1500, source: "confirmed" },
-            { accountId: MORTGAGE, value: 180000, source: "confirmed" },
+            { accountId: MORTGAGE, value: 180_000, source: "confirmed" },
           ],
           checkIn: true,
           complete: true,
@@ -233,7 +234,7 @@ describe("CheckInSheet", () => {
       expect(onSave).toHaveBeenNthCalledWith(2, {
         month: "2026-11",
         payload: {
-          values: [{ accountId: MORTGAGE, value: 180000, source: "confirmed" }],
+          values: [{ accountId: MORTGAGE, value: 180_000, source: "confirmed" }],
           checkIn: true,
           complete: true,
         },
@@ -268,7 +269,7 @@ describe("CheckInSheet", () => {
     const allRecorded = [
       ...details,
       { accountId: CURRENT, year: 2026, month: 11, value: 1500 },
-      { accountId: MORTGAGE, year: 2026, month: 11, value: -180000 },
+      { accountId: MORTGAGE, year: 2026, month: 11, value: -180_000 },
     ];
     // The side sheet carries a drag handle as its first child; a centred dialog does not.
     // The Sheet names its surface; the centred Dialog does not.
@@ -310,7 +311,7 @@ describe("CheckInSheet", () => {
         accountDetails: [
           ...details,
           { accountId: CURRENT, year: 2026, month: 11, value: 1500, source: "backfill" },
-          { accountId: MORTGAGE, year: 2026, month: 11, value: -180000, source: "backfill" },
+          { accountId: MORTGAGE, year: 2026, month: 11, value: -180_000, source: "backfill" },
         ],
         checkedIn: false,
       });
@@ -372,7 +373,7 @@ describe("CheckInSheet", () => {
         payload: {
           values: [
             { accountId: CURRENT, value: 640 },
-            { accountId: MORTGAGE, value: 195000 },
+            { accountId: MORTGAGE, value: 195_000 },
           ],
         },
         saved: 2,
@@ -458,7 +459,9 @@ describe("CheckInSheet", () => {
       const full = [];
       for (let y = 2000; y <= 2026; y++) {
         for (let m = 1; m <= 12; m++) {
-          if (y === 2026 && m > 10) break;
+          if (y === 2026 && m > 10) {
+            break;
+          }
           full.push({ accountId: CURRENT, year: y, month: m, value: 100 });
         }
       }

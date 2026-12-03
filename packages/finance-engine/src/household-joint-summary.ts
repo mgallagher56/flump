@@ -1,4 +1,5 @@
-import { type AccountShareInput, resolveAccountOwnership } from "./joint-share.js";
+import { resolveAccountOwnership } from "./joint-share.js";
+import type { AccountShareInput } from "./joint-share.js";
 
 /**
  * The household joint summary (E34 C3): the one shared figure list, read-only. It is the joint
@@ -26,7 +27,7 @@ export interface JointSummaryAccount extends AccountShareInput {
 export interface JointSummarySource {
   addedBy: "you" | "other";
   sharesJointSummary: boolean;
-  accounts: readonly JointSummaryAccount[];
+  accounts: ReadonlyArray<JointSummaryAccount>;
 }
 
 /** One item in the summary, matching the contract's `HouseholdJointSummaryItem`. */
@@ -51,13 +52,17 @@ function compareItems(a: JointSummaryItem, b: JointSummaryItem): number {
 
 /** The summary items from each member's accounts and sharing choice (see the comment above). */
 export function selectJointSummaryItems(
-  sources: readonly JointSummarySource[],
-): JointSummaryItem[] {
-  const items: JointSummaryItem[] = [];
+  sources: ReadonlyArray<JointSummarySource>,
+): Array<JointSummaryItem> {
+  const items: Array<JointSummaryItem> = [];
   for (const source of sources) {
-    if (source.sharesJointSummary !== true) continue;
+    if (source.sharesJointSummary !== true) {
+      continue;
+    }
     for (const account of source.accounts) {
-      if (resolveAccountOwnership(account) !== "joint") continue;
+      if (resolveAccountOwnership(account) !== "joint") {
+        continue;
+      }
       items.push({
         name: account.name,
         type: account.type,

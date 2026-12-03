@@ -5,7 +5,7 @@ import path from "node:path";
 
 /** Whitespace collapsed and trimmed inside brackets, so a search survives the formatter's line breaks. */
 const squash = (text: string) =>
-  text.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")").replace(/ ,/g, ",");
+  text.replaceAll(/\s+/g, " ").replaceAll("( ", "(").replaceAll(" )", ")").replaceAll(" ,", ",");
 
 const read = (file: string) =>
   readFileSync(path.resolve(__dirname, "../assets/app-look", file), "utf8");
@@ -24,9 +24,13 @@ export function appLookRule(selector: string, within?: string): Record<string, s
   selector = squash(selector);
   within = within === undefined ? undefined : squash(within);
   const start = within ? APP_LOOK_CSS.indexOf(within) : 0;
-  if (start < 0) throw new Error(`app-look.css has no ${within}`);
+  if (start < 0) {
+    throw new Error(`app-look.css has no ${within}`);
+  }
   const at = APP_LOOK_CSS.indexOf(selector, start);
-  if (at < 0) throw new Error(`app-look.css has no rule for ${selector}`);
+  if (at < 0) {
+    throw new Error(`app-look.css has no rule for ${selector}`);
+  }
   const open = APP_LOOK_CSS.indexOf("{", at);
   const close = APP_LOOK_CSS.indexOf("}", open);
   const body = APP_LOOK_CSS.slice(open + 1, close);

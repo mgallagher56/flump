@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { Button } from "../Button";
-import { type ToastOptions, ToastProvider, useToast } from "./Toast";
+import { ToastProvider, useToast } from "./Toast";
+import type { ToastOptions } from "./Toast";
 
 const Trigger = ({ label, options }: { label: string; options: ToastOptions }) => {
   const { toast } = useToast();
@@ -73,7 +74,7 @@ export const DismissAndKeyboard: Story = {
   },
 };
 
-const ALL_TONES: ToastOptions[] = [
+const ALL_TONES: Array<ToastOptions> = [
   { title: "Copied", tone: "neutral", durationMs: 0 },
   { title: "Payment plan saved", tone: "positive", durationMs: 0 },
   {
@@ -95,7 +96,9 @@ const ShowAll = () => {
   return (
     <Button
       onClick={() => {
-        for (const options of ALL_TONES) toast(options);
+        for (const options of ALL_TONES) {
+          toast(options);
+        }
       }}
     >
       Show every tone

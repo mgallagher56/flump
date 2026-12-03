@@ -69,7 +69,7 @@ const baseBatch = (overrides: Partial<ImportBatch>): ImportBatch =>
 
 /** A manager whose `save` gives each new account an id, and whose `query` answers by SQL. */
 const managerWith = (answer: (sql: string) => unknown) => {
-  const saved: unknown[] = [];
+  const saved: Array<unknown> = [];
   const m = {
     create: (_entity: unknown, plain: object) => ({ ...plain }),
     save: vi.fn(async (entityOrRow: unknown, rows?: unknown) => {
@@ -82,7 +82,7 @@ const managerWith = (answer: (sql: string) => unknown) => {
     }),
     query: vi.fn(async (sql: string) => answer(sql)),
     count: vi.fn(async () => 0),
-    find: vi.fn(async (): Promise<unknown[]> => []),
+    find: vi.fn(async (): Promise<Array<unknown>> => []),
   };
   const ds = {
     transaction: (work: (em: EntityManager) => unknown) => work(m as unknown as EntityManager),
@@ -135,7 +135,7 @@ describe("ImportsService", () => {
               details: { interestRate: 4.2, termMonths: 300 },
             },
           ],
-          balances: [{ accountRef: "a", month: "2026-10", value: 150000 }],
+          balances: [{ accountRef: "a", month: "2026-10", value: 150_000 }],
           chunkKeys: [],
         },
       });
@@ -149,7 +149,7 @@ describe("ImportsService", () => {
         userId: OWNER_ID,
         name: "Imported mortgage",
         type: "Mortgage",
-        balance: -150000,
+        balance: -150_000,
         currency: "GBP",
         isCurrent: true,
         ownership: "sole",
@@ -316,10 +316,10 @@ describe("ImportsService", () => {
     });
 
     it("listPage filters by the caller, newest first with the id as tiebreak, and takes our cursor", async () => {
-      const calls: Array<[string, unknown[]]> = [];
+      const calls: Array<[string, Array<unknown>]> = [];
       const qb: Record<string, unknown> = {};
       for (const name of ["where", "andWhere", "addSelect", "orderBy", "addOrderBy", "limit"]) {
-        qb[name] = (...args: unknown[]) => {
+        qb[name] = (...args: Array<unknown>) => {
           calls.push([name, args]);
           return qb;
         };

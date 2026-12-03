@@ -1,8 +1,10 @@
-import { SNAPSHOT_WRITE_SOURCES, type SnapshotWriteSource } from "@flump/api-contract";
+import { SNAPSHOT_WRITE_SOURCES } from "@flump/api-contract";
+import type { SnapshotWriteSource } from "@flump/api-contract";
 import { calculateCheckInBalance } from "@flump/finance-engine";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
-import { DataSource, type EntityManager, In } from "typeorm";
+import { DataSource, In } from "typeorm";
+import type { EntityManager } from "typeorm";
 import { preconditionFailed } from "../../contract/etag";
 import { Account } from "../../entities/account.entity";
 import { isRealDate, londonDate, londonYearMonth, monthKey } from "./london-date";
@@ -21,7 +23,7 @@ interface SnapshotValueInput {
 }
 
 export interface UpsertSnapshotInput {
-  values: SnapshotValueInput[];
+  values: Array<SnapshotValueInput>;
   complete?: boolean;
   /** The save is a check-in answer: it starts the month's check-in (CH-3). */
   checkIn?: boolean;
@@ -95,15 +97,19 @@ export class SnapshotsService {
     monthParam: string,
     input: UpsertSnapshotInput,
     now: Date = new Date(),
-    options: { expected?: readonly Date[] } = {},
+    options: { expected?: ReadonlyArray<Date> } = {},
   ): Promise<UpsertSnapshotResult> {
     const checked = checkSnapshotMonth(monthParam, now);
-    if (!checked.ok) throw new BadRequestException(MONTH_ERRORS[checked.code]);
+    if (!checked.ok) {
+      throw new BadRequestException(MONTH_ERRORS[checked.code]);
+    }
     const target = checked.target;
     const current = londonYearMonth(now);
 
     const values = input?.values;
-    if (!Array.isArray(values)) throw new BadRequestException("values must be an array");
+    if (!Array.isArray(values)) {
+      throw new BadRequestException("values must be an array");
+    }
     if (values.length > MAX_SNAPSHOT_VALUES) {
       throw new BadRequestException(`at most ${MAX_SNAPSHOT_VALUES} values per request`);
     }
@@ -139,7 +145,7 @@ export class SnapshotsService {
       // The server decides which sources a client may send: onboarding, connected, backfill and
       // agent stay server-set (R2-5).
       const source = entry.source ?? "manual";
-      if (!(SNAPSHOT_WRITE_SOURCES as readonly string[]).includes(source)) {
+      if (!(SNAPSHOT_WRITE_SOURCES as ReadonlyArray<string>).includes(source)) {
         throw new BadRequestException("source must be manual, confirmed or calculated");
       }
       return {
@@ -173,8 +179,12 @@ export class SnapshotsService {
               },
             })
           : [];
-        if (owned.length !== ids.length) throw new NotFoundException("Account not found");
-        for (const a of owned) types.set(a.id, a.type);
+        if (owned.length !== ids.length) {
+          throw new NotFoundException("Account not found");
+        }
+        for (const a of owned) {
+          types.set(a.id, a.type);
+        }
         await this.checkCalculatedValues(manager, userId, rows, owned, monthKey(target));
         // Liabilities are stored negative, as connected sync does, whatever sign was typed.
         for (const r of rows) {
@@ -239,7 +249,7 @@ export class SnapshotsService {
       source: SnapshotWriteSource;
     }>,
     target: { year: number; month: number },
-    expected: readonly Date[],
+    expected: ReadonlyArray<Date>,
   ): Promise<void> {
     // Lock order: accounts first, then their month rows, as connected sync does
     // (bank-connection-sync.ts). A current-month write updates the account balance afterwards, so
@@ -270,14 +280,18 @@ export class SnapshotsService {
     const versions = new Set(expected.map((d) => d.toISOString()));
     const pence = (v: number) => Math.round(v * 100);
     for (const stored of existing) {
-      if (versions.has(stored.version)) continue;
+      if (versions.has(stored.version)) {
+        continue;
+      }
       const row = rows.find((r) => r.accountId === stored.account_id);
       const same =
         row !== undefined &&
         pence(Number(stored.value)) === pence(row.value) &&
         (!row.asOfDateGiven || stored.as_of_date === row.asOfDate) &&
         stored.source === row.source;
-      if (!same) throw preconditionFailed();
+      if (!same) {
+        throw preconditionFailed();
+      }
     }
   }
 
@@ -296,7 +310,9 @@ export class SnapshotsService {
     month: string,
   ): Promise<void> {
     const calculated = rows.filter((r) => r.source === "calculated");
-    if (calculated.length === 0) return;
+    if (calculated.length === 0) {
+      return;
+    }
     const [year, monthNumber] = month.split("-").map(Number) as [number, number];
     const bases: Array<{ account_id: string; year: number; month: number; value: string }> =
       await manager.query(
@@ -323,7 +339,9 @@ export class SnapshotsService {
           e.source === "calculated" &&
           pence(Number(e.value)) === pence(r.value),
       );
-      if (same) continue;
+      if (same) {
+        continue;
+      }
       const account = accounts.find((a) => a.id === r.accountId);
       const base = bases.find((b) => b.account_id === r.accountId);
       const expected = calculateCheckInBalance({

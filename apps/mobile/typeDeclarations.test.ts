@@ -12,7 +12,7 @@ const appRoot = __dirname;
 const tsc = join(dirname(require.resolve("typescript/package.json")), "bin", "tsc");
 
 /** Every file the mobile program loads, with the reasons tsc gives for loading it. */
-function explainFiles(): Map<string, string[]> {
+function explainFiles(): Map<string, Array<string>> {
   const run = spawnSync(process.execPath, [tsc, "-p", appRoot, "--explainFiles", "--noEmit"], {
     cwd: appRoot,
     encoding: "utf8",
@@ -23,10 +23,12 @@ function explainFiles(): Map<string, string[]> {
   if (run.error || run.status === null) {
     throw new Error(`tsc did not finish: ${run.error ?? run.signal}`);
   }
-  const files = new Map<string, string[]>();
-  let current: string[] | undefined;
+  const files = new Map<string, Array<string>>();
+  let current: Array<string> | undefined;
   for (const line of run.stdout.split("\n")) {
-    if (line === "") continue;
+    if (line === "") {
+      continue;
+    }
     if (line.startsWith(" ")) {
       current?.push(line.trim());
     } else {
@@ -37,8 +39,12 @@ function explainFiles(): Map<string, string[]> {
   return files;
 }
 
-function reasonsFor(files: Map<string, string[]>, suffix: string): string[] | undefined {
-  for (const [file, reasons] of files) if (file.endsWith(suffix)) return reasons;
+function reasonsFor(files: Map<string, Array<string>>, suffix: string): Array<string> | undefined {
+  for (const [file, reasons] of files) {
+    if (file.endsWith(suffix)) {
+      return reasons;
+    }
+  }
   return undefined;
 }
 

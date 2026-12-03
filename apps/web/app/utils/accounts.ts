@@ -28,7 +28,11 @@ export const isFutureMonth = (
     currentM ??= london.month;
     currentY ??= london.year;
   }
-  if (year > currentY) return true;
-  if (year === currentY && month > currentM) return true;
+  if (year > currentY) {
+    return true;
+  }
+  if (year === currentY && month > currentM) {
+    return true;
+  }
   return false;
 };

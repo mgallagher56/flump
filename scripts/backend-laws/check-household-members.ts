@@ -45,8 +45,12 @@ export interface HouseholdMembersViolation {
 
 /** Production source only: no tests, specs, fixtures or test helpers. */
 export function isCoveredFile(path: string): boolean {
-  if (!/\.ts$/.test(path) || /\.d\.ts$/.test(path)) return false;
-  if (/\.(test|spec)\.ts$/.test(path)) return false;
+  if (!/\.ts$/.test(path) || /\.d\.ts$/.test(path)) {
+    return false;
+  }
+  if (/\.(test|spec)\.ts$/.test(path)) {
+    return false;
+  }
   return !/(^|\/)(__fixtures__|testing)\//.test(path);
 }
 
@@ -65,7 +69,9 @@ function codeOf(line: string, inBlock: boolean): { code: string; inBlock: boolea
   while (i < line.length) {
     if (block) {
       const end = line.indexOf("*/", i);
-      if (end === -1) return { code, inBlock: true };
+      if (end === -1) {
+        return { code, inBlock: true };
+      }
       block = false;
       i = end + 2;
     } else if (line.startsWith("/*", i)) {
@@ -76,7 +82,9 @@ function codeOf(line: string, inBlock: boolean): { code: string; inBlock: boolea
     } else if (line[i] === '"' || line[i] === "'" || line[i] === "`") {
       const quote = line[i];
       let j = i + 1;
-      while (j < line.length && line[j] !== quote) j += line[j] === "\\" ? 2 : 1;
+      while (j < line.length && line[j] !== quote) {
+        j += line[j] === "\\" ? 2 : 1;
+      }
       code += line.slice(i, j + 1);
       i = j + 1;
     } else {
@@ -91,34 +99,44 @@ function codeOf(line: string, inBlock: boolean): { code: string; inBlock: boolea
 export function findHouseholdMembersViolations(
   file: string,
   source: string,
-): HouseholdMembersViolation[] {
-  if (isAllowedFile(file)) return [];
-  const violations: HouseholdMembersViolation[] = [];
+): Array<HouseholdMembersViolation> {
+  if (isAllowedFile(file)) {
+    return [];
+  }
+  const violations: Array<HouseholdMembersViolation> = [];
   let inBlock = false;
   source.split("\n").forEach((raw, index) => {
     const stripped = codeOf(raw, inBlock);
     inBlock = stripped.inBlock;
-    if (NAMES.test(stripped.code)) violations.push({ file, line: index + 1, text: raw.trim() });
+    if (NAMES.test(stripped.code)) {
+      violations.push({ file, line: index + 1, text: raw.trim() });
+    }
   });
   return violations;
 }
 
-function walk(dir: string): string[] {
-  const out: string[] = [];
+function walk(dir: string): Array<string> {
+  const out: Array<string> = [];
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
-      if (entry !== "node_modules") out.push(...walk(full));
-    } else out.push(full);
+      if (entry !== "node_modules") {
+        out.push(...walk(full));
+      }
+    } else {
+      out.push(full);
+    }
   }
   return out;
 }
 
-export function scanHouseholdMembers(root: string = repoRoot): HouseholdMembersViolation[] {
-  const violations: HouseholdMembersViolation[] = [];
+export function scanHouseholdMembers(root: string = repoRoot): Array<HouseholdMembersViolation> {
+  const violations: Array<HouseholdMembersViolation> = [];
   for (const full of walk(resolve(root, BACKEND_SOURCE_ROOT))) {
     const file = relative(root, full);
-    if (!isCoveredFile(file)) continue;
+    if (!isCoveredFile(file)) {
+      continue;
+    }
     violations.push(...findHouseholdMembersViolations(file, readFileSync(full, "utf8")));
   }
   return violations;
@@ -128,7 +146,9 @@ if (import.meta.main) {
   const violations = scanHouseholdMembers();
   if (violations.length) {
     console.error(`check-household-members: ${violations.length} violation(s)`);
-    for (const v of violations) console.error(`  ${v.file}:${v.line} ${v.text}`);
+    for (const v of violations) {
+      console.error(`  ${v.file}:${v.line} ${v.text}`);
+    }
     console.error(
       "household_members is read only in modules/household and the privacy code listed in scripts/backend-laws/check-household-members.ts.",
     );

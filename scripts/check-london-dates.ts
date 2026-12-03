@@ -25,7 +25,9 @@ const counts: Record<string, number> = {};
 // Tracked files only, so an untracked local file cannot change the result.
 for (const file of collectTrackedFiles(repoRoot, LONDON_DATE_SCAN_DIRS)) {
   const n = countLocalDateReads(readSource(repoRoot, file), file);
-  if (n > 0) counts[file] = n;
+  if (n > 0) {
+    counts[file] = n;
+  }
 }
 
 if (process.argv.includes("--write-baseline")) {
@@ -40,16 +42,23 @@ const baseline: Record<string, number> = existsSync(baselinePath)
 const { failures, stale } = compareToBaseline(counts, baseline);
 // The baseline itself may only shrink: an allowance new or higher than on main fails.
 const vsMain = baselineRaises("scripts/london-dates-baseline.json", baseline);
-if (vsMain.skipped) console.log(`Baseline comparison with main skipped: ${vsMain.skipped}`);
-for (const r of vsMain.raises)
+if (vsMain.skipped) {
+  console.log(`Baseline comparison with main skipped: ${vsMain.skipped}`);
+}
+for (const r of vsMain.raises) {
   console.error(
     `scripts/london-dates-baseline.json raises ${r}. Baselines may only shrink; read UK dates with getUkCalendarDate instead (a raise needs the coordinator's sign-off, AGENTS.md section 15).`,
   );
-for (const f of failures)
+}
+for (const f of failures) {
   console.error(
     `FAIL ${f.replace("violation(s)", "local-clock date read(s)")}: read UK dates with getUkCalendarDate from @repo/finance-engine (${LONDON_DATE_HOME}), or londonMonth in apps/web/app/utils/londonMonth.ts, never getMonth/getFullYear/getDate, toISOString().slice, toLocaleDateString without timeZone, or a new Europe/London formatter.`,
   );
-for (const s of stale)
+}
+for (const s of stale) {
   console.log(`IMPROVED ${s} (lock it in: bun scripts/check-london-dates.ts --write-baseline)`);
-if (failures.length || vsMain.raises.length) process.exit(1);
+}
+if (failures.length || vsMain.raises.length) {
+  process.exit(1);
+}
 console.log("check-london-dates: OK");

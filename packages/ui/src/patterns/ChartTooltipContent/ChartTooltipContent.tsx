@@ -1,11 +1,8 @@
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Money } from "../../primitives/Money/Money";
-import {
-  ChartSwatch,
-  type ChartSwatchColor,
-  type ChartSwatchStyle,
-} from "../ChartLegend/ChartLegend";
+import { ChartSwatch } from "../ChartLegend/ChartLegend";
+import type { ChartSwatchColor, ChartSwatchStyle } from "../ChartLegend/ChartLegend";
 import {
   chartTooltip,
   chartTooltipLabel,
@@ -32,7 +29,7 @@ export interface ChartTooltipRow {
 export interface ChartTooltipContentProps {
   /** Usually the date or category the cursor is on, already formatted en-GB. */
   title?: ReactNode;
-  rows: readonly ChartTooltipRow[];
+  rows: ReadonlyArray<ChartTooltipRow>;
   /** Two decimal places, for charts that plot small amounts. Default is whole pounds. */
   fractionDigits?: 0 | 2;
   /** Sets the element `id` and `data-testid`. */

@@ -22,15 +22,17 @@ const BANNED: Array<[RegExp, string]> = [
 
 const FCA_PATTERN = /FCA/;
 
-function files(dir: string): string[] {
+function files(dir: string): Array<string> {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) return files(p);
+    if (statSync(p).isDirectory()) {
+      return files(p);
+    }
     return /\.tsx?$/.test(p) && !/\.(test|stories)\.tsx?$/.test(p) ? [p] : [];
   });
 }
 
-const read = (list: string[]) => list.map((f) => [f, readFileSync(f, "utf8")] as const);
+const read = (list: Array<string>) => list.map((f) => [f, readFileSync(f, "utf8")] as const);
 
 const COPY_DIRS = [
   join(__dirname, "features", "signed-out"),

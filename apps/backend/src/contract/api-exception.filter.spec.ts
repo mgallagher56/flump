@@ -1,6 +1,5 @@
 import { ErrorResponse } from "@flump/api-contract";
 import {
-  type ArgumentsHost,
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -14,6 +13,7 @@ import {
   UnauthorizedException,
   UnsupportedMediaTypeException,
 } from "@nestjs/common";
+import type { ArgumentsHost } from "@nestjs/common";
 import { QueryFailedError } from "typeorm";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { reportException } from "../observability/report";

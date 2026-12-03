@@ -7,13 +7,13 @@ const workplacePot = {
   id: "w1",
   name: "Workplace pot",
   type: "Pension",
-  balance: 96000,
+  balance: 96_000,
   interestRate: 5,
   monthlyContribution: null,
   isCurrent: true,
 };
 
-const loaderData = (acc: unknown[], userProfile: Record<string, unknown>) => ({
+const loaderData = (acc: Array<unknown>, userProfile: Record<string, unknown>) => ({
   accounts: acc,
   accountDetails: [],
   userProfile: { setupChecklistCompletedSteps: ["pension"], ...userProfile },
@@ -21,7 +21,7 @@ const loaderData = (acc: unknown[], userProfile: Record<string, unknown>) => ({
 
 /** The onboarded user from the E16 audit: £58,000, 8% and 3%, one £96,000 pot. */
 const onboarded = {
-  annualSalary: 58000,
+  annualSalary: 58_000,
   pensionPercent: 8,
   pensionEmployerPercent: 3,
   isSalarySacrifice: false,
@@ -41,7 +41,7 @@ export default meta;
 type Story = StoryObj<typeof PensionContainer>;
 
 // The Storybook decorator renders light and dark side by side, so each theme is checked alone.
-const themes = (canvasElement: HTMLElement): HTMLElement[] => {
+const themes = (canvasElement: HTMLElement): Array<HTMLElement> => {
   const roots = Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-theme]")).filter(
     (el) => !el.querySelector("[data-theme]"),
   );
@@ -93,7 +93,7 @@ export const TaxBand: Story = {
     router: {
       loaderData: loaderData([workplacePot], {
         ...onboarded,
-        annualSalary: 110000,
+        annualSalary: 110_000,
         pensionPercent: 0,
       }),
     },

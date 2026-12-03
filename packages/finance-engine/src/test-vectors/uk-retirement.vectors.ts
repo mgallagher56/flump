@@ -34,7 +34,7 @@ export type UkRetirementVector = Omit<UkTaxVector, "kind"> & {
   sourceReadOn: string;
 };
 
-export const UK_RETIREMENT_VECTOR_KINDS: readonly UkRetirementVectorKind[] = [
+export const UK_RETIREMENT_VECTOR_KINDS: ReadonlyArray<UkRetirementVectorKind> = [
   "ufplsTaxFreePart",
   "taxFreeLumpSum",
   "retirementYearTax",
@@ -47,8 +47,8 @@ export function selectUkRetirementVectors(
     region?: UkTaxVectorRegion;
     kind?: UkRetirementVectorKind;
   } = {},
-  vectors: readonly UkRetirementVector[] = UK_RETIREMENT_VECTORS,
-): UkRetirementVector[] {
+  vectors: ReadonlyArray<UkRetirementVector> = UK_RETIREMENT_VECTORS,
+): Array<UkRetirementVector> {
   return vectors.filter(
     (v) =>
       (filter.taxYear === undefined || v.taxYear === filter.taxYear) &&
@@ -72,16 +72,16 @@ const S7_READ_ON = "2026-11-25";
 
 const ITEPA_637D = "https://www.legislation.gov.uk/ukpga/2003/1/section/637D";
 
-export const UK_RETIREMENT_VECTORS: readonly UkRetirementVector[] = [
+export const UK_RETIREMENT_VECTORS: ReadonlyArray<UkRetirementVector> = [
   {
     id: "retirementYearTax.RV10.2026-27.ewni.ufpls30000.sp12547.60",
     taxYear: "2026/27",
     region: "ENGLAND_NI_WALES",
     kind: "retirementYearTax",
     input: {
-      pensionWithdrawal: 30000,
-      remainingLumpSumAllowance: 268275,
-      statePension: 12547.6,
+      pensionWithdrawal: 30_000,
+      remainingLumpSumAllowance: 268_275,
+      statePension: 12_547.6,
       method: "ufpls",
     },
     expected: 4495.52,
@@ -101,7 +101,7 @@ export const UK_RETIREMENT_VECTORS: readonly UkRetirementVector[] = [
     taxYear: "2026/27",
     region: "ENGLAND_NI_WALES",
     kind: "ufplsTaxFreePart",
-    input: { withdrawal: 20000, remainingLumpSumAllowance: 268275 },
+    input: { withdrawal: 20_000, remainingLumpSumAllowance: 268_275 },
     expected: 5000,
     source: TAX_FREE,
     additionalSources: [LUMP_SUM_ALLOWANCE],
@@ -119,7 +119,7 @@ export const UK_RETIREMENT_VECTORS: readonly UkRetirementVector[] = [
     taxYear: "2026/27",
     region: "ENGLAND_NI_WALES",
     kind: "ufplsTaxFreePart",
-    input: { withdrawal: 20000, remainingLumpSumAllowance: 3000 },
+    input: { withdrawal: 20_000, remainingLumpSumAllowance: 3000 },
     expected: 3000,
     source: LUMP_SUM_ALLOWANCE,
     additionalSources: [TAX_FREE, TAXED, ITEPA_637D],
@@ -137,7 +137,7 @@ export const UK_RETIREMENT_VECTORS: readonly UkRetirementVector[] = [
     taxYear: "2026/27",
     region: "ENGLAND_NI_WALES",
     kind: "ufplsTaxFreePart",
-    input: { withdrawal: 20000, remainingLumpSumAllowance: 0 },
+    input: { withdrawal: 20_000, remainingLumpSumAllowance: 0 },
     expected: 0,
     source: LUMP_SUM_ALLOWANCE,
     additionalSources: [TAX_FREE, TAXED, ITEPA_637D],
@@ -155,8 +155,8 @@ export const UK_RETIREMENT_VECTORS: readonly UkRetirementVector[] = [
     taxYear: "2026/27",
     region: "ENGLAND_NI_WALES",
     kind: "taxFreeLumpSum",
-    input: { pot: 400000, lumpSumAllowance: 268275 },
-    expected: 100000,
+    input: { pot: 400_000, lumpSumAllowance: 268_275 },
+    expected: 100_000,
     source: TAX_FREE,
     additionalSources: [LUMP_SUM_ALLOWANCE],
     sourceReadOn: READ_ON,
@@ -173,8 +173,8 @@ export const UK_RETIREMENT_VECTORS: readonly UkRetirementVector[] = [
     taxYear: "2026/27",
     region: "ENGLAND_NI_WALES",
     kind: "taxFreeLumpSum",
-    input: { pot: 1073100, lumpSumAllowance: 268275 },
-    expected: 268275,
+    input: { pot: 1_073_100, lumpSumAllowance: 268_275 },
+    expected: 268_275,
     source: LUMP_SUM_ALLOWANCE,
     additionalSources: [TAX_FREE],
     sourceReadOn: READ_ON,
@@ -191,8 +191,8 @@ export const UK_RETIREMENT_VECTORS: readonly UkRetirementVector[] = [
     taxYear: "2026/27",
     region: "ENGLAND_NI_WALES",
     kind: "taxFreeLumpSum",
-    input: { pot: 1500000, lumpSumAllowance: 268275 },
-    expected: 268275,
+    input: { pot: 1_500_000, lumpSumAllowance: 268_275 },
+    expected: 268_275,
     source: LUMP_SUM_ALLOWANCE,
     additionalSources: [TAX_FREE, TAXED],
     sourceReadOn: READ_ON,
@@ -211,8 +211,8 @@ export const UK_RETIREMENT_VECTORS: readonly UkRetirementVector[] = [
     kind: "retirementYearTax",
     input: {
       pensionWithdrawal: 0,
-      remainingLumpSumAllowance: 268275,
-      statePension: 12547.6,
+      remainingLumpSumAllowance: 268_275,
+      statePension: 12_547.6,
       method: "ufpls",
     },
     expected: 0,
@@ -233,9 +233,9 @@ export const UK_RETIREMENT_VECTORS: readonly UkRetirementVector[] = [
     region: "SCOTLAND",
     kind: "retirementYearTax",
     input: {
-      pensionWithdrawal: 40000,
-      remainingLumpSumAllowance: 268275,
-      statePension: 12547.6,
+      pensionWithdrawal: 40_000,
+      remainingLumpSumAllowance: 268_275,
+      statePension: 12_547.6,
       method: "ufpls",
     },
     expected: 6086.07,
@@ -256,12 +256,12 @@ export const UK_RETIREMENT_VECTORS: readonly UkRetirementVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "retirementYearTax",
     input: {
-      pensionWithdrawal: 100452.4,
+      pensionWithdrawal: 100_452.4,
       remainingLumpSumAllowance: 0,
-      statePension: 12547.6,
+      statePension: 12_547.6,
       method: "lumpSum",
     },
-    expected: 35232,
+    expected: 35_232,
     source: INCOME_TAX_RATES,
     additionalSources: [TAX_FREE, TAX_ON_PENSION, STATE_PENSION],
     sourceReadOn: READ_ON,

@@ -6,7 +6,8 @@ import {
   renderProvenanceComment,
   renderScreenPair,
 } from "../renderHelpers";
-import { type BrandTokens, shadowVar } from "../tokens";
+import { shadowVar } from "../tokens";
+import type { BrandTokens } from "../tokens";
 
 export function renderLayoutChapter(tokens: BrandTokens): string {
   const readingOrder = [

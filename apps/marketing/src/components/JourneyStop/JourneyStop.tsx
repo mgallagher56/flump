@@ -1,4 +1,5 @@
-import { type FC, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { FC } from "react";
 import { Link } from "react-router-dom";
 import { SAMPLE_MOMENTS } from "../../motion/journey/sampleMoments";
 import type { GsapKit } from "../../motion/loadGsapKit";
@@ -11,7 +12,8 @@ import { STOP_ARRIVE_EVENT } from "../HomeStopControl";
 import { JourneySample } from "../JourneySample";
 import { LitCtas } from "../LitCtas";
 import * as s from "./JourneyStop.styles";
-import { type JourneyStopCopy, journeyStopId, type StopsMode } from "./journeyStops";
+import { journeyStopId } from "./journeyStops";
+import type { JourneyStopCopy, StopsMode } from "./journeyStops";
 
 export interface JourneyStopProps {
   stop: JourneyStopCopy;
@@ -40,7 +42,7 @@ function setUpScrollingStop(kit: GsapKit, root: HTMLElement): () => void {
   const frame = root.querySelector<HTMLElement>("[data-stop-frame]");
   const sampleRoot = root.querySelector<HTMLElement>("[data-sample]");
   const moment = sampleRoot ? SAMPLE_MOMENTS[sampleRoot.dataset.sample ?? ""] : undefined;
-  const offs: (() => void)[] = [];
+  const offs: Array<() => void> = [];
   const listen = (type: string, fn: () => void) => {
     root.addEventListener(type, fn);
     offs.push(() => root.removeEventListener(type, fn));
@@ -70,17 +72,23 @@ function setUpScrollingStop(kit: GsapKit, root: HTMLElement): () => void {
 
   // The hold runs from the section's top at the header to the frame's foot at the section's foot.
   listen("focusin", () => {
-    if (!frame) return;
+    if (!frame) {
+      return;
+    }
     const head = headerHeight();
     const box = root.getBoundingClientRect();
     const hold = root.offsetHeight - frame.offsetHeight;
-    if (box.top <= head + 2 && box.top >= head - hold - 2) return;
+    if (box.top <= head + 2 && box.top >= head - hold - 2) {
+      return;
+    }
     const top = box.top + window.scrollY - head + (box.top > head ? 0 : hold);
     window.scrollTo({ top, behavior: "auto" });
   });
 
   return () => {
-    for (const off of offs) off();
+    for (const off of offs) {
+      off();
+    }
     settleCounts(root);
     settleDrawnCharts(root);
   };
@@ -136,7 +144,9 @@ export const JourneyStop: FC<JourneyStopProps> = ({
     const root = ref.current;
     const frame = root?.querySelector<HTMLElement>("[data-stop-frame]");
     const pairEl = root?.querySelector<HTMLElement>("[data-stop-pair]");
-    if (!live || !last || !root || !frame || !pairEl) return;
+    if (!live || !last || !root || !frame || !pairEl) {
+      return;
+    }
     const trim = () => {
       const empty = frame.getBoundingClientRect().bottom - pairEl.getBoundingClientRect().bottom;
       root.style.marginBottom = `${-Math.max(0, Math.round(empty - 56))}px`;
@@ -159,13 +169,19 @@ export const JourneyStop: FC<JourneyStopProps> = ({
   useGsapMoment(
     ref,
     (kit, root) => {
-      if (!live) return undefined;
-      if (mode === "scroll") return setUpScrollingStop(kit, root);
+      if (!live) {
+        return undefined;
+      }
+      if (mode === "scroll") {
+        return setUpScrollingStop(kit, root);
+      }
       const { ScrollTrigger, gsap } = kit;
       const frame = root.querySelector<HTMLElement>("[data-stop-frame]");
       const pairEl = root.querySelector<HTMLElement>("[data-stop-pair]");
       const sampleRoot = root.querySelector<HTMLElement>("[data-sample]");
-      if (!frame || !pairEl) return undefined;
+      if (!frame || !pairEl) {
+        return undefined;
+      }
       const next = root.nextElementSibling as HTMLElement | null;
       const nextIsStop = next?.hasAttribute("data-journey-stop") ?? false;
       const nextFrame = nextIsStop ? next?.querySelector("[data-stop-frame]") : null;
@@ -177,7 +193,7 @@ export const JourneyStop: FC<JourneyStopProps> = ({
       const leaveS = leaveSeconds();
       const prev = root.previousElementSibling as HTMLElement | null;
       const prevIsStop = prev?.hasAttribute("data-journey-stop") ?? false;
-      const offs: (() => void)[] = [];
+      const offs: Array<() => void> = [];
       const listen = (target: HTMLElement, type: string, fn: () => void) => {
         target.addEventListener(type, fn);
         offs.push(() => target.removeEventListener(type, fn));
@@ -212,7 +228,9 @@ export const JourneyStop: FC<JourneyStopProps> = ({
         },
       });
       // The previous stop is shown: this pair, which comes after it in the page, hides at once.
-      if (prev && prevIsStop) listen(prev, STOP_ARRIVE_EVENT, () => arrive.pause().progress(0));
+      if (prev && prevIsStop) {
+        listen(prev, STOP_ARRIVE_EVENT, () => arrive.pause().progress(0));
+      }
 
       // Shown now (the stop control, or focus): finished, never half-faded (MK2).
       let leave: ReturnType<typeof pairLeave> | undefined;
@@ -224,19 +242,25 @@ export const JourneyStop: FC<JourneyStopProps> = ({
         arrive.timeScale(1).progress(1);
       });
       listen(root, "focusin", () => {
-        if (shown()) return;
+        if (shown()) {
+          return;
+        }
         root.dispatchEvent(new CustomEvent(STOP_ARRIVE_EVENT));
         // Rest where scroll would have brought it, so the triggers agree with what shows.
         const top = root.getBoundingClientRect().top + window.scrollY - headerHeight();
         window.scrollTo({ top, behavior: "auto" });
       });
       const removeListeners = () => {
-        for (const off of offs) off();
+        for (const off of offs) {
+          off();
+        }
       };
       // Focus came first (the stop control or Tab reached the stop before its motion was set up,
       // as on a slow device): show it finished now, so the arrive never hides what holds focus.
       const holdsFocus = (el: Element) => el.contains(document.activeElement);
-      if (holdsFocus(root)) arrive.timeScale(1).progress(1);
+      if (holdsFocus(root)) {
+        arrive.timeScale(1).progress(1);
+      }
 
       if (last) {
         return () => {
@@ -256,7 +280,9 @@ export const JourneyStop: FC<JourneyStopProps> = ({
           pairLeaves.progress(1);
         });
         // Already shown, holding focus, before this stop was set up: gone at once.
-        if (holdsFocus(next)) pairLeaves.progress(1);
+        if (holdsFocus(next)) {
+          pairLeaves.progress(1);
+        }
       }
       ScrollTrigger.create({
         trigger: root,
@@ -264,9 +290,11 @@ export const JourneyStop: FC<JourneyStopProps> = ({
         invalidateOnRefresh: true,
         onEnter: () => {
           back?.kill();
-          if (next && next.getBoundingClientRect().top <= headerHeight() + 2)
+          if (next && next.getBoundingClientRect().top <= headerHeight() + 2) {
             pairLeaves.progress(1);
-          else pairLeaves.play();
+          } else {
+            pairLeaves.play();
+          }
         },
         // Wait while the next pair goes, so the two never show together.
         onLeaveBack: () => {

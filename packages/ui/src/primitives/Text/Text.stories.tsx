@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
-import { Text, type TextStyleName } from "./Text";
+import { Text } from "./Text";
+import type { TextStyleName } from "./Text";
 import { textColors } from "./Text.styles";
 
 const stack = css({ display: "flex", flexDirection: "column", gap: "2", maxWidth: "28rem" });
@@ -50,7 +51,7 @@ const colourPlay: Story["play"] = async ({ canvasElement }) => {
 
 export const Colours: Story = { render: () => <ColoursGallery />, play: colourPlay };
 
-const styles: TextStyleName[] = ["body.lg", "body.md", "body.sm", "label.md", "label.sm"];
+const styles: Array<TextStyleName> = ["body.lg", "body.md", "body.sm", "label.md", "label.sm"];
 
 export const Styles: Story = {
   render: () => (

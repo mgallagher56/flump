@@ -5,8 +5,8 @@ import {
   findMismatches,
   formatMismatches,
   readWorkspaces,
-  type WorkspaceManifest,
 } from "./lib/dependency-versions";
+import type { WorkspaceManifest } from "./lib/dependency-versions";
 
 const ws = (dir: string, manifest: WorkspaceManifest["manifest"]): WorkspaceManifest => ({
   dir,

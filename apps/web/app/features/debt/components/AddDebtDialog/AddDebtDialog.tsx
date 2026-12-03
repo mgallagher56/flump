@@ -1,11 +1,10 @@
 import {
-  type AccountOwnership,
   accountFieldSet,
   DEFAULT_JOINT_SHARE_PERCENT,
-  type DebtItem,
   describeJointWholeValue,
   resolveSharePercent,
 } from "@flump/finance-engine";
+import type { AccountOwnership, DebtItem } from "@flump/finance-engine";
 import {
   Button,
   CurrencyInput,
@@ -20,7 +19,8 @@ import {
   TextInput,
 } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { type FC, type FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FC, FormEvent } from "react";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields";
 import { debtTypeToAccountType } from "~/features/debt/utils/debtAccountMapping";
 import { debtForm, deleteAction, fieldRow, footerButton } from "./AddDebtDialog.styles";
@@ -76,7 +76,7 @@ const PROMO_END_INFO_ID = "add-debt-promo-end-info";
 const describedByWith = (describedBy: string | undefined, infoId: string): string =>
   [describedBy, infoId].filter(Boolean).join(" ");
 
-const TYPE_OPTIONS: { value: NonNullable<DebtItem["type"]>; label: string }[] = [
+const TYPE_OPTIONS: Array<{ value: NonNullable<DebtItem["type"]>; label: string }> = [
   { value: "credit_card", label: "Credit card" },
   { value: "loan", label: "Personal loan" },
   { value: "overdraft", label: "Arranged overdraft" },
@@ -173,14 +173,20 @@ const DebtForm: FC<DebtFormProps> = ({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (saving || nameError || balanceError || aprError || minimumError || creditLimitError) return;
+    if (saving || nameError || balanceError || aprError || minimumError || creditLimitError) {
+      return;
+    }
 
     if (debt) {
       const updates: Partial<DebtItem> & DebtOwnership = {};
-      if (name.trim() !== debt.name) updates.name = name.trim();
+      if (name.trim() !== debt.name) {
+        updates.name = name.trim();
+      }
       // Compared with the whole amount owed the field opened with, so it is sent only when changed
       // (a re-sent balance writes a history row for this month).
-      if (balance !== null && balance !== initialBalance) updates.balance = balance;
+      if (balance !== null && balance !== initialBalance) {
+        updates.balance = balance;
+      }
       if (
         effectiveOwnership !== initialOwnership ||
         (effectiveOwnership === "joint" && shareToSave !== initialShare)
@@ -411,7 +417,9 @@ export const AddDebtDialog: FC<AddDebtDialogProps> = ({
       open={isOpen}
       title={isEdit ? "Edit debt" : "Add a debt"}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) {
+          onClose();
+        }
       }}
     >
       {isOpen ? (

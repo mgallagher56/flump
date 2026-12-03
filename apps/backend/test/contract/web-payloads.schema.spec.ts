@@ -24,7 +24,9 @@ import {
  */
 const body = (id: string) => {
   const route = allRoutes.find((r) => r.id === id);
-  if (!route?.body) throw new Error(`no body schema for ${id}`);
+  if (!route?.body) {
+    throw new Error(`no body schema for ${id}`);
+  }
   return route.body;
 };
 
@@ -33,12 +35,12 @@ const violations = (id: string, payload: unknown) => {
   return result.ok ? [] : result.issues.map((i) => `${i.path}:${i.code}`).sort();
 };
 
-const unknown = (keys: readonly string[]) => keys.map((k) => `${k}:unrecognized_keys`).sort();
+const unknown = (keys: ReadonlyArray<string>) => keys.map((k) => `${k}:unrecognized_keys`).sort();
 
 describe("web payloads against @flump/api-contract schemas", () => {
   it("onboarding profile is clean, and the ignored homeValue is now refused (BE-10)", () => {
     expect(violations("profile.update", ONBOARDING_PROFILE)).toEqual([]);
-    expect(violations("profile.update", { homeValue: 300000 })).toEqual(unknown(["homeValue"]));
+    expect(violations("profile.update", { homeValue: 300_000 })).toEqual(unknown(["homeValue"]));
     expect(violations("profile.update", { ...ONBOARDING_COMPLETE, surprise: 1 })).toEqual(
       unknown(["surprise"]),
     );

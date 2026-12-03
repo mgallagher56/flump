@@ -53,7 +53,9 @@ export interface Lane {
  * at most 66px. The route swings the orb across 40% of the half width (42% on a phone).
  */
 export function laneFor(width: number, height: number): Lane | null {
-  if (!width || !height) return null;
+  if (!width || !height) {
+    return null;
+  }
   const aspect = width / height;
   const phone = width < PHONE_WIDTH;
   const halfH = DIST * TAN;
@@ -74,9 +76,9 @@ export function floorLattice(
   zFar: number,
   floorY: number,
   random: NumberSource,
-): { positions: number[]; seeds: number[] } {
-  const positions: number[] = [];
-  const seeds: number[] = [];
+): { positions: Array<number>; seeds: Array<number> } {
+  const positions: Array<number> = [];
+  const seeds: Array<number> = [];
   for (let z = zNear; z >= zFar - 20; z -= 1.1) {
     for (let x = -24; x <= 24; x += 1.1) {
       positions.push(x, floorY, z);
@@ -93,10 +95,10 @@ export function moteField(
   zNear: number,
   zFar: number,
   random: NumberSource,
-): { positions: number[]; seeds: number[]; toneIds: number[] } {
-  const positions: number[] = [];
-  const seeds: number[] = [];
-  const toneIds: number[] = [];
+): { positions: Array<number>; seeds: Array<number>; toneIds: Array<number> } {
+  const positions: Array<number> = [];
+  const seeds: Array<number> = [];
+  const toneIds: Array<number> = [];
   for (let i = 0; i < count; i += 1) {
     positions.push(
       (random() - 0.5) * 30,
@@ -113,8 +115,8 @@ export function moteField(
  * The route's waypoints: the start in the middle, each stop's out to alternate sides (the first
  * to the left), a third of a gap past its depth, then the end in the middle.
  */
-export function routeWaypoints(stopCount: number, amplitude: number, floorY: number): Vec3[] {
-  const points: Vec3[] = [[0, floorY, -START_S * GAP]];
+export function routeWaypoints(stopCount: number, amplitude: number, floorY: number): Array<Vec3> {
+  const points: Array<Vec3> = [[0, floorY, -START_S * GAP]];
   for (let k = 0; k < stopCount; k += 1) {
     points.push([stopSide(k) * amplitude, floorY, stopDepth(k)]);
   }
@@ -150,9 +152,11 @@ export function nearestAlong(
 }
 
 /** The beads' route distances: every `step` from the start, short of `length`, at most `max`. */
-export function beadDistances(length: number, step: number, max: number): number[] {
-  const out: number[] = [];
-  for (let d = 0; d < length && out.length < max; d += step) out.push(d);
+export function beadDistances(length: number, step: number, max: number): Array<number> {
+  const out: Array<number> = [];
+  for (let d = 0; d < length && out.length < max; d += step) {
+    out.push(d);
+  }
   return out;
 }
 
@@ -172,7 +176,7 @@ export interface BubbleSpot {
  * radius, accent]. Out at both edges of the screen as the camera passes, behind the stop, never
  * mid-screen.
  */
-const BUBBLE_SET: readonly (readonly [number, number, number, number, number, boolean])[] = [
+const BUBBLE_SET: ReadonlyArray<readonly [number, number, number, number, number, boolean]> = [
   [1, 0.78, 2.1, 3, 0.55, false],
   [1, 1.02, 3.4, 6, 0.4, true],
   [1, 0.66, 4.4, 4.5, 0.24, true],
@@ -187,8 +191,8 @@ export function bubbleField(
   lane: Pick<Lane, "amplitude" | "aspect" | "phone">,
   floorY: number,
   random: NumberSource,
-): BubbleSpot[] {
-  const out: BubbleSpot[] = [];
+): Array<BubbleSpot> {
+  const out: Array<BubbleSpot> = [];
   const { amplitude, aspect, phone } = lane;
   for (let k = 0; k < stopCount; k += 1) {
     const side = stopSide(k);
@@ -235,10 +239,10 @@ export interface StopMeasure {
  * With no stops the anchors are a unit before the journey's top and the top itself.
  */
 export function journeyAnchors(
-  stops: readonly StopMeasure[],
+  stops: ReadonlyArray<StopMeasure>,
   journeyTop: number,
   viewportHeight: number,
-): { anchors: number[]; restShares: number[] } {
+): { anchors: Array<number>; restShares: Array<number> } {
   const rows = stops.map((stop) => ({ start: stop.top - stop.stickyTop, beat: stop.beat }));
   const first = rows[0]?.start ?? journeyTop;
   const unit = Math.max(1, (rows[1]?.start ?? first + viewportHeight) - first);

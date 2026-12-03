@@ -7,11 +7,8 @@
 
 import { isOwedAccountType } from "./account-balance.js";
 import { BUY_TO_LET_PROPERTY_LABEL, isBuyToLetAccount } from "./buy-to-let.js";
-import {
-  type AccountOwnership,
-  canAccountBeJoint,
-  DEFAULT_JOINT_SHARE_PERCENT,
-} from "./joint-share.js";
+import { canAccountBeJoint, DEFAULT_JOINT_SHARE_PERCENT } from "./joint-share.js";
+import type { AccountOwnership } from "./joint-share.js";
 import { HOME_ESTIMATE_LABEL } from "./picture/selectors/portfolio-totals.js";
 
 // ---------------------------------------------------------------------------------------------
@@ -113,7 +110,7 @@ interface FieldOption {
  */
 export interface AccountFieldSet {
   /** The kind select (the account subtype), or null when the type has no kinds. */
-  kind: { label: string; options: readonly FieldOption[] } | null;
+  kind: { label: string; options: ReadonlyArray<FieldOption> } | null;
   /** The interest rate or growth field, with the label for this type, or null. */
   interestRate: { label: string } | null;
   /** The monthly amount (saved, paid in or paid off), with the label for this type, or null. */
@@ -207,8 +204,12 @@ export function accountFieldSet(account: {
 }
 
 const sameValue = (a: string, b: string): boolean => {
-  if (a === b) return true;
-  if (a === "" || b === "") return false;
+  if (a === b) {
+    return true;
+  }
+  if (a === "" || b === "") {
+    return false;
+  }
   const x = Number(a);
   const y = Number(b);
   return Number.isFinite(x) && Number.isFinite(y) && x === y;
@@ -224,8 +225,10 @@ export function changedFields<K extends string>(
   current: Readonly<Record<K, string>>,
 ): Partial<Record<K, string>> {
   const changed: Partial<Record<K, string>> = {};
-  for (const key of Object.keys(current) as K[]) {
-    if (!sameValue(opened[key] ?? "", current[key] ?? "")) changed[key] = current[key];
+  for (const key of Object.keys(current) as Array<K>) {
+    if (!sameValue(opened[key] ?? "", current[key] ?? "")) {
+      changed[key] = current[key];
+    }
   }
   return changed;
 }
@@ -242,13 +245,17 @@ export function accountBalanceShown(
   type: string | null | undefined,
   stored: number | null | undefined,
 ): string {
-  if (stored === undefined || stored === null) return "";
+  if (stored === undefined || stored === null) {
+    return "";
+  }
   return String(isOwedAccountType(type) ? Math.abs(stored) : stored);
 }
 
 /** The figure to send: a liability goes back as minus the amount owed, which is what is stored. */
 export function accountBalanceStored(type: string | null | undefined, shown: string): string {
-  if (shown === "" || !isOwedAccountType(type)) return shown;
+  if (shown === "" || !isOwedAccountType(type)) {
+    return shown;
+  }
   const owed = Math.abs(Number(shown));
   return owed === 0 ? "0" : String(-owed);
 }
@@ -322,7 +329,9 @@ const numberText = (value: number | null | undefined): string =>
   value === undefined || value === null || !Number.isFinite(Number(value)) ? "" : String(value);
 
 const termParts = (months: number | null | undefined): [string, string] => {
-  if (months === undefined || months === null || !Number.isFinite(Number(months))) return ["", ""];
+  if (months === undefined || months === null || !Number.isFinite(Number(months))) {
+    return ["", ""];
+  }
   const whole = Math.round(Number(months));
   return [String(Math.floor(whole / 12)), String(whole % 12)];
 };
@@ -374,7 +383,9 @@ export function newAccountForm(prefill: AccountFormPrefill = {}): AccountFormSta
 
 /** Whole months from the typed years and months, or "" when neither is typed or it is 0. */
 const termMonthsText = (years: string, months: string): string => {
-  if (years === "" && months === "") return "";
+  if (years === "" && months === "") {
+    return "";
+  }
   const total = Number(years || 0) * 12 + Number(months || 0);
   return Number.isFinite(total) && total > 0 ? String(Math.round(total)) : "";
 };
@@ -430,7 +441,7 @@ interface LinkCandidate {
 
 export interface MortgageLinkChoices {
   /** The properties this mortgage can be on, for the link select. */
-  linkable: { id: string; name: string }[];
+  linkable: Array<{ id: string; name: string }>;
   /** Whether the link select shows. */
   showLinkSelect: boolean;
   /** Adding a mortgage with no property to link asks what the home is worth instead. */
@@ -450,7 +461,7 @@ export interface MortgageLinkChoices {
  */
 export function mortgageLinkChoices(input: {
   state: AccountFormState;
-  accounts: readonly LinkCandidate[];
+  accounts: ReadonlyArray<LinkCandidate>;
   savedLinkedAccountId?: string | null;
   editing: boolean;
   linkTouched: boolean;
@@ -526,10 +537,15 @@ export function accountFormToSend(input: {
   }
   if ("balance" in toSend) {
     const stored = accountBalanceStored(state.type, toSend.balance ?? "");
-    if (stored === "") delete toSend.balance;
-    else toSend.balance = stored;
+    if (stored === "") {
+      delete toSend.balance;
+    } else {
+      toSend.balance = stored;
+    }
   }
-  if (toSend.sharePercent === "") delete toSend.sharePercent;
+  if (toSend.sharePercent === "") {
+    delete toSend.sharePercent;
+  }
   return toSend;
 }
 
@@ -566,15 +582,23 @@ const optionalText = (raw: string | null): string | null | undefined =>
   raw === null ? undefined : raw === "" ? null : raw;
 
 const optionalMoney = (raw: string | null): number | null | undefined => {
-  if (raw === null) return undefined;
-  if (raw === "") return null;
+  if (raw === null) {
+    return undefined;
+  }
+  if (raw === "") {
+    return null;
+  }
   const value = Number(raw);
   return Number.isFinite(value) ? roundTo2dp(value) : undefined;
 };
 
 const optionalTermMonths = (raw: string | null): number | null | undefined => {
-  if (raw === null) return undefined;
-  if (raw === "") return null;
+  if (raw === null) {
+    return undefined;
+  }
+  if (raw === "") {
+    return null;
+  }
   const value = Math.round(Number(raw));
   return Number.isFinite(value) && value >= 1 && value <= 600 ? value : undefined;
 };
@@ -582,8 +606,12 @@ const optionalTermMonths = (raw: string | null): number | null | undefined => {
 const optionalRepaymentType = (
   raw: string | null,
 ): "repayment" | "interest-only" | null | undefined => {
-  if (raw === null) return undefined;
-  if (raw === "") return null;
+  if (raw === null) {
+    return undefined;
+  }
+  if (raw === "") {
+    return null;
+  }
   return raw === "repayment" || raw === "interest-only" ? raw : undefined;
 };
 
@@ -711,7 +739,7 @@ export interface PropertyPrefill {
  * and share as a suggestion (decision 14 B), linked to it once saved. With no such mortgage, or
  * more than one that could be it, a home held solely and linked to nothing.
  */
-export const propertyPrefillFor = (accounts: readonly MortgageLike[]): PropertyPrefill => {
+export const propertyPrefillFor = (accounts: ReadonlyArray<MortgageLike>): PropertyPrefill => {
   const unlinked = accounts.filter((a) => a.type === "Mortgage" && a.id && !a.linkedAccountId);
   const residential = unlinked.filter((a) => !isBuyToLetAccount(a));
   const candidates = residential.length > 0 ? residential : unlinked;

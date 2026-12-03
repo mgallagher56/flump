@@ -1,7 +1,8 @@
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { BreathingRoom, type BreathingRoomProps } from "./BreathingRoom";
+import { BreathingRoom } from "./BreathingRoom";
+import type { BreathingRoomProps } from "./BreathingRoom";
 import { breathingRoomStates } from "./BreathingRoom.states";
 
 const draw = (props: BreathingRoomProps) =>
@@ -25,7 +26,7 @@ describe("BreathingRoom", () => {
     // 21,000 / 1,275 = 16.47, stored as 16.5: 16 whole months, never 17 (rounded up twice).
     await draw({
       ...breathingRoomStates.renter,
-      figure: { months: 16.5, liquidCash: 21000, monthlyEssentials: 1275 },
+      figure: { months: 16.5, liquidCash: 21_000, monthlyEssentials: 1275 },
     });
     expect(screen.getByLabelText("Breathing room, About 1 year 4 months")).toBeOnTheScreen();
   });

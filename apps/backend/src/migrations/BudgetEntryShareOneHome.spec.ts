@@ -9,15 +9,20 @@ import {
 /** A runner whose before-image table exists or not, and whose UPDATE reports `changed` rows. */
 function runnerWith(tableExists: boolean, changed = 0) {
   const query = vi.fn(async (sql: string) => {
-    if (sql.includes("information_schema.tables")) return tableExists ? [{ "?column?": 1 }] : [];
-    if (sql.startsWith("WITH t AS")) return [[], changed];
+    if (sql.includes("information_schema.tables")) {
+      return tableExists ? [{ "?column?": 1 }] : [];
+    }
+    if (sql.startsWith("WITH t AS")) {
+      return [[], changed];
+    }
     return [];
   });
   return { query, runner: { query } as unknown as QueryRunner };
 }
 
 const sqls = (query: ReturnType<typeof vi.fn>) => query.mock.calls.map(([sql]) => String(sql));
-const indexOf = (all: string[], fragment: string) => all.findIndex((sql) => sql.includes(fragment));
+const indexOf = (all: Array<string>, fragment: string) =>
+  all.findIndex((sql) => sql.includes(fragment));
 
 afterEach(() => {
   vi.restoreAllMocks();

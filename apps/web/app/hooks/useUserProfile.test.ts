@@ -56,12 +56,12 @@ describe("useUserProfile", () => {
   test("normalizeProfile handles partial data correctly", () => {
     const profile = normalizeProfile({
       firstName: "Jane Doe",
-      annualSalary: 60000,
+      annualSalary: 60_000,
       hasMortgage: true,
     });
 
     expect(profile.firstName).toBe("Jane Doe");
-    expect(profile.annualSalary).toBe(60000);
+    expect(profile.annualSalary).toBe(60_000);
     expect(profile.hasMortgage).toBe(true);
     expect(profile.currency).toBe("GBP");
   });
@@ -95,7 +95,7 @@ describe("useUserProfile", () => {
 
   test("updateProfile sends a PATCH request, then shows the reloaded saved profile", async () => {
     const { result } = renderProfileHook();
-    api.answer({ ...profileFixture, firstName: "Updated User", annualSalary: 80000 });
+    api.answer({ ...profileFixture, firstName: "Updated User", annualSalary: 80_000 });
 
     await act(async () => {
       await result.current.updateProfile({ firstName: "Updated User" });

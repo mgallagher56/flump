@@ -10,7 +10,8 @@
  * sent, so a server-owned key (`isPrimaryIncome`, `isDefault`) or one with no column
  * (`contractEndDate`) can never go out. Each answer updates the one cached list.
  */
-import { type ApiClient, BackendError } from "@flump/api-client";
+import { BackendError } from "@flump/api-client";
+import type { ApiClient } from "@flump/api-client";
 import {
   BudgetEntryDto,
   CreateBudgetEntryRequest,
@@ -55,7 +56,9 @@ type BudgetEntries = ReturnType<typeof AppBudgetEntryList.parse>;
 export type AppBudgetEntry = BudgetEntries[number];
 
 function need(api: ApiClient | null): ApiClient {
-  if (!api) throw new Error("No API client");
+  if (!api) {
+    throw new Error("No API client");
+  }
   return api;
 }
 
@@ -127,7 +130,9 @@ type BudgetEntryUpdate = UpdateBudgetEntryRequest;
 
 /** Web's `versionEtag`: the `If-Match` for a version, or none when it is missing or not a date. */
 function ifMatchFor(updatedAt: string | null | undefined): string | undefined {
-  if (typeof updatedAt !== "string" || Number.isNaN(Date.parse(updatedAt))) return undefined;
+  if (typeof updatedAt !== "string" || Number.isNaN(Date.parse(updatedAt))) {
+    return undefined;
+  }
   return etagFor(updatedAt);
 }
 
@@ -227,7 +232,9 @@ export function useBudgetWrites(): BudgetWrites {
         setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
         return "saved";
       } catch (error) {
-        if (!isConflict(error)) return "failed";
+        if (!isConflict(error)) {
+          return "failed";
+        }
         await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
         return "conflict";
       }

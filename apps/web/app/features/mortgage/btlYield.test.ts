@@ -26,7 +26,7 @@ const rent = (over: Partial<TaxRecord>): TaxRecord => ({
 describe("rentForPropertyInYear", () => {
   it("sums the rent linked to the property for the tax year", () => {
     // 1,150 a month from 6 April 2026, open-ended: 12 payments in 2026/27 = 13,800.
-    expect(rentForPropertyInYear([rent({})], "p1", "2026/27")).toBe(13800);
+    expect(rentForPropertyInYear([rent({})], "p1", "2026/27")).toBe(13_800);
   });
 
   it("leaves out rent linked elsewhere or not linked, and costs", () => {
@@ -43,7 +43,7 @@ describe("btlPropertyYields", () => {
   it("gives a property's gross yield from its linked rent and its value", () => {
     // 13,800 / 230,000 = 0.06, so 6.0%.
     const [row] = btlPropertyYields(
-      [{ id: "p1", name: "Flat 2", balance: 230000 }],
+      [{ id: "p1", name: "Flat 2", balance: 230_000 }],
       [rent({})],
       "2026/27",
     );
@@ -54,7 +54,7 @@ describe("btlPropertyYields", () => {
     expect(
       btlPropertyYields(
         [
-          { id: "p1", name: "Flat 2", balance: 230000 },
+          { id: "p1", name: "Flat 2", balance: 230_000 },
           { id: "p2", name: "Harbour Street", balance: null },
         ],
         [rent({ accountId: "p2" })],

@@ -50,17 +50,27 @@ async function probeHousehold(accessToken: string, signal: AbortSignal) {
   try {
     return await backendFetch("/household", { accessToken, signal, schema: HouseholdResponse });
   } catch (error) {
-    if (isBackendStatus(error, 404)) throw householdNotFound();
+    if (isBackendStatus(error, 404)) {
+      throw householdNotFound();
+    }
     throwRouteError(error);
   }
 }
 
 /** The outcome for a failed preview or accept, or a thrown response for anything else. */
 function outcomeFor(error: unknown): Exclude<JoinOutcome, "ready"> {
-  if (isBackendStatus(error, 410, "invite_unusable")) return "unusable";
-  if (isAlreadyInHousehold(error)) return "already";
-  if (isBackendStatus(error, 429)) return "busy";
-  if (isBackendStatus(error, 404)) throw householdNotFound();
+  if (isBackendStatus(error, 410, "invite_unusable")) {
+    return "unusable";
+  }
+  if (isAlreadyInHousehold(error)) {
+    return "already";
+  }
+  if (isBackendStatus(error, 429)) {
+    return "busy";
+  }
+  if (isBackendStatus(error, 404)) {
+    throw householdNotFound();
+  }
   throwRouteError(error);
 }
 
@@ -69,9 +79,13 @@ function outcomeFor(error: unknown): Exclude<JoinOutcome, "ready"> {
  * is asked first, without a session, so no one is sent to sign in for a page that is not there.
  */
 async function signedInToken(args: LoaderFunctionArgs | ActionFunctionArgs) {
-  if (!(await householdSwitchOn(args.request.signal))) throw householdNotFound();
+  if (!(await householdSwitchOn(args.request.signal))) {
+    throw householdNotFound();
+  }
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
-  if (!accessToken) throwRouteError(new BackendError("unauthorised", "/household"));
+  if (!accessToken) {
+    throwRouteError(new BackendError("unauthorised", "/household"));
+  }
   return accessToken;
 }
 
@@ -88,9 +102,13 @@ export const loader = async (args: LoaderFunctionArgs) => {
     "Set-Cookie": clearHouseholdInviteCookie(request),
     "Cache-Control": "no-store",
   };
-  if (state.household) return data({ outcome: "already" as JoinOutcome }, { headers: cleared });
+  if (state.household) {
+    return data({ outcome: "already" as JoinOutcome }, { headers: cleared });
+  }
   const token = readHouseholdInviteCookie(request);
-  if (!token) return data({ outcome: "unusable" as JoinOutcome }, { headers: cleared });
+  if (!token) {
+    return data({ outcome: "unusable" as JoinOutcome }, { headers: cleared });
+  }
   try {
     await backendFetch("/household/invitations/preview", {
       accessToken,
@@ -119,7 +137,9 @@ export const action = async (args: ActionFunctionArgs) => {
     "Cache-Control": "no-store",
   };
   const token = readHouseholdInviteCookie(request);
-  if (!token) return data({ outcome: "unusable" as JoinOutcome }, { headers: cleared });
+  if (!token) {
+    return data({ outcome: "unusable" as JoinOutcome }, { headers: cleared });
+  }
   try {
     await backendFetch("/household/invitations/accept", {
       accessToken,

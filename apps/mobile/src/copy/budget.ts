@@ -125,10 +125,15 @@ export function housingTenureLabel(status: string | null | undefined): string | 
 
 /** Web's `linkedSourceText`: where a linked line's figure comes from, or why it has none. */
 export function linkedSourceText(source: LinkedBudgetSource | null): string | undefined {
-  if (!source) return undefined;
-  if (source.kind === "housingNotSet")
+  if (!source) {
+    return undefined;
+  }
+  if (source.kind === "housingNotSet") {
     return "Linked to your saved housing payment, which is not set";
-  if (source.kind === "accountGone") return "The account this line used was removed or changed";
+  }
+  if (source.kind === "accountGone") {
+    return "The account this line used was removed or changed";
+  }
   const what = source.link === "savings" ? "monthly saving" : "monthly payment";
   return source.kind === "accountNotSet"
     ? `Linked to ${source.accountName}, which has no ${what} saved`
@@ -296,8 +301,12 @@ export const FREQUENCY_OPTIONS = [
 
 /** The editor's "a month", "a year", "a week" after a figure (`BudgetEditor`). */
 export function perFrequency(frequency: string): string {
-  if (frequency === "annual") return "a year";
-  if (frequency === "weekly") return "a week";
+  if (frequency === "annual") {
+    return "a year";
+  }
+  if (frequency === "weekly") {
+    return "a week";
+  }
   return "a month";
 }
 

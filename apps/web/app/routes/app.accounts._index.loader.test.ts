@@ -6,8 +6,8 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 const loadWorkspacePicture = vi.fn();
 const backendFetch = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  loadWorkspacePicture: (...a: unknown[]) => loadWorkspacePicture(...a),
-  backendFetch: (...a: unknown[]) => backendFetch(...a),
+  loadWorkspacePicture: (...a: Array<unknown>) => loadWorkspacePicture(...a),
+  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
 }));
 vi.mock("~/utils/auth.server", () => ({
   getAuthSession: vi.fn(),

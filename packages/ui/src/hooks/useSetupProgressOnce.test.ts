@@ -26,7 +26,9 @@ function mockMatchMedia(initial: boolean) {
     mql,
     set(value: boolean) {
       matches = value;
-      for (const l of [...listeners]) l();
+      for (const l of [...listeners]) {
+        l();
+      }
     },
   };
 }
@@ -204,8 +206,11 @@ describe("setup step count storage", () => {
     try {
       expect(getStoredStepCount()).toBeNull();
     } finally {
-      if (own) Object.defineProperty(window, "sessionStorage", own);
-      else Reflect.deleteProperty(window, "sessionStorage");
+      if (own) {
+        Object.defineProperty(window, "sessionStorage", own);
+      } else {
+        Reflect.deleteProperty(window, "sessionStorage");
+      }
     }
   });
 

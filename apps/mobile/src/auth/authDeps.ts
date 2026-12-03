@@ -15,24 +15,30 @@ import { Platform, Settings } from "react-native";
 import type { AuthConfig, MobileConfig } from "../config";
 import { APP_LOCK } from "../copy/accountData";
 import { createAccountCheck } from "../data/account";
-import { type ApiClient, createAppApiClient } from "../data/apiClient";
-import { createUpdateCheck, type UpdateCheck } from "../data/clientPolicy";
+import { createAppApiClient } from "../data/apiClient";
+import type { ApiClient } from "../data/apiClient";
+import { createUpdateCheck } from "../data/clientPolicy";
+import type { UpdateCheck } from "../data/clientPolicy";
 import { createDeleteAccount, DELETE_TIMEOUT_MS } from "../data/deleteAccount";
 import { createDeviceCacheStore } from "../data/deviceCache";
 import { createDeviceFiles, createShareSheet, createSweepFiles } from "../data/deviceFiles";
 import { createExportData, sweepExports } from "../data/exportData";
 import { sweepHttpCache } from "../data/httpCacheSweep";
-import { createOfflineCache, type OfflineCache } from "../data/offlineCache";
+import { createOfflineCache } from "../data/offlineCache";
+import type { OfflineCache } from "../data/offlineCache";
 import { createServerSignOut } from "../data/serverSignOut";
 import { createWorkosClient } from "../data/workos";
-import { type Connectivity, createConnectivity } from "../device/connectivity";
+import { createConnectivity } from "../device/connectivity";
+import type { Connectivity } from "../device/connectivity";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import { createBrowserActivity, createDeviceHousekeeping } from "./deviceHousekeeping";
 import { deviceKeys } from "./deviceKeys";
-import { type AppLock, createAppLock, type ScreenCaptureGuard } from "./deviceLock";
+import { createAppLock } from "./deviceLock";
+import type { AppLock, ScreenCaptureGuard } from "./deviceLock";
 import { offlineAwareAccessToken } from "./offlineAccess";
 import { wipeAfterReinstall } from "./reinstall";
-import { type BrowserResult, createSession, type Session } from "./session";
+import { createSession } from "./session";
+import type { BrowserResult, Session } from "./session";
 import { createTokenStore } from "./tokenStore";
 
 const pkceCrypto = {
@@ -80,7 +86,9 @@ function createScreenCaptureGuard(): ScreenCaptureGuard | undefined {
  * development build from before it does not): required only once it is known to be there.
  */
 function deviceConnectivity(): Connectivity | undefined {
-  if (!requireOptionalNativeModule("ExpoNetwork")) return undefined;
+  if (!requireOptionalNativeModule("ExpoNetwork")) {
+    return undefined;
+  }
   const network: typeof Network = require("expo-network");
   return createConnectivity(network);
 }
@@ -90,7 +98,9 @@ function deviceConnectivity(): Connectivity | undefined {
  * before S9 does not): the module is required only once it is known to be there.
  */
 function createDeviceAppLock(): AppLock | undefined {
-  if (!requireOptionalNativeModule("ExpoLocalAuthentication")) return undefined;
+  if (!requireOptionalNativeModule("ExpoLocalAuthentication")) {
+    return undefined;
+  }
   const auth: typeof LocalAuthentication = require("expo-local-authentication");
   return createAppLock({
     auth,

@@ -21,7 +21,8 @@ import {
   quarantineSummary,
 } from "../apps/e2e/quarantine";
 import { webServers } from "../apps/e2e/support/servers";
-import { type BunLock, KEYED_STEPS, lockClosure, workflowStep } from "./android-apk-cache-key";
+import { KEYED_STEPS, lockClosure, workflowStep } from "./android-apk-cache-key";
+import type { BunLock } from "./android-apk-cache-key";
 import { SHARED_PACKAGES } from "./mobile-e2e-scope";
 
 const repoRoot = resolve(import.meta.dir, "..");
@@ -132,7 +133,7 @@ type Job = {
   name?: string;
   if?: string;
   "continue-on-error"?: unknown;
-  strategy?: { matrix?: { include?: Record<string, unknown>[] } };
+  strategy?: { matrix?: { include?: Array<Record<string, unknown>> } };
 };
 type Workflow = { on: Record<string, unknown>; jobs: Record<string, Job> };
 
@@ -143,27 +144,33 @@ function readWorkflow(file: string): Workflow {
 }
 
 /** Rendered check names for a job: one per matrix include entry, else the plain name. */
-function renderedNames(id: string, job: Job): string[] {
+function renderedNames(id: string, job: Job): Array<string> {
   const name = job.name ?? id;
   const include = job.strategy?.matrix?.include;
-  if (!include || !name.includes("${{")) return [name];
+  if (!include || !name.includes("${{")) {
+    return [name];
+  }
   return include.map((entry) =>
-    name.replace(/\$\{\{\s*matrix\.(\w+)\s*\}\}/g, (_, key: string) => String(entry[key])),
+    name.replaceAll(/\$\{\{\s*matrix\.(\w+)\s*\}\}/g, (_, key: string) => String(entry[key])),
   );
 }
 
 /** Evaluates a job `if:` for a pull_request event. Only the shapes these workflows use. */
 function runsOnPullRequest(condition: string | undefined): boolean {
-  if (!condition) return true;
+  if (!condition) {
+    return true;
+  }
   const js = condition
-    .replace(/\$\{\{|\}\}/g, "")
-    .replace(/always\(\)/g, "true")
-    .replace(/!cancelled\(\)/g, "true")
-    .replace(/github\.event_name/g, "'pull_request'")
+    .replaceAll(/\$\{\{|\}\}/g, "")
+    .replaceAll("always()", "true")
+    .replaceAll("!cancelled()", "true")
+    .replaceAll("github.event_name", "'pull_request'")
     // A pull_request event has no schedule; a cron string is compared only inside quotes.
-    .replace(/github\.event\.schedule/g, "''")
-    .replace(/'[\d *]+'/g, "'cron'");
-  if (!/^[\s'a-z_!=|&()]+$/.test(js)) throw new Error(`unsupported if: ${condition}`);
+    .replaceAll("github.event.schedule", "''")
+    .replaceAll(/'[\d *]+'/g, "'cron'");
+  if (!/^[\s'a-z_!=|&()]+$/.test(js)) {
+    throw new Error(`unsupported if: ${condition}`);
+  }
   return Boolean(new Function(`return (${js});`)());
 }
 
@@ -171,7 +178,7 @@ describe("merge gate (BE-01)", () => {
   const required = readJson(".github/required-checks.json") as {
     strict: boolean;
     enforceAdmins: boolean;
-    checks: { name: string; workflow: string; job: string }[];
+    checks: Array<{ name: string; workflow: string; job: string }>;
   };
 
   test("branch protection settings are strict and enforced for admins", () => {
@@ -213,8 +220,9 @@ describe("merge gate (BE-01)", () => {
       "♿ Storybook a11y (light)",
       "♿ Storybook a11y (dark)",
       "🔎 SAST (Semgrep CE)",
-    ])
+    ]) {
       expect(names).toContain(gate);
+    }
     expect(new Set(names).size).toBe(names.length);
   });
 
@@ -223,15 +231,19 @@ describe("merge gate (BE-01)", () => {
   // pass only when both shards succeeded: a skipped or cancelled shard is not a pass.
   test("the E2E smoke aggregate needs both shards, always runs and passes only on success", () => {
     const ci = readWorkflow("ci-pipeline.yml");
-    const job = ci.jobs["e2e-smoke"] as Job & { needs?: string; if?: string; steps?: unknown[] };
+    const job = ci.jobs["e2e-smoke"] as Job & {
+      needs?: string;
+      if?: string;
+      steps?: Array<unknown>;
+    };
     expect(job.name).toBe("🎭 E2E smoke");
     expect(job.needs).toBe("e2e-smoke-shard");
     expect(job.if).toContain("always()");
-    const [check] = (job.steps ?? []) as { env?: Record<string, string>; run?: string }[];
+    const [check] = (job.steps ?? []) as Array<{ env?: Record<string, string>; run?: string }>;
     expect(check?.env?.SHARDS).toBe("${{ needs.e2e-smoke-shard.result }}");
     expect(check?.run).toContain('test "$SHARDS" = "success"');
     const shard = ci.jobs["e2e-smoke-shard"] as Job & {
-      steps?: { env?: Record<string, string> }[];
+      steps?: Array<{ env?: Record<string, string> }>;
     };
     expect(shard.strategy?.matrix?.specs).toEqual(["home", "rest"]);
     expect(shard.steps?.some((step) => step.env?.E2E_SPECS === "${{ matrix.specs }}")).toBe(true);
@@ -241,18 +253,21 @@ describe("merge gate (BE-01)", () => {
   // need, or the success check, would quietly stop a required check covering part of the suite.
   test("the Storybook a11y aggregates need every leg of their theme and pass only on success", () => {
     const ci = readWorkflow("ci-pipeline.yml");
-    const job = ci.jobs["storybook-a11y"] as Job & { needs?: string[]; steps?: unknown[] };
+    const job = ci.jobs["storybook-a11y"] as Job & {
+      needs?: Array<string>;
+      steps?: Array<unknown>;
+    };
     expect([...(job.needs ?? [])].sort()).toEqual(["storybook-dark", "storybook-light"]);
     expect(job.strategy?.matrix?.include).toEqual([
       { name: "a11y (light)", legs: "storybook-light" },
       { name: "a11y (dark)", legs: "storybook-dark" },
     ]);
-    const [check] = (job.steps ?? []) as { env?: Record<string, string>; run?: string }[];
+    const [check] = (job.steps ?? []) as Array<{ env?: Record<string, string>; run?: string }>;
     // A failed, skipped or cancelled leg gives a result other than "success", so the check fails.
     expect(check?.env?.RESULT).toBe("${{ needs[matrix.legs].result }}");
     expect(check?.run).toContain('[ "$RESULT" = "success" ]');
     for (const id of ["storybook-light", "storybook-dark"]) {
-      const include = (ci.jobs[id]?.strategy?.matrix?.include ?? []) as { shard?: string }[];
+      const include = (ci.jobs[id]?.strategy?.matrix?.include ?? []) as Array<{ shard?: string }>;
       expect(include.map((leg) => leg.shard).filter(Boolean)).toEqual(["1/2", "2/2"]);
     }
   });
@@ -270,7 +285,7 @@ describe("merge gate (BE-01)", () => {
     );
     expect(storyGlobs.some((glob) => glob.startsWith("apps/marketing/"))).toBe(true);
 
-    type Task = { dependsOn?: string[]; inputs?: string[] };
+    type Task = { dependsOn?: Array<string>; inputs?: Array<string> };
     const rootTasks = (readJson("turbo.json") as { tasks: Record<string, Task> }).tasks;
     const webTasks = (
       Bun.JSONC.parse(readFileSync(resolve(webDir, "turbo.json"), "utf8")) as {
@@ -280,13 +295,15 @@ describe("merge gate (BE-01)", () => {
     const web = readJson("apps/web/package.json") as Record<string, Record<string, string>>;
     const webDeps = { ...web.dependencies, ...web.devDependencies };
 
-    const problems: string[] = [];
+    const problems: Array<string> = [];
     for (const task of ["test:storybook", "test:storybook:dark", "build-storybook:test"]) {
       const dependsOn = rootTasks[task]?.dependsOn ?? [];
       const inputs = webTasks[task]?.inputs ?? [];
       for (const glob of storyGlobs) {
         const workspace = glob.split("/").slice(0, 2).join("/");
-        if (workspace === "apps/web") continue;
+        if (workspace === "apps/web") {
+          continue;
+        }
         const pkg = readJson(`${workspace}/package.json`) as {
           name: string;
           scripts?: Record<string, string>;
@@ -302,7 +319,9 @@ describe("merge gate (BE-01)", () => {
               input.endsWith("/**") &&
               glob.startsWith(input.slice("$TURBO_ROOT$/".length, -"**".length)),
           );
-        if (!hashedAsDependency && !hashedAsInput) problems.push(`${task}: ${glob}`);
+        if (!hashedAsDependency && !hashedAsInput) {
+          problems.push(`${task}: ${glob}`);
+        }
       }
     }
     expect(problems).toEqual([]);
@@ -318,11 +337,12 @@ describe("merge gate (BE-01)", () => {
       "load-smoke.yml",
       "mobile-device-apk.yml",
     ]) {
-      for (const [id, job] of Object.entries(readWorkflow(file).jobs))
+      for (const [id, job] of Object.entries(readWorkflow(file).jobs)) {
         for (const name of renderedNames(id, job)) {
           expect(seen.get(name)).toBeUndefined();
           seen.set(name, `${file}#${id}`);
         }
+      }
     }
   });
 
@@ -335,8 +355,9 @@ describe("merge gate (BE-01)", () => {
   test("the Docker job builds on any backend, web, marketing, package or lockfile change", () => {
     const wf = readFileSync(resolve(repoRoot, ".github/workflows/ci-pipeline.yml"), "utf8");
     const filter = wf.slice(wf.indexOf("Did anything that goes into an image change?"));
-    for (const fragment of ["apps/(backend|web|marketing)/", "^packages/", "bun\\.lock"])
+    for (const fragment of ["apps/(backend|web|marketing)/", "^packages/", String.raw`bun\.lock`]) {
       expect(filter.slice(0, 1200)).toContain(fragment);
+    }
     expect(wf).toContain("/health/ready");
   });
 });
@@ -400,10 +421,10 @@ describe("supply chain (BE-01 L8, M17, E36 2(a))", () => {
     const bunfig = Bun.TOML.parse(readFileSync(bunfigPath, "utf8")) as {
       install?: {
         minimumReleaseAge?: number;
-        minimumReleaseAgeExcludes?: string[];
+        minimumReleaseAgeExcludes?: Array<string>;
       };
     };
-    expect(bunfig.install?.minimumReleaseAge).toBe(604800);
+    expect(bunfig.install?.minimumReleaseAge).toBe(604_800);
     // The one exemption: cross-spawn, owner-approved 1 Dec 2026 for GHSA-ghv9-86vm-4v8m, out after
     // 6 Dec 2026. An exempt package must be pinned to one exact version in the root overrides, so
     // nothing newer can arrive under the exemption.
@@ -414,7 +435,9 @@ describe("supply chain (BE-01 L8, M17, E36 2(a))", () => {
         overrides?: Record<string, string>;
       }
     ).overrides;
-    for (const name of excludes) expect(overrides?.[name]).toMatch(/^\d+\.\d+\.\d+$/);
+    for (const name of excludes) {
+      expect(overrides?.[name]).toMatch(/^\d+\.\d+\.\d+$/);
+    }
     expect(overrides?.["cross-spawn"]).toBe("7.1.2");
   });
 
@@ -422,11 +445,11 @@ describe("supply chain (BE-01 L8, M17, E36 2(a))", () => {
     const renovateRaw = readFileSync(resolve(repoRoot, "renovate.json"), "utf8");
     const renovate = JSON.parse(renovateRaw) as {
       minimumReleaseAge?: string;
-      packageRules?: {
-        matchDatasources?: string[];
-        matchPackageNames?: string[];
+      packageRules?: Array<{
+        matchDatasources?: Array<string>;
+        matchPackageNames?: Array<string>;
         minimumReleaseAge?: string;
-      }[];
+      }>;
     };
     expect(renovate.minimumReleaseAge).toBe("7 days");
     const rulesWithAge = (renovate.packageRules ?? []).filter(
@@ -450,10 +473,12 @@ describe("supply chain (BE-01 L8, M17, E36 2(a))", () => {
     ];
     expect(manifestPaths.length).toBeGreaterThanOrEqual(8);
 
-    const violations: string[] = [];
+    const violations: Array<string> = [];
     for (const rel of manifestPaths) {
       const pkg = readJson(rel) as { trustedDependencies?: unknown };
-      if (pkg.trustedDependencies === undefined) continue;
+      if (pkg.trustedDependencies === undefined) {
+        continue;
+      }
       if (!Array.isArray(pkg.trustedDependencies)) {
         violations.push(`${rel}: trustedDependencies is not an array`);
         continue;
@@ -497,8 +522,9 @@ describe("supply chain (BE-01 L8, M17, E36 2(a))", () => {
     expect(action).toContain("bun run --filter './apps/*' --filter './packages/*' prepare");
     for (const app of ["backend", "web", "marketing"]) {
       const dockerfile = readFileSync(resolve(repoRoot, `apps/${app}/Dockerfile`), "utf8");
-      for (const line of dockerfile.split("\n").filter((l) => l.includes("bun install")))
+      for (const line of dockerfile.split("\n").filter((l) => l.includes("bun install"))) {
         expect(line).toContain("--ignore-scripts");
+      }
     }
   });
 
@@ -510,8 +536,9 @@ describe("supply chain (BE-01 L8, M17, E36 2(a))", () => {
       "scripts/ops/backup.Dockerfile",
     ]) {
       const dockerfile = readFileSync(resolve(repoRoot, file), "utf8");
-      for (const line of dockerfile.split("\n").filter((l) => /^FROM\s+[^\s]+:/.test(l)))
+      for (const line of dockerfile.split("\n").filter((l) => /^FROM\s+[^\s]+:/.test(l))) {
         expect(line).toMatch(/@sha256:[0-9a-f]{64}/);
+      }
     }
   });
 
@@ -563,7 +590,7 @@ type Step = { uses?: string; with?: Record<string, unknown> };
 type HardenedJob = {
   container?: string | { image?: string };
   services?: Record<string, { image?: string }>;
-  steps?: Step[];
+  steps?: Array<Step>;
 };
 type HardenedWorkflow = {
   on: Record<string, unknown>;
@@ -582,8 +609,8 @@ const hardened = workflowFiles.map((file) => ({
 describe("PR description check (AGENTS.md sections 8, 12, 15, 17)", () => {
   const source = readFileSync(resolve(repoRoot, ".github/workflows/pr-description.yml"), "utf8");
   const workflow = Bun.YAML.parse(source) as {
-    on: { pull_request: { types: string[] } };
-    jobs: Record<string, { steps: { run?: string }[] }>;
+    on: { pull_request: { types: Array<string> } };
+    jobs: Record<string, { steps: Array<{ run?: string }> }>;
   };
 
   test("runs the local command on every description edit and push", () => {
@@ -619,45 +646,59 @@ describe("CI hardening (SEC-E)", () => {
   });
 
   test("every checkout drops its credentials (S8)", () => {
-    const persisted: string[] = [];
+    const persisted: Array<string> = [];
     let checkouts = 0;
-    for (const { file, workflow } of hardened)
-      for (const [id, job] of Object.entries(workflow.jobs))
+    for (const { file, workflow } of hardened) {
+      for (const [id, job] of Object.entries(workflow.jobs)) {
         for (const step of job.steps ?? []) {
-          if (!step.uses?.startsWith("actions/checkout@")) continue;
+          if (!step.uses?.startsWith("actions/checkout@")) {
+            continue;
+          }
           checkouts++;
-          if (step.with?.["persist-credentials"] !== false) persisted.push(`${file}#${id}`);
+          if (step.with?.["persist-credentials"] !== false) {
+            persisted.push(`${file}#${id}`);
+          }
         }
+      }
+    }
     expect(checkouts).toBeGreaterThan(10);
     expect(persisted).toEqual([]);
   });
 
   test("no job pushes with git, so no checkout needs its credentials", () => {
-    for (const { file, source } of hardened)
+    for (const { file, source } of hardened) {
       expect(source, file).not.toMatch(/git\s+(push|commit)\b/);
+    }
   });
 
   test("every service and container image is pinned by digest (S7)", () => {
-    const tagPinned: string[] = [];
+    const tagPinned: Array<string> = [];
     let images = 0;
-    for (const { file, workflow } of hardened)
+    for (const { file, workflow } of hardened) {
       for (const [id, job] of Object.entries(workflow.jobs)) {
         const container = typeof job.container === "string" ? job.container : job.container?.image;
         const all = [container, ...Object.values(job.services ?? {}).map((s) => s.image)];
         for (const image of all) {
-          if (image === undefined) continue;
+          if (image === undefined) {
+            continue;
+          }
           images++;
-          if (!/@sha256:[0-9a-f]{64}$/.test(image)) tagPinned.push(`${file}#${id}: ${image}`);
+          if (!/@sha256:[0-9a-f]{64}$/.test(image)) {
+            tagPinned.push(`${file}#${id}: ${image}`);
+          }
         }
       }
+    }
     expect(images).toBeGreaterThan(8);
     expect(tagPinned).toEqual([]);
   });
 
   test("images named in workflow scripts are pinned by digest too", () => {
-    for (const { file, source } of hardened)
-      for (const line of source.split("\n").filter((l) => /^\s*[A-Z_]+_IMAGE:\s/.test(l)))
+    for (const { file, source } of hardened) {
+      for (const line of source.split("\n").filter((l) => /^\s*[A-Z_]+_IMAGE:\s/.test(l))) {
         expect(line, file).toMatch(/@sha256:[0-9a-f]{64}\s*$/);
+      }
+    }
   });
 
   test("no workflow runs with a privileged trigger or broad default permissions", () => {
@@ -669,7 +710,9 @@ describe("CI hardening (SEC-E)", () => {
         /\$\{\{\s*github\.(head_ref|event\.(pull_request\.(title|body|head\.ref)|head_commit\.message|issue\.title|comment\.body))/,
       );
       // release-please opens the release PR, so it alone holds write permissions at the top.
-      if (file === "release-please.yml") continue;
+      if (file === "release-please.yml") {
+        continue;
+      }
       expect(workflow.permissions, file).toEqual({ contents: "read" });
     }
   });
@@ -688,7 +731,9 @@ describe("image ownership and contents (SEC-E S9, BE-17 M17)", () => {
       const { runner } = runnerStage(app);
       const copies = runner.split("\n").filter((l) => l.startsWith("COPY "));
       expect(copies.length).toBeGreaterThan(2);
-      for (const line of copies) expect(line, app).not.toContain("--chown");
+      for (const line of copies) {
+        expect(line, app).not.toContain("--chown");
+      }
       const instructions = runner.split("\n").filter((l) => !l.startsWith("#"));
       expect(instructions.join("\n"), app).not.toMatch(/\bchown\b|\bchmod\b/);
       expect(runner, app).toMatch(/^USER bun$/m);
@@ -736,11 +781,11 @@ describe("E2E rate-limit buckets: each smoke project is its own client", () => {
   // refused with 429 whenever the suite reached that request inside a minute (PR 782's CI runs).
   type Project = { name?: string; use?: { extraHTTPHeaders?: Record<string, string> } };
   type Server = { name?: string; env?: Record<string, string> };
-  const servers = webServers() as Server[];
+  const servers = webServers() as Array<Server>;
   const env = (name: string) => servers.find((s) => s.name === name)?.env ?? {};
   const key = env("backend")[CLIENT_IP_KEY_ENV] ?? "";
   const address = (name: string) => {
-    const project = (smokeConfig.projects as Project[]).find((p) => p.name === name);
+    const project = (smokeConfig.projects as Array<Project>).find((p) => p.name === name);
     return project?.use?.extraHTTPHeaders?.["x-forwarded-for"] ?? "";
   };
 
@@ -761,7 +806,9 @@ describe("E2E rate-limit buckets: each smoke project is its own client", () => {
       return `ip:${verifiedClientIp(headers, key, now) ?? "web server"}`;
     };
     const limit = IP_RATE_LIMIT[0]?.limit ?? 0;
-    for (let i = 0; i < limit; i++) store.hit(bucketOf("chromium"), IP_RATE_LIMIT, now);
+    for (let i = 0; i < limit; i++) {
+      store.hit(bucketOf("chromium"), IP_RATE_LIMIT, now);
+    }
     expect(store.hit(bucketOf("chromium"), IP_RATE_LIMIT, now).allowed).toBe(false);
     expect(store.hit(bucketOf("new-user"), IP_RATE_LIMIT, now).allowed).toBe(true);
   });

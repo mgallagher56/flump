@@ -55,7 +55,7 @@ describe("HomeClose", () => {
     render(<HomeClose />);
     const root = screen.getByTestId("home-final-cta").parentElement?.parentElement as HTMLElement;
     screen.getByTestId("close-stack").style.setProperty("--stack-scale", "0.5");
-    const calls: [unknown, Record<string, unknown>][] = [];
+    const calls: Array<[unknown, Record<string, unknown>]> = [];
     const timeline = {
       from: (target: unknown, vars: Record<string, unknown>) => {
         calls.push([target, vars]);
@@ -94,7 +94,7 @@ describe("HomeClose", () => {
   it("lifts another picture in whole, with no gather", () => {
     render(<HomeClose picture={<p>Another picture</p>} />);
     const root = screen.getByTestId("home-final-cta").parentElement?.parentElement as HTMLElement;
-    const targets: unknown[] = [];
+    const targets: Array<unknown> = [];
     const timeline = {
       from: (target: unknown) => {
         targets.push(target);
@@ -107,7 +107,7 @@ describe("HomeClose", () => {
 
   it("brings only the card in when there is no picture", () => {
     const root = document.createElement("div");
-    const targets: unknown[] = [];
+    const targets: Array<unknown> = [];
     const timeline = {
       from: (target: unknown) => {
         targets.push(target);

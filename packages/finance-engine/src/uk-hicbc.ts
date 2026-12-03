@@ -17,7 +17,8 @@
  * ITEPA s.681H(3)). Figures are UNVERIFIED until the `hicbc` vectors are signed off.
  */
 
-import { roundPence, type UkTaxYearRules } from "./uk-tax-year.js";
+import { roundPence } from "./uk-tax-year.js";
+import type { UkTaxYearRules } from "./uk-tax-year.js";
 
 export interface HicbcResult {
   /** Annual Child Benefit before the charge (weekly rate x weeks), pence-rounded. */
@@ -42,7 +43,9 @@ const DAY_MS = 86_400_000;
 export function childBenefitWeeksInTaxYear(year: string): number {
   const m = /^(\d{4})\/(\d{2})$/.exec(year);
   const start = Number(m?.[1]);
-  if (!m || (start + 1) % 100 !== Number(m[2])) throw new Error(`not a tax year: ${year}`);
+  if (!m || (start + 1) % 100 !== Number(m[2])) {
+    throw new Error(`not a tax year: ${year}`);
+  }
   const first = Date.UTC(start, 3, 6);
   const last = Date.UTC(start + 1, 3, 5);
   // getUTCDay: 0 Sunday, 1 Monday. Days from 6 April to its first Monday on or after it.
@@ -58,7 +61,9 @@ export function childBenefitWeeksInTaxYear(year: string): number {
  */
 export function calculateChildBenefitAnnual(children: number, rules: UkTaxYearRules): number {
   const count = Number.isFinite(children) ? Math.max(0, Math.floor(children)) : 0;
-  if (count === 0) return 0;
+  if (count === 0) {
+    return 0;
+  }
   const { eldestWeekly, otherWeekly } = rules.hicbc;
   return roundPence(
     (eldestWeekly + (count - 1) * otherWeekly) * childBenefitWeeksInTaxYear(rules.year),
@@ -68,7 +73,9 @@ export function calculateChildBenefitAnnual(children: number, rules: UkTaxYearRu
 /** Whole per cent of Child Benefit charged at an adjusted net income. */
 export function calculateHicbcPercent(adjustedNetIncome: number, rules: UkTaxYearRules): number {
   const { hicbcThresholdStart, hicbcStepWidth } = rules.hicbc;
-  if (!Number.isFinite(adjustedNetIncome) || adjustedNetIncome <= hicbcThresholdStart) return 0;
+  if (!Number.isFinite(adjustedNetIncome) || adjustedNetIncome <= hicbcThresholdStart) {
+    return 0;
+  }
   const steps = Math.floor((adjustedNetIncome - hicbcThresholdStart) / hicbcStepWidth);
   return Math.min(100, steps);
 }
@@ -141,7 +148,9 @@ export function calculateCoupleHicbc(
   rules: UkTaxYearRules,
 ): CoupleHicbcResult | null {
   const { a, b } = input.adjustedNetIncome;
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) {
+    return null;
+  }
   const other: CouplePerson = input.claimant === "a" ? "b" : "a";
   const liable =
     input.adjustedNetIncome[other] > input.adjustedNetIncome[input.claimant]

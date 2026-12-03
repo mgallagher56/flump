@@ -18,8 +18,8 @@ const DSN = "http://public@127.0.0.1:9/1";
 
 function initArgs() {
   return vi.mocked(Sentry.init).mock.calls[0]?.[0] as unknown as Record<string, unknown> & {
-    integrations: { name: string }[];
-    beforeSend: (e: unknown) => { exception: { values: { value: string }[] } } | null;
+    integrations: Array<{ name: string }>;
+    beforeSend: (e: unknown) => { exception: { values: Array<{ value: string }> } } | null;
     beforeBreadcrumb: (b: unknown) => { data: Record<string, string> } | null;
   };
 }

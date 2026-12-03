@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
-import { type FC, type ReactNode, useId, useState } from "react";
+import { useId, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon";
 import {
@@ -64,7 +65,9 @@ const isWordChar = (char: string): boolean =>
 
 /** The quiet trigger's open text: `openLabel`, else "Show X" as "Hide X", else the title. */
 export const quietOpenLabel = (title: string, openLabel?: string): string => {
-  if (openLabel !== undefined) return openLabel;
+  if (openLabel !== undefined) {
+    return openLabel;
+  }
   const startsWithShowWord = title.startsWith(SHOW) && !isWordChar(title.charAt(SHOW.length));
   return startsWithShowWord ? `Hide${title.slice(SHOW.length)}` : title;
 };

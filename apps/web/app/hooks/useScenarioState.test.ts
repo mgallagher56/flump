@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/tes
 import { useScenarioState } from "./useScenarioState";
 
 type Saved = { balance: number | null; rate: number | null; extra: number | null };
-const saved: Saved = { balance: 180000, rate: 4.5, extra: null };
+const saved: Saved = { balance: 180_000, rate: 4.5, extra: null };
 
 describe("useScenarioState", () => {
   test("seeds from saved and leaves unknown inputs empty (no invented defaults)", () => {
     const { result } = renderHook(() => useScenarioState(saved));
-    expect(result.current.values).toEqual({ balance: 180000, rate: 4.5, extra: null });
+    expect(result.current.values).toEqual({ balance: 180_000, rate: 4.5, extra: null });
     expect(result.current.isModified).toBe(false);
     expect(result.current.isEdited("balance")).toBe(false);
   });
@@ -52,8 +52,8 @@ describe("useScenarioState", () => {
       initialProps: { s: saved },
     });
     act(() => result.current.set("rate", 5.2));
-    rerender({ s: { balance: 175000, rate: 4.0, extra: null } });
-    expect(result.current.values.balance).toBe(175000);
+    rerender({ s: { balance: 175_000, rate: 4.0, extra: null } });
+    expect(result.current.values.balance).toBe(175_000);
     expect(result.current.values.rate).toBe(5.2);
     expect(result.current.isEdited("rate")).toBe(true);
     expect(result.current.isEdited("balance")).toBe(false);
@@ -70,10 +70,10 @@ describe("useScenarioState", () => {
 
   test("a saved input added later is followed, even when the others are unchanged", () => {
     const { result, rerender } = renderHook(({ s }) => useScenarioState(s), {
-      initialProps: { s: { balance: 180000 } as Record<string, number> },
+      initialProps: { s: { balance: 180_000 } as Record<string, number> },
     });
-    rerender({ s: { balance: 180000, rate: 4.5 } });
-    expect(result.current.values).toEqual({ balance: 180000, rate: 4.5 });
+    rerender({ s: { balance: 180_000, rate: 4.5 } });
+    expect(result.current.values).toEqual({ balance: 180_000, rate: 4.5 });
   });
 
   test("an input set back to its saved value follows a later saved change", () => {
@@ -118,11 +118,11 @@ describe("useScenarioState", () => {
 
   test("a structurally equal new saved keeps set, values and isModified stable", () => {
     const { result, rerender } = renderHook(({ s }) => useScenarioState(s), {
-      initialProps: { s: { balance: 180000, rate: 4.5 } },
+      initialProps: { s: { balance: 180_000, rate: 4.5 } },
     });
     act(() => result.current.set("rate", 5.2));
     const { set, values } = result.current;
-    rerender({ s: { balance: 180000, rate: 4.5 } });
+    rerender({ s: { balance: 180_000, rate: 4.5 } });
     expect(result.current.set).toBe(set);
     expect(result.current.values).toBe(values);
     expect(result.current.isModified).toBe(true);

@@ -1,18 +1,14 @@
 import { createTokenStore, REFRESH_TOKEN_KEY } from "../auth/tokenStore";
 import { THEME_KEY } from "./storageKeys";
-import {
-  createThemePreferenceStore,
-  nextThemePreference,
-  type SyncSecureStoreLike,
-  THEME_CYCLE,
-} from "./themePreference";
+import { createThemePreferenceStore, nextThemePreference, THEME_CYCLE } from "./themePreference";
+import type { SyncSecureStoreLike } from "./themePreference";
 
 const ACCESSIBLE = 7; // Stands in for expo-secure-store's WHEN_UNLOCKED_THIS_DEVICE_ONLY.
 
 /** expo-secure-store in memory, recording the options each call was given. */
 function memoryStore(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial));
-  const options: unknown[] = [];
+  const options: Array<unknown> = [];
   const store: SyncSecureStoreLike & {
     getItemAsync(k: string, o: unknown): Promise<string | null>;
   } = {

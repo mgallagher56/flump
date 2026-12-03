@@ -27,7 +27,9 @@ type Story = StoryObj<typeof HousingStep>;
 export const NotAnswered: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    for (const radio of canvas.getAllByRole("radio")) await expect(radio).not.toBeChecked();
+    for (const radio of canvas.getAllByRole("radio")) {
+      await expect(radio).not.toBeChecked();
+    }
     await expect(canvas.queryByLabelText(/monthly rent/i)).toBeNull();
   },
 };

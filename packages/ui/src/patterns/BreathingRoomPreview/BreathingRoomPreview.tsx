@@ -1,10 +1,7 @@
-import {
-  buildFinancialPicture,
-  monthsOfCoverFor,
-  SAMPLE_HOUSEHOLDS,
-  type SampleHouseholdKey,
-} from "@flump/finance-engine";
-import { type FC, useState } from "react";
+import { buildFinancialPicture, monthsOfCoverFor, SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
+import type { SampleHouseholdKey } from "@flump/finance-engine";
+import { useState } from "react";
+import type { FC } from "react";
 import { formatMoney } from "../../primitives/Money/Money";
 import { SliderField } from "../../primitives/SliderField/SliderField";
 import { ProjectionNotice } from "../ProjectionNotice/ProjectionNotice";
@@ -57,7 +54,9 @@ export const BreathingRoomPreview: FC<BreathingRoomPreviewProps> = ({
   const [savingsChange, setSavingsChange] = useState<number>(0);
 
   const picture = buildFinancialPicture(SAMPLE_HOUSEHOLDS[household].fixture);
-  if (picture.monthsOfCover.status !== "known") return null;
+  if (picture.monthsOfCover.status !== "known") {
+    return null;
+  }
 
   const {
     liquidCash: baselineSavings,

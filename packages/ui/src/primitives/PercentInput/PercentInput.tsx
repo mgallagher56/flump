@@ -2,7 +2,8 @@ import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
 import { formatEnGbNumber, PERCENT_CHARS, roundToDecimals } from "../CurrencyInput/parseCurrency";
 import { useNumericText } from "../CurrencyInput/useNumericText";
-import { TextInput, type TextInputProps } from "../TextInput/TextInput";
+import { TextInput } from "../TextInput/TextInput";
+import type { TextInputProps } from "../TextInput/TextInput";
 import { percentInputRecipe } from "./PercentInput.styles";
 
 export interface PercentInputProps extends Omit<

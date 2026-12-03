@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  calculateUKTax,
-  incomeOutsidePaye,
-  rentalSharesFromAccounts,
-  type TaxRecordFields,
-} from "./tax-calculator.js";
+import { calculateUKTax, incomeOutsidePaye, rentalSharesFromAccounts } from "./tax-calculator.js";
+import type { TaxRecordFields } from "./tax-calculator.js";
 
 /**
  * The share of a rental property used for tax, per property, from the property's account (owner
@@ -123,15 +119,15 @@ describe("calculateUKTax with a share per property", () => {
     const r = calculateUKTax(
       YEAR,
       [
-        rental("rental_income", 12000, "flat-a"),
+        rental("rental_income", 12_000, "flat-a"),
         rental("rental_income", 8000, "flat-b"),
         rental("repairs_maintenance", 2000, "flat-b"),
       ],
-      30000,
+      30_000,
       100,
       { rentalShares: rentalSharesFromAccounts([flatA, flatB]) },
     );
-    expect(r.rentalIncomeGrossShare).toBe(14000);
+    expect(r.rentalIncomeGrossShare).toBe(14_000);
     expect(r.rentalExpensesExclInterestShare).toBe(2000);
     expect(r.rentalPropertyTaxDueAfterCredit).toBe(2400);
   });
@@ -142,8 +138,8 @@ describe("calculateUKTax with a share per property", () => {
     // The property allowance route: 5,000 x 20% = 1,000 with no credit, so costs are used.
     const r = calculateUKTax(
       YEAR,
-      [rental("rental_income", 12000, "flat-a"), rental("mortgage_interest", 6750, "btl-a")],
-      30000,
+      [rental("rental_income", 12_000, "flat-a"), rental("mortgage_interest", 6750, "btl-a")],
+      30_000,
       100,
       { rentalShares: rentalSharesFromAccounts([flatA, btlMortgage]) },
     );
@@ -157,8 +153,8 @@ describe("calculateUKTax with a share per property", () => {
     // 20% = 560. The property allowance route: 3,000 at 20% = 600, so costs are used.
     const r = calculateUKTax(
       YEAR,
-      [rental("rental_income", 10000, null), rental("repairs_maintenance", 3000, null)],
-      30000,
+      [rental("rental_income", 10_000, null), rental("repairs_maintenance", 3000, null)],
+      30_000,
       100,
       { rentalShares: rentalSharesFromAccounts([{ ...flatA, sharePercent: 40 }]) },
     );
@@ -171,8 +167,8 @@ describe("calculateUKTax with a share per property", () => {
     // 3,500 at 20% = 700 (the allowance route, 4,000 at 20% = 800, costs more).
     const r = calculateUKTax(
       YEAR,
-      [rental("rental_income", 10000, "flat-a"), rental("repairs_maintenance", 3000, "flat-a")],
-      30000,
+      [rental("rental_income", 10_000, "flat-a"), rental("repairs_maintenance", 3000, "flat-a")],
+      30_000,
       50,
     );
     expect(r.rentalPropertyTaxDueAfterCredit).toBe(700);
@@ -200,11 +196,11 @@ describe("incomeOutsidePaye: the headline strip's figures (SA-9)", () => {
     const r = calculateUKTax(
       YEAR,
       [
-        rental("rental_income", 12000, "flat-a"),
+        rental("rental_income", 12_000, "flat-a"),
         rental("repairs_maintenance", 2000, "flat-a"),
         isa,
       ],
-      30000,
+      30_000,
       100,
       { rentalShares: rentalSharesFromAccounts([flatA]) },
     );

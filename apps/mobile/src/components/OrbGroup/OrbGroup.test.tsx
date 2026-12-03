@@ -1,9 +1,11 @@
 import { act, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { OrbGroup } from "./OrbGroup";
 import { orbGroupStates } from "./OrbGroup.states";
-import { ORB_TONES_BY_AREA, type OrbArea } from "./OrbGroup.styles";
+import { ORB_TONES_BY_AREA } from "./OrbGroup.styles";
+import type { OrbArea } from "./OrbGroup.styles";
 
 // Jest turns every image into the number 1, so each W1 orb file gets a name the tests can read.
 jest.mock("../../../../../packages/ui/src/assets/orbs/teal-light.webp", () => "teal-light");

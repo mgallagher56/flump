@@ -5,7 +5,8 @@ import { isBuyToLetAccount } from "../../buy-to-let.js";
 import { resolveAccountSharePercent } from "../../joint-share.js";
 import { calculateMonthlyMortgagePayment } from "../../mortgage.js";
 import type { PortfolioSnapshot, RawAccount } from "../../portfolio.js";
-import { type Figure, type FigureProvenance, figureKnown, figureUnknown } from "../figure.js";
+import { figureKnown, figureUnknown } from "../figure.js";
+import type { Figure, FigureProvenance } from "../figure.js";
 import type { MissingKey, ProfileFacts } from "../input.js";
 import type { TakeHome } from "./take-home.js";
 
@@ -46,10 +47,12 @@ function positive(value: unknown): number | null {
  */
 function homeMortgagePayments(
   snapshot: PortfolioSnapshot,
-  rawAccounts: readonly RawAccount[],
+  rawAccounts: ReadonlyArray<RawAccount>,
 ): { monthly: number; estimated: boolean; sharePercent: number | null } | null {
   const mortgages = rawAccounts.filter((a) => a.type === "Mortgage" && !isBuyToLetAccount(a));
-  if (mortgages.length === 0) return null;
+  if (mortgages.length === 0) {
+    return null;
+  }
   const resolved = new Map(snapshot.getResolvedAccounts().map((a) => [a.id, a]));
   let total = 0;
   let estimated = false;
@@ -63,19 +66,27 @@ function homeMortgagePayments(
       total += saved.monthlyContribution;
       continue;
     }
-    if (account.repaymentType === "interest-only") return null;
+    if (account.repaymentType === "interest-only") {
+      return null;
+    }
     estimated = true;
     const balance = account.id ? snapshot.getLatestBalance(account.id) : 0;
     const rate = positive(account.interestRate);
     const term = positive(account.termMonths);
     // The mortgage page treats a 0% rate as not stored; the estimate agrees with it.
-    if (!(balance > 0) || rate === null || term === null) return null;
+    if (!(balance > 0) || rate === null || term === null) {
+      return null;
+    }
     const payment = calculateMonthlyMortgagePayment(balance, rate, term);
     // A vanishingly small rate can make the formula divide by zero: treat that as not stored.
-    if (!Number.isFinite(payment) || payment <= 0) return null;
+    if (!Number.isFinite(payment) || payment <= 0) {
+      return null;
+    }
     total += payment;
   }
-  if (!(total > 0)) return null;
+  if (!(total > 0)) {
+    return null;
+  }
   return {
     monthly: round2(total),
     estimated,
@@ -84,7 +95,7 @@ function homeMortgagePayments(
 }
 
 /** The budget's linked housing line, which carries whether a rent is shared (JO-8). */
-function linkedHousingLine(budget: readonly BudgetEntryItem[]): BudgetEntryItem | undefined {
+function linkedHousingLine(budget: ReadonlyArray<BudgetEntryItem>): BudgetEntryItem | undefined {
   return budget.find(
     (row) =>
       row.linkKind === "housing" &&
@@ -94,7 +105,7 @@ function linkedHousingLine(budget: readonly BudgetEntryItem[]): BudgetEntryItem 
 }
 
 /** The share (0-100) `rentAtShare` takes a rent at: the linked housing line's when joint, else 100. */
-function rentSharePercent(budget: readonly BudgetEntryItem[]): number {
+function rentSharePercent(budget: ReadonlyArray<BudgetEntryItem>): number {
   const line = linkedHousingLine(budget);
   return line && line.ownership === "joint" ? resolveBudgetEntrySharePercent(line) : 100;
 }
@@ -105,7 +116,7 @@ function rentSharePercent(budget: readonly BudgetEntryItem[]): number {
  * ownership and share, as every budget line has). Sole, or no linked line: the whole rent. A
  * household contribution is already what the person pays, so it is never shared again.
  */
-export function rentAtShare(saved: number, budget: readonly BudgetEntryItem[]): number {
+export function rentAtShare(saved: number, budget: ReadonlyArray<BudgetEntryItem>): number {
   const line = linkedHousingLine(budget);
   return line && line.ownership === "joint" ? applyBudgetEntryShare(saved, line) : saved;
 }
@@ -121,8 +132,8 @@ export function selectHousingCost(
   profile: ProfileFacts,
   takeHome: Figure<TakeHome>,
   snapshot: PortfolioSnapshot,
-  rawAccounts: readonly RawAccount[],
-  budget: readonly BudgetEntryItem[] = [],
+  rawAccounts: ReadonlyArray<RawAccount>,
+  budget: ReadonlyArray<BudgetEntryItem> = [],
 ): Figure<HousingCost> {
   const { kind, monthly, paymentEstimated, missing } = housingPayment(
     profile,
@@ -132,15 +143,25 @@ export function selectHousingCost(
   );
 
   if (takeHome.status === "unknown") {
-    for (const key of takeHome.missing) if (!missing.includes(key)) missing.push(key);
+    for (const key of takeHome.missing) {
+      if (!missing.includes(key)) {
+        missing.push(key);
+      }
+    }
     return figureUnknown(missing, takeHome.reason ?? "not-set", takeHome.notice);
   }
-  if (missing.length > 0 || monthly === null) return figureUnknown(missing, "not-set");
+  if (missing.length > 0 || monthly === null) {
+    return figureUnknown(missing, "not-set");
+  }
   const takeHomeMonthly = takeHome.value.monthly;
-  if (!(takeHomeMonthly > 0)) return figureUnknown(["annualSalary"], "not-set");
+  if (!(takeHomeMonthly > 0)) {
+    return figureUnknown(["annualSalary"], "not-set");
+  }
 
   const assumptions = [...(takeHome.assumptions ?? [])];
-  if (paymentEstimated) assumptions.push(MORTGAGE_ESTIMATE_NOTE);
+  if (paymentEstimated) {
+    assumptions.push(MORTGAGE_ESTIMATE_NOTE);
+  }
   const provenance: FigureProvenance = assumptions.length > 0 ? "assumption" : "user";
 
   return figureKnown<HousingCost>(
@@ -187,8 +208,8 @@ export interface HousingPayment {
 export function selectHousingPayment(
   profile: ProfileFacts,
   snapshot: PortfolioSnapshot,
-  rawAccounts: readonly RawAccount[],
-  budget: readonly BudgetEntryItem[] = [],
+  rawAccounts: ReadonlyArray<RawAccount>,
+  budget: ReadonlyArray<BudgetEntryItem> = [],
 ): HousingPayment | null {
   const { kind, monthly, paymentEstimated, sharePercent, missing } = housingPayment(
     profile,
@@ -196,23 +217,25 @@ export function selectHousingPayment(
     rawAccounts,
     budget,
   );
-  if (missing.length > 0 || monthly === null) return null;
+  if (missing.length > 0 || monthly === null) {
+    return null;
+  }
   return { kind, monthly, paymentEstimated, sharePercent };
 }
 
 function housingPayment(
   profile: ProfileFacts,
   snapshot: PortfolioSnapshot,
-  rawAccounts: readonly RawAccount[],
-  budget: readonly BudgetEntryItem[],
+  rawAccounts: ReadonlyArray<RawAccount>,
+  budget: ReadonlyArray<BudgetEntryItem>,
 ): {
   kind: HousingCost["kind"];
   monthly: number | null;
   paymentEstimated: boolean;
   sharePercent: number | null;
-  missing: MissingKey[];
+  missing: Array<MissingKey>;
 } {
-  const missing: MissingKey[] = [];
+  const missing: Array<MissingKey> = [];
   const saved = positive(profile.monthlyHousingCost);
   let kind: HousingCost["kind"] = "rent";
   let monthly: number | null = null;
@@ -222,7 +245,9 @@ function housingPayment(
   if (profile.housingStatus === "renting") {
     monthly = saved === null ? null : rentAtShare(saved, budget);
     sharePercent = rentSharePercent(budget);
-    if (monthly === null) missing.push("monthlyHousingCost");
+    if (monthly === null) {
+      missing.push("monthlyHousingCost");
+    }
   } else if (profile.housingStatus === "mortgage") {
     kind = "mortgage";
     // An interest-only payment cannot be estimated from a repayment formula, but a saved one counts.
@@ -233,7 +258,9 @@ function housingPayment(
       sharePercent = accounts.sharePercent;
     } else {
       monthly = saved;
-      if (monthly === null) missing.push("mortgageDetails");
+      if (monthly === null) {
+        missing.push("mortgageDetails");
+      }
     }
   } else if (profile.housingStatus === "living_with_family") {
     // The amount is optional and £0 is valid: an empty amount means nothing is paid.
@@ -261,9 +288,13 @@ export function fixedRateEnd(
   isoDate: string | null | undefined,
   asOf: Date = new Date(),
 ): FixedRateEndFact | null {
-  if (typeof isoDate !== "string") return null;
+  if (typeof isoDate !== "string") {
+    return null;
+  }
   const match = ISO_DATE.exec(isoDate);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const check = new Date(Date.UTC(y, m - 1, d));
   if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) {
@@ -273,7 +304,7 @@ export function fixedRateEnd(
   const am = asOf.getUTCMonth() + 1;
   const ad = asOf.getUTCDate();
   const months = (y - ay) * 12 + (m - am) - (d < ad ? 1 : 0);
-  const ended = y * 10000 + m * 100 + d < ay * 10000 + am * 100 + ad;
+  const ended = y * 10_000 + m * 100 + d < ay * 10_000 + am * 100 + ad;
   return { date: isoDate, monthsRemaining: Math.max(0, months), ended };
 }
 
@@ -283,14 +314,18 @@ export interface AccountFixedRateEnd extends FixedRateEndFact {
 
 /** Fix-end facts for every mortgage account with a valid stored date. */
 export function selectFixedRateEnds(
-  rawAccounts: readonly RawAccount[],
+  rawAccounts: ReadonlyArray<RawAccount>,
   asOf: Date = new Date(),
-): AccountFixedRateEnd[] {
-  const out: AccountFixedRateEnd[] = [];
+): Array<AccountFixedRateEnd> {
+  const out: Array<AccountFixedRateEnd> = [];
   for (const account of rawAccounts) {
-    if (account.type !== "Mortgage" || !account.id) continue;
+    if (account.type !== "Mortgage" || !account.id) {
+      continue;
+    }
     const fact = fixedRateEnd(account.fixedRateEndDate, asOf);
-    if (fact) out.push({ accountId: String(account.id), ...fact });
+    if (fact) {
+      out.push({ accountId: String(account.id), ...fact });
+    }
   }
   return out;
 }

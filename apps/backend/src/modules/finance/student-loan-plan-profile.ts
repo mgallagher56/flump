@@ -1,9 +1,6 @@
 import type { EntityManager } from "typeorm";
-import {
-  STUDENT_LOAN_PLANS,
-  type StudentLoanPlan,
-  UserProfile,
-} from "../../entities/user-profile.entity";
+import { STUDENT_LOAN_PLANS, UserProfile } from "../../entities/user-profile.entity";
+import type { StudentLoanPlan } from "../../entities/user-profile.entity";
 
 // System audit slice 6 (PP-7, DB-7, link L30): the profile's `student_loan_plans` is the one home
 // for the student loan plan, the fact take-home reads. A Student Loan account also asks for its
@@ -11,7 +8,7 @@ import {
 // writes its plan to the profile when the profile has none, so the user is never asked twice.
 
 const isPlan = (value: unknown): value is StudentLoanPlan =>
-  typeof value === "string" && (STUDENT_LOAN_PLANS as readonly string[]).includes(value);
+  typeof value === "string" && (STUDENT_LOAN_PLANS as ReadonlyArray<string>).includes(value);
 
 /**
  * The profile's plans after a Student Loan account with `accountPlan` is saved, or undefined
@@ -23,12 +20,16 @@ const isPlan = (value: unknown): value is StudentLoanPlan =>
  * - Not a Student Loan account, or no valid plan on it: unchanged.
  */
 export function profilePlansAfterAccountWrite(
-  profilePlans: readonly string[] | null | undefined,
+  profilePlans: ReadonlyArray<string> | null | undefined,
   accountType: string | null | undefined,
   accountPlan: string | null | undefined,
-): StudentLoanPlan[] | undefined {
-  if (accountType !== "Student Loan" || !isPlan(accountPlan)) return undefined;
-  if (profilePlans && profilePlans.length > 0) return undefined;
+): Array<StudentLoanPlan> | undefined {
+  if (accountType !== "Student Loan" || !isPlan(accountPlan)) {
+    return undefined;
+  }
+  if (profilePlans && profilePlans.length > 0) {
+    return undefined;
+  }
   return [accountPlan];
 }
 
@@ -46,7 +47,9 @@ export async function writeStudentLoanPlanToProfile(
   account: { type: string; studentLoanPlan: string | null },
 ): Promise<void> {
   const next = profilePlansAfterAccountWrite(null, account.type, account.studentLoanPlan);
-  if (!next) return;
+  if (!next) {
+    return;
+  }
   await manager
     .getRepository(UserProfile)
     .createQueryBuilder()

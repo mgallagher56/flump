@@ -1,13 +1,11 @@
 import { BackendError } from "./backend-error.js";
-import {
-  type CallOptions,
-  type ContractSchema,
-  callBackend,
-  DEFAULT_TIMEOUT_MS,
-  type EmptyCallOptions,
-  type MaybeEmptyCallOptions,
-  type SchemaCallOptions,
-  stringField,
+import { callBackend, DEFAULT_TIMEOUT_MS, stringField } from "./transport.js";
+import type {
+  CallOptions,
+  ContractSchema,
+  EmptyCallOptions,
+  MaybeEmptyCallOptions,
+  SchemaCallOptions,
 } from "./transport.js";
 
 export type ClientPlatform = "ios" | "android";
@@ -75,7 +73,7 @@ const ANY_JSON: ContractSchema<unknown> = {
   safeParse: (u: unknown) => ({ success: true, data: u }),
 };
 
-function parseVersion(version: string): number[] {
+function parseVersion(version: string): Array<number> {
   const core = version.trim().replace(/^v/i, "").split(/[-+]/)[0] ?? "";
   return core.split(".").map((part) => {
     const n = Number.parseInt(part, 10);
@@ -90,7 +88,9 @@ export function isBelowMin(version: string, policy: Pick<ClientPolicy, "minVersi
   const len = Math.max(a.length, b.length, 3);
   for (let i = 0; i < len; i++) {
     const diff = (a[i] ?? 0) - (b[i] ?? 0);
-    if (diff !== 0) return diff < 0;
+    if (diff !== 0) {
+      return diff < 0;
+    }
   }
   return false;
 }
@@ -136,7 +136,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         signal?.removeEventListener("abort", onAbort);
         settle();
       };
-      if (signal?.aborted) return onAbort();
+      if (signal?.aborted) {
+        return onAbort();
+      }
       signal?.addEventListener("abort", onAbort, { once: true });
       timer = setTimeout(
         () => finish(() => reject(new BackendError("unavailable", path))),
@@ -164,8 +166,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     opts: CallOptions<T>,
   ): Promise<T | undefined> {
     const headers: Record<string, string> = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
-    if (clientHeader) headers["X-Flump-Client"] = clientHeader;
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    if (clientHeader) {
+      headers["X-Flump-Client"] = clientHeader;
+    }
     const cfg = { baseUrl: options.baseUrl, fetch: doFetch, headers: () => headers };
     const { data } = await callBackend<T>(cfg, path, { ...opts, timeoutMs });
     return data;
@@ -181,21 +187,31 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   function request<T>(path: string, opts: Omit<SchemaCallOptions<T>, ClientOwned>): Promise<T>;
   async function request<T>(path: string, opts: RequestOptions<T>): Promise<T | undefined> {
     const token = await readToken(path);
-    if (!token) throw new BackendError("unauthorised", path);
+    if (!token) {
+      throw new BackendError("unauthorised", path);
+    }
     try {
       return await attempt(path, token, opts);
     } catch (err) {
-      if (!isUnauthorised(err)) throw err;
+      if (!isUnauthorised(err)) {
+        throw err;
+      }
     }
 
     // A request that raced a refresh may hold a stale token: retry with the new one, no second refresh.
     let current = await readToken(path);
     if (current === token || !current) {
       const outcome = await waitForRefresh(path, opts.signal);
-      if (outcome === "retryable") throw new BackendError("unavailable", path);
-      if (outcome === "ended") throw new BackendError("unauthorised", path, 401);
+      if (outcome === "retryable") {
+        throw new BackendError("unavailable", path);
+      }
+      if (outcome === "ended") {
+        throw new BackendError("unauthorised", path, 401);
+      }
       current = await readToken(path);
-      if (!current) throw new BackendError("unauthorised", path, 401);
+      if (!current) {
+        throw new BackendError("unauthorised", path, 401);
+      }
     }
     // Retry exactly once; a second 401 propagates as `unauthorised`.
     return attempt(path, current, opts);
@@ -216,7 +232,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       }
       return { ok: true, policy };
     } catch (err) {
-      if (err instanceof BackendError) return { ok: false, error: err };
+      if (err instanceof BackendError) {
+        return { ok: false, error: err };
+      }
       throw err;
     }
   }

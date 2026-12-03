@@ -83,7 +83,9 @@ const withOrbsPlay: Story["play"] = async ({ canvasElement }) => {
   // Beside text only: the orbs never cover the action.
   const action = canvas.getByRole("button", { name: "Add account" }).getBoundingClientRect();
   for (const orb of group.querySelectorAll<HTMLElement>("[data-orb]")) {
-    if (getComputedStyle(orb).display === "none") continue;
+    if (getComputedStyle(orb).display === "none") {
+      continue;
+    }
     const box = orb.getBoundingClientRect();
     const overlaps =
       box.left < action.right &&

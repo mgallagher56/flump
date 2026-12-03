@@ -5,15 +5,16 @@ import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { Home } from "../Home";
-import { SettingsProfile, type SettingsProfileProps } from "./SettingsProfile";
+import { SettingsProfile } from "./SettingsProfile";
+import type { SettingsProfileProps } from "./SettingsProfile";
 
 const SET_UP = { url: "https://app.test.invalid/app/onboarding", exact: true };
 const WEBSITE = { url: "https://app.test.invalid/app/profile?tab=profile", exact: true };
 
 /** A home owner: the property choice changes the figure, the student loan one does not. */
 const OWNER = [
-  { name: "Home", type: "Property", balance: 310000, oct: 309500 },
-  { name: "Mortgage", type: "Mortgage", balance: -186000, oct: -186550 },
+  { name: "Home", type: "Property", balance: 310_000, oct: 309_500 },
+  { name: "Mortgage", type: "Mortgage", balance: -186_000, oct: -186_550 },
   { name: "Current account", type: "Current", balance: 3400, oct: 3360 },
 ] as const;
 
@@ -279,7 +280,7 @@ describe("SettingsProfile", () => {
   it("while saving net worth choices, switches keep enabled colours and show the spinner only after 200 ms", async () => {
     const h = household([
       ...OWNER,
-      { name: "Student loan", type: "Student Loan", balance: -12000 },
+      { name: "Student loan", type: "Student Loan", balance: -12_000 },
     ]);
     h.profile.netWorthCountsStudentLoan = true;
     let resolvePatch: ((value: unknown) => void) | undefined;
@@ -591,7 +592,9 @@ describe("SettingsProfile", () => {
       expect(radio.props.accessibilityState).toMatchObject({ disabled: true });
     }
     const other = radios.find((r) => !r.props.accessibilityState.checked);
-    if (other) await fireEvent.press(other);
+    if (other) {
+      await fireEvent.press(other);
+    }
     await settle();
     expect(
       within(screen.getByTestId("settings-check-in-day"))
@@ -713,7 +716,7 @@ describe("SettingsProfile", () => {
     const root = screen.getByTestId("settings-profile");
     const scrollView = root.children[0] as {
       type: string;
-      children: Array<{ children: unknown[] }>;
+      children: Array<{ children: Array<unknown> }>;
     };
     expect(scrollView.type).toBe("RCTScrollView");
     const contentChildCountBefore = (scrollView.children[0]?.children ?? []).length;
@@ -728,7 +731,7 @@ describe("SettingsProfile", () => {
 
     const scrollViewAfter = screen.getByTestId("settings-profile").children[0] as {
       type: string;
-      children: Array<{ children: unknown[] }>;
+      children: Array<{ children: Array<unknown> }>;
     };
     const contentChildCountAfter = (scrollViewAfter.children[0]?.children ?? []).length;
     expect(contentChildCountAfter).toBe(contentChildCountBefore);

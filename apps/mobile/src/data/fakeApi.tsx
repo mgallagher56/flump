@@ -3,7 +3,8 @@
  * so screens are tested through the same data door the app uses. Lives in `src/data` because only
  * this folder may name `@flump/api-client`. Nothing in the app imports it.
  */
-import { type ApiClient, BackendError } from "@flump/api-client";
+import { BackendError } from "@flump/api-client";
+import type { ApiClient } from "@flump/api-client";
 import {
   CreateAccountRequest,
   CreateBudgetEntryRequest,
@@ -35,7 +36,9 @@ export type FakeRoute = (body: unknown) => unknown | Promise<unknown>;
 
 export function fail(kind: BackendError["kind"], status?: number, code?: string): never {
   const error = new BackendError(kind, "/fake", status);
-  if (code) error.code = code;
+  if (code) {
+    error.code = code;
+  }
   throw error;
 }
 
@@ -57,14 +60,18 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
 /** "PATCH /accounts/:id" for "PATCH /accounts/abc": the route's shape, by plain string steps. */
 function routeShape(method: string, path: string): string {
   const [, first = "", second, ...rest] = path.split("/");
-  if (rest.length > 0) return `${method} ${path}`;
-  if (second === undefined) return `${method} /${first}`;
+  if (rest.length > 0) {
+    return `${method} ${path}`;
+  }
+  if (second === undefined) {
+    return `${method} /${first}`;
+  }
   const named = `${method} /${first}/${second}`;
   return named in REQUEST_SCHEMAS ? named : `${method} /${first}/:id`;
 }
 
 export function fakeApi(routes: Record<string, FakeRoute>) {
-  const calls: FakeCall[] = [];
+  const calls: Array<FakeCall> = [];
   const request = jest.fn(
     async (
       path: string,
@@ -86,14 +93,21 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
         ...(options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : {}),
       });
       const schema = REQUEST_SCHEMAS[routeShape(method, path)];
-      if (schema && !schema.safeParse(options.body).success)
+      if (schema && !schema.safeParse(options.body).success) {
         fail("client", 400, "validation_failed");
+      }
       const route = routes[`${method} ${path}`];
-      if (!route) fail("not-found", 404);
+      if (!route) {
+        fail("not-found", 404);
+      }
       const data = await route(options.body);
       // A route that answers nothing is an empty body: allowed only where the caller allows it.
-      if (data === undefined && options.allowEmpty) return undefined;
-      if (!options.schema) return data;
+      if (data === undefined && options.allowEmpty) {
+        return undefined;
+      }
+      if (!options.schema) {
+        return data;
+      }
       // As the real client: an answer its schema refuses is `bad-response` (out of step).
       try {
         return options.schema.parse(data);
@@ -115,7 +129,9 @@ const clients = new Set<QueryClient>();
 if (typeof afterEach === "function") {
   afterEach(async () => {
     await cleanup();
-    for (const queryClient of clients) queryClient.clear();
+    for (const queryClient of clients) {
+      queryClient.clear();
+    }
     clients.clear();
   });
 }

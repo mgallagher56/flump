@@ -6,7 +6,7 @@ import type { RuleCounts } from "./baseline";
 /** One check's result: counts for the baseline, and human-readable detail for a failure. */
 export interface CheckResult {
   counts: RuleCounts;
-  details: string[];
+  details: Array<string>;
 }
 
 /** WCAG 2.0, 2.1 and 2.2 A and AA, as the UX guidelines require (A7). */
@@ -25,7 +25,7 @@ export const EXPECTED_LANG = "en-GB";
 export async function runAxe(page: Page): Promise<CheckResult> {
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   const counts: RuleCounts = {};
-  const details: string[] = [];
+  const details: Array<string> = [];
   for (const violation of results.violations) {
     counts[violation.id] = violation.nodes.length;
     const targets = violation.nodes
@@ -97,16 +97,19 @@ function focusSignature(el: Element): { signature: string; hasOutline: boolean }
       border(style, "Left"),
       style.textDecorationLine,
     ].join("|");
-  const parts: string[] = [];
+  const parts: Array<string> = [];
   let hasOutline = false;
   for (const pseudo of [null, "::before", "::after"]) {
     const style = getComputedStyle(el, pseudo);
     parts.push(read(style));
-    if (visibleOutline(style)) hasOutline = true;
+    if (visibleOutline(style)) {
+      hasOutline = true;
+    }
   }
   let ancestor = el.parentElement;
-  for (let i = 0; i < 2 && ancestor; i++, ancestor = ancestor.parentElement)
+  for (let i = 0; i < 2 && ancestor; i++, ancestor = ancestor.parentElement) {
     parts.push(read(getComputedStyle(ancestor)));
+  }
   return { signature: parts.join("||"), hasOutline };
 }
 
@@ -152,11 +155,13 @@ export async function runFocusWalk(page: Page): Promise<CheckResult> {
     "skip-link-not-first": 0,
     "no-skip-link": hasSkipLink ? 0 : 1,
   };
-  const details: string[] = hasSkipLink ? [] : ["focus: the page has no skip link"];
+  const details: Array<string> = hasSkipLink ? [] : ["focus: the page has no skip link"];
 
   let previous: { handle: ElementHandle<Element>; stop: FocusStop } | null = null;
   const settlePrevious = async () => {
-    if (!previous) return;
+    if (!previous) {
+      return;
+    }
     const { handle, stop } = previous;
     const unfocused = await handle.evaluate(focusSignature).catch(() => null);
     const changed = unfocused !== null && unfocused.signature !== stop.signature;
@@ -178,8 +183,9 @@ export async function runFocusWalk(page: Page): Promise<CheckResult> {
             el === document.body ||
             el === document.documentElement ||
             window.__a11yVisited.has(el)
-          )
+          ) {
             return null;
+          }
           window.__a11yVisited.add(el);
 
           const name = (
@@ -189,7 +195,7 @@ export async function runFocusWalk(page: Page): Promise<CheckResult> {
             el.getAttribute("name") ||
             ""
           )
-            .replace(/\s+/g, " ")
+            .replaceAll(/\s+/g, " ")
             .trim()
             .slice(0, 40);
           const role = el.getAttribute("role");

@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   ANONYMOUS_USER_ID,
   anonymiseContextPackInput,
-  type BuildContextPackInput,
   buildFlumpAiContextPack,
   formatAiContextPackMarkdown,
   isSelfAssessmentEstimated,
   isUkTaxCalculated,
 } from "./ai-context-pack.js";
+import type { BuildContextPackInput } from "./ai-context-pack.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/build.js";
 import { profileFactsFromProfile } from "./picture/input.js";
@@ -21,7 +21,7 @@ describe("FlumpAiContextPack Builder & Markdown Formatter", () => {
         baseline: {
           ...DEFAULT_FINANCIAL_BASELINE,
           userId: "usr_secret_12345",
-          annualGrossSalary: 110000,
+          annualGrossSalary: 110_000,
         },
         accounts: [
           {
@@ -34,7 +34,7 @@ describe("FlumpAiContextPack Builder & Markdown Formatter", () => {
             id: "acc_2",
             name: "Barclays High Interest Savings",
             type: "Saving",
-            balance: 14500,
+            balance: 14_500,
             interestRate: 4.8,
           },
           {
@@ -256,7 +256,7 @@ describe("linked budget lines in the context pack (decision 1)", () => {
         baseline: DEFAULT_FINANCIAL_BASELINE,
         profileFacts: {
           ...profileFactsFromProfile(null),
-          annualSalary: 36000,
+          annualSalary: 36_000,
           employmentType: "employed",
           pensionPercent: 0,
           isSalarySacrifice: false,
@@ -308,7 +308,7 @@ describe("overdrawn accounts in the markdown (E23 C-15)", () => {
     const pack = buildFlumpAiContextPack(
       {
         netWorthBasis: DEFAULT_NET_WORTH_BASIS,
-        baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u", annualGrossSalary: 40000 },
+        baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u", annualGrossSalary: 40_000 },
         accounts: [{ id: "c1", name: "Everyday", type: "Current", balance: -120 }],
         budgetEntries: [],
       },
@@ -342,7 +342,7 @@ describe("an overdrawn current account is consumer debt in the pack", () => {
 });
 
 describe("buildFlumpAiContextPack budget summary comes from the financial picture (E23)", () => {
-  const baseline = { ...DEFAULT_FINANCIAL_BASELINE, annualGrossSalary: 60000, userId: "u" };
+  const baseline = { ...DEFAULT_FINANCIAL_BASELINE, annualGrossSalary: 60_000, userId: "u" };
 
   it("is null, never a 0.72 or £900/£1,100 guess, with no budget rows", () => {
     const pack = buildFlumpAiContextPack({
@@ -363,7 +363,7 @@ describe("buildFlumpAiContextPack budget summary comes from the financial pictur
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
       baseline,
       profileFacts: {
-        annualSalary: 38000,
+        annualSalary: 38_000,
         employmentType: "employed",
         taxRegion: "ENGLAND",
         studentLoanPlans: [],
@@ -407,7 +407,7 @@ describe("buildFlumpAiContextPack budget summary comes from the financial pictur
     const pack = buildFlumpAiContextPack({
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
       baseline,
-      accounts: [{ id: "s", name: "Saver", type: "Saving", balance: 18000 }],
+      accounts: [{ id: "s", name: "Saver", type: "Saving", balance: 18_000 }],
       budgetEntries: [
         {
           id: "r",
@@ -431,7 +431,7 @@ describe("the pack carries figures only (copy audit ruling 2, 2026-11-14)", () =
   const debtPack = () =>
     buildFlumpAiContextPack({
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
-      baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u", annualGrossSalary: 110000 },
+      baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u", annualGrossSalary: 110_000 },
       accounts: [
         { id: "c", name: "Card", type: "Credit Card", balance: 6000, interestRate: 24.9 },
         { id: "s", name: "Saver", type: "Saving", balance: 400 },
@@ -458,9 +458,12 @@ describe("the pack carries figures only (copy audit ruling 2, 2026-11-14)", () =
       ],
     });
 
-  const allKeys = (value: unknown, out: string[] = []): string[] => {
-    if (Array.isArray(value)) for (const v of value) allKeys(v, out);
-    else if (value && typeof value === "object") {
+  const allKeys = (value: unknown, out: Array<string> = []): Array<string> => {
+    if (Array.isArray(value)) {
+      for (const v of value) {
+        allKeys(v, out);
+      }
+    } else if (value && typeof value === "object") {
       for (const [k, v] of Object.entries(value)) {
         out.push(k);
         allKeys(v, out);
@@ -504,19 +507,19 @@ describe("the pack carries figures only (copy audit ruling 2, 2026-11-14)", () =
 
 describe("net worth choices in the pack", () => {
   const accounts = [
-    { id: "home", name: "Home", type: "Property", balance: 300000 },
-    { id: "mort", name: "Mortgage", type: "Mortgage", balance: 186000 },
-    { id: "sl", name: "Student loan", type: "Student Loan", balance: 25000 },
-    { id: "sav", name: "Savings", type: "Saving", balance: 20000 },
+    { id: "home", name: "Home", type: "Property", balance: 300_000 },
+    { id: "mort", name: "Mortgage", type: "Mortgage", balance: 186_000 },
+    { id: "sl", name: "Student loan", type: "Student Loan", balance: 25_000 },
+    { id: "sav", name: "Savings", type: "Saving", balance: 20_000 },
   ];
 
   it.each([
-    [true, false, 134000, ["studentLoan"], "student loan"],
-    [true, true, 109000, [], null],
+    [true, false, 134_000, ["studentLoan"], "student loan"],
+    [true, true, 109_000, [], null],
     [
       false,
       false,
-      20000,
+      20_000,
       ["property", "mortgage", "studentLoan"],
       "property, mortgage or student loan",
     ],
@@ -533,8 +536,11 @@ describe("net worth choices in the pack", () => {
       expect(pack.portfolio.netWorthLeavesOut).toEqual(leftOut);
       expect(pack.portfolio.netWorthBasis).toEqual({ countProperty, countStudentLoan });
       const md = formatAiContextPackMarkdown(pack);
-      if (line === null) expect(md).not.toContain("Not counted in net worth");
-      else expect(md).toContain(`Not counted in net worth (the user's choice):** ${line}`);
+      if (line === null) {
+        expect(md).not.toContain("Not counted in net worth");
+      } else {
+        expect(md).toContain(`Not counted in net worth (the user's choice):** ${line}`);
+      }
     },
   );
 
@@ -551,7 +557,7 @@ describe("net worth choices in the pack", () => {
           netWorthBasis: { countProperty, countStudentLoan },
           baseline: DEFAULT_FINANCIAL_BASELINE,
           accounts: [
-            { id: "home", name: "Home (your estimate)", type: "Property", balance: 300000 },
+            { id: "home", name: "Home (your estimate)", type: "Property", balance: 300_000 },
             ...accounts.filter((a) => a.id !== "home"),
           ],
         },
@@ -565,7 +571,7 @@ describe("net worth choices in the pack", () => {
       expect(owe.includes("mortgages: £186,000")).toBe(showsProperty);
       expect(owe.includes("student loans: £25,000")).toBe(showsStudentLoan);
       // The parts shown add up to the total owed.
-      const total = (countProperty ? 186000 : 0) + (countStudentLoan ? 25000 : 0);
+      const total = (countProperty ? 186_000 : 0) + (countStudentLoan ? 25_000 : 0);
       expect(owe).toContain(`What you owe:** £${total.toLocaleString("en-GB")} `);
     },
   );
@@ -574,7 +580,7 @@ describe("net worth choices in the pack", () => {
     const pack = buildFlumpAiContextPack({
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
       baseline: DEFAULT_FINANCIAL_BASELINE,
-      accounts: [{ id: "mort", name: "Mortgage", type: "Mortgage", balance: 100000 }],
+      accounts: [{ id: "mort", name: "Mortgage", type: "Mortgage", balance: 100_000 }],
     });
     expect(pack.portfolio.netWorthLeavesOut).toEqual(["homeValueMissing"]);
     expect(formatAiContextPackMarkdown(pack)).toContain(
@@ -687,7 +693,9 @@ describe("a legacy free-text account type never survives anonymisation", () => {
   it("the pack carries only fixed type words in names, type and rawType", () => {
     const pack = buildFlumpAiContextPack(input, { anonymizeInstitutions: true });
     const text = JSON.stringify(pack) + formatAiContextPackMarkdown(pack);
-    for (const secret of ["Jane", "4471"]) expect(text, secret).not.toContain(secret);
+    for (const secret of ["Jane", "4471"]) {
+      expect(text, secret).not.toContain(secret);
+    }
     expect(pack.portfolio.accounts.map((a) => [a.name, a.rawType])).toEqual([
       ["Other Account #1", "Other"],
       ["Credit Card Account #1", "Credit Card"],
@@ -735,7 +743,7 @@ describe("ruling 7: no user-typed budget or tax name survives anonymisation", ()
     "Self-employed 4",
   ];
   const input = {
-    baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "user_real_id", annualGrossSalary: 40000 },
+    baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "user_real_id", annualGrossSalary: 40_000 },
     netWorthBasis: { ...DEFAULT_NET_WORTH_BASIS },
     accounts: [{ id: "a1", name: "Current", type: "Current", balance: 2500 }],
     budgetEntries: [
@@ -817,8 +825,9 @@ describe("ruling 7: no user-typed budget or tax name survives anonymisation", ()
       input: JSON.stringify(anonymiseContextPackInput(input)),
     };
     for (const [where, text] of Object.entries(outputs)) {
-      for (const sentinel of SENTINELS)
+      for (const sentinel of SENTINELS) {
         expect(text, `${where}: ${sentinel}`).not.toContain(sentinel);
+      }
       expect(text).not.toContain("user_real_id");
     }
   });
@@ -853,7 +862,7 @@ describe("audit slice 2: the pack states saved facts and today's tax year", () =
     vi.setSystemTime(new Date("2026-11-19T12:00:00Z"));
     const pack = buildFlumpAiContextPack({
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
-      baseline: { ...DEFAULT_FINANCIAL_BASELINE, taxYear: "2025/26", annualGrossSalary: 40000 },
+      baseline: { ...DEFAULT_FINANCIAL_BASELINE, taxYear: "2025/26", annualGrossSalary: 40_000 },
     });
     expect(pack.taxSummary.currentTaxYear).toBe("2026/27");
     expect(formatAiContextPackMarkdown(pack)).toContain("## 5. Tax, 2026/27");
@@ -864,7 +873,7 @@ describe("audit slice 2: the pack states saved facts and today's tax year", () =
     // With the old hidden 50 extra it was 1,200 / 150 = 8 months.
     const pack = buildFlumpAiContextPack({
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
-      baseline: userProfileToSavedBaseline({ annualSalary: 30000 }),
+      baseline: userProfileToSavedBaseline({ annualSalary: 30_000 }),
       accounts: [
         {
           id: "l1",
@@ -921,12 +930,12 @@ describe("audit slice 2: the pack states saved facts and today's tax year", () =
     const pack = buildFlumpAiContextPack({
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
       baseline: userProfileToSavedBaseline({
-        annualSalary: 30000,
+        annualSalary: 30_000,
         pensionPercent: 0,
         pensionEmployerPercent: 0,
       }),
     });
-    expect(pack.baseline.annualGrossSalary).toBe(30000);
+    expect(pack.baseline.annualGrossSalary).toBe(30_000);
     expect(pack.baseline.pensionContributionPct).toBe(0);
     expect(pack.baseline.employerPensionMatchPct).toBe(0);
     expect(pack.taxSummary.ukTaxCalculation).toHaveProperty("adjustedNetIncomeGbp");
@@ -935,7 +944,7 @@ describe("audit slice 2: the pack states saved facts and today's tax year", () =
   it("leaves the student loan check out without a saved balance, never a guessed 15,000", () => {
     const pack = buildFlumpAiContextPack({
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
-      baseline: userProfileToSavedBaseline({ annualSalary: 40000, studentLoanPlans: ["PLAN_2"] }),
+      baseline: userProfileToSavedBaseline({ annualSalary: 40_000, studentLoanPlans: ["PLAN_2"] }),
     });
     expect(pack.debtSummary.studentLoanEvaluation).toBeUndefined();
     expect(JSON.stringify(pack)).not.toContain("15,000");
@@ -945,8 +954,8 @@ describe("audit slice 2: the pack states saved facts and today's tax year", () =
     // One saved student loan account of 20,000: the check states that balance, not 15,000.
     const pack = buildFlumpAiContextPack({
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
-      baseline: userProfileToSavedBaseline({ annualSalary: 40000, studentLoanPlans: ["PLAN_2"] }),
-      accounts: [{ id: "sl1", name: "Student loan", type: "Student Loan", balance: 20000 }],
+      baseline: userProfileToSavedBaseline({ annualSalary: 40_000, studentLoanPlans: ["PLAN_2"] }),
+      accounts: [{ id: "sl1", name: "Student loan", type: "Student Loan", balance: 20_000 }],
     });
     expect(pack.debtSummary.studentLoanEvaluation?.reasoning).toContain("£20,000 balance");
     expect(pack.debtSummary.studentLoanEvaluation?.reasoning).not.toContain("15,000");
@@ -961,7 +970,7 @@ describe("audit slice 2: the pack states saved facts and today's tax year", () =
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
       baseline: userProfileToSavedBaseline({
         employmentType: "self-employed",
-        annualSalary: 40000,
+        annualSalary: 40_000,
       }),
       taxRecords: [
         {
@@ -970,14 +979,16 @@ describe("audit slice 2: the pack states saved facts and today's tax year", () =
           source: "self-employed",
           category: "self_employed_income",
           name: "Trading income",
-          amount: 40000,
+          amount: 40_000,
           frequency: "annual",
           date: "2026-05-01",
         },
       ],
     });
     const ledger = pack.taxSummary.selfAssessmentLedgerSummary;
-    if (!ledger || !isSelfAssessmentEstimated(ledger)) throw new Error("expected a ledger");
+    if (!ledger || !isSelfAssessmentEstimated(ledger)) {
+      throw new Error("expected a ledger");
+    }
     expect(ledger.effectivePayeSalary).toBe(0);
     expect(Math.round(ledger.netAdditionalTaxToPay)).toBe(6872);
   });
@@ -991,7 +1002,7 @@ describe("PR 785 review: the pack follows the one estimate rule (estimateInputsF
     source: "rental" as const,
     category: "rental_income",
     name: "Rent",
-    amount: 10000,
+    amount: 10_000,
     frequency: "annual" as const,
     date: "2026-05-01",
   };
@@ -1007,7 +1018,7 @@ describe("PR 785 review: the pack follows the one estimate rule (estimateInputsF
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
       baseline: userProfileToSavedBaseline({
         employmentType: "self-employed",
-        annualSalary: 40000,
+        annualSalary: 40_000,
       }),
       taxRecords: [rent],
     });
@@ -1040,7 +1051,7 @@ describe("PR 785 review: the pack follows the one estimate rule (estimateInputsF
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
       baseline: userProfileToSavedBaseline({
         employmentType: "employed",
-        annualSalary: 30000,
+        annualSalary: 30_000,
         pensionPercent: 0,
       }),
       taxRecords: [rent],
@@ -1052,7 +1063,7 @@ describe("PR 785 review: the pack follows the one estimate rule (estimateInputsF
     // 5% saved, salary sacrifice never answered: the pack does not pass a stand-in false as fact.
     const pack = buildFlumpAiContextPack({
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
-      baseline: userProfileToSavedBaseline({ annualSalary: 30000, pensionPercent: 5 }),
+      baseline: userProfileToSavedBaseline({ annualSalary: 30_000, pensionPercent: 5 }),
     });
     expect(pack.baseline).not.toHaveProperty("isSalarySacrifice");
     const tx = pack.taxSummary.ukTaxCalculation;
@@ -1063,7 +1074,7 @@ describe("PR 785 review: the pack follows the one estimate rule (estimateInputsF
     const saved = buildFlumpAiContextPack({
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
       baseline: userProfileToSavedBaseline({
-        annualSalary: 30000,
+        annualSalary: 30_000,
         pensionPercent: 5,
         isSalarySacrifice: true,
       }),
@@ -1075,7 +1086,7 @@ describe("PR 785 review: the pack follows the one estimate rule (estimateInputsF
   it("states the no-pension assumption when a salary is saved but no pension rate (item 4)", () => {
     const pack = buildFlumpAiContextPack({
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
-      baseline: userProfileToSavedBaseline({ annualSalary: 30000, pensionPercent: null }),
+      baseline: userProfileToSavedBaseline({ annualSalary: 30_000, pensionPercent: null }),
     });
     const tx = pack.taxSummary.ukTaxCalculation;
     expect("assumptions" in tx && tx.assumptions).toEqual([
@@ -1087,7 +1098,7 @@ describe("PR 785 review: the pack follows the one estimate rule (estimateInputsF
     // A saved 0% is a fact, not an assumption.
     const saved = buildFlumpAiContextPack({
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
-      baseline: userProfileToSavedBaseline({ annualSalary: 30000, pensionPercent: 0 }),
+      baseline: userProfileToSavedBaseline({ annualSalary: 30_000, pensionPercent: 0 }),
     });
     expect(saved.taxSummary.ukTaxCalculation).not.toHaveProperty("assumptions");
     expect(formatAiContextPackMarkdown(saved)).not.toContain("**Assumption:**");
@@ -1099,7 +1110,7 @@ describe("PR 785 review: the pack follows the one estimate rule (estimateInputsF
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
       baseline: userProfileToSavedBaseline({
         employmentType: "self-employed",
-        annualSalary: 40000,
+        annualSalary: 40_000,
       }),
     });
     expect(pack.taxSummary.ukTaxCalculation).toEqual({ notApplicable: "selfEmployed" });
@@ -1169,13 +1180,19 @@ describe("the pack takes its shared figures from the financial picture (audit sl
       { id: "i1", name: "Cash ISA", type: "Saving", balance: 6000, monthlyContribution: 500 },
     ]);
     // 20,000 - 4,000 = 16,000 remaining.
-    expect(pack.isaAllowance).toEqual({ allowanceGbp: 20000, usedGbp: 4000, remainingGbp: 16000 });
+    expect(pack.isaAllowance).toEqual({
+      allowanceGbp: 20_000,
+      usedGbp: 4000,
+      remainingGbp: 16_000,
+    });
     // With a saved salary the tax calculation carries the same picture figures.
     const tx = pack.taxSummary.ukTaxCalculation;
-    if (!isUkTaxCalculated(tx)) throw new Error("expected a salary tax calculation");
+    if (!isUkTaxCalculated(tx)) {
+      throw new Error("expected a salary tax calculation");
+    }
     expect(tx.allowances.isaAllowanceUsedGbp).toBe(4000);
-    expect(tx.allowances.isaAllowanceGbp).toBe(20000);
-    expect(tx.allowances.isaAllowanceRemainingGbp).toBe(16000);
+    expect(tx.allowances.isaAllowanceGbp).toBe(20_000);
+    expect(tx.allowances.isaAllowanceRemainingGbp).toBe(16_000);
     expect(formatAiContextPackMarkdown(pack)).toContain(
       "**ISA allowance used this tax year:** £4,000 of £20,000",
     );
@@ -1190,7 +1207,11 @@ describe("the pack takes its shared figures from the financial picture (audit sl
     );
     expect(pack.taxSummary.ukTaxCalculation).toEqual({ notSet: ["annualSalary"] });
     // 20,000 - 4,000 = 16,000 remaining.
-    expect(pack.isaAllowance).toEqual({ allowanceGbp: 20000, usedGbp: 4000, remainingGbp: 16000 });
+    expect(pack.isaAllowance).toEqual({
+      allowanceGbp: 20_000,
+      usedGbp: 4000,
+      remainingGbp: 16_000,
+    });
     const md = formatAiContextPackMarkdown(pack);
     expect(md).toContain("- **Salary before tax:** Not set");
     expect(md).toContain("**ISA allowance used this tax year:** £4,000 of £20,000");
@@ -1217,7 +1238,7 @@ describe("the pack takes its shared figures from the financial picture (audit sl
 
   it("says the savings rate is not set when a saver has no saved rate, never 0% AER", () => {
     // £10,000 saver with no interest rate stored: an unknown rate is not 0%, so no average.
-    const pack = build([{ id: "s1", name: "Easy access", type: "Saving", balance: 10000 }]);
+    const pack = build([{ id: "s1", name: "Easy access", type: "Saving", balance: 10_000 }]);
     expect(pack.portfolio.weightedSavingsRate).toBeNull();
     const md = formatAiContextPackMarkdown(pack);
     expect(md).toContain("**Average savings rate:** not set");
@@ -1227,20 +1248,20 @@ describe("the pack takes its shared figures from the financial picture (audit sl
   it("states the balance-weighted savings rate when savings exist", () => {
     // (£10,000 x 4% + £30,000 x 2%) / £40,000 = (400 + 600) / 40,000 = 2.5%.
     const pack = build([
-      { id: "s1", name: "A", type: "Saving", balance: 10000, interestRate: 4 },
-      { id: "s2", name: "B", type: "Saving", balance: 30000, interestRate: 2 },
+      { id: "s1", name: "A", type: "Saving", balance: 10_000, interestRate: 4 },
+      { id: "s2", name: "B", type: "Saving", balance: 30_000, interestRate: 2 },
     ]);
     expect(pack.portfolio.weightedSavingsRate).toBe(2.5);
-    expect(pack.portfolio.totalSavings).toBe(40000);
+    expect(pack.portfolio.totalSavings).toBe(40_000);
   });
 
   it("uses the saved Student Loan account balance, not a fixed £15,000", () => {
     const baseline = { ...DEFAULT_FINANCIAL_BASELINE, studentLoanPlan: "PLAN_2" as const };
     const withLoan = build(
-      [{ id: "sl", name: "Student loan", type: "Student Loan", balance: 27000 }],
+      [{ id: "sl", name: "Student loan", type: "Student Loan", balance: 27_000 }],
       { baseline },
     );
-    expect(withLoan.portfolio.totalStudentLoans).toBe(27000);
+    expect(withLoan.portfolio.totalStudentLoans).toBe(27_000);
     expect(withLoan.debtSummary.studentLoanEvaluation?.reasoning).toContain("£27,000 balance");
 
     const none = build([], { baseline });
@@ -1267,8 +1288,8 @@ describe("the pack takes its shared figures from the financial picture (audit sl
     const accounts = [{ id: "cur", name: "Current", type: "Current", balance: 900 }];
     const picture = buildFinancialPicture(financialPictureInputFromRows({ accounts }), { asOf });
     // A marker value no sum of these rows gives, so the test shows which picture was read.
-    const given = { ...picture, netWorth: { ...picture.netWorth, netWorth: 12345 } };
+    const given = { ...picture, netWorth: { ...picture.netWorth, netWorth: 12_345 } };
     expect(build(accounts).portfolio.netWorth).toBe(900);
-    expect(build(accounts, { picture: given }).portfolio.netWorth).toBe(12345);
+    expect(build(accounts, { picture: given }).portfolio.netWorth).toBe(12_345);
   });
 });

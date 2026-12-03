@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
-import { PortfolioSnapshot, type RawAccount } from "../../portfolio.js";
+import { PortfolioSnapshot } from "../../portfolio.js";
+import type { RawAccount } from "../../portfolio.js";
 import { budgetEntryFromRow } from "../build.js";
 import { figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
 import { selectBudgetTotals } from "./budget-totals.js";
@@ -39,7 +40,7 @@ const saver = (over: Partial<RawAccount> = {}): RawAccount => ({
   id: "saver",
   name: "Easy access saver",
   type: "Saving",
-  balance: 10000,
+  balance: 10_000,
   interestRate: 4,
   monthlyContribution: 500,
   ...over,
@@ -77,7 +78,7 @@ const debtLine = (accountId: string | null, over: Partial<BudgetEntryItem> = {})
   });
 
 /** Resolves with no salary saved, so no take-home line joins the rows under test. */
-const resolve = (budget: BudgetEntryItem[], accounts: RawAccount[]) =>
+const resolve = (budget: Array<BudgetEntryItem>, accounts: Array<RawAccount>) =>
   withLinkedBudgetRows(budget, {
     takeHome: figureUnknown<TakeHome>(["annualSalary"], "not-set"),
     housing: null,
@@ -101,7 +102,9 @@ describe("withLinkedBudgetRows: savings and debt lines (audit slice 5)", () => {
     });
     expect(shadowedRowIds).toEqual(["save"]);
     const totals = selectBudgetTotals(rows);
-    if (!isFigureKnown(totals)) throw new Error("expected known");
+    if (!isFigureKnown(totals)) {
+      throw new Error("expected known");
+    }
     // Income 2,000; savings 500; left over 2,000 - 500 = 1,500.
     expect(totals.value.savings).toBe(500);
     expect(totals.value.surplus).toBe(1500);
@@ -126,7 +129,9 @@ describe("withLinkedBudgetRows: savings and debt lines (audit slice 5)", () => {
       [saver({ ownership: "joint", sharePercent: 40 })],
     );
     const totals = selectBudgetTotals(rows);
-    if (!isFigureKnown(totals)) throw new Error("expected known");
+    if (!isFigureKnown(totals)) {
+      throw new Error("expected known");
+    }
     // 500 x 40% = 200, not 200 x 50% = 100.
     expect(totals.value.savings).toBe(200);
   });
@@ -243,7 +248,7 @@ describe("a budget with every kind of linked line, hand-worked (audit slice 5)",
   // a car loan at £180 a month (both linked), £100 of flexible spending. The saver is joint at
   // 40%; the loan is sole in one case and joint at 50% of a £360 payment in the other, which is
   // £180 either way, so both budgets have the same figures.
-  const budget: BudgetEntryItem[] = [
+  const budget: Array<BudgetEntryItem> = [
     row({ id: "pay", category: "income", isIncome: true, linkKind: "take_home" }),
     row({ id: "rent", category: "housing", name: "Rent", linkKind: "housing" }),
     row({ id: "bills", amount: 300 }),
@@ -265,7 +270,9 @@ describe("a budget with every kind of linked line, hand-worked (audit slice 5)",
     });
 
     const totals = selectBudgetTotals(rows);
-    if (!isFigureKnown(totals)) throw new Error("expected known");
+    if (!isFigureKnown(totals)) {
+      throw new Error("expected known");
+    }
     // Income 2,500. Essentials: rent 900 + bills 300 + loan 180 = 1,380. Savings: 500 x 40% = 200.
     // Discretionary 100. Left over: 2,500 - 1,380 - 100 - 200 = 820.
     expect(totals.value).toMatchObject({
@@ -278,7 +285,9 @@ describe("a budget with every kind of linked line, hand-worked (audit slice 5)",
     });
 
     const sts = selectSafeToSpend(takeHome(2500), rows, snapshot);
-    if (!isFigureKnown(sts)) throw new Error("expected known");
+    if (!isFigureKnown(sts)) {
+      throw new Error("expected known");
+    }
     // Essentials less debt: 900 + 300 = 1,200. Debt: max(180 minimum, 180 budgeted) = 180.
     // Safe to spend: 2,500 - 1,200 - 180 - 200 = 920 a month, from the same 2,500 as left over.
     expect(sts.value.commitments.total).toBe(1380);
@@ -286,7 +295,9 @@ describe("a budget with every kind of linked line, hand-worked (audit slice 5)",
     expect(sts.value.incomeMonthly).toBe(totals.value.income);
 
     const cover = selectMonthsOfCover(rows, snapshot);
-    if (!isFigureKnown(cover)) throw new Error("expected known");
+    if (!isFigureKnown(cover)) {
+      throw new Error("expected known");
+    }
     // Cash: the saver's 10,000 x 40% = 4,000. 4,000 / 1,380 = 2.898..., 2.9 months.
     expect(cover.value.liquidCash).toBe(4000);
     expect(cover.value.months).toBe(2.9);

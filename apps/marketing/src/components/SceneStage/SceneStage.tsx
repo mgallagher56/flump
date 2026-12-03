@@ -1,6 +1,7 @@
 import { createFrameRateCheck, usePrefersReducedMotion, useScenePower } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { type FC, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC, ReactNode, RefObject } from "react";
 import { useStillMotion } from "../../context/StillMotionContext";
 import { stage, still } from "./SceneStage.styles";
 
@@ -92,7 +93,9 @@ export const SceneStage: FC<SceneStageProps> = ({
   useEffect(() => {
     const watched = watchRef.current;
     const container = stageRef.current;
-    if (!live || !watched || !container) return;
+    if (!live || !watched || !container) {
+      return;
+    }
     let cancelled = false;
     let handle: SceneHandle | null = null;
 
@@ -104,10 +107,14 @@ export const SceneStage: FC<SceneStageProps> = ({
           running: runningRef.current,
           onVerdict: (verdict) => reportFps(verdict.fps),
           onLost: () => {
-            if (!cancelled) setFailed(true);
+            if (!cancelled) {
+              setFailed(true);
+            }
           },
           onFirstFrame: () => {
-            if (!cancelled) setDrawn(true);
+            if (!cancelled) {
+              setDrawn(true);
+            }
           },
         })
         .then((created) => {
@@ -120,13 +127,16 @@ export const SceneStage: FC<SceneStageProps> = ({
           created.setRunning(runningRef.current);
         })
         .catch(() => {
-          if (!cancelled) setFailed(true);
+          if (!cancelled) {
+            setFailed(true);
+          }
         });
     };
 
     let observer: IntersectionObserver | undefined;
-    if (typeof IntersectionObserver === "undefined") begin();
-    else {
+    if (typeof IntersectionObserver === "undefined") {
+      begin();
+    } else {
       observer = new IntersectionObserver(
         (entries) => {
           if (entries.some((entry) => entry.isIntersecting)) {
@@ -154,7 +164,9 @@ export const SceneStage: FC<SceneStageProps> = ({
 
   // A theme change re-reads the tokens.
   useEffect(() => {
-    if (!live) return;
+    if (!live) {
+      return;
+    }
     const observer = new MutationObserver(() => handleRef.current?.refreshColours());
     observer.observe(document.documentElement, {
       attributes: true,

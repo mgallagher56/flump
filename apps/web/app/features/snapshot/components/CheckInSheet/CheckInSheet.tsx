@@ -10,9 +10,11 @@ import {
   Sheet,
   StatusBadge,
 } from "@repo/ui";
-import { type FC, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { buildCheckInSummary, type CheckInAccountInput } from "../../checkInModel";
+import { buildCheckInSummary } from "../../checkInModel";
+import type { CheckInAccountInput } from "../../checkInModel";
 import {
   CHECK_IN_COPY,
   keepRestLabel,
@@ -21,16 +23,15 @@ import {
   statusText,
 } from "../../snapshotCopy";
 import {
-  type AccountDetailInput,
   addMonths,
   buildCheckInRows,
   buildSnapshotPayload,
   compareMonths,
   formatMonth,
   latestUnrecordedMonth,
-  type MonthKey,
   recordedMonthSet,
 } from "../../snapshotModel";
+import type { AccountDetailInput, MonthKey } from "../../snapshotModel";
 import { useBelowMd } from "../../useBelowMd";
 import { useCheckIn } from "../../useCheckIn";
 import type { SaveSnapshot } from "../../useSaveSnapshot";
@@ -60,8 +61,8 @@ export interface CheckInSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Loans and mortgages may carry their rate, payment, term and fixed-rate end. */
-  accounts: readonly CheckInAccountInput[];
-  accountDetails: readonly AccountDetailInput[];
+  accounts: ReadonlyArray<CheckInAccountInput>;
+  accountDetails: ReadonlyArray<AccountDetailInput>;
   /** The current Europe/London month. */
   currentMonth: MonthKey;
   /** "checkIn" records the current month; "backfill" lets the user pick any earlier month. */
@@ -88,10 +89,12 @@ const CHECK_IN_TITLE = "Monthly check-in";
  * The first of these elements that is shown (a page can hold one check-in button for phones and
  * one from md, with CSS hiding the other), for `returnFocusTo`.
  */
-export const firstShownElement = (ids: readonly string[]) => (): HTMLElement | null => {
+export const firstShownElement = (ids: ReadonlyArray<string>) => (): HTMLElement | null => {
   for (const id of ids) {
     const el = document.getElementById(id);
-    if (el && el.getClientRects().length > 0) return el;
+    if (el && el.getClientRects().length > 0) {
+      return el;
+    }
   }
   return ids.map((id) => document.getElementById(id)).find((el) => el !== null) ?? null;
 };
@@ -153,15 +156,21 @@ const MonthlyCheckInSheet: FC<CheckInSheetProps> = ({
   // focus; with none left the summary shows, and "Change a balance" still corrects any figure.
   const keepRest = async () => {
     const count = await checkIn.keepRest();
-    if (count === 0) return;
+    if (count === 0) {
+      return;
+    }
     const next = checkIn.steps.findIndex(
       (s) => !checkIn.keepable.includes(s) && !checkIn.isDone(s.accountId),
     );
     const target = next === -1 ? null : checkIn.steps[next];
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     // On a phone the card moves to it and focuses its field as it shows; the field is focused here
     // too, so the focus never drops to the page when the Keep button goes away.
-    if (phone) checkIn.setIndex(next);
+    if (phone) {
+      checkIn.setIndex(next);
+    }
     setTimeout(() => focusCheckInStep(target.accountId), 0);
   };
   const keepCount = checkIn.keepable.length;
@@ -173,7 +182,9 @@ const MonthlyCheckInSheet: FC<CheckInSheetProps> = ({
   );
 
   const handleOpenChange = (next: boolean) => {
-    if (!next && checkIn.takeDirty()) onSave.refresh?.();
+    if (!next && checkIn.takeDirty()) {
+      onSave.refresh?.();
+    }
     onOpenChange(next);
   };
 
@@ -313,7 +324,9 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
 
   // Reseed whenever the sheet opens or the month changes, so the prefill matches the month shown.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     setValues(Object.fromEntries(rows.map((r) => [r.accountId, r.prefill])));
   }, [open, rows]);
 
@@ -322,7 +335,9 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
   const openingMonthRef = useRef(openingMonth);
   openingMonthRef.current = openingMonth;
   useEffect(() => {
-    if (open) setMonth(openingMonthRef.current);
+    if (open) {
+      setMonth(openingMonthRef.current);
+    }
   }, [open]);
 
   const isCurrentMonth = month === currentMonth;
@@ -346,16 +361,22 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
   const pickMonth = (nextYear: string, nextMonth: string) => {
     let next: MonthKey = `${nextYear}-${nextMonth}`;
     // Back-fill is for earlier months only; clamp a pick at or after this month to last month.
-    if (compareMonths(next, latestPast) > 0) next = latestPast;
+    if (compareMonths(next, latestPast) > 0) {
+      next = latestPast;
+    }
     setMonth(next);
   };
 
   const handleSave = async () => {
-    if (saved === 0 || pending) return;
+    if (saved === 0 || pending) {
+      return;
+    }
     setPending(true);
     const ok = await onSave({ month, payload, saved, skipped });
     setPending(false);
-    if (ok) onOpenChange(false);
+    if (ok) {
+      onOpenChange(false);
+    }
   };
 
   const title = isBackfill ? "Add an earlier month" : `Monthly check-in: ${formatMonth(month)}`;

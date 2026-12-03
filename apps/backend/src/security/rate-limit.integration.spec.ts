@@ -1,13 +1,5 @@
-import {
-  type CanActivate,
-  Controller,
-  type ExecutionContext,
-  Get,
-  type INestApplication,
-  Injectable,
-  Post,
-  UseGuards,
-} from "@nestjs/common";
+import { Controller, Get, Injectable, Post, UseGuards } from "@nestjs/common";
+import type { CanActivate, ExecutionContext, INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { RateLimit, SkipRateLimit } from "../../src/security";
@@ -24,7 +16,9 @@ class FakeAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest();
     const id = req.headers["x-test-user"];
-    if (typeof id === "string") req.user = { id };
+    if (typeof id === "string") {
+      req.user = { id };
+    }
     return true;
   }
 }
@@ -75,7 +69,7 @@ describe("rate limiting (E20-N13)", () => {
 
   // Sequential chunks of parallel requests: fast, without exhausting the listen backlog.
   const burst = async (n: number, method: string, path: string, user?: string) => {
-    const out: Response[] = [];
+    const out: Array<Response> = [];
     for (let sent = 0; sent < n; sent += 20) {
       const size = Math.min(20, n - sent);
       out.push(
@@ -135,7 +129,7 @@ describe("per-IP ceiling (E20-N13)", () => {
     await fresh.listen(0, "127.0.0.1");
     try {
       const url = `${await fresh.getUrl()}/things`;
-      let status: number[] = [];
+      let status: Array<number> = [];
       for (let sent = 0; sent < 300; sent += 20) {
         const batch = await Promise.all(Array.from({ length: 20 }, () => fetch(url)));
         status = status.concat(batch.map((r) => r.status));
@@ -156,8 +150,11 @@ describe("per-IP ceiling keyed by the signed client IP (M9)", () => {
   const saved = process.env[CLIENT_IP_KEY_ENV];
 
   afterAll(() => {
-    if (saved === undefined) delete process.env[CLIENT_IP_KEY_ENV];
-    else process.env[CLIENT_IP_KEY_ENV] = saved;
+    if (saved === undefined) {
+      delete process.env[CLIENT_IP_KEY_ENV];
+    } else {
+      process.env[CLIENT_IP_KEY_ENV] = saved;
+    }
   });
 
   it("gives each signed browser address its own bucket; a bad signature keys on the socket", async () => {
@@ -172,7 +169,7 @@ describe("per-IP ceiling keyed by the signed client IP (M9)", () => {
       const url = `${await fresh.getUrl()}/things`;
       const as = (ip: string, sig = signClientIp(KEY, ip)) =>
         fetch(url, { headers: { [CLIENT_IP_HEADER]: ip, [CLIENT_IP_SIG_HEADER]: sig } });
-      let status: number[] = [];
+      let status: Array<number> = [];
       for (let sent = 0; sent < 300; sent += 20) {
         const batch = await Promise.all(Array.from({ length: 20 }, () => as("203.0.113.7")));
         status = status.concat(batch.map((r) => r.status));

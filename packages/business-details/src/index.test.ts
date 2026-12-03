@@ -2,7 +2,6 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   assertLaunchReady,
   BUSINESS_DETAILS,
-  type BusinessDetails,
   companyLine,
   formatPrice,
   hasUpcomingAcceptanceChange,
@@ -17,11 +16,13 @@ import {
   versionInEffect,
   versionsAtLeastInEffect,
 } from "./index";
+import type { BusinessDetails } from "./index";
 
 const realDetails = (): BusinessDetails => {
   const clone = structuredClone(BUSINESS_DETAILS);
-  for (const key of Object.keys(clone) as (keyof BusinessDetails)[])
+  for (const key of Object.keys(clone) as Array<keyof BusinessDetails>) {
     clone[key].isPlaceholder = false;
+  }
   return clone;
 };
 
@@ -46,7 +47,7 @@ describe("BUSINESS_DETAILS", () => {
 });
 
 describe("BUSINESS_DETAILS shape for the launch guard", () => {
-  const stringKeys = (Object.keys(BUSINESS_DETAILS) as (keyof BusinessDetails)[]).filter(
+  const stringKeys = (Object.keys(BUSINESS_DETAILS) as Array<keyof BusinessDetails>).filter(
     (key) => key !== "price",
   );
 
@@ -70,7 +71,9 @@ describe("BUSINESS_DETAILS shape for the launch guard", () => {
       /^0+$/.test(value) || value.endsWith(".invalid") || /to be confirmed/i.test(value);
     for (const key of stringKeys) {
       const field = BUSINESS_DETAILS[key];
-      if (isStandIn(field.value as string)) expect(field.isPlaceholder, key).toBe(true);
+      if (isStandIn(field.value as string)) {
+        expect(field.isPlaceholder, key).toBe(true);
+      }
     }
   });
 });
@@ -160,7 +163,9 @@ describe("legal pages", () => {
       const versions = page.history.map((entry) => entry.version);
       expect(new Set(versions).size, page.key).toBe(versions.length);
       const dates = page.history.map((entry) => entry.effectiveFrom);
-      for (const date of dates) expect(date, page.key).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      for (const date of dates) {
+        expect(date, page.key).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      }
       // Newest first: each version applies no earlier than the one after it.
       expect([...dates].sort().reverse(), page.key).toEqual(dates);
     }

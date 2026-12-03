@@ -1,5 +1,6 @@
 import type { VerifiedToken } from "@flump/mcp";
-import { type CanActivate, type ExecutionContext, HttpException, Injectable } from "@nestjs/common";
+import { HttpException, Injectable } from "@nestjs/common";
+import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { McpService } from "./mcp.service";
 
@@ -23,7 +24,9 @@ export class McpPatGuard implements CanActivate {
     const outcome = await this.mcpService.getHttpHandler().authenticateExpress(req);
     if (!outcome.ok) {
       const res = http.getResponse<Response>();
-      for (const [name, value] of Object.entries(outcome.headers ?? {})) res.setHeader(name, value);
+      for (const [name, value] of Object.entries(outcome.headers ?? {})) {
+        res.setHeader(name, value);
+      }
       // The filter turns `error` into the response `code`. 400, 401 and 429 use the API's own
       // codes for those statuses; the kill switch and Origin refusals keep their named codes.
       const { error, message } = outcome.body as { error?: string; message?: string };

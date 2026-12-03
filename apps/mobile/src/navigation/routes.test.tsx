@@ -1,5 +1,6 @@
 import { userEvent } from "@testing-library/react-native";
-import { router as appRouter, type Href, Stack } from "expo-router";
+import { router as appRouter, Stack } from "expo-router";
+import type { Href } from "expo-router";
 import { act, renderRouter, screen, testRouter } from "expo-router/testing-library";
 import { Linking } from "react-native";
 import TabsLayout from "../../app/(app)/(tabs)/_layout";
@@ -19,7 +20,8 @@ import SettingsProfileRoute from "../../app/(app)/settings/profile";
 import SettingsSecurityRoute from "../../app/(app)/settings/security";
 import type { Session } from "../auth/session";
 import type { SessionState } from "../auth/sessionMachine";
-import { type AppSession, SessionProvider } from "../auth/SessionProvider";
+import { SessionProvider } from "../auth/SessionProvider";
+import type { AppSession } from "../auth/SessionProvider";
 import { Text } from "../components/Text";
 import { signOutConfirmMessage } from "../copy/auth";
 import type { ApiClient } from "../data/apiClient";
@@ -51,7 +53,9 @@ function fakeSession(initial: SessionState) {
   };
   const set = (next: SessionState) => {
     state = next;
-    for (const l of listeners) l(state);
+    for (const l of listeners) {
+      l(state);
+    }
   };
   return { session: session as unknown as Session & typeof session, set };
 }
@@ -219,7 +223,7 @@ describe("the signed-in routes", () => {
       { status: "signedIn" },
       household([
         { name: "Current account", type: "Current", balance: 3000, oct: 2800 },
-        { name: "Student loan", type: "Student Loan", balance: -38500, oct: -38620 },
+        { name: "Student loan", type: "Student Loan", balance: -38_500, oct: -38_620 },
       ]),
     );
     await userEvent.setup().press(await screen.findByRole("link", { name: "Change what counts" }));
@@ -370,7 +374,7 @@ describe("the signed-in routes", () => {
     const ask = async () => {
       await user.press(screen.getByRole("button", { name: "Sign out" }));
       const call = alert.mock.calls.at(-1) ?? [];
-      return call as [string, string, { text: string; onPress?: () => void }[]];
+      return call as [string, string, Array<{ text: string; onPress?: () => void }>];
     };
     const [title, message, buttons] = await ask();
     // The dialog's own words for this platform (Jest runs as iOS), not a direct sign-out.

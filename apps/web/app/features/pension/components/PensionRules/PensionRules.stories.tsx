@@ -7,7 +7,7 @@ const meta: Meta<typeof PensionRules> = {
   title: "3. Patterns/Pension/PensionRules",
   component: PensionRules,
   parameters: { layout: "padded" },
-  args: { annualPaidIn: 6_380, methodSet: true, isSalarySacrifice: true, passEmployerNi: true },
+  args: { annualPaidIn: 6380, methodSet: true, isSalarySacrifice: true, passEmployerNi: true },
 };
 
 export default meta;

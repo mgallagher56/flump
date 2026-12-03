@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
 import { applyPersona } from "../../support/personas";
@@ -23,16 +24,20 @@ const api = (page: Page, path: string, method = "GET", body?: unknown) =>
         headers: { "Content-Type": "application/json", "x-flump-request": "1" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      if (!response.ok) throw new Error(`${method} ${path} ${response.status}`);
+      if (!response.ok) {
+        throw new Error(`${method} ${path} ${response.status}`);
+      }
       return (await response.json()) as unknown;
     },
     { path, method, body },
   );
 
 const findEasy = async (page: Page) => {
-  const accounts = (await api(page, "/accounts")) as Account[];
+  const accounts = (await api(page, "/accounts")) as Array<Account>;
   const easy = accounts.find((a) => a.name === "Easy access savings");
-  if (!easy) throw new Error("homeowner persona has no Easy access savings account");
+  if (!easy) {
+    throw new Error("homeowner persona has no Easy access savings account");
+  }
   return easy;
 };
 

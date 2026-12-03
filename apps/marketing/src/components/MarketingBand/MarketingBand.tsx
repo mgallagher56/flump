@@ -1,7 +1,9 @@
 import { cx } from "@repo/ui/styled-system/css";
 import type { FC } from "react";
-import { BubbleField, type BubbleFit, type BubbleLayout } from "../BubbleField";
-import { MarketingSection, type MarketingSectionProps } from "../MarketingSection";
+import { BubbleField } from "../BubbleField";
+import type { BubbleFit, BubbleLayout } from "../BubbleField";
+import { MarketingSection } from "../MarketingSection";
+import type { MarketingSectionProps } from "../MarketingSection";
 import { band, bubbleLayer } from "./MarketingBand.styles";
 
 export interface MarketingBandProps extends MarketingSectionProps {

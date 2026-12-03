@@ -43,7 +43,9 @@ function samePage(request: Request): string {
 
 /** A full page load: a GET that is not a client navigation's `.data` request. */
 function isDocumentRequest(request: Request): boolean {
-  if (request.method !== "GET") return false;
+  if (request.method !== "GET") {
+    return false;
+  }
   const { pathname } = new URL(request.url);
   return !pathname.endsWith(".data") && !isUngatedPath(pathname);
 }
@@ -60,16 +62,22 @@ function isDocumentRequest(request: Request): boolean {
  */
 export const inviteGateMiddleware: MiddlewareFunction<Response> = async (args, next) => {
   const { request, context } = args;
-  if (!isDocumentRequest(request) || !(await isInviteOnly())) return next();
+  if (!isDocumentRequest(request) || !(await isInviteOnly())) {
+    return next();
+  }
   const session = await getAuthSession(args as unknown as LoaderFunctionArgs, {
     ensureSignedIn: false,
   });
-  if (!session.accessToken || !session.user) return next();
+  if (!session.accessToken || !session.user) {
+    return next();
+  }
   try {
     await loadRootProfile(context, session.accessToken, request.signal);
   } catch (error) {
     // Only "not invited" stops the request; any other failure is the root loader's to handle.
-    if (!(error instanceof BackendError && error.kind === "not-invited")) return next();
+    if (!(error instanceof BackendError && error.kind === "not-invited")) {
+      return next();
+    }
     // A pending invite (sign-up did not come back to /invite): redeem it here once, then start
     // the page again. Joined opens the app; otherwise the cookie is dropped (so a rate limit is not
     // spent again on every page) and the page loads again as not invited, whose wording says to

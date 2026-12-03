@@ -43,9 +43,13 @@ import { FinanceService } from "./finance.service";
  */
 function resolveDetailsOption(query: unknown): AccountDetailsOption {
   const raw = (query ?? {}) as Record<string, unknown>;
-  if (raw.details === undefined) return "all";
+  if (raw.details === undefined) {
+    return "all";
+  }
   const parsed = AccountDetailsOption.safeParse(raw.details);
-  if (parsed.success) return parsed.data;
+  if (parsed.success) {
+    return parsed.data;
+  }
   throw new BadRequestException({
     code: "validation_failed",
     message: "Request failed validation",
@@ -183,7 +187,9 @@ export class FinanceController {
     @Res({ passthrough: true }) res?: Response,
   ) {
     const view = await this.financeService.getAccountGoal(req.user.id, id);
-    if (view.updatedAt) setEtag(res, view.updatedAt);
+    if (view.updatedAt) {
+      setEtag(res, view.updatedAt);
+    }
     return { goal: view.goal };
   }
 

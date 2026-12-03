@@ -14,10 +14,12 @@ const US_SPELLING = /\b[A-Z]?[a-z]{2,}(?:iz(?:e|es|ed|ing)|ization)\b/g;
 // Legitimate words that merely end in -ize.
 const ALLOWED = new Set(["resize", "resized", "resizes", "prize", "seize", "capsize", "baptize"]);
 
-const collect = (dir: string): string[] =>
+const collect = (dir: string): Array<string> =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return collect(full);
+    if (entry.isDirectory()) {
+      return collect(full);
+    }
     const isSource = /\.tsx?$/.test(entry.name) && !/\.(test|stories)\.tsx?$/.test(entry.name);
     return isSource ? [full] : [];
   });
@@ -40,7 +42,7 @@ describe("UK spelling in widget, sandbox and debt dialog copy", () => {
     "%s has no -ize/-izing spellings",
     (_name, file) => {
       const hits = (
-        readFileSync(file, "utf8").replace(ENGINE_STAGE_KEY, '""').match(US_SPELLING) ?? []
+        readFileSync(file, "utf8").replaceAll(ENGINE_STAGE_KEY, '""').match(US_SPELLING) ?? []
       ).filter((word) => !ALLOWED.has(word.toLowerCase()));
       expect(hits).toEqual([]);
     },

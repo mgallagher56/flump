@@ -21,8 +21,8 @@ const meta: Meta<typeof ProgressBar> = {
   ],
   args: {
     label: "£20,000 ISA annual allowance",
-    value: 12000,
-    max: 20000,
+    value: 12_000,
+    max: 20_000,
     showPercent: true,
     variant: "positive",
   },
@@ -49,14 +49,14 @@ export const Positive: Story = {
 
 export const Warning: Story = {
   args: {
-    value: 18500,
+    value: 18_500,
     variant: "warning",
   },
 };
 
 export const Danger: Story = {
   args: {
-    value: 20000,
+    value: 20_000,
     variant: "danger",
     valueDisplay: "£20,000 of £20,000 used",
     valueText: "Allowance fully used",
@@ -64,7 +64,7 @@ export const Danger: Story = {
 };
 
 export const Primary: Story = {
-  args: { variant: "primary", value: 4500, max: 12000, showPercent: false },
+  args: { variant: "primary", value: 4500, max: 12_000, showPercent: false },
 };
 
 export const Neutral: Story = {
@@ -88,7 +88,7 @@ export const Empty: Story = {
 export const LongLabel: Story = {
   args: {
     label: "Cash ISA and stocks and shares ISA allowance used across all providers this tax year",
-    value: 15000,
+    value: 15_000,
     valueDisplay: "£15,000 of £20,000",
     valueText: "£15,000 of £20,000 used",
   },

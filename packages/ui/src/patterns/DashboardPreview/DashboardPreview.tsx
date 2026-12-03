@@ -1,11 +1,9 @@
-import {
-  buildFinancialPicture,
-  SAMPLE_HOUSEHOLDS,
-  type SampleHouseholdKey,
-} from "@flump/finance-engine";
+import { buildFinancialPicture, SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
+import type { SampleHouseholdKey } from "@flump/finance-engine";
 import { CalendarCheck, CreditCard, House } from "lucide-react";
 import type { FC, ReactElement, ReactNode } from "react";
-import { IconTile, type IconTileDomain } from "../../primitives/IconTile/IconTile";
+import { IconTile } from "../../primitives/IconTile/IconTile";
+import type { IconTileDomain } from "../../primitives/IconTile/IconTile";
 import { KpiCard } from "../../primitives/KpiCard/KpiCard";
 import { formatMoney } from "../../primitives/Money/Money";
 import {
@@ -66,7 +64,7 @@ export const DashboardPreview: FC<DashboardPreviewProps> = ({
   // The strip: what is left over, then what is owed outside the mortgage, then pensions. The
   // mortgage has its own section card, so it is not repeated here.
   const owedOutsideMortgage = consumerDebt + studentLoans;
-  const kpis: ReactElement[] = [];
+  const kpis: Array<ReactElement> = [];
   if (budget) {
     kpis.push(
       <KpiCard
@@ -100,7 +98,7 @@ export const DashboardPreview: FC<DashboardPreviewProps> = ({
     );
   }
 
-  const sections: SnapshotSectionItem[] = [];
+  const sections: Array<SnapshotSectionItem> = [];
   if (budget) {
     // Mirrors the app's Budget card: spending each month, with breathing room as its one line.
     sections.push({

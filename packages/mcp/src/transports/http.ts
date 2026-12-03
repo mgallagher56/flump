@@ -4,13 +4,10 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { FailedAuthLimiter } from "../auth/failed-auth-limiter.js";
 import type { LimitStore } from "../auth/limit-store.js";
 import { McpRateLimiter } from "../auth/rate-limiter.js";
-import {
-  AuthenticationError,
-  TokenVerifier,
-  type TokenVerifierOptions,
-  type VerifiedToken,
-} from "../auth/token-verifier.js";
-import { errorName, type McpLogger, stderrLogger } from "../logger.js";
+import { AuthenticationError, TokenVerifier } from "../auth/token-verifier.js";
+import type { TokenVerifierOptions, VerifiedToken } from "../auth/token-verifier.js";
+import { errorName, stderrLogger } from "../logger.js";
+import type { McpLogger } from "../logger.js";
 import { createFlumpMcpServer } from "../server.js";
 import type { McpAuditEvent, McpImportProvider, McpUserDataProvider } from "../types.js";
 
@@ -64,7 +61,7 @@ export interface HttpTransportOptions extends TokenVerifierOptions {
    * `Origin` header that is not listed gets 403; no `Origin` (non-browser clients) is allowed.
    * Default: empty, so any browser origin is rejected.
    */
-  allowedOrigins?: readonly string[];
+  allowedOrigins?: ReadonlyArray<string>;
   /**
    * Where the handler, its default limiters and its tools log (L6). The backend passes a Nest
    * `Logger`. Default: stderr.
@@ -114,13 +111,17 @@ export const MAX_BATCH_COUNTED = 100;
 
 /** Reads a stream up to `max` bytes; returns null when the limit is exceeded. */
 async function readLimited(stream: ReadableStream<Uint8Array> | null, max: number) {
-  if (!stream) return "";
+  if (!stream) {
+    return "";
+  }
   const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
+  const chunks: Array<Uint8Array> = [];
   let total = 0;
   for (;;) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      break;
+    }
     total += value.byteLength;
     if (total > max) {
       await reader.cancel().catch(() => undefined);
@@ -198,7 +199,9 @@ export class HttpMcpHandler {
 
   /** Awaits the usage write; a failure is logged and never fails the request. */
   private async recordUsage(verified: VerifiedToken, body: unknown): Promise<void> {
-    if (!verified.tokenId) return;
+    if (!verified.tokenId) {
+      return;
+    }
     try {
       await this.verifier.recordRequest(verified.tokenId, countToolCalls(body));
     } catch (err) {
@@ -208,8 +211,12 @@ export class HttpMcpHandler {
 
   /** 503 when the kill switch is on, 403 for a disallowed Origin, otherwise null. Runs before auth. */
   private gate(origin: unknown): { status: number; body: object } | null {
-    if (!this.isEnabled()) return { status: 503, body: DISABLED_BODY };
-    if (origin === null || origin === undefined) return null;
+    if (!this.isEnabled()) {
+      return { status: 503, body: DISABLED_BODY };
+    }
+    if (origin === null || origin === undefined) {
+      return null;
+    }
     // A non-string Origin (a repeated header arrives as an array) is never allowed.
     if (typeof origin !== "string" || !this.allowedOrigins.has(normalizeOrigin(origin))) {
       return { status: 403, body: FORBIDDEN_ORIGIN_BODY };
@@ -229,7 +236,9 @@ export class HttpMcpHandler {
    */
   async authenticateExpress(req: ExpressLikeRequest, usageBody?: unknown): Promise<McpAuthOutcome> {
     const rejected = this.gate(req.headers?.origin);
-    if (rejected) return { ok: false, ...rejected };
+    if (rejected) {
+      return { ok: false, ...rejected };
+    }
     const ip: string = req.ip ?? req.socket?.remoteAddress ?? "unknown";
     // Counted up front, atomically, so concurrent guesses cannot overshoot; a verified request
     // gives its attempt back below.
@@ -282,7 +291,9 @@ export class HttpMcpHandler {
         };
       }
       // Not a guess: the verifier or a later step failed for another reason.
-      if (!verifiedOk) await this.failedAuthLimiter.forgive(ip);
+      if (!verifiedOk) {
+        await this.failedAuthLimiter.forgive(ip);
+      }
       this.logger.error(`MCP request failed: ${errorName(err)}`);
       return { ok: false, status: 400, body: GENERIC_BAD_REQUEST };
     }
@@ -298,7 +309,9 @@ export class HttpMcpHandler {
   ): Promise<void> {
     const auth = await this.authenticateExpress(req, parsedBody ?? req.body);
     if (!auth.ok) {
-      for (const [name, value] of Object.entries(auth.headers ?? {})) res.setHeader(name, value);
+      for (const [name, value] of Object.entries(auth.headers ?? {})) {
+        res.setHeader(name, value);
+      }
       res.status(auth.status).json(auth.body);
       return;
     }
@@ -375,11 +388,15 @@ export class HttpMcpHandler {
       }
 
       const declared = Number(request.headers.get("content-length"));
-      if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return payloadTooLarge();
+      if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+        return payloadTooLarge();
+      }
       let body: unknown;
       if (verified.tokenId) {
         const text = await readLimited(request.clone().body, MAX_BODY_BYTES);
-        if (text === null) return payloadTooLarge();
+        if (text === null) {
+          return payloadTooLarge();
+        }
         try {
           body = JSON.parse(text);
         } catch {
@@ -403,7 +420,9 @@ export class HttpMcpHandler {
         });
       }
       // Not a guess: the verifier or a later step failed for another reason.
-      if (!verifiedOk) await this.failedAuthLimiter.forgive(ip);
+      if (!verifiedOk) {
+        await this.failedAuthLimiter.forgive(ip);
+      }
       this.logger.error(`MCP request failed: ${errorName(err)}`);
       return new Response(JSON.stringify(GENERIC_BAD_REQUEST), {
         status: 400,

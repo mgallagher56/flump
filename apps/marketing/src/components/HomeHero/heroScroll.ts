@@ -4,7 +4,7 @@ import type { PieceKey } from "./heroData";
 import { DASH_START_WIDE, remPx, SCATTER, startPlace, WIDE_QUERY } from "./heroStart";
 
 /** Arrival order and start of each flight, in timeline units; the whole run is `TOTAL` units. */
-const FLIGHTS: readonly (readonly [PieceKey, number])[] = [
+const FLIGHTS: ReadonlyArray<readonly [PieceKey, number]> = [
   ["card", 0.8],
   ["pension", 1.6],
   ["payslip", 2.4],
@@ -93,7 +93,9 @@ export function armHeroScroll(kit: GsapKit, root: HTMLElement): () => void {
     const stage = root.querySelector<HTMLElement>("[data-hero-stage]");
     const dash = root.querySelector<HTMLElement>("[data-hero-dash]");
     const layer = root.querySelector<HTMLElement>("[data-hero-layer]");
-    if (!stage || !dash || !layer) return;
+    if (!stage || !dash || !layer) {
+      return;
+    }
     const wide = window.matchMedia(WIDE_QUERY).matches;
 
     // The server render's start state (the pieces apart, drawn by CSS) steps aside: from here GSAP
@@ -108,7 +110,9 @@ export function armHeroScroll(kit: GsapKit, root: HTMLElement): () => void {
       const piece = one(root, "data-hero-piece", k);
       const glyph = one(root, "data-hero-glyph", k);
       const row = one(root, "data-hero-row", k);
-      if (!piece || !glyph || !row) return null;
+      if (!piece || !glyph || !row) {
+        return null;
+      }
       const pr = piece.getBoundingClientRect();
       const gr = glyph.getBoundingClientRect();
       // A piece's top-left sits on the stage's centre until it is centred with xPercent and
@@ -159,7 +163,11 @@ export function armHeroScroll(kit: GsapKit, root: HTMLElement): () => void {
     ctx = gsap.context(() => {
       const tl = gsap.timeline({ paused: true, defaults: { ease: "calm" } });
       root.dataset.heroLive = "true";
-      for (const m of measured) if (m) gsap.set(m.piece, m.start);
+      for (const m of measured) {
+        if (m) {
+          gsap.set(m.piece, m.start);
+        }
+      }
       gsap.set(dash, wide ? DASH_START_WIDE : { y: 0, transformOrigin: "50% 40%" });
       gsap.set(root.querySelectorAll("[data-hero-value]"), { opacity: 0, y: 10 });
       gsap.set(root.querySelectorAll("[data-hero-slot]"), { opacity: 1 });
@@ -174,7 +182,9 @@ export function armHeroScroll(kit: GsapKit, root: HTMLElement): () => void {
           opacity: 0,
         });
       }
-      if (glint) gsap.set(glint, { xPercent: -120, opacity: 0 });
+      if (glint) {
+        gsap.set(glint, { xPercent: -120, opacity: 0 });
+      }
 
       tl.to(dash, { z: 0, rotationX: 0, y: 0, duration: 3.4, ease: "calmInOut" }, 0.1);
       if (wide) {
@@ -187,7 +197,9 @@ export function armHeroScroll(kit: GsapKit, root: HTMLElement): () => void {
       }
       for (const [index, [, start]] of FLIGHTS.entries()) {
         const m = measured[index];
-        if (!m) continue;
+        if (!m) {
+          continue;
+        }
         const peak = wide ? SCATTER[m.k].z + 50 : 40;
         tl.to(
           m.piece,
@@ -199,13 +211,19 @@ export function armHeroScroll(kit: GsapKit, root: HTMLElement): () => void {
           .to(m.piece, { z: 0, duration: FLIGHT * 0.64, ease: "calmInOut" }, start + FLIGHT * 0.36)
           .to(m.piece, { opacity: 0, duration: 0.3, ease: "none" }, start + FLIGHT - 0.22)
           .to(m.row, { opacity: 1, duration: 0.4, ease: "none" }, start + FLIGHT - 0.32);
-        if (m.bar) tl.to(m.bar, { scaleY: 1, duration: 0.5 }, start + FLIGHT - 0.2);
+        if (m.bar) {
+          tl.to(m.bar, { scaleY: 1, duration: 0.5 }, start + FLIGHT - 0.2);
+        }
       }
       for (const [key, at] of Object.entries(FIGURE_AT)) {
         const slot = one(root, "data-hero-slot", key);
         const value = one(root, "data-hero-value", key);
-        if (slot) tl.to(slot, { opacity: 0, duration: 0.3, ease: "none" }, at);
-        if (value) tl.to(value, { opacity: 1, y: 0, duration: 0.6 }, at + 0.05);
+        if (slot) {
+          tl.to(slot, { opacity: 0, duration: 0.3, ease: "none" }, at);
+        }
+        if (value) {
+          tl.to(value, { opacity: 1, y: 0, duration: 0.6 }, at + 0.05);
+        }
       }
       // The receipt's figure lifts off as the receipt leaves and becomes the tile's figure.
       if (ghost && lift) {
@@ -237,7 +255,9 @@ export function armHeroScroll(kit: GsapKit, root: HTMLElement): () => void {
       const tiltY = gsap.quickTo(layer, "rotationY", { duration: FOLLOW_S, ease: "calm" });
       const hover = window.matchMedia("(hover: hover)").matches;
       const onMove = (event: PointerEvent) => {
-        if (event.pointerType !== "mouse" || !hover) return;
+        if (event.pointerType !== "mouse" || !hover) {
+          return;
+        }
         const r = stage.getBoundingClientRect();
         const px = gsap.utils.clamp(0, 1, (event.clientX - r.left) / r.width);
         const py = gsap.utils.clamp(0, 1, (event.clientY - r.top) / r.height);
@@ -267,7 +287,9 @@ export function armHeroScroll(kit: GsapKit, root: HTMLElement): () => void {
           onEnter: () => travel(1),
           onLeaveBack: () => travel(0),
           onRefresh: (self) => {
-            if (placed) return;
+            if (placed) {
+              return;
+            }
             placed = true;
             if (window.scrollY >= self.start && tl.progress() === 0) {
               intro = gsap.to(tl, {
@@ -307,7 +329,9 @@ export function armHeroScroll(kit: GsapKit, root: HTMLElement): () => void {
         start: () => `top top+=${header()}`,
         end: () => `+=${run()}`,
         onUpdate: (self) => {
-          if (!following && Math.abs(self.progress - target) < 0.002) return;
+          if (!following && Math.abs(self.progress - target) < 0.002) {
+            return;
+          }
           following = true;
           gsap.to(tl, {
             progress: self.progress,
@@ -337,12 +361,16 @@ export function armHeroScroll(kit: GsapKit, root: HTMLElement): () => void {
   ScrollTrigger.sort();
   ScrollTrigger.refresh();
   const place = placeAfterPin(readerY, endBefore, heroEnd());
-  if (place !== null) window.scrollTo({ top: place, behavior: "auto" });
+  if (place !== null) {
+    window.scrollTo({ top: place, behavior: "auto" });
+  }
 
   let lastWidth = window.innerWidth;
   let timer = 0;
   const onResize = () => {
-    if (window.innerWidth === lastWidth) return;
+    if (window.innerWidth === lastWidth) {
+      return;
+    }
     lastWidth = window.innerWidth;
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {

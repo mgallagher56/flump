@@ -1,4 +1,5 @@
-import { type NetWorthTrend, selectNetWorthTrend } from "@flump/finance-engine";
+import { selectNetWorthTrend } from "@flump/finance-engine";
+import type { NetWorthTrend } from "@flump/finance-engine";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { NetWorthTrendBars } from "./NetWorthTrendBars";
@@ -8,7 +9,9 @@ const carried = (month: string, netWorth: number) => ({ month, netWorth, allCarr
 
 const trendOf = (points: Parameters<typeof selectNetWorthTrend>[0]): NetWorthTrend => {
   const trend = selectNetWorthTrend(points);
-  if (!trend) throw new Error("fixture must draw");
+  if (!trend) {
+    throw new Error("fixture must draw");
+  }
   return trend;
 };
 

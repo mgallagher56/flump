@@ -1,13 +1,12 @@
 import {
   applyBudgetEntryShare,
   BUDGET_ACCOUNT_LINK_CATEGORY,
-  type BudgetAccountLinkOffer,
-  type BudgetLinkOffer,
   defaultIsEssential,
   INCOME_CATEGORY as INCOME,
   isBudgetAccountLink,
   isIncomeEntry,
 } from "@flump/finance-engine";
+import type { BudgetAccountLinkOffer, BudgetLinkOffer } from "@flump/finance-engine";
 import {
   Button,
   Card,
@@ -21,17 +20,15 @@ import {
   useOptionalToast,
 } from "@repo/ui";
 import { Plus, Trash2 } from "lucide-react";
-import { type FC, type FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { FC, FormEvent } from "react";
 import { Link } from "react-router";
 import type { HousingTenure } from "~/features/housing/components/HousingDetails";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { type BudgetEntry, getCategoryLabel } from "~/types/budget";
-import {
-  isNotSetEntry,
-  type LinkableAccount,
-  linkedAccountFor,
-  notSetActionFor,
-} from "../../linkedEntries";
+import { getCategoryLabel } from "~/types/budget";
+import type { BudgetEntry } from "~/types/budget";
+import { isNotSetEntry, linkedAccountFor, notSetActionFor } from "../../linkedEntries";
+import type { LinkableAccount } from "../../linkedEntries";
 import { rankCategories } from "../BudgetCategoryList";
 import { EntryOwnershipField } from "../EntryOwnershipField";
 import {
@@ -57,9 +54,9 @@ export type NewBudgetEntry = Omit<BudgetEntry, "id" | "userId" | "createdAt" | "
 
 export interface BudgetEditorProps {
   /** Every saved entry. Income entries (category "income" or `isIncome`) show under "Money in". */
-  entries: BudgetEntry[];
+  entries: Array<BudgetEntry>;
   /** The page's categories in order; "income" is shown first as "Money in" whatever its place. */
-  categories: string[];
+  categories: Array<string>;
   /**
    * Saves a new entry. Rejects on failure (the page shows the error). `replacesLinkedLine` marks a
    * figure typed over a linked line: it stands in for that line, so the page must not also keep
@@ -75,31 +72,31 @@ export interface BudgetEditorProps {
   /** Removes a custom category. Offered only on custom categories with no entries left. */
   onDeleteCategory?: (category: string) => void;
   /** Categories that can be removed (the custom ones). */
-  removableCategories?: string[];
+  removableCategories?: Array<string>;
   /**
    * Rows the engine adds from saved details (owner items 7 and 33b): take-home pay from the
    * profile's salary, the rent or mortgage payment from the housing details. Shown in their
    * sections with where the figure comes from; never stored as budget rows.
    */
-  linkedEntries?: BudgetEntry[];
+  linkedEntries?: Array<BudgetEntry>;
   /** Saved rows a linked row stands in for. Not counted anywhere, so not listed. */
-  shadowedIds?: string[];
+  shadowedIds?: Array<string>;
   /**
    * Saved figures not in the budget yet (an income or housing row of the person's own is already
    * there): each listed row gets a button that replaces it with the saved figure. The page's
    * notice offers to add the figure as its own entry instead.
    */
-  linkOffers?: BudgetLinkOffer[];
+  linkOffers?: Array<BudgetLinkOffer>;
   /**
    * The person's accounts, to name the account a savings or debt line reads and say when it is
    * gone (audit slice 5).
    */
-  linkableAccounts?: LinkableAccount[];
+  linkableAccounts?: Array<LinkableAccount>;
   /**
    * Entries that match an account's monthly saving or payment: each gets a "Link to …" button that
    * links it, moving it to Savings or Debt. Nothing is linked unless the person taps.
    */
-  accountLinkOffers?: BudgetAccountLinkOffer[];
+  accountLinkOffers?: Array<BudgetAccountLinkOffer>;
   /** How the person pays for housing, for the linked housing row. */
   housingStatus?: HousingTenure;
   /** Saves the rent (or household contribution) to the housing details, the one stored value. */
@@ -120,8 +117,8 @@ const FREQUENCY_OPTIONS = [
 const categorySlug = (category: string) =>
   category
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "") || "category";
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "") || "category";
 
 /** An example for each section's add row, so the empty name field says what goes in it. */
 const NAME_EXAMPLES: Record<string, string> = {
@@ -146,7 +143,9 @@ const toAmount = (value: unknown): number => {
  */
 const useSeenJoint = (isJoint: boolean): boolean => {
   const [seen, setSeen] = useState(isJoint);
-  if (isJoint && !seen) setSeen(true);
+  if (isJoint && !seen) {
+    setSeen(true);
+  }
   return seen || isJoint;
 };
 
@@ -213,7 +212,9 @@ const EntryRow: FC<EntryRowProps> = ({
       setName(entry.name);
       return;
     }
-    if (trimmed !== entry.name) void onSave(entry.id, { name: trimmed });
+    if (trimmed !== entry.name) {
+      void onSave(entry.id, { name: trimmed });
+    }
   };
 
   const saveAmount = () => {
@@ -224,7 +225,9 @@ const EntryRow: FC<EntryRowProps> = ({
       setAmount(toAmount(entry.amount));
       return;
     }
-    if (next === toAmount(entry.amount)) return;
+    if (next === toAmount(entry.amount)) {
+      return;
+    }
     void onSave(entry.id, { amount: next });
   };
 
@@ -280,7 +283,9 @@ const EntryRow: FC<EntryRowProps> = ({
               id={`budget-editor-essential-${entry.id}`}
               label="Essential"
               onChange={(event) => {
-                if (pendingEssential) return;
+                if (pendingEssential) {
+                  return;
+                }
                 setPendingEssential(true);
                 void onSave(entry.id, { isEssential: event.target.checked }).finally(() => {
                   setPendingEssential(false);
@@ -338,7 +343,7 @@ interface LinkedEntryRowProps {
   entry: BudgetEntry;
   housingStatus: HousingTenure;
   /** The person's accounts, for a savings or debt line. */
-  accounts: readonly LinkableAccount[];
+  accounts: ReadonlyArray<LinkableAccount>;
   /** Deletes a savings or debt line the person linked (its stored row). */
   onRemove?: (entry: BudgetEntry) => void;
   /**
@@ -398,7 +403,7 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
   const isTakeHome = entry.linked === "take_home";
   const isAccountLine = isBudgetAccountLink(entry.linked);
   const isMortgage = !isTakeHome && !isAccountLine && housingStatus === "mortgage";
-  const idPart = entry.id.replace(/[^a-z0-9-]/gi, "-");
+  const idPart = entry.id.replaceAll(/[^a-z0-9-]/gi, "-");
   const sourceId = `budget-editor-source-${idPart}`;
   const action = notSet ? notSetActionFor(entry, housingStatus, accounts) : null;
   const account = isAccountLine ? linkedAccountFor(entry, accounts) : null;
@@ -436,7 +441,9 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
   };
 
   const unlink = async () => {
-    if (!onUnlink || unlinking) return;
+    if (!onUnlink || unlinking) {
+      return;
+    }
     setUnlinking(true);
     try {
       await onUnlink(entry);
@@ -645,7 +652,9 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const trimmed = name.trim();
-    if (!trimmed || adding) return;
+    if (!trimmed || adding) {
+      return;
+    }
     setAdding(true);
     const added = await onAdd({
       name: trimmed,
@@ -657,7 +666,9 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
     });
     setAdding(false);
     // Keep what was typed when the save failed, so it can be tried again.
-    if (added) close();
+    if (added) {
+      close();
+    }
   };
 
   const close = () => {
@@ -823,7 +834,9 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   const toast = toastApi
     ? {
         toast: (options: { title: string }) => {
-          if (lastToast.current) toastApi.dismiss(lastToast.current);
+          if (lastToast.current) {
+            toastApi.dismiss(lastToast.current);
+          }
           lastToast.current = toastApi.toast(options);
         },
       }
@@ -832,7 +845,9 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   // Leaving edit mode clears the last save message, so it never sits beside a scenario.
   useEffect(() => {
     return () => {
-      if (lastToast.current) toastApi?.dismiss(lastToast.current);
+      if (lastToast.current) {
+        toastApi?.dismiss(lastToast.current);
+      }
     };
   }, [toastApi]);
   const [toRemove, setToRemove] = useState<BudgetEntry | null>(null);
@@ -884,7 +899,9 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
       };
     }
     const offer = linkOffers.find((o) => o.rowIds.includes(entry.id));
-    if (!offer) return null;
+    if (!offer) {
+      return null;
+    }
     const figureText = formatCurrency(offer.monthly, { maximumFractionDigits: 0 });
     // The mortgage accounts' estimate is not a saved figure: it reads "about".
     const what =
@@ -945,7 +962,9 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   // replaced, unlinked, when there is one, else as a new entry. Either way it is then their figure.
   const overrideTakeHome = (amount: number) => {
     const replaced = entries.find((e) => shadowedIds.includes(e.id) && e.linkKind === "take_home");
-    if (replaced) return save(replaced.id, { amount, linkKind: null });
+    if (replaced) {
+      return save(replaced.id, { amount, linkKind: null });
+    }
     return add(INCOME, { replacesLinkedLine: true })({
       name: "Take-home pay",
       amount,
@@ -961,7 +980,9 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   // keeps no figure, and its amount field takes focus so the person can type one.
   const unlink = async (entry: BudgetEntry) => {
     const rowId = entry.linkedRowId;
-    if (!rowId) return false;
+    if (!rowId) {
+      return false;
+    }
     const done = await save(rowId, {
       linkKind: null,
       linkAccountId: null,
@@ -970,17 +991,25 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
       ownership: entry.ownership === "joint" ? "joint" : "sole",
       sharePercent: entry.ownership === "joint" ? (entry.sharePercent ?? null) : null,
     });
-    if (done) pendingFocus.current = `budget-editor-amount-${rowId}`;
+    if (done) {
+      pendingFocus.current = `budget-editor-amount-${rowId}`;
+    }
     return done;
   };
 
   // A linked rent line carries the stored row's ownership and share (JO-8).
   const sharedRentFor = (entry: BudgetEntry) => {
-    if (entry.linked !== "housing" || !entry.linkedRowId) return undefined;
+    if (entry.linked !== "housing" || !entry.linkedRowId) {
+      return undefined;
+    }
     // Only a rent is shared: a household contribution is already the person's own payment.
-    if (housingStatus !== "renting") return undefined;
+    if (housingStatus !== "renting") {
+      return undefined;
+    }
     const stored = entries.find((e) => e.id === entry.linkedRowId);
-    if (!stored) return undefined;
+    if (!stored) {
+      return undefined;
+    }
     return {
       stored,
       onChange: (ownership: "sole" | "joint", sharePercent: number | null) =>
@@ -989,7 +1018,9 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   };
 
   const saveHousing = async (monthly: number) => {
-    if (!onSaveHousing) return;
+    if (!onSaveHousing) {
+      return;
+    }
     await onSaveHousing(monthly);
     toast?.toast({ title: "Saved" });
   };
@@ -1009,7 +1040,9 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   // and the dialog has let go of focus.
   useEffect(() => {
     const id = pendingFocus.current;
-    if (!id || toRemove) return;
+    if (!id || toRemove) {
+      return;
+    }
     const target = document.getElementById(id);
     if (target) {
       pendingFocus.current = null;
@@ -1018,7 +1051,9 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   });
 
   const confirmRemove = async () => {
-    if (!toRemove) return;
+    if (!toRemove) {
+      return;
+    }
     const target = focusTargetAfterDelete(toRemove);
     setRemoving(true);
     let removed = false;
@@ -1027,10 +1062,14 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
     } catch {
       removed = false;
     }
-    if (removed) pendingFocus.current = target;
+    if (removed) {
+      pendingFocus.current = target;
+    }
     setRemoving(false);
     setToRemove(null);
-    if (removed) toast?.toast({ title: "Entry deleted" });
+    if (removed) {
+      toast?.toast({ title: "Entry deleted" });
+    }
   };
 
   return (
@@ -1177,7 +1216,9 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
         tone="danger"
         onConfirm={confirmRemove}
         onOpenChange={(open) => {
-          if (!open) setToRemove(null);
+          if (!open) {
+            setToRemove(null);
+          }
         }}
       />
     </Card>

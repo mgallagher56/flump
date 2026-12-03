@@ -1,5 +1,7 @@
-import { act, type screen } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle } from "react-native";
+import { act } from "@testing-library/react-native";
+import type { screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import type { TextStyle } from "react-native";
 
 type Instance = ReturnType<typeof screen.getByText>;
 
@@ -19,6 +21,8 @@ export async function expectWholeWords(get: () => Instance, floor: number): Prom
     });
   await breakInside();
   expect(sizeOf(get)).toBeLessThan(full);
-  for (let i = 0; i < 30; i += 1) await breakInside();
+  for (let i = 0; i < 30; i += 1) {
+    await breakInside();
+  }
   expect(sizeOf(get)).toBeCloseTo(full * floor, 6);
 }

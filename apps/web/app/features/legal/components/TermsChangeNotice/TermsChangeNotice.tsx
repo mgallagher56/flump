@@ -1,5 +1,6 @@
 import { Button } from "@repo/ui";
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { longDate, TERMS_ACCEPTANCE_PATH } from "~/features/legal/terms";
 import { noticeLink, noticeRow, noticeText } from "./TermsChangeNotice.styles";
 
@@ -17,8 +18,12 @@ function sentence({
   terms,
   privacyNotice,
 }: Pick<TermsChangeNoticeProps, "terms" | "privacyNotice">): string {
-  if (terms && privacyNotice) return "Our terms of use and privacy notice change on";
-  if (terms) return "Our terms of use change on";
+  if (terms && privacyNotice) {
+    return "Our terms of use and privacy notice change on";
+  }
+  if (terms) {
+    return "Our terms of use change on";
+  }
   return "Our privacy notice changes on";
 }
 
@@ -30,7 +35,9 @@ function sentence({
  */
 export const TermsChangeNotice: FC<TermsChangeNoticeProps> = (props) => {
   const [hidden, setHidden] = useState(false);
-  if (hidden) return null;
+  if (hidden) {
+    return null;
+  }
   const href = `${TERMS_ACCEPTANCE_PATH}?next=${encodeURIComponent(props.next)}`;
   return (
     <section

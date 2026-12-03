@@ -22,10 +22,10 @@ type Env = {
       bySource: Array<{ source: string; incomeGbp: number; expensesGbp: number }>;
     };
     groups: Array<{ key: string; source?: string; incomeGbp: number; expensesGbp: number }>;
-    rows: Row[];
+    rows: Array<Row>;
     rowCount: number;
     rowsTruncated: boolean;
-    notes: string[];
+    notes: Array<string>;
   };
   missing: Array<{ field: string; why: string; askUser: string }>;
   provenance: Record<string, string>;
@@ -78,7 +78,7 @@ const RECORDS = [
 ];
 
 async function list(
-  records: TaxRecord[],
+  records: Array<TaxRecord>,
   args: Record<string, unknown> = {},
   token = TEST_TOKEN,
 ): Promise<unknown> {
@@ -197,7 +197,9 @@ describe("list_tax_records notes and missing", () => {
   it("has the two fixed notes and none about unrecognised categories when all are recognised", async () => {
     const e = (await list(RECORDS)) as Env;
     expect(e.result.notes).toHaveLength(2);
-    for (const n of e.result.notes) expect(n.length).toBeGreaterThan(0);
+    for (const n of e.result.notes) {
+      expect(n.length).toBeGreaterThan(0);
+    }
     expect(e.result.notes.join(" ")).not.toMatch(/"other"/);
   });
 

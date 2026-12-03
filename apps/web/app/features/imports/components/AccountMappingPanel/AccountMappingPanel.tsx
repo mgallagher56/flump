@@ -1,19 +1,16 @@
 import { Card, FormField, Select } from "@repo/ui";
-import { type FC, useId } from "react";
+import { useId } from "react";
+import type { FC } from "react";
 import { MAPPING_HELP, NEW_ACCOUNT_OPTION } from "../../importCopy";
-import {
-  type AccountMap,
-  type ExistingAccount,
-  type PreviewAccount,
-  takenAccountIds,
-} from "../../importModel";
+import { takenAccountIds } from "../../importModel";
+import type { AccountMap, ExistingAccount, PreviewAccount } from "../../importModel";
 import { heading, help, list, staged, stagedType } from "./AccountMappingPanel.styles";
 
 const NEW = "__new__";
 
 export interface AccountMappingPanelProps {
-  accounts: readonly PreviewAccount[];
-  existing: readonly ExistingAccount[];
+  accounts: ReadonlyArray<PreviewAccount>;
+  existing: ReadonlyArray<ExistingAccount>;
   map: AccountMap;
   onChange: (ref: string, accountId: string | null) => void;
   disabled?: boolean;

@@ -13,18 +13,18 @@ import {
   buildFinancialPicture,
   categorizeAccountType,
   countsTowardNetWorth,
-  type FinancialPicture,
   financialPictureInputFromRows,
   isBuyToLetAccount,
   isFigureKnown,
-  type NetWorthBasis,
   netWorthChoicesAvailable,
   PortfolioSnapshot,
   resolveNetWorthScope,
   selectLoanToValue,
   withWholeBalances,
 } from "@flump/finance-engine";
-import { PERSONAS, type PersonaFixture, type PersonaName } from "@flump/finance-engine/testing";
+import type { FinancialPicture, NetWorthBasis } from "@flump/finance-engine";
+import { PERSONAS } from "@flump/finance-engine/testing";
+import type { PersonaFixture, PersonaName } from "@flump/finance-engine/testing";
 import { cleanup, render } from "@testing-library/react";
 import type { LoaderFunctionArgs } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -94,7 +94,7 @@ import { loader as debtLoader } from "~/routes/app.debt";
 import { loadWorkspacePicture, loadWorkspaceSnapshot } from "~/services/backend-client.server";
 
 /** The four net worth choice combinations; the first is the default (today's figures). */
-const ALL_BASES: NetWorthBasis[] = [
+const ALL_BASES: Array<NetWorthBasis> = [
   { countProperty: true, countStudentLoan: false },
   { countProperty: true, countStudentLoan: true },
   { countProperty: false, countStudentLoan: false },
@@ -111,7 +111,7 @@ const CASES = {
     budget: PERSONAS.sam.fixture.budget.filter((b) => !b.isIncome),
   },
 } as Record<CaseName, PersonaFixture>;
-const NAMES = Object.keys(CASES) as CaseName[];
+const NAMES = Object.keys(CASES) as Array<CaseName>;
 
 /** The persona's rows as the backend returns them to a loader. */
 function workspace(fixture: PersonaFixture) {
@@ -146,7 +146,9 @@ const args = (path = "/") =>
   }) as LoaderFunctionArgs;
 
 async function payload(result: unknown): Promise<any> {
-  if (result instanceof Response) return result.json();
+  if (result instanceof Response) {
+    return result.json();
+  }
   if (result && typeof result === "object" && "data" in result && "init" in result) {
     return (result as { data: unknown }).data;
   }
@@ -197,15 +199,19 @@ function parseFigure(el: Element): { value: number; decimals: number } {
   // "10 years" (after "More than") or "10+ years" is any figure over 120 months: read it as its
   // lower bound, marked with -1.
   const years = text.match(/(\d+)\+? years$/);
-  if (years) return { value: Number(years[1]) * 12, decimals: -1 };
-  const match = text.replace(/,/g, "").match(/\d+(\.\d+)?/);
-  if (!match) throw new Error(`no number in figure text "${text}"`);
+  if (years) {
+    return { value: Number(years[1]) * 12, decimals: -1 };
+  }
+  const match = text.replaceAll(",", "").match(/\d+(\.\d+)?/);
+  if (!match) {
+    throw new Error(`no number in figure text "${text}"`);
+  }
   const negative = /minus|−|-£|^-/.test(text) || el.getAttribute("data-figure-sign") === "-1";
   const n = Number(match[0]);
   return { value: negative ? -n : n, decimals: match[1] ? match[1].length - 1 : 0 };
 }
 
-function collect(container: HTMLElement, surface: string): Reading[] {
+function collect(container: HTMLElement, surface: string): Array<Reading> {
   return Array.from(container.querySelectorAll("[data-figure]")).map((el) => ({
     key: el.getAttribute("data-figure") as string,
     surface,
@@ -216,7 +222,9 @@ function collect(container: HTMLElement, surface: string): Reading[] {
 
 /** A displayed figure matches when it equals the engine value at the precision shown. */
 function matches(reading: Reading, expected: number): boolean {
-  if (reading.decimals === -1) return expected > 120 && expected >= reading.value;
+  if (reading.decimals === -1) {
+    return expected > 120 && expected >= reading.value;
+  }
   const factor = 10 ** reading.decimals;
   return Math.round(expected * factor) / factor === reading.value;
 }
@@ -287,17 +295,21 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
   });
 
   it("the Debt page shows the picture's total debt", async () => {
-    if (expected["debt.total"] === 0) return;
+    if (expected["debt.total"] === 0) {
+      return;
+    }
     loaderState.data = await payload(await debtLoader(args("/app/debt")));
     const page = render(<DebtContainer />);
     const readings = collect(page.container, "debt page").filter((r) => r.key === "debt.total");
     expect(readings.length).toBeGreaterThan(0);
-    for (const r of readings) expect(matches(r, expected["debt.total"] as number)).toBe(true);
+    for (const r of readings) {
+      expect(matches(r, expected["debt.total"] as number)).toBe(true);
+    }
     page.unmount();
   });
 
   it("every rendered figure on the dashboard and Budget page equals the picture", async () => {
-    const readings: Reading[] = [];
+    const readings: Array<Reading> = [];
 
     const dashboard = await payload(await dashboardLoader(args()));
     const home = render(
@@ -329,7 +341,9 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
     }
 
     // Every key the harness knows about, and nothing it does not.
-    for (const r of readings) expect(Object.keys(expected)).toContain(r.key);
+    for (const r of readings) {
+      expect(Object.keys(expected)).toContain(r.key);
+    }
 
     const mismatches = readings.filter((r) => {
       const want = expected[r.key];
@@ -341,13 +355,20 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
 
     // Known figures must actually be on screen somewhere (a page cannot pass by hiding them).
     const shown = new Set(readings.map((r) => r.key));
-    if (fixture.accounts.length > 0) expect(shown).toContain("netWorth");
+    if (fixture.accounts.length > 0) {
+      expect(shown).toContain("netWorth");
+    }
     // The budget shows what is free after essentials under its hero, monthly to match "left
     // over" (owner ruling 2026-11-15), which needs an income row. Follow-up: show it without one.
-    if (expected["safeToSpend.monthly"] !== null && expected["budget.surplus"] !== null)
+    if (expected["safeToSpend.monthly"] !== null && expected["budget.surplus"] !== null) {
       expect(shown).toContain("safeToSpend.monthly");
-    if (expected.monthsOfCover !== null) expect(shown).toContain("monthsOfCover");
-    if (expected["budget.surplus"] !== null) expect(shown).toContain("budget.surplus");
+    }
+    if (expected.monthsOfCover !== null) {
+      expect(shown).toContain("monthsOfCover");
+    }
+    if (expected["budget.surplus"] !== null) {
+      expect(shown).toContain("budget.surplus");
+    }
   });
 
   it("dashboard loader: net worth with the home estimate, take-home and estimated tax due", async () => {
@@ -388,7 +409,7 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
       new RegExp(
         `Loan to value[^\\d]*${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 })
           .format(percent)
-          .replace(".", "\\.")}%`,
+          .replace(".", String.raw`\.`)}%`,
       );
     // Someone with only a buy-to-let mortgage lands on its tab, which measures that mortgage
     // against its rental (slice 4, HM-4). The home has no loan to value then, and the page shows
@@ -413,7 +434,7 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
       const ltv = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }).format(
         picture.loanToValue.value.percent,
       );
-      expect(strip).toMatch(new RegExp(`Loan to value[^\\d]*${ltv.replace(".", "\\.")}%`));
+      expect(strip).toMatch(new RegExp(`Loan to value[^\\d]*${ltv.replace(".", String.raw`\.`)}%`));
     }
     if (!isFigureKnown(picture.loanToValue)) {
       expect(strip).not.toMatch(/Loan to value\d/);
@@ -428,8 +449,8 @@ describe("renter and homeowner: the figures E16 PR 3 fixed", () => {
   // 310,000 home + 21,000 cash + 96,000 pension - 186,000 mortgage - 1,800 card - 7,200 loan.
   it("the homeowner's net worth counts the home once, 232,000, and LTV is 60%", () => {
     const p = pictureOf("homeowner");
-    expect(p.netWorth.netWorth).toBe(232000);
-    expect(p.netWorth.homeEstimate).toBe(310000);
+    expect(p.netWorth.netWorth).toBe(232_000);
+    expect(p.netWorth.homeEstimate).toBe(310_000);
     expect(isFigureKnown(p.loanToValue) && p.loanToValue.value.percent).toBe(60);
   });
 
@@ -461,7 +482,7 @@ interface BalanceCase {
   basis: NetWorthBasis;
 }
 
-const BALANCE_CASES: BalanceCase[] = (["homeowner", "sam"] as const).flatMap((name) =>
+const BALANCE_CASES: Array<BalanceCase> = (["homeowner", "sam"] as const).flatMap((name) =>
   (["current month not recorded", "current month recorded"] as const).flatMap((month) =>
     ALL_BASES.map((basis) => ({ name, month, basis })),
   ),
@@ -487,13 +508,15 @@ function historyFor(fixture: PersonaFixture, month: MonthState) {
 
 /** Signed sum of the accounts the basis counts: assets add, amounts owed subtract. */
 function countedSum(
-  accounts: readonly { type?: string | null }[],
+  accounts: ReadonlyArray<{ type?: string | null }>,
   amount: (index: number) => number,
   basis: NetWorthBasis,
 ): number {
   return accounts.reduce((sum, a, i) => {
     const type = String(a.type ?? "");
-    if (!countsTowardNetWorth(categorizeAccountType(type), basis)) return sum;
+    if (!countsTowardNetWorth(categorizeAccountType(type), basis)) {
+      return sum;
+    }
     const value = amount(i);
     return sum + (isLiabilityType(type) ? -Math.abs(value) : value);
   }, 0);
@@ -502,8 +525,10 @@ function countedSum(
 /** The hero figure in whole pounds: "£21,000", "minus £186,000". */
 const heroPounds = (container: HTMLElement): number => {
   const text = container.querySelector('[data-testid="hero-figure"]')?.textContent ?? "";
-  const match = text.replace(/,/g, "").match(/£(\d+)/);
-  if (!match) throw new Error(`no pounds in hero "${text}"`);
+  const match = text.replaceAll(",", "").match(/£(\d+)/);
+  if (!match) {
+    throw new Error(`no pounds in hero "${text}"`);
+  }
   return Number(match[1]);
 };
 
@@ -580,7 +605,7 @@ describe.each(BALANCE_CASES)(
  * equals the picture's figure, for every persona. The choices travel as profile fields, so the
  * loaders must read them from the saved profile, not a default.
  */
-const BASIS_CASES = (Object.keys(PERSONAS) as PersonaName[]).flatMap((name) =>
+const BASIS_CASES = (Object.keys(PERSONAS) as Array<PersonaName>).flatMap((name) =>
   ALL_BASES.map((basis) => ({ name, basis })),
 );
 
@@ -641,8 +666,12 @@ describe.each(BASIS_CASES)(
         />,
       );
       const figures = collect(home.container, "dashboard").filter((r) => r.key === "netWorth");
-      if (fixture.accounts.length > 0) expect(figures.length).toBeGreaterThan(0);
-      for (const r of figures) expect(matches(r, netWorth)).toBe(true);
+      if (fixture.accounts.length > 0) {
+        expect(figures.length).toBeGreaterThan(0);
+      }
+      for (const r of figures) {
+        expect(matches(r, netWorth)).toBe(true);
+      }
       const line = home.container.querySelector("#dashboard-net-worth-basis");
       expect(line !== null).toBe(fixture.accounts.length > 0 && leftOut.length > 0);
       expect(line?.textContent ?? "").not.toMatch(/\d|£/);
@@ -650,7 +679,9 @@ describe.each(BASIS_CASES)(
     });
 
     it("the accounts totals show the picture's net worth and link to the choices when one applies", () => {
-      if (fixture.accounts.length === 0) return;
+      if (fixture.accounts.length === 0) {
+        return;
+      }
       loaderState.data = {
         accounts: rows.accounts,
         accountDetails: rows.accountDetails,
@@ -706,7 +737,9 @@ describe.each(BASIS_CASES)(
       const checkIn = buildCheckInRows(fixture.accounts, fixture.details, month, month, basis);
       const counted = new Set(checkIn.filter((r) => !r.outsideNetWorth).map((r) => r.accountId));
       const sum = fixture.accounts.reduce((total, a) => {
-        if (!counted.has(String(a.id).toLowerCase())) return total;
+        if (!counted.has(String(a.id).toLowerCase())) {
+          return total;
+        }
         const value = Number(a.balance);
         return total + (isLiabilityType(String(a.type)) ? -Math.abs(value) : value);
       }, 0);

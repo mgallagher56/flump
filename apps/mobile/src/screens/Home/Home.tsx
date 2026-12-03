@@ -19,9 +19,12 @@ import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { checkInRow } from "../../features/check-in/checkInFlow";
-import { type CheckInDataState, londonToday } from "../../features/check-in/useCheckInData";
-import { type HomeDataState, useHomeData } from "../../features/home/useHomeData";
-import { ShellContext, type WebLink } from "../../navigation/shell";
+import { londonToday } from "../../features/check-in/useCheckInData";
+import type { CheckInDataState } from "../../features/check-in/useCheckInData";
+import { useHomeData } from "../../features/home/useHomeData";
+import type { HomeDataState } from "../../features/home/useHomeData";
+import { ShellContext } from "../../navigation/shell";
+import type { WebLink } from "../../navigation/shell";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
 
@@ -136,7 +139,9 @@ function HomeBody({
   // Nothing for 200 ms, then blocks the hero's and the strip's size for at least 400 ms, on one
   // timer so both arrive together. A refetch keeps what is shown.
   const skeleton = useDelayedLoading(home.status === "loading");
-  if (home.status === "notSetUp") return <NotSetUp setUp={links.setUp} edges={TAB_EDGES} />;
+  if (home.status === "notSetUp") {
+    return <NotSetUp setUp={links.setUp} edges={TAB_EDGES} />;
+  }
   return (
     <Screen edges={TAB_EDGES} testID="home" onRefresh={onRefresh}>
       {/* Above the hero, where web's dashboard puts TaxRatesStatusBanner (HomeDashboard). */}
@@ -171,7 +176,9 @@ function Strip({
   links: HomeWebLinks;
   skeleton: boolean;
 }) {
-  if (home.status === "error") return null;
+  if (home.status === "error") {
+    return null;
+  }
   if (home.status === "loading" || skeleton) {
     return skeleton ? (
       <KpiStrip
@@ -326,7 +333,9 @@ function CheckInRow({
   now: () => Date;
 }) {
   const row = checkInRow(data, londonToday(now()));
-  if (!row) return null;
+  if (!row) {
+    return null;
+  }
   return (
     <Card testID="check-in-row">
       <Text accessibilityRole="header" textStyle="heading.sm">

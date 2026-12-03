@@ -1,10 +1,5 @@
-import {
-  compareAvalancheAndSnowball,
-  type DebtItem,
-  type OnboardingSeedPayload,
-  type PayoffResult,
-  persistOnboardingSeed,
-} from "@flump/finance-engine";
+import { compareAvalancheAndSnowball, persistOnboardingSeed } from "@flump/finance-engine";
+import type { DebtItem, OnboardingSeedPayload, PayoffResult } from "@flump/finance-engine";
 import { ArrowRight, Plus } from "lucide-react";
 import type { FC } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -106,7 +101,9 @@ export const debtSnowballAnnouncement = (
   nothingOwed = false,
 ): string => {
   const { avalanche, snowball } = comparison;
-  if (nothingOwed) return "Illustration: there is no debt balance to pay off";
+  if (nothingOwed) {
+    return "Illustration: there is no debt balance to pay off";
+  }
   if (!avalanche.payoffAchievable || !snowball.payoffAchievable) {
     return "Illustration: the debts are not paid off at these payments";
   }
@@ -123,13 +120,15 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** Copy guide 4.3: durations over 24 months read as years and months. */
 export const formatPayoffDuration = (months: number): string => {
-  if (months <= 24) return plural(months, "month");
+  if (months <= 24) {
+    return plural(months, "month");
+  }
   const years = Math.floor(months / 12);
   const rest = months % 12;
   return rest === 0 ? plural(years, "year") : `${plural(years, "year")} ${plural(rest, "month")}`;
 };
 
-const EXTRA_MAX = 1_000;
+const EXTRA_MAX = 1000;
 const RATE_MAX = 100;
 const MAX_DEBTS = 6;
 
@@ -148,7 +147,7 @@ interface DebtRowState {
  * smallest balance first and highest rate first pay them off in opposite orders and give
  * different answers on arrival (RESCORE Appendix B, debt item 1).
  */
-export const STARTING_DEBTS: readonly DebtRowState[] = [
+export const STARTING_DEBTS: ReadonlyArray<DebtRowState> = [
   { id: "d1", kind: "credit card", type: "credit_card", balance: 4500, apr: 24.9, minimum: 115 },
   { id: "d2", kind: "personal loan", type: "loan", balance: 1500, apr: 6.9, minimum: 60 },
 ];
@@ -192,7 +191,9 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
   embedded = false,
   shortForm = false,
 }) => {
-  const [debts, setDebts] = useState<DebtRowState[]>(() => STARTING_DEBTS.map((d) => ({ ...d })));
+  const [debts, setDebts] = useState<Array<DebtRowState>>(() =>
+    STARTING_DEBTS.map((d) => ({ ...d })),
+  );
   const [extraPayment, setExtraPayment] = useState(Math.max(0, initialExtraPayment));
   // Rows whose rate and minimum are open. All start closed, so about three inputs show (P1.7).
   const [openRows, setOpenRows] = useState<ReadonlySet<string>>(() => new Set());
@@ -208,7 +209,9 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
 
   useEffect(() => {
     const id = focusRowId.current;
-    if (!id) return;
+    if (!id) {
+      return;
+    }
     focusRowId.current = null;
     rowRefs.current.get(id)?.querySelector<HTMLInputElement>("input")?.focus();
   }, [debts]);
@@ -219,13 +222,18 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
   const toggleRow = (id: string) =>
     setOpenRows((open) => {
       const next = new Set(open);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
       return next;
     });
 
   const addDebt = () => {
-    if (debts.length >= MAX_DEBTS) return;
+    if (debts.length >= MAX_DEBTS) {
+      return;
+    }
     const id = `d${nextId.current++}`;
     focusRowId.current = id;
     // A new debt has nothing filled in, so its rate and minimum start open.
@@ -238,14 +246,16 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
   };
 
   const removeDebt = (id: string) => {
-    if (debts.length <= 1) return;
+    if (debts.length <= 1) {
+      return;
+    }
     const index = debts.findIndex((row) => row.id === id);
     const remaining = debts.filter((row) => row.id !== id);
     focusRowId.current = remaining[Math.max(0, index - 1)]?.id ?? null;
     setDebts((rows) => (rows.length > 1 ? rows.filter((row) => row.id !== id) : rows));
   };
 
-  const engineDebts = useMemo<DebtItem[]>(
+  const engineDebts = useMemo<Array<DebtItem>>(
     () =>
       debts.map((row, index) => ({
         id: row.id,
@@ -275,7 +285,9 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
       inferredModules: ["accounts", "debt", "budget"],
       timestamp: Date.now(),
     };
-    if (persistSeed && !shortForm) persistOnboardingSeed(payload);
+    if (persistSeed && !shortForm) {
+      persistOnboardingSeed(payload);
+    }
     if (onSaveAndContinue) {
       onSaveAndContinue(payload);
     } else if (typeof window !== "undefined") {
@@ -362,8 +374,11 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
               className={debtRow()}
               key={row.id}
               ref={(el) => {
-                if (el) rowRefs.current.set(row.id, el);
-                else rowRefs.current.delete(row.id);
+                if (el) {
+                  rowRefs.current.set(row.id, el);
+                } else {
+                  rowRefs.current.delete(row.id);
+                }
               }}
             >
               {/* The legend stays the fieldset's first child so it names the group. */}

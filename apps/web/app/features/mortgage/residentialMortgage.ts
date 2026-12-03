@@ -15,13 +15,17 @@ interface AccountLike {
  * buy-to-let mortgage's figures are never taken for the home's.
  */
 export function pickResidentialMortgage<T extends AccountLike>(
-  accounts: readonly T[] | null | undefined,
+  accounts: ReadonlyArray<T> | null | undefined,
 ): T | null {
-  if (!Array.isArray(accounts)) return null;
+  if (!Array.isArray(accounts)) {
+    return null;
+  }
   const residential = accounts.filter(
     (a) => categorizeAccountType(a.type) === "mortgages" && !isBuyToLetAccount(a),
   );
-  if (residential.length === 0) return null;
+  if (residential.length === 0) {
+    return null;
+  }
   const home = pickHomeProperty(accounts);
   const homeId = home.status === "one" ? home.account.id : null;
   const linked = homeId ? residential.find((a) => a.linkedAccountId === homeId) : undefined;

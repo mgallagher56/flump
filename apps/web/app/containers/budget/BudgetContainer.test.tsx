@@ -13,7 +13,7 @@ const mockSetSearchParams = vi.fn();
 let mockLoaderData: any = {
   accounts: [
     { id: "acc-1", name: "Monzo", type: "Current", balance: 4500 },
-    { id: "acc-2", name: "Halifax Mortgage", type: "Mortgage", balance: -210000 },
+    { id: "acc-2", name: "Halifax Mortgage", type: "Mortgage", balance: -210_000 },
   ],
   accountDetails: [{ account_id: "acc-1", month: 5, year: 2026, value: 4500 }],
   budgetEntries: [],
@@ -365,7 +365,9 @@ describe("BudgetContainer", () => {
         "Broadband",
         "Groceries",
       ]);
-      if (passThrough) vi.mocked(apiFetch).mockImplementation(passThrough);
+      if (passThrough) {
+        vi.mocked(apiFetch).mockImplementation(passThrough);
+      }
     });
 
     it("is not offered when the budget has every common item, or when it is empty", () => {
@@ -598,7 +600,7 @@ describe("BudgetContainer", () => {
     budgetEntries: withBudget,
     userProfile: {
       ...baseLoaderData.userProfile,
-      annualSalary: 40000,
+      annualSalary: 40_000,
       employmentType: "employed",
       pensionPercent: 5,
       isSalarySacrifice: false,
@@ -804,7 +806,7 @@ describe("BudgetContainer", () => {
   describe("owner items 7, 29, 30, 31, 32b and 33b", () => {
     const salaryProfile = {
       ...baseLoaderData.userProfile,
-      annualSalary: 30000,
+      annualSalary: 30_000,
       employmentType: "employed",
       pensionPercent: 5,
       isSalarySacrifice: false,
@@ -868,7 +870,7 @@ describe("BudgetContainer", () => {
       render(<BudgetContainer />);
       fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
       const amount = screen.getByLabelText("Amount for Take-home pay") as HTMLInputElement;
-      expect(Number(amount.value.replace(/,/g, ""))).toBeGreaterThan(0);
+      expect(Number(amount.value.replaceAll(",", ""))).toBeGreaterThan(0);
       expect(screen.getByTestId("budget-editor-source-linked-take-home").textContent).toContain(
         "From your salary in Profile",
       );
@@ -964,7 +966,9 @@ describe("BudgetContainer", () => {
       expect(posted()[0]?.linkKind).toBeUndefined();
       const label = screen.getByText("Money in each month");
       let card: HTMLElement | null = label;
-      while (card && !card.textContent?.includes("£")) card = card.parentElement;
+      while (card && !card.textContent?.includes("£")) {
+        card = card.parentElement;
+      }
       expect(card?.textContent).toContain("£2,500");
     });
 
@@ -1130,7 +1134,7 @@ describe("BudgetContainer behaviour around saved data", () => {
 
   const salaryProfile = {
     ...baseLoaderData.userProfile,
-    annualSalary: 30000,
+    annualSalary: 30_000,
     employmentType: "employed",
     pensionPercent: 5,
     isSalarySacrifice: false,
@@ -1392,7 +1396,7 @@ describe("BudgetContainer behaviour around saved data", () => {
     expect(mockMarkChecklistStep.mock.calls.filter(([step]) => step === "runway")).toEqual([
       ["runway", true],
     ]);
-    expect(lump.value.replace(/,/g, "")).toBe("8000");
+    expect(lump.value.replaceAll(",", "")).toBe("8000");
     // £8,000 more to draw on lasts longer, so the illustration changes.
     expect(outcome()).not.toBe(before);
     // The what-if is kept for the visit: it is still there after editing the budget.
@@ -1401,10 +1405,12 @@ describe("BudgetContainer behaviour around saved data", () => {
     const toggle = screen.queryByRole("button", {
       name: "Show what-if: redundancy pay, a spending cut",
     });
-    if (toggle) fireEvent.click(toggle);
+    if (toggle) {
+      fireEvent.click(toggle);
+    }
     expect(
-      (screen.getByLabelText("Redundancy pay or lump sum") as HTMLInputElement).value.replace(
-        /,/g,
+      (screen.getByLabelText("Redundancy pay or lump sum") as HTMLInputElement).value.replaceAll(
+        ",",
         "",
       ),
     ).toBe("8000");
@@ -1425,7 +1431,9 @@ describe("BudgetContainer behaviour around saved data", () => {
     render(<BudgetContainer />);
     const moneyIn = () => {
       let card: HTMLElement | null = screen.getByText("Money in each month");
-      while (card && !card.textContent?.includes("£")) card = card.parentElement;
+      while (card && !card.textContent?.includes("£")) {
+        card = card.parentElement;
+      }
       return card?.textContent ?? "";
     };
     const before = moneyIn();
@@ -1456,7 +1464,7 @@ describe("BudgetContainer behaviour around saved data", () => {
     fireEvent.click(screen.getByTestId("budget-category-housing"));
     fireEvent.click(screen.getByRole("button", { name: "Edit your rent" }));
     const field = screen.getByLabelText("Rent each month") as HTMLInputElement;
-    expect(field.value.replace(/,/g, "")).toBe("1250");
+    expect(field.value.replaceAll(",", "")).toBe("1250");
   });
 
   it("an opened category lists its own entries, each with its figure, and no housing details", () => {
@@ -1646,7 +1654,7 @@ describe("BudgetContainer behaviour around saved data", () => {
     });
 
     const addsOnlyTheEntry = async (
-      budgetEntries: unknown[],
+      budgetEntries: Array<unknown>,
       userProfile: unknown,
       slug: string,
       name: string,

@@ -42,13 +42,13 @@ export const SavedEnd: Story = {
   args: {
     title: "Mortgage balance history",
     accountDetails: [
-      { month: 5, year: 2026, value: 183000 },
-      { month: 6, year: 2026, value: 182500 },
-      { month: 7, year: 2026, value: 182000 },
-      { month: 8, year: 2026, value: 181500 },
-      { month: 9, year: 2026, value: 181000 },
-      { month: 10, year: 2026, value: 180500, source: "calculated" },
-      { month: 11, year: 2026, value: 180000, carried: true },
+      { month: 5, year: 2026, value: 183_000 },
+      { month: 6, year: 2026, value: 182_500 },
+      { month: 7, year: 2026, value: 182_000 },
+      { month: 8, year: 2026, value: 181_500 },
+      { month: 9, year: 2026, value: 181_000 },
+      { month: 10, year: 2026, value: 180_500, source: "calculated" },
+      { month: 11, year: 2026, value: 180_000, carried: true },
     ],
   },
   play: async ({ canvasElement }) => {

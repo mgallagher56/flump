@@ -4,12 +4,13 @@ import { VisuallyHidden } from "../../primitives/VisuallyHidden/VisuallyHidden";
 import { MobileBottomBar } from "../MobileBottomBar/MobileBottomBar";
 import { SideNav } from "../SideNav/SideNav";
 import { TopBar } from "../TopBar/TopBar";
-import { type AppNavItem, type AppNavRenderLink, defaultRenderLink } from "./AppNav.types";
+import { defaultRenderLink } from "./AppNav.types";
+import type { AppNavItem, AppNavRenderLink } from "./AppNav.types";
 import { appShellBody, appShellMain, appShellRoot, appShellSide } from "./AppShell.styles";
 
 export interface AppShellProps {
   /** Navigation manifest shared by the top bar, side nav and mobile bar. */
-  items: AppNavItem[];
+  items: Array<AppNavItem>;
   activeKey?: string;
   renderLink?: AppNavRenderLink;
   logo?: ReactNode;
@@ -17,7 +18,7 @@ export interface AppShellProps {
   actions?: ReactNode;
   onMenuClick?: () => void;
   /** Items shown in the five-slot mobile bar. Defaults to the first five manifest items. */
-  mobileItems?: AppNavItem[];
+  mobileItems?: Array<AppNavItem>;
   /** Render the vertical side nav beside the content from `lg` up. */
   showSideNav?: boolean;
   /** `id` of the main landmark, target of the skip link. */

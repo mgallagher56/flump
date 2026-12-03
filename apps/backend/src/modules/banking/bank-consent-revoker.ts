@@ -22,7 +22,7 @@ export interface BankConnectionRef {
  * The app uses ProviderBankConsentRevoker (BE-12).
  */
 export interface BankConsentRevoker {
-  revokeAll(userId: string, connections: readonly BankConnectionRef[]): Promise<void>;
+  revokeAll(userId: string, connections: ReadonlyArray<BankConnectionRef>): Promise<void>;
 }
 
 /**
@@ -41,8 +41,10 @@ export class ProviderBankConsentRevoker implements BankConsentRevoker {
     private readonly providers: BankProviderRegistry,
   ) {}
 
-  async revokeAll(userId: string, refs: readonly BankConnectionRef[]): Promise<void> {
-    if (refs.length === 0) return;
+  async revokeAll(userId: string, refs: ReadonlyArray<BankConnectionRef>): Promise<void> {
+    if (refs.length === 0) {
+      return;
+    }
     const counts = { revoked: 0, unsupported: 0, failed: 0, no_token: 0 };
     const failures: Record<string, number> = {};
     try {
@@ -53,7 +55,9 @@ export class ProviderBankConsentRevoker implements BankConsentRevoker {
       for (const row of rows) {
         const result = await revokeConnectionConsentDetailed(this.providers, row);
         counts[result.outcome] += 1;
-        if (result.failure) failures[result.failure] = (failures[result.failure] ?? 0) + 1;
+        if (result.failure) {
+          failures[result.failure] = (failures[result.failure] ?? 0) + 1;
+        }
       }
       // Audit event: counts, typed failure codes and institution ids only. No user id (the
       // account may be being erased), tokens or provider text.
@@ -81,8 +85,10 @@ export class ProviderBankConsentRevoker implements BankConsentRevoker {
 export class LoggingBankConsentRevoker implements BankConsentRevoker {
   private readonly logger = new Logger("BankConsentRevoker");
 
-  async revokeAll(_userId: string, connections: readonly BankConnectionRef[]): Promise<void> {
-    if (connections.length === 0) return;
+  async revokeAll(_userId: string, connections: ReadonlyArray<BankConnectionRef>): Promise<void> {
+    if (connections.length === 0) {
+      return;
+    }
     try {
       this.logger.warn(
         JSON.stringify({

@@ -48,7 +48,9 @@ export default async function globalTeardown(): Promise<void> {
 /** Returns how many metrics are over budget (0 when recording a baseline). */
 function compareAndRecord(): number {
   const results = readFragments();
-  if (results.length === 0) return 0;
+  if (results.length === 0) {
+    return 0;
+  }
   const previous = readBaseline();
   // Empty when the servers kept the real clock (a run outside the CI container).
   const clock = SERVER_CLOCK_FROZEN ? FROZEN_NOW : "";
@@ -70,17 +72,25 @@ function compareAndRecord(): number {
     console.log(baselineTable(next));
     return 0;
   }
-  for (const change of comparison.overBudget)
+  for (const change of comparison.overBudget) {
     console.log(`::error title=Interaction cost over budget::${describeChange(change)}`);
-  for (const change of comparison.regressions)
-    if (!comparison.overBudget.includes(change))
+  }
+  for (const change of comparison.regressions) {
+    if (!comparison.overBudget.includes(change)) {
       console.log(`::warning title=Interaction cost::${describeChange(change)}`);
-  for (const run of comparison.missing)
+    }
+  }
+  for (const run of comparison.missing) {
     console.log(`::warning title=Interaction cost::Not measured (failed or not run): ${run}`);
-  for (const change of comparison.improvements) console.log(`  IMPROVED ${describeChange(change)}`);
+  }
+  for (const change of comparison.improvements) {
+    console.log(`  IMPROVED ${describeChange(change)}`);
+  }
   console.log(
     `\n[interaction] ${comparison.regressions.length} increase(s), ${comparison.improvements.length} improvement(s) against the baseline.`,
   );
-  if (comparison.regressions.length + comparison.improvements.length > 0) console.log(UPDATE_HINT);
+  if (comparison.regressions.length + comparison.improvements.length > 0) {
+    console.log(UPDATE_HINT);
+  }
   return comparison.overBudget.length;
 }

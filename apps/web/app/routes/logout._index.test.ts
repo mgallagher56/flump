@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
-  order: [] as string[],
+  order: [] as Array<string>,
   ensureSessionStorage: vi.fn(),
   hasSealedSession: vi.fn(),
 }));

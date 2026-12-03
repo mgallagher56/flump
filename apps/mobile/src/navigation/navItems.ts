@@ -76,7 +76,7 @@ export const TABS = [
     webRoute: "/app/take-home",
   },
   { key: "more", label: "More", icon: "ellipsis", routeName: "more" },
-] as const satisfies readonly TabItem[];
+] as const satisfies ReadonlyArray<TabItem>;
 
 export interface MorePage {
   /** Web's key, and the deep link `flump://page/<key>`. */
@@ -98,7 +98,7 @@ export interface MoreGroup {
    * name ("group"), or under the page's own name (unset).
    */
   readonly collapseTo?: "group";
-  readonly pages: readonly MorePage[];
+  readonly pages: ReadonlyArray<MorePage>;
 }
 
 /**
@@ -147,7 +147,7 @@ export const MORE_GROUPS = [
       { key: "mortgage", label: "Mortgage", icon: "building-2", webRoute: "/app/mortgage" },
     ],
   },
-] as const satisfies readonly MoreGroup[];
+] as const satisfies ReadonlyArray<MoreGroup>;
 
 /** The rows under the groups: web's `DRAWER_FOOTER_ROUTES`. Sign out follows them. */
 export const MORE_FOOTER = [
@@ -159,11 +159,11 @@ export const MORE_FOOTER = [
     webRoute: "/app/profile?tab=ai_connections",
   },
   { key: "tools", label: "Calculators", icon: "calculator", webRoute: "/tools" },
-] as const satisfies readonly MorePage[];
+] as const satisfies ReadonlyArray<MorePage>;
 
 /** Every page the More list opens, in its order. */
-const MORE_PAGES: readonly MorePage[] = [
-  ...MORE_GROUPS.flatMap((group): readonly MorePage[] => group.pages),
+const MORE_PAGES: ReadonlyArray<MorePage> = [
+  ...MORE_GROUPS.flatMap((group): ReadonlyArray<MorePage> => group.pages),
   ...MORE_FOOTER,
 ];
 

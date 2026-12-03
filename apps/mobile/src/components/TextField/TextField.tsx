@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 // Raw React Native inputs are allowed inside src/components (biome.json, apps/mobile override).
-import { TextInput, type TextInputProps, View } from "react-native";
+import { TextInput, View } from "react-native";
+import type { TextInputProps } from "react-native";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";

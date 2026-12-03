@@ -7,8 +7,12 @@ vi.mock("../../motion/useGsapMoment", () => ({ useGsapMoment: vi.fn() }));
 
 /** A stand-in for GSAP that records the timeline it is asked to build. */
 function fakeKit() {
-  const calls: { method: string; target: unknown; vars: Record<string, unknown>; at?: unknown }[] =
-    [];
+  const calls: Array<{
+    method: string;
+    target: unknown;
+    vars: Record<string, unknown>;
+    at?: unknown;
+  }> = [];
   const timeline = {
     fromTo: (target: unknown, _from: unknown, vars: Record<string, unknown>, at: unknown) => {
       calls.push({ method: "fromTo", target, vars, at });

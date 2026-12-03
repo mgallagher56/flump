@@ -18,7 +18,9 @@ const tracked = trackedFiles(repoRoot).filter(isDashCheckedFile);
 const counts: Record<string, number> = {};
 for (const file of tracked) {
   const n = countEmDashes(readFileSync(join(repoRoot, file), "utf8"));
-  if (n > 0) counts[file] = n;
+  if (n > 0) {
+    counts[file] = n;
+  }
 }
 
 const baselinePath = resolve(import.meta.dir, "doc-dashes-baseline.json");
@@ -34,16 +36,23 @@ const baseline: Record<string, number> = existsSync(baselinePath)
 const { failures, stale } = compareToBaseline(counts, baseline);
 // The baseline itself may only shrink: an allowance new or higher than on main fails.
 const vsMain = baselineRaises("scripts/doc-dashes-baseline.json", baseline);
-if (vsMain.skipped) console.log(`Baseline comparison with main skipped: ${vsMain.skipped}`);
-for (const r of vsMain.raises)
+if (vsMain.skipped) {
+  console.log(`Baseline comparison with main skipped: ${vsMain.skipped}`);
+}
+for (const r of vsMain.raises) {
   console.error(
     `scripts/doc-dashes-baseline.json raises ${r}. Baselines may only shrink; remove the em dashes instead (a raise needs the coordinator's sign-off, AGENTS.md section 15).`,
   );
-for (const f of failures)
+}
+for (const f of failures) {
   console.error(
     `FAIL ${f.replace("violation(s)", "em dash(es)")}: use a colon, a comma, a full stop or brackets instead (AGENTS.md section 11). List them with: grep -n "—" <file>`,
   );
-for (const s of stale)
+}
+for (const s of stale) {
   console.log(`IMPROVED ${s} (lock it in: bun scripts/check-doc-dashes.ts --write-baseline)`);
-if (failures.length || vsMain.raises.length) process.exit(1);
+}
+if (failures.length || vsMain.raises.length) {
+  process.exit(1);
+}
 console.log("check-doc-dashes: OK");

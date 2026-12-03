@@ -10,7 +10,8 @@ import {
   PercentInput,
 } from "@repo/ui";
 import { Check, ClipboardList, Pencil, X } from "lucide-react";
-import { type FC, type FormEvent, type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { FC, FormEvent, ReactNode } from "react";
 import {
   contributionMonthlyHint,
   contributionRateText,
@@ -171,7 +172,9 @@ const DetailsForm: FC<FormProps> = ({
               onChange={(e) => {
                 setMethodChanged(true);
                 setSacrifice(e.target.checked);
-                if (!e.target.checked) setEmployerNi(false);
+                if (!e.target.checked) {
+                  setEmployerNi(false);
+                }
               }}
             />
             <span>

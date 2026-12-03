@@ -1,7 +1,8 @@
 import { act, renderHook } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { fakeApi, withApi } from "../../data/fakeApi";
-import { type FormAccount, useAccountForm } from "./useAccountForm";
+import { useAccountForm } from "./useAccountForm";
+import type { FormAccount } from "./useAccountForm";
 
 function wrapper() {
   const api = fakeApi({});

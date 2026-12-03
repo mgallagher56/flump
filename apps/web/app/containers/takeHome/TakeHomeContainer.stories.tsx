@@ -4,7 +4,7 @@ import TakeHomeContainer from "./TakeHomeContainer";
 
 const loaderData = {
   userProfile: {
-    annualSalary: 62000,
+    annualSalary: 62_000,
     employmentType: "employed",
     taxRegion: "ENGLAND",
     pensionPercent: 5,

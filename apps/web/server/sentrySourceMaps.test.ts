@@ -4,7 +4,7 @@ import { sentrySourceMaps, sentryUploadConfigured } from "./sentrySourceMaps";
 
 const FULL = { SENTRY_AUTH_TOKEN: "sntrys_test", SENTRY_ORG: "flump", SENTRY_PROJECT: "web" };
 
-const pluginNames = (plugins: unknown[]): string[] =>
+const pluginNames = (plugins: Array<unknown>): Array<string> =>
   plugins.flat(Number.POSITIVE_INFINITY).map((p) => (p as { name?: string } | null)?.name ?? "");
 
 describe("browser source maps for Sentry (BE-07, L14)", () => {

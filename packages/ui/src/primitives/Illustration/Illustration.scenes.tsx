@@ -59,7 +59,7 @@ const groundShape: SceneShape = {
 };
 
 /** Three-part sprout sitting on the tallest onboarding step and on the finished setup card. */
-export const budgetSproutShapes: readonly SceneShape[] = [
+export const budgetSproutShapes: ReadonlyArray<SceneShape> = [
   { kind: "path", role: "stem", d: "M168 58V38", part: "sprout" },
   {
     kind: "path",
@@ -75,7 +75,7 @@ export const budgetSproutShapes: readonly SceneShape[] = [
   },
 ];
 
-const checkInBaseShapes: readonly SceneShape[] = [
+const checkInBaseShapes: ReadonlyArray<SceneShape> = [
   groundShape,
   { kind: "circle", role: "apricot", cx: 44, cy: 46, r: 30, opacity: 0.4, part: "sun" },
   { kind: "circle", role: "apricot", cx: 44, cy: 46, r: 18, part: "sun" },
@@ -92,7 +92,7 @@ const checkInBaseShapes: readonly SceneShape[] = [
   { kind: "path", role: "leaf", d: "M50 150c-12 0-18-6-18-16 11 0 18 5 18 16z" },
 ];
 
-export const sceneDefinitions: Record<IllustrationScene, readonly SceneShape[]> = {
+export const sceneDefinitions: Record<IllustrationScene, ReadonlyArray<SceneShape>> = {
   /** Stacked cards, nothing linked yet. */
   "empty-accounts": [
     groundShape,
@@ -268,8 +268,8 @@ function renderSceneShape(shape: SceneShape, key: number): ReactNode {
  * Renders a plain shape list, grouping contiguous `sun` or `sprout` shapes in `<g data-scene-part>`
  * so motion hooks can target only those gentle ambient parts.
  */
-export const SceneShapeList: FC<{ shapes: readonly SceneShape[] }> = ({ shapes }) => {
-  const nodes: ReactNode[] = [];
+export const SceneShapeList: FC<{ shapes: ReadonlyArray<SceneShape> }> = ({ shapes }) => {
+  const nodes: Array<ReactNode> = [];
   for (let i = 0; i < shapes.length;) {
     const part = shapes[i]?.part;
     if (!part) {
@@ -277,7 +277,7 @@ export const SceneShapeList: FC<{ shapes: readonly SceneShape[] }> = ({ shapes }
       i += 1;
       continue;
     }
-    const grouped: ReactNode[] = [];
+    const grouped: Array<ReactNode> = [];
     const groupKey = i;
     while (i < shapes.length && shapes[i]?.part === part) {
       grouped.push(renderSceneShape(shapes[i]!, i));
@@ -292,4 +292,4 @@ export const SceneShapeList: FC<{ shapes: readonly SceneShape[] }> = ({ shapes }
   return <>{nodes}</>;
 };
 
-export const illustrationScenes = Object.keys(sceneDefinitions) as IllustrationScene[];
+export const illustrationScenes = Object.keys(sceneDefinitions) as Array<IllustrationScene>;

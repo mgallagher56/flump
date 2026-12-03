@@ -7,7 +7,7 @@ describe("ChartTooltipContent", () => {
     render(
       <ChartTooltipContent
         rows={[
-          { id: "nw", label: "Net worth", color: "primary", value: 48250 },
+          { id: "nw", label: "Net worth", color: "primary", value: 48_250 },
           { id: "debt", label: "Debt", color: "debt", value: -6200.5, swatch: "dashed" },
         ]}
         title="Mar 2026"
@@ -62,7 +62,7 @@ describe("ChartTooltipContent", () => {
             id: "a",
             label: "Pot",
             color: "primary",
-            value: 98765,
+            value: 98_765,
             formattedValue: "about £99,000",
           },
         ]}

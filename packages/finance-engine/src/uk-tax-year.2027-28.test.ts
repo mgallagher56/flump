@@ -132,10 +132,10 @@ describe("2027/28 is supported and provisional", () => {
     const property = { basicRate: 0.24, higherRate: 0.44, additionalRate: 0.49 };
     // 37,700 x 24% = 9,048; 87,440 x 44% = 38,473.60; 14,860 x 49% = 7,281.40. Total 54,803.
     expect(
-      calculateIncomeTaxOnTaxable(140000, r, "ENGLAND_NI_WALES", { rates: property }).total,
-    ).toBe(54803);
+      calculateIncomeTaxOnTaxable(140_000, r, "ENGLAND_NI_WALES", { rates: property }).total,
+    ).toBe(54_803);
     // Main rates: 7,540 + 34,976 + 6,687 = 49,203.
-    expect(calculateIncomeTaxOnTaxable(140000, r, "ENGLAND_NI_WALES").total).toBe(49203);
+    expect(calculateIncomeTaxOnTaxable(140_000, r, "ENGLAND_NI_WALES").total).toBe(49_203);
   });
 });
 
@@ -145,14 +145,14 @@ describe("2027/28 income tax tables", () => {
     // Higher-rate threshold 12,570 + 37,700 = 50,270. Additional 125,140 and taper 100,000: Annex A.
     expect(UK_EWNI_INCOME_TAX[Y]).toEqual({
       description: "England, Wales and Northern Ireland, 2027/28",
-      personalAllowance: 12570,
-      basicRateBandWidth: 37700,
+      personalAllowance: 12_570,
+      basicRateBandWidth: 37_700,
       basicRate: 0.2,
-      higherRateThreshold: 50270,
+      higherRateThreshold: 50_270,
       higherRate: 0.4,
-      additionalRateThreshold: 125140,
+      additionalRateThreshold: 125_140,
       additionalRate: 0.45,
-      personalAllowanceTaperStart: 100000,
+      personalAllowanceTaperStart: 100_000,
     });
   });
 
@@ -220,14 +220,14 @@ describe("2027/28 National Insurance", () => {
       description: "UK National Insurance, 2027/28",
       class1: {
         lowerEarningsLimit: 6916,
-        primaryThreshold: 12570,
-        upperEarningsLimit: 50270,
+        primaryThreshold: 12_570,
+        upperEarningsLimit: 50_270,
         mainRate: 0.08,
         upperRate: 0.02,
       },
       class4: {
-        lowerProfitsLimit: 12570,
-        upperProfitsLimit: 50270,
+        lowerProfitsLimit: 12_570,
+        upperProfitsLimit: 50_270,
         mainRate: 0.06,
         upperRate: 0.02,
       },
@@ -243,9 +243,9 @@ describe("2027/28 National Insurance", () => {
 describe("2027/28 student loans", () => {
   it("Plan 2, Plan 5 and postgraduate from the DfE announcement; Plan 1 and Plan 4 absent", () => {
     const plans = UK_STUDENT_LOANS[Y]?.plans;
-    expect(plans?.plan2).toEqual({ name: "Plan 2", threshold: 29385, rate: 0.09 });
-    expect(plans?.plan5).toEqual({ name: "Plan 5", threshold: 26025, rate: 0.09 });
-    expect(plans?.postgrad).toEqual({ name: "Postgrad", threshold: 21000, rate: 0.06 });
+    expect(plans?.plan2).toEqual({ name: "Plan 2", threshold: 29_385, rate: 0.09 });
+    expect(plans?.plan5).toEqual({ name: "Plan 5", threshold: 26_025, rate: 0.09 });
+    expect(plans?.postgrad).toEqual({ name: "Postgrad", threshold: 21_000, rate: 0.06 });
     expect(plans?.plan1).toBeUndefined();
     expect(plans?.plan4).toBeUndefined();
   });
@@ -256,16 +256,16 @@ describe("2027/28 Child Benefit, pensions", () => {
     expect(UK_CHILD_BENEFIT[Y]).toEqual({
       eldestWeekly: 28,
       otherWeekly: 18.55,
-      hicbcThresholdStart: 60000,
+      hicbcThresholdStart: 60_000,
       hicbcStepWidth: 200,
     });
   });
 
   it("annual allowance 60,000, lump sum allowance 268,275, ISA 20,000", () => {
     expect(getUkPensionAllowances(Y)).toEqual({
-      pensionAnnualAllowance: 60000,
-      pensionLumpSumAllowance: 268275,
-      isaAllowance: 20000,
+      pensionAnnualAllowance: 60_000,
+      pensionLumpSumAllowance: 268_275,
+      isaAllowance: 20_000,
     });
   });
 });
@@ -284,10 +284,18 @@ describe("2027/28 rule sources", () => {
     for (const key of keys) {
       const e = sources[key];
       expect(e.url, key).toMatch(OFFICIAL);
-      for (const u of e.additionalUrls ?? []) expect(u, key).toMatch(OFFICIAL);
-      if (e.status === "verified") expect(e.note, key).toBeUndefined();
-      if (e.status === "unverified") expect(e.note, key).toMatch(/^UNVERIFIED: .{10,}/);
-      if (e.status === "announced") expect(e.note, key).toMatch(/^ANNOUNCED, NOT YET LAW: .{10,}/);
+      for (const u of e.additionalUrls ?? []) {
+        expect(u, key).toMatch(OFFICIAL);
+      }
+      if (e.status === "verified") {
+        expect(e.note, key).toBeUndefined();
+      }
+      if (e.status === "unverified") {
+        expect(e.note, key).toMatch(/^UNVERIFIED: .{10,}/);
+      }
+      if (e.status === "announced") {
+        expect(e.note, key).toMatch(/^ANNOUNCED, NOT YET LAW: .{10,}/);
+      }
     }
   });
 
@@ -343,7 +351,9 @@ describe("2027/28 rule sources", () => {
     expect(notes[0]).toBe(sources.incomeTaxEwni.note);
     expect(notes.at(-2)).toBe(sources.propertyRates.note);
     expect(notes.at(-1)).toBe(sources.savingsRates.note);
-    for (const n of notes) expect(n).toMatch(/^ANNOUNCED, NOT YET LAW: /);
+    for (const n of notes) {
+      expect(n).toMatch(/^ANNOUNCED, NOT YET LAW: /);
+    }
   });
 });
 
@@ -357,7 +367,7 @@ describe("2027/28 details that the mutation run pins", () => {
 
   it("labels the bands the same when charged at other rates", () => {
     const property = { basicRate: 0.24, higherRate: 0.44, additionalRate: 0.49 };
-    const bands = calculateIncomeTaxOnTaxable(140000, getUkTaxYearRules(Y), "ENGLAND_NI_WALES", {
+    const bands = calculateIncomeTaxOnTaxable(140_000, getUkTaxYearRules(Y), "ENGLAND_NI_WALES", {
       rates: property,
     }).bands;
     expect(bands.map((b) => [b.name, b.rate])).toEqual([

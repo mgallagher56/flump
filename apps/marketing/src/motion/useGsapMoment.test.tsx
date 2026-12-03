@@ -16,8 +16,8 @@ vi.mock("./loadGsapKit", () => ({ loadGsapKit: gsapKit.load }));
 
 /** An IntersectionObserver the test drives by hand. */
 class FakeIntersectionObserver {
-  static instances: FakeIntersectionObserver[] = [];
-  observed: Element[] = [];
+  static instances: Array<FakeIntersectionObserver> = [];
+  observed: Array<Element> = [];
   disconnect = vi.fn();
   constructor(
     readonly callback: IntersectionObserverCallback,
@@ -38,8 +38,8 @@ class FakeIntersectionObserver {
 
 /** A ResizeObserver the test drives by hand. */
 class FakeResizeObserver {
-  static instances: FakeResizeObserver[] = [];
-  observed: Element[] = [];
+  static instances: Array<FakeResizeObserver> = [];
+  observed: Array<Element> = [];
   disconnect = vi.fn();
   constructor(readonly callback: ResizeObserverCallback) {
     FakeResizeObserver.instances.push(this);
@@ -65,7 +65,7 @@ const makeKit = () => {
 
 type Setup = Parameters<typeof useGsapMoment>[1];
 
-function Band({ setup, deps, label }: { setup: Setup; deps?: unknown[]; label: string }) {
+function Band({ setup, deps, label }: { setup: Setup; deps?: Array<unknown>; label: string }) {
   const ref = useRef<HTMLElement>(null);
   useGsapMoment(ref, setup, deps);
   return <section aria-label={label} ref={ref} />;
@@ -139,7 +139,9 @@ describe("useGsapMoment", () => {
       </>,
       { container: main },
     );
-    for (const observer of FakeIntersectionObserver.instances) observer.report(true);
+    for (const observer of FakeIntersectionObserver.instances) {
+      observer.report(true);
+    }
 
     // Let the kit's promise settle without running any timer: nothing set up yet.
     await act(() => Promise.resolve());
@@ -259,7 +261,9 @@ describe("useGsapMoment", () => {
     const holder = (): HTMLElement => main.appendChild(document.createElement("div"));
     const firstBand = render(<Band label="First" setup={first} />, { container: holder() });
     render(<Band label="Second" setup={second} />, { container: holder() });
-    for (const observer of FakeIntersectionObserver.instances) observer.report(true);
+    for (const observer of FakeIntersectionObserver.instances) {
+      observer.report(true);
+    }
     await act(() => Promise.resolve());
     firstBand.unmount();
     await flush();
@@ -284,7 +288,9 @@ describe("useGsapMoment", () => {
       </>,
       { container: main },
     );
-    for (const observer of FakeIntersectionObserver.instances) observer.report(true);
+    for (const observer of FakeIntersectionObserver.instances) {
+      observer.report(true);
+    }
     await act(() => Promise.resolve());
     await expect(act(() => vi.advanceTimersToNextTimerAsync())).rejects.toThrow("broken band");
     await flush();
@@ -358,7 +364,9 @@ describe("useGsapMoment", () => {
       </>,
       { container: main },
     );
-    for (const observer of FakeIntersectionObserver.instances) observer.report(true);
+    for (const observer of FakeIntersectionObserver.instances) {
+      observer.report(true);
+    }
     await flush();
     expect(FakeResizeObserver.instances).toHaveLength(1);
     const oldWatcher = FakeResizeObserver.instances[0] as FakeResizeObserver;

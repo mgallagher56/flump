@@ -32,7 +32,7 @@ describe("estimateIsaUsed", () => {
   it("estimates use from the monthly amount into adult ISAs, capped at the allowance", () => {
     const today = new Date(2026, 10, 14);
     expect(estimateIsaUsed([{ name: "Cash ISA", monthlyContribution: 300 }], today)).toBe(2400);
-    expect(estimateIsaUsed([{ name: "Cash ISA", monthlyContribution: 5000 }], today)).toBe(20000);
+    expect(estimateIsaUsed([{ name: "Cash ISA", monthlyContribution: 5000 }], today)).toBe(20_000);
     expect(estimateIsaUsed([{ name: "Junior ISA", monthlyContribution: 300 }], today)).toBeNull();
     expect(estimateIsaUsed([{ name: "Saver", monthlyContribution: 300 }], today)).toBeNull();
     expect(estimateIsaUsed([{ name: "Cash ISA", monthlyContribution: null }], today)).toBeNull();

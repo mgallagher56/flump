@@ -361,7 +361,7 @@ describe("ScenarioZone footer and heading", () => {
   });
 
   it("opens and closes without an onOpenChange handler, raising no error", () => {
-    const errors: unknown[] = [];
+    const errors: Array<unknown> = [];
     const onError = (event: ErrorEvent) => {
       errors.push(event.error);
       event.preventDefault();

@@ -35,7 +35,7 @@ const row = (overrides: Partial<BudgetEntryItem>): BudgetEntryItem => ({
 
 describe("selectHousingRoom (E39 section 4b)", () => {
   it("worked case 7: £2,600 take-home - £950 essentials - £150 debt = £1,500; with savings & other spending switches", () => {
-    const budgetRows: BudgetEntryItem[] = [
+    const budgetRows: Array<BudgetEntryItem> = [
       row({ id: "rent", category: "housing", name: "Rent", amount: 1100, isEssential: true }),
       row({ id: "bills", category: "bills", name: "Bills", amount: 950, isEssential: true }),
       row({ id: "debt", category: "debt", name: "Loan", amount: 150, isEssential: true }),
@@ -51,7 +51,9 @@ describe("selectHousingRoom (E39 section 4b)", () => {
 
     const base = selectHousingRoom(picture);
     expect(base.status).toBe("known");
-    if (base.status !== "known") return;
+    if (base.status !== "known") {
+      return;
+    }
     // 2600 - 950 - 150 = 1500 (housing £1,100 excluded, carried as currentHousingMonthly fact)
     expect(base.value.monthly).toBe(1500);
     expect(base.value.essentialsWithoutHousing).toBe(950);
@@ -97,7 +99,9 @@ describe("selectHousingRoom (E39 section 4b)", () => {
       ],
     });
     expect(res.status).toBe("known");
-    if (res.status !== "known") return;
+    if (res.status !== "known") {
+      return;
+    }
     expect(res.value.essentialsWithoutHousing).toBe(1053.33);
     expect(res.value.monthly).toBe(1946.67);
     expect(res.value.currentHousingMonthly).toBeNull();
@@ -126,7 +130,9 @@ describe("selectHousingRoom (E39 section 4b)", () => {
       { snapshot },
     );
     expect(res.status).toBe("known");
-    if (res.status !== "known") return;
+    if (res.status !== "known") {
+      return;
+    }
     expect(res.value.debtCommitment).toBeGreaterThan(0);
     expect(res.value.monthly).toBe(2500 - 700 - res.value.debtCommitment);
     expect(res.assumptions).toContain(ESTIMATED_MINIMUMS_NOTE);

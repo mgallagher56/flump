@@ -33,8 +33,8 @@ export const INSUFFICIENT_SCOPE = "INSUFFICIENT_SCOPE";
 
 /** A requirement: at least one of `anyOf`, plus every scope in `allOf`. */
 export interface ScopeRequirement {
-  anyOf: readonly McpScope[];
-  allOf: readonly McpScope[];
+  anyOf: ReadonlyArray<McpScope>;
+  allOf: ReadonlyArray<McpScope>;
 }
 
 const READ: ScopeRequirement = {
@@ -103,7 +103,7 @@ const TABLES: Record<McpPrimitiveKind, Readonly<Record<string, ScopeRequirement>
 };
 
 /** Drops any scope string that is not one of today's known scopes. */
-export function filterKnownScopes(scopes: readonly string[]): McpScope[] {
+export function filterKnownScopes(scopes: ReadonlyArray<string>): Array<McpScope> {
   const known = new Set<string>(MCP_SCOPES);
   return scopes.filter((s): s is McpScope => known.has(s));
 }
@@ -115,10 +115,12 @@ export function requirementFor(kind: McpPrimitiveKind, name: string): ScopeRequi
 }
 
 export function hasScopes(
-  held: readonly string[],
+  held: ReadonlyArray<string>,
   required: ScopeRequirement | undefined,
 ): boolean {
-  if (!required) return false;
+  if (!required) {
+    return false;
+  }
   return (
     required.anyOf.some((s) => held.includes(s)) && required.allOf.every((s) => held.includes(s))
   );
@@ -127,24 +129,26 @@ export function hasScopes(
 /** Anonymised unless the record opts out AND the token holds `mcp:read:full`. */
 export function effectiveAnonymize(
   recordAnonymize: boolean | null | undefined,
-  scopes: readonly string[],
+  scopes: ReadonlyArray<string>,
 ): boolean {
   return (recordAnonymize ?? true) || !scopes.includes("mcp:read:full");
 }
 
 export function insufficientScopeMessage(kind: McpPrimitiveKind, name: string): string {
   const req = requirementFor(kind, name);
-  if (!req) return `${INSUFFICIENT_SCOPE}: ${kind} "${name}" has no scope entry.`;
+  if (!req) {
+    return `${INSUFFICIENT_SCOPE}: ${kind} "${name}" has no scope entry.`;
+  }
   const needs = [`one of ${req.anyOf.join(" | ")}`, ...req.allOf].join(" and ");
   return `${INSUFFICIENT_SCOPE}: ${kind} "${name}" requires ${needs}.`;
 }
 
 function wrapLast(
-  args: unknown[],
+  args: Array<unknown>,
   kind: McpPrimitiveKind,
   name: string,
-  held: readonly string[],
-): unknown[] {
+  held: ReadonlyArray<string>,
+): Array<unknown> {
   const idx = args.length - 1;
   const handler = args[idx];
   if (!requirementFor(kind, name)) {
@@ -155,8 +159,8 @@ function wrapLast(
   if (typeof handler !== "function") {
     throw new Error(`MCP ${kind} "${name}": last registration argument must be a function.`);
   }
-  const original = handler as (...a: unknown[]) => unknown;
-  const guarded = (...handlerArgs: unknown[]) => {
+  const original = handler as (...a: Array<unknown>) => unknown;
+  const guarded = (...handlerArgs: Array<unknown>) => {
     if (!hasScopes(held, requirementFor(kind, name))) {
       const message = insufficientScopeMessage(kind, name);
       if (kind === "tool") {
@@ -185,17 +189,22 @@ const KINDS: Record<string, McpPrimitiveKind> = {
  */
 export function withScopeEnforcement<T extends object>(
   server: T,
-  heldScopes: readonly string[],
+  heldScopes: ReadonlyArray<string>,
 ): T {
   const held = filterKnownScopes(heldScopes);
   return new Proxy(server, {
     get(target, prop) {
       const value = Reflect.get(target, prop, target) as unknown;
-      if (typeof value !== "function") return value;
-      const fn = value as (...a: unknown[]) => unknown;
+      if (typeof value !== "function") {
+        return value;
+      }
+      const fn = value as (...a: Array<unknown>) => unknown;
       const kind = typeof prop === "string" ? KINDS[prop] : undefined;
-      if (!kind) return fn.bind(target);
-      return (...args: unknown[]) => fn.apply(target, wrapLast(args, kind, String(args[0]), held));
+      if (!kind) {
+        return fn.bind(target);
+      }
+      return (...args: Array<unknown>) =>
+        fn.apply(target, wrapLast(args, kind, String(args[0]), held));
     },
   });
 }

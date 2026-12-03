@@ -11,12 +11,16 @@ const DEV_WEB_ORIGIN = "http://localhost:5173";
  */
 export function readWebOrigin(env: Env): string | null {
   const raw = env.WEB_ORIGIN?.trim().replace(/\/+$/, "");
-  if (raw && /^https?:\/\/[^/\s?#]+$/i.test(raw)) return raw;
+  if (raw && /^https?:\/\/[^/\s?#]+$/i.test(raw)) {
+    return raw;
+  }
   return isProductionLike(env) ? null : DEV_WEB_ORIGIN;
 }
 
 export function webOriginBootWarning(env: Env): string | null {
-  if (readWebOrigin(env) !== null || !isProductionLike(env)) return null;
+  if (readWebOrigin(env) !== null || !isProductionLike(env)) {
+    return null;
+  }
   return "WEB_ORIGIN is not set to a bare http(s) origin: MCP import review links will be relative paths. Set it to the web app origin, such as https://app.example.com.";
 }
 

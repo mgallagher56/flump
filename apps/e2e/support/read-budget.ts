@@ -56,16 +56,23 @@ function stripColours(text: string): string {
 }
 
 /** Parses the stamped backend log: access entries (Nest's multi-line object) and 429 lines. */
-export function parseBackendLog(text: string): { access: AccessEvent[]; refusals: Refusal[] } {
-  const access: AccessEvent[] = [];
-  const refusals: Refusal[] = [];
+export function parseBackendLog(text: string): {
+  access: Array<AccessEvent>;
+  refusals: Array<Refusal>;
+} {
+  const access: Array<AccessEvent> = [];
+  const refusals: Array<Refusal> = [];
   let pending: Partial<AccessEvent> | null = null;
   for (const raw of text.split("\n")) {
     const space = raw.indexOf(" ");
-    if (space < 0) continue;
+    if (space < 0) {
+      continue;
+    }
     const at = Number(raw.slice(0, space));
     const line = stripColours(raw.slice(space + 1));
-    if (!Number.isFinite(at)) continue;
+    if (!Number.isFinite(at)) {
+      continue;
+    }
     if (line.includes("ratelimit_exceeded")) {
       refusals.push({
         at,
@@ -78,10 +85,14 @@ export function parseBackendLog(text: string): { access: AccessEvent[]; refusals
       pending = { at };
       continue;
     }
-    if (!pending) continue;
+    if (!pending) {
+      continue;
+    }
     const value = (key: string) => {
       const start = line.indexOf(`${key}: `);
-      if (start < 0) return null;
+      if (start < 0) {
+        return null;
+      }
       const text = line
         .slice(start + key.length + 2)
         .replaceAll("'", "")
@@ -89,13 +100,19 @@ export function parseBackendLog(text: string): { access: AccessEvent[]; refusals
       return text.endsWith(",") ? text.slice(0, -1) : text;
     };
     const method = value("method");
-    if (method !== null) pending.method = method;
+    if (method !== null) {
+      pending.method = method;
+    }
     const route = value("route");
-    if (route !== null) pending.route = route;
+    if (route !== null) {
+      pending.route = route;
+    }
     const status = value("status");
     if (status !== null) {
       pending.status = Number(status);
-      if (pending.method && pending.route !== undefined) access.push(pending as AccessEvent);
+      if (pending.method && pending.route !== undefined) {
+        access.push(pending as AccessEvent);
+      }
       pending = null;
     }
   }
@@ -109,7 +126,7 @@ export function parseBackendLog(text: string): { access: AccessEvent[]; refusals
  * downloads, data export), exempt /mcp paths and unauthenticated GETs that were not refused with
  * 401. OPTIONS preflights are answered by CORS before any guard, so they are left out.
  */
-export function userReads(access: AccessEvent[]): number[] {
+export function userReads(access: Array<AccessEvent>): Array<number> {
   return access
     .filter(
       (e) =>
@@ -128,12 +145,15 @@ export interface ReadWindow {
 }
 
 /** Fixed windows as the backend's store counts them: one starts at the first read after the last ended. */
-export function readWindows(reads: number[]): ReadWindow[] {
-  const windows: ReadWindow[] = [];
+export function readWindows(reads: Array<number>): Array<ReadWindow> {
+  const windows: Array<ReadWindow> = [];
   for (const at of reads) {
     const current = windows.at(-1);
-    if (current && at < current.start + WINDOW_MS) current.count++;
-    else windows.push({ start: at, count: 1 });
+    if (current && at < current.start + WINDOW_MS) {
+      current.count++;
+    } else {
+      windows.push({ start: at, count: 1 });
+    }
   }
   return windows;
 }
@@ -157,7 +177,9 @@ function markSpec(title: string, waitedMs: number): void {
  * until it ends (adding the wait to the test's time limit). Smoke suite only.
  */
 export async function paceReads(): Promise<void> {
-  if (!retryEnabled()) return;
+  if (!retryEnabled()) {
+    return;
+  }
   let title = "global setup";
   try {
     title = test.info().titlePath.join(" > ");
@@ -183,7 +205,7 @@ export interface SpecReads {
 }
 
 /** Each marked spec's reads: those between its mark and the next. */
-export function readsPerSpec(reads: number[], marksText: string): SpecReads[] {
+export function readsPerSpec(reads: Array<number>, marksText: string): Array<SpecReads> {
   const marks = marksText
     .split("\n")
     .filter(Boolean)
@@ -204,7 +226,10 @@ export function readsPerSpec(reads: number[], marksText: string): SpecReads[] {
  * the limit for, and fails the run. Writes are not counted here: the write and destructive limits
  * have their own guards.
  */
-export function unexplainedReadRefusals(refusals: Refusal[], retriedReads: number): Refusal[] {
+export function unexplainedReadRefusals(
+  refusals: Array<Refusal>,
+  retriedReads: number,
+): Array<Refusal> {
   const reads = refusals.filter((r) => {
     const route = r.line.split("route=")[1] ?? "";
     return route.startsWith("GET ") || route.startsWith("HEAD ");

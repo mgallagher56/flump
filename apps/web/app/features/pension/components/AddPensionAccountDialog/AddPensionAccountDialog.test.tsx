@@ -50,7 +50,7 @@ describe("AddPensionAccountDialog", () => {
     const existingPot = {
       id: "pot-123",
       name: "Vanguard SIPP",
-      balance: 15000,
+      balance: 15_000,
       interestRate: 7.0,
       monthlyContribution: 200,
       type: "Pension",
@@ -84,7 +84,7 @@ describe("AddPensionAccountDialog", () => {
     const pastPot = {
       id: "pot-past",
       name: "Old Employer Pension",
-      balance: 12000,
+      balance: 12_000,
       interestRate: 4.5,
       monthlyContribution: null,
       isCurrent: false,

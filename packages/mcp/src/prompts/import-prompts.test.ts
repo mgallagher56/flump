@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { connectTestClient, type TestHarness } from "../testing/client.js";
+import { connectTestClient } from "../testing/client.js";
+import type { TestHarness } from "../testing/client.js";
 import { emptyUser } from "../testing/personas.js";
 import {
   importSpreadsheetText,

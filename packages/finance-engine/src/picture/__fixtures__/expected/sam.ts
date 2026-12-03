@@ -18,7 +18,7 @@ export const samExpected: PersonaExpected = {
     investments: 0,
     pensions: 0,
     property: 0, // renting
-    studentLoans: 41500, // reported separately
+    studentLoans: 41_500, // reported separately
     mortgageBalance: 0,
     debtItemIds: [], // student loan is not in the payoff set
   },

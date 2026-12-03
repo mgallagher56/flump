@@ -1,4 +1,5 @@
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { taxRatesBanner, taxRatesBannerDismiss } from "./TaxRatesStatusBanner.styles";
 
 /** Subset of the engine's UkTaxYearContext, so this pattern needs no engine import. */
@@ -29,7 +30,9 @@ export const TaxRatesStatusBanner: FC<TaxRatesStatusBannerProps> = ({
   // Out of date means the rates in use are not the calendar year's: the fallback flag, or a
   // figure worked out at another year's rates (its own `ratesYear`), whatever the flag says.
   const outOfDate = isFallback || ratesYear !== calendarYear;
-  if (dismissed || (!outOfDate && kind === "fallback")) return null;
+  if (dismissed || (!outOfDate && kind === "fallback")) {
+    return null;
+  }
 
   const message =
     kind === "provisional"

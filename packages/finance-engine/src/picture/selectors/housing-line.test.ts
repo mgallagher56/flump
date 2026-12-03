@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
-import { PortfolioSnapshot, type RawAccount } from "../../portfolio.js";
+import { PortfolioSnapshot } from "../../portfolio.js";
+import type { RawAccount } from "../../portfolio.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "../build.js";
-import { type Figure, figureKnown, isFigureKnown } from "../figure.js";
+import { figureKnown, isFigureKnown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { ProfileFacts } from "../input.js";
 import { essentialCommitments } from "./commitments.js";
 import { selectHousingCost, selectHousingPayment } from "./housing-cost.js";
@@ -13,7 +15,7 @@ import type { TakeHome } from "./take-home.js";
 // and Retirement (links L13, L14, L57; findings HM-1, HM-2, BU-4, BU-5, JO-8).
 
 const facts = (over: Partial<ProfileFacts> = {}): ProfileFacts => ({
-  annualSalary: 40000,
+  annualSalary: 40_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -40,7 +42,7 @@ const mortgage = (over: Partial<RawAccount> = {}): RawAccount => ({
   id: "m1",
   name: "Home mortgage",
   type: "Mortgage",
-  balance: -200000,
+  balance: -200_000,
   interestRate: 4.5,
   termMonths: 300,
   ...over,
@@ -63,8 +65,8 @@ const rentLine = (over: Partial<BudgetEntryItem> = {}) =>
 
 const payment = (
   profile: ProfileFacts,
-  accounts: RawAccount[] = [],
-  budget: BudgetEntryItem[] = [],
+  accounts: Array<RawAccount> = [],
+  budget: Array<BudgetEntryItem> = [],
 ) => selectHousingPayment(profile, new PortfolioSnapshot(accounts), accounts, budget);
 
 describe("the mortgage payment saved on the mortgage account (L13, HM-1, BU-5)", () => {
@@ -120,7 +122,7 @@ describe("the mortgage payment saved on the mortgage account (L13, HM-1, BU-5)",
 
   it("adds a saved payment and an estimate when there are two mortgages on the home", () => {
     // A second mortgage with no saved payment: £1,000 saved plus that one's estimate.
-    const second = mortgage({ id: "m2", balance: -20000, interestRate: 6, termMonths: 60 });
+    const second = mortgage({ id: "m2", balance: -20_000, interestRate: 6, termMonths: 60 });
     const fig = payment(facts({ housingStatus: "mortgage" }), [
       mortgage({ monthlyContribution: 1000 }),
       second,
@@ -175,7 +177,9 @@ describe("a shared rent counts at its share (L57, JO-8)", () => {
     expect(rows.find((r) => r.linked === "housing")?.amount).toBe(600);
     expect(essentialCommitments(rows, snapshot).essentialsExcludingDebt).toBe(600);
     const cost = selectHousingCost(renter, takeHome(2500), snapshot, [], budget);
-    if (!isFigureKnown(cost)) throw new Error("expected known");
+    if (!isFigureKnown(cost)) {
+      throw new Error("expected known");
+    }
     // 600 / 2,500 = 24.0%.
     expect(cost.value).toMatchObject({ monthly: 600, sharePct: 24 });
   });
@@ -215,10 +219,14 @@ describe("the picture reads one housing figure", () => {
       { asOf: new Date("2026-11-19T12:00:00Z") },
     );
     expect(picture.budgetRows.find((r) => r.linked === "housing")?.amount).toBe(1400);
-    if (!isFigureKnown(picture.budget)) throw new Error("expected known budget");
+    if (!isFigureKnown(picture.budget)) {
+      throw new Error("expected known budget");
+    }
     // 3,000 - 1,400 = 1,600 left over, and the same from safe to spend.
     expect(picture.budget.value.surplus).toBe(1600);
-    if (!isFigureKnown(picture.safeToSpend)) throw new Error("expected known safe to spend");
+    if (!isFigureKnown(picture.safeToSpend)) {
+      throw new Error("expected known safe to spend");
+    }
     expect(picture.safeToSpend.value.monthly).toBe(1600);
   });
 });

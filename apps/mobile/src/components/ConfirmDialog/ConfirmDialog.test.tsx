@@ -1,12 +1,14 @@
 import { render, renderHook } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { Alert, type AlertButton, type AlertOptions } from "react-native";
+import { Alert } from "react-native";
+import type { AlertButton, AlertOptions } from "react-native";
 import { ThemeProvider, useTheme } from "../../theme/ThemeProvider";
-import { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+import { ConfirmDialog } from "./ConfirmDialog";
+import type { ConfirmDialogProps } from "./ConfirmDialog";
 import { confirmDialogStates } from "./ConfirmDialog.states";
 import { createStyles } from "./ConfirmDialog.styles";
 
-type AlertCall = [string, string, AlertButton[], AlertOptions];
+type AlertCall = [string, string, Array<AlertButton>, AlertOptions];
 
 function setup(overrides: Partial<ConfirmDialogProps> = {}) {
   const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});

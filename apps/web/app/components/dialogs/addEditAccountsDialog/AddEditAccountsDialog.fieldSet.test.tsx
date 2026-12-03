@@ -27,7 +27,7 @@ beforeEach(() => {
   mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts: [] });
 });
 
-const openAdd = async (accounts: unknown[] = [], partnerMode = false) => {
+const openAdd = async (accounts: Array<unknown> = [], partnerMode = false) => {
   mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
   const utils = customRender(<AddEditAccountsDialogBtn partnerMode={partnerMode} />);
   await utils.user.click(utils.getByText("addAccount"));
@@ -131,7 +131,7 @@ describe("linking a mortgage to the property it is on", () => {
       name: "Mortgage",
       type: "Mortgage",
       accountSubtype: "residential_mortgage",
-      balance: -200000,
+      balance: -200_000,
       linkedAccountId: null,
     };
     mocks.mockUseLoaderData.mockReturnValue({ accounts: [mortgage, home] });

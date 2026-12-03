@@ -10,16 +10,16 @@ export const priyaExpected: PersonaExpected = {
     pensionDeduction: 8960, // 112,000 x 8% sacrificed
   },
   portfolio: {
-    netWorth: 337900, // 622,900 assets - 285,000 mortgage
-    totalAssets: 622900, // 6,400 + 22,000 + 48,000 + 96,500 + 450,000
-    totalLiabilities: 285000, // mortgage only
+    netWorth: 337_900, // 622,900 assets - 285,000 mortgage
+    totalAssets: 622_900, // 6,400 + 22,000 + 48,000 + 96,500 + 450,000
+    totalLiabilities: 285_000, // mortgage only
     consumerDebt: 0,
-    liquidCash: 28400, // 6,400 + 22,000
-    investments: 48000,
-    pensions: 96500,
-    property: 450000,
+    liquidCash: 28_400, // 6,400 + 22,000
+    investments: 48_000,
+    pensions: 96_500,
+    property: 450_000,
     studentLoans: 0,
-    mortgageBalance: 285000,
+    mortgageBalance: 285_000,
     debtItemIds: [], // a mortgage is not in the consumer payoff set
   },
   budget: {
@@ -40,7 +40,7 @@ export const priyaExpected: PersonaExpected = {
 export const priyaTrapExpected: TaxTrapExpectation = {
   isInTaxTrap: true, // above 100,000 and below 125,140
   isNearTaxTrap: false, // near means 90,000 to 100,000
-  adjustedNetIncome: 103040, // 112,000 - 8,960
+  adjustedNetIncome: 103_040, // 112,000 - 8,960
   excessOver100k: 3040, // 103,040 - 100,000
   personalAllowanceTaper: 1520, // floor(3,040 / 2): GBP 1 lost per GBP 2 over 100,000
   marginalRatePct: 60, // 40% band rate x 1.5 inside the taper (D7-a, income tax only)

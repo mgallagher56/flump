@@ -69,8 +69,8 @@ describe("userProfileToFinancialBaseline: saved values and display defaults", ()
   });
 
   it("uses the 45,000 display salary when the salary is null or absent", () => {
-    expect(toBaseline({ annualSalary: null }).annualGrossSalary).toBe(45000);
-    expect(toBaseline({}).annualGrossSalary).toBe(45000);
+    expect(toBaseline({ annualSalary: null }).annualGrossSalary).toBe(45_000);
+    expect(toBaseline({}).annualGrossSalary).toBe(45_000);
   });
 
   it("reads absent unsecured debt as 0", () => {
@@ -79,7 +79,7 @@ describe("userProfileToFinancialBaseline: saved values and display defaults", ()
 
   it("puts a salary of exactly 100,000 with no debt in the wealth stage", () => {
     // Rule: annualGrossSalary >= 100000 and no unsecured debt is STAGE_3.
-    expect(toBaseline({ annualSalary: 100000 }).financialStage).toBe("STAGE_3_WEALTH_OPTIMIZE");
+    expect(toBaseline({ annualSalary: 100_000 }).financialStage).toBe("STAGE_3_WEALTH_OPTIMIZE");
   });
 
   it("keeps every known page and drops unknown ones", () => {
@@ -120,7 +120,7 @@ describe("userProfileToFinancialBaseline: saved values and display defaults", ()
   });
 
   it("uses a saved home value and 0 when none is saved", () => {
-    expect(toBaseline({ homeValue: 300000 }).propertyValue).toBe(300000);
+    expect(toBaseline({ homeValue: 300_000 }).propertyValue).toBe(300_000);
     expect(toBaseline({}).propertyValue).toBe(0);
   });
 
@@ -138,7 +138,7 @@ describe("userProfileToFinancialBaseline: saved values and display defaults", ()
       // read from the profile (item 4), so there is no stand-in for them either.
       expect(baseline.monthlyOtherOutgoings).toBeUndefined();
       expect(baseline.totalCashSavings).toBe(5000);
-      expect(baseline.totalPensionPot).toBe(15000);
+      expect(baseline.totalPensionPot).toBe(15_000);
       expect(baseline.pensionContributionPct).toBe(5);
       expect(baseline.employerPensionMatchPct).toBe(3);
     }
@@ -213,7 +213,7 @@ describe("financialBaselineToUserProfileUpdate: field mapping", () => {
     ) =>
       financialBaselineToUserProfileUpdate({ ...base, mortgageBalance, housingStatus }).hasMortgage;
     expect(hasMortgage(0, "RENTING")).toBe(false);
-    expect(hasMortgage(100000, undefined)).toBe(true);
+    expect(hasMortgage(100_000, undefined)).toBe(true);
     expect(hasMortgage(0, "MORTGAGE")).toBe(true);
   });
 });
@@ -224,28 +224,28 @@ describe("hydrateBaselineFromSeed: seed values and stand-ins", () => {
   });
 
   it("uses a 65,000 stand-in salary for the wealth mode and 38,000 otherwise", () => {
-    expect(hydrateBaselineFromSeed({ mode: "WEALTH" }).annualGrossSalary).toBe(65000);
-    expect(hydrateBaselineFromSeed({}).annualGrossSalary).toBe(38000);
+    expect(hydrateBaselineFromSeed({ mode: "WEALTH" }).annualGrossSalary).toBe(65_000);
+    expect(hydrateBaselineFromSeed({}).annualGrossSalary).toBe(38_000);
   });
 
   it("passes each seeded figure through in place of its stand-in", () => {
     const baseline = hydrateBaselineFromSeed({
       pensionContributionPct: 8,
       totalCashSavings: 2000,
-      mortgageBalance: 150000,
-      propertyValue: 250000,
+      mortgageBalance: 150_000,
+      propertyValue: 250_000,
       monthlyHousingCost: 1200,
       monthlyOtherOutgoings: 800,
-      totalPensionPot: 30000,
+      totalPensionPot: 30_000,
       age: 45,
     });
     expect(baseline.pensionContributionPct).toBe(8);
     expect(baseline.totalCashSavings).toBe(2000);
-    expect(baseline.mortgageBalance).toBe(150000);
-    expect(baseline.propertyValue).toBe(250000);
+    expect(baseline.mortgageBalance).toBe(150_000);
+    expect(baseline.propertyValue).toBe(250_000);
     expect(baseline.monthlyHousingCost).toBe(1200);
     expect(baseline.monthlyOtherOutgoings).toBe(800);
-    expect(baseline.totalPensionPot).toBe(30000);
+    expect(baseline.totalPensionPot).toBe(30_000);
     expect(baseline.age).toBe(45);
   });
 
@@ -277,10 +277,10 @@ describe("hydrateBaselineFromSeed: seed values and stand-ins", () => {
   });
 
   it("infers the wealth stage from a salary of exactly 100,000 and the buffer stage below it", () => {
-    expect(hydrateBaselineFromSeed({ annualGrossSalary: 100000 }).financialStage).toBe(
+    expect(hydrateBaselineFromSeed({ annualGrossSalary: 100_000 }).financialStage).toBe(
       "STAGE_3_WEALTH_OPTIMIZE",
     );
-    expect(hydrateBaselineFromSeed({ annualGrossSalary: 50000 }).financialStage).toBe(
+    expect(hydrateBaselineFromSeed({ annualGrossSalary: 50_000 }).financialStage).toBe(
       "STAGE_2_BUFFER_BUILD",
     );
   });
@@ -298,7 +298,7 @@ describe("hydrateBaselineFromSeed: seed values and stand-ins", () => {
 
 describe("hydrateBaselineFromSeed: modules inferred when the seed lists none", () => {
   // A seed with no pension pot, contribution, debt or mortgage, PAYE: only the core three.
-  const quiet = { totalPensionPot: 0, pensionContributionPct: 0, annualGrossSalary: 30000 };
+  const quiet = { totalPensionPot: 0, pensionContributionPct: 0, annualGrossSalary: 30_000 };
 
   it("starts from accounts, budget and forecast", () => {
     expect(hydrateBaselineFromSeed(quiet).enabledModules).toEqual([
@@ -339,7 +339,7 @@ describe("hydrateBaselineFromSeed: modules inferred when the seed lists none", (
         .enabledModules,
     ).toContain("mortgage");
     expect(
-      hydrateBaselineFromSeed({ ...quiet, housingStatus: "renting", mortgageBalance: 100000 })
+      hydrateBaselineFromSeed({ ...quiet, housingStatus: "renting", mortgageBalance: 100_000 })
         .enabledModules,
     ).toContain("mortgage");
     expect(

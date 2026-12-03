@@ -13,14 +13,14 @@ type Probe = (name: string) => unknown;
 /** The modules this app binary does not carry. The probe is injected so tests need no phone. */
 export function missingNativeModules(
   probe: Probe = (name) => requireOptionalNativeModule(name),
-): string[] {
+): Array<string> {
   return SIGN_IN_NATIVE_MODULES.filter((name) => !probe(name));
 }
 
 /** Thrown where sign-in code is asked to run in an app binary that lacks its native modules. */
 export class MissingNativeModulesError extends Error {
   override readonly name = "MissingNativeModulesError";
-  constructor(readonly missing: readonly string[]) {
+  constructor(readonly missing: ReadonlyArray<string>) {
     super(`Not in this app binary: ${missing.join(", ")}`);
   }
 }

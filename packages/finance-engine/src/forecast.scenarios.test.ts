@@ -23,7 +23,7 @@ describe("calculateForecast starting point", () => {
       initialIsaGbp: 2000,
       initialPensionGbp: 3000,
       initialDebtGbp: 500,
-      initialPropertyEquityGbp: 10000,
+      initialPropertyEquityGbp: 10_000,
       projectionYears: 0,
       ...zeroRates,
     });
@@ -31,15 +31,15 @@ describe("calculateForecast starting point", () => {
     expect(res.trajectory[0]).toEqual({
       year: 0,
       age: 40,
-      baselineNetWorthGbp: 15500,
-      scenarioNetWorthGbp: 15500,
+      baselineNetWorthGbp: 15_500,
+      scenarioNetWorthGbp: 15_500,
       isaBalanceGbp: 2000,
       pensionBalanceGbp: 3000,
       cashBalanceGbp: 1000,
       debtBalanceGbp: 500,
-      propertyEquityGbp: 10000,
+      propertyEquityGbp: 10_000,
     });
-    expect(res.startingNetWorthGbp).toBe(15500);
+    expect(res.startingNetWorthGbp).toBe(15_500);
   });
 
   it("treats negative property equity as zero", () => {
@@ -56,7 +56,7 @@ describe("calculateForecast starting point", () => {
 describe("calculateForecast property growth", () => {
   it("grows property equity by the default 2.5% a year in both lines", () => {
     const res = calculateForecast({
-      initialPropertyEquityGbp: 100000,
+      initialPropertyEquityGbp: 100_000,
       annualCashInterestPct: 0,
       annualIsaReturnPct: 0,
       annualPensionReturnPct: 0,
@@ -64,9 +64,9 @@ describe("calculateForecast property growth", () => {
     });
     // 100,000 * 1.025 = 102,500, the only thing owned.
     const p = res.trajectory[1]!;
-    expect(p.baselineNetWorthGbp).toBe(102500);
-    expect(p.scenarioNetWorthGbp).toBe(102500);
-    expect(p.propertyEquityGbp).toBe(102500);
+    expect(p.baselineNetWorthGbp).toBe(102_500);
+    expect(p.scenarioNetWorthGbp).toBe(102_500);
+    expect(p.propertyEquityGbp).toBe(102_500);
   });
 });
 
@@ -79,8 +79,8 @@ describe("calculateForecast savings over the ISA cap", () => {
     });
     // 2,000 * 12 = 24,000 saved: 20,000 to the ISA, 24,000 - 20,000 = 4,000 to cash.
     const p = res.trajectory[1]!;
-    expect(p.baselineNetWorthGbp).toBe(24000);
-    expect(p.isaBalanceGbp).toBe(20000);
+    expect(p.baselineNetWorthGbp).toBe(24_000);
+    expect(p.isaBalanceGbp).toBe(20_000);
     expect(p.cashBalanceGbp).toBe(4000);
   });
 });
@@ -88,7 +88,7 @@ describe("calculateForecast savings over the ISA cap", () => {
 describe("calculateForecast scenario timing", () => {
   it("applies an ongoing cost only in the years the event runs", () => {
     const res = calculateForecast({
-      initialCashGbp: 10000,
+      initialCashGbp: 10_000,
       scenarios: [
         {
           id: "c",
@@ -104,12 +104,12 @@ describe("calculateForecast scenario timing", () => {
     });
     // Event runs in years 2 and 3 (start 2, two years). Each costs 100 * 12 = 1,200 from cash.
     // Year 1: 10,000. Year 2: 8,800. Year 3: 7,600. Year 4: no cost, stays 7,600.
-    expect(res.trajectory.map((p) => p.cashBalanceGbp)).toEqual([10000, 10000, 8800, 7600, 7600]);
+    expect(res.trajectory.map((p) => p.cashBalanceGbp)).toEqual([10_000, 10_000, 8800, 7600, 7600]);
   });
 
   it("takes a lump sum once, in the start year, and does not turn it into property", () => {
     const res = calculateForecast({
-      initialCashGbp: 10000,
+      initialCashGbp: 10_000,
       scenarios: [
         {
           id: "l",
@@ -124,7 +124,7 @@ describe("calculateForecast scenario timing", () => {
       ...zeroRates,
     });
     // Year 1: untouched 10,000. Year 2: 10,000 - 3,000 = 7,000. Year 3: still 7,000.
-    expect(res.trajectory.map((p) => p.cashBalanceGbp)).toEqual([10000, 10000, 7000, 7000]);
+    expect(res.trajectory.map((p) => p.cashBalanceGbp)).toEqual([10_000, 10_000, 7000, 7000]);
     // Not a home purchase, so nothing becomes property equity and net worth falls by 3,000.
     expect(res.trajectory[2]!.propertyEquityGbp).toBe(0);
     expect(res.trajectory[2]!.scenarioNetWorthGbp).toBe(7000);

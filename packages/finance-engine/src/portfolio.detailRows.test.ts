@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
+import { PortfolioSnapshot } from "./portfolio.js";
+import type { RawAccount, RawAccountDetail } from "./portfolio.js";
 
 /** Rows arrive from the database and from the web as loosely typed values. */
 const loose = (v: unknown) => v as number;
@@ -12,7 +13,7 @@ const savings = (extra: Partial<RawAccount> = {}): RawAccount => ({
   ...extra,
 });
 
-const historyOf = (details: RawAccountDetail[]) =>
+const historyOf = (details: Array<RawAccountDetail>) =>
   new PortfolioSnapshot([savings()], details).getAccount("s1")?.history;
 
 describe("account history rows", () => {
@@ -81,7 +82,7 @@ describe("account defaults", () => {
   it("builds an empty snapshot when no accounts are given", () => {
     expect(new PortfolioSnapshot().getResolvedAccounts()).toEqual([]);
     expect(
-      new PortfolioSnapshot(loose(null) as unknown as RawAccount[], []).getResolvedAccounts(),
+      new PortfolioSnapshot(loose(null) as unknown as Array<RawAccount>, []).getResolvedAccounts(),
     ).toEqual([]);
   });
 

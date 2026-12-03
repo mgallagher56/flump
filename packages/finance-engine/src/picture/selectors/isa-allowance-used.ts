@@ -20,11 +20,15 @@ export function isAdultIsaAccount(
   nameOrAccount: string | IsaAllowanceAccount | null | undefined,
 ): boolean {
   if (nameOrAccount && typeof nameOrAccount === "object") {
-    if (nameOrAccount.accountSubtype) return ISA_ACCOUNT_SUBTYPES.has(nameOrAccount.accountSubtype);
+    if (nameOrAccount.accountSubtype) {
+      return ISA_ACCOUNT_SUBTYPES.has(nameOrAccount.accountSubtype);
+    }
     return isAdultIsaAccount(nameOrAccount.name);
   }
   const text = typeof nameOrAccount === "string" ? nameOrAccount : "";
-  if (/\bjunior\s+isa\b|\bjisa\b/i.test(text)) return false;
+  if (/\bjunior\s+isa\b|\bjisa\b/i.test(text)) {
+    return false;
+  }
   return /\b(?:l?isa)\b/i.test(text);
 }
 
@@ -63,7 +67,9 @@ export function estimateIsaUsed(
   const monthly = accounts
     .filter((acc) => isAdultIsaAccount(acc))
     .reduce((sum, acc) => sum + (Number(acc.monthlyContribution) || 0), 0);
-  if (!(monthly > 0)) return null;
+  if (!(monthly > 0)) {
+    return null;
+  }
   return Math.min(isaAllowanceFor(today), Math.round(monthly * monthsIntoTaxYear(today)));
 }
 

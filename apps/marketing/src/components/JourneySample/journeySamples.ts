@@ -1,10 +1,9 @@
 import {
   buildFinancialPicture,
   calculateDebtSchedule,
-  type DebtItem,
   SAMPLE_HOUSEHOLDS,
-  type SampleHousehold,
 } from "@flump/finance-engine";
+import type { DebtItem, SampleHousehold } from "@flump/finance-engine";
 import { formatGbp, formatGbpHundreds, formatMonths } from "../CountUpFigure/figureFormats";
 
 /*
@@ -34,7 +33,7 @@ const monthDate = (year: number, monthIndex: number) => new Date(Date.UTC(year, 
 /** The month the sample's figures are "now". Fixed, so the server and browser agree. */
 const NOW = { year: 2026, month: 10 }; // November 2026 (months count from 0)
 
-const sum = (entries: readonly { amount: number }[]) =>
+const sum = (entries: ReadonlyArray<{ amount: number }>) =>
   entries.reduce((total, entry) => total + entry.amount, 0);
 
 /** A point on a sample chart: its value and the words a reader gets for it. */
@@ -126,7 +125,7 @@ export function sampleFiguresFor(fixture: Fixture) {
     const saving = outgoings.find((o) => o.name === "Cash saving")?.amount ?? 0;
     const withdrawal = 1200;
     const withdrawalMonth = 7; // August
-    const values: number[] = [end];
+    const values: Array<number> = [end];
     for (let i = 1; i < 12; i++) {
       const thisMonth = (NOW.month - (i - 1) + 12) % 12;
       const later = values[0] ?? end;
@@ -151,7 +150,7 @@ export function sampleFiguresFor(fixture: Fixture) {
    * in the payoff set, as in the app.
    */
   const debt = (() => {
-    const debts: DebtItem[] = [accounts.creditCard, accounts.loan]
+    const debts: Array<DebtItem> = [accounts.creditCard, accounts.loan]
       .filter((a) => a !== undefined)
       .map((a) => ({
         id: a.id ?? "debt",

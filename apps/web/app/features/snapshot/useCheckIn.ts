@@ -3,20 +3,22 @@ import {
   answerValue,
   buildCheckInSteps,
   CHECK_IN_SENDS_SOURCE,
-  type CheckInAccountInput,
-  type CheckInAnswer,
-  type CheckInStep,
-  type CheckInValue,
   checkInPayload,
-  type StepFigure,
   stepFigure,
+} from "./checkInModel";
+import type {
+  CheckInAccountInput,
+  CheckInAnswer,
+  CheckInStep,
+  CheckInValue,
+  StepFigure,
 } from "./checkInModel";
 import type { AccountDetailInput, MonthKey } from "./snapshotModel";
 import type { SaveSnapshot } from "./useSaveSnapshot";
 
 export interface UseCheckInArgs {
-  accounts: readonly CheckInAccountInput[];
-  accountDetails: readonly AccountDetailInput[];
+  accounts: ReadonlyArray<CheckInAccountInput>;
+  accountDetails: ReadonlyArray<AccountDetailInput>;
   /** The month being checked in. */
   month: MonthKey;
   open: boolean;
@@ -30,7 +32,7 @@ export interface UseCheckInArgs {
 
 export interface CheckInController {
   month: MonthKey;
-  steps: CheckInStep[];
+  steps: Array<CheckInStep>;
   /** The step a phone card shows. */
   index: number;
   setIndex: (index: number) => void;
@@ -57,7 +59,7 @@ export interface CheckInController {
    * saved balance to repeat, no calculated figure on offer, and nothing typed in the field. Any
    * other step stays open for its own answer.
    */
-  keepable: CheckInStep[];
+  keepable: Array<CheckInStep>;
   /**
    * Saves No change for every keepable step in one save. Resolves to how many it kept, or 0 when
    * the save failed (each of those steps then shows its own error and Try again).
@@ -86,7 +88,9 @@ export interface CheckInController {
 }
 
 const omit = <T>(record: Readonly<Record<string, T>>, key: string): Record<string, T> => {
-  if (!(key in record)) return record as Record<string, T>;
+  if (!(key in record)) {
+    return record as Record<string, T>;
+  }
   const next = { ...record };
   delete next[key];
   return next;
@@ -144,7 +148,9 @@ export function useCheckIn({
   // is checked in.") opens only when the month's check-in was finished (`snapshot_checkins`, system
   // audit slice 4): a history row alone (a new account, a balance edit) is not a check-in (CH-3).
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const firstOpen = steps.findIndex((s) => !hasFigure(s));
     setEditing({});
     setFailed({});
@@ -157,7 +163,9 @@ export function useCheckIn({
 
   // Once the last open step is saved, the summary shows.
   useEffect(() => {
-    if (!justAnswered.current) return;
+    if (!justAnswered.current) {
+      return;
+    }
     const allSaved =
       steps.length > 0 &&
       steps.every((s) => answers[s.accountId] || s.recorded) &&
@@ -170,7 +178,7 @@ export function useCheckIn({
   }, [answers, pending, editing, steps]);
 
   const save = useCallback(
-    (values: CheckInValue[]) => {
+    (values: Array<CheckInValue>) => {
       const run = async () => {
         const payload = checkInPayload(
           stepsRef.current,
@@ -186,7 +194,9 @@ export function useCheckIn({
         }
         if (ok) {
           const next = { ...answersRef.current };
-          for (const v of values) next[v.accountId] = v;
+          for (const v of values) {
+            next[v.accountId] = v;
+          }
           answersRef.current = next;
           setAnswers(next);
           dirty.current = true;
@@ -205,7 +215,9 @@ export function useCheckIn({
   const confirm = useCallback(
     async (step: CheckInStep, answer: CheckInAnswer) => {
       const value = answerValue(step, answer);
-      if (!value) return false;
+      if (!value) {
+        return false;
+      }
       const id = step.accountId;
       setPending((p) => ({ ...p, [id]: value }));
       setFailed((f) => omit(f, id));
@@ -233,7 +245,9 @@ export function useCheckIn({
   const figure = useCallback(
     (accountId: string) => {
       const step = steps.find((s) => s.accountId === accountId);
-      if (!step) return null;
+      if (!step) {
+        return null;
+      }
       return stepFigure(step, answers[accountId] ?? pending[accountId]);
     },
     [steps, answers, pending],
@@ -241,7 +255,9 @@ export function useCheckIn({
 
   const isDone = useCallback(
     (accountId: string) => {
-      if (editing[accountId] || failed[accountId]) return false;
+      if (editing[accountId] || failed[accountId]) {
+        return false;
+      }
       const step = steps.find((s) => s.accountId === accountId);
       return step ? hasFigure(step) : false;
     },
@@ -254,7 +270,9 @@ export function useCheckIn({
       for (let k = 1; k <= n; k++) {
         const i = (from + k) % n;
         const s = steps[i];
-        if (s && s.accountId !== skip && !isDone(s.accountId)) return i;
+        if (s && s.accountId !== skip && !isDone(s.accountId)) {
+          return i;
+        }
       }
       return -1;
     },
@@ -280,7 +298,9 @@ export function useCheckIn({
     const values = targets
       .map((s) => answerValue(s, { kind: "noChange" }))
       .filter((v): v is CheckInValue => v !== null);
-    if (values.length === 0) return 0;
+    if (values.length === 0) {
+      return 0;
+    }
     const ids = values.map((v) => v.accountId);
     const without = <T>(record: Record<string, T>) => ids.reduce((r, id) => omit(r, id), record);
     setPending((p) => ({ ...p, ...Object.fromEntries(values.map((v) => [v.accountId, v])) }));

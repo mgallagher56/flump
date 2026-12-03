@@ -3,11 +3,10 @@ import { buildFlumpAiContextPack, formatAiContextPackMarkdown } from "@flump/fin
 import {
   effectiveAnonymize,
   HttpMcpHandler,
-  type McpAuditCaller,
-  type McpAuditEvent,
   RAW_INPUT_AUDIT_NAME,
   RAW_INPUT_SCOPES,
 } from "@flump/mcp";
+import type { McpAuditCaller, McpAuditEvent } from "@flump/mcp";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AUTH_MODE } from "../../auth/auth.module";
@@ -49,11 +48,17 @@ export class McpService {
     private readonly limitStore?: SharedRateLimitStore,
   ) {
     const warning = mcpOpenAccessBootWarning(process.env);
-    if (warning) this.logger.warn(warning);
+    if (warning) {
+      this.logger.warn(warning);
+    }
     const originWarning = mcpAllowedOriginsBootWarning(process.env);
-    if (originWarning) this.logger.warn(originWarning);
+    if (originWarning) {
+      this.logger.warn(originWarning);
+    }
     const webOriginWarning = webOriginBootWarning(process.env);
-    if (webOriginWarning) this.logger.warn(webOriginWarning);
+    if (webOriginWarning) {
+      this.logger.warn(webOriginWarning);
+    }
     if (!process.env.MCP_AUDIT_HMAC_KEY) {
       this.logger.warn(
         "MCP_AUDIT_HMAC_KEY is not set: MCP audit rows will have no argument fingerprint.",

@@ -1,12 +1,9 @@
-import {
-  buildFinancialPicture,
-  PortfolioSnapshot,
-  SAMPLE_HOUSEHOLDS,
-  type SampleHouseholdKey,
-} from "@flump/finance-engine";
+import { buildFinancialPicture, PortfolioSnapshot, SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
+import type { SampleHouseholdKey } from "@flump/finance-engine";
 import { CreditCard, GraduationCap, House } from "lucide-react";
 import type { FC } from "react";
-import { IconTile, type IconTileDomain } from "../../primitives/IconTile/IconTile";
+import { IconTile } from "../../primitives/IconTile/IconTile";
+import type { IconTileDomain } from "../../primitives/IconTile/IconTile";
 import { formatMoney } from "../../primitives/Money/Money";
 import { checkInAccountLabel } from "../CheckInPreview/CheckInPreview";
 import {
@@ -42,9 +39,11 @@ const NOT_SET = "Not set";
  * debt calculator says it).
  */
 export const debtFreeDateText = (
-  summary: { debtFreeDate: string | null; debts: readonly { apr?: number | null }[] } | null,
+  summary: { debtFreeDate: string | null; debts: ReadonlyArray<{ apr?: number | null }> } | null,
 ): string => {
-  if (summary?.debtFreeDate) return summary.debtFreeDate;
+  if (summary?.debtFreeDate) {
+    return summary.debtFreeDate;
+  }
   const rateMissing = !summary || summary.debts.some((debt) => debt.apr == null);
   return rateMissing ? NOT_SET : "Not paid off at minimum payments";
 };
@@ -62,7 +61,7 @@ interface PreviewSection {
   label: string;
   domain: IconTileDomain;
   icon: typeof CreditCard;
-  rows: PreviewRow[];
+  rows: Array<PreviewRow>;
 }
 
 const gbp = (value: number) => formatMoney(value, { fractionDigits: 0 }).text;
@@ -100,7 +99,7 @@ export const DebtBorrowingPreview: FC<DebtBorrowingPreviewProps> = ({
   const rateLine = (known: boolean, rate: number, unit: string) =>
     known ? `${percentFormat.format(rate)}% ${unit}` : `${unit}: ${NOT_SET}`;
 
-  const cardsAndLoans: PreviewRow[] = (debtSummary?.debts ?? []).map((debt) => {
+  const cardsAndLoans: Array<PreviewRow> = (debtSummary?.debts ?? []).map((debt) => {
     const account = resolved.find((a) => a.id === debt.id);
     return {
       id: debt.id,
@@ -110,7 +109,7 @@ export const DebtBorrowingPreview: FC<DebtBorrowingPreviewProps> = ({
     };
   });
 
-  const studentLoans: PreviewRow[] = resolved
+  const studentLoans: Array<PreviewRow> = resolved
     .filter((account) => account.category === "studentLoans")
     .map((account) => ({
       id: account.id,
@@ -119,7 +118,7 @@ export const DebtBorrowingPreview: FC<DebtBorrowingPreviewProps> = ({
       figure: gbp(account.nominalBalance),
     }));
 
-  const mortgages: PreviewRow[] = resolved
+  const mortgages: Array<PreviewRow> = resolved
     .filter((account) => account.category === "mortgages")
     .map((account) => {
       const fixEnd = picture.fixedRateEnds.find((f) => f.accountId === account.id);
@@ -132,7 +131,7 @@ export const DebtBorrowingPreview: FC<DebtBorrowingPreviewProps> = ({
       };
     });
 
-  const sections: PreviewSection[] = [];
+  const sections: Array<PreviewSection> = [];
   if (cardsAndLoans.length > 0) {
     sections.push({
       id: "cards-and-loans",

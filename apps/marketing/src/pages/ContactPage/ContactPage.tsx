@@ -1,5 +1,6 @@
 import { BUSINESS_DETAILS } from "@flump/business-details";
-import { type FC, useRef } from "react";
+import { useRef } from "react";
+import type { FC } from "react";
 import { Link } from "react-router-dom";
 import { Footer } from "../../components/Footer";
 import { Header } from "../../components/Header";
@@ -8,7 +9,8 @@ import { MarketingBand } from "../../components/MarketingBand";
 import { MarketingPageShell } from "../../components/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta";
 import { SoftCard } from "../../components/SoftCard";
-import { type HeroOrbTones, StillHeroOrbs } from "../../components/StillHeroOrbs";
+import { StillHeroOrbs } from "../../components/StillHeroOrbs";
+import type { HeroOrbTones } from "../../components/StillHeroOrbs";
 import { TiltLight } from "../../components/TiltLight";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";

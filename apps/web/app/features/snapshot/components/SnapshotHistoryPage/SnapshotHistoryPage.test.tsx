@@ -10,9 +10,9 @@ import {
   fewMonthsPrompt,
   notRecordedPrompt,
   SnapshotHistoryPage,
-  type SnapshotHistoryPageProps,
   sentences,
 } from "./SnapshotHistoryPage";
+import type { SnapshotHistoryPageProps } from "./SnapshotHistoryPage";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
@@ -106,12 +106,12 @@ describe("chartSummary", () => {
   });
 
   it("leads with the change since the first month, worded the same up or down", () => {
-    expect(chartSummary([point("2026-05", 200000), point("2026-10", 215000)], "2026-11", gbp)).toBe(
-      "Up £15,000 since May 2026.",
-    );
-    expect(chartSummary([point("2026-05", 215000), point("2026-10", 200000)], "2026-11", gbp)).toBe(
-      "Down £15,000 since May 2026.",
-    );
+    expect(
+      chartSummary([point("2026-05", 200_000), point("2026-10", 215_000)], "2026-11", gbp),
+    ).toBe("Up £15,000 since May 2026.");
+    expect(
+      chartSummary([point("2026-05", 215_000), point("2026-10", 200_000)], "2026-11", gbp),
+    ).toBe("Down £15,000 since May 2026.");
   });
 
   it("says the dashed end is this month's saved balances only when this month is not recorded", () => {
@@ -177,7 +177,7 @@ describe("SnapshotHistoryPage", () => {
 
   it("with one month, shows no chart and no change, only the prompt and the check-in button", async () => {
     const { container } = renderPage({
-      accountDetails: [row(CURRENT, 2026, 10, 2000), row(MORTGAGE, 2026, 10, -150000)],
+      accountDetails: [row(CURRENT, 2026, 10, 2000), row(MORTGAGE, 2026, 10, -150_000)],
     });
     const hero = screen.getByTestId("hero-figure");
     expect(hero.getAttribute("data-tone")).toBeNull();
@@ -290,9 +290,9 @@ describe("SnapshotHistoryPage", () => {
     const { container } = renderPage({
       accountDetails: [
         row(CURRENT, 2026, 9, 2000),
-        row(MORTGAGE, 2026, 9, -150000),
+        row(MORTGAGE, 2026, 9, -150_000),
         row(CURRENT, 2026, 10, 2300),
-        row(MORTGAGE, 2026, 10, -149500),
+        row(MORTGAGE, 2026, 10, -149_500),
       ],
     });
     const hero = screen.getByTestId("hero-figure");

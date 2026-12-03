@@ -60,8 +60,10 @@ export default function rateLimitTeardown(): void {
 }
 
 /** The read budget from the backend's own log: its 429s, the user's read windows, pacing waits. */
-function readBudgetLines(): string[] {
-  if (!existsSync(BACKEND_LOG)) return ["### E2E: read budget: no backend log (server reused?)"];
+function readBudgetLines(): Array<string> {
+  if (!existsSync(BACKEND_LOG)) {
+    return ["### E2E: read budget: no backend log (server reused?)"];
+  }
   const { access, refusals } = parseBackendLog(readFileSync(BACKEND_LOG, "utf8"));
   const reads = userReads(access);
   const windows = readWindows(reads);

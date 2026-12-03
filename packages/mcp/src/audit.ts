@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { INSUFFICIENT_SCOPE, type McpPrimitiveKind, requirementFor } from "./auth/scopes.js";
+import { INSUFFICIENT_SCOPE, requirementFor } from "./auth/scopes.js";
+import type { McpPrimitiveKind } from "./auth/scopes.js";
 import type { McpAuditEvent, McpServerContext } from "./types.js";
 
 /** The audit row's tool-name rule, the same one the backend applies before writing. */
@@ -10,10 +11,14 @@ export const AUDIT_TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
  * delay or break the call being audited.
  */
 export function fireAudit(sink: McpServerContext["audit"], event: McpAuditEvent): void {
-  if (!sink) return;
+  if (!sink) {
+    return;
+  }
   try {
     const pending = sink(event);
-    if (pending) pending.catch(() => {});
+    if (pending) {
+      pending.catch(() => {});
+    }
   } catch {
     // Swallowed.
   }
@@ -23,10 +28,12 @@ export function fireAudit(sink: McpServerContext["audit"], event: McpAuditEvent)
 export function scopesUsedFor(
   kind: McpPrimitiveKind,
   name: string,
-  held: readonly string[],
-): string[] {
+  held: ReadonlyArray<string>,
+): Array<string> {
   const requirement = requirementFor(kind, name);
-  if (!requirement) return [];
+  if (!requirement) {
+    return [];
+  }
   return [...requirement.anyOf, ...requirement.allOf].filter((s) => held.includes(s));
 }
 
@@ -42,7 +49,9 @@ export function primitiveAuditName(kind: "prompt" | "resource", name: string): s
   // name we registered, capped at 64 characters before the test.
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos
   const specific = `${PREFIX[kind]}_${name.replaceAll("-", "_")}`;
-  if (specific.length > 64) return PREFIX[kind];
+  if (specific.length > 64) {
+    return PREFIX[kind];
+  }
   return AUDIT_TOOL_NAME.test(specific) ? specific : PREFIX[kind];
 }
 
@@ -68,23 +77,31 @@ const KINDS: Record<string, "prompt" | "resource"> = {
  * not touched: `defineFlumpTool` audits them itself. Without an audit sink this is a no-op.
  */
 export function withPrimitiveAudit<T extends McpServer>(server: T, ctx: McpServerContext): T {
-  if (!ctx.audit) return server;
+  if (!ctx.audit) {
+    return server;
+  }
   return new Proxy(server, {
     get(target, prop) {
       const value = Reflect.get(target, prop, target) as unknown;
-      if (typeof value !== "function") return value;
-      const fn = value as (...a: unknown[]) => unknown;
+      if (typeof value !== "function") {
+        return value;
+      }
+      const fn = value as (...a: Array<unknown>) => unknown;
       const kind = typeof prop === "string" ? KINDS[prop] : undefined;
-      if (!kind) return fn.bind(target);
-      return (...args: unknown[]) => {
+      if (!kind) {
+        return fn.bind(target);
+      }
+      return (...args: Array<unknown>) => {
         const idx = args.length - 1;
         const handler = args[idx];
-        if (typeof handler !== "function") return fn.apply(target, args);
+        if (typeof handler !== "function") {
+          return fn.apply(target, args);
+        }
         const name = String(args[0]);
         const tool = primitiveAuditName(kind, name);
         const scopesUsed = scopesUsedFor(kind, name, ctx.token.scopes);
-        const original = handler as (...a: unknown[]) => unknown;
-        const audited = async (...handlerArgs: unknown[]) => {
+        const original = handler as (...a: Array<unknown>) => unknown;
+        const audited = async (...handlerArgs: Array<unknown>) => {
           const started = Date.now();
           const report = (
             outcome: McpAuditEvent["outcome"],

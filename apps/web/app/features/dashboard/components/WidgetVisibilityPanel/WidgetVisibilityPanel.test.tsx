@@ -3,12 +3,8 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { DashboardWidgetKey } from "~/utils/pageConfig";
 import { moveSection } from "../../sectionOrder";
-import {
-  ORDER_RULE,
-  SECTION_COPY,
-  WidgetVisibilityPanel,
-  type WidgetVisibilityPanelProps,
-} from "./WidgetVisibilityPanel";
+import { ORDER_RULE, SECTION_COPY, WidgetVisibilityPanel } from "./WidgetVisibilityPanel";
+import type { WidgetVisibilityPanelProps } from "./WidgetVisibilityPanel";
 
 const base = (over: Partial<WidgetVisibilityPanelProps> = {}): WidgetVisibilityPanelProps => ({
   open: true,
@@ -136,7 +132,7 @@ describe("<WidgetVisibilityPanel />", () => {
 });
 
 /** The panel with a working order, as the dashboard drives it. */
-function Reorderable({ initial }: { initial: DashboardWidgetKey[] }) {
+function Reorderable({ initial }: { initial: Array<DashboardWidgetKey> }) {
   const [order, setOrder] = useState(initial);
   return (
     <WidgetVisibilityPanel
@@ -207,7 +203,7 @@ describe("<WidgetVisibilityPanel /> order", () => {
 
   it("drops the moved message when the save fails or the panel closes", () => {
     const props = {
-      ...base({ widgetKeys: ["accounts", "budget", "debt"] as DashboardWidgetKey[] }),
+      ...base({ widgetKeys: ["accounts", "budget", "debt"] as Array<DashboardWidgetKey> }),
     };
     const { rerender } = render(
       <WidgetVisibilityPanel {...props} onMove={vi.fn()} onResetOrder={vi.fn()} />,

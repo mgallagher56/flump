@@ -88,7 +88,9 @@ export const SCHEMA_DOCUMENT = {
  * `tools`, so the resource never names a tool that tools/list does not offer.
  */
 export function schemaDocumentFor(isToolAvailable?: (toolName: string) => boolean) {
-  if (!isToolAvailable) return SCHEMA_DOCUMENT;
+  if (!isToolAvailable) {
+    return SCHEMA_DOCUMENT;
+  }
   return {
     ...SCHEMA_DOCUMENT,
     tools: Object.fromEntries(

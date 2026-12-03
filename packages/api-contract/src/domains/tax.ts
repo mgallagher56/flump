@@ -41,7 +41,9 @@ interface RecordShape {
 export const broughtForwardRuleError = (
   record: RecordShape,
 ): { path: "source" | "type" | "frequency"; message: string } | null => {
-  if (record.category?.trim() !== FINANCE_COSTS_BROUGHT_FORWARD_CATEGORY) return null;
+  if (record.category?.trim() !== FINANCE_COSTS_BROUGHT_FORWARD_CATEGORY) {
+    return null;
+  }
   if (record.source !== undefined && record.source !== "rental") {
     return { path: "source", message: "Finance costs brought forward are rental records" };
   }
@@ -90,18 +92,18 @@ export const TAX_RECORD_CATEGORIES = {
     FINANCE_COSTS_BROUGHT_FORWARD_CATEGORY,
   ],
   savings: ["savings_interest", "dividend_income", "isa_interest", "investment_fees"],
-} as const satisfies Readonly<Record<(typeof TAX_RECORD_SOURCES)[number], readonly string[]>>;
+} as const satisfies Readonly<Record<(typeof TAX_RECORD_SOURCES)[number], ReadonlyArray<string>>>;
 
 const UNKNOWN_CATEGORY_MESSAGE = "Choose a category from the list for this income source";
 
 const isListedCategory = (source: string | undefined, category: string): boolean =>
   source === undefined
     ? Object.values(TAX_RECORD_CATEGORIES).some((list) =>
-        (list as readonly string[]).includes(category),
+        (list as ReadonlyArray<string>).includes(category),
       )
     : (
         (TAX_RECORD_CATEGORIES[source as keyof typeof TAX_RECORD_CATEGORIES] ??
-          []) as readonly string[]
+          []) as ReadonlyArray<string>
       ).includes(category);
 
 /**
@@ -112,7 +114,9 @@ export const taxCategoryError = (
   record: RecordShape,
 ): { path: "category"; message: string } | null => {
   const category = record.category?.trim();
-  if (category === undefined || category === LEGACY_PAYE_SALARY_CATEGORY) return null;
+  if (category === undefined || category === LEGACY_PAYE_SALARY_CATEGORY) {
+    return null;
+  }
   return isListedCategory(record.source, category)
     ? null
     : { path: "category", message: UNKNOWN_CATEGORY_MESSAGE };
@@ -120,7 +124,9 @@ export const taxCategoryError = (
 
 const recordRules = (record: RecordShape, ctx: z.RefinementCtx) => {
   const error = broughtForwardRuleError(record) ?? taxCategoryError(record);
-  if (error) ctx.addIssue({ code: "custom", path: [error.path], message: error.message });
+  if (error) {
+    ctx.addIssue({ code: "custom", path: [error.path], message: error.message });
+  }
 };
 
 const taxRecordFields = {

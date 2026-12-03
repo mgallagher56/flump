@@ -14,12 +14,12 @@ vi.mock("recharts", async () => {
   };
 });
 
-const points = (years: number): RetirementAccumulationPoint[] =>
+const points = (years: number): Array<RetirementAccumulationPoint> =>
   Array.from({ length: years + 1 }, (_, y) => ({
     age: 40 + y,
     yearIndex: y,
-    potGbp: { lower: 50_000 + y * 9_000, middle: 50_000 + y * 10_123, higher: 50_000 + y * 12_000 },
-    paidInGbp: 50_000 + y * 6_000,
+    potGbp: { lower: 50_000 + y * 9000, middle: 50_000 + y * 10_123, higher: 50_000 + y * 12_000 },
+    paidInGbp: 50_000 + y * 6000,
   }));
 
 describe("<RetirementPotChart />", () => {
@@ -32,7 +32,7 @@ describe("<RetirementPotChart />", () => {
       "lower",
     );
     expect(rows[1]).toEqual({ age: 41, yearIndex: 1, pot: 90, paidIn: 110, growth: 0 });
-    expect(potChartRows(points(1), "higher")[1]?.growth).toBe(6_000);
+    expect(potChartRows(points(1), "higher")[1]?.growth).toBe(6000);
   });
 
   it("is a named figure with a one-line summary holding one rounded figure", () => {

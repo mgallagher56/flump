@@ -1,4 +1,5 @@
-import express, { type Router } from "express";
+import express from "express";
+import type { Router } from "express";
 import { STATIC_PATHS } from "../src/utils/toolSlugs";
 
 type Env = Record<string, string | undefined>;
@@ -22,7 +23,9 @@ export function indexingFlagWarning(env: Env): string | undefined {
   }
   const allow = env.ALLOW_INDEXING === "true";
   const launch = env.FLUMP_LAUNCH === "true";
-  if (allow === launch) return undefined;
+  if (allow === launch) {
+    return undefined;
+  }
   const set = allow ? "ALLOW_INDEXING" : "FLUMP_LAUNCH";
   const missing = allow ? "FLUMP_LAUNCH" : "ALLOW_INDEXING";
   return `[ops] Indexing stays OFF: ${set} is set but ${missing} is not. Both must be exactly "true" to allow indexing.`;
@@ -30,7 +33,9 @@ export function indexingFlagWarning(env: Env): string | undefined {
 
 /** Returns the origin from SITE_URL when it is a valid https URL, otherwise undefined. */
 export function normaliseSiteUrl(raw: string | undefined): string | undefined {
-  if (!raw) return undefined;
+  if (!raw) {
+    return undefined;
+  }
   try {
     const url = new URL(raw.trim());
     return url.protocol === "https:" ? url.origin : undefined;
@@ -45,7 +50,11 @@ export function buildSitemap(origin: string): string {
 }
 
 const escapeAttr = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  s
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
 
 /**
  * The canonical path for a request URL, or undefined when it is not a real page. Query, hash,
@@ -59,7 +68,7 @@ export function canonicalPath(requestUrl: string): string | undefined {
   } catch {
     return undefined;
   }
-  const lower = raw.toLowerCase().replace(/\/{2,}/g, "/");
+  const lower = raw.toLowerCase().replaceAll(/\/{2,}/g, "/");
   const path = lower.length > 1 ? lower.replace(/\/+$/, "") || "/" : lower;
   return STATIC_PATHS.includes(path) ? path : undefined;
 }
@@ -71,7 +80,9 @@ export function canonicalPath(requestUrl: string): string | undefined {
 export function canonicalLinkTag(siteUrl: string | undefined, requestUrl: string): string {
   const origin = normaliseSiteUrl(siteUrl);
   const path = canonicalPath(requestUrl);
-  if (!origin || !path) return "";
+  if (!origin || !path) {
+    return "";
+  }
   return `<link rel="canonical" href="${escapeAttr(origin + path)}" />`;
 }
 
@@ -79,7 +90,9 @@ export function canonicalLinkTag(siteUrl: string | undefined, requestUrl: string
 export function ogUrlTag(siteUrl: string | undefined, requestUrl: string): string {
   const origin = normaliseSiteUrl(siteUrl);
   const path = canonicalPath(requestUrl);
-  if (!origin || !path) return "";
+  if (!origin || !path) {
+    return "";
+  }
   return `<meta property="og:url" content="${escapeAttr(origin + path)}" />`;
 }
 

@@ -20,7 +20,7 @@ export class McpToken {
   tokenPrefix: string;
 
   @Column({ type: "simple-array", default: "mcp:read:anonymized,mcp:simulate" })
-  scopes: string[];
+  scopes: Array<string>;
 
   @Column({ name: "anonymize_institutions", default: true })
   anonymizeInstitutions: boolean;

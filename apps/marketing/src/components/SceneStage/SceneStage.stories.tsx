@@ -1,9 +1,11 @@
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
-import { type FC, useRef } from "react";
+import { useRef } from "react";
+import type { FC } from "react";
 import { expect } from "storybook/test";
 import { GlassOrb } from "../GlassOrb";
-import { SceneStage, type SceneStartContext } from "./SceneStage";
+import { SceneStage } from "./SceneStage";
+import type { SceneStartContext } from "./SceneStage";
 
 /** A stand-in scene: the stories show the still layer, which is what a weak device keeps. */
 const neverStarts = (_context: SceneStartContext) => new Promise<never>(() => {});

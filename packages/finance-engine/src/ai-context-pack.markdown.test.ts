@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  buildFlumpAiContextPack,
-  type ContextPackUkTaxResult,
-  type FlumpAiContextPack,
-  formatAiContextPackMarkdown,
-} from "./ai-context-pack.js";
+import { buildFlumpAiContextPack, formatAiContextPackMarkdown } from "./ai-context-pack.js";
+import type { ContextPackUkTaxResult, FlumpAiContextPack } from "./ai-context-pack.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { DEFAULT_FINANCIAL_BASELINE } from "./profile.js";
 import type {
@@ -98,10 +94,10 @@ describe("context pack Markdown: net worth", () => {
 
   it("leaves the home estimate out of what you own when it is 0", () => {
     const md = withPortfolio({
-      totalAssets: 50000,
+      totalAssets: 50_000,
       totalLiquidCash: 5000,
-      totalInvestments: 10000,
-      totalPensions: 35000,
+      totalInvestments: 10_000,
+      totalPensions: 35_000,
       homeEstimate: 0,
       netWorthBasis: { countProperty: true, countStudentLoan: false },
     });
@@ -112,11 +108,11 @@ describe("context pack Markdown: net worth", () => {
 
   it("adds the home estimate to what you own when property counts", () => {
     const md = withPortfolio({
-      totalAssets: 250000,
+      totalAssets: 250_000,
       totalLiquidCash: 5000,
-      totalInvestments: 10000,
-      totalPensions: 35000,
-      homeEstimate: 200000,
+      totalInvestments: 10_000,
+      totalPensions: 35_000,
+      homeEstimate: 200_000,
       netWorthBasis: { countProperty: true, countStudentLoan: false },
     });
     expect(md).toContain("pensions: £35,000, Home (your estimate): £200,000)\n- **What you owe:**");
@@ -126,7 +122,7 @@ describe("context pack Markdown: net worth", () => {
     const md = withPortfolio({
       totalLiabilities: 3000,
       totalConsumerDebt: 3000,
-      totalMortgageBalance: 170000,
+      totalMortgageBalance: 170_000,
       totalStudentLoans: 7000,
       netWorthBasis: { countProperty: false, countStudentLoan: false },
     });
@@ -135,9 +131,9 @@ describe("context pack Markdown: net worth", () => {
 
   it("adds mortgages and student loans to what you owe when both count", () => {
     const md = withPortfolio({
-      totalLiabilities: 180000,
+      totalLiabilities: 180_000,
       totalConsumerDebt: 3000,
-      totalMortgageBalance: 170000,
+      totalMortgageBalance: 170_000,
       totalStudentLoans: 7000,
       netWorthBasis: { countProperty: true, countStudentLoan: true },
     });
@@ -197,7 +193,7 @@ describe("context pack Markdown: debts", () => {
 
   it("says the minimums do not clear the debts when that is the reason", () => {
     const pack = withDebt(emptyPack(), {
-      totalStartingDebtGbp: 10000,
+      totalStartingDebtGbp: 10_000,
       monthlyMinimumsGbp: 10,
       monthlyMinimumsEstimated: false,
       debtFreeDate: null,
@@ -269,7 +265,7 @@ describe("context pack Markdown: debts", () => {
     const pack = withDebt(
       {
         ...emptyPack(),
-        portfolio: { ...emptyPack().portfolio, totalStudentLoans: 20000 },
+        portfolio: { ...emptyPack().portfolio, totalStudentLoans: 20_000 },
       },
       { studentLoanEvaluation: evaluation },
     );
@@ -377,7 +373,7 @@ describe("context pack Markdown: salary tax lines", () => {
   const salaried = buildFlumpAiContextPack(
     {
       netWorthBasis: DEFAULT_NET_WORTH_BASIS,
-      baseline: { ...DEFAULT_FINANCIAL_BASELINE, annualGrossSalary: 50000, userId: "u" },
+      baseline: { ...DEFAULT_FINANCIAL_BASELINE, annualGrossSalary: 50_000, userId: "u" },
     },
     { asOf },
   );

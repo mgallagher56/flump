@@ -21,6 +21,6 @@ describe("health score: unused ISA allowance observation", () => {
 
   it("says nothing once exactly half the allowance is used", () => {
     // 10,000 / 20,000 = 0.5, which is not under half.
-    expect(isaObservation(10000)).toBeUndefined();
+    expect(isaObservation(10_000)).toBeUndefined();
   });
 });

@@ -4,12 +4,12 @@ import { visuallyHiddenRecipe } from "../../primitives/VisuallyHidden/VisuallyHi
 import {
   CHART_FIGURE_DEFAULTS,
   ChartFigure,
-  type ChartFigureConfig,
   NOT_ENOUGH_DATA_TEXT,
   pickTicks,
   resolveDirectLabels,
   useChartFigure,
 } from "./ChartFigure";
+import type { ChartFigureConfig } from "./ChartFigure";
 
 let seenConfig: ChartFigureConfig | undefined;
 /** Records what a chart drawn inside a ChartFigure reads from its context. */
@@ -284,10 +284,14 @@ describe("ChartFigure Pattern", () => {
       name: string,
       value: string,
     ) {
-      if (name !== "tabindex") return original.call(this, name, value);
+      if (name !== "tabindex") {
+        return original.call(this, name, value);
+      }
       tabindexWrites += 1;
       // Past the budget, stop writing so a regression ends instead of looping forever.
-      if (tabindexWrites > 20) return;
+      if (tabindexWrites > 20) {
+        return;
+      }
       return original.call(this, name, value);
     });
     try {

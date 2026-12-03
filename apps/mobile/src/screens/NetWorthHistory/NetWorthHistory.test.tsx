@@ -4,7 +4,8 @@ import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { HOMEOWNER, personaHousehold, RENTER } from "../../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { refreshControl } from "../../testing/refresh";
-import { NetWorthHistory, type NetWorthHistoryWebLinks } from "./NetWorthHistory";
+import { NetWorthHistory } from "./NetWorthHistory";
+import type { NetWorthHistoryWebLinks } from "./NetWorthHistory";
 
 const LINKS: NetWorthHistoryWebLinks = {
   setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
@@ -21,16 +22,24 @@ const NO_WEB_APP: NetWorthHistoryWebLinks = {
 const ON_WEBSITE = "Adding earlier months is on the Flump website for now.";
 
 /** Every test id on screen, in the order drawn. */
-function idsInOrder(): string[] {
-  const ids: string[] = [];
+function idsInOrder(): Array<string> {
+  const ids: Array<string> = [];
   const walk = (node: unknown) => {
-    if (!node || typeof node !== "object") return;
-    const n = node as { props?: { testID?: string }; children?: unknown[] };
-    if (n.props?.testID) ids.push(n.props.testID);
-    for (const child of n.children ?? []) walk(child);
+    if (!node || typeof node !== "object") {
+      return;
+    }
+    const n = node as { props?: { testID?: string }; children?: Array<unknown> };
+    if (n.props?.testID) {
+      ids.push(n.props.testID);
+    }
+    for (const child of n.children ?? []) {
+      walk(child);
+    }
   };
   const json = screen.toJSON();
-  for (const root of Array.isArray(json) ? json : [json]) walk(root);
+  for (const root of Array.isArray(json) ? json : [json]) {
+    walk(root);
+  }
   return ids;
 }
 

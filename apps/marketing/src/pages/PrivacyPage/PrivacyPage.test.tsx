@@ -153,6 +153,8 @@ describe("PrivacyPage", () => {
       .map((a) => a.getAttribute("href") ?? "")
       .filter((href) => href.startsWith("mailto:"));
     expect(mailtos.length).toBeGreaterThanOrEqual(3);
-    for (const href of mailtos) expect(href).not.toMatch(/[?&]body=/i);
+    for (const href of mailtos) {
+      expect(href).not.toMatch(/[?&]body=/i);
+    }
   });
 });

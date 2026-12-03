@@ -70,7 +70,9 @@ describe("debtPageDebts", () => {
       null,
     );
     expect(debts.map((d) => d.id)).toEqual(["a", "b", "c", "d"]);
-    for (const d of debts) expect("wholeMinimumPayment" in d).toBe(false);
+    for (const d of debts) {
+      expect("wholeMinimumPayment" in d).toBe(false);
+    }
     expect(debts.map((d) => [d.wholeBalance, d.ownership, d.sharePercent])).toEqual([
       [3000, null, null],
       [2000, null, null],
@@ -220,7 +222,7 @@ describe("selectDebtPage", () => {
   it("a debt the minimum never clears: not achievable", () => {
     // 10,000 at 30% is 250 a month interest; 100 a month never clears it.
     const page = selectDebtPage({
-      debts: [debt({ balance: 10000, apr: 30, minimumPayment: 100 })],
+      debts: [debt({ balance: 10_000, apr: 30, minimumPayment: 100 })],
       accounts: [],
     });
     expect(page.payoffAchievable).toBe(false);

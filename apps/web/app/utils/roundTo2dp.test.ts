@@ -11,6 +11,6 @@ describe("roundTo2dp", () => {
   it("leaves values with at most two decimals alone", () => {
     expect(roundTo2dp(0)).toBe(0);
     expect(roundTo2dp(-4.5)).toBe(-4.5);
-    expect(roundTo2dp(1234567.89)).toBe(1234567.89);
+    expect(roundTo2dp(1_234_567.89)).toBe(1_234_567.89);
   });
 });

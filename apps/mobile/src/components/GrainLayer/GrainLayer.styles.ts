@@ -1,4 +1,5 @@
-import { type ImageSourcePropType, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
+import type { ImageSourcePropType } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
 
 /** The redesign's two grain strengths (spec 1.1): `figure` is the fainter tile, for headline figures. */

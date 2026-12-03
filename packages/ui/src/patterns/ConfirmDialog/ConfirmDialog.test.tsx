@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { css } from "../../../styled-system/css";
-import { CONFIRM_ARMING_DELAY_MS, ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+import { CONFIRM_ARMING_DELAY_MS, ConfirmDialog } from "./ConfirmDialog";
+import type { ConfirmDialogProps } from "./ConfirmDialog";
 
 // The single-item arming delay is measured with Date.now: fake the clock so a test can step past it.
 beforeEach(() => {
@@ -386,7 +387,7 @@ describe("ConfirmDialog", () => {
      */
     const spyOnFocus = () => {
       let scrollTop = 0;
-      const focused: string[] = [];
+      const focused: Array<string> = [];
       const focus = vi.spyOn(HTMLButtonElement.prototype, "focus").mockImplementation(function (
         this: HTMLButtonElement,
       ) {

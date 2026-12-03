@@ -12,7 +12,7 @@ describe("evaluateUkStudentLoan: repaid before write-off", () => {
     // Balance 18,000: interest 18,000 x 6.5% = 1,170; x 1.5 = 1,755. 1,800 > 1,755.
     // Half the term's repayments: 1,800 x 15 = 27,000; 18,000 < 27,000. So repaid first.
     const r = evaluateUkStudentLoan("plan2", 49_385, 18_000, "2026/27");
-    expect(r.annualRepayment).toBe(1_800);
+    expect(r.annualRepayment).toBe(1800);
     expect(r.willLikelyRepayBeforeWriteOff).toBe(true);
     expect(r.projectedOutcome).toBe("repaid_before_write_off");
   });
@@ -29,12 +29,12 @@ describe("evaluateUkStudentLoan: repaid before write-off", () => {
   it("needs repayments strictly more than 1.5 times the interest: equal is written off first", () => {
     // Salary 33,285: (33,285 - 29,385) x 9% = 3,900 x 0.09 = 351 a year.
     // Balance 3,600: interest 3,600 x 6.5% = 234; x 1.5 = 351. 351 is not more than 351.
-    const atEdge = evaluateUkStudentLoan("plan2", 33_285, 3_600, "2026/27");
+    const atEdge = evaluateUkStudentLoan("plan2", 33_285, 3600, "2026/27");
     expect(atEdge.annualRepayment).toBe(351);
     expect(atEdge.willLikelyRepayBeforeWriteOff).toBe(false);
     // Balance 3,500: interest 3,500 x 6.5% = 227.50; x 1.5 = 341.25. 351 > 341.25, and
     // 3,500 < 351 x 15 = 5,265, so repaid first.
-    const under = evaluateUkStudentLoan("plan2", 33_285, 3_500, "2026/27");
+    const under = evaluateUkStudentLoan("plan2", 33_285, 3500, "2026/27");
     expect(under.willLikelyRepayBeforeWriteOff).toBe(true);
   });
 });

@@ -18,9 +18,13 @@ export async function hasSealedSession(
   env: Record<string, string | undefined> = process.env,
 ): Promise<boolean> {
   const cookieHeader = request.headers.get("Cookie");
-  if (!cookieHeader) return false;
+  if (!cookieHeader) {
+    return false;
+  }
   const secret = env.WORKOS_COOKIE_PASSWORD;
-  if (!secret) return false;
+  if (!secret) {
+    return false;
+  }
   try {
     const { getSession } = createCookieSessionStorage({
       cookie: {

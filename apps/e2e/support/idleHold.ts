@@ -20,8 +20,8 @@ interface IdleHold {
 /** Holds idle callbacks and records motion-range observers on every page of `target`. */
 export async function holdIdle(target: Page | BrowserContext): Promise<void> {
   await target.addInitScript((range: string) => {
-    const held: (() => void)[] = [];
-    const watched: { observer: IntersectionObserver; target: Element; fired: boolean }[] = [];
+    const held: Array<() => void> = [];
+    const watched: Array<{ observer: IntersectionObserver; target: Element; fired: boolean }> = [];
     window.requestIdleCallback = (callback) => {
       held.push(() => callback({ didTimeout: false, timeRemaining: () => 50 }));
       return held.length;
@@ -33,22 +33,30 @@ export async function holdIdle(target: Page | BrowserContext): Promise<void> {
         super((entries, observer) => {
           callback(entries, observer);
           for (const entry of entries) {
-            if (!entry.isIntersecting) continue;
+            if (!entry.isIntersecting) {
+              continue;
+            }
             for (const w of watched) {
-              if (w.observer === observer && w.target === entry.target) w.fired = true;
+              if (w.observer === observer && w.target === entry.target) {
+                w.fired = true;
+              }
             }
           }
         }, options);
         this.#motion = options?.rootMargin === range;
       }
       override observe(element: Element): void {
-        if (this.#motion) watched.push({ observer: this, target: element, fired: false });
+        if (this.#motion) {
+          watched.push({ observer: this, target: element, fired: false });
+        }
         super.observe(element);
       }
     };
     const hold: IdleHold = {
       release: () => {
-        for (const run of held.splice(0)) run();
+        for (const run of held.splice(0)) {
+          run();
+        }
       },
       entered: (selector) => {
         const element = document.querySelector(selector);

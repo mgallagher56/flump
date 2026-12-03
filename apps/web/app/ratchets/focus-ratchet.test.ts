@@ -7,7 +7,7 @@ import { describe, expect, test } from "vite-plus/test";
 // WINDOW lines (the unlayered focus rule in index.css is only a safety net). Dialog and modal
 // containers that take programmatic focus are allowlisted by file; they opt out of the safety net
 // with `data-focus-managed`.
-const ALLOWLIST: string[] = [
+const ALLOWLIST: Array<string> = [
   "features/tax/components/CopyTaxYearModal/CopyTaxYearModal.tsx",
   "features/feedback/components/ConfirmDialog/ConfirmDialog.styles.ts",
 ];
@@ -17,11 +17,13 @@ const WINDOW = 25;
 const OUTLINE_NONE = /outline:\s*["'`](none|0)["'`]/;
 const FOCUS_STYLE = /_focus|_focusVisible|&:focus|:focus-visible|focus-within|_focusWithin/;
 
-const walk = (dir: string, files: string[] = []): string[] => {
+const walk = (dir: string, files: Array<string> = []): Array<string> => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name !== "node_modules") walk(full, files);
+      if (entry.name !== "node_modules") {
+        walk(full, files);
+      }
     } else if (/\.tsx?$/.test(full) && !/\.(test|stories)\.tsx?$/.test(full)) {
       files.push(full);
     }
@@ -29,13 +31,17 @@ const walk = (dir: string, files: string[] = []): string[] => {
   return files;
 };
 
-const findViolations = (file: string): string[] => {
+const findViolations = (file: string): Array<string> => {
   const lines = fs.readFileSync(file, "utf8").split("\n");
-  const found: string[] = [];
+  const found: Array<string> = [];
   lines.forEach((line, i) => {
-    if (!OUTLINE_NONE.test(line)) return;
+    if (!OUTLINE_NONE.test(line)) {
+      return;
+    }
     const nearby = lines.slice(Math.max(0, i - WINDOW), i + WINDOW + 1).join("\n");
-    if (!FOCUS_STYLE.test(nearby)) found.push(`${path.relative(APP_DIR, file)}:${i + 1}`);
+    if (!FOCUS_STYLE.test(nearby)) {
+      found.push(`${path.relative(APP_DIR, file)}:${i + 1}`);
+    }
   });
   return found;
 };

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { type LayoutChangeEvent, View } from "react-native";
+import { View } from "react-native";
+import type { LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
@@ -22,7 +23,7 @@ interface MonthLinePoint {
 
 export interface ChartFigureProps {
   /** Oldest first, evenly spaced. Two or more to draw a line. */
-  points: readonly MonthLinePoint[];
+  points: ReadonlyArray<MonthLinePoint>;
   /** Names the chart for a screen reader, as web's hidden figure title ("Net worth over time"). */
   title: string;
   /** The chart's text alternative, read after the title, as web's figure description. */

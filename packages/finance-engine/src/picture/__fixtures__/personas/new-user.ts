@@ -5,7 +5,7 @@ import type { PersonaFixture } from "../types.js";
 export const newUser: PersonaFixture = {
   netWorthBasis: DEFAULT_NET_WORTH_BASIS,
   profile: {
-    annualSalary: 32000,
+    annualSalary: 32_000,
     employmentType: null,
     taxRegion: null,
     studentLoanPlans: null,

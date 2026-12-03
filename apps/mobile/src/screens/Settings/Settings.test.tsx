@@ -21,7 +21,9 @@ describe("Settings", () => {
     ]);
     expect(screen.getByRole("link", { name: "This phone" })).toBeOnTheScreen();
     const user = userEvent.setup();
-    for (const row of rows) await user.press(row);
+    for (const row of rows) {
+      await user.press(row);
+    }
     expect(onOpen.mock.calls).toEqual([["profile"], ["phone"], ["security"], ["data"]]);
   });
 });

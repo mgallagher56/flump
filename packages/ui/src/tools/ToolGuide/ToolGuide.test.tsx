@@ -16,7 +16,9 @@ describe("ToolGuide", () => {
     );
     const details = panels(container);
     expect(details).toHaveLength(2);
-    for (const d of details) expect(d.hasAttribute("open")).toBe(false);
+    for (const d of details) {
+      expect(d.hasAttribute("open")).toBe(false);
+    }
     expect(details.map((d) => d.querySelector("summary")?.textContent)).toEqual([
       expect.stringContaining("Guide"),
       expect.stringContaining("Frequently asked questions"),
@@ -29,7 +31,7 @@ describe("ToolGuide", () => {
     );
     expect(html).not.toMatch(/<details[^>]*\bopen\b/);
     expect(html).toContain("How the two methods compare");
-    expect(html).toContain(guide.faqs[0]?.a.replace(/'/g, "&#x27;") ?? "");
+    expect(html).toContain(guide.faqs[0]?.a.replaceAll("'", "&#x27;") ?? "");
   });
 
   it("opens a panel from its summary", () => {
@@ -65,9 +67,13 @@ describe("ToolGuide", () => {
   it("shows each section's paragraphs, and a singular count for one item", () => {
     const section = guide.guideSections[0];
     const faq = guide.faqs[0];
-    if (!section || !faq) throw new Error("the snowball guide has a section and a question");
+    if (!section || !faq) {
+      throw new Error("the snowball guide has a section and a question");
+    }
     render(<ToolGuide faqs={[faq]} guideSections={[section]} />);
-    for (const paragraph of section.body) expect(screen.getByText(paragraph)).toBeTruthy();
+    for (const paragraph of section.body) {
+      expect(screen.getByText(paragraph)).toBeTruthy();
+    }
     expect(screen.getByText("1 section")).toBeTruthy();
     expect(screen.getByText("1 question")).toBeTruthy();
   });
@@ -115,7 +121,9 @@ describe("TOOL_GUIDES copy", () => {
   });
 
   it("looks a tool's guide up by its slug", () => {
-    for (const slug of TOOL_SLUGS) expect(getToolGuide(slug)).toBe(TOOL_GUIDES[slug]);
+    for (const slug of TOOL_SLUGS) {
+      expect(getToolGuide(slug)).toBe(TOOL_GUIDES[slug]);
+    }
   });
 
   it("avoids the phrases the copy audit removed", () => {
@@ -125,6 +133,8 @@ describe("TOOL_GUIDES copy", () => {
         ...g.faqs.flatMap((f) => [f.q, f.a]),
       ])
       .join("\n");
-    for (const pattern of BANNED) expect(text).not.toMatch(pattern);
+    for (const pattern of BANNED) {
+      expect(text).not.toMatch(pattern);
+    }
   });
 });

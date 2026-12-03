@@ -1,5 +1,6 @@
 import { categorizeAccountType } from "./account-category.js";
-import { type AccountOwnership, type AccountShareInput, applyAccountShare } from "./joint-share.js";
+import { applyAccountShare } from "./joint-share.js";
+import type { AccountOwnership, AccountShareInput } from "./joint-share.js";
 import type { NetWorthLeftOut } from "./net-worth-basis.js";
 
 /**
@@ -13,7 +14,7 @@ import type { NetWorthLeftOut } from "./net-worth-basis.js";
  */
 
 /** The stored types shown as an amount owed: they are stored as minus the amount owed. */
-export const OWED_ACCOUNT_TYPES: readonly string[] = [
+export const OWED_ACCOUNT_TYPES: ReadonlyArray<string> = [
   "Mortgage",
   "Loan",
   "Credit Card",
@@ -133,7 +134,7 @@ const parseMonth = (currentMonth: string): { cy: number; cm: number } => ({
 function heroFigure(
   type: string | null | undefined,
   shareInput: AccountShareInput,
-  details: readonly AccountMonthRow[],
+  details: ReadonlyArray<AccountMonthRow>,
   shownBalance: number | undefined,
   shownWhole: number | undefined,
   cy: number,
@@ -183,7 +184,7 @@ function heroFigure(
  */
 export function selectAccountBalance(
   account: AccountBalanceAccount,
-  details: readonly AccountMonthRow[],
+  details: ReadonlyArray<AccountMonthRow>,
   currentMonth: string,
   options: { detailsAreThisAccounts?: boolean } = {},
 ): AccountBalance {
@@ -274,9 +275,9 @@ export interface AccountSeriesPoint {
  */
 export function selectAccountBalanceSeries(
   account: Pick<AccountBalanceAccount, "type" | "balance">,
-  details: readonly AccountMonthRow[],
+  details: ReadonlyArray<AccountMonthRow>,
   currentMonth: string,
-): AccountSeriesPoint[] {
+): Array<AccountSeriesPoint> {
   const { cy, cm } = parseMonth(currentMonth);
   const type = account.type ?? undefined;
   const past = details
@@ -290,7 +291,9 @@ export function selectAccountBalanceSeries(
     .sort((a, b) => (a.year !== b.year ? a.year - b.year : a.month - b.month));
   const hasCurrent = past.some((d) => d.year === cy && d.month === cm);
   const saved = account.balance;
-  if (hasCurrent || saved === undefined || saved === null || past.length === 0) return past;
+  if (hasCurrent || saved === undefined || saved === null || past.length === 0) {
+    return past;
+  }
   return [
     ...past,
     { month: cm, year: cy, value: toShownBalance(type, Number(saved)), carried: true },
@@ -301,10 +304,12 @@ export function selectAccountBalanceSeries(
  * The change from the first point to the last in whole pounds, so a few pence never reads as a
  * change. Null without two points. Never -0.
  */
-export function selectSeriesChange(points: readonly { value: number }[]): number | null {
+export function selectSeriesChange(points: ReadonlyArray<{ value: number }>): number | null {
   const first = points[0];
   const last = points.at(-1);
-  if (!first || !last || points.length < 2) return null;
+  if (!first || !last || points.length < 2) {
+    return null;
+  }
   return Math.round(last.value - first.value) || 0;
 }
 
@@ -317,7 +322,7 @@ export function selectAccountChangeEffect(change: number, isLiability: boolean):
 }
 
 /** Row order inside each accounts list group: by type. Unknown types sort last. */
-export const ACCOUNT_TYPE_ORDER: readonly string[] = [
+export const ACCOUNT_TYPE_ORDER: ReadonlyArray<string> = [
   "Current",
   "Saving",
   "Investment",
@@ -334,12 +339,18 @@ export const ACCOUNT_TYPE_ORDER: readonly string[] = [
 /** True when the user's net worth choices leave an account of this type out. */
 export function isLeftOutOfNetWorth(
   type: string | null | undefined,
-  leftOut: readonly NetWorthLeftOut[],
+  leftOut: ReadonlyArray<NetWorthLeftOut>,
 ): boolean {
   const category = categorizeAccountType(type);
-  if (category === "property") return leftOut.includes("property");
-  if (category === "mortgages") return leftOut.includes("mortgage");
-  if (category === "studentLoans") return leftOut.includes("studentLoan");
+  if (category === "property") {
+    return leftOut.includes("property");
+  }
+  if (category === "mortgages") {
+    return leftOut.includes("mortgage");
+  }
+  if (category === "studentLoans") {
+    return leftOut.includes("studentLoan");
+  }
   return false;
 }
 
@@ -352,14 +363,14 @@ export type BelowZeroToCheck = { belowZeroToCheck?: true };
 
 export interface AccountGroups<T> {
   /** What you own, counted in net worth. */
-  own: T[];
+  own: Array<T>;
   /**
    * What you owe, counted in net worth, with an overdrawn account as the positive amount owed.
    * One that cannot be overdrawn (not a Current account) carries `belowZeroToCheck`.
    */
-  owe: (T & BelowZeroToCheck)[];
+  owe: Array<T & BelowZeroToCheck>;
   /** What the user's net worth choices leave out. */
-  notCounted: T[];
+  notCounted: Array<T>;
 }
 
 const typeRank = (type: string | null | undefined): number => {
@@ -374,8 +385,8 @@ const typeRank = (type: string | null | undefined): number => {
  * `rows` carry shown balances (`selectAccountBalance`).
  */
 export function selectAccountGroups<T extends { type?: string | null; balance?: number | null }>(
-  rows: readonly T[],
-  leftOut: readonly NetWorthLeftOut[],
+  rows: ReadonlyArray<T>,
+  leftOut: ReadonlyArray<NetWorthLeftOut>,
 ): AccountGroups<T> {
   const byType = (a: T, b: T) => typeRank(a.type) - typeRank(b.type);
   const counted = rows.filter((row) => !isLeftOutOfNetWorth(row.type, leftOut));

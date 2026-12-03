@@ -20,9 +20,11 @@ export async function convertTimestampColumns(
     [from],
   );
   const present = new Set(rows.map((r) => `${r.table_name}.${r.column_name}`));
-  const byTable = new Map<string, string[]>();
+  const byTable = new Map<string, Array<string>>();
   for (const [table, column] of columnsToConvert) {
-    if (!present.has(`${table}.${column}`)) continue;
+    if (!present.has(`${table}.${column}`)) {
+      continue;
+    }
     byTable.set(table, [...(byTable.get(table) ?? []), column]);
   }
   for (const [table, columns] of byTable) {

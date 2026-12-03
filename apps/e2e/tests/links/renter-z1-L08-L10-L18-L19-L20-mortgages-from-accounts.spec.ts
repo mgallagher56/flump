@@ -37,7 +37,7 @@ test("L10 L08 L19 L20 L18 mortgages added on Accounts are what the Mortgage page
   let accounts = await listAccounts(page);
   const l10 = accounts.find((a) => a.name === "L10 mortgage");
   const home = accounts.find((a) => a.type === "Property");
-  expect(home).toMatchObject({ balance: 310000, accountSubtype: "home" });
+  expect(home).toMatchObject({ balance: 310_000, accountSubtype: "home" });
   expect(l10?.linkedAccountId).toBe(home?.id);
   await page.goto("/app/mortgage");
   await expect(page.locator("#mortgage-saved")).toContainText("60%");
@@ -56,7 +56,7 @@ test("L10 L08 L19 L20 L18 mortgages added on Accounts are what the Mortgage page
   await saveAddAccount(dialog);
   accounts = await listAccounts(page);
   expect(accounts.find((a) => a.name === "L08 mortgage")).toMatchObject({
-    balance: -120000,
+    balance: -120_000,
     interestRate: 4.5,
     monthlyContribution: 700,
     termMonths: 240,
@@ -78,7 +78,7 @@ test("L10 L08 L19 L20 L18 mortgages added on Accounts are what the Mortgage page
   accounts = await listAccounts(page);
   const btl = accounts.find((a) => a.name === "L19 BTL mortgage");
   const rental = accounts.find((a) => a.type === "Property" && a.accountSubtype === "rental");
-  expect(rental?.balance).toBe(235000);
+  expect(rental?.balance).toBe(235_000);
   expect(btl?.linkedAccountId).toBe(rental?.id);
   await page.goto("/app/mortgage");
   const saved = page.locator("#mortgage-saved");
@@ -94,8 +94,8 @@ test("L10 L08 L19 L20 L18 mortgages added on Accounts are what the Mortgage page
     "/accounts/mortgage-with-property",
     "POST",
     {
-      mortgage: { name: "L18 mortgage", balance: 100000, ownership: "joint", sharePercent: 40 },
-      property: { name: "L18 home", balance: 200000 },
+      mortgage: { name: "L18 mortgage", balance: 100_000, ownership: "joint", sharePercent: 40 },
+      property: { name: "L18 home", balance: 200_000 },
     },
   );
   accounts = await listAccounts(page);

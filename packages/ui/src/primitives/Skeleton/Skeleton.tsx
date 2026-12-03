@@ -44,7 +44,9 @@ export const Skeleton: FC<SkeletonProps> = ({
       />
     );
 
-  if (!label) return placeholder;
+  if (!label) {
+    return placeholder;
+  }
   return (
     <>
       {placeholder}

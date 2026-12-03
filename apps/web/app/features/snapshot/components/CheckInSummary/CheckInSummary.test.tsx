@@ -23,7 +23,7 @@ const setup = (summary: Partial<Summary> = {}) => {
       onDone={onDone}
       summary={{
         changed: changes(2),
-        netWorth: 231400,
+        netWorth: 231_400,
         change: 1250,
         previousMonth: "2026-10",
         ...summary,
@@ -60,7 +60,9 @@ describe("CheckInSummary", () => {
     const figure = screen.getByText("£231,400");
     expect(figure.className).toContain("textStyle_numeric.lg");
     for (const el of document.querySelectorAll('[class*="textStyle_numeric"]')) {
-      if (el !== figure) expect(el.className).not.toContain("numeric.lg");
+      if (el !== figure) {
+        expect(el.className).not.toContain("numeric.lg");
+      }
     }
   });
 

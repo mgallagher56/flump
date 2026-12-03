@@ -5,7 +5,8 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
 import type { DebtSummary } from "~/utils/debtSummary";
-import { HomeDashboard, type HomeDashboardProps, selectSectionCards } from "./HomeDashboard";
+import { HomeDashboard, selectSectionCards } from "./HomeDashboard";
+import type { HomeDashboardProps } from "./HomeDashboard";
 import { showHideButton } from "./HomeDashboard.styles";
 
 // The global test setup stubs Link to its children; these tests need real anchors.
@@ -14,9 +15,9 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 const mockUpdateProfile = vi.hoisted(() => vi.fn());
 const mockMarkChecklistStep = vi.hoisted(() => vi.fn().mockResolvedValue({}));
 const ALL_ENABLED = ["accounts", "budget", "savings", "pension", "mortgage", "tax", "debt"];
-const mockEnabledPages = vi.hoisted(() => ({ current: null as string[] | null }));
+const mockEnabledPages = vi.hoisted(() => ({ current: null as Array<string> | null }));
 /** The saved section order; empty means the default order. */
-const mockSavedOrder = vi.hoisted(() => ({ current: [] as string[] }));
+const mockSavedOrder = vi.hoisted(() => ({ current: [] as Array<string> }));
 
 vi.mock("~/hooks/useUserProfile", async (importOriginal) => {
   const actual: any = await importOriginal();
@@ -24,7 +25,7 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => {
   return {
     ...actual,
     useUserProfile: () => {
-      const [widgets, setWidgets] = useState<string[]>([
+      const [widgets, setWidgets] = useState<Array<string>>([
         "accounts",
         "budget",
         "debt",
@@ -33,7 +34,7 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => {
         "mortgage",
         "tax",
       ]);
-      const [order, setOrder] = useState<string[]>(mockSavedOrder.current);
+      const [order, setOrder] = useState<Array<string>>(mockSavedOrder.current);
       return {
         profile: {
           id: "1",
@@ -45,12 +46,16 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => {
           dashboardWidgetOrder: order,
         },
         updateProfile: async (updates: {
-          dashboardWidgets?: string[];
-          dashboardWidgetOrder?: string[];
+          dashboardWidgets?: Array<string>;
+          dashboardWidgetOrder?: Array<string>;
         }) => {
           await mockUpdateProfile(updates);
-          if (updates.dashboardWidgets) setWidgets(updates.dashboardWidgets);
-          if (updates.dashboardWidgetOrder) setOrder(updates.dashboardWidgetOrder);
+          if (updates.dashboardWidgets) {
+            setWidgets(updates.dashboardWidgets);
+          }
+          if (updates.dashboardWidgetOrder) {
+            setOrder(updates.dashboardWidgetOrder);
+          }
         },
         markChecklistStep: mockMarkChecklistStep,
       };
@@ -82,8 +87,8 @@ const noDebt: HomeDashboardProps = {
     completedSteps: ["accounts", "budget", "savings", "pension", "mortgage", "tax"],
   },
   checkIn: { currentMonth: "2026-11", lastCheckInMonth: "2026-10" },
-  netWorthPrior: { month: "2026-10", netWorth: 49680 },
-  accountsData: { netWorth: 50000, homeEstimate: 0, accountsCount: 5 },
+  netWorthPrior: { month: "2026-10", netWorth: 49_680 },
+  accountsData: { netWorth: 50_000, homeEstimate: 0, accountsCount: 5 },
   budgetData: {
     budgetKnown: true,
     monthlyIncome: 4000,
@@ -91,14 +96,14 @@ const noDebt: HomeDashboardProps = {
     monthlySurplus: 1500,
     monthsOfCover: 6.2,
   },
-  savingsData: { totalSavingsBalance: 20000, accountsCount: 2 },
+  savingsData: { totalSavingsBalance: 20_000, accountsCount: 2 },
   pensionData: {
-    totalPensionBalance: 30000,
+    totalPensionBalance: 30_000,
     potsCount: 1,
     employeePercent: 5,
     employerPercent: 3,
   },
-  mortgageData: { mortgageBalance: 150000, hasMortgageAccount: true },
+  mortgageData: { mortgageBalance: 150_000, hasMortgageAccount: true },
   taxData: { estimatedTaxDue: 2400, recordsCount: 5 },
   debtData: null,
 };
@@ -232,7 +237,7 @@ describe("HomeDashboard", () => {
   });
 
   it("labels the home estimate in the hero, with or without a delta (D3)", () => {
-    const withHome = { ...noDebt, accountsData: { ...noDebt.accountsData, homeEstimate: 310000 } };
+    const withHome = { ...noDebt, accountsData: { ...noDebt.accountsData, homeEstimate: 310_000 } };
     const { unmount } = renderDashboard(withHome);
     const hero = screen.getByTestId("hero-figure");
     expect(hero.textContent).toContain("Net worth, including your home estimate");
@@ -246,9 +251,9 @@ describe("HomeDashboard", () => {
 
   it("draws the trend bars inside the hero beside the figure, and none without a trend", () => {
     const trend = selectNetWorthTrend([
-      { month: "2026-09", netWorth: 48800, allCarried: false },
-      { month: "2026-10", netWorth: 49680, allCarried: false },
-      { month: "2026-11", netWorth: 50000, allCarried: false },
+      { month: "2026-09", netWorth: 48_800, allCarried: false },
+      { month: "2026-10", netWorth: 49_680, allCarried: false },
+      { month: "2026-11", netWorth: 50_000, allCarried: false },
     ]);
     const { unmount } = renderDashboard({ ...noDebt, netWorthTrend: trend });
     const hero = screen.getByTestId("hero-figure");
@@ -283,7 +288,7 @@ describe("HomeDashboard", () => {
       ...noDebt,
       accountsData: {
         ...noDebt.accountsData,
-        homeEstimate: 310000,
+        homeEstimate: 310_000,
         leftOut: ["property", "mortgage"],
       },
     });
@@ -365,7 +370,9 @@ describe("HomeDashboard", () => {
     expect(screen.getByRole("heading", { level: 1 }).closest("header")?.contains(button)).toBe(
       false,
     );
-    for (const cls of showHideButton().split(" ")) expect(button.classList).toContain(cls);
+    for (const cls of showHideButton().split(" ")) {
+      expect(button.classList).toContain(cls);
+    }
     expect(showHideButton()).toMatch(/mdDown:w_touch/);
   });
 
@@ -525,7 +532,7 @@ describe("HomeDashboard", () => {
     );
     const showing = within(dialog)
       .getAllByText("Showing")
-      .map((el) => (el as HTMLElement).id.replace(/^widget-visibility-|-status$/g, ""));
+      .map((el) => (el as HTMLElement).id.replaceAll(/^widget-visibility-|-status$/g, ""));
     expect(showing).toEqual(drawn);
     // Rows follow the card order, so the shown sections are the first ticked rows.
     const rows = within(dialog)
@@ -552,7 +559,9 @@ describe("HomeDashboard", () => {
     renderDashboard(noDebt);
     fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
     const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
-    for (const box of within(dialog).getAllByRole("checkbox")) fireEvent.click(box);
+    for (const box of within(dialog).getAllByRole("checkbox")) {
+      fireEvent.click(box);
+    }
     await waitFor(() => expect(screen.getByText(/Every section is hidden/)).toBeTruthy());
   });
 

@@ -71,7 +71,9 @@ export const STAMP_GLYPH_STROKE = 2.1;
  * tile's 20, round(size x 0.78) at 16 and 20, round(size x 0.58) from 24.
  */
 export const stampGlyphSize = (size: IconTileSize): number => {
-  if (size === 40) return 20;
+  if (size === 40) {
+    return 20;
+  }
   return Math.round(size * (size <= 20 ? 0.78 : 0.58));
 };
 

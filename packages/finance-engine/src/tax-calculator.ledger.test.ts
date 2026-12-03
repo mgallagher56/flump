@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { calculateUKTax, type TaxRecordFields } from "./tax-calculator.js";
+import { calculateUKTax } from "./tax-calculator.js";
+import type { TaxRecordFields } from "./tax-calculator.js";
 
 /**
  * How calculateUKTax adds up the records and stacks the income types, 2025/26, England, Wales
@@ -96,7 +97,7 @@ describe("adding up the records", () => {
     const r = calculateUKTax(
       Y,
       [interest(3000), rec("savings", "investment_fees", 500, { type: "expense" })],
-      60000,
+      60_000,
       100,
     );
     expect(r.savingsExpenses).toBe(500);
@@ -111,7 +112,7 @@ describe("finance costs brought forward records", () => {
   // Salary 30,000; rent 15,000; interest 6,000; costs 2,000 (the 807 case, where all of a 2,000
   // amount brought forward is used). Only the amount read from the record is checked here.
   const base = [
-    rec("rental", "rental_income", 15000),
+    rec("rental", "rental_income", 15_000),
     rec("rental", "mortgage_interest", 6000, { type: "expense" }),
     rec("rental", "repairs_maintenance", 2000, { type: "expense" }),
   ];
@@ -119,18 +120,18 @@ describe("finance costs brought forward records", () => {
     rec(source, "finance_costs_brought_forward", 0, { type: "expense", amount });
 
   it("reads an amount stored as text", () => {
-    expect(calculateUKTax(Y, [...base, bf("2000")], 30000, 100).financeCostsBroughtForward).toBe(
+    expect(calculateUKTax(Y, [...base, bf("2000")], 30_000, 100).financeCostsBroughtForward).toBe(
       2000,
     );
   });
 
   it("ignores a negative amount or one that is not a number", () => {
-    expect(calculateUKTax(Y, [...base, bf(-500)], 30000, 100).financeCostsBroughtForward).toBe(0);
-    expect(calculateUKTax(Y, [...base, bf("abc")], 30000, 100).financeCostsBroughtForward).toBe(0);
+    expect(calculateUKTax(Y, [...base, bf(-500)], 30_000, 100).financeCostsBroughtForward).toBe(0);
+    expect(calculateUKTax(Y, [...base, bf("abc")], 30_000, 100).financeCostsBroughtForward).toBe(0);
   });
 
   it("counts only a rental record, not the same category under another source", () => {
-    const r = calculateUKTax(Y, [...base, bf(2000, "savings"), bf(2000, "paye")], 30000, 100);
+    const r = calculateUKTax(Y, [...base, bf(2000, "savings"), bf(2000, "paye")], 30_000, 100);
     expect(r.financeCostsBroughtForward).toBe(0);
   });
 });
@@ -139,18 +140,21 @@ describe("salary records and the saved salary", () => {
   it("a bonus for the whole year adds to the saved salary, it does not replace it", () => {
     const bonus = rec("paye", "paye_bonus", 5000, { frequency: "annual", date: "2025-05-01" });
     // 50,000 saved + 5,000 bonus = 55,000.
-    expect(calculateUKTax(Y, [bonus], 50000, 100).effectivePayeSalary).toBe(55000);
+    expect(calculateUKTax(Y, [bonus], 50_000, 100).effectivePayeSalary).toBe(55_000);
   });
 
   it("a yearly salary record from another year leaves the saved salary in place", () => {
-    const lastYear = rec("paye", "paye_salary", 40000, { frequency: "annual", date: "2024-05-01" });
-    expect(calculateUKTax(Y, [lastYear], 50000, 100).effectivePayeSalary).toBe(50000);
+    const lastYear = rec("paye", "paye_salary", 40_000, {
+      frequency: "annual",
+      date: "2024-05-01",
+    });
+    expect(calculateUKTax(Y, [lastYear], 50_000, 100).effectivePayeSalary).toBe(50_000);
   });
 
   it("a monthly bonus does not count as a payslip", () => {
     const bonus = rec("paye", "paye_bonus", 100, { frequency: "monthly", date: "2025-04-10" });
     // 60,000 saved for all twelve months + 100 x 12 = 61,200.
-    expect(calculateUKTax(Y, [bonus], 60000, 100).effectivePayeSalary).toBe(61200);
+    expect(calculateUKTax(Y, [bonus], 60_000, 100).effectivePayeSalary).toBe(61_200);
   });
 });
 
@@ -159,7 +163,7 @@ describe("rental figures for a joint owner", () => {
     const r = calculateUKTax(
       Y,
       [
-        rec("rental", "rental_income", 10000),
+        rec("rental", "rental_income", 10_000),
         rec("rental", "repairs_maintenance", 2000, { type: "expense" }),
         rec("rental", "mortgage_interest", 3000, { type: "expense" }),
       ],
@@ -176,7 +180,7 @@ describe("rental figures for a joint owner", () => {
   });
 
   it("with no rent the two property routes tie and no allowance is used", () => {
-    const r = calculateUKTax(Y, [], 30000, 100);
+    const r = calculateUKTax(Y, [], 30_000, 100);
     expect(r.propertyRoutesTie).toBe(true);
     expect(r.propertyAllowanceUsed).toBe(0);
   });
@@ -184,9 +188,14 @@ describe("rental figures for a joint owner", () => {
 
 describe("tax split by source", () => {
   it("30,000 salary and 20,000 trading income: tax on the profit, Class 4 and payments", () => {
-    const r = calculateUKTax(Y, [rec("self-employed", "self_employed_income", 20000)], 30000, 100);
+    const r = calculateUKTax(
+      Y,
+      [rec("self-employed", "self_employed_income", 20_000)],
+      30_000,
+      100,
+    );
     // No costs, so the 1,000 trading allowance: profit 19,000.
-    expect(r.seProfit).toBe(19000);
+    expect(r.seProfit).toBe(19_000);
     // PAYE: 30,000 - 12,570 = 17,430 x 20% = 3,486.
     expect(r.payeTaxDue).toBe(3486);
     // All income: 49,000 - 12,570 = 36,430 x 20% = 7,286; less PAYE 3,486 = 3,800 on the profit.
@@ -211,10 +220,10 @@ describe("tax split by source", () => {
     const r = calculateUKTax(
       Y,
       [
-        rec("rental", "rental_income", 10000),
+        rec("rental", "rental_income", 10_000),
         rec("rental", "repairs_maintenance", 2000, { type: "expense" }),
       ],
-      30000,
+      30_000,
       100,
     );
     // Costs 2,000 beat the 1,000 property allowance: profit 8,000.
@@ -228,14 +237,14 @@ describe("tax split by source", () => {
 
   it("taxable income is total income less the personal allowance", () => {
     // 60,000 - 12,570 = 47,430.
-    expect(calculateUKTax(Y, [], 60000, 100).totalTaxableIncome).toBe(47430);
+    expect(calculateUKTax(Y, [], 60_000, 100).totalTaxableIncome).toBe(47_430);
   });
 });
 
 describe("personal savings allowance band", () => {
   it("is 1,000 at taxable income of exactly 37,700 and 500 one pound above", () => {
     // 49,270 salary + 1,000 interest = 50,270; less 12,570 = 37,700: still basic rate.
-    const at = calculateUKTax(Y, [interest(1000)], 49270, 100);
+    const at = calculateUKTax(Y, [interest(1000)], 49_270, 100);
     expect(at.personalSavingsAllowance).toBe(1000);
     expect(at.savingsTaxDue).toBe(0);
     // 49,271 + 1,000 - 12,570 = 37,701: higher rate, PSA 500.
@@ -244,7 +253,7 @@ describe("personal savings allowance band", () => {
     // Lowest (ITA 2007 s.25(2)): move 500 of allowance to the interest. Non-savings taxable
     //   37,201 x 20% = 7,440.20; the 500 of interest left sits in the PSA: total 7,440.20.
     // The non-savings line stays 7,340.20, so the savings line is 100.20 - 0.20 = 100.00.
-    const over = calculateUKTax(Y, [interest(1000)], 49271, 100);
+    const over = calculateUKTax(Y, [interest(1000)], 49_271, 100);
     expect(over.personalSavingsAllowance).toBe(500);
     expect(over.allowanceOnSavings).toBe(500);
     expect(over.savingsTaxDue).toBeCloseTo(100, 2);
@@ -256,7 +265,7 @@ describe("stacking savings and dividends", () => {
   it("the starting rate and PSA together never cover more than the interest", () => {
     // No salary; 18,170 interest: 12,570 allowance, 5,000 starting rate, 600 left for the
     // 1,000 PSA. Nothing is taxable.
-    const r = calculateUKTax(Y, [interest(18170)], 0, 100);
+    const r = calculateUKTax(Y, [interest(18_170)], 0, 100);
     expect(r.taxableSavingsInterest).toBe(0);
     expect(r.savingsTaxDue).toBe(0);
   });
@@ -269,7 +278,7 @@ describe("stacking savings and dividends", () => {
     //   is 37,700 x 20% = 7,540 (+200) and the PSA sits on 37,700 to 38,200: 2,000 - 500 = 1,500
     //   at 40% = 600 (-300). Total 8,140. Moving more ties (40% against 40%), so 1,000 is kept.
     // The non-savings line stays 7,340, so the savings line is 900 - 100 = 800.
-    const r = calculateUKTax(Y, [interest(3000)], 49270, 100);
+    const r = calculateUKTax(Y, [interest(3000)], 49_270, 100);
     expect(r.allowanceOnSavings).toBe(1000);
     expect(r.taxableSavingsInterest).toBe(1500);
     expect(r.savingsTaxDue).toBeCloseTo(800, 2);
@@ -282,9 +291,9 @@ describe("stacking savings and dividends", () => {
     //   11,430 - 500 = 10,930 at 8.75% = 956.375.
     // The 4,000 of interest is inside the 5,000 starting rate anyway, so the lowest bill puts all
     // 12,570 against dividends (ITA 2007 s.25(2)): 7,430 - 500 = 6,930 at 8.75% = 606.375.
-    const r = calculateUKTax(Y, [interest(4000), dividends(20000)], 0, 100);
+    const r = calculateUKTax(Y, [interest(4000), dividends(20_000)], 0, 100);
     expect(r.allowanceOnSavings).toBe(0);
-    expect(r.allowanceOnDividends).toBe(12570);
+    expect(r.allowanceOnDividends).toBe(12_570);
     expect(r.savingsTaxDue).toBe(0);
     expect(r.taxableDividends).toBe(6930);
     expect(r.dividendTaxDue).toBeCloseTo(606.375, 2);
@@ -295,7 +304,7 @@ describe("stacking savings and dividends", () => {
     // Interest: 500 PSA, 1,500 at 20% = 300.
     // Dividends start above 27,430 + 2,000 interest + 500 allowance = 29,930 and end at 39,430:
     // 7,770 at 8.75% = 679.875; 1,730 at 33.75% = 583.875; total 1,263.75.
-    const r = calculateUKTax(Y, [interest(2000), dividends(10000)], 40000, 100);
+    const r = calculateUKTax(Y, [interest(2000), dividends(10_000)], 40_000, 100);
     expect(r.savingsTaxDue).toBeCloseTo(300, 2);
     expect(r.taxableDividends).toBe(9500);
     expect(r.dividendTaxDue).toBeCloseTo(1263.75, 2);

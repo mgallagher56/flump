@@ -8,14 +8,16 @@ import {
 } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { ChevronDown } from "lucide-react";
-import { type FC, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC } from "react";
 import { useStillMotion } from "../../context/StillMotionContext";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { BubbleField } from "../BubbleField";
 import { LitCtas } from "../LitCtas";
 import { cardTone, MoneyPiece } from "../MoneyPieces";
 import { HERO_BUBBLE_DENSITY, HERO_BUBBLES } from "./heroBubbles.styles";
-import { HERO_FIGURES as FIG, HERO_SOURCES, type PieceKey } from "./heroData";
+import { HERO_FIGURES as FIG, HERO_SOURCES } from "./heroData";
+import type { PieceKey } from "./heroData";
 import {
   dash,
   dashCaption,
@@ -205,7 +207,9 @@ export const HomeHero: FC = () => {
   // hero stays finished even if it goes off again: its moment never replays (useGsapMoment), so
   // without the done flag the CSS start state would hide the figures again.
   const stopped = useRef(false);
-  if (usePrefersReducedMotion()) stopped.current = true;
+  if (usePrefersReducedMotion()) {
+    stopped.current = true;
+  }
 
   useGsapMoment(ref, (kit, root) => {
     let finish: (() => void) | undefined;
@@ -216,7 +220,9 @@ export const HomeHero: FC = () => {
         : import("./heroScroll").then((m) => m.armHeroScroll);
     arm.then(
       (start) => {
-        if (!cancelled) finish = start(kit, root);
+        if (!cancelled) {
+          finish = start(kit, root);
+        }
       },
       // The assembly failed to load: show the finished picture rather than the hidden start state.
       () => {

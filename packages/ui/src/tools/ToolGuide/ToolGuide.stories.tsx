@@ -20,7 +20,9 @@ const play: Story["play"] = async ({ canvasElement }) => {
   const details = Array.from(canvasElement.querySelectorAll("details"));
   // Both start closed, with their text already in the page.
   await expect(details).toHaveLength(2);
-  for (const d of details) await expect(d).not.toHaveAttribute("open");
+  for (const d of details) {
+    await expect(d).not.toHaveAttribute("open");
+  }
   await expect(canvasElement.textContent).toContain(guide.faqs[0]?.a ?? "");
   const [guidePanel, faqPanel] = details;
   await userEvent.click(guidePanel?.querySelector("summary") as HTMLElement);

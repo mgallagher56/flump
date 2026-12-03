@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  PROPERTY_PRICE_SOLVER_MAX_GBP,
-  type PropertyPriceSolution,
-  type PropertyPriceSolverInput,
-  solvePropertyPrice,
-} from "./property-price-solver.js";
+import { PROPERTY_PRICE_SOLVER_MAX_GBP, solvePropertyPrice } from "./property-price-solver.js";
+import type { PropertyPriceSolution, PropertyPriceSolverInput } from "./property-price-solver.js";
 import {
   calculatePropertyTransactionTax,
   LBTT_FTB_BANDS,
@@ -12,13 +8,15 @@ import {
   LTT_STANDARD_BANDS,
   SDLT_FTB_BANDS,
   SDLT_STANDARD_BANDS,
-  type UkPropertyTaxJurisdiction,
 } from "./uk-property-transaction-tax.js";
+import type { UkPropertyTaxJurisdiction } from "./uk-property-transaction-tax.js";
 
 /** Narrows to a solved result, failing the test with the actual status otherwise. */
 function solved(input: PropertyPriceSolverInput) {
   const result = solvePropertyPrice(input);
-  if (result.status !== "solved") throw new Error(`expected solved, got ${result.status}`);
+  if (result.status !== "solved") {
+    throw new Error(`expected solved, got ${result.status}`);
+  }
   return result;
 }
 
@@ -51,7 +49,7 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       // P = 200,000.01: 2% x 75,000.01 = 1,500.0002 -> 1,500.00 -> £1,500 -> 201,500.01 > B.
       const res = solved({ loanGbp: 180_000, depositGbp: 21_500, jurisdiction: "ENGLAND_NI" });
       expect(res.propertyPriceGbp).toBe(200_000);
-      expect(res.propertyTax.taxGbp).toBe(1_500);
+      expect(res.propertyTax.taxGbp).toBe(1500);
       expect(res.depositTowardsPriceGbp).toBe(20_000);
       expect(res.unspentGbp).toBe(0);
     });
@@ -63,7 +61,7 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       // Without the floor, P = 200,000.50 would cost 201,500.51 and not fit.
       const res = solved({ loanGbp: 180_000, depositGbp: 21_500.5, jurisdiction: "ENGLAND_NI" });
       expect(res.propertyPriceGbp).toBe(200_000.5);
-      expect(res.propertyTax.taxGbp).toBe(1_500);
+      expect(res.propertyTax.taxGbp).toBe(1500);
       expect(res.unspentGbp).toBe(0);
     });
 
@@ -72,7 +70,7 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       // P = 250,000.01: 2,500 + 5% x 0.01 (0.0005 -> 0.00) = £2,500 -> 252,500.01 > B.
       const res = solved({ loanGbp: 225_000, depositGbp: 27_500, jurisdiction: "ENGLAND_NI" });
       expect(res.propertyPriceGbp).toBe(250_000);
-      expect(res.propertyTax.taxGbp).toBe(2_500);
+      expect(res.propertyTax.taxGbp).toBe(2500);
       expect(res.unspentGbp).toBe(0);
     });
 
@@ -81,12 +79,12 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       const res = solved({
         loanGbp: 225_000,
         depositGbp: 29_500,
-        otherBuyingCostsGbp: 2_000,
+        otherBuyingCostsGbp: 2000,
         jurisdiction: "ENGLAND_NI",
       });
       expect(res.propertyPriceGbp).toBe(250_000);
-      expect(res.propertyTax.taxGbp).toBe(2_500);
-      expect(res.otherBuyingCostsGbp).toBe(2_000);
+      expect(res.propertyTax.taxGbp).toBe(2500);
+      expect(res.otherBuyingCostsGbp).toBe(2000);
       expect(res.depositTowardsPriceGbp).toBe(25_000);
       expect(res.unspentGbp).toBe(0);
     });
@@ -98,7 +96,7 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       // -> 290,000.01 > B.
       const res = solved({ loanGbp: 250_000, depositGbp: 40_000, jurisdiction: "ENGLAND_NI" });
       expect(res.propertyPriceGbp).toBe(285_715);
-      expect(res.propertyTax.taxGbp).toBe(4_285);
+      expect(res.propertyTax.taxGbp).toBe(4285);
       expect(res.unspentGbp).toBe(0);
     });
 
@@ -129,7 +127,7 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       expect(res.propertyPriceGbp).toBe(500_000);
       expect(res.propertyTax.taxGbp).toBe(10_000);
       expect(res.propertyTax.firstTimeBuyerReliefApplied).toBe(true);
-      expect(res.unspentGbp).toBe(2_000);
+      expect(res.unspentGbp).toBe(2000);
     });
 
     it("first-time buyer: just past the jump the answer is one penny over £500,000", () => {
@@ -178,7 +176,7 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       // P = 200,882.36: 2% x 55,882.36 = 1,117.6472 -> £1,117.65 -> 202,000.01 > B.
       const res = solved({ loanGbp: 180_000, depositGbp: 22_000, jurisdiction: "SCOTLAND" });
       expect(res.propertyPriceGbp).toBe(200_882.35);
-      expect(res.propertyTax.taxGbp).toBe(1_117.65);
+      expect(res.propertyTax.taxGbp).toBe(1117.65);
       expect(res.unspentGbp).toBe(0);
     });
 
@@ -187,7 +185,7 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       // P = 250,000.01: 5% x 0.01 = 0.0005 -> £0.00 -> 252,100.01 > B.
       const res = solved({ loanGbp: 220_000, depositGbp: 32_100, jurisdiction: "SCOTLAND" });
       expect(res.propertyPriceGbp).toBe(250_000);
-      expect(res.propertyTax.taxGbp).toBe(2_100);
+      expect(res.propertyTax.taxGbp).toBe(2100);
     });
 
     it("stops exactly on the £325,000 edge between 5% and 10%", () => {
@@ -195,7 +193,7 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       // P = 325,000.01: 10% x 0.01 = 0.001 -> £0.00 -> 330,850.01 > B.
       const res = solved({ loanGbp: 300_000, depositGbp: 30_850, jurisdiction: "SCOTLAND" });
       expect(res.propertyPriceGbp).toBe(325_000);
-      expect(res.propertyTax.taxGbp).toBe(5_850);
+      expect(res.propertyTax.taxGbp).toBe(5850);
     });
 
     it("first-time buyer: stops on the £175,000 relief edge, where standard rates stop lower", () => {
@@ -233,7 +231,7 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       // P = 267,452.84: 6% x 42,452.84 = 2,547.1704 -> £2,547.17 -> 270,000.01 > B.
       const res = solved({ loanGbp: 250_000, depositGbp: 20_000, jurisdiction: "WALES" });
       expect(res.propertyPriceGbp).toBe(267_452.83);
-      expect(res.propertyTax.taxGbp).toBe(2_547.17);
+      expect(res.propertyTax.taxGbp).toBe(2547.17);
       expect(res.unspentGbp).toBe(0);
     });
 
@@ -265,7 +263,7 @@ describe("solvePropertyPrice (E39 S1c)", () => {
   describe("when no price fits", () => {
     it("solves when the deposit exactly covers the tax at a price equal to the loan", () => {
       // tax(300,000) SDLT = 2,500 + 5% x 50,000 = £5,000. B = 305,000 = 300,000 + 5,000, fits.
-      const res = solved({ loanGbp: 300_000, depositGbp: 5_000, jurisdiction: "ENGLAND_NI" });
+      const res = solved({ loanGbp: 300_000, depositGbp: 5000, jurisdiction: "ENGLAND_NI" });
       expect(res.propertyPriceGbp).toBe(300_000);
       expect(res.depositTowardsPriceGbp).toBe(0);
       expect(res.unspentGbp).toBe(0);
@@ -278,12 +276,14 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       // B = 304,999.99 < 305,000. Shortfall = 0 + 5,000 - 4,999.99 = £0.01.
       const res = solvePropertyPrice({
         loanGbp: 300_000,
-        depositGbp: 4_999.99,
+        depositGbp: 4999.99,
         jurisdiction: "ENGLAND_NI",
       });
       expect(res).toMatchObject({ status: "deposit-short", shortfallGbp: 0.01 });
-      if (res.status !== "deposit-short") throw new Error("narrowing");
-      expect(res.propertyTaxAtLoan.taxGbp).toBe(5_000);
+      if (res.status !== "deposit-short") {
+        throw new Error("narrowing");
+      }
+      expect(res.propertyTaxAtLoan.taxGbp).toBe(5000);
       expect(res.propertyTaxAtLoan.propertyPriceGbp).toBe(300_000);
     });
 
@@ -291,16 +291,16 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       // LBTT tax(300,000) = 2,100 + 5% x 50,000 = £4,600. Shortfall = 500 + 4,600 - 1,000 = £4,100.
       const res = solvePropertyPrice({
         loanGbp: 300_000,
-        depositGbp: 1_000,
+        depositGbp: 1000,
         otherBuyingCostsGbp: 500,
         jurisdiction: "SCOTLAND",
       });
       expect(res).toMatchObject({
         status: "deposit-short",
         loanGbp: 300_000,
-        depositGbp: 1_000,
+        depositGbp: 1000,
         otherBuyingCostsGbp: 500,
-        shortfallGbp: 4_100,
+        shortfallGbp: 4100,
       });
     });
 
@@ -308,11 +308,11 @@ describe("solvePropertyPrice (E39 S1c)", () => {
       // Loan £100,000 is in the nil band, so tax is £0. Shortfall = 3,000 + 0 - 2,000 = £1,000.
       const res = solvePropertyPrice({
         loanGbp: 100_000,
-        depositGbp: 2_000,
-        otherBuyingCostsGbp: 3_000,
+        depositGbp: 2000,
+        otherBuyingCostsGbp: 3000,
         jurisdiction: "WALES",
       });
-      expect(res).toMatchObject({ status: "deposit-short", shortfallGbp: 1_000 });
+      expect(res).toMatchObject({ status: "deposit-short", shortfallGbp: 1000 });
     });
   });
 
@@ -360,7 +360,7 @@ describe("solvePropertyPrice (E39 S1c)", () => {
   });
 
   describe("convergence across every band edge", () => {
-    const REGIMES: { jurisdiction: UkPropertyTaxJurisdiction; isFirstTimeBuyer: boolean }[] = [
+    const REGIMES: Array<{ jurisdiction: UkPropertyTaxJurisdiction; isFirstTimeBuyer: boolean }> = [
       { jurisdiction: "ENGLAND_NI", isFirstTimeBuyer: false },
       { jurisdiction: "ENGLAND_NI", isFirstTimeBuyer: true },
       { jurisdiction: "SCOTLAND", isFirstTimeBuyer: false },
@@ -417,7 +417,9 @@ describe("solvePropertyPrice (E39 S1c)", () => {
               depositGbp,
               ...regime,
             });
-            if (res.status !== "solved") throw new Error(`expected solved at ${edge}`);
+            if (res.status !== "solved") {
+              throw new Error(`expected solved at ${edge}`);
+            }
             const budgetPence = Math.round((loanGbp + depositGbp) * 100);
             const pricePence = Math.round(res.propertyPriceGbp * 100);
             expect(costPence(pricePence, regime)).toBeLessThanOrEqual(budgetPence);

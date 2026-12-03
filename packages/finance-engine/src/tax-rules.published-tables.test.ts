@@ -15,7 +15,7 @@ describe("Scottish income tax band names per year", () => {
   // top) up to 2023/24; the advanced rate (45%) is added from 2024/25.
   const FIVE = ["Starter", "Basic", "Intermediate", "Higher", "Top"];
   const SIX = ["Starter", "Basic", "Intermediate", "Higher", "Advanced", "Top"];
-  const expected: Record<string, string[]> = {
+  const expected: Record<string, Array<string>> = {
     "2020/21": FIVE,
     "2021/22": FIVE,
     "2022/23": FIVE,
@@ -30,7 +30,7 @@ describe("Scottish income tax band names per year", () => {
       const rules = getUkTaxYearRules(year);
       expect(rules.scotland.bands.map((b) => b.name)).toEqual(names);
       // The engine's band breakdown carries the same names, in the same order.
-      const result = calculateIncomeTaxOnTaxable(200000, rules, "SCOTLAND");
+      const result = calculateIncomeTaxOnTaxable(200_000, rules, "SCOTLAND");
       expect(result.bands.map((b) => b.name)).toEqual(names);
     });
   }

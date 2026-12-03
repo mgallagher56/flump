@@ -41,8 +41,12 @@ describe("BetaPeopleService.contactsFor", () => {
     identity.emails.set("user_ok", emailOf("ok"));
     const real = identity.getUserContact.bind(identity);
     vi.spyOn(identity, "getUserContact").mockImplementation(async (id) => {
-      if (id === "user_fail") throw new Error(`provider said no for ${emailOf("leak")}`);
-      if (id === "user_slow") return new Promise(() => undefined);
+      if (id === "user_fail") {
+        throw new Error(`provider said no for ${emailOf("leak")}`);
+      }
+      if (id === "user_slow") {
+        return new Promise(() => undefined);
+      }
       return real(id);
     });
     people.timeoutMs = 20;

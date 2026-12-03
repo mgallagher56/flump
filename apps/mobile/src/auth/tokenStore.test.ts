@@ -1,17 +1,13 @@
 import { randomUUID } from "node:crypto";
-import {
-  CACHE_OWNER_KEY,
-  createTokenStore,
-  REFRESH_TOKEN_KEY,
-  type SecureStoreLike,
-} from "./tokenStore";
+import { CACHE_OWNER_KEY, createTokenStore, REFRESH_TOKEN_KEY } from "./tokenStore";
+import type { SecureStoreLike } from "./tokenStore";
 
 const ACCESSIBLE = 7; // Stands in for expo-secure-store's WHEN_UNLOCKED_THIS_DEVICE_ONLY.
 const token = () => `r_${randomUUID()}`;
 
 function memoryStore() {
   const items = new Map<string, string>();
-  const options: unknown[] = [];
+  const options: Array<unknown> = [];
   const store: SecureStoreLike = {
     getItemAsync: jest.fn(async (key, opts) => {
       options.push(opts);
@@ -76,7 +72,9 @@ describe("tokenStore", () => {
     await tokens.clear();
     // Save, read, the owner's save and read, then clear's two deletes (token and owner).
     expect(options).toHaveLength(6);
-    for (const used of options) expect(used).toEqual({ keychainAccessible: ACCESSIBLE });
+    for (const used of options) {
+      expect(used).toEqual({ keychainAccessible: ACCESSIBLE });
+    }
   });
 
   it("a read error is passed on and deletes nothing (a locked iPhone throws for a good token)", async () => {

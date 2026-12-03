@@ -1,7 +1,8 @@
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { profileFactsFromProfile } from "@flump/finance-engine";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { connectTestClient, type TestHarness } from "../../testing/client.js";
+import { connectTestClient } from "../../testing/client.js";
+import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 
 type Point = {
@@ -20,8 +21,8 @@ type Env = {
     endBaselineNetWorthGbp: number;
     endScenarioNetWorthGbp: number;
     eventsApplied: Array<Record<string, unknown>>;
-    points: Point[];
-    notes: string[];
+    points: Array<Point>;
+    notes: Array<string>;
   };
   provenance: Record<string, string>;
   assumptions: Array<{ field: string; value?: unknown; source: string; reason: string }>;
@@ -73,10 +74,10 @@ describe("project_net_worth behaviour", () => {
 
   describe("growth rates", () => {
     const fourPots = user([
-      acc("cash", "Current", 10000),
-      acc("isa", "ISA", 10000),
-      acc("pen", "Pension", 10000),
-      acc("home", "Property", 100000),
+      acc("cash", "Current", 10_000),
+      acc("isa", "ISA", 10_000),
+      acc("pen", "Pension", 10_000),
+      acc("home", "Property", 100_000),
     ]);
 
     it("grows each balance for a year at the stated default rates", async () => {
@@ -85,19 +86,19 @@ describe("project_net_worth behaviour", () => {
       // Net worth: 130,000 at the start; 10,400 + 10,500 + 10,650 + 102,500 = 134,050 after a year.
       h = await connectTestClient(fourPots);
       const e = await call({ ...oneYear, responseFormat: "detailed" });
-      expect(e.result.startingNetWorthGbp).toBe(130000);
+      expect(e.result.startingNetWorthGbp).toBe(130_000);
       expect(e.result.points[1]).toEqual({
         year: 1,
-        baselineNetWorthGbp: 134050,
-        scenarioNetWorthGbp: 134050,
-        cashGbp: 10400,
-        investmentsGbp: 10500,
-        pensionGbp: 10650,
-        propertyEquityGbp: 102500,
+        baselineNetWorthGbp: 134_050,
+        scenarioNetWorthGbp: 134_050,
+        cashGbp: 10_400,
+        investmentsGbp: 10_500,
+        pensionGbp: 10_650,
+        propertyEquityGbp: 102_500,
         debtGbp: 0,
       });
-      expect(e.result.endBaselineNetWorthGbp).toBe(134050);
-      expect(e.result.endScenarioNetWorthGbp).toBe(134050);
+      expect(e.result.endBaselineNetWorthGbp).toBe(134_050);
+      expect(e.result.endScenarioNetWorthGbp).toBe(134_050);
       expect(shape(e.assumptions)).toEqual([
         { field: "horizonYears", value: 1, source: "agent_supplied" },
         { field: "expectedReturnPct", value: 5, source: "agent_supplied" },
@@ -124,7 +125,7 @@ describe("project_net_worth behaviour", () => {
         pensionReturnPct: 5,
         propertyGrowthPct: 2,
       });
-      expect(e.result.endBaselineNetWorthGbp).toBe(133300);
+      expect(e.result.endBaselineNetWorthGbp).toBe(133_300);
       expect(shape(e.assumptions).slice(3)).toEqual([
         { field: "cashInterestPct", value: 3, source: "agent_supplied" },
         { field: "pensionReturnPct", value: 5, source: "agent_supplied" },
@@ -140,7 +141,7 @@ describe("project_net_worth behaviour", () => {
       // Net worth 1,040 + 1,278 = 2,318.
       h = await connectTestClient(
         user([acc("cash", "Current", 1000)], {
-          baseline: { ...emptyUser.baseline, annualGrossSalary: 24000, pensionContributionPct: 5 },
+          baseline: { ...emptyUser.baseline, annualGrossSalary: 24_000, pensionContributionPct: 5 },
         }),
       );
       const e = await call({ ...oneYear, responseFormat: "detailed" });
@@ -184,7 +185,7 @@ describe("project_net_worth behaviour", () => {
         }),
       );
       const e = await call({ expectedReturnPct: 5, horizonYears: 1 });
-      expect(e.result.endBaselineNetWorthGbp).toBe(26200);
+      expect(e.result.endBaselineNetWorthGbp).toBe(26_200);
       expect(e.assumptions).toContainEqual(
         expect.objectContaining({ field: "monthlySavingGbp", value: 2000, source: "derived" }),
       );
@@ -268,30 +269,30 @@ describe("project_net_worth behaviour", () => {
       // Home 300,000 less mortgage 200,000 = 100,000 equity; after a year 100,000 x 1.025 = 102,500.
       h = await connectTestClient(
         user([
-          acc("home", "Property", 300000),
-          acc("mort", "Mortgage", 200000, { interestRate: 4 }),
+          acc("home", "Property", 300_000),
+          acc("mort", "Mortgage", 200_000, { interestRate: 4 }),
         ]),
       );
       const e = await call({ ...oneYear, responseFormat: "detailed" });
-      expect(e.result.points.map((p) => p.propertyEquityGbp)).toEqual([100000, 102500]);
+      expect(e.result.points.map((p) => p.propertyEquityGbp)).toEqual([100_000, 102_500]);
     });
 
     it("turns a one-off cost into property equity when it buys property", async () => {
       // Cash 20,000; a £10,000 purchase in year 1. Baseline: 20,000 x 1.04 = 20,800.
       // Scenario: cash 10,000 x 1.04 = 10,400 plus equity 10,000 x 1.025 = 10,250 = 20,650.
-      h = await connectTestClient(user([acc("cash", "Current", 20000)]));
+      h = await connectTestClient(user([acc("cash", "Current", 20_000)]));
       const e = await call({
         ...oneYear,
         events: [
-          { label: "Flat", startYear: 1, lumpSumCostGbp: 10000, becomesPropertyEquity: true },
+          { label: "Flat", startYear: 1, lumpSumCostGbp: 10_000, becomesPropertyEquity: true },
         ],
       });
-      expect(e.result.endBaselineNetWorthGbp).toBe(20800);
-      expect(e.result.endScenarioNetWorthGbp).toBe(20650);
+      expect(e.result.endBaselineNetWorthGbp).toBe(20_800);
+      expect(e.result.endScenarioNetWorthGbp).toBe(20_650);
     });
 
     it("echoes how long a monthly cost lasts", async () => {
-      h = await connectTestClient(user([acc("cash", "Current", 20000)]));
+      h = await connectTestClient(user([acc("cash", "Current", 20_000)]));
       const e = await call({
         ...oneYear,
         events: [{ label: "Nursery", startYear: 1, durationYears: 3, monthlyCostGbp: 100 }],
@@ -314,7 +315,7 @@ describe("project_net_worth behaviour", () => {
 
     it("notes a home left out of net worth by the user's choice", async () => {
       h = await connectTestClient(
-        user([acc("home", "Property", 300000), acc("cash", "Current", 1000)], {
+        user([acc("home", "Property", 300_000), acc("cash", "Current", 1000)], {
           netWorthBasis: notCounted,
         }),
       );
@@ -323,9 +324,12 @@ describe("project_net_worth behaviour", () => {
 
     it("notes a mortgage left out of net worth by the user's choice", async () => {
       h = await connectTestClient(
-        user([acc("mort", "Mortgage", 100000, { interestRate: 4 }), acc("cash", "Current", 1000)], {
-          netWorthBasis: notCounted,
-        }),
+        user(
+          [acc("mort", "Mortgage", 100_000, { interestRate: 4 }), acc("cash", "Current", 1000)],
+          {
+            netWorthBasis: notCounted,
+          },
+        ),
       );
       expect(hasNote(await call(oneYear), PROPERTY_NOTE)).toBe(true);
     });
@@ -341,7 +345,7 @@ describe("project_net_worth behaviour", () => {
 
     it("adds no property note when property is counted", async () => {
       h = await connectTestClient(
-        user([acc("home", "Property", 300000), acc("cash", "Current", 1000)], {
+        user([acc("home", "Property", 300_000), acc("cash", "Current", 1000)], {
           netWorthBasis: { countProperty: true, countStudentLoan: false },
         }),
       );
@@ -350,7 +354,7 @@ describe("project_net_worth behaviour", () => {
 
     it("notes a student loan left out of net worth by the user's choice", async () => {
       h = await connectTestClient(
-        user([acc("cash", "Current", 1000), acc("sl", "Student Loan", 25000)], {
+        user([acc("cash", "Current", 1000), acc("sl", "Student Loan", 25_000)], {
           netWorthBasis: notCounted,
         }),
       );
@@ -359,7 +363,7 @@ describe("project_net_worth behaviour", () => {
 
     it("adds no student loan note when the loan is counted", async () => {
       h = await connectTestClient(
-        user([acc("cash", "Current", 1000), acc("sl", "Student Loan", 25000)], {
+        user([acc("cash", "Current", 1000), acc("sl", "Student Loan", 25_000)], {
           netWorthBasis: { countProperty: true, countStudentLoan: true },
         }),
       );
@@ -368,16 +372,19 @@ describe("project_net_worth behaviour", () => {
 
     it("notes a mortgage with no home value beside it", async () => {
       h = await connectTestClient(
-        user([acc("mort", "Mortgage", 100000, { interestRate: 4 }), acc("cash", "Current", 1000)], {
-          netWorthBasis: { countProperty: true, countStudentLoan: false },
-        }),
+        user(
+          [acc("mort", "Mortgage", 100_000, { interestRate: 4 }), acc("cash", "Current", 1000)],
+          {
+            netWorthBasis: { countProperty: true, countStudentLoan: false },
+          },
+        ),
       );
       expect(hasNote(await call(oneYear), HOME_VALUE_NOTE)).toBe(true);
     });
 
     it("states a positive amount held flat in pounds", async () => {
       // A £12,500 vehicle counts in net worth but is not modelled, so it is held at £12,500.
-      h = await connectTestClient(user([acc("car", "Vehicle", 12500)]));
+      h = await connectTestClient(user([acc("car", "Vehicle", 12_500)]));
       const e = await call(oneYear);
       const note = e.result.notes.find((n) => n.includes(HELD_FLAT_NOTE));
       expect(note?.startsWith("£12,500 ")).toBe(true);
@@ -386,7 +393,7 @@ describe("project_net_worth behaviour", () => {
     it("states a negative amount held flat with a minus sign", async () => {
       // A counted £25,000 student loan is not modelled, so -£25,000 is held flat.
       h = await connectTestClient(
-        user([acc("cash", "Current", 1000), acc("sl", "Student Loan", 25000)], {
+        user([acc("cash", "Current", 1000), acc("sl", "Student Loan", 25_000)], {
           netWorthBasis: { countProperty: true, countStudentLoan: true },
         }),
       );

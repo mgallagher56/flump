@@ -1,4 +1,5 @@
-import { exportJWK, generateKeyPair, type JWK, type JWTVerifyGetKey, SignJWT } from "jose";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
+import type { JWK, JWTVerifyGetKey } from "jose";
 
 export interface SignOptions {
   alg?: string;
@@ -44,13 +45,19 @@ export async function createTestJwks(): Promise<{
 
   const build = async (claims: object, key: typeof privateKey, opts: SignOptions = {}) => {
     const payload = { ...claims } as Record<string, unknown>;
-    if (opts.noSub) delete payload.sub;
+    if (opts.noSub) {
+      delete payload.sub;
+    }
     const jwt = new SignJWT(payload)
       .setProtectedHeader({ alg: opts.alg ?? "RS256", kid })
       .setIssuer(opts.issuer ?? issuer)
       .setIssuedAt();
-    if (!opts.noExp) jwt.setExpirationTime(opts.expiresIn ?? "1h");
-    if (opts.notBefore) jwt.setNotBefore(opts.notBefore);
+    if (!opts.noExp) {
+      jwt.setExpirationTime(opts.expiresIn ?? "1h");
+    }
+    if (opts.notBefore) {
+      jwt.setNotBefore(opts.notBefore);
+    }
     return jwt.sign(key);
   };
 

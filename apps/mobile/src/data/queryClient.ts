@@ -40,7 +40,9 @@ export function createQueryClient(options: QueryClientOptions = {}): QueryClient
   return new QueryClient({
     queryCache: new QueryCache({
       onError: (error) => {
-        if (isAccountDeleted(error)) options.onAccountDeleted?.();
+        if (isAccountDeleted(error)) {
+          options.onAccountDeleted?.();
+        }
       },
     }),
     defaultOptions: {

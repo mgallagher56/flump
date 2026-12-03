@@ -11,7 +11,8 @@ import {
   TextInput,
 } from "@repo/ui";
 import { Trash2 } from "lucide-react";
-import { type FC, type FormEvent, type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { FC, FormEvent, ReactNode } from "react";
 import { useFetcher } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
@@ -101,7 +102,9 @@ const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) 
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!canSave || saveOutcome.pending) return;
+    if (!canSave || saveOutcome.pending) {
+      return;
+    }
     const monthly = isCurrent ? monthlyContribution : null;
     const values = {
       name: name.trim(),
@@ -276,7 +279,9 @@ export const AddPensionAccountDialog: FC<AddPensionAccountDialogProps> = ({
       open={isOpen}
       title={accountToEdit ? "Edit pension pot" : "Add a pension pot"}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) {
+          onClose();
+        }
       }}
     >
       {isOpen && (

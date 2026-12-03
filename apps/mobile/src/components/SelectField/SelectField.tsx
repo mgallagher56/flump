@@ -1,4 +1,5 @@
-import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentRef } from "react";
 import { AccessibilityInfo, findNodeHandle, Modal, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -24,7 +25,7 @@ interface Option<T extends string> {
 export interface SelectFieldProps<T extends string> {
   /** The field's name, as the FormField label around it; also the sheet's title. */
   label: string;
-  options: readonly Option<T>[];
+  options: ReadonlyArray<Option<T>>;
   value: T;
   /** Called with the option chosen in the sheet; not called for the one already chosen. */
   onChange(value: T): void;
@@ -44,7 +45,9 @@ function useReduceMotion(): boolean {
     let live = true;
     AccessibilityInfo.isReduceMotionEnabled()
       .then((on) => {
-        if (live) setReduce(on);
+        if (live) {
+          setReduce(on);
+        }
       })
       .catch(() => undefined);
     const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
@@ -87,10 +90,15 @@ export function SelectField<T extends string>({
   // no node handle to give (the new architecture may return none), the focus event goes to the view.
   const focusTitle = () => {
     const title = titleRef.current;
-    if (!title) return;
+    if (!title) {
+      return;
+    }
     const node = findNodeHandle(title);
-    if (node != null) AccessibilityInfo.setAccessibilityFocus(node);
-    else AccessibilityInfo.sendAccessibilityEvent(title, "focus");
+    if (node != null) {
+      AccessibilityInfo.setAccessibilityFocus(node);
+    } else {
+      AccessibilityInfo.sendAccessibilityEvent(title, "focus");
+    }
   };
 
   const sheet = (

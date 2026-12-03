@@ -12,7 +12,8 @@ import type {
   UkTaxRegion,
   UkTaxYear,
 } from "./types.js";
-import { computeUkTakeHomeCore, type UkPensionMethod } from "./uk-take-home-core.js";
+import { computeUkTakeHomeCore } from "./uk-take-home-core.js";
+import type { UkPensionMethod } from "./uk-take-home-core.js";
 import {
   calculateEmployeeNi,
   calculateEmployerNiSaving,
@@ -25,9 +26,8 @@ import {
   requireScottishRules,
   resolveUkTaxYear,
   roundPence,
-  type UkStudentLoanPlanKey,
-  type UkTaxYearRules,
 } from "./uk-tax-year.js";
+import type { UkStudentLoanPlanKey, UkTaxYearRules } from "./uk-tax-year.js";
 
 const LATEST_RULES = getUkTaxYearRules(getLatestSupportedUkTaxYear());
 
@@ -62,7 +62,7 @@ export { getCurrentUKTaxYear };
  * UK_STUDENT_LOANS plan key, or undefined for NONE / unrecognised values.
  */
 export function toStudentLoanPlanKey(plan: string): UkStudentLoanPlanKey | undefined {
-  const key = plan.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const key = plan.toLowerCase().replaceAll(/[^a-z0-9]/g, "");
   return Object.hasOwn(STUDENT_LOAN_WRITE_OFF_YEARS, key)
     ? (key as UkStudentLoanPlanKey)
     : undefined;
@@ -119,15 +119,21 @@ function marginalIncomeTaxRate(
   rules: UkTaxYearRules,
   region: UkTaxRegion,
 ): number {
-  if (taxable <= 0) return 0;
+  if (taxable <= 0) {
+    return 0;
+  }
   if (region === "SCOTLAND") {
     const bands = requireScottishRules(rules).bands;
     const band = bands.find((b) => taxable > b.from && (b.to === null || taxable <= b.to));
     return band?.rate ?? bands.at(-1)?.rate ?? 0;
   }
   const e = rules.ewni;
-  if (taxable <= e.basicRateBandWidth) return e.basicRate;
-  if (taxable <= e.additionalRateThreshold) return e.higherRate;
+  if (taxable <= e.basicRateBandWidth) {
+    return e.basicRate;
+  }
+  if (taxable <= e.additionalRateThreshold) {
+    return e.higherRate;
+  }
   return e.additionalRate;
 }
 
@@ -361,7 +367,9 @@ export function calculateStudentLoanDeduction(
 ): number {
   const rules = getUkTaxYearRules(resolveUkTaxYear(taxYear));
   const key = toStudentLoanPlanKey(plan);
-  if (!key) return 0;
+  if (!key) {
+    return 0;
+  }
   return calculateStudentLoanRepayment(grossPay, key, rules);
 }
 

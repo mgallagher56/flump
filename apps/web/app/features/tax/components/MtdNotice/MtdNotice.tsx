@@ -1,6 +1,7 @@
 import { CollapsibleDrawer, VisuallyHidden } from "@repo/ui";
 import type { FC } from "react";
-import { MTD_NOTICE_DETAILS_LABEL, type MtdNoticeCopy, type MtdNoticeLink } from "../../mtdNotice";
+import { MTD_NOTICE_DETAILS_LABEL } from "../../mtdNotice";
+import type { MtdNoticeCopy, MtdNoticeLink } from "../../mtdNotice";
 import { details, link, links, root, text } from "./MtdNotice.styles";
 
 export interface MtdNoticeProps {
@@ -8,7 +9,7 @@ export interface MtdNoticeProps {
   copy: MtdNoticeCopy | null;
 }
 
-const LinkList: FC<{ items: readonly MtdNoticeLink[] }> = ({ items }) => (
+const LinkList: FC<{ items: ReadonlyArray<MtdNoticeLink> }> = ({ items }) => (
   <ul className={links()}>
     {items.map((item) => (
       <li key={item.href}>
@@ -28,7 +29,9 @@ const LinkList: FC<{ items: readonly MtdNoticeLink[] }> = ({ items }) => (
  * November 2026).
  */
 export const MtdNotice: FC<MtdNoticeProps> = ({ copy }) => {
-  if (!copy) return null;
+  if (!copy) {
+    return null;
+  }
   return (
     <div className={root()} id="mtd-notice" data-testid="mtd-notice" data-kind={copy.kind}>
       <p className={text()}>{copy.lead.join(" ")}</p>

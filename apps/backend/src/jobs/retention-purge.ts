@@ -21,7 +21,9 @@ async function main(): Promise<void> {
   try {
     await runner.connect();
     const report = await runRetentionPurge(runner, new Date(), undefined, { trigger: "command" });
-    for (const line of describeRetentionReport(report)) console.log(line);
+    for (const line of describeRetentionReport(report)) {
+      console.log(line);
+    }
   } finally {
     await runner.release();
     await ds.destroy();

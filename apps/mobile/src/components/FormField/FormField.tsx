@@ -1,4 +1,5 @@
-import { createContext, type ReactNode, useContext, useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
@@ -26,7 +27,9 @@ const FieldError = createContext<string | null>(null);
  */
 export function useFieldName(name: string): string {
   const error = useContext(FieldError);
-  if (!error) return name;
+  if (!error) {
+    return name;
+  }
   return `${name}. ${error.endsWith(".") ? error : `${error}.`}`;
 }
 

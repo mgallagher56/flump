@@ -7,8 +7,8 @@ import { unfoldMoment } from "./unfoldMoment";
 
 const slip = (
   <Payslip
-    gross={4_333.333}
-    net={3_248.62}
+    gross={4333.333}
+    net={3248.62}
     rows={[
       { id: "tax", label: "Income Tax", amount: 613.83 },
       { id: "ni", label: "National Insurance", amount: 254.22 },
@@ -39,7 +39,7 @@ describe("unfoldMoment", () => {
       { fromTo } as unknown as MomentTimeline,
       container as HTMLElement,
     );
-    const calls = fromTo.mock.calls as [Element, Record<string, number>, unknown, number][];
+    const calls = fromTo.mock.calls as Array<[Element, Record<string, number>, unknown, number]>;
     const bottom = container.querySelector("[data-fold=bottom]");
     const top = container.querySelector("[data-fold=top]");
     expect(calls[0]?.[0]).toBe(bottom);

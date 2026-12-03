@@ -38,7 +38,9 @@ export function buildAuthorizeUrl(
     // "A value of 0 forces the user to re-authenticate" (get-authorization-url, read 26 Nov 2026).
     max_age: "0",
   };
-  if (screen === "sign-up") params.screen_hint = "sign-up";
+  if (screen === "sign-up") {
+    params.screen_hint = "sign-up";
+  }
   return `${config.authBaseUrl}/user_management/authorize?${query(params)}`;
 }
 
@@ -46,13 +48,17 @@ export function buildAuthorizeUrl(
 export function readQuery(text: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const pair of text.split("&")) {
-    if (!pair) continue;
+    if (!pair) {
+      continue;
+    }
     const at = pair.indexOf("=");
     const rawKey = at === -1 ? pair : pair.slice(0, at);
     const rawValue = at === -1 ? "" : pair.slice(at + 1);
     try {
       const key = decodeURIComponent(rawKey.replaceAll("+", " "));
-      if (!Object.hasOwn(out, key)) out[key] = decodeURIComponent(rawValue.replaceAll("+", " "));
+      if (!Object.hasOwn(out, key)) {
+        out[key] = decodeURIComponent(rawValue.replaceAll("+", " "));
+      }
     } catch {
       // A malformed escape is dropped: the caller then sees a missing value.
     }
@@ -72,10 +78,18 @@ export function parseCallback(
   const withoutFragment = url.split("#")[0] ?? "";
   const at = withoutFragment.indexOf("?");
   const base = at === -1 ? withoutFragment : withoutFragment.slice(0, at);
-  if (base !== redirectUri) return { kind: "failed" };
+  if (base !== redirectUri) {
+    return { kind: "failed" };
+  }
   const params = readQuery(at === -1 ? "" : withoutFragment.slice(at + 1));
-  if (!params.state || params.state !== expectedState) return { kind: "state-mismatch" };
-  if (params.error === "access_denied") return { kind: "denied" };
-  if (params.error || !params.code) return { kind: "failed" };
+  if (!params.state || params.state !== expectedState) {
+    return { kind: "state-mismatch" };
+  }
+  if (params.error === "access_denied") {
+    return { kind: "denied" };
+  }
+  if (params.error || !params.code) {
+    return { kind: "failed" };
+  }
   return { kind: "code", code: params.code };
 }

@@ -19,11 +19,15 @@ export const preconditionFailed = (): PreconditionFailedException =>
  * The version an `If-Match` header asks for: undefined when there is no header, else the date. A
  * value that is not one of this API's ETags can never match, so it is a 412 straight away.
  */
-export function expectedVersion(ifMatch: string | string[] | undefined): Date | undefined {
+export function expectedVersion(ifMatch: string | Array<string> | undefined): Date | undefined {
   const value = Array.isArray(ifMatch) ? ifMatch.join(",") : ifMatch;
-  if (value === undefined || value.trim() === "") return undefined;
+  if (value === undefined || value.trim() === "") {
+    return undefined;
+  }
   const date = parseEtag(value);
-  if (!date) throw preconditionFailed();
+  if (!date) {
+    throw preconditionFailed();
+  }
   return date;
 }
 
@@ -32,11 +36,17 @@ export function expectedVersion(ifMatch: string | string[] | undefined): Date | 
  * has read): undefined when there is no header. A value that is not a list of this API's ETags
  * can never match, so it is a 412 straight away.
  */
-export function expectedVersions(ifMatch: string | string[] | undefined): Date[] | undefined {
+export function expectedVersions(
+  ifMatch: string | Array<string> | undefined,
+): Array<Date> | undefined {
   const value = Array.isArray(ifMatch) ? ifMatch.join(",") : ifMatch;
-  if (value === undefined || value.trim() === "") return undefined;
+  if (value === undefined || value.trim() === "") {
+    return undefined;
+  }
   const dates = parseEtagList(value);
-  if (!dates) throw preconditionFailed();
+  if (!dates) {
+    throw preconditionFailed();
+  }
   return dates;
 }
 
@@ -46,9 +56,13 @@ interface HeaderSink {
 
 /** Sets the ETag header from a row's `updatedAt` (no-op without a response, as in unit tests). */
 export function setEtag(res: HeaderSink | undefined, updatedAt: Date | string | undefined): void {
-  if (!res || updatedAt === undefined || updatedAt === null) return;
+  if (!res || updatedAt === undefined || updatedAt === null) {
+    return;
+  }
   const date = updatedAt instanceof Date ? updatedAt : new Date(updatedAt);
-  if (!Number.isNaN(date.getTime())) res.setHeader(ETAG_HEADER, etagFor(date));
+  if (!Number.isNaN(date.getTime())) {
+    res.setHeader(ETAG_HEADER, etagFor(date));
+  }
 }
 
 /**
@@ -87,7 +101,9 @@ export async function claimVersion<T extends ObjectLiteral>(
       { ...where, expectedVersion: expected.toISOString() },
     )
     .execute();
-  if ((result.affected ?? 0) > 0) return "updated";
+  if ((result.affected ?? 0) > 0) {
+    return "updated";
+  }
   const count = await repository
     .createQueryBuilder("t")
     .where(conditions.map((c) => `"t".${c}`).join(" AND "), where)
@@ -108,12 +124,18 @@ export async function withVersionClaim<T extends ObjectLiteral, R>(
   notFound: () => Error,
   work: (repository: Repository<T>) => Promise<R>,
 ): Promise<R> {
-  if (!expected) return work(repository);
+  if (!expected) {
+    return work(repository);
+  }
   return repository.manager.transaction(async (em) => {
     const scoped = em.getRepository<T>(repository.target);
     const claim = await claimVersion(scoped, where, expected);
-    if (claim === "missing") throw notFound();
-    if (claim === "stale") throw preconditionFailed();
+    if (claim === "missing") {
+      throw notFound();
+    }
+    if (claim === "stale") {
+      throw preconditionFailed();
+    }
     return work(scoped);
   });
 }

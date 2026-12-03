@@ -25,10 +25,12 @@ describe("selectMonthsOfCover", () => {
         { id: "cur", name: "Current", type: "Current", balance: 1500 },
         { id: "sav", name: "Saver", type: "Saving", balance: 2200 },
         // Investments and pensions are not cash.
-        { id: "isa", name: "S&S ISA", type: "Investment", balance: 50000 },
+        { id: "isa", name: "S&S ISA", type: "Investment", balance: 50_000 },
       ]),
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value).toMatchObject({ months: 3.7, liquidCash: 3700, monthlyEssentials: 1000 });
   });
 
@@ -41,7 +43,9 @@ describe("selectMonthsOfCover", () => {
         { id: "sav", name: "Saver", type: "Saving", balance: 6000, ownership: "joint" },
       ]),
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value).toMatchObject({ months: 3.8, liquidCash: 3000, monthlyEssentials: 800 });
   });
 
@@ -51,14 +55,18 @@ describe("selectMonthsOfCover", () => {
       [row({ amount: 950 }), row({ amount: 800, isEssential: false })],
       new PortfolioSnapshot([{ id: "sav", name: "Saver", type: "Saving", balance: 4000 }]),
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value).toMatchObject({ months: 4.2, monthlyEssentials: 950 });
     // 4,000 / 1,750 = 2.286: rounds up to 2.3, where truncation would show 2.2.
     const both = selectMonthsOfCover(
       [row({ amount: 950 }), row({ amount: 800 })],
       new PortfolioSnapshot([{ id: "sav", name: "Saver", type: "Saving", balance: 4000 }]),
     );
-    if (!isFigureKnown(both)) throw new Error("expected known");
+    if (!isFigureKnown(both)) {
+      throw new Error("expected known");
+    }
     expect(both.value.months).toBe(2.3);
   });
 
@@ -71,7 +79,9 @@ describe("selectMonthsOfCover", () => {
         { id: "cc", name: "Card", type: "Credit Card", balance: -1500 },
       ]),
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value).toMatchObject({ monthlyEssentials: 988, months: 4 });
   });
 
@@ -83,7 +93,9 @@ describe("selectMonthsOfCover", () => {
         { id: "sav", name: "Saver", type: "Saving", balance: 2000 },
       ]),
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value.liquidCash).toBe(2000);
     expect(fig.value.months).toBe(2);
   });
@@ -104,7 +116,9 @@ describe("selectMonthsOfCover", () => {
 
   it("is 0 months with essentials and no cash", () => {
     const fig = selectMonthsOfCover([row({ amount: 900 })], new PortfolioSnapshot([]));
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value.months).toBe(0);
   });
 });
@@ -148,7 +162,9 @@ describe("selectMonthsOfCover: essential savings rows (owner item 28)", () => {
       [row({ amount: 800 }), row({ id: "s", category: "savings", amount: 200, isEssential: true })],
       cash,
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value).toMatchObject({ months: 4, monthlyEssentials: 1000 });
   });
 
@@ -161,7 +177,9 @@ describe("selectMonthsOfCover: essential savings rows (owner item 28)", () => {
       ],
       cash,
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value).toMatchObject({ months: 5, monthlyEssentials: 800 });
   });
 
@@ -198,7 +216,9 @@ describe("a savings row left at the default (owner item 28, default off)", () =>
       total: 1000,
     });
     const fig = selectMonthsOfCover(budget, snapshot);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value).toMatchObject({ months: 4, monthlyEssentials: 1000 });
   });
 
@@ -223,7 +243,9 @@ describe("selectMonthsOfCover: linked lines that are Not set", () => {
       ],
       cash,
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value).toMatchObject({ months: 3, monthlyEssentials: 1000 });
   });
 

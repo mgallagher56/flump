@@ -1,13 +1,12 @@
 // @vitest-environment node
 import {
-  type BuildContextPackInput,
   buildRetirementPlanInput,
   calculateRetirementPlan,
   DEFAULT_FINANCIAL_BASELINE,
-  type RetirementSavedPlanInput,
   retirementArgsFromContextInput,
   workplacePensionFromProfile,
 } from "@flump/finance-engine";
+import type { BuildContextPackInput, RetirementSavedPlanInput } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import {
   isSelfEmployedFromLoader,
@@ -120,7 +119,9 @@ describe("retirement input parity: web page and MCP tools", () => {
     const mcp = buildRetirementPlanInput(retirementArgsFromContextInput(mcpData, NOW));
 
     expect(web.ok && mcp.ok).toBe(true);
-    if (!web.ok || !mcp.ok) return;
+    if (!web.ok || !mcp.ok) {
+      return;
+    }
     expect(web.input).toEqual(mcp.input);
     // The saved tax region reaches both the same way (income tax in retirement, E33 S6).
     expect(web.input.tax).toEqual({
@@ -178,7 +179,9 @@ describe("retirement input parity: web page and MCP tools", () => {
       ),
     );
     expect(web.ok && mcp.ok).toBe(true);
-    if (!web.ok || !mcp.ok) return;
+    if (!web.ok || !mcp.ok) {
+      return;
+    }
     expect(web.input).toEqual(mcp.input);
     expect(calculateRetirementPlan(web.input).workplacePension).not.toBeNull();
   });
@@ -210,7 +213,9 @@ describe("retirement input parity: web page and MCP tools", () => {
 describe("workplaceSalaryNotSetFromLoader", () => {
   it("is true for a saved rate with no salary, false otherwise", () => {
     expect(workplaceSalaryNotSetFromLoader({ pensionPercent: 5, annualSalary: null })).toBe(true);
-    expect(workplaceSalaryNotSetFromLoader({ pensionPercent: 5, annualSalary: 30000 })).toBe(false);
+    expect(workplaceSalaryNotSetFromLoader({ pensionPercent: 5, annualSalary: 30_000 })).toBe(
+      false,
+    );
     expect(workplaceSalaryNotSetFromLoader({ pensionPercent: null, annualSalary: null })).toBe(
       false,
     );

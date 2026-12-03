@@ -5,15 +5,15 @@ describe("section24 module", () => {
   it("applies Section 24 20% tax reducer on mortgage interest", () => {
     // Landlord earning £60k PAYE (Higher Rate 40%), £18k rental income, £2k expenses, £8k mortgage interest
     const res = calculateSection24Tax({
-      grossRentalIncomeGbp: 18000,
+      grossRentalIncomeGbp: 18_000,
       allowableExpensesGbp: 2000,
       mortgageInterestGbp: 8000,
-      otherTaxableIncomeGbp: 60000,
+      otherTaxableIncomeGbp: 60_000,
       ownershipSharePct: 100,
     });
 
     // Net rental profit before finance costs = 18k - 2k = 16k
-    expect(res.taxableRentalProfitGbp).toBe(16000);
+    expect(res.taxableRentalProfitGbp).toBe(16_000);
     // 20% basic rate credit on £8,000 mortgage interest = £1,600
     expect(res.section24TaxCreditGbp).toBe(1600);
     // In Higher Rate band (40%): tax on £16k = £6,400.
@@ -24,10 +24,10 @@ describe("section24 module", () => {
 
   it("calculates 31 Jan and 31 July Payments on Account liabilities for tax bills >= £1,000", () => {
     const res = calculateSection24Tax({
-      grossRentalIncomeGbp: 24000,
+      grossRentalIncomeGbp: 24_000,
       allowableExpensesGbp: 3000,
       mortgageInterestGbp: 9000,
-      otherTaxableIncomeGbp: 75000,
+      otherTaxableIncomeGbp: 75_000,
     });
 
     expect(res.netRentalTaxLiabilityGbp).toBeGreaterThan(1000);
@@ -45,23 +45,23 @@ describe("section24 module", () => {
 
   it("handles 50% joint property ownership split", () => {
     const res = calculateSection24Tax({
-      grossRentalIncomeGbp: 20000,
+      grossRentalIncomeGbp: 20_000,
       allowableExpensesGbp: 2000,
       mortgageInterestGbp: 6000,
-      otherTaxableIncomeGbp: 40000,
+      otherTaxableIncomeGbp: 40_000,
       ownershipSharePct: 50,
     });
 
-    expect(res.shareRentalIncomeGbp).toBe(10000);
+    expect(res.shareRentalIncomeGbp).toBe(10_000);
     expect(res.shareAllowableExpensesGbp).toBe(1000);
     expect(res.shareMortgageInterestGbp).toBe(3000);
     expect(res.section24TaxCreditGbp).toBe(600); // 20% of 3,000
   });
 
   it("calculateSection24LandlordTax returns compatibility fields", () => {
-    const res = calculateSection24LandlordTax(60000, 18000, 8000, 2000, 100);
+    const res = calculateSection24LandlordTax(60_000, 18_000, 8000, 2000, 100);
     expect(res.actualCashProfit).toBe(8000);
-    expect(res.section24TaxableProfit).toBe(16000);
+    expect(res.section24TaxableProfit).toBe(16_000);
     expect(res.finalTaxDue).toBe(4800);
     expect(res.financeCredit).toBe(1600);
   });
@@ -72,10 +72,10 @@ describe("section24 module", () => {
     // Tax on £110,000 (allowance £7,570) = 7,540 + 25,892 = £33,432.
     // Rental slice £9,471, less the £1,600 finance cost credit = £7,871.
     const res = calculateSection24Tax({
-      grossRentalIncomeGbp: 18000,
+      grossRentalIncomeGbp: 18_000,
       allowableExpensesGbp: 2000,
       mortgageInterestGbp: 8000,
-      otherTaxableIncomeGbp: 110000,
+      otherTaxableIncomeGbp: 110_000,
       taxYear: "2026/27",
     });
     expect(res.netRentalTaxLiabilityGbp).toBe(7871);
@@ -83,10 +83,10 @@ describe("section24 module", () => {
 
   it("gives the same answer as the flat bands below the taper", () => {
     const res = calculateSection24Tax({
-      grossRentalIncomeGbp: 18000,
+      grossRentalIncomeGbp: 18_000,
       allowableExpensesGbp: 2000,
       mortgageInterestGbp: 8000,
-      otherTaxableIncomeGbp: 32000,
+      otherTaxableIncomeGbp: 32_000,
       taxYear: "2026/27",
     });
     // £16,000 at 20% = £3,200, less £1,600 credit.
@@ -99,12 +99,12 @@ describe("section24 module", () => {
     // Credit 20% of min(£11,500, £11,000) = £2,200, so tax due £2,200.
     // Cash before tax 12,000 - 1,000 - 11,500 = -£500; after tax -£2,700.
     const res = calculateSection24Tax({
-      grossRentalIncomeGbp: 12000,
+      grossRentalIncomeGbp: 12_000,
       allowableExpensesGbp: 1000,
-      mortgageInterestGbp: 11500,
-      otherTaxableIncomeGbp: 60000,
+      mortgageInterestGbp: 11_500,
+      otherTaxableIncomeGbp: 60_000,
     });
-    expect(res.taxableRentalProfitGbp).toBe(11000);
+    expect(res.taxableRentalProfitGbp).toBe(11_000);
     expect(res.netRentalTaxLiabilityGbp).toBe(2200);
     expect(res.actualCashProfit).toBe(-500);
     expect(res.netRentalIncomeAfterTax).toBe(-2700);
@@ -113,7 +113,7 @@ describe("section24 module", () => {
   it("can owe tax with a cash profit before tax but a loss after it", () => {
     // £16,000 taxable profit at 40% = £6,400; credit 20% of £13,000 interest = £2,600; tax £3,800.
     // Cash before tax 18,000 - 2,000 - 13,000 = £3,000; after tax -£800.
-    const res = calculateSection24LandlordTax(60000, 18000, 13000, 2000);
+    const res = calculateSection24LandlordTax(60_000, 18_000, 13_000, 2000);
     expect(res.actualCashProfit).toBe(3000);
     expect(res.financeCredit).toBe(2600);
     expect(res.finalTaxDue).toBe(3800);
@@ -125,7 +125,7 @@ describe("section24 module", () => {
       grossRentalIncomeGbp: 6000,
       allowableExpensesGbp: 1000,
       mortgageInterestGbp: 9000,
-      otherTaxableIncomeGbp: 30000,
+      otherTaxableIncomeGbp: 30_000,
     });
     // Taxable profit £5,000 at 20% = £1,000; credit 20% of £5,000 = £1,000: no tax.
     expect(res.netRentalTaxLiabilityGbp).toBe(0);
@@ -161,8 +161,8 @@ const PR805_CASES = [
   {
     // Profit 13,000 all at 20% = 2,600; credit 20% x 6,000 = 1,200; 1,400.
     case: "basic-rate employee",
-    salary: 30000,
-    rent: 15000,
+    salary: 30_000,
+    rent: 15_000,
     interest: 6000,
     costs: 2000,
     credit: 1200,
@@ -171,8 +171,8 @@ const PR805_CASES = [
   {
     // Salary already above 50,270: profit 13,000 at 40% = 5,200; less 1,200 = 4,000.
     case: "higher-rate employee",
-    salary: 60000,
-    rent: 15000,
+    salary: 60_000,
+    rent: 15_000,
     interest: 6000,
     costs: 2000,
     credit: 1200,
@@ -181,9 +181,9 @@ const PR805_CASES = [
   {
     // No allowance either way: profit 21,000 at 45% = 9,450; credit 20% x 12,000 = 2,400; 7,050.
     case: "additional-rate employee",
-    salary: 150000,
-    rent: 24000,
-    interest: 12000,
+    salary: 150_000,
+    rent: 24_000,
+    interest: 12_000,
     costs: 3000,
     credit: 2400,
     tax: 7050,
@@ -192,8 +192,8 @@ const PR805_CASES = [
     // With rent: allowance 12,570 - 13,000/2 = 6,070, taxable 106,930, tax 7,540 + 27,692 =
     // 35,232. Without: taxable 82,430, tax 7,540 + 17,892 = 25,432. 9,800 - 1,600 = 8,200.
     case: "allowance taper",
-    salary: 95000,
-    rent: 20000,
+    salary: 95_000,
+    rent: 20_000,
     interest: 8000,
     costs: 2000,
     credit: 1600,
@@ -203,8 +203,8 @@ const PR805_CASES = [
     // Profit 8,000. Taxable 37,430 -> 45,430: 7,486 -> 7,540 + 7,730 x 40% = 10,632; 3,146.
     // Credit 20% x min(9,000, 8,000) = 1,600; 1,546. (1,000 of interest carries forward.)
     case: "interest above profit",
-    salary: 50000,
-    rent: 10000,
+    salary: 50_000,
+    rent: 10_000,
     interest: 9000,
     costs: 2000,
     credit: 1600,
@@ -215,7 +215,7 @@ const PR805_CASES = [
     // 20% x 3,430 = 686 (was 20% x 5,000 = 1,000). Tax 0 either way.
     case: "no other income",
     salary: 0,
-    rent: 18000,
+    rent: 18_000,
     interest: 5000,
     costs: 2000,
     credit: 686,
@@ -224,7 +224,7 @@ const PR805_CASES = [
   {
     // Rent 900 is within the 1,000 property allowance: not charged (s.783B(3)). Was 800 x 20%.
     case: "small rent",
-    salary: 30000,
+    salary: 30_000,
     rent: 900,
     interest: 0,
     costs: 100,
@@ -236,8 +236,8 @@ const PR805_CASES = [
     // 20% x 47,430 = 9,486 (not 20% x 50,000 = 10,000), so 1,946 (was 1,432).
     case: "large interest, no other income",
     salary: 0,
-    rent: 60000,
-    interest: 50000,
+    rent: 60_000,
+    interest: 50_000,
     costs: 0,
     credit: 9486,
     tax: 1946,
@@ -246,8 +246,8 @@ const PR805_CASES = [
     // Costs 500 are below the 1,000 property allowance: 14,000 x 20% = 2,800 beats
     // 14,500 x 20% = 2,900 (s.783B(4) alternative calculation; no finance costs to lose).
     case: "costs below the property allowance",
-    salary: 30000,
-    rent: 15000,
+    salary: 30_000,
+    rent: 15_000,
     interest: 0,
     costs: 500,
     credit: 0,
@@ -273,7 +273,7 @@ describe.each(["2025/26", "2026/27"] as const)(
     });
 
     it("shows the small rent as untaxed profit of 800 cash and a 0% tax share", () => {
-      const res = calculateSection24LandlordTax(30000, 900, 0, 100, 100, year);
+      const res = calculateSection24LandlordTax(30_000, 900, 0, 100, 100, year);
       expect(res.propertyAllowanceUsedGbp).toBe(900);
       expect(res.taxableRentalProfitGbp).toBe(0);
       expect(res.finalTaxDue).toBe(0);
@@ -298,7 +298,7 @@ describe.each(["2025/26", "2026/27"] as const)(
 
     it("reports what carries forward when income above the allowance is the limit", () => {
       // No salary; rent 18,000; interest 5,000; costs 2,000: 3,430 used, 1,570 carries forward.
-      const res = run(0, 18000, 5000, 2000);
+      const res = run(0, 18_000, 5000, 2000);
       expect(res.financeCostsBroughtForwardGbp).toBe(0);
       expect(res.financeCostsCarriedForwardGbp).toBe(1570);
     });
@@ -306,7 +306,7 @@ describe.each(["2025/26", "2026/27"] as const)(
     it("uses an amount brought forward under the same limits", () => {
       // Salary 50,000; rent 10,000; interest 6,000; costs 2,000; 4,000 brought forward.
       // Relievable 10,000, profit 8,000 limits: credit 1,600, tax 1,546, 2,000 carries forward.
-      const res = run(50000, 10000, 6000, 2000, 4000);
+      const res = run(50_000, 10_000, 6000, 2000, 4000);
       expect(res.financeCostsBroughtForwardGbp).toBe(4000);
       expect(res.section24TaxCreditGbp).toBe(1600);
       expect(res.finalTaxDue).toBe(1546);
@@ -320,10 +320,10 @@ describe.each(["2025/26", "2026/27"] as const)(
       // Brought forward 1,000 (already this owner's own). Relievable 3,000 + 1,000 = 4,000;
       // profit 13,000. Credit 20% x 4,000 = 800. Tax 13,000 x 40% - 800 = 4,400.
       const res = calculateSection24Tax({
-        grossRentalIncomeGbp: 30000,
+        grossRentalIncomeGbp: 30_000,
         allowableExpensesGbp: 4000,
         mortgageInterestGbp: 6000,
-        otherTaxableIncomeGbp: 60000,
+        otherTaxableIncomeGbp: 60_000,
         ownershipSharePct: 50,
         financeCostsBroughtForwardGbp: 1000,
         taxYear: year,

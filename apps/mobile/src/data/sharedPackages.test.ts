@@ -12,7 +12,7 @@ import { dark, light } from "@flump/tokens/native";
 describe("shared packages in the app", () => {
   it("@flump/finance-engine computes income tax", () => {
     // 2025/26, England: (30000 - 12570 personal allowance) x 20% basic rate = 3486.
-    expect(calculateUkTax({ grossSalary: 30000, taxYear: "2025/26" }).incomeTaxGbp).toBe(3486);
+    expect(calculateUkTax({ grossSalary: 30_000, taxYear: "2025/26" }).incomeTaxGbp).toBe(3486);
   });
 
   it("@flump/format formats pounds the en-GB way", () => {

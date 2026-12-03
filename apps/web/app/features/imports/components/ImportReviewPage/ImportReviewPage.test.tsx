@@ -11,7 +11,8 @@ import {
   STAGED_BATCH,
 } from "../../fixtures";
 import type { ImportActions } from "../../useImportActions";
-import { ImportReviewPage, type ImportReviewPageProps } from "./ImportReviewPage";
+import { ImportReviewPage } from "./ImportReviewPage";
+import type { ImportReviewPageProps } from "./ImportReviewPage";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
@@ -99,7 +100,11 @@ describe("ImportReviewPage", () => {
   it("shows an error and stays on the review when the commit fails", async () => {
     const user = userEvent.setup();
     renderPage({
-      actions: makeActions({ commit: vi.fn(async () => Promise.reject(new Error("x"))) }),
+      actions: makeActions({
+        commit: vi.fn(async () => {
+          throw new Error("x");
+        }),
+      }),
     });
     await user.click(screen.getByTestId("import-commit"));
     expect((await screen.findByTestId("import-error")).textContent).toContain(

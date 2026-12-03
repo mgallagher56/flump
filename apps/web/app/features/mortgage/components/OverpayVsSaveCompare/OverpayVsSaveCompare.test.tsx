@@ -1,10 +1,8 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
-import {
-  OverpayVsSaveCompare as Compare,
-  type OverpayVsSaveCompareProps,
-} from "./OverpayVsSaveCompare";
+import { OverpayVsSaveCompare as Compare } from "./OverpayVsSaveCompare";
+import type { OverpayVsSaveCompareProps } from "./OverpayVsSaveCompare";
 
 const OverpayVsSaveCompare = (
   props: Omit<OverpayVsSaveCompareProps, "onOverpaymentChange"> &
@@ -17,7 +15,7 @@ const openYears = () =>
 
 describe("<OverpayVsSaveCompare />", () => {
   const defaultProps = {
-    loanAmount: 250000,
+    loanAmount: 250_000,
     interestRate: 5,
     remainingTerm: 25,
     overpayment: 300,
@@ -120,7 +118,7 @@ describe("<OverpayVsSaveCompare />", () => {
 
 describe("<OverpayVsSaveCompare /> unknown inputs and caveats", () => {
   const defaultPropsForNotes = {
-    loanAmount: 250000,
+    loanAmount: 250_000,
     interestRate: 5,
     remainingTerm: 25,
     overpayment: 300,
@@ -137,7 +135,7 @@ describe("<OverpayVsSaveCompare /> unknown inputs and caveats", () => {
   test("the assumptions sit behind the result's info button, without advice", async () => {
     const { container, getByRole, findByRole } = customRender(
       <OverpayVsSaveCompare
-        loanAmount={250000}
+        loanAmount={250_000}
         interestRate={5}
         overpayment={300}
         remainingTerm={25}
@@ -169,7 +167,7 @@ describe("<OverpayVsSaveCompare /> unknown inputs and caveats", () => {
   test("shows rates as entered, not padded to two places", () => {
     const { getByLabelText, getByTestId } = customRender(
       <OverpayVsSaveCompare
-        {...{ loanAmount: 250000, interestRate: 4.5, overpayment: 300, remainingTerm: 25 }}
+        {...{ loanAmount: 250_000, interestRate: 4.5, overpayment: 300, remainingTerm: 25 }}
       />,
     );
     expect((getByLabelText("Savings interest rate input") as HTMLInputElement).value).toBe("4.8%");
@@ -180,7 +178,7 @@ describe("<OverpayVsSaveCompare /> unknown inputs and caveats", () => {
   test("moving the savings rate slider updates the net savings rate", () => {
     const { getByLabelText, getByTestId } = customRender(
       <OverpayVsSaveCompare
-        loanAmount={250000}
+        loanAmount={250_000}
         interestRate={5}
         overpayment={300}
         remainingTerm={25}
@@ -197,7 +195,7 @@ describe("<OverpayVsSaveCompare /> chart accessibility", () => {
   test("exposes the comparison as a named figure with the formatted net gain", () => {
     const { getByRole } = customRender(
       <OverpayVsSaveCompare
-        loanAmount={250000}
+        loanAmount={250_000}
         interestRate={5}
         remainingTerm={25}
         overpayment={300}
@@ -210,7 +208,7 @@ describe("<OverpayVsSaveCompare /> chart accessibility", () => {
 });
 
 describe("<OverpayVsSaveCompare /> horizon rule", () => {
-  const props = { loanAmount: 250000, interestRate: 5, overpayment: 300 };
+  const props = { loanAmount: 250_000, interestRate: 5, overpayment: 300 };
 
   test("a remaining term under a year gives a 1-year slider and a 1-year simulation", () => {
     const { getByLabelText, container } = customRender(

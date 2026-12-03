@@ -56,12 +56,16 @@ export async function resignHistoryForType(
 ): Promise<number> {
   const toLiability = isStoredNegativeAccountType(newType);
   const toAssetFromLiability = !toLiability && debtBecomesAsset(previousType, newType);
-  if (!toLiability && !toAssetFromLiability) return 0;
+  if (!toLiability && !toAssetFromLiability) {
+    return 0;
+  }
   const rows = (await details.find({ where: { accountId } })) ?? [];
   const changed = rows.filter((r) => (toLiability ? Number(r.value) > 0 : Number(r.value) < 0));
   for (const r of changed) {
     r.value = toLiability ? storedBalance(newType, Number(r.value)) : -Number(r.value);
   }
-  if (changed.length > 0) await details.save(changed);
+  if (changed.length > 0) {
+    await details.save(changed);
+  }
   return changed.length;
 }

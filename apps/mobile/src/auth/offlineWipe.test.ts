@@ -6,7 +6,8 @@
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { QueryClient } from "@tanstack/react-query";
-import { type CacheFile, createCacheStore } from "../data/cacheStore";
+import { createCacheStore } from "../data/cacheStore";
+import type { CacheFile } from "../data/cacheStore";
 import { testQueryClient } from "../data/fakeApi";
 import { CACHED_READS, createOfflineCache } from "../data/offlineCache";
 import type { TokenResult, WorkosClient } from "../data/workos";
@@ -14,13 +15,10 @@ import { OFFLINE_CACHE_KEY } from "../device/storageKeys";
 import { household } from "../features/check-in/checkInTestData";
 import { nodeAesBox } from "../testing/nodeAesBox";
 import { readQuery } from "./authorizeUrl";
-import { type AccountCheck, createSession, type Session } from "./session";
-import {
-  CACHE_OWNER_KEY,
-  type CacheOwner,
-  createTokenStore,
-  type SecureStoreLike,
-} from "./tokenStore";
+import { createSession } from "./session";
+import type { AccountCheck, Session } from "./session";
+import { CACHE_OWNER_KEY, createTokenStore } from "./tokenStore";
+import type { CacheOwner, SecureStoreLike } from "./tokenStore";
 
 const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const tokensFor = (sub: string) => ({
@@ -221,7 +219,9 @@ describe("sealed for one person", () => {
     await w.session.signIn();
     expect(w.session.getState()).toEqual({ status: "signedIn" });
     w.disk.text = file;
-    if (key) w.secure.set(OFFLINE_CACHE_KEY, key);
+    if (key) {
+      w.secure.set(OFFLINE_CACHE_KEY, key);
+    }
     expect(await w.cacheStore.read((await ownerOf(w.session)) || "")).toBeNull();
     w.stop();
   });

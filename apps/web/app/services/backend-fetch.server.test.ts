@@ -240,7 +240,7 @@ describe("backendFetch retries and shared reads", () => {
 
   /** Each fetch waits until the test releases it, then answers with a fresh copy of `body`. */
   const heldAnswers = (body: unknown) => {
-    const release: (() => void)[] = [];
+    const release: Array<() => void> = [];
     fetchMock.mockImplementation(
       () => new Promise<Response>((resolve) => release.push(() => resolve(json(body)))),
     );
@@ -321,7 +321,9 @@ describe("backendFetch retries and shared reads", () => {
   it("gives every caller sharing a profile read the same answer", async () => {
     const release = heldAnswers({ firstName: "Sam" });
     const both = inRequest("req-share-1", () => Promise.all([profileRead(), profileRead()]));
-    for (const go of release) go();
+    for (const go of release) {
+      go();
+    }
     expect(await both).toEqual([{ firstName: "Sam" }, { firstName: "Sam" }]);
     expect(calledFor("/user-profile")).toBe(1);
   });
@@ -361,7 +363,9 @@ describe("backendFetch retries and shared reads", () => {
         body: { firstName: "Alex" },
       });
       const after = profileRead();
-      for (const go of release) go();
+      for (const go of release) {
+        go();
+      }
       await Promise.all([first, write, after]);
     });
     // The first read, the write and a fresh read: the read after the write did not share the first.
@@ -376,7 +380,9 @@ describe("backendFetch retries and shared reads", () => {
       backendFetch("/accounts", { accessToken: "t", schema: anyJson, method: "POST", body: {} }),
     );
     const otherSecond = inRequest("req-other", () => profileRead());
-    for (const go of release) go();
+    for (const go of release) {
+      go();
+    }
     await Promise.all([otherFirst, write, otherSecond]);
     // The other request's two reads shared one call; the write did not clear it.
     expect(calledFor("/user-profile")).toBe(1);
@@ -429,7 +435,9 @@ describe("backendFetch retries and shared reads", () => {
       release[0]();
       await a;
       const c = profileRead("token-b");
-      for (const go of release.slice(1)) go();
+      for (const go of release.slice(1)) {
+        go();
+      }
       await Promise.all([b, c]);
     });
     // a and b each fetched; c shared b's call.
@@ -440,7 +448,7 @@ describe("backendFetch retries and shared reads", () => {
 describe("backendFetchAll", () => {
   const originalFetch = globalThis.fetch;
   let fetchMock: ReturnType<typeof vi.fn>;
-  const anyList = anyJson as ContractSchema<unknown[]>;
+  const anyList = anyJson as ContractSchema<Array<unknown>>;
 
   beforeEach(() => {
     fetchMock = vi.fn();
@@ -451,7 +459,7 @@ describe("backendFetchAll", () => {
     vi.useRealTimers();
   });
 
-  const page = (rows: unknown[], next?: string) =>
+  const page = (rows: Array<unknown>, next?: string) =>
     new Response(JSON.stringify(rows), {
       status: 200,
       headers: next ? { "X-Next-Cursor": next } : {},

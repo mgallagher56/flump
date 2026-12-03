@@ -15,13 +15,16 @@ const REPO = path.resolve(__dirname, "../../../..");
 const WEB_APP = path.join(REPO, "apps/web/app");
 const UI_SRC = path.join(REPO, "packages/ui/src");
 
-function sourceFiles(dir: string): string[] {
-  const out: string[] = [];
+function sourceFiles(dir: string): Array<string> {
+  const out: Array<string> = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name === "styled-system") continue;
+    if (entry.name === "node_modules" || entry.name === "styled-system") {
+      continue;
+    }
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...sourceFiles(full));
-    else if (/\.tsx$/.test(entry.name) && !/\.(test|stories)\.tsx$/.test(entry.name)) {
+    if (entry.isDirectory()) {
+      out.push(...sourceFiles(full));
+    } else if (/\.tsx$/.test(entry.name) && !/\.(test|stories)\.tsx$/.test(entry.name)) {
       out.push(full);
     }
   }
@@ -39,13 +42,18 @@ function openingTagEnd(src: string, from: number): { end: number; selfClosing: b
   for (let i = from; i < src.length; i++) {
     const c = src[i];
     if (quote) {
-      if (c === quote) quote = null;
+      if (c === quote) {
+        quote = null;
+      }
       continue;
     }
-    if (c === '"' || c === "'" || c === "`") quote = c;
-    else if (c === "{") braces++;
-    else if (c === "}") braces--;
-    else if (c === ">" && braces === 0) {
+    if (c === '"' || c === "'" || c === "`") {
+      quote = c;
+    } else if (c === "{") {
+      braces++;
+    } else if (c === "}") {
+      braces--;
+    } else if (c === ">" && braces === 0) {
       return { end: i + 1, selfClosing: src[i - 1] === "/" };
     }
   }
@@ -59,8 +67,8 @@ interface CardUse {
 }
 
 /** Every `<Card` element in a source: its opening tag and its children's source. */
-function cardsIn(src: string): CardUse[] {
-  const out: CardUse[] = [];
+function cardsIn(src: string): Array<CardUse> {
+  const out: Array<CardUse> = [];
   for (const m of src.matchAll(OPEN)) {
     const start = m.index ?? 0;
     const { end, selfClosing } = openingTagEnd(src, start);
@@ -72,8 +80,11 @@ function cardsIn(src: string): CardUse[] {
       tokens.lastIndex = end;
       let t: RegExpExecArray | null = tokens.exec(src);
       while (t) {
-        if (t[0] === "</Card>") depth--;
-        else if (!openingTagEnd(src, t.index).selfClosing) depth++;
+        if (t[0] === "</Card>") {
+          depth--;
+        } else if (!openingTagEnd(src, t.index).selfClosing) {
+          depth++;
+        }
         if (depth === 0) {
           body = src.slice(end, t.index);
           break;
@@ -90,7 +101,7 @@ const grainOf = (tag: string) => /\bgrain="(standard|figure|none)"/.exec(tag)?.[
 
 function scan(dir: string) {
   return sourceFiles(dir).flatMap((file) =>
-    cardsIn(fs.readFileSync(file, "utf-8")).map((card) => ({
+    cardsIn(fs.readFileSync(file, "utf8")).map((card) => ({
       where: `${path.relative(REPO, file)}:${card.line}`,
       ...card,
     })),

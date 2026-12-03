@@ -9,7 +9,7 @@
 
 export const LONDON_DATE_HOME = "packages/finance-engine/src/uk-tax-year-calendar.ts";
 
-const PATTERNS: RegExp[] = [
+const PATTERNS: Array<RegExp> = [
   // Calendar fields on the local clock.
   /\.get(?:Month|FullYear|Date)\(\)/g,
   // The UTC date taken as today's date.
@@ -23,7 +23,9 @@ const PATTERNS: RegExp[] = [
 /** How many local-clock date reads or London formatter copies a source file holds. */
 export function countLocalDateReads(source: string, file = ""): number {
   return PATTERNS.reduce((n, pattern, i) => {
-    if (i === PATTERNS.length - 1 && file === LONDON_DATE_HOME) return n;
+    if (i === PATTERNS.length - 1 && file === LONDON_DATE_HOME) {
+      return n;
+    }
     return n + (source.match(pattern)?.length ?? 0);
   }, 0);
 }

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
-const read = (rel: string) => fs.readFileSync(path.resolve(__dirname, rel), "utf-8");
+const read = (rel: string) => fs.readFileSync(path.resolve(__dirname, rel), "utf8");
 
 describe("marketing copy (R-10)", () => {
   it.each([
@@ -69,8 +69,8 @@ describe("E16 PR 12 page copy", () => {
   it.each(PR12_SOURCES)("%s uses no never-use word", (file) => {
     // Paths, URLs and kebab-case ids (`/sandbox`, `baseline-snapshot-preview`) are not copy.
     const copy = visibleCopy(read(file))
-      .replace(/\S*\/\S*/g, "")
-      .replace(/\b[a-z]+(-[a-z]+)+\b/g, "");
+      .replaceAll(/\S*\/\S*/g, "")
+      .replaceAll(/\b[a-z]+(-[a-z]+)+\b/g, "");
     expect(copy).not.toMatch(
       /\b(surplus|discretionary|engine|cashflow|manual-first|deterministic|guardrails?|token-bucket|baseline|sandbox|live demo)\b/i,
     );
@@ -82,7 +82,7 @@ describe("E16 PR 12 page copy", () => {
   });
 
   it.each(PR12_SOURCES)("%s has no ampersand in visible copy", (file) => {
-    expect(visibleCopy(read(file)).replace(/&[a-z]+;/g, "")).not.toMatch(/ & /);
+    expect(visibleCopy(read(file)).replaceAll(/&[a-z]+;/g, "")).not.toMatch(/ & /);
   });
 
   it.each(PR12_SOURCES)("%s says 'free' only as 'free during the beta' (ruling 4)", (file) => {
@@ -104,10 +104,12 @@ describe("E16 PR 12 page copy", () => {
  * 301 (server/redirects.ts), so a link to either would send every visitor through a redirect.
  */
 describe("no links to old addresses (E42)", () => {
-  const sourceFiles = (dir: string): string[] =>
+  const sourceFiles = (dir: string): Array<string> =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) return sourceFiles(full);
+      if (entry.isDirectory()) {
+        return sourceFiles(full);
+      }
       return /\.tsx?$/.test(entry.name) && !/\.(test|stories)\.tsx?$/.test(entry.name)
         ? [full]
         : [];
@@ -115,13 +117,11 @@ describe("no links to old addresses (E42)", () => {
 
   // Comments may name the old addresses (to say they redirect); code may not quote them.
   const withoutComments = (source: string) =>
-    source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/^\s*\/\/.*$/gm, "");
 
   it("no source quotes a /tools or /mcp path", () => {
     const hits = sourceFiles(__dirname)
-      .filter((file) =>
-        /["'`]\/(tools|mcp)\b/.test(withoutComments(fs.readFileSync(file, "utf-8"))),
-      )
+      .filter((file) => /["'`]\/(tools|mcp)\b/.test(withoutComments(fs.readFileSync(file, "utf8"))))
       .map((file) => path.relative(__dirname, file));
     expect(hits).toEqual([]);
   });
@@ -132,7 +132,7 @@ describe("no links to old addresses (E42)", () => {
     const hits = sourceFiles(__dirname)
       .filter((file) =>
         /request an invite|ask (us )?for an? (beta )?invite|for an invite|#beta\b/i.test(
-          withoutComments(fs.readFileSync(file, "utf-8")),
+          withoutComments(fs.readFileSync(file, "utf8")),
         ),
       )
       .map((file) => path.relative(__dirname, file));

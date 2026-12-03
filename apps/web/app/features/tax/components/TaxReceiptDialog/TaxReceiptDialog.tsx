@@ -1,7 +1,8 @@
 import type { TaxRecord } from "@flump/finance-engine";
 import { Button, Dialog, Icon } from "@repo/ui";
 import { FileText } from "lucide-react";
-import { type FC, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FC } from "react";
 import {
   body,
   empty,
@@ -32,7 +33,9 @@ export const TaxReceiptDialog: FC<TaxReceiptDialogProps> = ({ record, onClose })
   const recordId = record?.id;
   // A new record gets a fresh try at its preview.
   useEffect(() => {
-    if (recordId !== undefined) setFailed(false);
+    if (recordId !== undefined) {
+      setFailed(false);
+    }
   }, [recordId]);
   const filename = record?.receiptFilename || (isPdf ? "receipt.pdf" : "receipt");
 
@@ -40,7 +43,9 @@ export const TaxReceiptDialog: FC<TaxReceiptDialogProps> = ({ record, onClose })
     <Dialog
       open={record !== null}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) {
+          onClose();
+        }
       }}
       size="md"
       title={record ? `Receipt for ${record.name}` : "Receipt"}

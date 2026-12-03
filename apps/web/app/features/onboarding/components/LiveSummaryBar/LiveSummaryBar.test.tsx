@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
-import { INITIAL_VALUES, type OnboardingValues } from "../../types";
+import { INITIAL_VALUES } from "../../types";
+import type { OnboardingValues } from "../../types";
 import { LiveSummaryBar } from "./LiveSummaryBar";
 
 const summaryFor = (patch: Partial<OnboardingValues>) =>
@@ -17,7 +18,7 @@ describe("<LiveSummaryBar />", () => {
     render(
       <LiveSummaryBar
         assumingRegion={false}
-        summary={summaryFor({ incomeMode: "net", monthlyTakeHome: 3000, cashSavings: 12000 })}
+        summary={summaryFor({ incomeMode: "net", monthlyTakeHome: 3000, cashSavings: 12_000 })}
       />,
     );
     // A typed take-home is the person's own figure, so it is not labelled an estimate.
@@ -36,7 +37,7 @@ describe("<LiveSummaryBar />", () => {
           incomeMode: "net",
           monthlyTakeHome: 3000,
           monthlyHousingCost: 1000,
-          cashSavings: 12000,
+          cashSavings: 12_000,
         })}
       />,
     );
@@ -51,7 +52,7 @@ describe("<LiveSummaryBar />", () => {
       <LiveSummaryBar
         assumingRegion={false}
         summary={summaryFor({
-          grossSalary: 45000,
+          grossSalary: 45_000,
           taxRegion: "ENGLAND",
           studentLoanPlan: "PLAN_2",
           pensionPercent: 5,
@@ -67,7 +68,7 @@ describe("<LiveSummaryBar />", () => {
     render(
       <LiveSummaryBar
         assumingRegion={false}
-        summary={summaryFor({ grossSalary: 45000, taxRegion: "ENGLAND", pensionPercent: 0 })}
+        summary={summaryFor({ grossSalary: 45_000, taxRegion: "ENGLAND", pensionPercent: 0 })}
       />,
     );
     expect(screen.queryByTestId("onboarding-take-home-note")).toBeNull();
@@ -77,7 +78,7 @@ describe("<LiveSummaryBar />", () => {
     render(
       <LiveSummaryBar
         assumingRegion={false}
-        summary={summaryFor({ grossSalary: 45000, taxRegion: "ENGLAND" })}
+        summary={summaryFor({ grossSalary: 45_000, taxRegion: "ENGLAND" })}
       />,
     );
     expect(screen.getByTestId("onboarding-take-home-note").textContent).toBe(
@@ -90,7 +91,7 @@ describe("<LiveSummaryBar /> with a refused take-home", () => {
   it("shows the one refusal line in place of the figure, never £0", () => {
     const notice =
       "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year.";
-    const summary = { ...summaryFor({ grossSalary: 40000 }), takeHomeRefusal: notice };
+    const summary = { ...summaryFor({ grossSalary: 40_000 }), takeHomeRefusal: notice };
     const { container } = render(<LiveSummaryBar assumingRegion={false} summary={summary} />);
     expect(screen.getByText(notice)).toBeDefined();
     expect(container.querySelector('[data-figure="takeHome.monthly"]')).toBeNull();

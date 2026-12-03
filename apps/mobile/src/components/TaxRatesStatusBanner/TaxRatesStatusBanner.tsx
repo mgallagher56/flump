@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { View } from "react-native";
-import { type RatesContext, ratesNoticeSentence } from "../../copy/home";
+import { ratesNoticeSentence } from "../../copy/home";
+import type { RatesContext } from "../../copy/home";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
 import { createStyles, KIND_COLOURS } from "./TaxRatesStatusBanner.styles";
@@ -25,7 +26,9 @@ export function TaxRatesStatusBanner({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const sentence = rates ? ratesNoticeSentence(rates) : "";
-  if (!rates || !sentence) return null;
+  if (!rates || !sentence) {
+    return null;
+  }
   const kind = rates.kind === "provisional" ? "provisional" : "fallback";
   return (
     <View accessible style={[styles.base, styles[kind]]} testID={testID}>

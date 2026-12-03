@@ -2,9 +2,9 @@ import {
   calculateUkTax,
   getLatestSupportedUkTaxYear,
   getUkTaxYearRules,
-  type OnboardingSeedPayload,
   persistOnboardingSeed,
 } from "@flump/finance-engine";
+import type { OnboardingSeedPayload } from "@flump/finance-engine";
 
 /**
  * The pay rise tool's sums, kept apart from the component so the marketing copy guards read only

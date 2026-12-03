@@ -4,8 +4,8 @@ import {
   MAX_PLAUSIBLE_MONTHLY_RETURN,
   MIN_RECORDED_RETURN_MONTHS,
   modifiedDietzMonth,
-  type RecordedBalance,
 } from "./recorded-return.js";
+import type { RecordedBalance } from "./recorded-return.js";
 
 const bal = (year: number, month: number, value: number): RecordedBalance => ({
   year,
@@ -14,7 +14,9 @@ const bal = (year: number, month: number, value: number): RecordedBalance => ({
 });
 
 const okResult = (result: ReturnType<typeof estimateRecordedReturn>) => {
-  if (result.status !== "ok") throw new Error(`expected ok, got ${result.status}`);
+  if (result.status !== "ok") {
+    throw new Error(`expected ok, got ${result.status}`);
+  }
   return result;
 };
 
@@ -147,10 +149,12 @@ describe("estimateRecordedReturn", () => {
     // 2024 holds Feb to Dec: 11 months of +1%, 1.01^11 - 1 = 1.115668346665316 - 1 (bc).
     // 2025 holds Jan (+1%) and Feb to Dec (0%): 12 months, 1.01 - 1 = 0.01.
     // 2026 holds Jan (0%): 1 month, 0.
-    const balances: RecordedBalance[] = [];
+    const balances: Array<RecordedBalance> = [];
     let value = 1000;
     for (let i = 0; i <= 24; i++) {
-      if (i > 0 && i <= 12) value *= 1.01;
+      if (i > 0 && i <= 12) {
+        value *= 1.01;
+      }
       balances.push(bal(2024 + Math.floor(i / 12), (i % 12) + 1, value));
     }
     const result = okResult(estimateRecordedReturn({ balances, monthlyContribution: null }));
@@ -209,7 +213,7 @@ describe("estimateRecordedReturn: unreliable history", () => {
     // Overall: 0.95 * 0.95 - 1 = -0.0975 over 2 months, not annualised.
     const result = okResult(
       estimateRecordedReturn({
-        balances: [bal(2026, 1, 10000), bal(2026, 2, 9500), bal(2026, 3, 9025)],
+        balances: [bal(2026, 1, 10_000), bal(2026, 2, 9500), bal(2026, 3, 9025)],
       }),
     );
     expect(result.overall.return).toBeCloseTo(-0.0975, 12);
@@ -221,7 +225,7 @@ describe("estimateRecordedReturn: unreliable history", () => {
     // majority, so no figure. (It would read r1 = 0, r2 = -150 / 10150 = -1.48%.)
     expect(
       estimateRecordedReturn({
-        balances: [bal(2026, 1, 10000), bal(2026, 2, 10100), bal(2026, 3, 10050)],
+        balances: [bal(2026, 1, 10_000), bal(2026, 2, 10_100), bal(2026, 3, 10_050)],
         monthlyContribution: 100,
       }),
     ).toEqual({
@@ -238,9 +242,9 @@ describe("estimateRecordedReturn: unreliable history", () => {
     // r = -500 / (20500 + 250) = -500 / 20750. Chained over 12 months:
     // (20250 / 20750)^11 - 1 = 0.9759036^11 - 1 = exp(11 × -0.0243914) - 1 = -0.2353, about -24%
     // a year, a figure about the records, not the investments.
-    const balances: RecordedBalance[] = [bal(2025, 1, 20000)];
+    const balances: Array<RecordedBalance> = [bal(2025, 1, 20_000)];
     for (let i = 1; i <= 12; i++) {
-      balances.push(bal(2025 + Math.floor(i / 12), (i % 12) + 1, 20500));
+      balances.push(bal(2025 + Math.floor(i / 12), (i % 12) + 1, 20_500));
     }
     expect(estimateRecordedReturn({ balances, monthlyContribution: 500 })).toEqual({
       status: "unreliable",
@@ -263,13 +267,13 @@ describe("estimateRecordedReturn: unreliable history", () => {
     const result = okResult(
       estimateRecordedReturn({
         balances: [
-          bal(2026, 1, 10000),
-          bal(2026, 2, 10700),
-          bal(2026, 3, 11400),
-          bal(2026, 4, 11300),
-          bal(2026, 5, 12050),
-          bal(2026, 6, 12800),
-          bal(2026, 7, 13550),
+          bal(2026, 1, 10_000),
+          bal(2026, 2, 10_700),
+          bal(2026, 3, 11_400),
+          bal(2026, 4, 11_300),
+          bal(2026, 5, 12_050),
+          bal(2026, 6, 12_800),
+          bal(2026, 7, 13_550),
         ],
         monthlyContribution: 500,
       }),

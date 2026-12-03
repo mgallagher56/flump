@@ -23,7 +23,7 @@ export function hasSessionPresenceCookie(rawCookie?: string): boolean {
 export function setSessionPresenceCookie(active: boolean): void {
   const driver = getStorageDriver();
   if (active) {
-    driver.setCookie(SESSION_PRESENCE_COOKIE, "1", 2592000);
+    driver.setCookie(SESSION_PRESENCE_COOKIE, "1", 2_592_000);
   } else {
     driver.removeCookie(SESSION_PRESENCE_COOKIE);
   }

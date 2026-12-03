@@ -29,7 +29,7 @@ export interface DroppedProfileColumn {
 }
 
 /** The twelve columns, in migration order. Definitions are from Baseline1794355200000. */
-export const DROPPED_PROFILE_COLUMNS: readonly DroppedProfileColumn[] = [
+export const DROPPED_PROFILE_COLUMNS: ReadonlyArray<DroppedProfileColumn> = [
   {
     migration: "DropProfileHasBuyToLet1795540000000",
     column: "has_buy_to_let",
@@ -106,12 +106,14 @@ export const DROPPED_PROFILE_COLUMNS: readonly DroppedProfileColumn[] = [
 
 function spec(migration: string): DroppedProfileColumn {
   const found = DROPPED_PROFILE_COLUMNS.find((c) => c.migration === migration);
-  if (!found) throw new Error(`No dropped profile column for ${migration}`);
+  if (!found) {
+    throw new Error(`No dropped profile column for ${migration}`);
+  }
   return found;
 }
 
 async function columnExists(queryRunner: QueryRunner, column: string): Promise<boolean> {
-  const rows: unknown[] = await queryRunner.query(
+  const rows: Array<unknown> = await queryRunner.query(
     `SELECT 1 FROM pg_attribute
      WHERE attrelid = to_regclass('user_profiles') AND attname = $1 AND NOT attisdropped`,
     [column],
@@ -139,7 +141,7 @@ const SLICE_4_BUY_TO_LET_COLUMNS = [
  * remaining figures as absent; their values are in the before-image.
  */
 export async function buyToLetProfileColumnsPresent(queryRunner: QueryRunner): Promise<boolean> {
-  const rows: unknown[] = await queryRunner.query(
+  const rows: Array<unknown> = await queryRunner.query(
     `SELECT 1 FROM pg_attribute
      WHERE attrelid = to_regclass('user_profiles') AND attname = ANY($1) AND NOT attisdropped`,
     [[...SLICE_4_BUY_TO_LET_COLUMNS]],
@@ -168,7 +170,7 @@ export async function dropProfileColumn(
   const { column, defaultSql } = spec(migration);
   const logger = new Logger(migration);
   await lockProfiles(queryRunner);
-  if (!(await tableExists(queryRunner)))
+  if (!(await tableExists(queryRunner))) {
     await queryRunner.query(
       `CREATE TABLE "${PROFILE_COLUMN_DROP_TABLE}" (
        "id" bigserial PRIMARY KEY,
@@ -179,6 +181,7 @@ export async function dropProfileColumn(
        CONSTRAINT "UQ_${PROFILE_COLUMN_DROP_TABLE}_profile_column" UNIQUE ("profile_id", "column_name")
      )`,
     );
+  }
   if (!(await columnExists(queryRunner, column))) {
     logger.log(`user_profiles.${column} already dropped; nothing to do`);
     return;
@@ -228,7 +231,7 @@ export async function restoreProfileColumn(
   await queryRunner.query(`DELETE FROM "${PROFILE_COLUMN_DROP_TABLE}" WHERE "column_name" = $1`, [
     column,
   ]);
-  const remaining: unknown[] = await queryRunner.query(
+  const remaining: Array<unknown> = await queryRunner.query(
     `SELECT 1 FROM "${PROFILE_COLUMN_DROP_TABLE}" LIMIT 1`,
   );
   if (remaining.length === 0 && migration === DROPPED_PROFILE_COLUMNS[0]?.migration) {

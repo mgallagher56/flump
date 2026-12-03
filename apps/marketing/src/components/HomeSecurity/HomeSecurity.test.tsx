@@ -40,7 +40,7 @@ describe("HomeSecurity", () => {
   it("brings the card in once by time, then its four parts in turn", () => {
     renderSecurity();
     const card = screen.getByTestId("security-card");
-    const calls: { target: unknown; vars: Record<string, unknown> }[] = [];
+    const calls: Array<{ target: unknown; vars: Record<string, unknown> }> = [];
     const timeline = {
       from: (target: unknown, vars: Record<string, unknown>) => {
         calls.push({ target, vars });

@@ -29,9 +29,17 @@ export const parseSettingsTab = (
   options: { householdAvailable?: boolean } = {},
 ): SettingsTab | null => {
   const tab = new URLSearchParams(search).get("tab");
-  if (tab === "profile" || tab === "profile_security") return "profile";
-  if (tab === "security" || tab === "ai_connections") return "security";
-  if (tab === "data") return "data";
-  if (tab === "household" && options.householdAvailable === true) return "household";
+  if (tab === "profile" || tab === "profile_security") {
+    return "profile";
+  }
+  if (tab === "security" || tab === "ai_connections") {
+    return "security";
+  }
+  if (tab === "data") {
+    return "data";
+  }
+  if (tab === "household" && options.householdAvailable === true) {
+    return "household";
+  }
   return null;
 };

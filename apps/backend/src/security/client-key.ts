@@ -14,16 +14,24 @@ const INVALID_KEY = "invalid";
  * "invalid", never a key of its own.
  */
 export function clientKey(ip: string | undefined): string {
-  if (!ip) return "unknown";
-  if (isIPv4(ip)) return ip;
+  if (!ip) {
+    return "unknown";
+  }
+  if (isIPv4(ip)) {
+    return ip;
+  }
   const zone = ip.indexOf("%");
   const bare = zone === -1 ? ip : ip.slice(0, zone);
-  if (zone === 0 || zone === ip.length - 1 || !isIPv6(bare)) return INVALID_KEY;
+  if (zone === 0 || zone === ip.length - 1 || !isIPv6(bare)) {
+    return INVALID_KEY;
+  }
 
   const groups = expandIPv6(bare);
-  if (!groups) return INVALID_KEY;
+  if (!groups) {
+    return INVALID_KEY;
+  }
   // ::ffff:0:0/96: 80 zero bits, then ffff, then the IPv4 address (RFC 4291 section 2.5.5.2).
-  if (groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff) {
+  if (groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xff_ff) {
     const [hi = 0, lo = 0] = groups.slice(6);
     return [hi >> 8, hi & 0xff, lo >> 8, lo & 0xff].join(".");
   }
@@ -37,7 +45,7 @@ export function clientKey(ip: string | undefined): string {
  * The eight 16-bit groups of a valid IPv6 address. The WHATWG URL parser writes the host in
  * canonical form, turning a dotted IPv4 tail into two hex groups, so only `::` is left to expand.
  */
-function expandIPv6(address: string): number[] | null {
+function expandIPv6(address: string): Array<number> | null {
   let canonical: string;
   try {
     canonical = new URL(`http://[${address}]/`).hostname.slice(1, -1);
@@ -49,5 +57,5 @@ function expandIPv6(address: string): number[] | null {
   const tailGroups = canonical.includes("::") && tail ? tail.split(":") : [];
   const zeros = Array<string>(8 - headGroups.length - tailGroups.length).fill("0");
   const groups = [...headGroups, ...zeros, ...tailGroups].map((g) => Number.parseInt(g, 16));
-  return groups.length === 8 && groups.every((g) => g >= 0 && g <= 0xffff) ? groups : null;
+  return groups.length === 8 && groups.every((g) => g >= 0 && g <= 0xff_ff) ? groups : null;
 }

@@ -20,7 +20,7 @@ export const IDEMPOTENCY_KEY_TTL_HOURS = 24;
 /** 1 to 255 printable ASCII characters. */
 export const IdempotencyKey = z
   .string()
-  .regex(/^[\x20-\x7E]{1,255}$/, "must be 1 to 255 printable ASCII characters");
+  .regex(/^[\u0020-\u007E]{1,255}$/, "must be 1 to 255 printable ASCII characters");
 
 /** A strong ETag: an ISO date-time in double quotes, for example `"2026-11-14T09:30:00.000Z"`. */
 export const ResourceEtag = z
@@ -38,7 +38,9 @@ export const etagFor = (updatedAt: Date | string): string =>
  */
 export const parseEtag = (value: string): Date | null => {
   const raw = value.trim().replace(/^W\//, "");
-  if (!ResourceEtag.safeParse(raw).success) return null;
+  if (!ResourceEtag.safeParse(raw).success) {
+    return null;
+  }
   const date = new Date(raw.slice(1, -1));
   return Number.isNaN(date.getTime()) ? null : date;
 };
@@ -51,13 +53,17 @@ export const MAX_ETAG_LIST = 200;
  * writes several rows), or null when any entry is not one of this API's ETags or the list is empty
  * or longer than MAX_ETAG_LIST.
  */
-export const parseEtagList = (value: string): Date[] | null => {
+export const parseEtagList = (value: string): Array<Date> | null => {
   const parts = value.split(",");
-  if (parts.length > MAX_ETAG_LIST) return null;
-  const dates: Date[] = [];
+  if (parts.length > MAX_ETAG_LIST) {
+    return null;
+  }
+  const dates: Array<Date> = [];
   for (const part of parts) {
     const date = parseEtag(part);
-    if (!date) return null;
+    if (!date) {
+      return null;
+    }
     dates.push(date);
   }
   return dates;

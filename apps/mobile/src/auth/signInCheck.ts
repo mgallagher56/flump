@@ -24,7 +24,7 @@ export const REUSE_WAIT_MS = 65_000;
 
 export interface SignInCheckReport {
   readonly issuer: string | null;
-  readonly claimNames: readonly string[];
+  readonly claimNames: ReadonlyArray<string>;
   readonly accessLifetimeSeconds: number | null;
   readonly refreshWithoutSecret: CallOutcome;
   readonly refreshTokenReplaced: boolean | null;
@@ -76,7 +76,9 @@ function describe(access: string) {
 
 export async function runSignInCheck(deps: SignInCheckDeps): Promise<SignInCheckReport> {
   const first = await deps.tokens.read();
-  if (!first) throw new NotSignedInError("Sign in first.");
+  if (!first) {
+    throw new NotSignedInError("Sign in first.");
+  }
 
   const refreshed = await deps.workos.refresh(first);
   if (!refreshed.ok) {

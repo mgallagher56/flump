@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
-import {
-  categorizeAccountType,
-  PortfolioSnapshot,
-  type RawAccount,
-  type RawAccountDetail,
-} from "./portfolio.js";
-import { type SnapshotRow, selectNetWorthSeries } from "./snapshots.js";
+import { categorizeAccountType, PortfolioSnapshot } from "./portfolio.js";
+import type { RawAccount, RawAccountDetail } from "./portfolio.js";
+import { selectNetWorthSeries } from "./snapshots.js";
+import type { SnapshotRow } from "./snapshots.js";
 
 describe("PortfolioSnapshot domain module", () => {
-  const sampleAccounts: RawAccount[] = [
+  const sampleAccounts: Array<RawAccount> = [
     {
       id: "acc_1",
       name: "Monzo Current Account",
@@ -20,14 +17,14 @@ describe("PortfolioSnapshot domain module", () => {
       id: "acc_2",
       name: "Marcus High Yield Savings",
       type: "Saving",
-      balance: 10000,
+      balance: 10_000,
       interestRate: 4.8,
     },
     {
       id: "acc_3",
       name: "Vanguard S&S ISA",
       type: "Investment",
-      balance: 25000,
+      balance: 25_000,
       interestRate: 7.0,
       monthlyContribution: 400,
     },
@@ -35,7 +32,7 @@ describe("PortfolioSnapshot domain module", () => {
       id: "acc_4",
       name: "Workplace Pension",
       type: "Pension",
-      balance: 45000,
+      balance: 45_000,
       monthlyContribution: 350,
     },
     {
@@ -49,7 +46,7 @@ describe("PortfolioSnapshot domain module", () => {
       id: "acc_6",
       name: "Santander Residential Mortgage",
       type: "Mortgage",
-      balance: -210000,
+      balance: -210_000,
       interestRate: 4.2,
     },
     {
@@ -68,14 +65,14 @@ describe("PortfolioSnapshot domain module", () => {
     },
   ];
 
-  const sampleDetails: RawAccountDetail[] = [
+  const sampleDetails: Array<RawAccountDetail> = [
     // Month 1 details
     { accountId: "acc_1", year: 2026, month: 1, value: 1200 },
     { accountId: "acc_2", year: 2026, month: 1, value: 8000 },
     { accountId: "acc_5", year: 2026, month: 1, value: -3000 },
     // Month 2 details (latest)
     { accountId: "acc_1", year: 2026, month: 2, value: 1800 },
-    { accountId: "acc_2", year: 2026, month: 2, value: 11500 },
+    { accountId: "acc_2", year: 2026, month: 2, value: 11_500 },
     { accountId: "acc_5", year: 2026, month: 2, value: -2200 },
   ];
 
@@ -98,9 +95,9 @@ describe("PortfolioSnapshot domain module", () => {
       const snapshot = new PortfolioSnapshot(sampleAccounts, sampleDetails);
 
       expect(snapshot.getLatestBalance("acc_1")).toBe(1500);
-      expect(snapshot.getLatestBalance("acc_2")).toBe(10000);
+      expect(snapshot.getLatestBalance("acc_2")).toBe(10_000);
       expect(snapshot.getLatestBalance("acc_5")).toBe(2400);
-      expect(snapshot.getLatestBalance("acc_3")).toBe(25000);
+      expect(snapshot.getLatestBalance("acc_3")).toBe(25_000);
     });
 
     it("correctly enforces signs: liabilities have positive nominalBalance and negative netWorthBalance", () => {
@@ -113,30 +110,30 @@ describe("PortfolioSnapshot domain module", () => {
 
       const mortgage = snapshot.getAccount("acc_6");
       expect(mortgage?.isLiability).toBe(true);
-      expect(mortgage?.nominalBalance).toBe(210000);
-      expect(mortgage?.netWorthBalance).toBe(-210000);
+      expect(mortgage?.nominalBalance).toBe(210_000);
+      expect(mortgage?.netWorthBalance).toBe(-210_000);
     });
   });
 
   describe("aggregations", () => {
     it("calculates total liquid cash", () => {
       const snapshot = new PortfolioSnapshot(sampleAccounts, sampleDetails);
-      expect(snapshot.getTotalLiquidCash()).toBe(11500);
+      expect(snapshot.getTotalLiquidCash()).toBe(11_500);
     });
 
     it("calculates specific asset and liability categories", () => {
       const snapshot = new PortfolioSnapshot(sampleAccounts, sampleDetails);
-      expect(snapshot.getTotalInvestments()).toBe(25000);
-      expect(snapshot.getTotalPensions()).toBe(45000);
+      expect(snapshot.getTotalInvestments()).toBe(25_000);
+      expect(snapshot.getTotalPensions()).toBe(45_000);
       expect(snapshot.getTotalConsumerDebt()).toBe(2400 + 500 + 8000);
-      expect(snapshot.getTotalMortgageBalance()).toBe(210000);
+      expect(snapshot.getTotalMortgageBalance()).toBe(210_000);
     });
 
     it("calculates total assets and liabilities", () => {
       const snapshot = new PortfolioSnapshot(sampleAccounts, sampleDetails);
-      expect(snapshot.getTotalAssets(DEFAULT_NET_WORTH_BASIS)).toBe(81500);
+      expect(snapshot.getTotalAssets(DEFAULT_NET_WORTH_BASIS)).toBe(81_500);
       expect(snapshot.getTotalLiabilities(DEFAULT_NET_WORTH_BASIS)).toBe(
-        210000 + 2400 + 500 + 8000,
+        210_000 + 2400 + 500 + 8000,
       );
     });
 
@@ -216,7 +213,7 @@ describe("PortfolioSnapshot domain module", () => {
     it("generates chronological history points from account details", () => {
       const history = selectNetWorthSeries(
         sampleAccounts,
-        sampleDetails as SnapshotRow[],
+        sampleDetails as Array<SnapshotRow>,
         DEFAULT_NET_WORTH_BASIS,
       );
 
@@ -227,9 +224,9 @@ describe("PortfolioSnapshot domain module", () => {
       expect(history[0]?.netWorth).toBe(6200);
 
       expect(history[1]?.month).toBe("2026-02");
-      expect(history[1]?.totalAssets).toBe(1800 + 11500);
+      expect(history[1]?.totalAssets).toBe(1800 + 11_500);
       expect(history[1]?.totalLiabilities).toBe(2200);
-      expect(history[1]?.netWorth).toBe(11100);
+      expect(history[1]?.netWorth).toBe(11_100);
     });
   });
 });

@@ -1,10 +1,12 @@
 import {
   MTD_INCOME_TAX_GOV_UK_LINKS,
-  type MtdIncomeTaxPosition,
   mtdIncomeTaxPosition,
-  type RentalShareAccount,
   rentalSharesFromAccounts,
-  type TaxRecordFields,
+} from "@flump/finance-engine";
+import type {
+  MtdIncomeTaxPosition,
+  RentalShareAccount,
+  TaxRecordFields,
 } from "@flump/finance-engine";
 import { formatMoney } from "@repo/ui";
 
@@ -22,11 +24,11 @@ export interface MtdNoticeLink {
 export interface MtdNoticeCopy {
   kind: "over" | "general";
   /** Always visible, as one short paragraph. */
-  lead: readonly string[];
+  lead: ReadonlyArray<string>;
   /** Behind a closed "Show details" section. Empty for the general line. */
-  details: readonly string[];
+  details: ReadonlyArray<string>;
   /** In the details when there are some, else after the lead. */
-  links: readonly MtdNoticeLink[];
+  links: ReadonlyArray<MtdNoticeLink>;
 }
 
 export const MTD_NOTICE_DETAILS_LABEL = "Show details";
@@ -61,7 +63,9 @@ const taxYearInWords = (taxYear: string): string => {
  * strictly more than the threshold (SI 2026/336 regulations 22 and 23), so the words say "over".
  */
 export function mtdNoticeCopy(position: MtdIncomeTaxPosition): MtdNoticeCopy | null {
-  if (position.kind === "none") return null;
+  if (position.kind === "none") {
+    return null;
+  }
   if (position.kind === "unknown") {
     return {
       kind: "general",
@@ -93,9 +97,9 @@ export function mtdNoticeCopy(position: MtdIncomeTaxPosition): MtdNoticeCopy | n
 }
 
 export interface MtdNoticeInputs {
-  records: readonly TaxRecordFields[];
+  records: ReadonlyArray<TaxRecordFields>;
   employmentType?: "employed" | "self-employed" | "other" | null;
-  accounts: readonly RentalShareAccount[];
+  accounts: ReadonlyArray<RentalShareAccount>;
   /** Today on the Europe/London clock (YYYY-MM-DD), from the loader so server and browser agree. */
   today: string;
 }

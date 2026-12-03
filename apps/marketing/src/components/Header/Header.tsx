@@ -1,11 +1,7 @@
 import { hasSessionPresenceCookie } from "@flump/finance-engine/session-presence";
 import {
-  type AppNavChild,
-  type AppNavItem,
-  type AppNavRenderLink,
   Button,
   HomeLogo,
-  type HomeLogoLinkProps,
   NavDrawer,
   navDrawerBody,
   navDrawerLink,
@@ -14,9 +10,11 @@ import {
   topBarOptionalAction,
   VisuallyHidden,
 } from "@repo/ui";
+import type { AppNavChild, AppNavItem, AppNavRenderLink, HomeLogoLinkProps } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { ExternalLink } from "lucide-react";
-import { type FC, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FC } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useThemeContext } from "../../context/ThemeContext";
 import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
@@ -55,7 +53,7 @@ const FEATURES_INDEX_KEY = "features-index";
  * areas in the app's order, the AI connection, then "All features"; a divider; then Security and
  * privacy, so it stays one press from every page.
  */
-const FEATURE_LINKS: AppNavChild[] = [
+const FEATURE_LINKS: Array<AppNavChild> = [
   ...FEATURES.map((feature) => ({
     key: feature.key,
     label: feature.name,
@@ -112,7 +110,7 @@ export const Header: FC = () => {
 
   // Three links (E42 S4): Features (a menu), Preview, Pricing. Calculators and the AI connection
   // no longer have top links; the AI connection is in the Features menu like every other feature.
-  const items = useMemo<AppNavItem[]>(
+  const items = useMemo<Array<AppNavItem>>(
     () => [
       {
         key: "features",
@@ -128,7 +126,7 @@ export const Header: FC = () => {
 
   // The phone menu: the Features group under its heading, then the other pages with a hint each.
   // Contact is here and in the footer; the top bar has no room for it.
-  const drawerItems = useMemo<MarketingNavItem[]>(
+  const drawerItems = useMemo<Array<MarketingNavItem>>(
     () => [
       { key: "preview", label: "Preview", href: "/preview", hint: "Sample figures" },
       { key: "pricing", label: "Pricing", href: "/pricing", hint: "Free during the beta" },

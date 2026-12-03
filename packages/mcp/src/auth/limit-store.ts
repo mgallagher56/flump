@@ -24,7 +24,7 @@ export interface LimitStore {
    * Counts one hit against every window of `key` only when all of them have room, atomically, so
    * a refused hit never spends quota. A window whose time has passed starts again from zero.
    */
-  hit(key: string, windows: readonly LimitWindow[], now?: number): Promise<LimitDecision>;
+  hit(key: string, windows: ReadonlyArray<LimitWindow>, now?: number): Promise<LimitDecision>;
   /** Reads one window without counting: `allowed` is false once the window is full. */
   peek(key: string, window: LimitWindow, now?: number): Promise<LimitDecision>;
   /** Drops one window's counter for `key`. */
@@ -38,7 +38,9 @@ export interface LimitStore {
  * unmigrated dev database). The limiters then fall back to memory rather than refuse or allow all.
  */
 export function isMissingTableError(err: unknown): boolean {
-  if (typeof err !== "object" || err === null) return false;
+  if (typeof err !== "object" || err === null) {
+    return false;
+  }
   const e = err as { code?: unknown; driverError?: { code?: unknown } };
   return e.code === "42P01" || e.driverError?.code === "42P01";
 }
@@ -63,17 +65,21 @@ export class MemoryLimitStore implements LimitStore {
 
   async hit(
     key: string,
-    windows: readonly LimitWindow[],
+    windows: ReadonlyArray<LimitWindow>,
     now = Date.now(),
   ): Promise<LimitDecision> {
     let blocked: { window: LimitWindow; retryMs: number } | undefined;
     const current = windows.map((window) => {
       const id = bucketId(key, window);
       let bucket = this.buckets.get(id);
-      if (!bucket || now >= bucket.resetAt) bucket = { count: 0, resetAt: now + window.windowMs };
+      if (!bucket || now >= bucket.resetAt) {
+        bucket = { count: 0, resetAt: now + window.windowMs };
+      }
       if (bucket.count >= window.limit) {
         const retryMs = bucket.resetAt - now;
-        if (!blocked || retryMs > blocked.retryMs) blocked = { window, retryMs };
+        if (!blocked || retryMs > blocked.retryMs) {
+          blocked = { window, retryMs };
+        }
       }
       return { id, bucket, window };
     });
@@ -89,7 +95,9 @@ export class MemoryLimitStore implements LimitStore {
     for (const { id, bucket, window } of current) {
       bucket.count++;
       remaining = Math.min(remaining, window.limit - bucket.count);
-      if (!this.buckets.has(id)) this.makeRoom(now);
+      if (!this.buckets.has(id)) {
+        this.makeRoom(now);
+      }
       this.buckets.set(id, bucket);
     }
     return {
@@ -118,18 +126,26 @@ export class MemoryLimitStore implements LimitStore {
 
   async refund(key: string, window: LimitWindow, now = Date.now()): Promise<void> {
     const bucket = this.buckets.get(bucketId(key, window));
-    if (bucket && now < bucket.resetAt && bucket.count > 0) bucket.count--;
+    if (bucket && now < bucket.resetAt && bucket.count > 0) {
+      bucket.count--;
+    }
   }
 
   /** Drops expired buckets, then the oldest insertions, once at the cap. */
   private makeRoom(now: number): void {
-    if (this.buckets.size < this.maxEntries) return;
+    if (this.buckets.size < this.maxEntries) {
+      return;
+    }
     for (const [id, b] of this.buckets) {
-      if (now >= b.resetAt) this.buckets.delete(id);
+      if (now >= b.resetAt) {
+        this.buckets.delete(id);
+      }
     }
     while (this.buckets.size >= this.maxEntries) {
       const oldest = this.buckets.keys().next().value;
-      if (oldest === undefined) break;
+      if (oldest === undefined) {
+        break;
+      }
       this.buckets.delete(oldest);
     }
   }

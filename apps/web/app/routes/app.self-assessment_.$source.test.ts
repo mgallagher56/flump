@@ -5,7 +5,7 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 const loadWorkspaceSnapshot = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  loadWorkspaceSnapshot: (...a: unknown[]) => loadWorkspaceSnapshot(...a),
+  loadWorkspaceSnapshot: (...a: Array<unknown>) => loadWorkspaceSnapshot(...a),
   backendFetch: vi.fn(),
 }));
 vi.mock("~/utils/auth.server", () => ({
@@ -23,7 +23,7 @@ const argsFor = (source: string) =>
     params: { source },
   }) as never;
 
-const snapshot = (enabledPages: string[] | null) => ({
+const snapshot = (enabledPages: Array<string> | null) => ({
   user: { id: "u1" },
   taxRecords: [{ id: "t1", source: "rental" }],
   userProfile: { enabledPages },
@@ -65,13 +65,13 @@ describe("app.self-assessment_.$source", () => {
   it("sends someone who has not turned Self Assessment on to the list page", async () => {
     loadWorkspaceSnapshot.mockResolvedValue(snapshot(["accounts"]));
     const result = (await sourceRoute.loader(argsFor("rental"))) as unknown as {
-      data: { optedIn: boolean; records: unknown[]; userProfile: unknown };
+      data: { optedIn: boolean; records: Array<unknown>; userProfile: unknown };
     };
     expect(result.data.optedIn).toBe(false);
     // Nothing from the records or profile goes to a page that only redirects.
     expect(result.data.records).toEqual([]);
     expect(result.data.userProfile).toBeNull();
-    expect((result.data as { accounts?: unknown[] }).accounts).toEqual([]);
+    expect((result.data as { accounts?: Array<unknown> }).accounts).toEqual([]);
   });
 
   it("titles the page with the source", () => {

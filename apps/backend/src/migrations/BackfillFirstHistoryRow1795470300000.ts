@@ -63,7 +63,9 @@ export class BackfillFirstHistoryRow1795470300000 implements MigrationInterface 
       "SELECT to_regclass($1) AS t",
       [`public.${HOME_BACKFILL_TABLE}`],
     );
-    if (!exists[0]?.t) return;
+    if (!exists[0]?.t) {
+      return;
+    }
     await queryRunner.query(
       `DELETE FROM "account_details" d USING "${HOME_BACKFILL_TABLE}" b
        WHERE b."migration" = '${HISTORY_MIGRATION_MARK}' AND d."id" = b."detail_id"

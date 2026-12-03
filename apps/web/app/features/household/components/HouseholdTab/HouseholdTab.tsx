@@ -2,11 +2,8 @@ import { Card, PageSection } from "@repo/ui";
 import { Users } from "lucide-react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
-import {
-  HOUSEHOLD_INTENT,
-  type HouseholdActionData,
-  type HouseholdSettingsData,
-} from "../../household";
+import { HOUSEHOLD_INTENT } from "../../household";
+import type { HouseholdActionData, HouseholdSettingsData } from "../../household";
 import { InvitationLinkPanel } from "../InvitationLinkPanel";
 import { JointSummaryList } from "../JointSummaryList";
 import { LeaveHouseholdSection } from "../LeaveHouseholdSection";

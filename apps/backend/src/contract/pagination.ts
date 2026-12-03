@@ -1,4 +1,5 @@
-import { NEXT_CURSOR_HEADER, PAGE_LIMITS, type PageKind, pageQuery } from "@flump/api-contract";
+import { NEXT_CURSOR_HEADER, PAGE_LIMITS, pageQuery } from "@flump/api-contract";
+import type { PageKind } from "@flump/api-contract";
 import { BadRequestException } from "@nestjs/common";
 import type { ObjectLiteral, SelectQueryBuilder } from "typeorm";
 
@@ -16,7 +17,7 @@ export interface PageRequest {
 }
 
 export interface Page<T> {
-  items: T[];
+  items: Array<T>;
   /** The cursor of the next page, or null on the last page. */
   nextCursor: string | null;
 }
@@ -32,7 +33,7 @@ export interface KeyColumn {
 
 export interface KeysetOrder {
   /** Sort key columns, most significant first; the last one must be unique (the primary key). */
-  keys: readonly KeyColumn[];
+  keys: ReadonlyArray<KeyColumn>;
   direction: "ASC" | "DESC";
 }
 
@@ -76,7 +77,7 @@ export function resolvePage(query: unknown, kind: PageKind): PageRequest {
   };
 }
 
-export function encodeCursor(values: readonly KeyValue[]): string {
+export function encodeCursor(values: ReadonlyArray<KeyValue>): string {
   return Buffer.from(JSON.stringify(values), "utf8").toString("base64url");
 }
 
@@ -98,7 +99,7 @@ const validKey = (kind: KeyKind, value: unknown): value is KeyValue => {
 };
 
 /** The key values inside `cursor`, checked against `keys`; a 400 when it is not one of ours. */
-export function decodeCursor(cursor: string, keys: readonly KeyColumn[]): KeyValue[] {
+export function decodeCursor(cursor: string, keys: ReadonlyArray<KeyColumn>): Array<KeyValue> {
   let values: unknown;
   try {
     values = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
@@ -112,7 +113,7 @@ export function decodeCursor(cursor: string, keys: readonly KeyColumn[]): KeyVal
   ) {
     throw invalidQuery("cursor", "must be a cursor from the X-Next-Cursor header");
   }
-  return values as KeyValue[];
+  return values as Array<KeyValue>;
 }
 
 const SQL_CAST: Record<KeyKind, string> = {
@@ -164,13 +165,18 @@ export async function keysetPage<T extends ObjectLiteral>(
   }
   keys.forEach((key, i) => {
     qb.addSelect(keyText(key), `__keyset_${i}`);
-    if (i === 0) qb.orderBy(key.column, direction);
-    else qb.addOrderBy(key.column, direction);
+    if (i === 0) {
+      qb.orderBy(key.column, direction);
+    } else {
+      qb.addOrderBy(key.column, direction);
+    }
   });
   qb.limit(page.limit + 1);
   const { entities, raw } = await qb.getRawAndEntities();
   const items = entities.slice(0, page.limit);
-  if (entities.length <= page.limit) return { items, nextCursor: null };
+  if (entities.length <= page.limit) {
+    return { items, nextCursor: null };
+  }
   const last = raw[page.limit - 1] as Record<string, unknown>;
   const values = keys.map((key, i) => {
     const text = String(last[`__keyset_${i}`]);
@@ -187,17 +193,19 @@ interface HeaderSink {
  * Sets X-Next-Cursor (when another page follows) and returns the page's rows, mapped. `res` is
  * absent when a unit test calls the handler directly.
  */
-export function sendPage<T>(res: HeaderSink | undefined, page: Page<T>): T[];
+export function sendPage<T>(res: HeaderSink | undefined, page: Page<T>): Array<T>;
 export function sendPage<T, R>(
   res: HeaderSink | undefined,
   page: Page<T>,
   map: (item: T) => R,
-): R[];
+): Array<R>;
 export function sendPage<T, R>(
   res: HeaderSink | undefined,
   page: Page<T>,
   map?: (item: T) => R,
 ): Array<T | R> {
-  if (page.nextCursor) res?.setHeader(NEXT_CURSOR_HEADER, page.nextCursor);
+  if (page.nextCursor) {
+    res?.setHeader(NEXT_CURSOR_HEADER, page.nextCursor);
+  }
   return map ? page.items.map(map) : [...page.items];
 }

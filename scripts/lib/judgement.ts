@@ -93,7 +93,7 @@ export function isJudgementAllowed(relPath: string): boolean {
 }
 
 function stripComments(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  return source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
 /** Judgement tokens plus references to a judgement icon imported from lucide-react. */
@@ -106,11 +106,15 @@ export function countJudgementUses(source: string): number {
   for (const [, specifiers] of code.matchAll(LUCIDE_IMPORT)) {
     for (const spec of (specifiers ?? "").split(",")) {
       const m = spec.trim().match(new RegExp(`^(?:type\\s+)?(${ICON_NAME})(?:\\s+as\\s+(\\w+))?$`));
-      if (m) locals.add((m[2] ?? m[1]) as string);
+      if (m) {
+        locals.add((m[2] ?? m[1]) as string);
+      }
     }
   }
-  if (locals.size === 0) return total;
-  const withoutImports = code.replace(LUCIDE_IMPORT, "");
+  if (locals.size === 0) {
+    return total;
+  }
+  const withoutImports = code.replaceAll(LUCIDE_IMPORT, "");
   for (const name of locals) {
     total += withoutImports.match(new RegExp(`(?<![\\w$.])${name}(?![\\w$])`, "g"))?.length ?? 0;
   }

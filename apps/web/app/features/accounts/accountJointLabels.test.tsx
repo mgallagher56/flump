@@ -44,7 +44,7 @@ vi.mock("recharts", async () => {
  * account each month, says so with the share. An account held alone shows neither line.
  */
 
-const renderAccount = (account: Record<string, unknown>, accountDetails: unknown[] = []) => {
+const renderAccount = (account: Record<string, unknown>, accountDetails: Array<unknown> = []) => {
   mocks.mockUseLoaderData.mockReturnValue({
     account: { id: "a1", ...account },
     accountDetails,
@@ -75,7 +75,7 @@ describe("a joint account's page says the whole beside the share", () => {
     const { getByTestId } = renderAccount({
       name: "Home loan",
       type: "Mortgage",
-      balance: -200000,
+      balance: -200_000,
       ownership: "joint",
       sharePercent: 40,
     });

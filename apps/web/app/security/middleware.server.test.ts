@@ -177,7 +177,7 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
       Promise.resolve(
         new Response(null, {
           status: 302,
-          headers: [["Set-Cookie", destroyed]] as [string, string][],
+          headers: [["Set-Cookie", destroyed]] as Array<[string, string]>,
         }),
       );
     const res = await run(

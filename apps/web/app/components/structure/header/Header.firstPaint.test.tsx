@@ -33,7 +33,7 @@ function makeRouter() {
 }
 
 /** The primary bar's top-level items, by label (the test i18n shows each label's key). */
-const navItems = (root: ParentNode): string[] =>
+const navItems = (root: ParentNode): Array<string> =>
   Array.from(root.querySelectorAll("nav[aria-label='Primary'] > ul > li")).map(
     (li) => li.textContent?.trim() ?? "",
   );
@@ -57,10 +57,12 @@ describe("navigation on the first paint (L64, CS-4)", () => {
     const serverItems = navItems(container);
     document.body.appendChild(container);
 
-    const problems: string[] = [];
-    const consoleError = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
-      problems.push(args.map(String).join(" "));
-    });
+    const problems: Array<string> = [];
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation((...args: Array<unknown>) => {
+        problems.push(args.map(String).join(" "));
+      });
     let root: ReturnType<typeof hydrateRoot> | undefined;
     await act(async () => {
       root = hydrateRoot(container, <RouterProvider router={makeRouter()} />, {

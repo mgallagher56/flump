@@ -24,7 +24,9 @@ describe("route manifest", () => {
     const ids = new Set(allRoutes.map((r) => r.id));
     for (const route of allRoutes) {
       expect(CONTRACT_GROUPS).toContain(route.group);
-      if (route.aliasOf) expect(ids.has(route.aliasOf)).toBe(true);
+      if (route.aliasOf) {
+        expect(ids.has(route.aliasOf)).toBe(true);
+      }
     }
   });
 
@@ -54,7 +56,9 @@ describe("route manifest", () => {
 
   it("a 204 route has no response schema, and the only POST 204 is the session sign-out", () => {
     const noContent = allRoutes.filter((r) => successStatusOf(r) === 204);
-    for (const route of noContent) expect(route.response, route.id).toBeUndefined();
+    for (const route of noContent) {
+      expect(route.response, route.id).toBeUndefined();
+    }
     expect(noContent.filter((r) => r.method === "POST").map((r) => r.id)).toEqual([
       "session.signOut",
     ]);
@@ -102,7 +106,7 @@ describe("request schemas", () => {
 
   it("accepts a mortgage with its property and refuses a link, a type or a property at £0", () => {
     const pair = body("accounts.createMortgageWithProperty");
-    const ok = { mortgage: { name: "Mortgage", balance: 186000 }, property: { balance: 310000 } };
+    const ok = { mortgage: { name: "Mortgage", balance: 186_000 }, property: { balance: 310_000 } };
     expect(checkAgainst(pair, ok).ok).toBe(true);
     expect(checkAgainst(pair, { ...ok, property: { balance: 0 } }).ok).toBe(false);
     expect(checkAgainst(pair, { ...ok, mortgage: { ...ok.mortgage, type: "Mortgage" } }).ok).toBe(
@@ -121,7 +125,7 @@ describe("request schemas", () => {
   });
 
   it("validates mortgage term fields", () => {
-    const create = { name: "Home", type: "Mortgage", balance: -200000 };
+    const create = { name: "Home", type: "Mortgage", balance: -200_000 };
     expect(
       checkAgainst(body("accounts.create"), {
         ...create,

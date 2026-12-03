@@ -1,16 +1,12 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import {
-  AccessibilityInfo,
-  Dimensions,
-  StyleSheet,
-  type TextStyle,
-  type ViewStyle,
-} from "react-native";
+import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { KpiStrip, type KpiStripProps } from "./KpiStrip";
+import { KpiStrip } from "./KpiStrip";
+import type { KpiStripProps } from "./KpiStrip";
 import { kpiStripStates } from "./KpiStrip.states";
 
 // Jest turns every image into the number 1, so each tile gets a name the tests can tell apart.
@@ -150,11 +146,15 @@ describe("KpiStrip", () => {
     ["pension", ["kpi-strip-left-over", "kpi-strip-pension"]],
   ] as const)("%s: each card's group carries its kind as a test id", async (state, ids) => {
     await strip(kpiStripStates[state]);
-    for (const id of ids) expect(screen.getByTestId(id).props.accessible).toBe(true);
+    for (const id of ids) {
+      expect(screen.getByTestId(id).props.accessible).toBe(true);
+    }
     const others = ["owed", "pension"]
       .map((k) => `kpi-strip-${k}`)
       .filter((id) => !ids.includes(id as never));
-    for (const id of others) expect(screen.queryByTestId(id)).toBeNull();
+    for (const id of others) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
   });
 
   it("pension with no debt: the pension pots in the second card", async () => {

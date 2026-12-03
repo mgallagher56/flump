@@ -11,7 +11,9 @@ import { createWriteStream } from "node:fs";
 import { createInterface } from "node:readline";
 
 const file = process.argv[2];
-if (!file) throw new Error("stamp-log: pass the output file");
+if (!file) {
+  throw new Error("stamp-log: pass the output file");
+}
 const out = createWriteStream(file, { flags: "w" });
 let inAccessEntry = false;
 for await (const line of createInterface({ input: process.stdin })) {
@@ -22,10 +24,14 @@ for await (const line of createInterface({ input: process.stdin })) {
     continue;
   }
   if (inAccessEntry) {
-    if (line.trim() === "}") inAccessEntry = false;
+    if (line.trim() === "}") {
+      inAccessEntry = false;
+    }
     continue;
   }
-  if (line.includes(" LOG ")) continue;
+  if (line.includes(" LOG ")) {
+    continue;
+  }
   process.stderr.write(`${line}\n`);
 }
 out.end();

@@ -9,13 +9,13 @@ import type {
 
 const BATCH_ID = "b0000000-0000-4000-8000-000000000001";
 
-export const EXISTING_ACCOUNTS: ExistingAccount[] = [
+export const EXISTING_ACCOUNTS: Array<ExistingAccount> = [
   { id: "a0000000-0000-4000-8000-000000000001", name: "Current account", type: "Current" },
   { id: "a0000000-0000-4000-8000-000000000002", name: "Easy access saver", type: "Saving" },
   { id: "a0000000-0000-4000-8000-000000000003", name: "Mortgage", type: "Mortgage" },
 ];
 
-export const PREVIEW_ACCOUNTS: PreviewAccount[] = [
+export const PREVIEW_ACCOUNTS: Array<PreviewAccount> = [
   {
     ref: "saver",
     name: "Easy access saver",
@@ -41,7 +41,7 @@ const row = (r: Partial<PreviewRow> & Pick<PreviewRow, "ref" | "month" | "value"
   ...r,
 });
 
-export const PREVIEW_ROWS: PreviewRow[] = [
+export const PREVIEW_ROWS: Array<PreviewRow> = [
   row({
     ref: "saver",
     month: "2026-08",
@@ -67,9 +67,9 @@ export const PREVIEW_ROWS: PreviewRow[] = [
     priorSource: "agent",
     status: "overwrite",
   }),
-  row({ ref: "isa", month: "2026-08", value: 11800 }),
-  row({ ref: "isa", month: "2026-09", value: 12150 }),
-  row({ ref: "isa", month: "2026-10", value: 12020 }),
+  row({ ref: "isa", month: "2026-08", value: 11_800 }),
+  row({ ref: "isa", month: "2026-09", value: 12_150 }),
+  row({ ref: "isa", month: "2026-10", value: 12_020 }),
 ];
 
 export const PREVIEW: ImportPreview = {
@@ -126,7 +126,7 @@ export const REVERTED_BATCH: ImportBatch = {
 
 export const EXPIRED_BATCH: ImportBatch = { ...base, status: "expired" };
 
-export const BATCH_LIST: ImportBatch[] = [
+export const BATCH_LIST: Array<ImportBatch> = [
   {
     ...STAGED_BATCH,
     batchId: "b0000000-0000-4000-8000-000000000004",

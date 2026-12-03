@@ -13,7 +13,7 @@ describe("resolvePort", () => {
 
   it("accepts valid ports", () => {
     expect(resolvePort("8080")).toBe(8080);
-    expect(resolvePort("65535")).toBe(65535);
+    expect(resolvePort("65535")).toBe(65_535);
   });
 
   it("rejects invalid explicit values instead of falling back", () => {

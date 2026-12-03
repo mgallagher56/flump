@@ -1,13 +1,6 @@
 import { Button, CurrencyInput, controlProps, FormField, InlineAlert } from "@repo/ui";
-import {
-  type FC,
-  type FormEvent,
-  type KeyboardEvent,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { FC, FormEvent, KeyboardEvent } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
 import { quickActions, quickForm, quickRoot } from "./QuickBalanceUpdate.styles";
 
@@ -74,7 +67,9 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
 
   // A save that went through closes the row.
   useEffect(() => {
-    if (!open || !submitted.current || status !== "succeeded") return;
+    if (!open || !submitted.current || status !== "succeeded") {
+      return;
+    }
     returnFocus.current = true;
     submitted.current = false;
     setOpen(false);
@@ -120,7 +115,9 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (value === null || pending) return;
+    if (value === null || pending) {
+      return;
+    }
     // A debt's amount owed is never below zero: a minus figure is not saved as more owed.
     if (isLiability && value < 0) {
       setFieldError(QUICK_BALANCE_COPY.owedBelowZero);
@@ -131,7 +128,9 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== "Escape" || pending) return;
+    if (event.key !== "Escape" || pending) {
+      return;
+    }
     // Escape closes this row only, not a dialog or sheet the page might sit in.
     event.preventDefault();
     event.stopPropagation();

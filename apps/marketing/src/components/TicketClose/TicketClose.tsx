@@ -1,5 +1,6 @@
 import { Button } from "@repo/ui";
-import { type FC, type ReactNode, useRef } from "react";
+import { useRef } from "react";
+import type { FC, ReactNode } from "react";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { signInHref } from "../../utils/site";
 import { CloseStack } from "../CloseStack";

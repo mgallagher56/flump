@@ -9,7 +9,9 @@ const STORAGE_KEY = "flump.setup-step-count";
 
 export function getStoredStepCount(): number | null {
   const storage = optionalSessionStorage();
-  if (!storage) return null;
+  if (!storage) {
+    return null;
+  }
   try {
     const raw = storage.getItem(STORAGE_KEY);
     return raw !== null ? Number(raw) : null;

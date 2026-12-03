@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { connectTestClient, detectDefaultLeaks, type TestHarness } from "../testing/client.js";
+import { connectTestClient, detectDefaultLeaks } from "../testing/client.js";
+import type { TestHarness } from "../testing/client.js";
 import { emptyUser, mortgageAndIsa, renterWithUnknownAprCard } from "../testing/personas.js";
 import { MINIMAL_TOOL_ARGS } from "../testing/tool-args.js";
 
@@ -87,8 +88,8 @@ describe("default-leak table (E17-N1)", () => {
   });
 
   it("detectDefaultLeaks only reports values present as JSON values", () => {
-    expect(detectDefaultLeaks({ a: 45000, b: [19.9], c: { d: "PLAN_2" } })).toEqual([
-      45000,
+    expect(detectDefaultLeaks({ a: 45_000, b: [19.9], c: { d: "PLAN_2" } })).toEqual([
+      45_000,
       19.9,
       "PLAN_2",
     ]);

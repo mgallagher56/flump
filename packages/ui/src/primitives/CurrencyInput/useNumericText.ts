@@ -1,11 +1,5 @@
-import {
-  type ChangeEvent,
-  type FocusEvent,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ChangeEvent, FocusEvent } from "react";
 import { parseEnGbNumber } from "./parseCurrency";
 
 export interface NumericTextOptions {
@@ -44,10 +38,14 @@ const TYPED_NUMBER = /^(\s*[£]?\s*-?)([\d,]*)(\.\d*)?(\s*)$/;
  */
 const stripLeadingZeros = (raw: string): string => {
   const match = TYPED_NUMBER.exec(raw);
-  if (!match) return raw;
+  if (!match) {
+    return raw;
+  }
   const [, lead = "", whole = "", decimals = "", trail = ""] = match;
   const stripped = whole.replace(/^0+(?=\d)/, "");
-  if (stripped === whole) return raw;
+  if (stripped === whole) {
+    return raw;
+  }
   return `${lead}${stripped}${decimals}${trail}`;
 };
 
@@ -58,11 +56,15 @@ const stripLeadingZeros = (raw: string): string => {
  */
 export const groupTypedNumber = (raw: string): string => {
   const match = TYPED_NUMBER.exec(raw);
-  if (!match) return raw;
+  if (!match) {
+    return raw;
+  }
   const [, lead = "", whole = "", decimals = "", trail = ""] = match;
-  const digits = whole.replace(/,/g, "");
-  if (digits === "") return raw;
-  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const digits = whole.replaceAll(",", "");
+  if (digits === "") {
+    return raw;
+  }
+  const grouped = digits.replaceAll(/\B(?=(\d{3})+(?!\d))/g, ",");
   return `${lead}${grouped}${decimals}${trail}`;
 };
 
@@ -71,11 +73,17 @@ export const groupTypedNumber = (raw: string): string => {
  * thousands commas as before, so a caret after a typed "." stays after it ("1234.|" -> "1,234.|").
  */
 export const caretAfterGrouping = (grouped: string, charsBefore: number): number => {
-  if (charsBefore <= 0) return 0;
+  if (charsBefore <= 0) {
+    return 0;
+  }
   let seen = 0;
   for (let i = 0; i < grouped.length; i += 1) {
-    if (grouped[i] !== ",") seen += 1;
-    if (seen === charsBefore) return i + 1;
+    if (grouped[i] !== ",") {
+      seen += 1;
+    }
+    if (seen === charsBefore) {
+      return i + 1;
+    }
   }
   return grouped.length;
 };
@@ -96,22 +104,38 @@ const wholePart = (text: string): string | null => {
  */
 export const shouldRegroup = (raw: string, previous: string): boolean => {
   const whole = wholePart(raw);
-  if (whole === null) return false;
-  if (VALID_WHOLE.test(whole)) return true;
+  if (whole === null) {
+    return false;
+  }
+  if (VALID_WHOLE.test(whole)) {
+    return true;
+  }
   const before = wholePart(previous);
-  if (before === null || !VALID_WHOLE.test(before)) return false;
-  if (raw.length === previous.length - 1) return true;
-  if (raw.length !== previous.length + 1) return false;
+  if (before === null || !VALID_WHOLE.test(before)) {
+    return false;
+  }
+  if (raw.length === previous.length - 1) {
+    return true;
+  }
+  if (raw.length !== previous.length + 1) {
+    return false;
+  }
   let i = 0;
-  while (i < previous.length && raw[i] === previous[i]) i += 1;
+  while (i < previous.length && raw[i] === previous[i]) {
+    i += 1;
+  }
   const typed = raw[i] ?? "";
   return typed >= "0" && typed <= "9";
 };
 
 const clamp = (value: number, min?: number, max?: number): number => {
   let result = value;
-  if (min !== undefined && result < min) result = min;
-  if (max !== undefined && result > max) result = max;
+  if (min !== undefined && result < min) {
+    result = min;
+  }
+  if (max !== undefined && result > max) {
+    result = max;
+  }
   return result;
 };
 
@@ -144,7 +168,9 @@ export const useNumericText = ({
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each text or caret change.
   useLayoutEffect(() => {
     const pending = pendingCaret.current;
-    if (!pending) return;
+    if (!pending) {
+      return;
+    }
     pendingCaret.current = null;
     if (document.activeElement === pending.input) {
       pending.input.setSelectionRange(pending.position, pending.position);
@@ -154,10 +180,14 @@ export const useNumericText = ({
   // Follow external changes, but never clobber text that already parses to the same number
   // (so "12." or "1,234.50" survive while typing).
   useEffect(() => {
-    if (value === undefined) return;
+    if (value === undefined) {
+      return;
+    }
     setText((current) => {
       const parsed = parseEnGbNumber(current, symbol);
-      if (value === null || !Number.isFinite(value)) return parsed === null ? current : "";
+      if (value === null || !Number.isFinite(value)) {
+        return parsed === null ? current : "";
+      }
       return parsed === value ? current : format(value);
     });
   }, [value]);
@@ -187,7 +217,7 @@ export const useNumericText = ({
       // put straight back: remove the digit beside it instead, as the person meant.
       if (
         stripped.length === text.length - 1 &&
-        stripped.replace(/,/g, "") === text.replace(/,/g, "") &&
+        stripped.replaceAll(",", "") === text.replaceAll(",", "") &&
         text[strippedCaret] === ","
       ) {
         const backward =
@@ -202,7 +232,7 @@ export const useNumericText = ({
       if (regroup) {
         next = groupTypedNumber(source);
         if (next !== stripped || stripped !== raw) {
-          const charsBefore = source.slice(0, sourceCaret).replace(/,/g, "").length;
+          const charsBefore = source.slice(0, sourceCaret).replaceAll(",", "").length;
           pendingCaret.current = { input, position: caretAfterGrouping(next, charsBefore) };
           setCaretTick((tick) => tick + 1);
         }
@@ -215,20 +245,26 @@ export const useNumericText = ({
       return;
     }
     setText(next);
-    if (parsed === null && raw.trim() !== "") onInvalid?.(raw);
+    if (parsed === null && raw.trim() !== "") {
+      onInvalid?.(raw);
+    }
     onValueChange?.(parsed);
   };
 
   const handleBlur = (_event: FocusEvent<HTMLInputElement>) => {
     const parsed = parseEnGbNumber(text, symbol);
-    if (parsed === null) return;
+    if (parsed === null) {
+      return;
+    }
     if (belowMin === "report" && min !== undefined && round(parsed) < min) {
       onInvalid?.(text);
       return;
     }
     const settled = clamp(round(parsed), min, max);
     setText(format(settled));
-    if (settled !== parsed) onValueChange?.(settled);
+    if (settled !== parsed) {
+      onValueChange?.(settled);
+    }
   };
 
   return { text, handleChange, handleBlur };

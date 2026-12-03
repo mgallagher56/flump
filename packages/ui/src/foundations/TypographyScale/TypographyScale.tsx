@@ -184,7 +184,7 @@ export const TypographyScale: FC = () => {
         >
           Type scale (12px minimum)
         </h2>
-        {(Object.keys(fontSizes) as (keyof typeof fontSizes)[]).map((key) => (
+        {(Object.keys(fontSizes) as Array<keyof typeof fontSizes>).map((key) => (
           <div key={key} className={specimenRow()} data-testid={`font-size-${key}`}>
             <div className={css({ display: "flex", alignItems: "baseline", gap: "12px" })}>
               <span

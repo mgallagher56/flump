@@ -1,6 +1,7 @@
 import { Check, CircleAlert, Info, TriangleAlert } from "lucide-react";
 import type { FC, HTMLAttributes, ReactNode } from "react";
-import { cx, type RecipeVariantProps } from "../../../styled-system/css";
+import { cx } from "../../../styled-system/css";
+import type { RecipeVariantProps } from "../../../styled-system/css";
 import { Icon } from "../Icon";
 import { statusBadgeIcon, statusBadgeRecipe } from "./StatusBadge.styles";
 

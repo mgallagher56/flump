@@ -1,18 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import {
-  AuthenticationError,
-  hashPatToken,
-  type McpTokenRecord,
-  type McpTokenStoreAdapter,
-  TokenVerifier,
-} from "./token-verifier.js";
+import { AuthenticationError, hashPatToken, TokenVerifier } from "./token-verifier.js";
+import type { McpTokenRecord, McpTokenStoreAdapter } from "./token-verifier.js";
 
 const PAT = "flump_pat_0123456789abcdef0123456789abcdef";
 
 function storeWith(record: Partial<McpTokenRecord> | null): McpTokenStoreAdapter {
   return {
     async findTokenByHash(hash) {
-      if (!record || hash !== hashPatToken(PAT)) return null;
+      if (!record || hash !== hashPatToken(PAT)) {
+        return null;
+      }
       return {
         id: "tok_1",
         userId: "user_abc",
@@ -184,7 +181,7 @@ describe("TokenVerifier details", () => {
 
   it("gives a row with no stored scopes the default anonymised read and simulate scopes", async () => {
     const verifier = new TokenVerifier({
-      tokenStore: storeWith({ scopes: null as unknown as string[] }),
+      tokenStore: storeWith({ scopes: null as unknown as Array<string> }),
     });
     const verified = await verifier.verifyAuthorizationHeader(`Bearer ${PAT}`);
     expect(verified.scopes).toEqual(["mcp:read:anonymized", "mcp:simulate"]);

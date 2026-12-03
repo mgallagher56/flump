@@ -31,7 +31,7 @@ export const FOLLOWING_PAGE_KEYS: Readonly<Partial<Record<AppPageKey, AppPageKey
 };
 const isFollowingPage = (key: AppPageKey): boolean => key in FOLLOWING_PAGE_KEYS;
 
-export const ALL_PAGE_KEYS: AppPageKey[] = (
+export const ALL_PAGE_KEYS: Array<AppPageKey> = (
   [
     "accounts",
     "budget",
@@ -41,7 +41,7 @@ export const ALL_PAGE_KEYS: AppPageKey[] = (
     "retirement",
     "mortgage",
     "tax",
-  ] as AppPageKey[]
+  ] as Array<AppPageKey>
 ).filter((k) => !isFollowingPage(k));
 
 export const APP_PAGES: Record<AppPageKey, AppPageConfig> = {
@@ -111,21 +111,26 @@ export const APP_PAGES: Record<AppPageKey, AppPageConfig> = {
   },
 };
 
-export const ALL_DASHBOARD_WIDGET_KEYS: DashboardWidgetKey[] = [...ALL_PAGE_KEYS];
+export const ALL_DASHBOARD_WIDGET_KEYS: Array<DashboardWidgetKey> = [...ALL_PAGE_KEYS];
 
 /**
  * Opt-in modules are off by default and switched on in Profile (or by onboarding when the user is
  * self-employed). Self Assessment is the only one today (E16 D3-B).
  */
-export const OPT_IN_PAGE_KEYS: AppPageKey[] = ["tax"];
-export const DEFAULT_ENABLED_PAGES: AppPageKey[] = ALL_PAGE_KEYS.filter(
+export const OPT_IN_PAGE_KEYS: Array<AppPageKey> = ["tax"];
+export const DEFAULT_ENABLED_PAGES: Array<AppPageKey> = ALL_PAGE_KEYS.filter(
   (k) => !OPT_IN_PAGE_KEYS.includes(k),
 );
-export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetKey[] = [...DEFAULT_ENABLED_PAGES];
+export const DEFAULT_DASHBOARD_WIDGETS: Array<DashboardWidgetKey> = [...DEFAULT_ENABLED_PAGES];
 
-export function isPageEnabled(enabledPages: string[] | null | undefined, key: AppPageKey): boolean {
+export function isPageEnabled(
+  enabledPages: Array<string> | null | undefined,
+  key: AppPageKey,
+): boolean {
   const followed = FOLLOWING_PAGE_KEYS[key];
-  if (followed) return isPageEnabled(enabledPages, followed);
+  if (followed) {
+    return isPageEnabled(enabledPages, followed);
+  }
   if (!enabledPages || !Array.isArray(enabledPages) || enabledPages.length === 0) {
     return DEFAULT_ENABLED_PAGES.includes(key); // Nothing stored: the default set, without opt-in modules
   }
@@ -136,9 +141,9 @@ export function isPageEnabled(enabledPages: string[] | null | undefined, key: Ap
  * Module keys that no longer exist. `forecast` was a dashboard module until the growth forecaster
  * became a tab inside Savings (E16 D5-B); stored profiles may still carry it.
  */
-const RETIRED_PAGE_KEYS: readonly string[] = ["forecast"];
+const RETIRED_PAGE_KEYS: ReadonlyArray<string> = ["forecast"];
 
 /** Drops retired module keys from a stored key list. */
-export function stripRetiredKeys<T extends string>(keys: readonly T[]): T[] {
+export function stripRetiredKeys<T extends string>(keys: ReadonlyArray<T>): Array<T> {
   return keys.filter((k) => !RETIRED_PAGE_KEYS.includes(k));
 }

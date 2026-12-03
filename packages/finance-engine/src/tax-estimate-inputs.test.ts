@@ -35,17 +35,17 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
   it("employee with a saved salary and rent: known, the salary is the PAYE pay, share 100", () => {
     // Saved salary 30,000 is PAYE pay as saved; no share saved, so 100%.
     const out = estimateInputsFor(
-      { employmentType: "employed", annualSalary: 30000 },
-      [rent(12000)],
+      { employmentType: "employed", annualSalary: 30_000 },
+      [rent(12_000)],
       Y,
     );
-    expect(out).toMatchObject({ status: "known", payeSalary: 30000 });
+    expect(out).toMatchObject({ status: "known", payeSalary: 30_000 });
   });
 
   it("employee with no saved salary and no salary record: unknown, names annualSalary", () => {
     const out = estimateInputsFor(
       { employmentType: "employed", annualSalary: null },
-      [rent(12000)],
+      [rent(12_000)],
       Y,
     );
     expect(out).toEqual({ status: "unknown", missing: ["annualSalary"] });
@@ -53,7 +53,7 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
 
   it("employment type not answered and no salary: unknown annualSalary, not worked from £0", () => {
     // The person may be employed, so a missing salary is not read as no pay.
-    const out = estimateInputsFor({ employmentType: null, annualSalary: null }, [rent(12000)], Y);
+    const out = estimateInputsFor({ employmentType: null, annualSalary: null }, [rent(12_000)], Y);
     expect(out).toEqual({ status: "unknown", missing: ["annualSalary"] });
   });
 
@@ -61,14 +61,14 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
     // "other" has no employer, so no salary is the answer, not a gap.
     const out = estimateInputsFor(
       { employmentType: "other", annualSalary: null },
-      [rent(12000)],
+      [rent(12_000)],
       Y,
     );
     expect(out).toMatchObject({ status: "known", payeSalary: 0 });
   });
 
   it("the baseline spelling PAYE with salary 0 reads the same: unknown annualSalary", () => {
-    const out = estimateInputsFor({ employmentType: "PAYE", annualSalary: 0 }, [rent(12000)], Y);
+    const out = estimateInputsFor({ employmentType: "PAYE", annualSalary: 0 }, [rent(12_000)], Y);
     expect(out).toEqual({ status: "unknown", missing: ["annualSalary"] });
   });
 
@@ -76,7 +76,7 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
     // Slice 6: the record no longer stands in for the salary (before the migration copies it).
     const out = estimateInputsFor(
       { employmentType: "employed", annualSalary: null },
-      [rent(12000), annual("paye", "income", "paye_salary", 30000)],
+      [rent(12_000), annual("paye", "income", "paye_salary", 30_000)],
       Y,
     );
     expect(out).toEqual({ status: "unknown", missing: ["annualSalary"] });
@@ -84,18 +84,18 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
 
   it("after the migration copies it: known, the salary 30,000 is the PAYE pay, no record", () => {
     const out = estimateInputsFor(
-      { employmentType: "employed", annualSalary: 30000 },
-      [rent(12000)],
+      { employmentType: "employed", annualSalary: 30_000 },
+      [rent(12_000)],
       Y,
     );
-    expect(out).toMatchObject({ status: "known", payeSalary: 30000 });
+    expect(out).toMatchObject({ status: "known", payeSalary: 30_000 });
   });
 
   it("a legacy salary record left in the data is dropped from the records passed on", () => {
-    const legacy = annual("paye", "income", "paye_salary", 40000);
+    const legacy = annual("paye", "income", "paye_salary", 40_000);
     const out = estimateInputsFor(
-      { employmentType: "employed", annualSalary: 58000 },
-      [rent(10000), legacy],
+      { employmentType: "employed", annualSalary: 58_000 },
+      [rent(10_000), legacy],
       Y,
     );
     expect(out.status === "known" && out.records.map((r) => r.category)).toEqual(["rental_income"]);
@@ -103,8 +103,8 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
 
   it("self-employed, salary 40,000 kept, rent but no self-employed record: unknown", () => {
     const out = estimateInputsFor(
-      { employmentType: "self-employed", annualSalary: 40000 },
-      [rent(10000)],
+      { employmentType: "self-employed", annualSalary: 40_000 },
+      [rent(10_000)],
       Y,
     );
     expect(out).toEqual({ status: "unknown", missing: ["selfEmploymentRecords"] });
@@ -113,7 +113,7 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
   it("baseline spelling SELF_EMPLOYED with no salary and only rent: unknown", () => {
     const out = estimateInputsFor(
       { employmentType: "SELF_EMPLOYED", annualSalary: null },
-      [rent(10000)],
+      [rent(10_000)],
       Y,
     );
     expect(out).toEqual({ status: "unknown", missing: ["selfEmploymentRecords"] });
@@ -121,8 +121,8 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
 
   it("self-employed with a trading record: known, the salary is never PAYE pay (decision 15 A)", () => {
     const out = estimateInputsFor(
-      { employmentType: "self-employed", annualSalary: 40000 },
-      [trading(30000), rent(10000)],
+      { employmentType: "self-employed", annualSalary: 40_000 },
+      [trading(30_000), rent(10_000)],
       Y,
     );
     expect(out).toMatchObject({ status: "known", payeSalary: 0 });
@@ -131,7 +131,7 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
   it("self-employed with a saved salary of exactly 0 and only rent: known, PAYE pay 0", () => {
     const out = estimateInputsFor(
       { employmentType: "self-employed", annualSalary: 0 },
-      [rent(10000)],
+      [rent(10_000)],
       Y,
     );
     expect(out).toMatchObject({ status: "known", payeSalary: 0 });
@@ -159,8 +159,8 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
       sharePercent: 40,
     };
     const out = estimateInputsFor(
-      { employmentType: "employed", annualSalary: 30000, accounts: [flat] },
-      [rent(12000)],
+      { employmentType: "employed", annualSalary: 30_000, accounts: [flat] },
+      [rent(12_000)],
       Y,
     );
     expect(out).toMatchObject({
@@ -174,8 +174,8 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
 
   it("counts rental records in full when no rental property is saved, and says why", () => {
     const out = estimateInputsFor(
-      { employmentType: "employed", annualSalary: 30000 },
-      [rent(12000)],
+      { employmentType: "employed", annualSalary: 30_000 },
+      [rent(12_000)],
       Y,
     );
     expect(out).toMatchObject({
@@ -186,13 +186,13 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
 
   it("passes the Scottish region on; anything else is England, Wales and Northern Ireland", () => {
     const scot = estimateInputsFor(
-      { employmentType: "employed", annualSalary: 30000, taxRegion: "SCOTLAND" },
-      [rent(12000)],
+      { employmentType: "employed", annualSalary: 30_000, taxRegion: "SCOTLAND" },
+      [rent(12_000)],
       Y,
     );
     const unset = estimateInputsFor(
-      { employmentType: "employed", annualSalary: 30000, taxRegion: null },
-      [rent(12000)],
+      { employmentType: "employed", annualSalary: 30_000, taxRegion: null },
+      [rent(12_000)],
       Y,
     );
     expect(scot).toMatchObject({ status: "known", options: { region: "SCOTLAND" } });
@@ -205,7 +205,7 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
     const inputs = estimateInputsFor(
       {
         employmentType: "employed",
-        annualSalary: 30000,
+        annualSalary: 30_000,
         accounts: [
           {
             id: "f",
@@ -216,18 +216,20 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
           },
         ],
       },
-      [rent(12000)],
+      [rent(12_000)],
       Y,
     );
-    if (inputs.status !== "known") throw new Error("expected a known estimate");
+    if (inputs.status !== "known") {
+      throw new Error("expected a known estimate");
+    }
     expect(calculateEstimatedTax(inputs).netAdditionalTaxToPay).toBe(1000);
   });
 
   it("returns only the records active in the year", () => {
     const old = annual("rental", "income", "rental_income", 9000, "2025-05-01");
-    const now = rent(12000);
+    const now = rent(12_000);
     const out = estimateInputsFor(
-      { employmentType: "employed", annualSalary: 30000 },
+      { employmentType: "employed", annualSalary: 30_000 },
       [old, now],
       Y,
     );
@@ -235,11 +237,11 @@ describe("estimateInputsFor (one rule for every Self Assessment surface)", () =>
   });
 
   it("the 2026/27 year runs 6 April 2026 to 5 April 2027: records a day either side are left out", () => {
-    const inYear = annual("rental", "income", "rental_income", 10000, "2026-04-06");
+    const inYear = annual("rental", "income", "rental_income", 10_000, "2026-04-06");
     const before = annual("rental", "income", "rental_income", 5000, "2026-04-05");
     const after = annual("rental", "income", "rental_income", 5000, "2027-04-06");
     const out = estimateInputsFor(
-      { employmentType: "employed", annualSalary: 30000 },
+      { employmentType: "employed", annualSalary: 30_000 },
       [before, inYear, after],
       Y,
     );
@@ -278,36 +280,36 @@ describe("isUntaxedIncomeRecord", () => {
 describe("estimateInputsFor: the facts that decide it", () => {
   it("reads an employment type left out the same as one not answered", () => {
     // Not answered could be an employee, so a missing salary is unknown, not worked from £0.
-    expect(estimateInputsFor({ annualSalary: null }, [rent(12000)], Y)).toEqual({
+    expect(estimateInputsFor({ annualSalary: null }, [rent(12_000)], Y)).toEqual({
       status: "unknown",
       missing: ["annualSalary"],
     });
-    expect(estimateInputsFor({ employmentType: "", annualSalary: null }, [rent(12000)], Y)).toEqual(
-      { status: "unknown", missing: ["annualSalary"] },
-    );
+    expect(
+      estimateInputsFor({ employmentType: "", annualSalary: null }, [rent(12_000)], Y),
+    ).toEqual({ status: "unknown", missing: ["annualSalary"] });
   });
 
   it("is unknown untaxedIncomeRecords when there are no records at all", () => {
-    expect(estimateInputsFor({ employmentType: "employed", annualSalary: 30000 }, null, Y)).toEqual(
-      {
-        status: "unknown",
-        missing: ["untaxedIncomeRecords"],
-      },
-    );
+    expect(
+      estimateInputsFor({ employmentType: "employed", annualSalary: 30_000 }, null, Y),
+    ).toEqual({
+      status: "unknown",
+      missing: ["untaxedIncomeRecords"],
+    });
   });
 
   it("does not read a salary that is not a finite positive number as saved", () => {
     for (const annualSalary of [0, -5000, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(
-        estimateInputsFor({ employmentType: "employed", annualSalary }, [rent(12000)], Y),
+        estimateInputsFor({ employmentType: "employed", annualSalary }, [rent(12_000)], Y),
       ).toEqual({ status: "unknown", missing: ["annualSalary"] });
     }
   });
 
   it("does not take a self-employed expense record as logged trading income", () => {
     const out = estimateInputsFor(
-      { employmentType: "self-employed", annualSalary: 40000 },
-      [rent(12000), annual("self-employed", "expense", "office_costs", 500)],
+      { employmentType: "self-employed", annualSalary: 40_000 },
+      [rent(12_000), annual("self-employed", "expense", "office_costs", 500)],
       Y,
     );
     expect(out).toEqual({ status: "unknown", missing: ["selfEmploymentRecords"] });
@@ -320,12 +322,12 @@ describe("estimateInputsFor: the facts that decide it", () => {
       const out = estimateInputsFor(
         {
           employmentType: "employed",
-          annualSalary: 30000,
+          annualSalary: 30_000,
           accounts: [
             { id: "f", type: "Property", accountSubtype: "rental", ownership, sharePercent },
           ],
         },
-        [rent(12000)],
+        [rent(12_000)],
         Y,
       );
       return out.status === "known" ? out.options.rentalShares.unlinked.share : "unknown";

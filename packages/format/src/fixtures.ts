@@ -5,20 +5,10 @@
  * (import `@flump/format/fixtures` and assert `runFormatCase(c) === c.expected` for each case).
  * The currency and percent rows are also pinned to `Money` / `Num` in packages/ui.
  */
-import {
-  type FormatCurrencyOptions,
-  type FormatOptions,
-  type FormatPercentOptions,
-  formatCompactCurrency,
-  formatCurrency,
-  formatPercent,
-} from "./currency.js";
-import {
-  type DateInput,
-  type FormatMonthYearOptions,
-  formatDuration,
-  formatMonthYear,
-} from "./date.js";
+import { formatCompactCurrency, formatCurrency, formatPercent } from "./currency.js";
+import type { FormatCurrencyOptions, FormatOptions, FormatPercentOptions } from "./currency.js";
+import { formatDuration, formatMonthYear } from "./date.js";
+import type { DateInput, FormatMonthYearOptions } from "./date.js";
 
 type Amount = number | null | undefined;
 
@@ -44,7 +34,7 @@ export function runFormatCase(c: FormatCase): string {
   }
 }
 
-export const FORMAT_FIXTURES: readonly FormatCase[] = [
+export const FORMAT_FIXTURES: ReadonlyArray<FormatCase> = [
   // Whole pounds where a figure is read.
   { fn: "formatCurrency", args: [1234], expected: "£1,234" },
   { fn: "formatCurrency", args: [1234.5], expected: "£1,235" },

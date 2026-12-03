@@ -52,10 +52,12 @@ const byKey = (x: SnapshotRowWrite, y: SnapshotRowWrite) =>
 export async function writeSnapshotRows(
   manager: EntityManager,
   userId: string,
-  rows: SnapshotRowWrite[],
+  rows: Array<SnapshotRowWrite>,
   opts: SnapshotWriteOptions,
-): Promise<SnapshotRowWrite[]> {
-  if (rows.length === 0) return [];
+): Promise<Array<SnapshotRowWrite>> {
+  if (rows.length === 0) {
+    return [];
+  }
   // Stable lock order for concurrent batches.
   const sorted = [...rows].sort(byKey);
   const written =
@@ -75,9 +77,9 @@ export async function writeSnapshotRows(
 async function writeAll(
   manager: EntityManager,
   userId: string,
-  sorted: SnapshotRowWrite[],
+  sorted: Array<SnapshotRowWrite>,
   opts: SnapshotWriteOptions,
-): Promise<SnapshotRowWrite[]> {
+): Promise<Array<SnapshotRowWrite>> {
   const updatedAt = opts.updatedAt ?? new Date();
   for (let i = 0; i < sorted.length; i += CHUNK) {
     await manager
@@ -109,9 +111,9 @@ async function writeAll(
 async function writeProtected(
   manager: EntityManager,
   userId: string,
-  sorted: SnapshotRowWrite[],
+  sorted: Array<SnapshotRowWrite>,
   opts: SnapshotWriteOptions,
-): Promise<SnapshotRowWrite[]> {
+): Promise<Array<SnapshotRowWrite>> {
   const force = opts.forceOverwrite ?? [];
   const done = new Set<string>();
   for (let i = 0; i < sorted.length; i += CHUNK) {
@@ -146,7 +148,9 @@ async function writeProtected(
           force.map((f) => f.month),
         ],
       );
-    for (const r of returned) done.add(`${r.account_id}|${r.year}|${r.month}`);
+    for (const r of returned) {
+      done.add(`${r.account_id}|${r.year}|${r.month}`);
+    }
   }
   return sorted.filter((r) => done.has(`${r.accountId}|${r.year}|${r.month}`));
 }

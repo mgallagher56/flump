@@ -11,14 +11,21 @@ const titles = new Map<string, string>();
 const listeners = new Set<() => void>();
 
 const notify = () => {
-  for (const listener of listeners) listener();
+  for (const listener of listeners) {
+    listener();
+  }
 };
 
 /** The header hands its route's title to the page (a string), or takes it back (null). */
 export function setScrollingTitle(routeKey: string, title: string | null): void {
-  if ((titles.get(routeKey) ?? null) === title) return;
-  if (title === null) titles.delete(routeKey);
-  else titles.set(routeKey, title);
+  if ((titles.get(routeKey) ?? null) === title) {
+    return;
+  }
+  if (title === null) {
+    titles.delete(routeKey);
+  } else {
+    titles.set(routeKey, title);
+  }
   notify();
 }
 

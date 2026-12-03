@@ -3,7 +3,6 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   ACCOUNT_FORM_TYPES,
   ACCOUNT_SUBTYPE_LABEL,
-  type AccountFormState,
   accountBalanceShown,
   accountBalanceStored,
   accountFieldSet,
@@ -20,6 +19,7 @@ import {
   resolveSharePercent,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "./account-form.js";
+import type { AccountFormState } from "./account-form.js";
 
 /** An add form of this type with these fields typed. */
 const form = (fields: Partial<AccountFormState> = {}): AccountFormState => ({
@@ -163,7 +163,7 @@ describe("the form's state", () => {
         name: "Mortgage",
         type: "Mortgage",
         accountSubtype: "btl_mortgage",
-        balance: -200000,
+        balance: -200_000,
         interestRate: 4.5,
         monthlyContribution: 1000,
         creditLimit: null,
@@ -699,11 +699,11 @@ describe("accountRequestFrom", () => {
         editing: false,
         get: getter({ name: "M", type: "Mortgage", balance: "-1000", linkedAccountId: "" }),
         // 250000.126 to 2 dp is 250000.13.
-        homeValue: 250000.126,
+        homeValue: 250_000.126,
       }),
     ).toEqual({
       kind: "createWithProperty",
-      body: { mortgage: { name: "M", balance: -1000 }, property: { balance: 250000.13 } },
+      body: { mortgage: { name: "M", balance: -1000 }, property: { balance: 250_000.13 } },
     });
   });
 
@@ -822,7 +822,7 @@ describe("the field set of every type (each label as web shows it)", () => {
     studentLoanPlan: false,
   };
   const kindOf = (label: string) => expect.objectContaining({ label });
-  const cases: [string, Record<string, unknown>][] = [
+  const cases: Array<[string, Record<string, unknown>]> = [
     ["Current", none],
     [
       "Saving",

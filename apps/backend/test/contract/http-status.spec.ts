@@ -19,7 +19,7 @@ const VERBS: Record<number, string> = {
   [RequestMethod.DELETE]: "DELETE",
 };
 
-const clean = (value: string) => value.replace(/^\/+|\/+$/g, "");
+const clean = (value: string) => value.replaceAll(/^\/+|\/+$/g, "");
 
 interface Handler {
   label: string;
@@ -28,16 +28,20 @@ interface Handler {
   httpCode: number | undefined;
 }
 
-function handlers(): Handler[] {
+function handlers(): Array<Handler> {
   const controllers = moduleControllers(AppModule);
-  const out: Handler[] = [];
+  const out: Array<Handler> = [];
   for (const controller of controllers) {
     const prefix = (Reflect.getMetadata(PATH_METADATA, controller) as string | undefined) ?? "/";
     for (const name of Object.getOwnPropertyNames(controller.prototype)) {
       const handler = (controller.prototype as Record<string, unknown>)[name];
-      if (typeof handler !== "function") continue;
+      if (typeof handler !== "function") {
+        continue;
+      }
       const verb = Reflect.getMetadata(METHOD_METADATA, handler) as number | undefined;
-      if (verb === undefined || !VERBS[verb]) continue;
+      if (verb === undefined || !VERBS[verb]) {
+        continue;
+      }
       const sub = (Reflect.getMetadata(PATH_METADATA, handler) as string | undefined) ?? "/";
       out.push({
         label: `${controller.name}.${name}`,
@@ -60,9 +64,13 @@ describe("HTTP success status", () => {
     expect(found).toHaveLength(allRoutes.length);
     const mismatches = found.flatMap((h) => {
       const route = findRoute(h.method, h.path);
-      if (!route) return [`${h.label}: ${h.method} ${h.path} is not in the manifest`];
+      if (!route) {
+        return [`${h.label}: ${h.method} ${h.path} is not in the manifest`];
+      }
       const expected = successStatusOf(route);
-      if (h.httpCode === undefined) return [`${h.label}: no @HttpCode (manifest says ${expected})`];
+      if (h.httpCode === undefined) {
+        return [`${h.label}: no @HttpCode (manifest says ${expected})`];
+      }
       return h.httpCode === expected
         ? []
         : [`${h.label}: @HttpCode(${h.httpCode}) but the manifest says ${expected}`];

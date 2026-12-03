@@ -32,7 +32,7 @@ export function NetWorthTrendBars({ trend, testID = "net-worth-trend" }: NetWort
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   // One slot per bar, and one empty slot before a bar that follows a break.
-  const slots: (NetWorthTrendBar | null)[] = trend.bars.flatMap((bar) =>
+  const slots: Array<NetWorthTrendBar | null> = trend.bars.flatMap((bar) =>
     bar.missedBefore ? [null, bar] : [bar],
   );
   return (

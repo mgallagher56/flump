@@ -1,17 +1,20 @@
 import { describe, expect, test } from "bun:test";
 import { getUkCalendarDate, getUkTaxYearForDate } from "../packages/finance-engine/src/uk-tax-year";
-import {
-  evaluateTaxYearCalendar,
-  exitCodeFor,
-  type TaxYearCalendarEntry,
-} from "./lib/tax-year-calendar";
+import { evaluateTaxYearCalendar, exitCodeFor } from "./lib/tax-year-calendar";
+import type { TaxYearCalendarEntry } from "./lib/tax-year-calendar";
 
-const upTo2627: TaxYearCalendarEntry[] = ["2025/26", "2026/27"].map((year) => ({
+const upTo2627: Array<TaxYearCalendarEntry> = ["2025/26", "2026/27"].map((year) => ({
   year,
   status: "confirmed",
 }));
-const with2728: TaxYearCalendarEntry[] = [...upTo2627, { year: "2027/28", status: "confirmed" }];
-const prov2728: TaxYearCalendarEntry[] = [...upTo2627, { year: "2027/28", status: "provisional" }];
+const with2728: Array<TaxYearCalendarEntry> = [
+  ...upTo2627,
+  { year: "2027/28", status: "confirmed" },
+];
+const prov2728: Array<TaxYearCalendarEntry> = [
+  ...upTo2627,
+  { year: "2027/28", status: "provisional" },
+];
 
 describe("evaluateTaxYearCalendar", () => {
   test("today (12 Nov 2026) is ok", () => {
@@ -83,7 +86,10 @@ describe("check-tax-year-calendar CLI", () => {
 });
 
 describe("a provisional year's messages say what to do", () => {
-  const prov: TaxYearCalendarEntry[] = [...upTo2627, { year: "2027/28", status: "provisional" }];
+  const prov: Array<TaxYearCalendarEntry> = [
+    ...upTo2627,
+    { year: "2027/28", status: "provisional" },
+  ];
   const DO =
     "Remove the provisional marker once the Finance Bill has Royal Assent and the figures are re-checked, or get a coordinator-signed later confirmBy.";
   test("the warning and both failures carry the instruction", () => {

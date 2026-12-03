@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect } from "@storybook/test";
 import { css } from "../../../styled-system/css";
-import { OrbImage, type OrbTone } from "./OrbImage";
+import { OrbImage } from "./OrbImage";
+import type { OrbTone } from "./OrbImage";
 
-const TONES: OrbTone[] = ["sky", "teal", "violet", "rose"];
+const TONES: Array<OrbTone> = ["sky", "teal", "violet", "rose"];
 
 /**
  * One orb: the marketing orb as an image for the theme, masked to its disc with no rim (A4).

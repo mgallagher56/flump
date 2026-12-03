@@ -53,7 +53,7 @@ describe("MortgageEstimatesContainer", () => {
         },
       ],
       userProfile: {
-        annualSalary: 45000,
+        annualSalary: 45_000,
         employmentType: "employed",
         taxRegion: "ENGLAND",
         studentLoanPlans: [],
@@ -113,7 +113,7 @@ describe("MortgageEstimatesContainer", () => {
           id: "m1",
           type: "Mortgage",
           propertyCategory: "residential",
-          balance: 180000,
+          balance: 180_000,
           interestRate: 4.5,
           remainingTermMonths: 235,
           remainingTermYears: 20,

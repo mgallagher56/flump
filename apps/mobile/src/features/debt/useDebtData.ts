@@ -9,9 +9,11 @@
 import { selectDebtPageFromRows } from "@flump/finance-engine/debt";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { type BudgetProfile, parseBudgetProfile, useBudgetEntriesQuery } from "../../data/budget";
+import { parseBudgetProfile, useBudgetEntriesQuery } from "../../data/budget";
+import type { BudgetProfile } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
-import { type ApiProblem, classifyApiError } from "../../data/problems";
+import { classifyApiError } from "../../data/problems";
+import type { ApiProblem } from "../../data/problems";
 import { queryKeys } from "../../data/queryKeys";
 import { useCheckInData } from "../check-in/useCheckInData";
 
@@ -37,11 +39,15 @@ export function useDebtData(now: () => Date = () => new Date()): DebtDataState {
   const b = budget.data;
   const ready = checkIn.status === "ready";
   const facts = useMemo((): BudgetProfile | null | undefined => {
-    if (!ready) return undefined;
+    if (!ready) {
+      return undefined;
+    }
     return parseBudgetProfile(p);
   }, [ready, p]);
   const page = useMemo(() => {
-    if (!facts || !b) return null;
+    if (!facts || !b) {
+      return null;
+    }
     return selectDebtPageFromRows({
       accounts: a,
       details: d,
@@ -51,13 +57,21 @@ export function useDebtData(now: () => Date = () => new Date()): DebtDataState {
     });
   }, [facts, a, d, b, today]);
 
-  if (checkIn.status === "notSetUp") return checkIn;
+  if (checkIn.status === "notSetUp") {
+    return checkIn;
+  }
   // One Try again reads again whatever failed, the check-in's reads and the budget alike.
   const retry = () => {
-    if (checkIn.status === "error") checkIn.retry();
-    if (budget.error) void budget.refetch();
+    if (checkIn.status === "error") {
+      checkIn.retry();
+    }
+    if (budget.error) {
+      void budget.refetch();
+    }
   };
-  if (checkIn.status === "error") return { ...checkIn, retry };
+  if (checkIn.status === "error") {
+    return { ...checkIn, retry };
+  }
   // A failed budget read is an error, never "No debts added"; a refetch that fails keeps the page.
   if (budget.error && b === undefined && !budget.isFetching) {
     return { status: "error", problem: classifyApiError(budget.error), retry };
@@ -68,6 +82,8 @@ export function useDebtData(now: () => Date = () => new Date()): DebtDataState {
       void queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() });
     return { status: "error", problem: "outOfStep", retry: retryProfile };
   }
-  if (!page) return { status: "loading" };
+  if (!page) {
+    return { status: "loading" };
+  }
   return { status: "ready", page };
 }

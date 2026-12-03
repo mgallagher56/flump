@@ -20,7 +20,11 @@ export interface RateLimitDecision {
  */
 export interface SharedRateLimitStore {
   /** Counts one hit against every window only when all have room, atomically. */
-  hit(key: string, windows: readonly RateLimitWindow[], now?: number): Promise<RateLimitDecision>;
+  hit(
+    key: string,
+    windows: ReadonlyArray<RateLimitWindow>,
+    now?: number,
+  ): Promise<RateLimitDecision>;
   /** Reads one window without counting: `allowed` is false once it is full. */
   peek(key: string, window: RateLimitWindow, now?: number): Promise<RateLimitDecision>;
   /** Drops one window's counter. */
@@ -51,8 +55,10 @@ export class RateLimitStore {
 
   constructor(private readonly maxEntries = DEFAULT_MAX_ENTRIES) {}
 
-  hit(key: string, windows: readonly RateLimitWindow[], now = Date.now()): RateLimitDecision {
-    if (++this.hits % SWEEP_EVERY === 0) this.sweep(now);
+  hit(key: string, windows: ReadonlyArray<RateLimitWindow>, now = Date.now()): RateLimitDecision {
+    if (++this.hits % SWEEP_EVERY === 0) {
+      this.sweep(now);
+    }
 
     let blocked: { window: RateLimitWindow; retryMs: number } | undefined;
     const current = windows.map((w) => {
@@ -63,7 +69,9 @@ export class RateLimitStore {
       }
       if (bucket.count >= w.limit) {
         const retryMs = bucket.resetAt - now;
-        if (!blocked || retryMs > blocked.retryMs) blocked = { window: w, retryMs };
+        if (!blocked || retryMs > blocked.retryMs) {
+          blocked = { window: w, retryMs };
+        }
       }
       return { id, bucket, w };
     });
@@ -80,7 +88,9 @@ export class RateLimitStore {
     for (const { id, bucket, w } of current) {
       bucket.count++;
       remaining = Math.min(remaining, w.limit - bucket.count);
-      if (!this.buckets.has(id)) this.makeRoom(now);
+      if (!this.buckets.has(id)) {
+        this.makeRoom(now);
+      }
       this.buckets.set(id, bucket);
     }
     return {
@@ -106,22 +116,30 @@ export class RateLimitStore {
 
   refund(key: string, window: RateLimitWindow, now = Date.now()): void {
     const bucket = this.buckets.get(`${key}|${window.windowMs}`);
-    if (bucket && now < bucket.resetAt && bucket.count > 0) bucket.count--;
+    if (bucket && now < bucket.resetAt && bucket.count > 0) {
+      bucket.count--;
+    }
   }
 
   /** Bounds memory: drop expired buckets, then the oldest-inserted ones, once at the cap. */
   private makeRoom(now: number): void {
-    if (this.buckets.size < this.maxEntries) return;
+    if (this.buckets.size < this.maxEntries) {
+      return;
+    }
     this.sweep(now);
     for (const id of this.buckets.keys()) {
-      if (this.buckets.size < this.maxEntries) break;
+      if (this.buckets.size < this.maxEntries) {
+        break;
+      }
       this.buckets.delete(id);
     }
   }
 
   sweep(now = Date.now()): void {
     for (const [id, bucket] of this.buckets) {
-      if (now >= bucket.resetAt) this.buckets.delete(id);
+      if (now >= bucket.resetAt) {
+        this.buckets.delete(id);
+      }
     }
   }
 
@@ -137,7 +155,7 @@ export class RateLimitStore {
 export class MemorySharedRateLimitStore implements SharedRateLimitStore {
   constructor(readonly memory: RateLimitStore = new RateLimitStore()) {}
 
-  async hit(key: string, windows: readonly RateLimitWindow[], now?: number) {
+  async hit(key: string, windows: ReadonlyArray<RateLimitWindow>, now?: number) {
     return this.memory.hit(key, windows, now);
   }
 

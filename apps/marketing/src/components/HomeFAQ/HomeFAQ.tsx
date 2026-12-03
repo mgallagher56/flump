@@ -1,6 +1,7 @@
 import { Icon } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
-import { type FC, type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { unstackMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
@@ -27,7 +28,7 @@ export interface HomeFaqEntry {
  * matches the pricing page; the AI answer says how a tester gets the AI connection (D5). No answer
  * promises a feature that does not exist today.
  */
-export const HOME_FAQS: HomeFaqEntry[] = [
+export const HOME_FAQS: Array<HomeFaqEntry> = [
   {
     id: "bank",
     q: "Do I have to connect my bank accounts?",

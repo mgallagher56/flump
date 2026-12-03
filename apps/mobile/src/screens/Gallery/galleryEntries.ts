@@ -1,4 +1,5 @@
-import { type ComponentType, createElement, Fragment, type ReactElement, useState } from "react";
+import { createElement, Fragment, useState } from "react";
+import type { ComponentType, ReactElement } from "react";
 import { View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup";
 import { accountGroupStates } from "../../components/AccountGroup/AccountGroup.states";
@@ -136,7 +137,7 @@ interface GalleryState {
 
 export interface GalleryEntry {
   readonly component: string;
-  readonly states: readonly GalleryState[];
+  readonly states: ReadonlyArray<GalleryState>;
 }
 
 function entry<P extends object>(
@@ -229,7 +230,7 @@ function OrbGroupPreview(props: OrbGroupProps) {
 }
 
 /** Every component in `src/components`, with every named state from its `X.states.ts`. */
-export const GALLERY: readonly GalleryEntry[] = [
+export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("Text", Text, textStates),
   entry("Pressable", Pressable, pressableStates),
   entry("Button", Button, buttonStates),

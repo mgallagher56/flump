@@ -34,7 +34,7 @@ export type UkTaxYear = (typeof SUPPORTED_UK_TAX_YEARS)[number];
  * so. 2027/28 has the separate property and savings rates at the announced 24/44/49 of Finance
  * Bill 2026-27 (Finance Act 2026 s.5 and s.7 enact 22/42/47), and no Scottish rates yet.
  */
-export const PROVISIONAL_UK_TAX_YEARS = ["2027/28"] as const satisfies readonly UkTaxYear[];
+export const PROVISIONAL_UK_TAX_YEARS = ["2027/28"] as const satisfies ReadonlyArray<UkTaxYear>;
 
 export type UkProvisionalTaxYear = (typeof PROVISIONAL_UK_TAX_YEARS)[number];
 
@@ -78,7 +78,7 @@ export interface FinancialBaseline {
   studentLoanPlan: UkStudentLoanPlan;
   propertyOwnershipSharePct: number; // e.g., 50 or 100 for BTL splitting
   financialStage: FinancialStage;
-  enabledModules: ActiveModule[];
+  enabledModules: Array<ActiveModule>;
 }
 
 export interface OnboardingSeedPayload {
@@ -180,8 +180,8 @@ export interface PayoffResult {
   quickWinDebtName?: string;
   quickWinMonths?: number;
   /** As `DebtPayoffResult.promoRevertAssumed`; optional for results built outside the engine. */
-  promoRevertAssumed?: PromoRevertAssumption[];
-  monthlySchedule: PayoffScheduleMonth[];
+  promoRevertAssumed?: Array<PromoRevertAssumption>;
+  monthlySchedule: Array<PayoffScheduleMonth>;
 }
 
 export interface AvalancheVsSnowballComparison {
@@ -286,7 +286,7 @@ export interface DebtScheduleMonth {
   /** totalPaymentsGbp - totalInterestGbp. */
   totalPrincipalGbp: number;
   remainingDebtGbp: number;
-  payments: DebtScheduleMonthPayment[];
+  payments: Array<DebtScheduleMonthPayment>;
 }
 
 /** A debt charged the assumed rate after its 0% deal ended, as no revert APR is saved. */
@@ -331,14 +331,14 @@ export interface DebtPayoffResult {
   firstQuickWinDebtName?: string;
   firstQuickWinMonth?: number;
   interestSavedVsMinimumGbp: number;
-  promoCliffAlerts: PromoCliffAlert[];
+  promoCliffAlerts: Array<PromoCliffAlert>;
   /**
    * Debts whose 0% deal ended inside the schedule with no revert APR saved, so the assumed rate
    * (`ASSUMED_PROMO_REVERT_APR_PCT`) was charged. Empty when nothing was assumed.
    */
-  promoRevertAssumed: PromoRevertAssumption[];
-  schedule: DebtScheduleMonth[];
-  crossoverProjection: CrossoverMonth[];
+  promoRevertAssumed: Array<PromoRevertAssumption>;
+  schedule: Array<DebtScheduleMonth>;
+  crossoverProjection: Array<CrossoverMonth>;
   fiveYearPostDebtWealthGbp: number;
 }
 
@@ -467,7 +467,7 @@ export interface CompoundTrajectoryResult {
   endBalance: number;
   totalContributions: number;
   totalInterest: number;
-  points: CompoundTrajectoryPoint[];
+  points: Array<CompoundTrajectoryPoint>;
 }
 
 export interface MortgageAmortizationResult {
@@ -479,7 +479,7 @@ export interface MortgageAmortizationResult {
   newTermMonths: number;
   payoffDate: string;
   currentLtvPct: number;
-  targetLtvMilestones: LtvMilestone[];
+  targetLtvMilestones: Array<LtvMilestone>;
   overpayVsIsaComparison: {
     overpaymentTotalGbp: number;
     guaranteedMortgageInterestSavedGbp: number;
@@ -567,7 +567,7 @@ export interface ForecastYearPoint {
 
 export interface ForecastResult {
   startingNetWorthGbp: number;
-  trajectory: ForecastYearPoint[];
+  trajectory: Array<ForecastYearPoint>;
   tenYearNetWorthBaselineGbp: number;
   tenYearNetWorthScenarioGbp: number;
   thirtyYearNetWorthBaselineGbp: number;
@@ -589,11 +589,11 @@ export interface HealthScoreResult {
   overallScore: number; // 0 - 100
   stage: FinancialStage;
   grade: "CRITICAL" | "NEEDS_ATTENTION" | "GOOD" | "EXCELLENT";
-  components: HealthScoreComponent[];
+  components: Array<HealthScoreComponent>;
   /** Neutral factual statements about the user's own figures (no actions). */
-  observations: string[];
+  observations: Array<string>;
   /** @deprecated Always empty. Use `observations`. */
-  topRecommendations: string[];
+  topRecommendations: Array<string>;
 }
 
 // ---------------------------------------------------------------------------

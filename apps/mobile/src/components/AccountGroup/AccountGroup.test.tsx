@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react-native";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { AccountGroup } from "./AccountGroup";
@@ -64,7 +65,7 @@ describe("AccountGroup", () => {
     // The Card's own children gap would part the rows; they and the total sit in one block inside it.
     expect(within(rows).getAllByRole("link")).toHaveLength(2);
     expect(within(rows).getByTestId("g-total")).toBeOnTheScreen();
-    const kids = rows.children as unknown as { props: { style: ViewStyle } }[];
+    const kids = rows.children as unknown as Array<{ props: { style: ViewStyle } }>;
     // border.subtle in light, copied from native.generated.ts.
     expect(StyleSheet.flatten(kids[0]?.props.style)?.borderTopWidth).toBeUndefined();
     expect(StyleSheet.flatten(kids[1]?.props.style)).toMatchObject({

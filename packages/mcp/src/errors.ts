@@ -29,9 +29,9 @@ export interface FlumpErrorBody {
   retryable: boolean;
   field?: string;
   /** MISSING_DATA: the questions to put to the user. */
-  askUser?: string[];
+  askUser?: Array<string>;
   /** UNSUPPORTED_TAX_YEAR: the years that are supported. */
-  supportedYears?: string[];
+  supportedYears?: Array<string>;
   /** RATE_LIMITED. */
   retryAfterSeconds?: number;
   /** INTERNAL only: lets the owner find the log line. Carries no detail. */
@@ -42,8 +42,8 @@ export interface FlumpToolErrorInit {
   hint?: string;
   retryable?: boolean;
   field?: string;
-  askUser?: string[];
-  supportedYears?: string[];
+  askUser?: Array<string>;
+  supportedYears?: Array<string>;
   retryAfterSeconds?: number;
 }
 

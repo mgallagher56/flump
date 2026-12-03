@@ -1,17 +1,8 @@
 import { randomUUID } from "node:crypto";
-import {
-  type ErrorIssue,
-  type ErrorResponse,
-  errorCodeForStatus,
-  type ValidationIssue,
-} from "@flump/api-contract";
-import {
-  type ArgumentsHost,
-  Catch,
-  type ExceptionFilter,
-  HttpException,
-  Logger,
-} from "@nestjs/common";
+import { errorCodeForStatus } from "@flump/api-contract";
+import type { ErrorIssue, ErrorResponse, ValidationIssue } from "@flump/api-contract";
+import { Catch, HttpException, Logger } from "@nestjs/common";
+import type { ArgumentsHost, ExceptionFilter } from "@nestjs/common";
 import { reportException } from "../observability/report";
 
 const SAFE_REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/;
@@ -46,15 +37,17 @@ export interface ErrorDescription {
   status: number;
   code: string;
   message: string;
-  issues?: ErrorIssue[];
+  issues?: Array<ErrorIssue>;
   /** Extra response headers, for example Retry-After on a database timeout. */
   headers?: Record<string, string>;
 }
 
 const text = (value: string): string => value.slice(0, MAX_TEXT);
 
-const issuesFrom = (raw: unknown): ErrorIssue[] | undefined => {
-  if (!Array.isArray(raw)) return undefined;
+const issuesFrom = (raw: unknown): Array<ErrorIssue> | undefined => {
+  if (!Array.isArray(raw)) {
+    return undefined;
+  }
   return raw.slice(0, MAX_ISSUES).flatMap((item: Partial<ValidationIssue>) =>
     item && typeof item.path === "string" && typeof item.code === "string"
       ? [
@@ -81,7 +74,9 @@ const httpErrorStatus = (exception: unknown): number | undefined => {
     type?: unknown;
     expose?: unknown;
   } | null;
-  if (typeof candidate?.type !== "string" || candidate.expose !== true) return undefined;
+  if (typeof candidate?.type !== "string" || candidate.expose !== true) {
+    return undefined;
+  }
   const status = candidate.status ?? candidate.statusCode;
   return typeof status === "number" && status >= 400 && status < 500 ? status : undefined;
 };
@@ -137,11 +132,16 @@ export function describeException(exception: unknown): ErrorDescription {
       message = "The request body is not valid JSON.";
     }
     // Nest's own unmatched-route 404 names the method and path.
-    if (!named && status === 404 && /^Cannot [A-Z]+ /.test(message)) message = "Not found";
+    if (!named && status === 404 && /^Cannot [A-Z]+ /.test(message)) {
+      message = "Not found";
+    }
     // Nest wraps body-parser's size and media-type errors with the parser's own wording.
-    if (!named && (status === 413 || status === 415))
+    if (!named && (status === 413 || status === 415)) {
       message = CLIENT_ERROR_MESSAGES[status] ?? message;
-    if (status === 500) message = GENERIC_ERROR_MESSAGE;
+    }
+    if (status === 500) {
+      message = GENERIC_ERROR_MESSAGE;
+    }
     const issues = issuesFrom(fields.issues);
     return { status, code, message: text(message), ...(issues ? { issues } : {}) };
   }
@@ -206,7 +206,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger("ExceptionsHandler");
 
   catch(exception: unknown, host: ArgumentsHost): void {
-    if (host.getType() !== "http") throw exception;
+    if (host.getType() !== "http") {
+      throw exception;
+    }
     const http = host.switchToHttp();
     const req = http.getRequest<RequestLike | undefined>();
     const res = http.getResponse<ResponseLike>();
@@ -223,7 +225,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
       }
     }
     try {
-      if (shouldReport(exception, description.status)) reportException(exception, knownId);
+      if (shouldReport(exception, description.status)) {
+        reportException(exception, knownId);
+      }
     } catch {
       // Reporting must never change the HTTP response.
     }
@@ -232,7 +236,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
       return;
     }
     const requestId = knownId ?? randomUUID();
-    if (!knownId) res.setHeader?.("x-request-id", requestId);
+    if (!knownId) {
+      res.setHeader?.("x-request-id", requestId);
+    }
     const body: ErrorResponse = {
       code: description.code,
       message: description.message,

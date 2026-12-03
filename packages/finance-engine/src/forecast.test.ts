@@ -23,9 +23,9 @@ describe("forecast module", () => {
   it("projects 30-year compound growth baseline to exact independently derived values", () => {
     const res = calculateForecast({
       currentAge: 32,
-      initialCashGbp: 10000,
-      initialIsaGbp: 25000,
-      initialPensionGbp: 45000,
+      initialCashGbp: 10_000,
+      initialIsaGbp: 25_000,
+      initialPensionGbp: 45_000,
       initialDebtGbp: 0,
       monthlySavingsGbp: 600,
       monthlyPensionContributionGbp: 400,
@@ -36,11 +36,11 @@ describe("forecast module", () => {
       projectionYears: 30,
     });
 
-    expect(res.startingNetWorthGbp).toBe(80000);
+    expect(res.startingNetWorthGbp).toBe(80_000);
     expect(res.trajectory.length).toBe(31);
-    expect(res.tenYearNetWorthBaselineGbp).toBe(296902);
-    expect(res.thirtyYearNetWorthBaselineGbp).toBe(1295304);
-    expect(res.thirtyYearNetWorthScenarioGbp).toBe(1295304);
+    expect(res.tenYearNetWorthBaselineGbp).toBe(296_902);
+    expect(res.thirtyYearNetWorthBaselineGbp).toBe(1_295_304);
+    expect(res.thirtyYearNetWorthScenarioGbp).toBe(1_295_304);
   });
 
   const zeroRates = {
@@ -54,7 +54,7 @@ describe("forecast module", () => {
     // Year 1: savings 6,000 all go to debt (payment 6,000), nothing invested. NW = 0 - 4,000.
     // Year 2: payment 4,000 clears debt, remaining 2,000 invested. NW = 2,000.
     const res = calculateForecast({
-      initialDebtGbp: 10000,
+      initialDebtGbp: 10_000,
       monthlySavingsGbp: 500,
       projectionYears: 2,
       ...zeroRates,
@@ -122,8 +122,8 @@ describe("forecast module", () => {
   it("incorporates Life Event Scenarios (e.g. Buy Home, Have Child) and debt", () => {
     const res = calculateForecast({
       currentAge: 30,
-      initialCashGbp: 30000,
-      initialIsaGbp: 20000,
+      initialCashGbp: 30_000,
+      initialIsaGbp: 20_000,
       initialDebtGbp: 5000,
       monthlySavingsGbp: 800,
       scenarios: [
@@ -132,7 +132,7 @@ describe("forecast module", () => {
           type: "BUY_HOME",
           title: "Buy First Home",
           startYear: 3,
-          lumpSumCostGbp: 35000,
+          lumpSumCostGbp: 35_000,
           ongoingMonthlyDeltaGbp: 300,
         },
         {
@@ -140,7 +140,7 @@ describe("forecast module", () => {
           type: "CAREER_CHANGE",
           title: "Career break",
           startYear: 5,
-          lumpSumCostGbp: 60000,
+          lumpSumCostGbp: 60_000,
           ongoingMonthlyDeltaGbp: -200,
         },
       ],
@@ -152,12 +152,12 @@ describe("forecast module", () => {
   });
 
   it("calculates compound trajectory accurately", () => {
-    const res = calculateCompoundTrajectory(10000, 500, 5, 10);
+    const res = calculateCompoundTrajectory(10_000, 500, 5, 10);
     expect(res.points.length).toBe(11);
-    expect(res.points[0].total).toBe(10000);
-    expect(res.endBalance).toBeGreaterThan(70000);
+    expect(res.points[0].total).toBe(10_000);
+    expect(res.endBalance).toBeGreaterThan(70_000);
     expect(res.totalInterest).toBeGreaterThan(0);
-    expect(res.totalContributions).toBe(10000 + 500 * 12 * 10);
+    expect(res.totalContributions).toBe(10_000 + 500 * 12 * 10);
 
     const zeroRes = calculateCompoundTrajectory(0, 0, 0, 5);
     expect(zeroRes.endBalance).toBe(0);
@@ -165,26 +165,26 @@ describe("forecast module", () => {
 
   describe("futureValue", () => {
     it("handles 0% rate without division by zero", () => {
-      expect(futureValue(10000, 100, 0, 60)).toBe(16000);
+      expect(futureValue(10_000, 100, 0, 60)).toBe(16_000);
     });
 
     it("matches a month-by-month compounding loop", () => {
-      let expected = 10000;
+      let expected = 10_000;
       for (let m = 0; m < 60; m++) {
         expected = expected * 1.004 + 100;
       }
-      expect(futureValue(10000, 100, 0.004, 60)).toBeCloseTo(expected, 2);
+      expect(futureValue(10_000, 100, 0.004, 60)).toBeCloseTo(expected, 2);
     });
   });
 
   describe("calculateCompoundInterestEarned", () => {
     it("returns 0 when rate is 0 or negative", () => {
-      expect(calculateCompoundInterestEarned(10000, 0, 200)).toBe(0);
-      expect(calculateCompoundInterestEarned(10000, -1, 200)).toBe(0);
+      expect(calculateCompoundInterestEarned(10_000, 0, 200)).toBe(0);
+      expect(calculateCompoundInterestEarned(10_000, -1, 200)).toBe(0);
     });
 
     it("computes one-year compound interest with monthly contributions", () => {
-      const interest = calculateCompoundInterestEarned(10000, 4.8, 100, 12);
+      const interest = calculateCompoundInterestEarned(10_000, 4.8, 100, 12);
       expect(interest).toBeCloseTo(517.46, 1);
     });
   });
@@ -202,7 +202,7 @@ describe("forecast module", () => {
       expect(flat.points).toHaveLength(6);
 
       const growing = projectCompoundSavings({
-        starting: 10000,
+        starting: 10_000,
         monthly: 200,
         annualRatePct: 4,
         years: 3,
@@ -210,20 +210,20 @@ describe("forecast module", () => {
       expect(growing.flat).toBe(false);
       expect(growing.paidIn).toBe(7200);
       expect(growing.interest).toBeGreaterThan(0);
-      expect(growing.final).toBeGreaterThan(17200);
+      expect(growing.final).toBeGreaterThan(17_200);
     });
 
     it("grows by exactly the AER in a year with nothing added", () => {
       // £10,000 at 5% AER for 2 years: 10,000 × 1.05 = £10,500, then × 1.05 = £11,025.
       // (Nominal 5% / 12 a month would give 10,000 × (1 + 0.05/12)^24 ≈ £11,049.41 instead.)
       const res = projectCompoundSavings({
-        starting: 10000,
+        starting: 10_000,
         monthly: 0,
         annualRatePct: 5,
         years: 2,
       });
-      expect(res.points.map((p) => p.balance)).toEqual([10000, 10500, 11025]);
-      expect(res.final).toBeCloseTo(11025, 6);
+      expect(res.points.map((p) => p.balance)).toEqual([10_000, 10_500, 11_025]);
+      expect(res.final).toBeCloseTo(11_025, 6);
     });
 
     it("adds each month's saving at the end of the month, compounded at the AER's monthly rate", () => {
@@ -271,10 +271,10 @@ describe("forecast module", () => {
       //   Nominal 1% a month would reach it at month 11 (10,000 × 1.01^11 ≈ £11,156.82).
       expect(
         calculateMonthsToSavingsGoal({
-          starting: 10000,
+          starting: 10_000,
           monthly: 0,
           annualRatePct: 12,
-          goal: 11120,
+          goal: 11_120,
         }),
       ).toEqual({ status: "months", months: 12 });
     });

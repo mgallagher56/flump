@@ -30,7 +30,9 @@ export function readHouseholdInviteCookie(request: Request): string | null {
   const header = request.headers.get("Cookie") ?? "";
   for (const part of header.split(";")) {
     const [name, ...rest] = part.trim().split("=");
-    if (name !== HOUSEHOLD_INVITE_COOKIE_NAME) continue;
+    if (name !== HOUSEHOLD_INVITE_COOKIE_NAME) {
+      continue;
+    }
     const value = rest.join("=");
     return HouseholdInvitationToken.safeParse(value).success ? value : null;
   }

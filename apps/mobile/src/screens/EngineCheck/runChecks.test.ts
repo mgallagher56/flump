@@ -5,8 +5,11 @@ import { runChecks } from "./runChecks";
 describe("runChecks", () => {
   const saved = process.env.EXPO_PUBLIC_API_URL;
   afterEach(() => {
-    if (saved === undefined) delete process.env.EXPO_PUBLIC_API_URL;
-    else process.env.EXPO_PUBLIC_API_URL = saved;
+    if (saved === undefined) {
+      delete process.env.EXPO_PUBLIC_API_URL;
+    } else {
+      process.env.EXPO_PUBLIC_API_URL = saved;
+    }
   });
 
   it("passes every tax vector and formatting case on this engine", () => {

@@ -15,7 +15,7 @@ const evenStep = (count: number, limit: number): number =>
 
 export interface MonthTicks {
   /** Month offsets (0 = this month) to draw a tick at. */
-  ticks: number[];
+  ticks: Array<number>;
   /** True when the labels are years only ("2027"); else month and year ("Sep 2027"). */
   yearsOnly: boolean;
 }
@@ -38,14 +38,18 @@ export const monthTicks = (
   if (last <= YEAR_TICKS_FROM_MONTHS) {
     const limit = narrow ? Math.min(3, wide) : wide;
     const step = Math.max(1, Math.ceil(last / (Math.max(2, limit) - 1)));
-    const ticks: number[] = [];
-    for (let m = 0; m <= last; m += step) ticks.push(m);
+    const ticks: Array<number> = [];
+    for (let m = 0; m <= last; m += step) {
+      ticks.push(m);
+    }
     return { ticks, yearsOnly: false };
   }
   // Month offset of the first January after this month (this month when it is January).
   const firstJanuary = (12 - now.getMonth()) % 12;
-  const januaries: number[] = [];
-  for (let m = firstJanuary; m <= last; m += 12) januaries.push(m);
+  const januaries: Array<number> = [];
+  for (let m = firstJanuary; m <= last; m += 12) {
+    januaries.push(m);
+  }
   const limit = narrow ? Math.min(4, wide) : wide;
   const step = evenStep(januaries.length, Math.max(2, limit));
   return { ticks: januaries.filter((_, i) => i % step === 0), yearsOnly: true };
@@ -54,7 +58,7 @@ export const monthTicks = (
 export interface YAxisScale {
   domain: [number, number];
   /** Evenly spaced round ticks from the bottom of the domain to the top. */
-  ticks: number[];
+  ticks: Array<number>;
 }
 
 /**
@@ -63,12 +67,12 @@ export interface YAxisScale {
  * largest balance. Recharts would otherwise pick its own uneven ticks inside the domain.
  */
 export const yAxisScale = (
-  values: readonly (number | null | undefined)[],
+  values: ReadonlyArray<number | null | undefined>,
   tickCount: number = CHART_AXIS_DEFAULTS.yTickCount,
 ): YAxisScale => {
   const [lo, hi] = niceYDomain(values, { padRatio: 0, tickCount });
   const step = niceStep((hi - lo) / Math.max(1, tickCount));
-  const ticks: number[] = [];
+  const ticks: Array<number> = [];
   // Rounded, so float steps (2.5k) never drift.
   for (let i = 0; lo + i * step <= hi + step / 1000; i += 1) {
     ticks.push(Math.round((lo + i * step) * 100) / 100);

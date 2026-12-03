@@ -1,6 +1,7 @@
 import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
-import { CHART_COLOR_ROLES, type ChartColorRole, chartColor } from "../../charts/chartColor";
+import { CHART_COLOR_ROLES, chartColor } from "../../charts/chartColor";
+import type { ChartColorRole } from "../../charts/chartColor";
 import { Money } from "../../primitives/Money/Money";
 import {
   chartLegendItem,
@@ -17,7 +18,7 @@ export type ChartSwatchStyle = "line" | "area" | "dashed";
 export type ChartSwatchColor = ChartColorRole | (string & {});
 
 const isRole = (color: string): color is ChartColorRole =>
-  (CHART_COLOR_ROLES as readonly string[]).includes(color);
+  (CHART_COLOR_ROLES as ReadonlyArray<string>).includes(color);
 
 /** Resolves a role name to its CSS variable; any other string is used as given. */
 export const resolveChartColor = (color: ChartSwatchColor): string =>
@@ -72,7 +73,7 @@ export interface ChartLegendItem {
 }
 
 export interface ChartLegendProps {
-  items: readonly ChartLegendItem[];
+  items: ReadonlyArray<ChartLegendItem>;
   /** Names the list for assistive tech. */
   label?: string;
   direction?: "horizontal" | "vertical";

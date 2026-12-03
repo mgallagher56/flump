@@ -43,7 +43,9 @@ const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null;
 const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 
 function set(out: Json, key: string, value: unknown): void {
-  if (value !== undefined) out[key] = value;
+  if (value !== undefined) {
+    out[key] = value;
+  }
 }
 
 const isPathSeparator = (char: string): boolean => char === "/" || char === "\\";
@@ -71,11 +73,17 @@ function redactSegment(segment: string): string {
     } catch {
       return REDACTED;
     }
-    if (next === decoded) break;
-    if (next.includes("@")) return REDACTED;
+    if (next === decoded) {
+      break;
+    }
+    if (next.includes("@")) {
+      return REDACTED;
+    }
     decoded = next;
   }
-  if (decoded !== segment && redactString(decoded) !== decoded) return REDACTED;
+  if (decoded !== segment && redactString(decoded) !== decoded) {
+    return REDACTED;
+  }
   return redactString(segment);
 }
 
@@ -89,7 +97,7 @@ const SECRET_SEGMENT_AFTER = /(^|[\\/])(invite|household[\\/]join)([\\/])[^\\/]+
 /** Redacts each path segment on its own, so long but harmless paths keep their shape. */
 function redactPath(path: string): string {
   return path
-    .replace(SECRET_SEGMENT_AFTER, `$1$2$3${REDACTED}`)
+    .replaceAll(SECRET_SEGMENT_AFTER, `$1$2$3${REDACTED}`)
     .split(/([\\/])/)
     .map((part) => redactSegment(part))
     .join("");
@@ -102,7 +110,9 @@ function redactPath(path: string): string {
  */
 function splitUrl(url: string): { origin: string; path: string } {
   const parts = URL_PARTS.exec(url);
-  if (parts === null) return { origin: "", path: stripQueryAndHash(url) };
+  if (parts === null) {
+    return { origin: "", path: stripQueryAndHash(url) };
+  }
   // Userinfo ends at the LAST '@' of the authority, so passwords containing '@' do not leak.
   const [, scheme = "", authority = "", rest = ""] = parts;
   const host = authority.replace(/^.*@/s, "");
@@ -152,22 +162,32 @@ function cleanFilename(file: string): string {
 function scrubRequest(request: Json): Json {
   const out: Json = {};
   const url = str(request.url);
-  if (url !== undefined) out.url = cleanUrl(url);
+  if (url !== undefined) {
+    out.url = cleanUrl(url);
+  }
   set(out, "method", str(request.method));
   const headers = request.headers;
   const ua = isObject(headers) ? str(headers["user-agent"] ?? headers["User-Agent"]) : undefined;
-  if (ua !== undefined) out.headers = { "user-agent": redactString(ua) };
+  if (ua !== undefined) {
+    out.headers = { "user-agent": redactString(ua) };
+  }
   return out;
 }
 
 function scrubContexts(contexts: unknown): Json | undefined {
-  if (!isObject(contexts)) return undefined;
+  if (!isObject(contexts)) {
+    return undefined;
+  }
   const out: Json = {};
   for (const [name, ctx] of Object.entries(contexts)) {
-    if (!CONTEXT_ALLOW.has(name) || !isObject(ctx)) continue;
+    if (!CONTEXT_ALLOW.has(name) || !isObject(ctx)) {
+      continue;
+    }
     const clean: Json = {};
     for (const [key, value] of Object.entries(ctx)) {
-      if (typeof value !== "string") continue;
+      if (typeof value !== "string") {
+        continue;
+      }
       const safeKey = SOFTWARE_CONTEXTS.has(name) && SOFTWARE_KEYS.has(key);
       clean[key] = !safeKey && isSensitiveKey(key) ? REDACTED : redactString(value);
     }
@@ -177,10 +197,14 @@ function scrubContexts(contexts: unknown): Json | undefined {
 }
 
 function scrubTags(tags: unknown): Json | undefined {
-  if (!isObject(tags)) return undefined;
+  if (!isObject(tags)) {
+    return undefined;
+  }
   const out: Json = {};
   for (const [key, value] of Object.entries(tags)) {
-    if (typeof value !== "string") continue;
+    if (typeof value !== "string") {
+      continue;
+    }
     out[key] = isSensitiveKey(key) && !SOFTWARE_TAGS.has(key) ? REDACTED : redactString(value);
   }
   return out;
@@ -189,40 +213,66 @@ function scrubTags(tags: unknown): Json | undefined {
 function scrubFrame(frame: Json): Json {
   const out: Json = {};
   const fn = str(frame.function);
-  if (fn !== undefined) out.function = redactString(fn);
+  if (fn !== undefined) {
+    out.function = redactString(fn);
+  }
   const mod = str(frame.module);
-  if (mod !== undefined) out.module = redactString(mod);
+  if (mod !== undefined) {
+    out.module = redactString(mod);
+  }
   const file = str(frame.filename) ?? str(frame.abs_path);
-  if (file !== undefined) out.filename = cleanFilename(file);
-  if (typeof frame.lineno === "number") out.lineno = frame.lineno;
-  if (typeof frame.colno === "number") out.colno = frame.colno;
-  if (typeof frame.in_app === "boolean") out.in_app = frame.in_app;
+  if (file !== undefined) {
+    out.filename = cleanFilename(file);
+  }
+  if (typeof frame.lineno === "number") {
+    out.lineno = frame.lineno;
+  }
+  if (typeof frame.colno === "number") {
+    out.colno = frame.colno;
+  }
+  if (typeof frame.in_app === "boolean") {
+    out.in_app = frame.in_app;
+  }
   return out;
 }
 
 function scrubMechanism(mechanism: Json): Json {
   const out: Json = {};
   set(out, "type", str(mechanism.type));
-  if (typeof mechanism.handled === "boolean") out.handled = mechanism.handled;
+  if (typeof mechanism.handled === "boolean") {
+    out.handled = mechanism.handled;
+  }
   const description = str(mechanism.description);
-  if (description !== undefined) out.description = redactString(description);
+  if (description !== undefined) {
+    out.description = redactString(description);
+  }
   return out;
 }
 
 function scrubException(ex: Json): Json {
   const out: Json = {};
   const type = str(ex.type);
-  if (type !== undefined) out.type = redactString(type);
+  if (type !== undefined) {
+    out.type = redactString(type);
+  }
   const value = str(ex.value);
-  if (value !== undefined) out.value = redactString(value);
-  if (isObject(ex.mechanism)) out.mechanism = scrubMechanism(ex.mechanism);
+  if (value !== undefined) {
+    out.value = redactString(value);
+  }
+  if (isObject(ex.mechanism)) {
+    out.mechanism = scrubMechanism(ex.mechanism);
+  }
   const frames = isObject(ex.stacktrace) ? ex.stacktrace.frames : undefined;
-  if (Array.isArray(frames)) out.stacktrace = { frames: frames.filter(isObject).map(scrubFrame) };
+  if (Array.isArray(frames)) {
+    out.stacktrace = { frames: frames.filter(isObject).map(scrubFrame) };
+  }
   return out;
 }
 
 function scrubSdk(sdk: unknown): Json | undefined {
-  if (!isObject(sdk)) return undefined;
+  if (!isObject(sdk)) {
+    return undefined;
+  }
   const out: Json = {};
   set(out, "name", str(sdk.name));
   set(out, "version", str(sdk.version));
@@ -238,19 +288,29 @@ function scrubEventUnsafe(e: Json): Json {
     out.timestamp = e.timestamp;
   }
   set(out, "sdk", scrubSdk(e.sdk));
-  if (isObject(e.request)) out.request = scrubRequest(e.request);
+  if (isObject(e.request)) {
+    out.request = scrubRequest(e.request);
+  }
   set(out, "contexts", scrubContexts(e.contexts));
   set(out, "tags", scrubTags(e.tags));
   const message = str(e.message);
-  if (message !== undefined) out.message = redactString(message);
+  if (message !== undefined) {
+    out.message = redactString(message);
+  }
   const transaction = str(e.transaction);
-  if (transaction !== undefined) out.transaction = cleanTransaction(transaction);
+  if (transaction !== undefined) {
+    out.transaction = cleanTransaction(transaction);
+  }
   if (isObject(e.logentry)) {
     const logentry: Json = {};
     const lm = str(e.logentry.message);
     const lf = str(e.logentry.formatted);
-    if (lm !== undefined) logentry.message = redactString(lm);
-    if (lf !== undefined) logentry.formatted = redactString(lf);
+    if (lm !== undefined) {
+      logentry.message = redactString(lm);
+    }
+    if (lf !== undefined) {
+      logentry.formatted = redactString(lf);
+    }
     out.logentry = logentry;
   }
   if (isObject(e.exception)) {
@@ -271,7 +331,9 @@ function scrubEventUnsafe(e: Json): Json {
  */
 export function scrubEvent<T extends ScrubEvent>(event: T): T | null {
   try {
-    if (!isObject(event)) return null;
+    if (!isObject(event)) {
+      return null;
+    }
     return scrubEventUnsafe(event) as T;
   } catch {
     return null;
@@ -282,16 +344,24 @@ const NETWORK_CATEGORIES = new Set(["http", "fetch", "xhr", "navigation"]);
 
 function scrubBreadcrumbUnsafe(crumb: Json): Json | null {
   const category = str(crumb.category) ?? "";
-  if (!NETWORK_CATEGORIES.has(category)) return null;
+  if (!NETWORK_CATEGORIES.has(category)) {
+    return null;
+  }
   const data = isObject(crumb.data) ? crumb.data : {};
   const kept: Json = {};
   const method = str(data.method);
-  if (method !== undefined && /^[A-Z]+$/.test(method)) kept.method = method;
+  if (method !== undefined && /^[A-Z]+$/.test(method)) {
+    kept.method = method;
+  }
   const status = data.status_code;
-  if (typeof status === "number" && Number.isFinite(status)) kept.status_code = status;
+  if (typeof status === "number" && Number.isFinite(status)) {
+    kept.status_code = status;
+  }
   for (const key of ["url", "from", "to"]) {
     const v = str(data[key]);
-    if (v !== undefined) kept[key] = cleanPath(v);
+    if (v !== undefined) {
+      kept[key] = cleanPath(v);
+    }
   }
   const out: Json = { category };
   set(out, "type", ident(crumb.type));
@@ -305,7 +375,9 @@ function scrubBreadcrumbUnsafe(crumb: Json): Json | null {
 
 export function scrubBreadcrumb<T extends ScrubBreadcrumb>(crumb: T): T | null {
   try {
-    if (!isObject(crumb)) return null;
+    if (!isObject(crumb)) {
+      return null;
+    }
     return scrubBreadcrumbUnsafe(crumb) as T | null;
   } catch {
     return null;

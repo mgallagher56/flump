@@ -10,25 +10,20 @@
  */
 import type { UkTaxYear } from "../types.js";
 import { calculateEmployerNISavings, calculateUkTax } from "../uk-tax.js";
-import {
-  runUkTaxVectors,
-  UK_TAX_VECTORS,
-  type UkTaxVector,
-  type UkTaxVectorKind,
-  type UkTaxVectorRunResult,
-} from "./uk-tax.vectors.js";
+import { runUkTaxVectors, UK_TAX_VECTORS } from "./uk-tax.vectors.js";
+import type { UkTaxVector, UkTaxVectorKind, UkTaxVectorRunResult } from "./uk-tax.vectors.js";
 
 /** The vector kinds the engine check runs, in the order they are reported. */
 export const ENGINE_CHECK_KINDS = [
   "incomeTax",
   "giftAid",
   "employerNiSaving",
-] as const satisfies readonly UkTaxVectorKind[];
+] as const satisfies ReadonlyArray<UkTaxVectorKind>;
 
 type EngineCheckKind = (typeof ENGINE_CHECK_KINDS)[number];
 
 const isCheckedKind = (kind: UkTaxVectorKind): kind is EngineCheckKind =>
-  (ENGINE_CHECK_KINDS as readonly UkTaxVectorKind[]).includes(kind);
+  (ENGINE_CHECK_KINDS as ReadonlyArray<UkTaxVectorKind>).includes(kind);
 
 function evaluate(vector: UkTaxVector): number {
   const taxYear = vector.taxYear as UkTaxYear;
@@ -65,7 +60,7 @@ function evaluate(vector: UkTaxVector): number {
  * matches every hand-derived value to within half a penny.
  */
 export function runEngineCheck(
-  vectors: readonly UkTaxVector[] = UK_TAX_VECTORS,
+  vectors: ReadonlyArray<UkTaxVector> = UK_TAX_VECTORS,
 ): UkTaxVectorRunResult {
   return runUkTaxVectors(
     vectors.filter((v) => isCheckedKind(v.kind)),

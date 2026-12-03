@@ -3,11 +3,11 @@ import { describe, expect, it } from "vite-plus/test";
 import { ENTITIES } from "../config/typeorm.options";
 import {
   describeRetentionReport,
-  type Queryable,
   RETENTION_POLICIES,
   RetentionLockNotReleasedError,
   runRetentionPurge,
 } from "./retention";
+import type { Queryable } from "./retention";
 
 /** Tables whose expires_at is not a retention date, with the reason. */
 const EXPIRES_AT_NOT_RETENTION: Record<string, string> = {
@@ -79,14 +79,16 @@ describe("retention and the audit_events delete guard (SEC-F)", () => {
   const other = RETENTION_POLICIES.filter((p) => p.name === "import_batches");
 
   /** Records each statement's first words; `failDelete` makes the DELETE throw. */
-  function fakeDb(failDelete = false): { db: Queryable; calls: string[] } {
-    const calls: string[] = [];
+  function fakeDb(failDelete = false): { db: Queryable; calls: Array<string> } {
+    const calls: Array<string> = [];
     const db: Queryable = {
       query: async (sql, params) => {
         const text = sql.trim();
         if (text.startsWith("WITH doomed")) {
           calls.push("DELETE");
-          if (failDelete) throw new Error("delete refused");
+          if (failDelete) {
+            throw new Error("delete refused");
+          }
           return [];
         }
         if (text.includes("set_config")) {
@@ -97,9 +99,15 @@ describe("retention and the audit_events delete guard (SEC-F)", () => {
           calls.push(`RECORD ${text.includes("'failed'") ? "failed" : "ok"}`);
           return [];
         }
-        if (text.includes("pg_try_advisory_lock")) return [{ locked: true }];
-        if (text.includes("to_regclass")) return [{ t: "x" }];
-        if (text.includes("count(*)")) return [{ n: 0 }];
+        if (text.includes("pg_try_advisory_lock")) {
+          return [{ locked: true }];
+        }
+        if (text.includes("to_regclass")) {
+          return [{ t: "x" }];
+        }
+        if (text.includes("count(*)")) {
+          return [{ n: 0 }];
+        }
         if (text.includes("pg_advisory_unlock")) {
           calls.push("UNLOCK");
           return [];
@@ -150,20 +158,30 @@ describe("retention and the audit_events delete guard (SEC-F)", () => {
   });
 
   /** Unlock fails `failures` times; records ROLLBACK and each unlock attempt. */
-  function unlockFails(failures: number): { db: Queryable; calls: string[] } {
-    const calls: string[] = [];
+  function unlockFails(failures: number): { db: Queryable; calls: Array<string> } {
+    const calls: Array<string> = [];
     let left = failures;
     const db: Queryable = {
       query: async (sql) => {
-        if (sql.includes("pg_try_advisory_lock")) return [{ locked: true }];
-        if (sql.includes("to_regclass")) return [{ t: null }];
-        if (sql.includes("count(*)")) return [{ n: 0 }];
+        if (sql.includes("pg_try_advisory_lock")) {
+          return [{ locked: true }];
+        }
+        if (sql.includes("to_regclass")) {
+          return [{ t: null }];
+        }
+        if (sql.includes("count(*)")) {
+          return [{ n: 0 }];
+        }
         if (sql.includes("pg_advisory_unlock")) {
           calls.push("UNLOCK");
-          if (left-- > 0) throw new Error("current transaction is aborted");
+          if (left-- > 0) {
+            throw new Error("current transaction is aborted");
+          }
           return [];
         }
-        if (sql.trim() === "ROLLBACK") calls.push("ROLLBACK");
+        if (sql.trim() === "ROLLBACK") {
+          calls.push("ROLLBACK");
+        }
         return [];
       },
     };

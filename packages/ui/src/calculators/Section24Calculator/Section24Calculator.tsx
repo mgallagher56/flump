@@ -1,8 +1,5 @@
-import {
-  calculateSection24LandlordTax,
-  type OnboardingSeedPayload,
-  persistOnboardingSeed,
-} from "@flump/finance-engine";
+import { calculateSection24LandlordTax, persistOnboardingSeed } from "@flump/finance-engine";
+import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
 import { useMemo, useState } from "react";
@@ -88,7 +85,7 @@ export type Section24SeedPayload = OnboardingSeedPayload & {
   annualIncome: number;
   initialCashSavings: number;
   mortgageBalance: number;
-  inferredModules: string[];
+  inferredModules: Array<string>;
   timestamp: number;
 };
 
@@ -117,8 +114,8 @@ export const Section24Calculator: FC<Section24CalculatorProps> = ({
   ctaText = SECTION24_DEFAULT_CTA,
   persistSeed = true,
   initialRentalIncome = 18_000,
-  initialMortgageInterest = 8_000,
-  initialAllowableExpenses = 2_000,
+  initialMortgageInterest = 8000,
+  initialAllowableExpenses = 2000,
   initialOtherIncome = 60_000,
   embedded = false,
 }) => {
@@ -155,11 +152,13 @@ export const Section24Calculator: FC<Section24CalculatorProps> = ({
     const payload: Section24SeedPayload = {
       annualIncome: otherIncome,
       initialCashSavings: 500,
-      mortgageBalance: 200000,
+      mortgageBalance: 200_000,
       inferredModules: ["tax", "mortgage", "forecast"],
       timestamp: Date.now(),
     };
-    if (persistSeed) persistOnboardingSeed(payload);
+    if (persistSeed) {
+      persistOnboardingSeed(payload);
+    }
     if (onSaveAndContinue) {
       onSaveAndContinue(payload);
     } else if (typeof window !== "undefined") {

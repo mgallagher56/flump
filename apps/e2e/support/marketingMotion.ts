@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type BrowserContext, expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 /**
  * Makes the context a browser without WebGL: a canvas gives no WebGL context, so the scene's power
@@ -19,10 +20,12 @@ export async function withoutWebgl(context: BrowserContext): Promise<void> {
     HTMLCanvasElement.prototype.getContext = function (
       this: HTMLCanvasElement,
       kind: string,
-      ...rest: unknown[]
+      ...rest: Array<unknown>
     ) {
-      if (kind === "webgl" || kind === "webgl2" || kind === "experimental-webgl") return null;
-      return (original as (...args: unknown[]) => RenderingContext | null).call(
+      if (kind === "webgl" || kind === "webgl2" || kind === "experimental-webgl") {
+        return null;
+      }
+      return (original as (...args: Array<unknown>) => RenderingContext | null).call(
         this,
         kind,
         ...rest,
@@ -75,8 +78,9 @@ export async function untilStill(page: Page, selector: string, timeout = 15_000)
           els
             .map((el) => {
               let opacity = 1;
-              for (let node: Element | null = el; node; node = node.parentElement)
+              for (let node: Element | null = el; node; node = node.parentElement) {
                 opacity *= Number(getComputedStyle(node).opacity);
+              }
               const r = el.getBoundingClientRect();
               const text = el.hasAttribute("data-count") ? el.textContent : "";
               return `${opacity.toFixed(2)},${Math.round(r.left)},${Math.round(r.top + scrollY)},${getComputedStyle(el).visibility},${text}`;
@@ -100,13 +104,15 @@ export async function scrollToFoot(page: Page): Promise<void> {
     const left = await page.evaluate(
       () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY,
     );
-    if (left <= 1) return;
+    if (left <= 1) {
+      return;
+    }
     await scrollInSteps(page, Math.min(left, 700), 4, 40);
   }
 }
 
 /** axe at WCAG 2.2 AA in the page's current theme. Returns each violation as "rule: targets". */
-export async function axeViolations(page: Page): Promise<string[]> {
+export async function axeViolations(page: Page): Promise<Array<string>> {
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -125,13 +131,15 @@ export async function axeViolations(page: Page): Promise<string[]> {
  * rendering (`content-visibility: auto`), so a colour transition there never runs. axe reads only
  * the final colours. Returns each violation as "rule: targets", prefixed with its theme.
  */
-export async function axeBothThemes(page: Page): Promise<string[]> {
-  const found: string[] = [];
+export async function axeBothThemes(page: Page): Promise<Array<string>> {
+  const found: Array<string> = [];
   await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    for (const violation of await axeViolations(page)) found.push(`${theme} ${violation}`);
+    for (const violation of await axeViolations(page)) {
+      found.push(`${theme} ${violation}`);
+    }
   }
   return found;
 }

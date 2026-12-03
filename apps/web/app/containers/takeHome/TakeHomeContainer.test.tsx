@@ -8,7 +8,7 @@ const profileState: { profile: Record<string, unknown> } = { profile: {} };
 const storeState: { profile: Record<string, unknown> | null } = { profile: null };
 
 const SAVED_PROFILE = {
-  annualSalary: 45000,
+  annualSalary: 45_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   pensionPercent: 5,
@@ -66,7 +66,7 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     const { container, rerender } = render(<TakeHomeContainer />);
     // £45,000 a year is £3,750 a month before tax.
     expect(container.textContent).toContain("£3,750");
-    profileState.profile = { ...SAVED_PROFILE, annualSalary: 60000 };
+    profileState.profile = { ...SAVED_PROFILE, annualSalary: 60_000 };
     rerender(<TakeHomeContainer />);
     // £60,000 a year is £5,000 a month before tax.
     expect(container.textContent).toContain("£5,000");
@@ -89,7 +89,9 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     const { container } = render(<TakeHomeContainer />);
     const money = findFigures(container).filter((f) => f.kind === "money");
     expect(money.length).toBeGreaterThan(0);
-    for (const f of money) expect(f.text).not.toMatch(/\.\d{2}\b/);
+    for (const f of money) {
+      expect(f.text).not.toMatch(/\.\d{2}\b/);
+    }
     expect(container.textContent).not.toMatch(/£[\d,]+\.\d{2}\b/);
   });
 
@@ -100,7 +102,9 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     // The table repeats the strip, so it waits behind the disclosure.
     expect(screen.queryByRole("table", { name: "Where your pay goes each month" })).toBeNull();
     let card: HTMLElement | null = screen.getByText("Monthly take-home pay");
-    while (card && !/£/.test(card.textContent ?? "")) card = card.parentElement;
+    while (card && !/£/.test(card.textContent ?? "")) {
+      card = card.parentElement;
+    }
     const amount = /£[\d,]+/.exec(card?.textContent ?? "")?.[0];
     expect(amount).toBeDefined();
     expect(findFigures(container).filter((f) => f.text === amount)).toHaveLength(1);

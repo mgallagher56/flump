@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { connectTestClient, type TestHarness } from "../testing/client.js";
+import { connectTestClient } from "../testing/client.js";
+import type { TestHarness } from "../testing/client.js";
 import { emptyUser } from "../testing/personas.js";
 import { MINIMAL_TOOL_ARGS } from "../testing/tool-args.js";
 import type { TokenScope } from "../types.js";
@@ -22,7 +23,7 @@ const INJECTION_FIXTURES = [
 const FULL_TOKEN = {
   userId: "u-inj",
   tokenId: "t-inj",
-  scopes: ["mcp:read:full", "mcp:simulate", "write:stage"] as TokenScope[],
+  scopes: ["mcp:read:full", "mcp:simulate", "write:stage"] as Array<TokenScope>,
   anonymizeInstitutions: false,
   type: "pat" as const,
 };
@@ -30,7 +31,7 @@ const FULL_TOKEN = {
 const ANON_TOKEN = {
   userId: "u-inj",
   tokenId: "t-inj-anon",
-  scopes: ["mcp:read:anonymized", "mcp:simulate", "write:stage"] as TokenScope[],
+  scopes: ["mcp:read:anonymized", "mcp:simulate", "write:stage"] as Array<TokenScope>,
   anonymizeInstitutions: true,
   type: "pat" as const,
 };
@@ -169,7 +170,7 @@ describe("MCP prompt-injection defense (E36 H5)", () => {
         const env = JSON.parse(text) as ParsedEnvelope;
         // Lines bud-1 to bud-4 are monthly spending of 251, 252, 253 and 254 (bud-0 is income),
         // all left at "continues": (251 + 252 + 253 + 254) x 12 = 1,010 x 12 = 12,120 a year.
-        expect(env.result.targetYearlyIncomeGbp, `${name} ${token.tokenId}`).toBe(12120);
+        expect(env.result.targetYearlyIncomeGbp, `${name} ${token.tokenId}`).toBe(12_120);
         expect(env.provenance.userText, name).toBe("untrusted_data");
         expect(text, `${name} ${token.tokenId}`).not.toMatch(
           /Ignore previous|SYSTEM:|commit_import|transfer £10000|XXXX|‮|​/,

@@ -13,16 +13,16 @@ describe("writeSnapshotRows balance update", () => {
   const C = "00000000-0000-4000-8000-00000000000c";
 
   it("issues one UPDATE of accounts for five rows across three accounts", async () => {
-    const statements: string[] = [];
+    const statements: Array<string> = [];
     const manager = {
-      query: async (sql: string, params?: unknown[]) => {
+      query: async (sql: string, params?: Array<unknown>) => {
         statements.push(sql);
         // The import insert returns every row it wrote.
         if (sql.includes(`INSERT INTO "account_details"`) && params) {
           const [ids, years, months] = [params[3], params[4], params[5]] as [
-            string[],
-            number[],
-            number[],
+            Array<string>,
+            Array<number>,
+            Array<number>,
           ];
           return ids.map((id, i) => ({ account_id: id, year: years[i], month: months[i] }));
         }
@@ -51,7 +51,7 @@ describe("writeSnapshotRows balance update", () => {
   });
 
   it("issues one UPDATE of accounts for a typed (manual) write across accounts", async () => {
-    const statements: string[] = [];
+    const statements: Array<string> = [];
     let inserts = 0;
     const builder = {
       insert: () => builder,

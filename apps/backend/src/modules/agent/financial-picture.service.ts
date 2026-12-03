@@ -1,11 +1,11 @@
-import {
-  type TaxRecord as EngineTaxRecord,
-  type LoadedFinancialPicture,
-  loadFinancialPicture,
-  type PictureRowSource,
-  type RawAccount,
-  type RawAccountDetail,
-  type UserProfileData,
+import { loadFinancialPicture } from "@flump/finance-engine";
+import type {
+  TaxRecord as EngineTaxRecord,
+  LoadedFinancialPicture,
+  PictureRowSource,
+  RawAccount,
+  RawAccountDetail,
+  UserProfileData,
 } from "@flump/finance-engine";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -13,7 +13,8 @@ import type { FindOptionsSelect, Repository } from "typeorm";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { FinanceService } from "../finance/finance.service";
-import { type ProfileView, UserProfileService } from "../profile/user-profile.service";
+import { UserProfileService } from "../profile/user-profile.service";
+import type { ProfileView } from "../profile/user-profile.service";
 
 /** The profile as the engine reads it: the wire shape, dates as ISO strings. */
 const isoOf = (value: unknown): string | undefined =>
@@ -65,9 +66,9 @@ export class FinancialPictureService {
     return {
       profile: async () =>
         wireProfile(await this.userProfileService.getProfile(userId)) as Partial<UserProfileData>,
-      accounts: async () => (await this.financeService.getAccounts(userId)) as RawAccount[],
+      accounts: async () => (await this.financeService.getAccounts(userId)) as Array<RawAccount>,
       accountDetails: async () =>
-        (await this.financeService.getAccountDetails(userId)) as unknown as RawAccountDetail[],
+        (await this.financeService.getAccountDetails(userId)) as unknown as Array<RawAccountDetail>,
       // Whole entities: the context pack keeps `notes`, which the picture itself never reads.
       budgetEntries: () =>
         this.budgetEntryRepository.find({ where: { userId }, order: { createdAt: "ASC" } }),
@@ -76,7 +77,7 @@ export class FinancialPictureService {
           where: { userId },
           select: TAX_RECORD_COLUMNS,
           order: { date: "DESC" },
-        })) as unknown as EngineTaxRecord[],
+        })) as unknown as Array<EngineTaxRecord>,
     };
   }
 

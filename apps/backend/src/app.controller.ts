@@ -3,7 +3,8 @@ import { Controller, Get, HttpCode, Inject, Res } from "@nestjs/common";
 import type { Response } from "express";
 import { AppService } from "./app.service";
 import { isBetaInviteOnly } from "./auth/beta-access";
-import { BOOT_CONFIG, type BootConfig } from "./config/config.module";
+import { BOOT_CONFIG } from "./config/config.module";
+import type { BootConfig } from "./config/config.module";
 
 @Controller()
 export class AppController {

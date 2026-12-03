@@ -1,11 +1,7 @@
 import { DEVICE_LOCK_KEY, OFFLINE_CACHE_KEY, THEME_KEY } from "../device/storageKeys";
 import { deviceKeys } from "./deviceKeys";
-import {
-  INSTALL_MARKER_KEY,
-  INSTALL_MARKER_VALUE,
-  type PreferencesLike,
-  wipeAfterReinstall,
-} from "./reinstall";
+import { INSTALL_MARKER_KEY, INSTALL_MARKER_VALUE, wipeAfterReinstall } from "./reinstall";
+import type { PreferencesLike } from "./reinstall";
 
 function preferences(initial: Record<string, unknown> = {}) {
   const values = { ...initial };
@@ -46,7 +42,7 @@ describe("wipeAfterReinstall", () => {
 
   it("first launch of an installation (no marker): clears the store, then sets the marker", async () => {
     const prefs = preferences();
-    const order: string[] = [];
+    const order: Array<string> = [];
     const tokens = {
       clear: jest.fn(async () => {
         order.push(`clear, marker ${String(prefs.values[INSTALL_MARKER_KEY])}`);
@@ -124,7 +120,9 @@ describe("the device keys after a reinstall (E12 S9)", () => {
       getItemAsync: jest.fn(async () => null),
       setItemAsync: jest.fn(async () => {}),
       deleteItemAsync: jest.fn(async (key: string) => {
-        if (key === DEVICE_LOCK_KEY) throw new Error("busy");
+        if (key === DEVICE_LOCK_KEY) {
+          throw new Error("busy");
+        }
       }),
     };
     await wipeAfterReinstall(prefs, tokens, deviceKeys(store, 7));

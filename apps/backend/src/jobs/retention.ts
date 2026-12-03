@@ -20,7 +20,7 @@ import { allowAuditDelete } from "../audit/audit-delete-guard";
  * (BEGIN, the delete reason, the delete, COMMIT) must all run on the same connection.
  */
 export interface Queryable {
-  query(sql: string, params?: unknown[]): Promise<unknown>;
+  query(sql: string, params?: Array<unknown>): Promise<unknown>;
 }
 
 export interface RetentionPolicy {
@@ -44,7 +44,7 @@ export interface RetentionPolicy {
 }
 
 /** Ruling D4: audit records 13 months, import batches 30 days, inactive accounts 24 months. */
-export const RETENTION_POLICIES: readonly RetentionPolicy[] = [
+export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
   {
     name: "audit_events",
     table: "audit_events",
@@ -247,7 +247,7 @@ const INACTIVE_ACCOUNT_WHERE = `"last_active_at" < $1::timestamptz - interval '2
 
 const RETENTION_BATCH_SIZE = 5000;
 /** pg advisory lock key for the purge ("BE06" in ASCII), so overlapping runs skip. */
-export const RETENTION_LOCK_KEY = 0x42453036;
+export const RETENTION_LOCK_KEY = 0x42_45_30_36;
 
 type RetentionTrigger = "schedule" | "command";
 
@@ -329,7 +329,9 @@ export async function purgeTable(
   for (;;) {
     const deleted = await batch(db, policy, now);
     total += deleted;
-    if (deleted < RETENTION_BATCH_SIZE) return total;
+    if (deleted < RETENTION_BATCH_SIZE) {
+      return total;
+    }
   }
 }
 
@@ -337,12 +339,16 @@ const RUNS_TABLE = "retention_runs";
 
 /** When the last complete run finished, or null when none has (or the table is missing). */
 export async function readLastRetentionSuccess(db: Queryable): Promise<Date | null> {
-  if (!(await tableExists(db, RUNS_TABLE))) return null;
+  if (!(await tableExists(db, RUNS_TABLE))) {
+    return null;
+  }
   const [row] = rowsOf(
     await db.query(`SELECT "last_success_at" AS at FROM "${RUNS_TABLE}" WHERE "id" = 1`),
   );
   const at = row?.at;
-  if (at instanceof Date) return at;
+  if (at instanceof Date) {
+    return at;
+  }
   return typeof at === "string" ? new Date(at) : null;
 }
 
@@ -353,7 +359,9 @@ async function recordSuccess(
   deleted: Record<string, number>,
   inactiveAccountsDue: number,
 ): Promise<void> {
-  if (!(await tableExists(db, RUNS_TABLE))) return;
+  if (!(await tableExists(db, RUNS_TABLE))) {
+    return;
+  }
   await db.query(
     `INSERT INTO "${RUNS_TABLE}"
        ("id", "last_attempt_at", "last_outcome", "last_trigger", "last_success_at", "last_deleted", "inactive_accounts_due")
@@ -369,7 +377,9 @@ async function recordSuccess(
 
 /** A failed run keeps the last success (its time and counts) and marks the attempt failed. */
 async function recordFailure(db: Queryable, now: Date, trigger: RetentionTrigger): Promise<void> {
-  if (!(await tableExists(db, RUNS_TABLE))) return;
+  if (!(await tableExists(db, RUNS_TABLE))) {
+    return;
+  }
   await db.query(
     `INSERT INTO "${RUNS_TABLE}" ("id", "last_attempt_at", "last_outcome", "last_trigger")
      VALUES (1, $1, 'failed', $2)
@@ -387,7 +397,7 @@ async function recordFailure(db: Queryable, now: Date, trigger: RetentionTrigger
 export async function runRetentionPurge(
   db: Queryable,
   now: Date = new Date(),
-  policies: readonly RetentionPolicy[] = RETENTION_POLICIES,
+  policies: ReadonlyArray<RetentionPolicy> = RETENTION_POLICIES,
   options: RetentionRunOptions = {},
 ): Promise<RetentionReport> {
   const trigger = options.trigger ?? "command";
@@ -465,12 +475,15 @@ export async function discardConnection(
 ): Promise<void> {
   const discard = (runner as { releasePostgresConnection?: (err: Error) => Promise<void> })
     .releasePostgresConnection;
-  if (typeof discard === "function") await discard.call(runner, error);
-  else await runner.release();
+  if (typeof discard === "function") {
+    await discard.call(runner, error);
+  } else {
+    await runner.release();
+  }
 }
 
 /** One line per policy plus the inactive count: names and counts only, never ids. */
-export function describeRetentionReport(report: RetentionReport): string[] {
+export function describeRetentionReport(report: RetentionReport): Array<string> {
   if (report.skipped) {
     return [
       report.skipReason === "recent"

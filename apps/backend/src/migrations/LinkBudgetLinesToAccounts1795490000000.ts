@@ -100,7 +100,9 @@ export class LinkBudgetLinesToAccounts1795490000000 implements MigrationInterfac
     const columns: Array<{ column_name: string }> = await queryRunner.query(
       `SELECT "column_name" FROM information_schema.columns WHERE "table_schema" = current_schema() AND "table_name" = 'budget_entries' AND "column_name" = '${LINK_ACCOUNT_COLUMN}'`,
     );
-    if (columns.length === 0) return;
+    if (columns.length === 0) {
+      return;
+    }
     await queryRunner.query("SET LOCAL lock_timeout = '10s'");
     await queryRunner.query(`LOCK TABLE "accounts" IN ACCESS EXCLUSIVE MODE`);
     await queryRunner.query(`LOCK TABLE "budget_entries" IN ACCESS EXCLUSIVE MODE`);

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { SectionHeader } from "./SectionHeader";
@@ -10,7 +11,7 @@ const HIDDEN = { includeHiddenElements: true } as const;
 interface HostNode {
   type: string;
   props: Record<string, unknown>;
-  children: HostNode[] | null;
+  children: Array<HostNode> | null;
 }
 /** The stamp's glyph group: the one react-native-svg group with a stroke width (IconTile's test). */
 function glyphStroke(): unknown {
@@ -23,7 +24,7 @@ function glyphStroke(): unknown {
 /** react-native-svg hands a solid colour to native as an unsigned ARGB integer. */
 const brush = (hex: string) => ({
   type: 0,
-  payload: (0xff000000 | Number.parseInt(hex.slice(1), 16)) >>> 0,
+  payload: (0xff_00_00_00 | Number.parseInt(hex.slice(1), 16)) >>> 0,
 });
 const boxOf = (testID: string) =>
   StyleSheet.flatten(screen.getByTestId(testID, HIDDEN).props.style) as ViewStyle;

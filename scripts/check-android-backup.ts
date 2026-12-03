@@ -23,8 +23,11 @@ const attr = (manifest: string, name: string): string | undefined => {
 };
 
 /** Each section that backs up shared preferences must exclude the secure store. */
-export function rulesExcludeSecureStore(xml: string, sections: readonly string[]): string[] {
-  const problems: string[] = [];
+export function rulesExcludeSecureStore(
+  xml: string,
+  sections: ReadonlyArray<string>,
+): Array<string> {
+  const problems: Array<string> = [];
   const excludes = /<exclude\s+domain="sharedpref"\s+path="SecureStore(?:\.xml)?"\s*\/>/;
   for (const section of sections) {
     const body = xml.match(new RegExp(`<${section}\\b[^>]*>([\\s\\S]*?)</${section}>`))?.[1];
@@ -40,9 +43,11 @@ export function rulesExcludeSecureStore(xml: string, sections: readonly string[]
 export function checkBackup(
   manifest: string,
   readRule: (name: string) => string | undefined,
-): BackupFinding[] {
-  if (attr(manifest, "allowBackup") === "false") return [];
-  const findings: BackupFinding[] = [];
+): Array<BackupFinding> {
+  if (attr(manifest, "allowBackup") === "false") {
+    return [];
+  }
+  const findings: Array<BackupFinding> = [];
   const pairs = [
     ["fullBackupContent", ["full-backup-content"]],
     ["dataExtractionRules", ["cloud-backup", "device-transfer"]],
@@ -83,13 +88,17 @@ if (import.meta.main) {
   const readRule = (name: string) => {
     for (const dir of [join(androidDir, "app/src/main/res/xml"), libraryRes]) {
       const path = join(dir, `${name}.xml`);
-      if (existsSync(path)) return readFileSync(path, "utf8");
+      if (existsSync(path)) {
+        return readFileSync(path, "utf8");
+      }
     }
     return undefined;
   };
   const findings = checkBackup(readFileSync(manifestPath, "utf8"), readRule);
   if (findings.length > 0) {
-    for (const f of findings) console.error(`check-android-backup: ${f.problem}`);
+    for (const f of findings) {
+      console.error(`check-android-backup: ${f.problem}`);
+    }
     process.exit(1);
   }
   console.log(

@@ -271,7 +271,7 @@ describe("<ProfileTab />", () => {
     const salary = screen.getByLabelText("Yearly salary before tax");
     fireEvent.change(salary, { target: { value: "48000" } });
     fireEvent.blur(salary);
-    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith({ annualSalary: 48000 }));
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith({ annualSalary: 48_000 }));
   });
 
   it("describes Self Assessment as income and expense records", () => {

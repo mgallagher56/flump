@@ -1,10 +1,11 @@
-import { compareAvalancheAndSnowball, type DebtItem } from "@flump/finance-engine/debt";
+import { compareAvalancheAndSnowball } from "@flump/finance-engine/debt";
+import type { DebtItem } from "@flump/finance-engine/debt";
 import type { PayExtraToolProps } from "./PayExtraTool";
 
 const noop = () => {};
 
 /** The home owner's two debts (personas.ts HOMEOWNER): 8,400 at 7.9% and 1,200 at 22.9%. */
-export const OWNER_DEBTS: DebtItem[] = [
+export const OWNER_DEBTS: Array<DebtItem> = [
   {
     id: "car",
     name: "Car loan",

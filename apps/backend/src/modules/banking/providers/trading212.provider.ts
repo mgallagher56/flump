@@ -5,9 +5,9 @@ import {
   asRecord,
   BankMalformedResponseError,
   optionalString,
-  type ProviderCallContext,
   providerFetchJson,
 } from "@flump/banking/server";
+import type { ProviderCallContext } from "@flump/banking/server";
 import { Injectable } from "@nestjs/common";
 import { authorizationCodeForm, refreshTokenForm, requestOAuthToken } from "./oauth-token";
 import type {
@@ -38,7 +38,7 @@ export class Trading212Provider implements BankProvider {
       client_id: clientId,
       redirect_uri: redirectUri,
       response_type: "code",
-      state: state,
+      state,
     });
     return `https://live.trading212.com/oauth/authorize?${params.toString()}`;
   }
@@ -76,7 +76,7 @@ export class Trading212Provider implements BankProvider {
   async fetchAccounts(
     accessToken: string,
     options?: ProviderCallOptions,
-  ): Promise<ProviderAccount[]> {
+  ): Promise<Array<ProviderAccount>> {
     // The portfolio total (cash plus holdings) is the balance. A failed or unreadable answer fails
     // the fetch (audit H2): it is never reported as 0.
     const cashCtx = ctx("fetch balance", options?.signal);
@@ -123,7 +123,7 @@ export class Trading212Provider implements BankProvider {
     accessToken: string,
     _externalAccountId: string,
     options?: ProviderCallOptions,
-  ): Promise<ProviderTransaction[]> {
+  ): Promise<Array<ProviderTransaction>> {
     const txCtx = ctx("fetch transactions", options?.signal);
     const body = await providerFetchJson(
       `${BASE}/api/v0/equity/history/orders?limit=50`,
@@ -132,10 +132,12 @@ export class Trading212Provider implements BankProvider {
     );
     const list = Array.isArray(body) ? body : asRecord(body, "body", txCtx).items;
 
-    const transactions: ProviderTransaction[] = [];
+    const transactions: Array<ProviderTransaction> = [];
     for (const raw of asArray(list, "items", txCtx)) {
       const order = asRecord(raw, "items[]", txCtx);
-      if (order.status !== "FILLED") continue;
+      if (order.status !== "FILLED") {
+        continue;
+      }
       // Order `type` is MARKET, LIMIT, STOP or STOP_LIMIT; the side is the sign of the quantity
       // (negative for a sale).
       const quantity = asFiniteNumber(

@@ -245,7 +245,7 @@ describe("MarginalRateExplorer", () => {
     fireEvent.change(screen.getByLabelText("Pay before tax a year"), {
       target: { value: "60000" },
     });
-    expect(onChange).toHaveBeenCalledWith("grossPay", 60000);
+    expect(onChange).toHaveBeenCalledWith("grossPay", 60_000);
   });
 
   it("pre-fills the extra pension at £1,000 and previews it", () => {
@@ -435,14 +435,14 @@ describe("explorerScenario", () => {
   it("passes the bonus, the pension and the number of children to the engine", () => {
     const scenario = explorerScenario({
       ...DEFAULTS_2026,
-      bonus: 5_000,
+      bonus: 5000,
       pensionMethod: "net-pay",
-      pensionAmount: 2_400,
+      pensionAmount: 2400,
       childBenefit: true,
       children: 3,
     });
-    expect(scenario.bonus).toBe(5_000);
-    expect(scenario.pension).toEqual({ method: "net-pay", amount: 2_400 });
+    expect(scenario.bonus).toBe(5000);
+    expect(scenario.pension).toEqual({ method: "net-pay", amount: 2400 });
     expect(scenario.childBenefit).toEqual({ children: 3 });
   });
 

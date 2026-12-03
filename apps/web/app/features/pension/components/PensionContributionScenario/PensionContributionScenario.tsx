@@ -1,4 +1,5 @@
-import { contributionMonthlyFromPercent, type ProfileFacts } from "@flump/finance-engine";
+import { contributionMonthlyFromPercent } from "@flump/finance-engine";
+import type { ProfileFacts } from "@flump/finance-engine";
 import {
   DELTA_PANEL_COPY,
   ProjectionNotice,
@@ -6,7 +7,8 @@ import {
   SimulatorSplitLayout,
   SliderField,
 } from "@repo/ui";
-import { type FC, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC } from "react";
 import { Link } from "react-router";
 import {
   contributionSliderHelper,

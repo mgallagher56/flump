@@ -10,7 +10,7 @@ describe("selectDebtSummary", () => {
   it("is null with no consumer debt (a mortgage is not consumer debt)", () => {
     expect(
       selectDebtSummary(
-        snap([{ id: "m", name: "Home", type: "Mortgage", balance: -200000, interestRate: 4 }]),
+        snap([{ id: "m", name: "Home", type: "Mortgage", balance: -200_000, interestRate: 4 }]),
         AS_OF,
       ),
     ).toBeNull();
@@ -81,7 +81,7 @@ describe("selectDebtSummary", () => {
           id: "c",
           name: "Card",
           type: "Credit Card",
-          balance: -10000,
+          balance: -10_000,
           interestRate: 30,
           monthlyContribution: 100,
         },

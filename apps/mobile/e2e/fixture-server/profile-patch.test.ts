@@ -13,7 +13,8 @@ import {
   PortfolioSnapshot,
   selectNetWorth,
 } from "@flump/finance-engine/net-worth";
-import { type FixtureServer, startFixtureServer } from "./server";
+import { startFixtureServer } from "./server";
+import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
 
 const signingKey = newSigningKey();

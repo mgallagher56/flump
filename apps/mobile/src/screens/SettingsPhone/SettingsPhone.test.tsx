@@ -1,10 +1,8 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { Appearance } from "react-native";
 import { AppHeader } from "../../components/AppHeader";
-import {
-  memoryThemePreferenceStore,
-  type ThemePreferenceStore,
-} from "../../device/themePreference";
+import { memoryThemePreferenceStore } from "../../device/themePreference";
+import type { ThemePreferenceStore } from "../../device/themePreference";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { SettingsPhone } from "./SettingsPhone";
 

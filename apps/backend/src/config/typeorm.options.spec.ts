@@ -22,7 +22,7 @@ describe("typeOrmOptionsFromEnv", () => {
   });
 
   it("points the migrations glob at ../migrations", () => {
-    const o = typeOrmOptionsFromEnv({ NODE_ENV: "development" }) as { migrations: string[] };
+    const o = typeOrmOptionsFromEnv({ NODE_ENV: "development" }) as { migrations: Array<string> };
     expect(o.migrations).toHaveLength(1);
     expect(o.migrations[0]?.replaceAll("\\", "/")).toMatch(
       /\/src\/migrations\/\*\[0-9\]\{\.ts,\.js\}$/,
@@ -71,10 +71,10 @@ describe("typeOrmOptionsFromEnv", () => {
     }) as { extra: Record<string, unknown> };
     expect(o.extra).toEqual({
       max: 7,
-      connectionTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 5000,
       idleTimeoutMillis: 30_000,
       statement_timeout: 10_000,
-      lock_timeout: 2_000,
+      lock_timeout: 2000,
       idle_in_transaction_session_timeout: 30_000,
       options: "-c TimeZone=UTC",
     });

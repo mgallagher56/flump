@@ -15,7 +15,7 @@ const [everyday, isa, , card] = CHECK_IN_ACCOUNTS.map((a) => a.id) as [
   string,
 ];
 
-const Harness: FC<{ onSave: SaveSnapshot; details?: AccountDetailInput[] }> = ({
+const Harness: FC<{ onSave: SaveSnapshot; details?: Array<AccountDetailInput> }> = ({
   onSave,
   details = CHECK_IN_DETAILS,
 }) => {
@@ -29,7 +29,10 @@ const Harness: FC<{ onSave: SaveSnapshot; details?: AccountDetailInput[] }> = ({
   return checkIn.finished ? <p>Summary</p> : <CheckInCard checkIn={checkIn} />;
 };
 
-const setup = (details?: AccountDetailInput[], save: () => Promise<boolean> = async () => true) => {
+const setup = (
+  details?: Array<AccountDetailInput>,
+  save: () => Promise<boolean> = async () => true,
+) => {
   const onSave = vi.fn(save);
   render(<Harness details={details} onSave={onSave as SaveSnapshot} />);
   return { onSave };
@@ -90,7 +93,7 @@ describe("CheckInCard", () => {
     await userEvent.type(screen.getByRole("textbox", { name: /New balance/ }), "3412{Enter}");
     await waitFor(() => expect(screen.getByText("2 of 4")).toBeDefined());
     expect(onSave).toHaveBeenCalledTimes(1);
-    expect((onSave.mock.calls[0] as unknown[] | undefined)?.[0]).toMatchObject({
+    expect((onSave.mock.calls[0] as Array<unknown> | undefined)?.[0]).toMatchObject({
       payload: { values: [{ accountId: everyday, value: 3412, source: "manual" }] },
     });
   });

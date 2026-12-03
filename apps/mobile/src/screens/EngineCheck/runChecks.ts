@@ -10,8 +10,11 @@ interface FormatMismatch {
 
 export interface CheckReport {
   readonly jsEngine: "Hermes" | "Not Hermes";
-  readonly vectors: { readonly checked: number; readonly failedIds: readonly string[] };
-  readonly formatting: { readonly checked: number; readonly mismatches: readonly FormatMismatch[] };
+  readonly vectors: { readonly checked: number; readonly failedIds: ReadonlyArray<string> };
+  readonly formatting: {
+    readonly checked: number;
+    readonly mismatches: ReadonlyArray<FormatMismatch>;
+  };
   readonly apiAddress: string;
 }
 
@@ -32,7 +35,9 @@ export function runChecks(): CheckReport {
   try {
     apiAddress = loadConfig().apiBaseUrl;
   } catch (error) {
-    if (!(error instanceof MobileConfigError)) throw error;
+    if (!(error instanceof MobileConfigError)) {
+      throw error;
+    }
     apiAddress = `Not set (${error.message})`;
   }
 

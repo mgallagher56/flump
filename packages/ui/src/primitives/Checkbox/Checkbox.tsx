@@ -1,5 +1,6 @@
 import { Check, Minus } from "lucide-react";
-import { type ComponentPropsWithRef, type FC, type ReactNode, useCallback, useId } from "react";
+import { useCallback, useId } from "react";
+import type { ComponentPropsWithRef, FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon/Icon";
 import { checkboxRecipe } from "./Checkbox.styles";
@@ -33,16 +34,21 @@ export const Checkbox: FC<CheckboxProps> = ({
   ...inputProps
 }) => {
   const generatedId = useId();
-  const inputId = id ?? generatedId.replace(/:/g, "");
+  const inputId = id ?? generatedId.replaceAll(":", "");
   const hintId = hint ? `${inputId}-hint` : undefined;
   const describedBy = [ariaDescribedBy, hintId].filter(Boolean).join(" ") || undefined;
   const classes = checkboxRecipe();
 
   const setRef = useCallback(
     (node: HTMLInputElement | null) => {
-      if (node) node.indeterminate = indeterminate;
-      if (typeof ref === "function") ref(node);
-      else if (ref) ref.current = node;
+      if (node) {
+        node.indeterminate = indeterminate;
+      }
+      if (typeof ref === "function") {
+        ref(node);
+      } else if (ref) {
+        ref.current = node;
+      }
     },
     [ref, indeterminate],
   );

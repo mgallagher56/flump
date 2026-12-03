@@ -5,9 +5,9 @@ import {
   TILT_LIGHT_REST,
   TILT_LIGHT_VARS,
   tiltLightAt,
-  type UseTiltLightOptions,
   useTiltLight,
 } from "./useTiltLight";
+import type { UseTiltLightOptions } from "./useTiltLight";
 
 function mockReducedMotion(initial: boolean) {
   let matches = initial;
@@ -22,7 +22,9 @@ function mockReducedMotion(initial: boolean) {
   Object.defineProperty(window, "matchMedia", { value: () => mql, configurable: true });
   return (value: boolean) => {
     matches = value;
-    for (const l of [...listeners]) l();
+    for (const l of [...listeners]) {
+      l();
+    }
   };
 }
 

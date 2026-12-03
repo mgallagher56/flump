@@ -3,9 +3,7 @@ import type {
   UpsertRetirementPlanRequest,
 } from "@flump/api-contract";
 import {
-  type AccountDetailInput,
   applyBudgetEntryShare,
-  type BuildRetirementPlanInputArgs,
   buildRetirementPlanInput,
   calculateRetirementPlan,
   contributionMonthlyFromPercent,
@@ -13,11 +11,6 @@ import {
   DEFAULT_RETIREMENT_INFLATION_RATE,
   doesAccountCountTowardsRetirement,
   getUkTaxYearRules,
-  type RetirementGrowthCase,
-  type RetirementInputBuildResult,
-  type RetirementInputOverrides,
-  type RetirementPlanResult,
-  type RetirementWithdrawalMethod,
   resolveBudgetEntrySharePercent,
   resolveUkTaxYear,
   retirementBudgetLines,
@@ -25,7 +18,16 @@ import {
   toSnapshotRows,
   UK_QUALIFYING_EARNINGS_LOWER,
   UK_QUALIFYING_EARNINGS_UPPER,
-  type WorkplacePensionInput,
+} from "@flump/finance-engine";
+import type {
+  AccountDetailInput,
+  BuildRetirementPlanInputArgs,
+  RetirementGrowthCase,
+  RetirementInputBuildResult,
+  RetirementInputOverrides,
+  RetirementPlanResult,
+  RetirementWithdrawalMethod,
+  WorkplacePensionInput,
 } from "@flump/finance-engine";
 import {
   Button,
@@ -37,7 +39,6 @@ import {
   InfoTip,
   KpiCard,
   KpiStrip,
-  type KpiStripItems,
   MoneyHelperGuidance,
   PageBody,
   PageHeader,
@@ -52,8 +53,10 @@ import {
   useTableSort,
   WholeNumberInput,
 } from "@repo/ui";
+import type { KpiStripItems } from "@repo/ui";
 import { Calendar, ClipboardList } from "lucide-react";
-import { type FC, type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import {
   contributionSliderHelper,
@@ -89,7 +92,7 @@ import {
 export interface RetirementPlannerProps {
   /** The saved data for the shared engine builder (no what-if overrides). */
   planArgs: BuildRetirementPlanInputArgs;
-  accountDetails: readonly AccountDetailInput[];
+  accountDetails: ReadonlyArray<AccountDetailInput>;
   etag?: string | null;
   isSaving?: boolean;
   saveError?: string | null;
@@ -127,7 +130,9 @@ const pctFormatter = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }
 /** A saved, present-day figure: exact whole pounds. */
 function formatWholeGbp(amount: number): string {
   const rounded = Math.round(amount);
-  if (rounded < 0) return `-${gbpFormatter.format(Math.abs(rounded))}`;
+  if (rounded < 0) {
+    return `-${gbpFormatter.format(Math.abs(rounded))}`;
+  }
   return gbpFormatter.format(rounded);
 }
 
@@ -271,7 +276,9 @@ const monthFormatter = new Intl.DateTimeFormat("en-GB", {
 /** "2026-10" becomes "October 2026". */
 function formatMonthKey(key: string): string {
   const [year, month] = key.split("-").map(Number);
-  if (!year || !month) return key;
+  if (!year || !month) {
+    return key;
+  }
   return monthFormatter.format(new Date(Date.UTC(year, month - 1, 1)));
 }
 /** A percentage already in percent (6 means 6%). */
@@ -313,8 +320,10 @@ const UNTAXED_LINE =
  * year, the region (saved or assumed, the same line for everyone without one), how tax-free cash
  * is taken, and what is not taxed. The same words whichever method gives more (R1).
  */
-export function incomeTaxNotes(tax: RetirementPlanResult["tax"]): string[] {
-  if (tax.refusal) return [`${tax.refusal.notice} ${BEFORE_TAX_LINE}`, UNTAXED_LINE];
+export function incomeTaxNotes(tax: RetirementPlanResult["tax"]): Array<string> {
+  if (tax.refusal) {
+    return [`${tax.refusal.notice} ${BEFORE_TAX_LINE}`, UNTAXED_LINE];
+  }
   const region =
     tax.region === "SCOTLAND"
       ? "Scottish income tax bands are used, from your saved tax region."
@@ -339,7 +348,9 @@ export function incomeTaxNotes(tax: RetirementPlanResult["tax"]): string[] {
  */
 function formatSignedEstimate(amount: number): string {
   const rounded = roundEstimate(amount);
-  if (rounded === 0) return formatEstimate(0);
+  if (rounded === 0) {
+    return formatEstimate(0);
+  }
   return `${rounded > 0 ? "+" : "\u2212"}${formatEstimate(Math.abs(rounded))}`;
 }
 
@@ -366,21 +377,27 @@ const MISSING_LABELS: Record<string, string> = {
   planToAge: "the age to plan to",
 };
 
-function joinList(items: string[]): string {
-  if (items.length <= 1) return items[0] ?? "";
+function joinList(items: Array<string>): string {
+  if (items.length <= 1) {
+    return items[0] ?? "";
+  }
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
 function parseWhole(text: string): number | null {
   const trimmed = text.trim();
-  if (trimmed === "") return null;
+  if (trimmed === "") {
+    return null;
+  }
   const n = Number(trimmed);
   return Number.isInteger(n) ? n : Number.NaN;
 }
 
 function parseAmount(text: string): number | null {
-  const trimmed = text.trim().replace(/[£,]/g, "");
-  if (trimmed === "") return null;
+  const trimmed = text.trim().replaceAll(/[£,]/g, "");
+  if (trimmed === "") {
+    return null;
+  }
   const n = Number(trimmed);
   return Number.isFinite(n) && n >= 0 ? n : Number.NaN;
 }
@@ -419,7 +436,9 @@ interface Computed {
 /** Runs the shared builder and the engine; never throws during render (fails soft). */
 function compute(args: BuildRetirementPlanInputArgs): Computed {
   const built = buildRetirementPlanInput(args);
-  if (!built.ok) return { built, plan: null, failed: false };
+  if (!built.ok) {
+    return { built, plan: null, failed: false };
+  }
   try {
     return { built, plan: calculateRetirementPlan(built.input), failed: false };
   } catch {
@@ -476,7 +495,9 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   const scenario = useScenarioState(scenarioSeed);
   const selectedCase = scenario.values.growthCase as RetirementGrowthCase;
   const scenarioComputed = useMemo(() => {
-    if (!savedResult) return null;
+    if (!savedResult) {
+      return null;
+    }
     const overrides: RetirementInputOverrides = {
       retirementAge: scenario.values.retirementAge,
       planToAge: Math.max(scenario.values.retirementAge + 1, scenario.values.planToAge),
@@ -552,7 +573,9 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   }, [saved.built.accounts, accountDetails]);
 
   const handleSave = () => {
-    if (!onSavePlan) return;
+    if (!onSavePlan) {
+      return;
+    }
     const retirementAge = parseWhole(retirementAgeInput);
     const planToAge = parseWhole(planToAgeInput);
     const statePensionAge = parseWhole(statePensionAgeInput);
@@ -565,7 +588,9 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
     const wholeOk = [retirementAge, planToAge, statePensionAge, qualifyingYears].every(
       (n) => n === null || Number.isFinite(n),
     );
-    if (!wholeOk) return setFormError("Ages and qualifying years need to be whole numbers.");
+    if (!wholeOk) {
+      return setFormError("Ages and qualifying years need to be whole numbers.");
+    }
     if (Number.isNaN(forecast) || Number.isNaN(typedTarget)) {
       return setFormError("Amounts need to be numbers in pounds.");
     }
@@ -1239,8 +1264,11 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                         const counts = e.target.checked;
                         setExcluded((prev) => {
                           const next = new Set(prev);
-                          if (counts) next.delete(account.id);
-                          else next.add(account.id);
+                          if (counts) {
+                            next.delete(account.id);
+                          } else {
+                            next.add(account.id);
+                          }
                           return next;
                         });
                       }}

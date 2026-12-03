@@ -1,9 +1,5 @@
-import {
-  type CanActivate,
-  type ExecutionContext,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
+import type { CanActivate, ExecutionContext } from "@nestjs/common";
 
 /**
  * Bank connection access (E19 D3-B). One switch, off for everyone except allowlisted owner
@@ -21,11 +17,17 @@ export function isBankConnectionAllowed(
     .split(",")
     .map((id) => id.trim())
     .filter(Boolean);
-  if (userId && allowed.includes(userId)) return true;
+  if (userId && allowed.includes(userId)) {
+    return true;
+  }
 
   const flag = env.BANK_CONNECTIONS_ENABLED?.trim().toLowerCase();
-  if (flag === "true") return true;
-  if (flag === "false") return false;
+  if (flag === "true") {
+    return true;
+  }
+  if (flag === "false") {
+    return false;
+  }
   return env.NODE_ENV !== "production";
 }
 
@@ -33,7 +35,9 @@ export function isBankConnectionAllowed(
 export class BankConnectionsEnabledGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();
-    if (isBankConnectionAllowed(process.env, request.user?.id)) return true;
+    if (isBankConnectionAllowed(process.env, request.user?.id)) {
+      return true;
+    }
     throw new NotFoundException({
       statusCode: 404,
       error: "feature_disabled",

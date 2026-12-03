@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
 import { waitForHydration } from "../../support/page";
@@ -44,7 +45,7 @@ test("L64 the first paint and the hydrated Dashboard show the same pages and che
     const server = await firstView(serverPage);
     await serverOnly.close();
 
-    const hydrationErrors: string[] = [];
+    const hydrationErrors: Array<string> = [];
     page.on("console", (message) => {
       if (message.type() === "error" && /hydrat|#418|#423|did not match/i.test(message.text())) {
         hydrationErrors.push(message.text());

@@ -1,13 +1,10 @@
 import type { FC } from "react";
 import { useSceneSettle } from "../../hooks/useSceneSettle";
-import {
-  DOCUMENT_GRID_WIDTH,
-  type DocumentPalette,
-  type DocumentScene,
-  documentDefinitions,
-} from "./Illustration.documents";
+import { DOCUMENT_GRID_WIDTH, documentDefinitions } from "./Illustration.documents";
+import type { DocumentPalette, DocumentScene } from "./Illustration.documents";
 import { DocumentShapeList } from "./Illustration.documentShapes";
-import { type IllustrationScene, SceneShapeList, sceneDefinitions } from "./Illustration.scenes";
+import { SceneShapeList, sceneDefinitions } from "./Illustration.scenes";
+import type { IllustrationScene } from "./Illustration.scenes";
 import { documentRecipe, illustrationRecipe } from "./Illustration.styles";
 
 export type { DocumentPalette, DocumentScene } from "./Illustration.documents";

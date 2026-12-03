@@ -1,5 +1,6 @@
 import "reflect-metadata";
-import { type INestApplication, Logger, ServiceUnavailableException } from "@nestjs/common";
+import { Logger, ServiceUnavailableException } from "@nestjs/common";
+import type { INestApplication } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
@@ -186,8 +187,11 @@ describe("POST /session/sign-out (HTTP, real guard)", { timeout: 15_000 }, () =>
 
   afterAll(async () => {
     await app?.close();
-    if (savedAllowed === undefined) delete process.env.BETA_ALLOWED_USER_IDS;
-    else process.env.BETA_ALLOWED_USER_IDS = savedAllowed;
+    if (savedAllowed === undefined) {
+      delete process.env.BETA_ALLOWED_USER_IDS;
+    } else {
+      process.env.BETA_ALLOWED_USER_IDS = savedAllowed;
+    }
   });
 
   beforeEach(() => {

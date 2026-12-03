@@ -3,12 +3,15 @@ import {
   fixedRateEndSentence,
   formatRate,
   formatYearsLeft,
-  type MortgageCategory,
-  type MortgagePageFromRows,
-  type MortgageScenarioValues,
   scenarioMonthlyPayment,
 } from "@flump/finance-engine/mortgage";
-import { type ReactNode, useContext, useMemo, useState } from "react";
+import type {
+  MortgageCategory,
+  MortgagePageFromRows,
+  MortgageScenarioValues,
+} from "@flump/finance-engine/mortgage";
+import { useContext, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -51,12 +54,10 @@ import {
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
-import {
-  type MortgageChoice,
-  type MortgageDataState,
-  useMortgageData,
-} from "../../features/mortgage/useMortgageData";
-import { ShellContext, type WebLink } from "../../navigation/shell";
+import { useMortgageData } from "../../features/mortgage/useMortgageData";
+import type { MortgageChoice, MortgageDataState } from "../../features/mortgage/useMortgageData";
+import { ShellContext } from "../../navigation/shell";
+import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
@@ -126,7 +127,9 @@ export function Mortgage({
       />
     );
   }
-  if (data.status === "notSetUp") return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+  if (data.status === "notSetUp") {
+    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+  }
   const page = data.status === "ready" ? data.page : null;
   return (
     <Screen edges={EDGES} testID="mortgage" onRefresh={refreshAll}>

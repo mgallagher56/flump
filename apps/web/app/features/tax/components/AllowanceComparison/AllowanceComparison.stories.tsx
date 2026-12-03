@@ -12,7 +12,7 @@ const meta: Meta<typeof AllowanceComparison> = {
     comparison: compareExpensesWithAllowance({
       source: "self-employed",
       taxYear: "2026/27",
-      grossIncome: 12000,
+      grossIncome: 12_000,
       recordedExpenses: 250,
     }),
     allowanceUsedInEstimate: 1000,
@@ -37,7 +37,7 @@ export const ExpensesLarger: Story = {
     comparison: compareExpensesWithAllowance({
       source: "self-employed",
       taxYear: "2026/27",
-      grossIncome: 20000,
+      grossIncome: 20_000,
       recordedExpenses: 3500,
     }),
     allowanceUsedInEstimate: 0,
@@ -49,7 +49,7 @@ export const RentalShareWithMortgageInterest: Story = {
     comparison: compareExpensesWithAllowance({
       source: "rental",
       taxYear: "2026/27",
-      grossIncome: 12000,
+      grossIncome: 12_000,
       recordedExpenses: 600,
       financeCosts: 4000,
       ownershipSharePct: 50,

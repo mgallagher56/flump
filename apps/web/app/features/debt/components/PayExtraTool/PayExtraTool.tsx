@@ -1,10 +1,8 @@
-import {
-  type AvalancheVsSnowballComparison,
-  formatPayoffDuration,
-  type PayExtraRow,
-  type PayoffOrder,
-  payExtraLeftOver,
-  selectPayExtra,
+import { formatPayoffDuration, payExtraLeftOver, selectPayExtra } from "@flump/finance-engine";
+import type {
+  AvalancheVsSnowballComparison,
+  PayExtraRow,
+  PayoffOrder,
 } from "@flump/finance-engine";
 import {
   Button,
@@ -25,7 +23,8 @@ import {
   useChartFigure,
   useTableSort,
 } from "@repo/ui";
-import { type FC, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FC } from "react";
 import { Link } from "react-router";
 import {
   CartesianGrid,
@@ -88,7 +87,7 @@ export interface PayExtraToolProps {
 /** The extra payment InfoTip's hidden description, named by the slider's aria-describedby. */
 const EXTRA_PAYMENT_INFO_ID = "pay-extra-payment-info";
 
-const ORDERS: { value: PayoffOrder; label: string; hint: string }[] = [
+const ORDERS: Array<{ value: PayoffOrder; label: string; hint: string }> = [
   {
     value: "snowball",
     label: "Smallest balance first",
@@ -115,7 +114,7 @@ const sliderMax = (leftOver: number, extraPayment: number): number =>
  * paid off on minimum payments ("Not paid off") sorts last. No filter: it is a schedule.
  */
 const DebtByYearTable: FC<{
-  rows: readonly ChartRow[];
+  rows: ReadonlyArray<ChartRow>;
   showBaseline: boolean;
   formatCurrency: (value: number) => string;
 }> = ({ rows, showBaseline, formatCurrency }) => {
@@ -174,7 +173,7 @@ const yearLabel = (offset: number, now: Date = new Date()): string =>
 type ChartRow = PayExtraRow;
 
 interface PayoffChartProps {
-  rows: ChartRow[];
+  rows: Array<ChartRow>;
   showBaseline: boolean;
   /** Month the selected plan pays off, or null when it never does. */
   paidOffMonth: number | null;

@@ -30,9 +30,9 @@ export interface QuarantinedTest {
 
 export const MAX_QUARANTINED = 5;
 
-export const QUARANTINE: readonly QuarantinedTest[] = [];
+export const QUARANTINE: ReadonlyArray<QuarantinedTest> = [];
 
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /**
  * A pattern for Playwright's `grep` / `grepInvert`, which test it against
@@ -40,9 +40,11 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&
  * the config passes no filter at all.
  */
 export function quarantinePattern(
-  list: readonly QuarantinedTest[] = QUARANTINE,
+  list: ReadonlyArray<QuarantinedTest> = QUARANTINE,
 ): RegExp | undefined {
-  if (list.length === 0) return undefined;
+  if (list.length === 0) {
+    return undefined;
+  }
   const alternatives = list.map(
     // Playwright appends a test's tags after its title, so trailing " @tag" words are allowed.
     (entry) => `${escapeRegExp(entry.file)}\\s(?:.*\\s)?${escapeRegExp(entry.title)}(?:\\s@\\S+)*$`,
@@ -51,27 +53,41 @@ export function quarantinePattern(
 }
 
 /** Problems with the list itself; empty when it is well formed. */
-export function quarantineProblems(list: readonly QuarantinedTest[] = QUARANTINE): string[] {
-  const problems: string[] = [];
-  if (list.length > MAX_QUARANTINED)
+export function quarantineProblems(
+  list: ReadonlyArray<QuarantinedTest> = QUARANTINE,
+): Array<string> {
+  const problems: Array<string> = [];
+  if (list.length > MAX_QUARANTINED) {
     problems.push(`${list.length} entries; the most allowed is ${MAX_QUARANTINED}`);
+  }
   const seen = new Set<string>();
   for (const entry of list) {
     const key = `${entry.file} > ${entry.title}`;
-    if (seen.has(key)) problems.push(`${key}: listed twice`);
+    if (seen.has(key)) {
+      problems.push(`${key}: listed twice`);
+    }
     seen.add(key);
-    if (!/^[\w.-]+\.spec\.ts$/.test(entry.file)) problems.push(`${key}: file is not a spec name`);
-    if (entry.title.trim() === "") problems.push(`${key}: no test title`);
-    if (entry.reason.trim().length < 20)
+    if (!/^[\w.-]+\.spec\.ts$/.test(entry.file)) {
+      problems.push(`${key}: file is not a spec name`);
+    }
+    if (entry.title.trim() === "") {
+      problems.push(`${key}: no test title`);
+    }
+    if (entry.reason.trim().length < 20) {
       problems.push(`${key}: the reason is missing or too short`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.since)) problems.push(`${key}: since is not an ISO date`);
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.since)) {
+      problems.push(`${key}: since is not an ISO date`);
+    }
   }
   return problems;
 }
 
 /** Markdown for the CI job summary. */
-export function quarantineSummary(list: readonly QuarantinedTest[] = QUARANTINE): string {
-  if (list.length === 0) return "### 🎭 E2E quarantine\n\nNo quarantined tests. Retries are off.\n";
+export function quarantineSummary(list: ReadonlyArray<QuarantinedTest> = QUARANTINE): string {
+  if (list.length === 0) {
+    return "### 🎭 E2E quarantine\n\nNo quarantined tests. Retries are off.\n";
+  }
   const rows = list.map(
     (e) => `| \`${e.file}\` | ${e.title} | ${e.reason} | ${e.since} | ${e.tracking ?? ""} |`,
   );
@@ -90,6 +106,7 @@ export function quarantineSummary(list: readonly QuarantinedTest[] = QUARANTINE)
 if (import.meta.main) {
   process.stdout.write(quarantineSummary());
   // One annotation per entry, so a quarantined test shows on the run page as well.
-  for (const entry of QUARANTINE)
+  for (const entry of QUARANTINE) {
     console.error(`::warning title=E2E quarantine::${entry.file}: ${entry.title}`);
+  }
 }

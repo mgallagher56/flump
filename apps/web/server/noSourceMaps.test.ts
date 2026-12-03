@@ -31,7 +31,7 @@ describe("isSourceMapPath", () => {
 });
 
 describe("createApp never serves source maps (BE-07, L14)", () => {
-  const dirs: string[] = [];
+  const dirs: Array<string> = [];
   let server: Server | undefined;
   let base = "";
 
@@ -68,7 +68,9 @@ describe("createApp never serves source maps (BE-07, L14)", () => {
   });
   afterAll(() => {
     server?.close();
-    for (const d of dirs) rmSync(d, { recursive: true, force: true });
+    for (const d of dirs) {
+      rmSync(d, { recursive: true, force: true });
+    }
   });
 
   it("still serves the script itself", async () => {

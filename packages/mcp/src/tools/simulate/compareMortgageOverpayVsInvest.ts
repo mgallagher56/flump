@@ -3,7 +3,8 @@ import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import { FlumpToolError } from "../../errors.js";
 import { resolveShortId, shortIdKey } from "../../short-ids.js";
-import { ASK_NO_ACCOUNTS, loadReadModel, type Missing } from "../read/common.js";
+import { ASK_NO_ACCOUNTS, loadReadModel } from "../read/common.js";
+import type { Missing } from "../read/common.js";
 import {
   agentSupplied,
   derived,
@@ -75,13 +76,13 @@ export const compareMortgageOverpayVsInvest = defineFlumpTool({
         "Constant annual return assumed for the invested amount.",
       ),
     ];
-    const notes: string[] = [
+    const notes: Array<string> = [
       "Investment growth uses one constant return, with no charges, tax or market fall modelled.",
       "The mortgage rate is held at its recorded value for the whole term.",
       "Returns are nominal and compounded monthly at the annual rate divided by 12.",
       "If overpaying pays off the mortgage early, the overpaying side stops paying then. The invested side keeps adding the same amount to the end of the term.",
     ];
-    const empty = (missing: Missing[], accountId: string | null = null) => ({
+    const empty = (missing: Array<Missing>, accountId: string | null = null) => ({
       result: {
         mortgageAccountId: accountId,
         monthlyAmountGbp: input.monthlyAmountGbp,
@@ -95,7 +96,9 @@ export const compareMortgageOverpayVsInvest = defineFlumpTool({
       notice: SIMULATION_NOTICE,
     });
 
-    if (m.accounts.length === 0) return empty([ASK_NO_ACCOUNTS]);
+    if (m.accounts.length === 0) {
+      return empty([ASK_NO_ACCOUNTS]);
+    }
     if (mortgages.length === 0) {
       return empty([
         {
@@ -132,7 +135,7 @@ export const compareMortgageOverpayVsInvest = defineFlumpTool({
     const ref = m.refOf(account);
     const raw = (m.raw.accounts ?? []).find((a) => a.id === account.id);
     const termMonths = Number(raw?.termMonths);
-    const missing: Missing[] = [];
+    const missing: Array<Missing> = [];
     if (!(account.nominalBalance > 0)) {
       missing.push({
         field: `accounts.${id}.balance`,
@@ -154,7 +157,9 @@ export const compareMortgageOverpayVsInvest = defineFlumpTool({
         askUser: `How many months are left on your ${ref} (1 to ${MAX_TERM_MONTHS})?`,
       });
     }
-    if (missing.length > 0) return empty(missing, id);
+    if (missing.length > 0) {
+      return empty(missing, id);
+    }
 
     const balance = account.nominalBalance;
     const rate = account.interestRate;

@@ -56,7 +56,7 @@ export const INITIAL_STATE: SessionState = { status: "loading" };
 const SIGNED_OUT: SessionState = { status: "signedOut", notice: null };
 
 /** Where each event may come from. Anything else is ignored. */
-const FROM: { [E in SessionEvent["type"]]: readonly SessionState["status"][] } = {
+const FROM: { [E in SessionEvent["type"]]: ReadonlyArray<SessionState["status"]> } = {
   NO_SESSION: ["loading"],
   SIGN_IN_STARTED: ["signedOut", "sessionEnded"],
   SIGN_IN_CANCELLED: ["signingIn"],
@@ -110,7 +110,9 @@ export function sessionHoldsData(status: SessionState["status"]): boolean {
 }
 
 export function sessionReducer(state: SessionState, event: SessionEvent): SessionState {
-  if (!FROM[event.type].includes(state.status)) return state;
+  if (!FROM[event.type].includes(state.status)) {
+    return state;
+  }
   switch (event.type) {
     case "NO_SESSION":
     case "SIGN_IN_CANCELLED":

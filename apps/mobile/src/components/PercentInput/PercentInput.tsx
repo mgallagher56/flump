@@ -28,11 +28,13 @@ export interface PercentInputProps {
  * clamp: the form checks the bounds and says what is wrong.
  */
 export function parsePercentInput(text: string, decimals = 2): number | null {
-  const plain = text.replace(/\s/g, "").replace(/%$/, "");
+  const plain = text.replaceAll(/\s/g, "").replace(/%$/, "");
   const places = Math.max(0, Math.floor(decimals));
   const pattern =
     places === 0 ? /^\d+$/ : new RegExp(`^(\\d+(\\.\\d{0,${places}})?|\\.\\d{1,${places}})$`);
-  if (!pattern.test(plain)) return null;
+  if (!pattern.test(plain)) {
+    return null;
+  }
   return Number(plain);
 }
 
@@ -65,7 +67,9 @@ export function PercentInput({
   const reported = useRef<number | null>(value);
 
   useEffect(() => {
-    if (value === reported.current) return;
+    if (value === reported.current) {
+      return;
+    }
     reported.current = value;
     setText(value === null ? "" : display(value));
   }, [value]);
@@ -80,7 +84,9 @@ export function PercentInput({
   const handleBlur = () => {
     setFocused(false);
     const parsed = parsePercentInput(text, decimals);
-    if (parsed !== null) setText(display(parsed));
+    if (parsed !== null) {
+      setText(display(parsed));
+    }
   };
 
   // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.

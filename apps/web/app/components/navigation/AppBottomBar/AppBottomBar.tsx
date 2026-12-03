@@ -1,5 +1,6 @@
 import { MobileBottomBar } from "@repo/ui";
-import { type FC, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { useResponsive } from "~/context/ResponsiveContext";
@@ -45,7 +46,9 @@ export const AppBottomBar: FC<AppBottomBarProps> = ({ user, onMoreClick }) => {
     [items, sandbox, isMobileDrawerOpen, onMoreClick, toggleMobileDrawer, t],
   );
 
-  if (!user && !sandbox) return null;
+  if (!user && !sandbox) {
+    return null;
+  }
 
   return (
     <>

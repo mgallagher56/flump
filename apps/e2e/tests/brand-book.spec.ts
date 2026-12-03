@@ -22,7 +22,7 @@ test.describe("brand book", () => {
   test("inline SVG diagrams have no overlapping, clipped or undersized text at 390px and 1440px in light and dark", async ({
     page,
   }) => {
-    const failures: TextCheckFailure[] = [];
+    const failures: Array<TextCheckFailure> = [];
     let diagramCount = 0;
 
     for (const viewport of VIEWPORTS) {
@@ -50,10 +50,14 @@ test.describe("brand book", () => {
 
           for (const svg of svgs) {
             const svgRect = svg.getBoundingClientRect();
-            if (svgRect.width <= 0 || svgRect.height <= 0) continue;
+            if (svgRect.width <= 0 || svgRect.height <= 0) {
+              continue;
+            }
 
             const textEls = Array.from(svg.querySelectorAll("text"));
-            if (textEls.length === 0) continue;
+            if (textEls.length === 0) {
+              continue;
+            }
 
             const figure = svg.closest("[data-diagram]");
             const label =
@@ -62,7 +66,9 @@ test.describe("brand book", () => {
               svg.querySelector("title")?.textContent?.trim() ??
               "inline-svg";
 
-            if (figure) checkedDiagrams += 1;
+            if (figure) {
+              checkedDiagrams += 1;
+            }
 
             const boxes: Array<{
               text: string;
@@ -77,7 +83,9 @@ test.describe("brand book", () => {
 
             for (const textEl of textEls) {
               const r = textEl.getBoundingClientRect();
-              if (r.width <= 0 || r.height <= 0) continue;
+              if (r.width <= 0 || r.height <= 0) {
+                continue;
+              }
               const txt = (textEl.textContent ?? "").trim();
               boxes.push({
                 text: txt,
@@ -132,10 +140,14 @@ test.describe("brand book", () => {
             if (figure) {
               for (let i = 0; i < boxes.length; i += 1) {
                 const a = boxes[i];
-                if (!a) continue;
+                if (!a) {
+                  continue;
+                }
                 for (let j = i + 1; j < boxes.length; j += 1) {
                   const b = boxes[j];
-                  if (!b) continue;
+                  if (!b) {
+                    continue;
+                  }
                   const overlaps =
                     a.rect.right > b.rect.left + 1 &&
                     a.rect.left < b.rect.right - 1 &&
@@ -153,7 +165,9 @@ test.describe("brand book", () => {
 
               const lineEls = Array.from(svg.querySelectorAll("path, polyline, line"));
               for (const lineEl of lineEls) {
-                if (lineEl.hasAttribute("data-axis") || lineEl.closest("[data-axis]")) continue;
+                if (lineEl.hasAttribute("data-axis") || lineEl.closest("[data-axis]")) {
+                  continue;
+                }
                 const style = getComputedStyle(lineEl);
                 const stroke = style.stroke;
                 const strokeWidth = Number.parseFloat(style.strokeWidth);
@@ -166,22 +180,32 @@ test.describe("brand book", () => {
                   !(Number.isFinite(strokeOpacity) && strokeOpacity <= 0);
                 const hasNoFill =
                   fill === "none" || fill === "transparent" || fill === "rgba(0, 0, 0, 0)";
-                if (!hasVisibleStroke || !hasNoFill) continue;
+                if (!hasVisibleStroke || !hasNoFill) {
+                  continue;
+                }
 
                 const geom = lineEl as SVGGeometryElement;
                 const ctm = geom.getScreenCTM();
-                if (!ctm || typeof geom.getTotalLength !== "function") continue;
+                if (!ctm || typeof geom.getTotalLength !== "function") {
+                  continue;
+                }
                 const totalLength = geom.getTotalLength();
-                if (!(totalLength > 0)) continue;
+                if (!(totalLength > 0)) {
+                  continue;
+                }
 
                 const hitTexts = new Set<number>();
                 for (let d = 0; d <= totalLength; d += 2) {
                   const p = geom.getPointAtLength(d);
                   const pt = new DOMPoint(p.x, p.y).matrixTransform(ctm);
                   for (let bi = 0; bi < boxes.length; bi += 1) {
-                    if (hitTexts.has(bi)) continue;
+                    if (hitTexts.has(bi)) {
+                      continue;
+                    }
                     const b = boxes[bi];
-                    if (!b) continue;
+                    if (!b) {
+                      continue;
+                    }
                     if (
                       pt.x > b.rect.left + 1 &&
                       pt.x < b.rect.right - 1 &&
@@ -238,7 +262,9 @@ test.describe("brand book", () => {
 
         const overlapCheck = await page.evaluate(() => {
           const cover = document.getElementById("cover");
-          if (!cover) return { orbCount: 0, intersections: ["missing #cover"] };
+          if (!cover) {
+            return { orbCount: 0, intersections: ["missing #cover"] };
+          }
 
           const orbEls = Array.from(cover.querySelectorAll(".cover-orb"));
           const orbRects = orbEls
@@ -262,10 +288,12 @@ test.describe("brand book", () => {
             node = walker.nextNode();
           }
 
-          const intersections: string[] = [];
+          const intersections: Array<string> = [];
           for (let i = 0; i < orbRects.length; i += 1) {
             const orb = orbRects[i];
-            if (!orb) continue;
+            if (!orb) {
+              continue;
+            }
             for (const t of textRects) {
               const intersects =
                 orb.right > t.rect.left + 1 &&
@@ -292,8 +320,8 @@ test.describe("brand book", () => {
   test("makes zero network requests, has no console errors, no horizontal overflow at 390px and sticky bar clears chapters", async ({
     page,
   }) => {
-    const externalRequests: string[] = [];
-    const errors: string[] = [];
+    const externalRequests: Array<string> = [];
+    const errors: Array<string> = [];
 
     page.on("request", (req) => {
       const url = req.url();
@@ -302,7 +330,9 @@ test.describe("brand book", () => {
       }
     });
     page.on("console", (msg) => {
-      if (msg.type() === "error") errors.push(`console: ${msg.text()}`);
+      if (msg.type() === "error") {
+        errors.push(`console: ${msg.text()}`);
+      }
     });
     page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
 
@@ -326,7 +356,9 @@ test.describe("brand book", () => {
       const clearance = await page.evaluate((id) => {
         const header = document.querySelector(".book-bar");
         const target = document.getElementById(id);
-        if (!header || !target) return null;
+        if (!header || !target) {
+          return null;
+        }
         return {
           headerBottom: header.getBoundingClientRect().bottom,
           chapterTop: target.getBoundingClientRect().top,
@@ -570,7 +602,9 @@ test.describe("brand book", () => {
       const visible = Array.from(
         document.querySelectorAll('[data-motion-demo="drawn-chart"] .motion-chart-line'),
       ).find((el) => el.getBoundingClientRect().width > 0) as SVGGeometryElement | undefined;
-      if (!visible) return null;
+      if (!visible) {
+        return null;
+      }
       const cs = getComputedStyle(visible);
       return {
         dashoffset: cs.strokeDashoffset,
@@ -591,7 +625,7 @@ test.describe("brand book", () => {
     const videoCheck = await page.evaluate(() => {
       const videos = Array.from(document.querySelectorAll("video[data-brand-video]"));
       const buttons = Array.from(document.querySelectorAll("[data-video-toggle]"));
-      const overlaps: string[] = [];
+      const overlaps: Array<string> = [];
       for (const btn of buttons) {
         const key = btn.getAttribute("data-video-toggle");
         const vid = document.querySelector(`video[data-brand-video="${key}"]`);
@@ -606,7 +640,9 @@ test.describe("brand book", () => {
           br.left < vr.right - 1 &&
           br.bottom > vr.top + 1 &&
           br.top < vr.bottom - 1;
-        if (hits) overlaps.push(`button ${key} overlaps video`);
+        if (hits) {
+          overlaps.push(`button ${key} overlaps video`);
+        }
       }
       return {
         nativeControls: videos.map((v) => v.hasAttribute("controls")),

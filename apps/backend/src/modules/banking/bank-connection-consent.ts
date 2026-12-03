@@ -1,8 +1,5 @@
-import {
-  type BankProviderErrorCode,
-  BankSyncOrchestrator,
-  isBankProviderError,
-} from "@flump/banking/server";
+import { BankSyncOrchestrator, isBankProviderError } from "@flump/banking/server";
+import type { BankProviderErrorCode } from "@flump/banking/server";
 import { Logger } from "@nestjs/common";
 import type { Repository } from "typeorm";
 import { safeErrorSummary } from "../../common/log-safe";
@@ -74,7 +71,9 @@ export async function revokeConnectionConsentDetailed(
   connection: Pick<BankConnection, "id" | "institutionId" | "accessToken">,
 ): Promise<ConsentRevokeResult> {
   const provider = providers.getProvider(connection.institutionId);
-  if (!provider || !connection.accessToken) return { outcome: "no_token" };
+  if (!provider || !connection.accessToken) {
+    return { outcome: "no_token" };
+  }
 
   let accessToken: string;
   try {
@@ -93,7 +92,9 @@ export async function revokeConnectionConsentDetailed(
     try {
       result = await attempt();
     } catch (err) {
-      if (!isBankProviderError(err) || !err.retryable) throw err;
+      if (!isBankProviderError(err) || !err.retryable) {
+        throw err;
+      }
       result = await attempt();
     }
     if (result.revoked) {
@@ -130,7 +131,7 @@ export async function revokeAllBankConsentsForUser(
   userId: string,
 ): Promise<UserConsentRevokeSummary> {
   const summary: UserConsentRevokeSummary = { attempted: 0, revoked: 0, unsupported: 0, failed: 0 };
-  let rows: BankConnection[];
+  let rows: Array<BankConnection>;
   try {
     rows = await deps.connections.find({ where: { userId } });
   } catch (err) {
@@ -139,7 +140,9 @@ export async function revokeAllBankConsentsForUser(
   }
   for (const row of rows) {
     const outcome = await revokeConnectionConsent(deps.providers, row);
-    if (outcome === "no_token") continue;
+    if (outcome === "no_token") {
+      continue;
+    }
     summary.attempted += 1;
     summary[outcome] += 1;
   }

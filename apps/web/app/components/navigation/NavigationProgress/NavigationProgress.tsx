@@ -12,7 +12,9 @@ import { navigationProgressBar } from "./NavigationProgress.styles";
 export const NavigationProgress: FC = () => {
   const navigation = useNavigation();
   const show = useDelayedPending(navigation.state !== "idle");
-  if (!show) return null;
+  if (!show) {
+    return null;
+  }
   return (
     <div
       aria-busy="true"

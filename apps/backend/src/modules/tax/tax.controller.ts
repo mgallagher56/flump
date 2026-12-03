@@ -27,11 +27,8 @@ import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { expectedVersion, setEtag } from "../../contract/etag";
 import { resolvePage, sendPage } from "../../contract/pagination";
 import { RateLimit } from "../../security/rate-limit.decorator";
-import {
-  type TaxRecordResponse,
-  TaxService,
-  toTaxRecordResponse as toResponse,
-} from "./tax.service";
+import { TaxService, toTaxRecordResponse as toResponse } from "./tax.service";
+import type { TaxRecordResponse } from "./tax.service";
 
 export { MAX_BULK_TAX_RECORDS, type TaxRecordResponse } from "./tax.service";
 
@@ -46,7 +43,7 @@ export class TaxController {
     @Req() req: AuthenticatedRequest,
     @Query() query?: unknown,
     @Res({ passthrough: true }) res?: Response,
-  ): Promise<TaxRecordResponse[]> {
+  ): Promise<Array<TaxRecordResponse>> {
     // Keyset-paginated (BE-09): `?limit=&cursor=`, next cursor in X-Next-Cursor.
     const page = await this.taxService.listRecords(req.user.id, resolvePage(query, "tax"));
     return sendPage(res, page, toResponse);
@@ -76,7 +73,7 @@ export class TaxController {
     @Param("id", new ParseUUIDPipe()) id: string,
   ): Promise<StreamableFile> {
     const { bytes, type, filename } = await this.taxService.readReceipt(req.user.id, id);
-    const encodedName = encodeURIComponent(filename ?? "receipt").replace(
+    const encodedName = encodeURIComponent(filename ?? "receipt").replaceAll(
       /['()*]/g,
       (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
     );
@@ -93,7 +90,7 @@ export class TaxController {
   async createBulkTaxRecords(
     @Req() req: AuthenticatedRequest,
     @Body() body: BulkCreateTaxRecordsRequest,
-  ): Promise<TaxRecordResponse[]> {
+  ): Promise<Array<TaxRecordResponse>> {
     // Validation and the one-transaction write live in TaxService (audit M3).
     return this.taxService.createBulk(req.user.id, body);
   }

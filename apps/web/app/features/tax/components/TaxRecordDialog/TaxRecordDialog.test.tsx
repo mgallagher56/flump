@@ -2,7 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { RECORD_DATE_RANGE_ERROR, TaxRecordDialog, type TaxRecordDraft } from "./TaxRecordDialog";
+import { RECORD_DATE_RANGE_ERROR, TaxRecordDialog } from "./TaxRecordDialog";
+import type { TaxRecordDraft } from "./TaxRecordDialog";
 
 const draft: TaxRecordDraft = {
   name: "",

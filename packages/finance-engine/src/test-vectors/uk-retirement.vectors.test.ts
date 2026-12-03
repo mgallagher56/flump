@@ -7,8 +7,8 @@ import {
   selectUkRetirementVectors,
   UK_RETIREMENT_VECTOR_KINDS,
   UK_RETIREMENT_VECTORS,
-  type UkRetirementVector,
 } from "./uk-retirement.vectors.js";
+import type { UkRetirementVector } from "./uk-retirement.vectors.js";
 import { UK_SELF_ASSESSMENT_VECTORS } from "./uk-self-assessment.vectors.js";
 import { UK_TAX_VECTOR_YEARS, UK_TAX_VECTORS } from "./uk-tax.vectors.js";
 import { UK_WHATIF_VECTORS } from "./uk-whatif.vectors.js";
@@ -59,7 +59,9 @@ describe("E33 S6 and S7 retirement vector catalogue", () => {
   it("every vector cites gov.uk, gov.scot or legislation.gov.uk and a read date", () => {
     for (const v of UK_RETIREMENT_VECTORS) {
       expect(v.source, v.id).toMatch(GOV_URL);
-      for (const extra of v.additionalSources ?? []) expect(extra, v.id).toMatch(GOV_URL);
+      for (const extra of v.additionalSources ?? []) {
+        expect(extra, v.id).toMatch(GOV_URL);
+      }
       expect(v.sourceReadOn, v.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
@@ -99,7 +101,7 @@ describe("E33 S6 and S7 retirement vector catalogue", () => {
   });
 
   it("the lump sum allowance in the vectors is the engine's 2026/27 allowance", () => {
-    expect(getUkPensionAllowances("2026/27").pensionLumpSumAllowance).toBe(268275);
+    expect(getUkPensionAllowances("2026/27").pensionLumpSumAllowance).toBe(268_275);
   });
 
   it.each(UK_RETIREMENT_VECTORS.map((v) => [v.id, v] as const))(
@@ -115,9 +117,9 @@ describe("E33 S6 and S7 retirement vector catalogue", () => {
     // RV15 Scotland: 3,967 x 19% + 12,989 x 20% + 13,021.60 x 21% = 6,086.066, to 6,086.07.
     expect(get("retirementYearTax.RV15.")?.expected).toBe(6086.07);
     // RV16 taper: 113,000 income, allowance 12,570 - 6,500 = 6,070; 7,540 + 69,230 x 40% = 35,232.
-    expect(get("retirementYearTax.RV16.")?.expected).toBe(35232);
+    expect(get("retirementYearTax.RV16.")?.expected).toBe(35_232);
     // RV13c: 25% of 1,500,000 = 375,000, capped at 268,275.
-    expect(get("taxFreeLumpSum.RV13c.")?.expected).toBe(268275);
+    expect(get("taxFreeLumpSum.RV13c.")?.expected).toBe(268_275);
     // RV17: 80 paid, grossed up at the 20% basic rate: 80 / 0.8 = 100.
     expect(get("reliefAtSourceGross.RV17.")?.expected).toBe(100);
     // RV18: 2,880 / 0.8 = 3,600, the basic amount for someone with no earnings.
@@ -128,11 +130,11 @@ describe("E33 S6 and S7 retirement vector catalogue", () => {
     const v = get("retirementYearTax.RV10.") as UkRetirementVector;
     // Same income through the England, Wales and NI income tax entry point: 35,047.60 less the
     // 12,570 allowance.
-    expect(engineValue(v)).toBe(calculateEwniIncomeTax(35047.6, 12570, 0, "2026/27"));
+    expect(engineValue(v)).toBe(calculateEwniIncomeTax(35_047.6, 12_570, 0, "2026/27"));
   });
 
   it("RV15 equals the Scottish income tax entry point for the same income", () => {
     const v = get("retirementYearTax.RV15.") as UkRetirementVector;
-    expect(engineValue(v)).toBe(calculateScottishIncomeTax(42547.6, 12570, "2026/27"));
+    expect(engineValue(v)).toBe(calculateScottishIncomeTax(42_547.6, 12_570, "2026/27"));
   });
 });

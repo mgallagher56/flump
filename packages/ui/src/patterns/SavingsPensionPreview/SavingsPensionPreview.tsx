@@ -3,9 +3,9 @@ import {
   estimateSavingsInterestNext12Months,
   PortfolioSnapshot,
   SAMPLE_HOUSEHOLDS,
-  type SampleHouseholdKey,
   workplacePensionFromProfile,
 } from "@flump/finance-engine";
+import type { SampleHouseholdKey } from "@flump/finance-engine";
 import { PiggyBank, Sprout } from "lucide-react";
 import type { FC } from "react";
 import { IconTile } from "../../primitives/IconTile/IconTile";
@@ -66,7 +66,7 @@ export const SavingsPensionPreview: FC<SavingsPensionPreviewProps> = ({
   const { fixture } = sample;
   const resolved = new PortfolioSnapshot(fixture.accounts, fixture.details).getResolvedAccounts();
 
-  const savingsRows: PreviewRow[] = resolved
+  const savingsRows: Array<PreviewRow> = resolved
     .filter((account) => SAVINGS_TYPES.has(account.rawType))
     .map((account) => ({
       id: account.id,
@@ -80,7 +80,7 @@ export const SavingsPensionPreview: FC<SavingsPensionPreviewProps> = ({
     fixture.accounts.map((account) => ({ ...account, balance: account.balance })),
   );
 
-  const potRows: PreviewRow[] = resolved
+  const potRows: Array<PreviewRow> = resolved
     .filter((account) => account.category === "pensions")
     .map((account) => ({
       id: account.id,
@@ -105,12 +105,12 @@ export const SavingsPensionPreview: FC<SavingsPensionPreviewProps> = ({
     contributions && !notSet.includes("pensionEmployerPercent")
       ? gbp(contributions.monthlyEmployer)
       : NOT_SET;
-  const paidInRows: PreviewRow[] = [
+  const paidInRows: Array<PreviewRow> = [
     { id: "you", name: "Paid in by the employee each month", figure: youPayIn },
     { id: "employer", name: "Paid in by the employer each month", figure: employerPaysIn },
   ];
 
-  const renderRows = (rows: PreviewRow[], listId: string, label: string) => (
+  const renderRows = (rows: Array<PreviewRow>, listId: string, label: string) => (
     <ul aria-label={label} className={savingsPensionList()} data-testid={listId}>
       {rows.map((row) => (
         <li className={savingsPensionRow()} data-testid={`${listId}-${row.id}`} key={row.id}>

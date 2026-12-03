@@ -34,9 +34,11 @@ describe("shouldRetry", () => {
 
 describe("a read answering 410 account_deleted", () => {
   // Cleared after each test, so no cache timer keeps Jest running.
-  const clients: QueryClient[] = [];
+  const clients: Array<QueryClient> = [];
   afterEach(() => {
-    for (const client of clients.splice(0)) client.clear();
+    for (const client of clients.splice(0)) {
+      client.clear();
+    }
   });
 
   function failingRead(error: Error) {
@@ -55,7 +57,9 @@ describe("a read answering 410 account_deleted", () => {
 
   function backendError(status: number, code?: string) {
     const error = new BackendError("client", "/accounts", status);
-    if (code) error.code = code;
+    if (code) {
+      error.code = code;
+    }
     return error;
   }
 

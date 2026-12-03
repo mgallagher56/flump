@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { DUPLICATE_NOTE, JointSummaryList } from "./JointSummaryList";
 
-const ITEMS: HouseholdJointSummaryItem[] = [
+const ITEMS: Array<HouseholdJointSummaryItem> = [
   { name: "Bills account", type: "Current", wholeBalance: 1234.5, addedBy: "you" },
   { name: "Bills account", type: "Current", wholeBalance: 1234.5, addedBy: "other" },
   { name: "Joint card", type: "Credit Card", wholeBalance: -310.25, addedBy: "other" },

@@ -5,10 +5,10 @@ import {
   asString,
   minorUnitsToMajor,
   optionalString,
-  type ProviderCallContext,
   providerFetch,
   providerFetchJson,
 } from "@flump/banking/server";
+import type { ProviderCallContext } from "@flump/banking/server";
 import { Injectable } from "@nestjs/common";
 import { authorizationCodeForm, refreshTokenForm, requestOAuthToken } from "./oauth-token";
 import type {
@@ -29,11 +29,21 @@ function ctx(operation: string, deadline?: AbortSignal): ProviderCallContext {
 }
 
 function mapCategory(monzoCat: string): string {
-  if (["groceries", "eating_out"].includes(monzoCat)) return "Food";
-  if (["bills", "utilities"].includes(monzoCat)) return "Utilities";
-  if (monzoCat === "salary") return "Salary";
-  if (monzoCat === "transport") return "Transport";
-  if (monzoCat === "shopping") return "Shopping";
+  if (["groceries", "eating_out"].includes(monzoCat)) {
+    return "Food";
+  }
+  if (["bills", "utilities"].includes(monzoCat)) {
+    return "Utilities";
+  }
+  if (monzoCat === "salary") {
+    return "Salary";
+  }
+  if (monzoCat === "transport") {
+    return "Transport";
+  }
+  if (monzoCat === "shopping") {
+    return "Shopping";
+  }
   return "General";
 }
 
@@ -44,7 +54,7 @@ export class MonzoProvider implements BankProvider {
       client_id: clientId,
       redirect_uri: redirectUri,
       response_type: "code",
-      state: state,
+      state,
     });
     return `https://auth.monzo.com/?${params.toString()}`;
   }
@@ -86,7 +96,7 @@ export class MonzoProvider implements BankProvider {
   async fetchAccounts(
     accessToken: string,
     options?: ProviderCallOptions,
-  ): Promise<ProviderAccount[]> {
+  ): Promise<Array<ProviderAccount>> {
     const headers = { Authorization: `Bearer ${accessToken}` };
     const accountsCtx = ctx("fetch accounts", options?.signal);
     const accountsData = asRecord(
@@ -95,10 +105,12 @@ export class MonzoProvider implements BankProvider {
       accountsCtx,
     );
 
-    const providerAccounts: ProviderAccount[] = [];
+    const providerAccounts: Array<ProviderAccount> = [];
     for (const raw of asArray(accountsData.accounts, "accounts", accountsCtx)) {
       const acc = asRecord(raw, "accounts[]", accountsCtx);
-      if (acc.closed === true) continue;
+      if (acc.closed === true) {
+        continue;
+      }
       const accountId = asString(acc.id, "accounts[].id", accountsCtx);
 
       // A balance we could not read fails the whole fetch (audit H2): it is never reported as 0.
@@ -124,7 +136,9 @@ export class MonzoProvider implements BankProvider {
 
       // Pots are savings accounts with their own balances; a failed pots call fails the fetch
       // rather than silently dropping them. Only retail current accounts have pots.
-      if (acc.type !== "uk_retail" && acc.type !== "uk_retail_joint") continue;
+      if (acc.type !== "uk_retail" && acc.type !== "uk_retail_joint") {
+        continue;
+      }
       const potsCtx = ctx("fetch pots", options?.signal);
       const potsData = asRecord(
         await providerFetchJson(
@@ -137,7 +151,9 @@ export class MonzoProvider implements BankProvider {
       );
       for (const rawPot of asArray(potsData.pots, "pots", potsCtx)) {
         const pot = asRecord(rawPot, "pots[]", potsCtx);
-        if (pot.deleted === true) continue;
+        if (pot.deleted === true) {
+          continue;
+        }
         providerAccounts.push({
           externalAccountId: asString(pot.id, "pots[].id", potsCtx),
           name: `Monzo Pot: ${asString(pot.name, "pots[].name", potsCtx)}`,
@@ -155,9 +171,11 @@ export class MonzoProvider implements BankProvider {
     accessToken: string,
     externalAccountId: string,
     options?: FetchTransactionsOptions,
-  ): Promise<ProviderTransaction[]> {
+  ): Promise<Array<ProviderTransaction>> {
     // Pots have no transaction feed in the Monzo API: there is nothing to fetch, by design.
-    if (externalAccountId.startsWith("pot_")) return [];
+    if (externalAccountId.startsWith("pot_")) {
+      return [];
+    }
 
     const txCtx = ctx("fetch transactions", options?.signal);
     const limit = options?.limit ?? 30;
@@ -172,10 +190,12 @@ export class MonzoProvider implements BankProvider {
       txCtx,
     );
 
-    const transactions: ProviderTransaction[] = [];
+    const transactions: Array<ProviderTransaction> = [];
     for (const raw of asArray(txData.transactions, "transactions", txCtx)) {
       const tx = asRecord(raw, "transactions[]", txCtx);
-      if (tx.decline_reason) continue;
+      if (tx.decline_reason) {
+        continue;
+      }
       const merchant =
         tx.merchant && typeof tx.merchant === "object"
           ? optionalString((tx.merchant as Record<string, unknown>).name)

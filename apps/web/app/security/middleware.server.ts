@@ -27,13 +27,17 @@ export const securityMiddleware: MiddlewareFunction<Response> = async (
   { request, context },
   next,
 ) => {
-  if (!isSameOriginRequest(request)) return applySecurityHeaders(csrfRejection());
+  if (!isSameOriginRequest(request)) {
+    return applySecurityHeaders(csrfRejection());
+  }
   const nonce = generateNonce();
   context.set(nonceContext, nonce);
   const response = applySecurityHeaders(
     applyCachePolicy(applyRefreshedCookies(context, await next())),
   );
-  if (!/\btext\/html\b/i.test(response.headers.get("Content-Type") ?? "")) return response;
+  if (!/\btext\/html\b/i.test(response.headers.get("Content-Type") ?? "")) {
+    return response;
+  }
   return applyFullCsp(response, {
     nonce,
     formActionOrigins: formActionOrigins(process.env, getMarketingUrl(request.url)),

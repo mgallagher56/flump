@@ -10,7 +10,7 @@ import { ALL_TAX_CATEGORIES } from "./tax-calculator.js";
  * "Mon-zo"). Every pattern is a flat sequence of literals separated by a bounded character
  * class, so matching is linear (no nested quantifiers).
  */
-export const INSTITUTION_SCRUB_LIST: readonly string[] = [
+export const INSTITUTION_SCRUB_LIST: ReadonlyArray<string> = [
   "monzo",
   "starling",
   "barclays",
@@ -79,19 +79,19 @@ const HOMOGLYPHS: Record<string, string> = {
 };
 
 const ZERO_WIDTH = /[​-‍⁠﻿­]/g;
-const SEPARATOR = "[-\\s]*";
+const SEPARATOR = String.raw`[-\s]*`;
 
 function normalise(text: string): string {
   return text
     .normalize("NFKC")
-    .replace(ZERO_WIDTH, "")
-    .replace(/['’`]/g, "")
-    .replace(/[Ѐ-ӿͰ-Ͽ]/g, (ch) => HOMOGLYPHS[ch.toLowerCase()] ?? ch);
+    .replaceAll(ZERO_WIDTH, "")
+    .replaceAll(/['’`]/g, "")
+    .replaceAll(/[Ѐ-ӿͰ-Ͽ]/g, (ch) => HOMOGLYPHS[ch.toLowerCase()] ?? ch);
 }
 
 function entryPattern(entry: string): string {
-  return [...entry.replace(/[\s-]/g, "")]
-    .map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  return [...entry.replaceAll(/[\s-]/g, "")]
+    .map((c) => c.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
     .join(SEPARATOR);
 }
 
@@ -105,7 +105,7 @@ const SCRUB_PATTERN = new RegExp(
 
 /** Replaces known institution names in free text with the generic label "Bank". */
 export function scrubInstitutionNames(text: string): string {
-  return normalise(text).replace(SCRUB_PATTERN, "Bank");
+  return normalise(text).replaceAll(SCRUB_PATTERN, "Bank");
 }
 
 const SORT_CODE = /\b\d{2}[-\s]\d{2}[-\s]\d{2}\b/g;
@@ -113,7 +113,7 @@ const LONG_DIGIT_RUN = /\d{6,}/g;
 
 /** Redacts sort codes (12-34-56) and digit runs of six or more (account and card numbers). */
 export function redactAccountNumbers(text: string): string {
-  return text.replace(SORT_CODE, "[redacted]").replace(LONG_DIGIT_RUN, "[redacted]");
+  return text.replaceAll(SORT_CODE, "[redacted]").replaceAll(LONG_DIGIT_RUN, "[redacted]");
 }
 
 /** Scrubs institution names and account identifiers from a free-text description. */
@@ -126,7 +126,7 @@ export function anonymiseDescription(text: string): string {
  * spellings the engine's account categories recognise, and the MCP category names. The stored
  * `account.type` column is free text checked only on write, so a legacy row can hold anything.
  */
-const ACCOUNT_TYPE_VOCABULARY: readonly string[] = [
+const ACCOUNT_TYPE_VOCABULARY: ReadonlyArray<string> = [
   "Current",
   "Saving",
   "Mortgage",
@@ -166,7 +166,9 @@ export const ANONYMOUS_ACCOUNT_TYPE = "Other";
  * the same as that of the stored value, so every total is unchanged. A missing or empty type stays.
  */
 export function anonymousAccountType<T extends string | null | undefined>(type: T): T | string {
-  if (type === null || type === undefined || type === "") return type;
+  if (type === null || type === undefined || type === "") {
+    return type;
+  }
   return ACCOUNT_TYPE_BY_KEY.get(String(type).trim().toLowerCase()) ?? ANONYMOUS_ACCOUNT_TYPE;
 }
 
@@ -215,7 +217,9 @@ export const ANONYMOUS_TAX_RECORD_GROUP = "Tax record";
 export const ANONYMOUS_CATEGORY_GROUP = "Custom category";
 
 function nameKey(name: unknown): string {
-  return typeof name === "string" ? normalise(name).trim().replace(/\s+/g, " ").toLowerCase() : "";
+  return typeof name === "string"
+    ? normalise(name).trim().replaceAll(/\s+/g, " ").toLowerCase()
+    : "";
 }
 
 /** The display label of a built-in budget category ("bills" gives "Bills"), or undefined for a typed one. */
@@ -265,7 +269,9 @@ export function createBudgetCategoryAnonymiser(): (category: string) => string {
   const label = createNeutralLabeller();
   return (category) => {
     const key = builtInBudgetCategoryKey(category);
-    if (key === undefined) return label(ANONYMOUS_CATEGORY_GROUP, category);
+    if (key === undefined) {
+      return label(ANONYMOUS_CATEGORY_GROUP, category);
+    }
     return category === key ? key : (BUILT_IN_BUDGET_CATEGORY_LABELS[key] as string);
   };
 }
@@ -293,7 +299,9 @@ export function createBudgetEntryAnonymiser(): (entry: BudgetEntryLabelInput) =>
 }
 
 /** Neutral labels for budget entries in anonymised mode (M-PRIV4, ruling 7), one per entry in order. */
-export function anonymousBudgetEntryLabels(entries: readonly BudgetEntryLabelInput[]): string[] {
+export function anonymousBudgetEntryLabels(
+  entries: ReadonlyArray<BudgetEntryLabelInput>,
+): Array<string> {
   const label = createBudgetEntryAnonymiser();
   return entries.map(label);
 }

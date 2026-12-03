@@ -1,12 +1,7 @@
 import "reflect-metadata";
 import { ConflictException } from "@nestjs/common";
-import {
-  DataSource,
-  type DataSourceOptions,
-  FindOperator,
-  type QueryRunner,
-  Repository,
-} from "typeorm";
+import { DataSource, FindOperator, Repository } from "typeorm";
+import type { DataSourceOptions, QueryRunner } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { Invoice } from "../../entities/invoice.entity";
@@ -14,7 +9,8 @@ import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations, type MigrationClass } from "../../testing/discoverMigrations";
+import { discoverMigrations } from "../../testing/discoverMigrations";
+import type { MigrationClass } from "../../testing/discoverMigrations";
 import { InvoicingService } from "./invoicing.service";
 
 // Invoicing races (audit follow-up, 22 November 2026). Real Postgres only: row locks and
@@ -34,9 +30,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   () => {
     let ds: DataSource;
     // Every SQL statement the app sends, so a test can check the lock order Postgres is asked for.
-    const queries: string[] = [];
+    const queries: Array<string> = [];
     let service: InvoicingService;
-    let migrations: MigrationClass[] = [];
+    let migrations: Array<MigrationClass> = [];
 
     beforeAll(async () => {
       migrations = await discoverMigrations();
@@ -82,7 +78,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     afterEach(async () => {
       vi.restoreAllMocks();
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
     const workLog = async (description: string): Promise<string> => {
@@ -95,7 +93,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       return entry.id;
     };
 
-    const invoiceFor = async (entryIds: string[], clientName = "Client"): Promise<string> => {
+    const invoiceFor = async (entryIds: Array<string>, clientName = "Client"): Promise<string> => {
       const { invoice } = await service.createInvoice(PERSON, {
         clientName,
         issueDate: "2026-11-03",
@@ -105,7 +103,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     };
 
     /** Opens a transaction on its own connection that holds these work-log rows locked. */
-    const holdRows = async (ids: string[]): Promise<QueryRunner> => {
+    const holdRows = async (ids: Array<string>): Promise<QueryRunner> => {
       const runner = ds.createQueryRunner();
       await runner.connect();
       await runner.startTransaction();
@@ -126,14 +124,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           `SELECT count(*)::int AS n FROM pg_stat_activity
           WHERE datname = current_database() AND wait_event_type = 'Lock'`,
         );
-        if ((row?.n ?? 0) >= count) return;
-        if (Date.now() > deadline)
+        if ((row?.n ?? 0) >= count) {
+          return;
+        }
+        if (Date.now() > deadline) {
           throw new Error(`only ${row?.n ?? 0} of ${count} requests blocked`);
+        }
         await new Promise((resolve) => setTimeout(resolve, 20));
       }
     };
 
-    const linkedTo = async (ids: string[]): Promise<Array<string | null>> => {
+    const linkedTo = async (ids: Array<string>): Promise<Array<string | null>> => {
       const rows: Array<{ invoice_id: string | null }> = await ds.query(
         `SELECT invoice_id FROM work_log_entries WHERE id = ANY($1) ORDER BY id`,
         [ids],
@@ -142,7 +143,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     };
 
     /** One request won and the other was refused with a 409, not a 500. */
-    const oneWonOneRefused = <T>(results: PromiseSettledResult<T>[]): T => {
+    const oneWonOneRefused = <T>(results: Array<PromiseSettledResult<T>>): T => {
       const won = results.filter((r): r is PromiseFulfilledResult<T> => r.status === "fulfilled");
       const lost = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
       expect(lost.map((r) => (r.reason as Error).constructor.name)).toEqual(["ConflictException"]);

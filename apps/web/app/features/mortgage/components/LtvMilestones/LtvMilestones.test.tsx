@@ -7,7 +7,7 @@ const milestones = [
   {
     targetLtvPct: 75,
     isAchieved: false,
-    lumpSumNeededGbp: 15000,
+    lumpSumNeededGbp: 15_000,
     requiredMonthlyOverpaymentBeforeFixGbp: 250,
   },
 ];
@@ -16,10 +16,10 @@ const renderBands = (onModel = vi.fn()) =>
   render(
     <LtvMilestones
       currentLtv={80}
-      loanAmount={160000}
+      loanAmount={160_000}
       milestones={milestones}
       ownershipSharePct={100}
-      propertyValue={200000}
+      propertyValue={200_000}
       onModelOverpayment={onModel}
     />,
   );
@@ -43,14 +43,14 @@ describe("<LtvMilestones />", () => {
     const { container } = render(
       <LtvMilestones
         currentLtv={38.7}
-        loanAmount={135400}
+        loanAmount={135_400}
         milestones={[90, 85, 75, 60].map((targetLtvPct) => ({
           targetLtvPct,
           isAchieved: true,
           lumpSumNeededGbp: 0,
         }))}
         ownershipSharePct={50}
-        propertyValue={350000}
+        propertyValue={350_000}
         onModelOverpayment={vi.fn()}
       />,
     );

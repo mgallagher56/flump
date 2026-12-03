@@ -9,7 +9,7 @@ const RECEIPT_FILENAME_MAX = 255;
 
 const DATA_URL = /^data:([^;,]+);base64,([A-Za-z0-9+/]*={0,2})$/;
 
-const hasPrefix = (bytes: Buffer, prefix: number[], offset = 0): boolean =>
+const hasPrefix = (bytes: Buffer, prefix: Array<number>, offset = 0): boolean =>
   bytes.length >= offset + prefix.length && prefix.every((b, i) => bytes[offset + i] === b);
 
 const SNIFFERS: Record<ReceiptMimeType, (b: Buffer) => boolean> = {
@@ -21,32 +21,36 @@ const SNIFFERS: Record<ReceiptMimeType, (b: Buffer) => boolean> = {
 };
 
 const isAllowedMime = (mime: string): mime is ReceiptMimeType =>
-  (RECEIPT_MIME_TYPES as readonly string[]).includes(mime);
+  (RECEIPT_MIME_TYPES as ReadonlyArray<string>).includes(mime);
 
 /** Identify an allowed receipt type from its leading bytes, or null. */
 export const sniffReceiptMime = (bytes: Buffer): ReceiptMimeType | null =>
   RECEIPT_MIME_TYPES.find((mime) => SNIFFERS[mime](bytes)) ?? null;
 
 // C0/C1 controls, zero-width and bidi formatting characters, BOM.
-const FORBIDDEN_RANGES: [number, number][] = [
-  [0x0000, 0x001f],
-  [0x007f, 0x009f],
-  [0x200b, 0x200f],
-  [0x202a, 0x202e],
-  [0x2066, 0x2069],
-  [0xfeff, 0xfeff],
+const FORBIDDEN_RANGES: Array<[number, number]> = [
+  [0x00_00, 0x00_1f],
+  [0x00_7f, 0x00_9f],
+  [0x20_0b, 0x20_0f],
+  [0x20_2a, 0x20_2e],
+  [0x20_66, 0x20_69],
+  [0xfe_ff, 0xfe_ff],
 ];
 
 const hasForbiddenNameChar = (value: string): boolean => {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i);
-    if (FORBIDDEN_RANGES.some(([lo, hi]) => code >= lo && code <= hi)) return true;
+    if (FORBIDDEN_RANGES.some(([lo, hi]) => code >= lo && code <= hi)) {
+      return true;
+    }
   }
   return false;
 };
 
 export const validateReceiptFilename = (name: unknown): void => {
-  if (typeof name !== "string") throw new BadRequestException("Invalid receipt filename");
+  if (typeof name !== "string") {
+    throw new BadRequestException("Invalid receipt filename");
+  }
   if (name.length === 0 || name.length > RECEIPT_FILENAME_MAX) {
     throw new BadRequestException("Invalid receipt filename length");
   }
@@ -71,21 +75,31 @@ export const validateReceipt = (fields: {
   if (receiptFilename !== undefined && receiptFilename !== null) {
     validateReceiptFilename(receiptFilename);
   }
-  if (receiptData === undefined || receiptData === null) return null;
-  if (typeof receiptData !== "string") throw new BadRequestException("Invalid receipt data");
+  if (receiptData === undefined || receiptData === null) {
+    return null;
+  }
+  if (typeof receiptData !== "string") {
+    throw new BadRequestException("Invalid receipt data");
+  }
 
   const match = DATA_URL.exec(receiptData);
-  if (!match) throw new BadRequestException("Receipt must be a base64 data URL");
+  if (!match) {
+    throw new BadRequestException("Receipt must be a base64 data URL");
+  }
   const declared = (match[1] ?? "").toLowerCase();
   const base64 = match[2] ?? "";
-  if (!isAllowedMime(declared)) throw new BadRequestException("Unsupported receipt type");
+  if (!isAllowedMime(declared)) {
+    throw new BadRequestException("Unsupported receipt type");
+  }
   if (receiptMimeType !== undefined && receiptMimeType !== null && receiptMimeType !== declared) {
     throw new BadRequestException("Receipt type does not match its data");
   }
 
   const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
   const decodedSize = Math.floor((base64.length * 3) / 4) - padding;
-  if (decodedSize > RECEIPT_MAX_BYTES) throw new BadRequestException("Receipt is larger than 5 MB");
+  if (decodedSize > RECEIPT_MAX_BYTES) {
+    throw new BadRequestException("Receipt is larger than 5 MB");
+  }
 
   const bytes = Buffer.from(base64, "base64");
   if (sniffReceiptMime(bytes) !== declared) {

@@ -9,13 +9,12 @@
 import { UserProfileResponse } from "@flump/api-contract";
 import {
   btlAccountTerm,
-  type MortgageCategory,
-  type MortgagePageFromRows,
   mortgageAccountFigures,
   selectFixedRateEnds,
   selectMortgagePage,
   selectMortgagePageFromRows,
 } from "@flump/finance-engine/mortgage";
+import type { MortgageCategory, MortgagePageFromRows } from "@flump/finance-engine/mortgage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useCheckInQueries } from "../../data/checkIn";
@@ -51,7 +50,7 @@ export type MortgageDataState =
       status: "ready";
       page: MortgagePageFromRows;
       /** The shown kind's mortgages, each with its whole stored balance, for the picker. */
-      choices: readonly { id: string; name: string | null; balance: number }[];
+      choices: ReadonlyArray<{ id: string; name: string | null; balance: number }>;
       /** Buy to let's what-if term: the one saved on the only buy-to-let mortgage, else 0 (P40). */
       btlTerm: number;
     };
@@ -76,7 +75,9 @@ function mortgagePageFor(
     housingStatus: rows.profile.housingStatus ?? null,
     updatedAt: rows.profile.updatedAt ?? null,
   };
-  if (!choice) return selectMortgagePageFromRows({ accounts, details, profile, today: rows.today });
+  if (!choice) {
+    return selectMortgagePageFromRows({ accounts, details, profile, today: rows.today });
+  }
   const figures = choice.accountId
     ? mortgageAccountFigures(accounts, details, choice.accountId)
     : { balance: 0, rate: 0, term: 0 };
@@ -113,23 +114,33 @@ export function useMortgageData(
   const p = profile.data;
   const ready = checkIn.status === "ready";
   const facts = useMemo((): MortgageProfile | null | undefined => {
-    if (!ready) return undefined;
+    if (!ready) {
+      return undefined;
+    }
     const parsed = MortgageProfile.safeParse(p ?? {});
     return parsed.success ? parsed.data : null;
   }, [ready, p]);
   const page = useMemo(() => {
-    if (!facts || !a || !d) return null;
+    if (!facts || !a || !d) {
+      return null;
+    }
     return mortgagePageFor({ accounts: a, details: d, profile: facts, today }, choice);
   }, [facts, a, d, today, choice]);
 
-  if (checkIn.status === "notSetUp") return checkIn;
-  if (checkIn.status === "error") return checkIn;
+  if (checkIn.status === "notSetUp") {
+    return checkIn;
+  }
+  if (checkIn.status === "error") {
+    return checkIn;
+  }
   if (facts === null) {
     const retryProfile = () =>
       void queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() });
     return { status: "error", problem: "outOfStep", retry: retryProfile };
   }
-  if (!page || !a || !d) return { status: "loading" };
+  if (!page || !a || !d) {
+    return { status: "loading" };
+  }
   return {
     status: "ready",
     page,

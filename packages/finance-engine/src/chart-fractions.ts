@@ -13,14 +13,16 @@
 const round4 = (n: number): number => Math.round(n * 10_000) / 10_000;
 
 /** One fraction in 0..1 per value, in the same order; 1 is the top of the plot. */
-export function selectChartFractions(values: readonly number[]): number[] {
+export function selectChartFractions(values: ReadonlyArray<number>): Array<number> {
   // With no finite value every point is non-finite, so the scale's bounds are never read.
   const finite = values.filter((v) => Number.isFinite(v));
   const low = Math.min(...finite);
   const high = Math.max(...finite);
   const span = high - low;
   return values.map((v) => {
-    if (!Number.isFinite(v) || span === 0) return 0.5;
+    if (!Number.isFinite(v) || span === 0) {
+      return 0.5;
+    }
     return round4((v - low) / span);
   });
 }

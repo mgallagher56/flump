@@ -2,12 +2,13 @@ import {
   Card,
   CarouselDots,
   CarouselStepButton,
-  type DocumentScene,
   Illustration,
   marketingMs,
   usePrefersReducedMotion,
 } from "@repo/ui";
-import { type FC, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import type { DocumentScene } from "@repo/ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { FC, RefObject } from "react";
 import { Link } from "react-router-dom";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
@@ -16,8 +17,8 @@ import {
   AI_CONNECTION_ACCESS,
   FEATURES,
   FEATURES_INDEX,
-  type Feature,
 } from "../../utils/featureAreas";
+import type { Feature } from "../../utils/featureAreas";
 import { MarketingBand } from "../MarketingBand";
 import { TiltLight } from "../TiltLight";
 import {
@@ -101,7 +102,9 @@ function useCarousel(listRef: RefObject<HTMLUListElement | null>, count: number)
 
   useEffect(() => {
     const list = listRef.current;
-    if (!list) return;
+    if (!list) {
+      return;
+    }
     let frame = 0;
     let quiet = 0;
     const measure = () => {
@@ -117,7 +120,9 @@ function useCarousel(listRef: RefObject<HTMLUListElement | null>, count: number)
     // come for SCROLL_SETTLE_MS.
     const hasScrollEnd = "onscrollend" in window;
     const queue = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
+      if (!frame) {
+        frame = requestAnimationFrame(measure);
+      }
     };
     const scrolled = () => {
       queue();
@@ -130,15 +135,17 @@ function useCarousel(listRef: RefObject<HTMLUListElement | null>, count: number)
     list.addEventListener("scroll", scrolled, { passive: true });
     list.addEventListener("scrollend", settle);
     // The visitor's own scrolling, keys included, takes over from a button's choice.
-    for (const own of ["wheel", "touchstart", "pointerdown", "keydown"] as const)
+    for (const own of ["wheel", "touchstart", "pointerdown", "keydown"] as const) {
       list.addEventListener(own, settle, { passive: true });
+    }
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
     observer?.observe(list);
     return () => {
       list.removeEventListener("scroll", scrolled);
       list.removeEventListener("scrollend", settle);
-      for (const own of ["wheel", "touchstart", "pointerdown", "keydown"] as const)
+      for (const own of ["wheel", "touchstart", "pointerdown", "keydown"] as const) {
         list.removeEventListener(own, settle);
+      }
       observer?.disconnect();
       cancelAnimationFrame(frame);
       window.clearTimeout(quiet);
@@ -150,7 +157,9 @@ function useCarousel(listRef: RefObject<HTMLUListElement | null>, count: number)
       const list = listRef.current;
       const to = Math.max(0, Math.min(count - 1, index));
       const tile = list?.children[to];
-      if (!list || !tile) return;
+      if (!list || !tile) {
+        return;
+      }
       setTarget(to);
       const padding = Number.parseFloat(getComputedStyle(list).scrollPaddingLeft) || 0;
       const left =
@@ -177,12 +186,16 @@ function useCarousel(listRef: RefObject<HTMLUListElement | null>, count: number)
  */
 export function featuresMoment({ gsap }: GsapKit, root: HTMLElement): undefined {
   const list = root.querySelector<HTMLElement>(`#${FEATURES_LIST_ID}`);
-  if (!list) return;
+  if (!list) {
+    return;
+  }
   const edge = list.getBoundingClientRect().right;
   const inView = Array.from(list.children).filter(
     (tile) => tile.getBoundingClientRect().left < edge - 24,
   );
-  if (inView.length === 0) return;
+  if (inView.length === 0) {
+    return;
+  }
   gsap.from(inView, {
     y: 20,
     opacity: 0,

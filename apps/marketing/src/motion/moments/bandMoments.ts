@@ -1,5 +1,6 @@
 import type { GsapKit } from "../loadGsapKit";
-import { arriveSeconds, MOMENT_END, type SampleMoment, seconds } from "./arrive";
+import { arriveSeconds, MOMENT_END, seconds } from "./arrive";
+import type { SampleMoment } from "./arrive";
 
 /*
  * The small moments of the features and area pages (the approved prototypes, `prototypes/others`
@@ -16,7 +17,9 @@ export const arriveMoment =
   (selector: string, distance = 16): BandMoment =>
   ({ gsap }, root) => {
     const items = Array.from(root.querySelectorAll(selector));
-    if (items.length === 0) return;
+    if (items.length === 0) {
+      return;
+    }
     gsap.from(items, {
       y: distance,
       opacity: 0,
@@ -52,7 +55,9 @@ export const dealInMoment =
   (selector: string): BandMoment =>
   ({ gsap }, root) => {
     const items = Array.from(root.querySelectorAll(selector));
-    if (items.length === 0) return;
+    if (items.length === 0) {
+      return;
+    }
     gsap.from(items, {
       y: 12,
       opacity: 0,
@@ -78,7 +83,9 @@ export const setPieceMoment =
     tl.set({}, {}, MOMENT_END);
     tl.timeScale(tl.duration() / (seconds("entry") * 2.2));
     tl.eventCallback("onComplete", () => {
-      if (moved.length > 0) kit.gsap.set(moved, { clearProps: "transform" });
+      if (moved.length > 0) {
+        kit.gsap.set(moved, { clearProps: "transform" });
+      }
     });
     kit.ScrollTrigger.create({
       trigger: root,
@@ -131,7 +138,9 @@ export const unstackMoment =
     const { gsap, ScrollTrigger } = kit;
     const sheets = Array.from(root.querySelectorAll<HTMLElement>(selector));
     const first = sheets[0];
-    if (!first) return;
+    if (!first) {
+      return;
+    }
     const moving = sheets.map((sheet) => (inner && sheet.querySelector(inner)) || sheet);
     // offsetTop ignores transforms, so a re-measure on a refresh never reads the stack itself.
     const lift = (i: number) => first.offsetTop - (sheets[i]?.offsetTop ?? 0) + i * UNSTACK.step;
@@ -171,7 +180,9 @@ export const unstackMoment =
       onLeave: play,
       // The list laid out again before its turn (a band above it grew): stack it on the new places.
       onRefresh: () => {
-        if (!played) stack();
+        if (!played) {
+          stack();
+        }
       },
     });
   };

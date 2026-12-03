@@ -1,5 +1,4 @@
 import {
-  type AccountOwnership,
   accountFieldSet,
   DEFAULT_JOINT_SHARE_PERCENT,
   describeJointWholeValue,
@@ -7,6 +6,7 @@ import {
   isIsaAccount,
   resolveSharePercent,
 } from "@flump/finance-engine";
+import type { AccountOwnership } from "@flump/finance-engine";
 import {
   Button,
   CurrencyInput,
@@ -21,7 +21,8 @@ import {
   TextInput,
 } from "@repo/ui";
 import { Trash2 } from "lucide-react";
-import { type FC, type FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FC, FormEvent } from "react";
 import { useFetcher } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields";
@@ -150,7 +151,9 @@ const AccountForm: FC<AccountFormProps> = ({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (saveOutcome.pending) return;
+    if (saveOutcome.pending) {
+      return;
+    }
     if (!canSave || !kind) {
       setShowErrors(true);
       return;
@@ -320,7 +323,9 @@ export const AddSavingsAccountDialog: FC<AddSavingsAccountDialogProps> = ({
     open={isOpen}
     title={accountToEdit ? "Edit savings account" : "Add a savings account"}
     onOpenChange={(open) => {
-      if (!open) onClose();
+      if (!open) {
+        onClose();
+      }
     }}
   >
     {isOpen && (

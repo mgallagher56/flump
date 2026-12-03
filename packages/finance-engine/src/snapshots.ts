@@ -1,6 +1,8 @@
 import { categorizeAccountType, isLiabilityCategory } from "./account-category.js";
-import { type AccountShareInput, applyAccountShare } from "./joint-share.js";
-import { countsTowardNetWorth, type NetWorthBasis } from "./net-worth-basis.js";
+import { applyAccountShare } from "./joint-share.js";
+import type { AccountShareInput } from "./joint-share.js";
+import { countsTowardNetWorth } from "./net-worth-basis.js";
+import type { NetWorthBasis } from "./net-worth-basis.js";
 import type { RawAccount } from "./portfolio.js";
 
 /**
@@ -49,13 +51,13 @@ export interface NetWorthPoint {
   netWorth: number;
   totalAssets: number;
   totalLiabilities: number;
-  accounts: SnapshotAccountValue[];
+  accounts: Array<SnapshotAccountValue>;
   /**
    * Accounts whose first recorded value is this month. Their whole value enters the series here,
    * so a change in this month is partly a new account, not growth; callers wording a delta
    * should account for it.
    */
-  addedAccountIds: string[];
+  addedAccountIds: Array<string>;
   /** No account has a recorded row this month: every figure is carried forward. */
   allCarried: boolean;
 }
@@ -120,17 +122,21 @@ function isNetWorthLiability(category: ReturnType<typeof categorizeAccountType>)
  * ignored.
  */
 export function selectNetWorthSeries(
-  accounts: readonly SnapshotAccount[],
-  rows: readonly SnapshotRow[],
+  accounts: ReadonlyArray<SnapshotAccount>,
+  rows: ReadonlyArray<SnapshotRow>,
   basis: NetWorthBasis,
   options: SelectNetWorthSeriesOptions = {},
-): NetWorthPoint[] {
+): Array<NetWorthPoint> {
   const types = new Map<string, string>();
   const shares = new Map<string, AccountShareInput>();
   for (const a of accounts) {
-    if (!a.id) continue;
+    if (!a.id) {
+      continue;
+    }
     const type = String(a.type ?? "other");
-    if (!countsTowardNetWorth(categorizeAccountType(type), basis)) continue;
+    if (!countsTowardNetWorth(categorizeAccountType(type), basis)) {
+      continue;
+    }
     types.set(String(a.id), type);
     shares.set(String(a.id), {
       type,
@@ -147,12 +153,18 @@ export function selectNetWorthSeries(
   let last = Number.NEGATIVE_INFINITY;
   for (const r of rows) {
     const id = String(r.accountId ?? "");
-    if (!types.has(id)) continue;
+    if (!types.has(id)) {
+      continue;
+    }
     const year = Number(r.year);
     const month = Number(r.month);
     const value = Number(r.value);
-    if (!Number.isInteger(year) || year < 1900 || year > 2200) continue;
-    if (!Number.isInteger(month) || month < 1 || month > 12) continue;
+    if (!Number.isInteger(year) || year < 1900 || year > 2200) {
+      continue;
+    }
+    if (!Number.isInteger(month) || month < 1 || month > 12) {
+      continue;
+    }
     if (r.value === null || r.value === undefined || r.value === "" || !Number.isFinite(value)) {
       continue;
     }
@@ -160,10 +172,16 @@ export function selectNetWorthSeries(
     const m = byAccount.get(id) ?? new Map<number, number>();
     m.set(idx, applyAccountShare(value, shares.get(id)));
     byAccount.set(id, m);
-    if (idx < first) first = idx;
-    if (idx > last) last = idx;
+    if (idx < first) {
+      first = idx;
+    }
+    if (idx > last) {
+      last = idx;
+    }
   }
-  if (!Number.isFinite(first)) return [];
+  if (!Number.isFinite(first)) {
+    return [];
+  }
 
   const through = options.through === undefined ? null : parseMonth(options.through);
   const end = through !== null && through > last ? through : last;
@@ -174,32 +192,40 @@ export function selectNetWorthSeries(
   if (balancesAt !== null && options.currentBalances) {
     for (const [rawId, balance] of options.currentBalances) {
       const id = String(rawId);
-      if (!types.has(id) || !Number.isFinite(balance)) continue;
+      if (!types.has(id) || !Number.isFinite(balance)) {
+        continue;
+      }
       current.set(id, applyAccountShare(balance, shares.get(id)));
       idSet.add(id);
     }
   }
   const ids = [...idSet].sort();
-  const points: NetWorthPoint[] = [];
+  const points: Array<NetWorthPoint> = [];
   const known = new Map<string, number>();
   for (let idx = first; idx <= end; idx++) {
     let assets = 0;
     let liabilities = 0;
     let anyRecorded = false;
-    const values: SnapshotAccountValue[] = [];
-    const added: string[] = [];
+    const values: Array<SnapshotAccountValue> = [];
+    const added: Array<string> = [];
     for (const id of ids) {
       const recorded = byAccount.get(id)?.get(idx);
       if (recorded !== undefined) {
-        if (!known.has(id)) added.push(id);
+        if (!known.has(id)) {
+          added.push(id);
+        }
         known.set(id, recorded);
         anyRecorded = true;
       } else if (idx === balancesAt && current.has(id)) {
-        if (!known.has(id)) added.push(id);
+        if (!known.has(id)) {
+          added.push(id);
+        }
         known.set(id, current.get(id)!);
       }
       const value = known.get(id);
-      if (value === undefined) continue;
+      if (value === undefined) {
+        continue;
+      }
       const liability = isNetWorthLiability(categorizeAccountType(types.get(id)));
       values.push({
         accountId: id,
@@ -229,8 +255,8 @@ export function selectNetWorthSeries(
 }
 
 /** Month-on-month change for each consecutive pair of points: current minus previous. */
-export function selectMonthDeltas(series: readonly NetWorthPoint[]): MonthDelta[] {
-  const deltas: MonthDelta[] = [];
+export function selectMonthDeltas(series: ReadonlyArray<NetWorthPoint>): Array<MonthDelta> {
+  const deltas: Array<MonthDelta> = [];
   for (let i = 1; i < series.length; i++) {
     const prev = series[i - 1]!;
     const cur = series[i]!;
@@ -249,12 +275,14 @@ export function selectMonthDeltas(series: readonly NetWorthPoint[]): MonthDelta[
 export function selectAccountDeltas(
   previous: NetWorthPoint,
   current: NetWorthPoint,
-): AccountDelta[] {
+): Array<AccountDelta> {
   const before = new Map(previous.accounts.map((a) => [a.accountId, a.value]));
-  const out: AccountDelta[] = [];
+  const out: Array<AccountDelta> = [];
   for (const a of current.accounts) {
     const prev = before.get(a.accountId);
-    if (prev === undefined) continue;
+    if (prev === undefined) {
+      continue;
+    }
     out.push({
       accountId: a.accountId,
       change: round2(a.value - prev),

@@ -27,9 +27,9 @@ import { routes } from "./manifest.js";
 const RETIRED_PROFILE_FIELDS: Record<string, unknown> = {
   hasBuyToLet: true,
   buyToLetCount: 1,
-  buyToLetPropertyValue: 165000,
+  buyToLetPropertyValue: 165_000,
   buyToLetMonthlyRental: 875,
-  buyToLetMortgageBalance: 92000,
+  buyToLetMortgageBalance: 92_000,
   buyToLetMortgageRate: 5.1,
   buyToLetMortgageType: "interest-only",
   monthlySavingsTarget: 300,
@@ -63,7 +63,7 @@ describe("UpdateProfileRequest", () => {
     const parsed = UpdateProfileRequest.safeParse({
       displayName: null,
       secondIncomeMonthly: 400,
-      annualSalary: 41000,
+      annualSalary: 41_000,
     });
     expect(parsed.success).toBe(false);
   });
@@ -79,7 +79,7 @@ describe("UpdateProfileRequest", () => {
 
   it("still accepts the current fields on their own", () => {
     const parsed = UpdateProfileRequest.safeParse({
-      annualSalary: 41000,
+      annualSalary: 41_000,
       housingStatus: "renting",
     });
     expect(parsed.success).toBe(true);

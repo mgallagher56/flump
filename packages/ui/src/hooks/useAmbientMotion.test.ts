@@ -24,7 +24,9 @@ function mockMatchMedia(initial: boolean) {
   return {
     set(value: boolean) {
       matches = value;
-      for (const l of [...listeners]) l();
+      for (const l of [...listeners]) {
+        l();
+      }
     },
   };
 }
@@ -32,11 +34,15 @@ function mockMatchMedia(initial: boolean) {
 type IoCallback = (entries: Array<{ isIntersecting: boolean; target: Element }>) => void;
 
 function mockIntersectionObserver() {
-  const instances: Array<{ callback: IoCallback; observed: Element[]; disconnected: boolean }> = [];
+  const instances: Array<{
+    callback: IoCallback;
+    observed: Array<Element>;
+    disconnected: boolean;
+  }> = [];
   // Like a real observer, a new one reports the element's current state once it starts watching.
   let visible = false;
   class FakeObserver {
-    readonly record: { callback: IoCallback; observed: Element[]; disconnected: boolean };
+    readonly record: { callback: IoCallback; observed: Array<Element>; disconnected: boolean };
     constructor(callback: IoCallback) {
       this.record = { callback, observed: [], disconnected: false };
       instances.push(this.record);
@@ -59,7 +65,9 @@ function mockIntersectionObserver() {
     show(next: boolean) {
       visible = next;
       for (const i of instances) {
-        if (i.disconnected) continue;
+        if (i.disconnected) {
+          continue;
+        }
         i.callback(i.observed.map((target) => ({ isIntersecting: next, target })));
       }
     },

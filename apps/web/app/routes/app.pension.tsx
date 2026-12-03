@@ -58,9 +58,12 @@ export const action = async (args: ActionFunctionArgs) => {
       const isCurrent = formData.get("isCurrent");
 
       const updatePayload: Record<string, any> = {};
-      if (name !== null && name !== undefined) updatePayload.name = name;
-      if (balance !== null && balance !== undefined)
+      if (name !== null && name !== undefined) {
+        updatePayload.name = name;
+      }
+      if (balance !== null && balance !== undefined) {
         updatePayload.balance = roundTo2dp(Number(balance));
+      }
       if (interestRate !== null && interestRate !== undefined) {
         updatePayload.interestRate = interestRate !== "" ? roundTo2dp(Number(interestRate)) : null;
       }

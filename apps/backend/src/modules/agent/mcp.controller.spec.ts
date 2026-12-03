@@ -149,7 +149,7 @@ describe("McpController", () => {
 
   describe("guard wiring (E29-T8)", () => {
     const guardsOf = (method: keyof McpController) =>
-      Reflect.getMetadata("__guards__", McpController.prototype[method]) as unknown[];
+      Reflect.getMetadata("__guards__", McpController.prototype[method]) as Array<unknown>;
 
     it("gates token creation and the context pack in order: kill switch, auth, allowlist", () => {
       const expected = [McpKillSwitchGuard, AuthGuard, McpAllowlistGuard];
@@ -176,7 +176,7 @@ describe("McpController", () => {
   it.each(["handleMcpPost", "handleMcpGet"] as const)(
     "%s sends Cache-Control: no-store before the transport answers (E12 S7)",
     async (method) => {
-      const order: string[] = [];
+      const order: Array<string> = [];
       const res = {
         setHeader: vi.fn((name: string, value: string) => order.push(`${name}: ${value}`)),
       };
@@ -195,14 +195,14 @@ describe("McpController", () => {
       "__routeArguments__",
       McpController,
       "revokeToken",
-    ) as Record<string, { data: string; pipes: unknown[] }>;
+    ) as Record<string, { data: string; pipes: Array<unknown> }>;
     const idArg = Object.values(params).find((a) => a.data === "id");
     expect(idArg?.pipes.some((p) => p instanceof ParseUUIDPipe)).toBe(true);
   });
 });
 
 describe("McpController GET /mcp/input", () => {
-  const token = (scopes: string[]) => ({
+  const token = (scopes: Array<string>) => ({
     userId: "u_owner",
     tokenId: "00000000-0000-4000-8000-000000000001",
     scopes,
@@ -217,7 +217,7 @@ describe("McpController GET /mcp/input", () => {
     const controller = new McpController(service as never, {} as never, {} as never);
     return { controller, service, res: { setHeader: vi.fn() } };
   };
-  const request = (scopes: string[]) =>
+  const request = (scopes: Array<string>) =>
     ({ mcpToken: token(scopes), headers: { "user-agent": "flump-mcp-stdio" } }) as never;
 
   it("is guarded by the PAT guard only: a session token cannot reach it", () => {

@@ -14,13 +14,8 @@ import {
   WorkLogEntryResponse,
 } from "@flump/api-contract";
 import type { ReactElement } from "react";
-import {
-  type ActionFunctionArgs,
-  type LoaderFunctionArgs,
-  type MetaFunction,
-  useFetcher,
-  useLoaderData,
-} from "react-router";
+import { useFetcher, useLoaderData } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { InvoicingWorkspace } from "~/features/invoicing/components/InvoicingWorkspace";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { MtdNotice } from "~/features/tax/components/MtdNotice";
@@ -217,9 +212,15 @@ export default function InvoicingRoute(): ReactElement {
   ) => {
     const fd = new FormData();
     fd.set("intent", intent);
-    if (options.id) fd.set("id", options.id);
-    if (options.payload !== undefined) fd.set("payload", JSON.stringify(options.payload));
-    if (options.ifMatch) fd.set("version", options.ifMatch.replace(/^"|"$/g, ""));
+    if (options.id) {
+      fd.set("id", options.id);
+    }
+    if (options.payload !== undefined) {
+      fd.set("payload", JSON.stringify(options.payload));
+    }
+    if (options.ifMatch) {
+      fd.set("version", options.ifMatch.replaceAll(/^"|"$/g, ""));
+    }
     fetcher.submit(fd, { method: "post" });
   };
 

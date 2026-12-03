@@ -6,12 +6,10 @@
  */
 import fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
-import {
-  getRecordAnnualTotalForTaxYear,
-  getTaxYearForRecordDate,
-  type TaxRecord,
-} from "./tax-calculator.js";
-import { SUPPORTED_UK_TAX_YEARS, type UkTaxRegion, type UkTaxYear } from "./types.js";
+import { getRecordAnnualTotalForTaxYear, getTaxYearForRecordDate } from "./tax-calculator.js";
+import type { TaxRecord } from "./tax-calculator.js";
+import { SUPPORTED_UK_TAX_YEARS } from "./types.js";
+import type { UkTaxRegion, UkTaxYear } from "./types.js";
 import {
   calculateClass4Ni,
   calculateEmployeeNi,
@@ -23,7 +21,7 @@ import {
 import { calculateUkTax } from "./uk-tax.js";
 
 // A fixed seed keeps the generated cases the same on every run (E41 M2), so mutation scores repeat.
-const RUNS = { seed: 20261119, numRuns: 200 };
+const RUNS = { seed: 20_261_119, numRuns: 200 };
 const PENNY = 0.011;
 
 const year = fc.constantFrom<UkTaxYear>(...SUPPORTED_UK_TAX_YEARS);
@@ -167,13 +165,17 @@ describe("income tax", () => {
 describe("personal allowance taper", () => {
   it("is full up to the taper start, zero from start + 2 x allowance, and non-increasing between", () => {
     fc.assert(
-      fc.property(year, fc.integer({ min: 0, max: 200_000 }), fc.nat(5_000), (y, ani, d) => {
+      fc.property(year, fc.integer({ min: 0, max: 200_000 }), fc.nat(5000), (y, ani, d) => {
         const rules = getUkTaxYearRules(y);
         const { personalAllowance: pa, personalAllowanceTaperStart: start } = rules.ewni;
         const allowance = calculatePersonalAllowanceForYear(ani, rules);
-        if (ani <= start) expect(allowance).toBe(pa);
-        else if (ani >= start + 2 * pa) expect(allowance).toBe(0);
-        else expect(allowance).toBe(pa - Math.floor((ani - start) / 2));
+        if (ani <= start) {
+          expect(allowance).toBe(pa);
+        } else if (ani >= start + 2 * pa) {
+          expect(allowance).toBe(0);
+        } else {
+          expect(allowance).toBe(pa - Math.floor((ani - start) / 2));
+        }
         expect(allowance).toBeGreaterThanOrEqual(0);
         expect(calculatePersonalAllowanceForYear(ani + d, rules)).toBeLessThanOrEqual(allowance);
       }),
@@ -185,7 +187,9 @@ describe("personal allowance taper", () => {
     fc.assert(
       fc.property(year, fc.integer({ min: 0, max: 30_000 }), (y, over) => {
         const rules = getUkTaxYearRules(y);
-        if (rules.ewni.personalAllowance !== 12_570) return;
+        if (rules.ewni.personalAllowance !== 12_570) {
+          return;
+        }
         expect(calculatePersonalAllowanceForYear(125_140 + over, rules)).toBe(0);
         expect(calculatePersonalAllowanceForYear(125_138, rules)).toBe(1);
       }),

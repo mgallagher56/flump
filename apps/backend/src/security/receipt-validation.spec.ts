@@ -137,7 +137,7 @@ describe("validateReceiptFilename", () => {
   it.each([
     "../x.pdf",
     "a/b.pdf",
-    "a\\b.pdf",
+    String.raw`a\b.pdf`,
     "a\u0000b.pdf",
     "a\nb.pdf",
     "a\u202eb.exe",

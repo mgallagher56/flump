@@ -49,7 +49,7 @@ const int = (min: number, max: number) =>
       .refine((n) => n >= min && n <= max, `must be from ${min} to ${max}`),
   );
 
-const isUrl = (value: string, protocols: readonly string[]) => {
+const isUrl = (value: string, protocols: ReadonlyArray<string>) => {
   try {
     return protocols.includes(new URL(value).protocol);
   } catch {
@@ -58,7 +58,7 @@ const isUrl = (value: string, protocols: readonly string[]) => {
 };
 
 /** An absolute URL with one of the given schemes. The message never echoes the input. */
-const url = (protocols: readonly string[]) =>
+const url = (protocols: ReadonlyArray<string>) =>
   optional(
     z
       .string()
@@ -66,7 +66,7 @@ const url = (protocols: readonly string[]) =>
       .refine((v) => isUrl(v, protocols), `must be a ${protocols.join(" or ")} URL`),
   );
 
-const lowerEnum = <const T extends readonly [string, ...string[]]>(values: T) =>
+const lowerEnum = <const T extends readonly [string, ...Array<string>]>(values: T) =>
   optional(
     z
       .string()
@@ -97,10 +97,10 @@ const backendEnvSchema = z.looseObject({
   DB_SYNCHRONIZE: bool(),
   DB_POOL_MAX: int(1, 100),
   DB_POOL_CONNECTION_TIMEOUT_MS: int(100, 60_000),
-  DB_POOL_IDLE_TIMEOUT_MS: int(1_000, 600_000),
+  DB_POOL_IDLE_TIMEOUT_MS: int(1000, 600_000),
   DB_STATEMENT_TIMEOUT_MS: int(100, 600_000),
   DB_LOCK_TIMEOUT_MS: int(100, 60_000),
-  DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: int(1_000, 600_000),
+  DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: int(1000, 600_000),
   DB_SLOW_QUERY_MS: int(1, 600_000),
 
   // Keys
@@ -229,7 +229,7 @@ export interface EnvIssue {
 /** Boot refused: one or more variables are missing or malformed. Lists names, never values. */
 export class EnvValidationError extends Error {
   override readonly name = "EnvValidationError";
-  constructor(readonly issues: readonly EnvIssue[]) {
+  constructor(readonly issues: ReadonlyArray<EnvIssue>) {
     super(`Invalid environment: ${issues.map((i) => `${i.variable} ${i.problem}`).join("; ")}`);
   }
 }
@@ -243,7 +243,9 @@ export const isProduction = (env: Raw): boolean => env.NODE_ENV?.trim() === "pro
  */
 function receiptKeyringIssue(env: Raw, present: (name: string) => boolean): EnvIssue | undefined {
   const usesKeyring = present("RECEIPT_ENCRYPTION_KEYS");
-  if (!usesKeyring && !present("RECEIPT_ENCRYPTION_KEY")) return undefined;
+  if (!usesKeyring && !present("RECEIPT_ENCRYPTION_KEY")) {
+    return undefined;
+  }
   try {
     resolveReceiptKeyring(env);
     return undefined;
@@ -260,21 +262,29 @@ function receiptKeyringIssue(env: Raw, present: (name: string) => boolean): EnvI
   }
 }
 
-function productionIssues(env: Raw): EnvIssue[] {
-  if (!isProduction(env)) return [];
+function productionIssues(env: Raw): Array<EnvIssue> {
+  if (!isProduction(env)) {
+    return [];
+  }
   const present = (name: string) => (env[name]?.trim() ?? "") !== "";
-  const issues: EnvIssue[] = [];
+  const issues: Array<EnvIssue> = [];
   for (const name of PRODUCTION_REQUIRED) {
     const alternative = PRODUCTION_ALTERNATIVES[name];
-    if (alternative && present(alternative)) continue;
-    if (present(name)) continue;
+    if (alternative && present(alternative)) {
+      continue;
+    }
+    if (present(name)) {
+      continue;
+    }
     const problem = NAMED_ALTERNATIVES.has(name)
       ? `is required in production (or ${alternative})`
       : "is required in production";
     issues.push({ variable: name, problem });
   }
   const receiptIssue = receiptKeyringIssue(env, present);
-  if (receiptIssue) issues.push(receiptIssue);
+  if (receiptIssue) {
+    issues.push(receiptIssue);
+  }
   for (const name of PRODUCTION_HMAC_KEYS) {
     const key = env[name]?.trim() ?? "";
     if (key !== "" && key.length < MIN_PRODUCTION_HMAC_KEY) {
@@ -293,7 +303,7 @@ function productionIssues(env: Raw): EnvIssue[] {
  */
 export function parseBackendEnv(env: Raw): BackendEnv {
   const result = backendEnvSchema.safeParse(env);
-  const issues: EnvIssue[] = result.success
+  const issues: Array<EnvIssue> = result.success
     ? []
     : result.error.issues.map((issue) => ({
         variable: String(issue.path[0] ?? "environment"),
@@ -301,6 +311,8 @@ export function parseBackendEnv(env: Raw): BackendEnv {
         problem: issue.message,
       }));
   issues.push(...productionIssues(env));
-  if (issues.length > 0 || !result.success) throw new EnvValidationError(issues);
+  if (issues.length > 0 || !result.success) {
+    throw new EnvValidationError(issues);
+  }
   return result.data;
 }

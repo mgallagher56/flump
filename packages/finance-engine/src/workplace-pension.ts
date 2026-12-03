@@ -34,7 +34,7 @@ export interface WorkplacePensionInput {
    * as no contribution in the calculation (it is left out, never a stand-in 5% or 3%), and a
    * screen names it as not set. Absent or empty when both are set.
    */
-  notSet?: WorkplacePensionRate[];
+  notSet?: Array<WorkplacePensionRate>;
 }
 
 /** A workplace pension rate the person may not have set. */
@@ -97,11 +97,15 @@ export function calculateWorkplacePensionContributions(
 export function workplaceSalaryNotSet(
   profile: Partial<UserProfileData> | null | undefined,
 ): boolean {
-  if (!profile) return false;
+  if (!profile) {
+    return false;
+  }
   if (profile.employmentType === "self-employed" || profile.employmentType === "other") {
     return false;
   }
-  if (nonNegative(profile.annualSalary) > 0) return false;
+  if (nonNegative(profile.annualSalary) > 0) {
+    return false;
+  }
   // A saved 0% contributes nothing either way, so only a positive rate is left out.
   return nonNegative(profile.pensionPercent) > 0 || nonNegative(profile.pensionEmployerPercent) > 0;
 }
@@ -116,14 +120,20 @@ export function workplacePensionFromProfile(
   profile: Partial<UserProfileData> | null | undefined,
 ): WorkplacePensionInput | null {
   const salary = nonNegative(profile?.annualSalary);
-  if (salary <= 0) return null;
+  if (salary <= 0) {
+    return null;
+  }
   if (profile?.employmentType === "self-employed" || profile?.employmentType === "other") {
     return null;
   }
   const isSalarySacrifice = salarySacrificeFromProfile(profile) === true;
-  const notSet: WorkplacePensionRate[] = [];
-  if (!isSavedRate(profile?.pensionPercent)) notSet.push("pensionPercent");
-  if (!isSavedRate(profile?.pensionEmployerPercent)) notSet.push("pensionEmployerPercent");
+  const notSet: Array<WorkplacePensionRate> = [];
+  if (!isSavedRate(profile?.pensionPercent)) {
+    notSet.push("pensionPercent");
+  }
+  if (!isSavedRate(profile?.pensionEmployerPercent)) {
+    notSet.push("pensionEmployerPercent");
+  }
   return {
     annualSalary: salary,
     employeePercent: nonNegative(profile?.pensionPercent),
@@ -151,7 +161,9 @@ export interface ContributionBasis {
 /** The pay a percentage is taken from, or null when no salary is saved. */
 const pensionablePay = ({ annualSalary, useQualifyingEarnings }: ContributionBasis) => {
   const salary = Number(annualSalary);
-  if (annualSalary == null || !Number.isFinite(salary) || salary <= 0) return null;
+  if (annualSalary == null || !Number.isFinite(salary) || salary <= 0) {
+    return null;
+  }
   return useQualifyingEarnings ? calculatePensionQualifyingEarnings(salary) : salary;
 };
 
@@ -165,7 +177,9 @@ export function contributionMonthlyFromPercent(
 ): number | null {
   const pay = pensionablePay(basis);
   const rate = Number(percent);
-  if (pay === null || percent == null || !Number.isFinite(rate) || rate < 0) return null;
+  if (pay === null || percent == null || !Number.isFinite(rate) || rate < 0) {
+    return null;
+  }
   return (pay * rate) / 100 / 12;
 }
 

@@ -46,7 +46,9 @@ describe("OverdraftCostCalculator", () => {
       screen.getByTestId("overdraft-cost-tool").querySelectorAll("h1, h2, h3, h4, h5, h6"),
     ).map((h) => Number(h.tagName.slice(1)));
     // The explainer is a drawer now, so the embedded body may hold no heading at all.
-    if (levels.length > 0) expect(levels[0]).toBe(2);
+    if (levels.length > 0) {
+      expect(levels[0]).toBe(2);
+    }
     for (let i = 1; i < levels.length; i++) {
       expect((levels[i] ?? 0) - (levels[i - 1] ?? 0)).toBeLessThanOrEqual(1);
     }
