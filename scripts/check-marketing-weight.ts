@@ -175,13 +175,15 @@ export function reachableHolding(dir: string, page: string, marker: string): str
 /**
  * Text only the finance engine's tax rules hold (`packages/finance-engine/src/tax-rules.ts`, each
  * tax year's label). Importing the package root pulls them in, because the engine's modules have
- * top-level code a bundler keeps.
+ * top-level code a bundler keeps, so the marker stands for the root's reach: a narrow subpath that
+ * reaches other engine code without the tax rules is left to the weight ceilings.
  */
 export const ENGINE_MARKER = "England, Wales and Northern Ireland, 20";
 
 /**
- * The first-load scripts every one of `pages` loads: the entry and the shared chunks such as the
- * Header's. Engine code here is paid for on every page, so the check keeps it out.
+ * The first-load scripts every one of `pages` loads: the entry and the chunks all of them share,
+ * such as the Header's. Engine code here is paid for on every page, so the check keeps it out. A
+ * chunk only some pages load is not covered; the weight ceilings catch that.
  */
 export function chunksEveryPageLoads(dir: string, pages: readonly string[]): string[] {
   const [first, ...rest] = pages.map((page) => firstLoadScripts(dir, page));
