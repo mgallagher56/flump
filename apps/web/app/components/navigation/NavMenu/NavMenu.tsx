@@ -8,10 +8,10 @@ import { NavLink as RouterNavLink, useLocation } from "react-router";
 import { navLabel } from "../buildNavManifest";
 import { DisabledNavItem } from "../DisabledNavItem";
 import type { NavRouteItem } from "../navConfig";
+import { navPillLink } from "../navPill.styles";
 import {
   activeChildDot,
   desktopGroup,
-  desktopLink,
   dropdownContainer,
   flyoutDescription,
   flyoutIconBox,
@@ -124,7 +124,7 @@ const DesktopDropdownGroup: FC<{
         aria-expanded={isOpen}
         className={cx(
           buttonVariants({ variant: hasActiveChild || isOpen ? "secondary" : "ghost" }),
-          desktopLink(),
+          navPillLink(),
         )}
         data-testid={`nav-dropdown-trigger-${item.key}`}
         id={triggerId}
@@ -188,7 +188,7 @@ const NavMenuLink: FC<{
     className={({ isActive }) =>
       mobile
         ? mobileLink({ active: isActive })
-        : cx(buttonVariants({ variant: isActive ? "secondary" : "ghost" }), desktopLink())
+        : cx(buttonVariants({ variant: isActive ? "secondary" : "ghost" }), navPillLink())
     }
     end={to === "/app/accounts" || to === "/"}
     to={to}
@@ -228,9 +228,11 @@ const NavMenu: FC<NavMenuProps> = ({
         {routes?.map((route) => {
           if (route.children && route.children.length > 0) {
             return (
-              <section
+              // biome-ignore lint/a11y/useSemanticElements: a labelled group of links, not a fieldset or a landmark.
+              <div
                 key={route.key}
                 aria-labelledby={`nav-group-${route.key}`}
+                role="group"
                 className={mobileSection({
                   hideFromNavInline: Boolean(isGroupInlineFromNavInline?.(route)),
                 })}
@@ -252,7 +254,7 @@ const NavMenu: FC<NavMenuProps> = ({
                     />
                   ) : null,
                 )}
-              </section>
+              </div>
             );
           }
 

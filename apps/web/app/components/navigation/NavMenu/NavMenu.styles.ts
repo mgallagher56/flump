@@ -1,4 +1,5 @@
 import { cva } from "@repo/ui/styled-system/css";
+import { navPillCurrent, navPillHover } from "../navPill.styles";
 
 export const mobileMenuContainer = cva({
   base: { display: "flex", flexDirection: "column", gap: "1", width: "100%" },
@@ -132,35 +133,6 @@ export const flyoutDescription = cva({
 /** Desktop row of links and dropdown triggers. */
 export const desktopGroup = cva({
   base: { display: "flex", flexDirection: "row", alignItems: "center", gap: "2" },
-});
-
-/**
- * Hover is a lighter version of the current page's pill (app redesign W4, prototype r4 section
- * 6): the mint fill at about half strength with the pill's lit edge, on a device that hovers.
- * Shared by the top bar and the drawer; the current page keeps its own pill.
- */
-export const navPillHover = {
-  "@media (hover: hover)": {
-    "&:not([aria-current='page']):hover": {
-      bg: "color-mix(in oklab, token(colors.primary.subtle) 55%, transparent)",
-      boxShadow: "navPill",
-      color: "primary",
-    },
-  },
-} as const;
-
-/** The current page's raised mint pill, as the top bar draws it (W1, spec 2.11). */
-export const navPillCurrent = {
-  bg: "primary.subtle",
-  backgroundImage: "token(gradients.navPill)",
-  boxShadow: "navPill",
-  color: "primary",
-  _highContrast: { backgroundImage: "none" },
-} as const;
-
-/** A top bar link or group trigger: the button recipe's look plus the lighter pill on hover. */
-export const desktopLink = cva({
-  base: navPillHover,
 });
 
 /** Drawer link: full width, left aligned, 48px tall for touch. */
