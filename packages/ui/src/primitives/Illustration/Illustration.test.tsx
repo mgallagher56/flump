@@ -9,6 +9,7 @@ import {
   DOCUMENT_GRID_WIDTH,
   DOCUMENT_MIN_TEXT,
   DOCUMENT_MIN_WIDTH,
+  DOCUMENT_SPACING,
   documentDefinitions,
   documentEffects,
   documentInksBySurface,
@@ -289,6 +290,110 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
         expect(Math.abs(piece.rotate), scene).toBeLessThanOrEqual(6);
       }
     }
+  });
+
+  it("exposes DOCUMENT_SPACING constants and keeps every document card within G9 padding", () => {
+    expect(DOCUMENT_SPACING).toEqual({
+      cardPadding: 20,
+      tabPaddingX: 16,
+      tabHeight: 40,
+      panelPadding: 16,
+      tagInset: 20,
+      titleBaseline: 38,
+      afterTitle: 16,
+      markGap: 16,
+      figureGap: 8,
+      rowStep: 32,
+      ruleOffset: 12,
+      labelGap: 16,
+      columnGap: 24,
+      lineHeight: 1.3,
+      overlapClear: 12,
+    });
+
+    const allScenes = [...documentScenes, "not-found-app"] as const;
+    for (const scene of allScenes) {
+      const pic = documentDefinitions[scene];
+      for (const piece of pic.pieces) {
+        if (piece.bare || piece.surface === "mark" || piece.surface === "band") continue;
+
+        if (piece.height === DOCUMENT_SPACING.tabHeight) {
+          for (const shape of piece.shapes) {
+            if (shape.kind === "text" && (shape.anchor ?? "start") === "start") {
+              expect(shape.x, `${scene} tab ${shape.lines[0]}`).toBeGreaterThanOrEqual(
+                DOCUMENT_SPACING.tabPaddingX,
+              );
+            }
+          }
+          continue;
+        }
+
+        const edgePad =
+          piece.surface === "soft" ? DOCUMENT_SPACING.panelPadding : DOCUMENT_SPACING.cardPadding;
+
+        for (const shape of piece.shapes) {
+          if (shape.kind === "tag") {
+            expect(shape.x, `${scene} tag x`).toBe(piece.width - DOCUMENT_SPACING.tagInset);
+            expect(shape.y, `${scene} tag top`).toBeGreaterThanOrEqual(DOCUMENT_SPACING.tagInset);
+            expect(shape.y + EXAMPLE_TAG.height, `${scene} tag bottom`).toBeLessThanOrEqual(
+              piece.height - edgePad,
+            );
+          }
+          if (shape.kind === "text") {
+            const anchor = shape.anchor ?? "start";
+            if (anchor === "start") {
+              expect(shape.x, `${scene}: ${shape.lines[0]} left`).toBeGreaterThanOrEqual(edgePad);
+            } else if (anchor === "end") {
+              expect(shape.x, `${scene}: ${shape.lines[0]} right`).toBeLessThanOrEqual(
+                piece.width - edgePad,
+              );
+            }
+            const ascent = shape.size * 0.72;
+            expect(shape.y - ascent, `${scene}: ${shape.lines[0]} top`).toBeGreaterThanOrEqual(
+              edgePad,
+            );
+            const lh = shape.lineHeight ?? Math.round(shape.size * DOCUMENT_SPACING.lineHeight);
+            if (shape.lines.length > 1 && shape.lineHeight !== undefined) {
+              expect(
+                shape.lineHeight,
+                `${scene}: ${shape.lines[0]} lineHeight`,
+              ).toBeGreaterThanOrEqual(Math.round(shape.size * DOCUMENT_SPACING.lineHeight));
+            }
+            const lastBaseline = shape.y + (shape.lines.length - 1) * lh;
+            expect(
+              piece.height - lastBaseline,
+              `${scene}: ${shape.lines[0]} bottom`,
+            ).toBeGreaterThanOrEqual(edgePad);
+          }
+        }
+      }
+    }
+  });
+
+  it("provides the still not-found-app variant whose tabs read Home and Accounts", () => {
+    const { container } = render(
+      <Illustration id="doc-404" scene="not-found-app" variant="document" />,
+    );
+    const svg = container.querySelector("svg");
+    expect(svg?.getAttribute("data-scene")).toBe("not-found-app");
+    expect(svg?.getAttribute("viewBox")).toBe("0 0 300 214");
+    expect(svg?.hasAttribute("data-scene-settle")).toBe(false);
+    expect(svg?.querySelectorAll("[data-doc-tag]")).toHaveLength(0);
+    const textsDrawn = [...(svg?.querySelectorAll("text") ?? [])].map((t) => t.textContent);
+    expect(textsDrawn).toEqual(["Where next?", "Home", "Accounts"]);
+  });
+
+  it("supports opt-in settle on document pictures while staying still by default", () => {
+    const { container, rerender } = render(
+      <Illustration scene="empty-accounts" variant="document" />,
+    );
+    expect(container.querySelector("svg")?.hasAttribute("data-scene-settle")).toBe(false);
+
+    rerender(<Illustration scene="empty-accounts" settle variant="document" />);
+    expect(container.querySelector("svg")?.getAttribute("data-scene-settle")).toBe("");
+
+    rerender(<Illustration scene="empty-accounts" settle={false} variant="document" />);
+    expect(container.querySelector("svg")?.hasAttribute("data-scene-settle")).toBe(false);
   });
 });
 

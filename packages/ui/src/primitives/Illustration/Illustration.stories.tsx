@@ -240,3 +240,33 @@ export const OrbLookDark: Story = {
   render: () => <DocumentSheet palette="orb" width={1280} />,
   play: assertOrbSheet,
 };
+
+export const AppNotFound: Story = {
+  args: { variant: "document", scene: "not-found-app", size: "md" },
+  globals: { theme: "light" },
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector('svg[data-scene="not-found-app"]');
+    await expect(svg).not.toBeNull();
+    await expect(svg?.hasAttribute("data-scene-settle")).toBe(false);
+    const words = [...(svg?.querySelectorAll("text") ?? [])].map((t) => t.textContent);
+    await expect(words).toEqual(["Where next?", "Home", "Accounts"]);
+  },
+};
+
+export const AppNotFoundDark: Story = {
+  args: { variant: "document", scene: "not-found-app", size: "md" },
+  globals: { theme: "dark" },
+  parameters: { backgrounds: { default: "dark" } },
+  play: AppNotFound.play,
+};
+
+export const DocumentForcedColours: Story = {
+  args: { variant: "document", scene: "empty-debt", size: "md" },
+  globals: { theme: "light" },
+  parameters: { forcedColors: "active" },
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector('svg[data-scene="empty-debt"]');
+    await expect(svg).not.toBeNull();
+    await expect(svg?.getAttribute("aria-hidden")).toBe("true");
+  },
+};
