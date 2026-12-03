@@ -693,12 +693,12 @@ Brand book: the PR that records a decision here also updates `scripts/brand-book
 
 ### 3 December 2026: Budget ledger, check-in, Settings and the menu (slice W4)
 
-Decider: the owner, who approved the level 2 app prototype (layout A for the budget list; layout B is not approved), built in slice W4 of [`docs/design/app-redesign/PRODUCTION-PLAN.md`](../design/app-redesign/PRODUCTION-PLAN.md).
+Decider: the owner, who approved the level 2 app prototype (layout A for the budget list; layout B is not approved), built in slice W4 of [`docs/design/app-redesign/PRODUCTION-PLAN.md`](../design/app-redesign/PRODUCTION-PLAN.md). Where the build differs from the prototype (listed in the W4 pull request), each difference is pending the owner's yes; until then the prototype stands.
 
-- The budget's category list is a ledger: a stamp, the category, then the amount in bold tabular figures in its own right-aligned column. A suggestion to link an account is an inset paper slip under its row, its two actions on one line and "Keep my own figure" the quiet one.
-- Check-in buttons are teal outlines with a soft mint fill on hover, never black. A disabled Update is dashed and grey and does not change on hover or focus. The finished state shows the larger picture, the month in brief on a paper slip, net worth on a mint card and its two actions on one line.
+- The budget's category list is a ledger: a stamp, the category, then the amount in bold tabular figures in its own right-aligned column. A suggestion to link an account is an inset paper slip under its row, its two actions on one line and "Keep my own figure" the quiet one. The approved prototype draws Link outlined and "Keep my own figure" as a borderless text button (reference `r5/*-layout-a.png`), so this supersedes P69's equal-weight pair (`docs/audit/phone-audit-2026-11/FINDINGS.md`).
+- Check-in buttons are teal outlines with a soft mint fill on hover, never black. A disabled Update is dashed and grey and does not change on hover or focus. The finished state shows the larger picture, which settles once unless reduced motion is asked for, the month in brief on a paper slip, net worth on a mint card, both left-aligned, and its two actions on one line.
 - Settings' Data tab sits two by two from 62rem: download beside privacy, then both delete actions together below a strong divider (D3), each card sized to its button. Motion is a compact card, the heading beside the switch.
-- The menu is a panel in the card material with rounded inner corners. Groups are labelled sections, row icons small stamps, the current page the raised mint pill and hover a lighter pill (the top bar's links too). Settings, Connect AI and Calculators form a two-column set, with Sign out apart at the foot.
+- The menu is a panel in the card material with rounded inner corners. Groups are labelled groups (not landmarks), row icons small stamps, the current page the raised mint pill and hover a lighter pill (the top bar's links too). Settings, Connect AI and Calculators form a two-column set, one column where a tile cannot hold its label, with Sign out apart at the foot.
 
 ### 2 December 2026: the app redesign, level 2 (slice W1)
 
