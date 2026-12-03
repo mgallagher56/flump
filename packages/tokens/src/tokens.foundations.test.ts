@@ -386,6 +386,7 @@ describe("E15 motion", () => {
       draw: "600ms",
       scene: "900ms",
       drift: "16000ms",
+      step: "280ms",
     });
     for (const e of Object.values(easings)) {
       expect(e.value).toMatch(/^cubic-bezier\(/);

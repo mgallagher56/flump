@@ -103,6 +103,7 @@ export type ColorKey =
   | "surface"
   | "surface.canvas"
   | "surface.card"
+  | "surface.cardTranslucent"
   | "surface.contrast"
   | "surface.hero"
   | "surface.mintCard"
@@ -116,6 +117,9 @@ export type ColorKey =
   | "surface.tint.sky"
   | "surface.tint.teal"
   | "surface.tint.violet"
+  | "surface.wash"
+  | "surface.wash.soft"
+  | "surface.wash.strong"
   | "text.heroFigure"
   | "text.muted"
   | "text.onCard.secondary"
@@ -275,6 +279,7 @@ export const light: NativeTheme = {
     surface: "#f8fcfa",
     "surface.canvas": "#eef6f3",
     "surface.card": "#f8fcfa",
+    "surface.cardTranslucent": "rgba(248, 252, 250, 0.6)",
     "surface.contrast": "#14171c",
     "surface.hero": "#6fd0ba",
     "surface.mintCard": "#6fd0ba",
@@ -288,6 +293,9 @@ export const light: NativeTheme = {
     "surface.tint.sky": "#d8e8f2",
     "surface.tint.teal": "#c6e6dc",
     "surface.tint.violet": "#e3e0f4",
+    "surface.wash": "rgba(11, 107, 93, 0.14)",
+    "surface.wash.soft": "rgba(11, 107, 93, 0.1)",
+    "surface.wash.strong": "rgba(11, 107, 93, 0.16)",
     "text.heroFigure": "#0f2a2a",
     "text.muted": "#476060",
     "text.onCard.secondary": "#2f4a4a",
@@ -454,6 +462,7 @@ export const dark: NativeTheme = {
     surface: "#1d2128",
     "surface.canvas": "#14171c",
     "surface.card": "#1d2128",
+    "surface.cardTranslucent": "rgba(29, 33, 40, 0.6)",
     "surface.contrast": "#0f1216",
     "surface.hero": "#1d2128",
     "surface.mintCard": "#2a3039",
@@ -467,6 +476,9 @@ export const dark: NativeTheme = {
     "surface.tint.sky": "#1d3846",
     "surface.tint.teal": "#1d3934",
     "surface.tint.violet": "#353050",
+    "surface.wash": "rgba(111, 208, 186, 0.14)",
+    "surface.wash.soft": "rgba(111, 208, 186, 0.1)",
+    "surface.wash.strong": "rgba(111, 208, 186, 0.16)",
     "text.heroFigure": "#6fd0ba",
     "text.muted": "#a9afb9",
     "text.onCard.secondary": "#dddedf",
@@ -789,6 +801,7 @@ export const durations = {
   reveal: 150,
   scene: 900,
   slow: 320,
+  step: 280,
 } as const;
 
 export const easings = {

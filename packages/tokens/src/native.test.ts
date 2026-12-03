@@ -211,6 +211,7 @@ describe("native.generated.ts", () => {
       reveal: 150,
       scene: 900,
       slow: 320,
+      step: 280,
     });
     expect(native.easings.standard).toEqual([0.2, 0.6, 0.2, 1]);
     expect(native.easings.settle).toEqual([0.16, 1, 0.3, 1]);
@@ -299,5 +300,85 @@ describe("contrast matrix on the generated native theme", () => {
     for (const theme of BOTH) {
       expect(nativeColor("surface.DEFAULT", theme)).toBeTruthy();
     }
+  });
+});
+
+// W3 (app redesign): the onboarding and terms washes, the art panel's translucent card and the
+// step entry duration, which replace `color-mix(in oklab, token(...) N%, transparent)` and
+// `calc(token(durations.slow) * 0.875)` in OnboardingFlow and TermsAcceptanceScreen.
+//
+// Working. Mixing a colour with `transparent` in oklab interpolates with premultiplied alpha, and
+// transparent contributes nothing but alpha 0, so `color-mix(in oklab, X p%, transparent)` is X at
+// alpha p: the same colour, just translucent (the generator's own rule, tested above).
+//   primary:      light teal.600 #0b6b5d = rgb(11, 107, 93); dark dark.primary #6fd0ba = rgb(111, 208, 186)
+//   surface.card: light mint.950 #f8fcfa = rgb(248, 252, 250); dark dark.surface #1d2128 = rgb(29, 33, 40)
+//   wash.soft    = primary 10% (OnboardingFlow page)      -> rgba(11, 107, 93, 0.1) / rgba(111, 208, 186, 0.1)
+//   wash.DEFAULT = primary 14% (TermsAcceptanceScreen)    -> rgba(11, 107, 93, 0.14) / rgba(111, 208, 186, 0.14)
+//   wash.strong  = primary 16% (OnboardingFlow art panel) -> rgba(11, 107, 93, 0.16) / rgba(111, 208, 186, 0.16)
+//   cardTranslucent = surface.card 60% (art panel)        -> rgba(248, 252, 250, 0.6) / rgba(29, 33, 40, 0.6)
+//   durations.step = slow 320ms x 0.875 = 280ms
+describe("W3 onboarding wash, translucent card and step duration", () => {
+  const expected: Record<string, { light: string; dark: string; mix: [string, string, number] }> = {
+    "surface.wash.soft": {
+      light: "rgba(11, 107, 93, 0.1)",
+      dark: "rgba(111, 208, 186, 0.1)",
+      mix: ["#0b6b5d", "#6fd0ba", 10],
+    },
+    "surface.wash": {
+      light: "rgba(11, 107, 93, 0.14)",
+      dark: "rgba(111, 208, 186, 0.14)",
+      mix: ["#0b6b5d", "#6fd0ba", 14],
+    },
+    "surface.wash.strong": {
+      light: "rgba(11, 107, 93, 0.16)",
+      dark: "rgba(111, 208, 186, 0.16)",
+      mix: ["#0b6b5d", "#6fd0ba", 16],
+    },
+    "surface.cardTranslucent": {
+      light: "rgba(248, 252, 250, 0.6)",
+      dark: "rgba(29, 33, 40, 0.6)",
+      mix: ["#f8fcfa", "#1d2128", 60],
+    },
+  };
+
+  it("keeps the exact colour each color-mix gave, in both themes", () => {
+    for (const [key, { light, dark, mix }] of Object.entries(expected)) {
+      const [lightHex, darkHex, percent] = mix;
+      expect(toNativeColour(`color-mix(in oklab, ${lightHex} ${percent}%, transparent)`), key).toBe(
+        light,
+      );
+      expect(toNativeColour(`color-mix(in oklab, ${darkHex} ${percent}%, transparent)`), key).toBe(
+        dark,
+      );
+    }
+    // The mixes start from the semantic colours the styles named.
+    expect(nativeColor("primary", "light")).toBe("#0b6b5d");
+    expect(nativeColor("primary", "dark")).toBe("#6fd0ba");
+    expect(nativeColor("surface.card", "light")).toBe("#f8fcfa");
+    expect(nativeColor("surface.card", "dark")).toBe("#1d2128");
+  });
+
+  it("authors the tokens with those values", () => {
+    const authored = flatten(semanticTokens.colors);
+    for (const [key, { light, dark }] of Object.entries(expected)) {
+      const value = authored.get(key);
+      expect(value, key).toBeDefined();
+      expect(resolve(value, "light"), key).toBe(light);
+      expect(resolve(value, "dark"), key).toBe(dark);
+    }
+  });
+
+  it("writes them to the native theme as plain rgba, never color-mix", () => {
+    for (const [key, { light, dark }] of Object.entries(expected)) {
+      expect(nativeColor(key, "light"), key).toBe(light);
+      expect(nativeColor(key, "dark"), key).toBe(dark);
+      expect(nativeColor(key, "light")).not.toContain("color-mix");
+      expect(nativeColor(key, "dark")).not.toContain("color-mix");
+    }
+  });
+
+  it("has a 280ms step duration: durations.slow x 0.875", () => {
+    expect(native.durations.slow * 0.875).toBe(280);
+    expect(native.durations.step).toBe(280);
   });
 });
