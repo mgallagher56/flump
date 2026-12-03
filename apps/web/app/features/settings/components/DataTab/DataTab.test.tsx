@@ -198,6 +198,23 @@ describe("<DataTab />", () => {
     expect(tab.className).toContain("grid-tc_repeat(2,_minmax(0,_1fr))");
     expect(tab.className).toContain('grid-template-areas_"export_privacy"_"reset_delete"');
     expect(tab.className).toContain("bd-t-c_border.strong");
+    // The destructive pair sits apart below a strong divider at every width (D3), so neither
+    // delete action sits beside the download button.
+    const classes = tab.className.split(" ");
+    expect(classes.filter((c) => c.endsWith("bd-t-c_border.strong")).length).toBe(1);
+    expect(
+      classes.some(
+        (c) => c.includes("settings-reset-data") && c.includes("delete-account-section"),
+      ),
+    ).toBe(true);
+    // Compact sections (prototype r4 section 10): no header rule, no tile, cards sized to their
+    // buttons, the columns aligned to the top.
+    expect(classes.some((c) => c.includes("[data-tile-tone]") && c.endsWith("d_none"))).toBe(true);
+    expect(classes.some((c) => c.includes("-header") && c.endsWith("bd-b-w_0"))).toBe(true);
+    expect(classes.some((c) => c.includes("[data-card]") && c.endsWith("w_fit-content"))).toBe(
+      true,
+    );
+    expect(classes.some((c) => c.endsWith("ai_start"))).toBe(true);
     for (const id of ["export-data-section", "delete-account-section"]) {
       const section = document.getElementById(id) as HTMLElement;
       expect(section.querySelector(":scope > [id$='-header']")).not.toBeNull();

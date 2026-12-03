@@ -31,7 +31,11 @@ describe("<MotionSetting />", () => {
     render(<MotionSetting />);
     const toggle = screen.getByRole("switch", { name: "Reduce motion" }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
-    expect(screen.getByText("Stops decorative movement across Flump.")).toBeDefined();
+    expect(
+      screen.getByText(
+        "Stops the slow movement of the decorative orbs in page headers. Your figures never move either way.",
+      ),
+    ).toBeDefined();
 
     await userEvent.click(toggle);
     expect(toggle.checked).toBe(true);
@@ -42,6 +46,17 @@ describe("<MotionSetting />", () => {
     expect(toggle.checked).toBe(false);
     expect(document.documentElement.getAttribute("data-motion")).toBeNull();
     expect(localStorage.getItem("flump-motion")).toBeNull();
+  });
+
+  it("is a compact card: the Motion heading beside the switch, sized to its content", () => {
+    render(<MotionSetting />);
+    const section = screen.getByRole("region", { name: "Motion" });
+    // No tile and no second line under the heading (prototype r4 section 10).
+    expect(section.querySelector("[data-tile-tone]")).toBeNull();
+    const card = section.querySelector("[data-card]") as HTMLElement;
+    expect(card.className).toContain("d_inline-grid");
+    expect(card.className).toContain("grid-tc_auto_auto");
+    expect(card.className).toContain("max-w_640px");
   });
 
   it("notes the device setting when prefers-reduced-motion is already active", () => {
