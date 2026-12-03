@@ -4,7 +4,7 @@ import { renderChapterOpener, renderProvenanceComment, renderScreenPair } from "
 import type { AppOrbTone, BrandTokens } from "../tokens";
 import { renderUiCardsSpecimen } from "../uiSpecimens";
 
-const HEADER_ORB_TONES: readonly AppOrbTone[] = ["sky", "violet", "teal", "rose"];
+const HEADER_ORB_TONES: readonly AppOrbTone[] = ["teal", "sky", "violet", "teal"];
 
 function renderHeaderOrbs(): string {
   const orbs = HEADER_ORB_TONES.map(
@@ -58,7 +58,7 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
             Solid resting cards hold saved figures, soft glass cards wrap navigation and marketing tiles, and ruled paper cards carry sample statements with a readable "Example" tag.
           </p>
           <p class="prose">
-            In the web app, glass goes only on cards holding no figure. Two lists are the exception, as the approved design draws them: the Accounts group list and the Savings accounts list keep glass with their amounts, because the glass fill is the card surface and the amounts keep the card's contrast. No other card holding a figure may carry glass.
+            In the web app, glass goes only on cards holding no figure. Two lists are the exception, as the approved design draws them: the Accounts group list and the Savings accounts list keep glass with their amounts. No other card holding a figure may carry glass.
           </p>
         </div>
         ${renderUiCardsSpecimen()}
@@ -94,7 +94,7 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
               <li><strong>Standard</strong> grain goes everywhere it is used.</li>
               <li><strong>Figure</strong> grain, about 60% as strong, goes on any card holding a page's headline figure: summary cards, the hero and Home's section cards. An amount in a list row is not a headline figure, so the Accounts and Savings lists take the standard grain.</li>
               <li>A card states its strength itself (standard, figure or none); nothing guesses from what it holds.</li>
-              <li>Never on the canvas, the phone bottom bar, tabs, inputs, filled primary buttons, or the panel of a dialog or sheet, though a card inside a dialog keeps its own.</li>
+              <li>Never on the canvas, the phone bottom bar, tabs, inputs, filled primary, ghost or link buttons, or the panel of a dialog, sheet, popover or toast, though a card inside a dialog keeps its own.</li>
             </ul>
             <p class="prose">
               The speckle is drawn from small pre-rendered tiles, 160 pixels square, one ink per theme: dark speckle on Mint and light speckle in Midnight. Every browser draws the same speckle, so text contrast is measured over its strongest pixel. Grain never moves, and it is removed in forced colours and in print.
@@ -125,7 +125,7 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
             Every icon tile in the web app is a stamp: a round paper seal, lit from its upper left, with a thin pressed ring just inside its edge and the glyph in its area's ink. The ring and glyph take the area colours shown in the colour chapter, and debt is apricot, never rose. Stamps come in 16, 20, 24 and 40 pixel sizes, with a ring at every size; app screens use the 40 pixel tile.
           </p>
           <p class="prose">
-            Inline icons may carry a small stamp: a paper disc with no ring, chosen at each place it is used. It sits on the leading icons of outline, secondary and ghost buttons, on notices and status lines, on info buttons and on the Pause motion button, and it grows inside the control's padding, so no control or touch target changes size. Two kinds of glyph are never stamped: glyphs on a filled primary button, and direction glyphs such as chevrons, arrows, close, tick, external link and minus. On the phone bottom bar, each item is a stamp and the current page is the seal in mint ink.
+            Inline icons may carry a small stamp: a paper disc with no ring, chosen at each place it is used. It sits on the leading icons of outline, secondary and ghost buttons, on notices and status lines, on info buttons and on the Pause motion button, and it grows inside the control's padding, so no control or touch target changes size. Two kinds of glyph are never stamped: glyphs on a filled primary button, and direction glyphs such as chevrons, arrows, close, tick, external link and minus. On the web app's bottom bar on phones, each item is a stamp and the current page is the seal in mint ink.
           </p>
           <p class="prose">
             Stamps are decorative: the words beside them carry the meaning. In forced colours a stamp becomes a plain ring in a system colour around the glyph, and a small stamp keeps just its glyph.
