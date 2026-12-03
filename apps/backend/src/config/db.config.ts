@@ -1,9 +1,16 @@
 export type Env = Record<string, string | undefined>;
 
+/** Discrete connection fields (DB_HOST and friends, or a DATABASE_URL split into its parts). */
+export interface DbHostConnection {
+  host: string;
+  port: number;
+  username: string;
+  password: string;
+  database: string;
+}
+
 export interface DbConfig {
-  connection:
-    | { url: string }
-    | { host: string; port: number; username: string; password: string; database: string };
+  connection: { url: string } | DbHostConnection;
   ssl: false | { rejectUnauthorized: boolean; ca?: string };
   synchronize: boolean;
   migrationsRun: boolean;
@@ -29,7 +36,6 @@ export interface DbPoolConfig {
 
 interface PoolSetting {
   env: string;
-  key: keyof DbPoolConfig;
   fallback: number;
   min: number;
   max: number;
@@ -38,59 +44,59 @@ interface PoolSetting {
 // Conservative defaults: Railway's max_connections is unconfirmed, so one process keeps to 10
 // (pg's own default). Raise DB_POOL_MAX only once max_connections and the replica count are known:
 // max_connections must exceed DB_POOL_MAX x replicas plus headroom for migrations and admin.
-const POOL_SETTINGS: ReadonlyArray<PoolSetting> = [
-  { env: "DB_POOL_MAX", key: "max", fallback: 10, min: 1, max: 100 },
-  {
+const POOL_SETTINGS: Readonly<Record<keyof DbPoolConfig, PoolSetting>> = {
+  max: { env: "DB_POOL_MAX", fallback: 10, min: 1, max: 100 },
+  connectionTimeoutMillis: {
     env: "DB_POOL_CONNECTION_TIMEOUT_MS",
-    key: "connectionTimeoutMillis",
     fallback: 5000,
     min: 100,
     max: 60_000,
   },
-  {
-    env: "DB_POOL_IDLE_TIMEOUT_MS",
-    key: "idleTimeoutMillis",
-    fallback: 30_000,
-    min: 1000,
-    max: 600_000,
-  },
-  {
+  idleTimeoutMillis: { env: "DB_POOL_IDLE_TIMEOUT_MS", fallback: 30_000, min: 1000, max: 600_000 },
+  statementTimeoutMillis: {
     env: "DB_STATEMENT_TIMEOUT_MS",
-    key: "statementTimeoutMillis",
     fallback: 10_000,
     min: 100,
     max: 600_000,
   },
-  { env: "DB_LOCK_TIMEOUT_MS", key: "lockTimeoutMillis", fallback: 5000, min: 100, max: 60_000 },
-  {
+  lockTimeoutMillis: { env: "DB_LOCK_TIMEOUT_MS", fallback: 5000, min: 100, max: 60_000 },
+  idleInTransactionTimeoutMillis: {
     env: "DB_IDLE_IN_TRANSACTION_TIMEOUT_MS",
-    key: "idleInTransactionTimeoutMillis",
     fallback: 30_000,
     min: 1000,
     max: 600_000,
   },
-];
+};
+
+function readPoolSetting(env: Env, setting: PoolSetting): number {
+  const raw = env[setting.env];
+  if (raw === undefined || raw.trim() === "") {
+    return setting.fallback;
+  }
+  const value = Number(raw);
+  if (!/^\d+$/.test(raw.trim()) || value < setting.min || value > setting.max) {
+    throw new Error(`${setting.env} must be a whole number from ${setting.min} to ${setting.max}`);
+  }
+  return value;
+}
 
 /**
  * Reads the pool limits. Unset or empty uses the default; anything else must be a whole number
  * within the setting's bounds (0, which Postgres reads as "no limit", is rejected on purpose).
  */
 export function resolvePoolConfig(env: Env): DbPoolConfig {
-  const pool = {} as DbPoolConfig;
-  for (const setting of POOL_SETTINGS) {
-    const raw = env[setting.env];
-    if (raw === undefined || raw.trim() === "") {
-      pool[setting.key] = setting.fallback;
-      continue;
-    }
-    const value = Number(raw);
-    if (!/^\d+$/.test(raw.trim()) || value < setting.min || value > setting.max) {
-      throw new Error(
-        `${setting.env} must be a whole number from ${setting.min} to ${setting.max}`,
-      );
-    }
-    pool[setting.key] = value;
-  }
+  // Read in this order, so the first invalid setting is the one reported.
+  const pool: DbPoolConfig = {
+    max: readPoolSetting(env, POOL_SETTINGS.max),
+    connectionTimeoutMillis: readPoolSetting(env, POOL_SETTINGS.connectionTimeoutMillis),
+    idleTimeoutMillis: readPoolSetting(env, POOL_SETTINGS.idleTimeoutMillis),
+    statementTimeoutMillis: readPoolSetting(env, POOL_SETTINGS.statementTimeoutMillis),
+    lockTimeoutMillis: readPoolSetting(env, POOL_SETTINGS.lockTimeoutMillis),
+    idleInTransactionTimeoutMillis: readPoolSetting(
+      env,
+      POOL_SETTINGS.idleInTransactionTimeoutMillis,
+    ),
+  };
   if (pool.lockTimeoutMillis >= pool.statementTimeoutMillis) {
     // Otherwise a lock wait is reported as a statement timeout and the lock limit never applies.
     throw new Error("DB_LOCK_TIMEOUT_MS must be lower than DB_STATEMENT_TIMEOUT_MS");
@@ -119,10 +125,12 @@ function parseUrlHostname(url: string): string {
   }
 }
 
-function resolveConnection(
-  env: Env,
-  strict: boolean,
-): { connection: DbConfig["connection"]; hostname: string } {
+interface ResolvedConnection {
+  connection: DbConfig["connection"];
+  hostname: string;
+}
+
+function resolveConnection(env: Env, strict: boolean): ResolvedConnection {
   if (env.DATABASE_URL) {
     return { connection: { url: env.DATABASE_URL }, hostname: parseUrlHostname(env.DATABASE_URL) };
   }

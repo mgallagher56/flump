@@ -11,7 +11,7 @@ export const HYDRATION_IDLE_TIMEOUT_MS = 1000;
 
 interface HydrationWindow {
   requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
-  setTimeout: (callback: () => void, ms: number) => unknown;
+  setTimeout: (callback: () => void, ms: number) => void;
 }
 
 /** Runs `hydrate` at the next idle moment, or after HYDRATION_IDLE_TIMEOUT_MS at the latest. */

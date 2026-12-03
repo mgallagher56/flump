@@ -42,7 +42,7 @@ export async function householdSwitchOn(signal?: AbortSignal): Promise<boolean> 
     const { status } = await callBackend(
       {
         baseUrl: apiConfig.apiBaseUrl,
-        fetch: (input, init) => fetch(input, init),
+        fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
         headers: () => withClientIpHeaders(withRequestIdHeader({})),
       },
       "/household",
@@ -78,7 +78,7 @@ export async function loadHouseholdSettings(
     schema: HouseholdJointSummaryResponse,
   }).then(
     (summary) => summary.items,
-    () => null,
+    (): null => null,
   );
   return { state, jointSummary };
 }

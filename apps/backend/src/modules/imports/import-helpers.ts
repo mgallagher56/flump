@@ -252,37 +252,40 @@ function parseDetails(d: unknown): StagedAccount["details"] | undefined {
   if (typeof d !== "object" || Array.isArray(d)) {
     throw new BadRequestException("account details must be an object");
   }
-  const raw = d as Record<string, unknown>;
+  const interestRate = "interestRate" in d ? d.interestRate : undefined;
+  const monthlyContribution = "monthlyContribution" in d ? d.monthlyContribution : undefined;
+  const termMonths = "termMonths" in d ? d.termMonths : undefined;
+  const fixedRateEndDate = "fixedRateEndDate" in d ? d.fixedRateEndDate : undefined;
   const out: NonNullable<StagedAccount["details"]> = {};
-  if (raw.interestRate !== undefined) {
-    const v = raw.interestRate;
+  if (interestRate !== undefined) {
+    const v = interestRate;
     if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 100 || !twoDecimals(v)) {
       throw new BadRequestException("interestRate must be 0 to 100 with at most 2 decimals");
     }
     out.interestRate = v;
   }
-  if (raw.monthlyContribution !== undefined) {
-    const v = raw.monthlyContribution;
+  if (monthlyContribution !== undefined) {
+    const v = monthlyContribution;
     if (!isValidSnapshotValue(v) || v < 0) {
       throw new BadRequestException("monthlyContribution must be a non-negative amount");
     }
     out.monthlyContribution = v;
   }
-  if (raw.termMonths !== undefined) {
-    const v = raw.termMonths;
+  if (termMonths !== undefined) {
+    const v = termMonths;
     if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > 600) {
       throw new BadRequestException("termMonths must be a whole number from 1 to 600");
     }
     out.termMonths = v;
   }
-  if (raw.fixedRateEndDate !== undefined) {
-    const v = raw.fixedRateEndDate;
+  if (fixedRateEndDate !== undefined) {
+    const v = fixedRateEndDate;
     if (typeof v !== "string" || !isRealDate(v)) {
       throw new BadRequestException("fixedRateEndDate must be a valid YYYY-MM-DD date");
     }
     out.fixedRateEndDate = v;
   }
-  const extra = Object.keys(raw).filter(
+  const extra = Object.keys(d).filter(
     (k) => !["interestRate", "monthlyContribution", "termMonths", "fixedRateEndDate"].includes(k),
   );
   if (extra.length > 0) {
@@ -291,12 +294,14 @@ function parseDetails(d: unknown): StagedAccount["details"] | undefined {
   return out;
 }
 
-/** Re-validates the request shape (the contract may run in shadow mode). */
-export function parseStageInput(input: StageImportInput): {
+export interface ParsedStageInput {
   key: string;
   accounts: Array<StagedAccount>;
   balances: Array<StagedBalance>;
-} {
+}
+
+/** Re-validates the request shape (the contract may run in shadow mode). */
+export function parseStageInput(input: StageImportInput): ParsedStageInput {
   const key = input?.idempotencyKey;
   if (typeof key !== "string" || !IDEMPOTENCY_KEY.test(key)) {
     throw new BadRequestException("idempotencyKey must be 8-128 of A-Z a-z 0-9 _ . : -");
@@ -347,7 +352,7 @@ export function parseAccountMap(raw: unknown): Map<string, string | null> {
   if (typeof raw !== "object" || Array.isArray(raw)) {
     throw new BadRequestException("accountMap must be an object");
   }
-  for (const [ref, value] of Object.entries(raw as Record<string, unknown>)) {
+  for (const [ref, value] of new Map<string, unknown>(Object.entries(raw))) {
     if (!REF.test(ref)) {
       throw new BadRequestException("accountMap has an invalid ref");
     }
@@ -366,8 +371,10 @@ export function parseOverwrite(raw: unknown): Set<string> {
   if (raw === undefined || raw === null) {
     return new Set();
   }
-  if (!Array.isArray(raw) || raw.some((k) => typeof k !== "string")) {
+  const keys: Array<unknown> = Array.isArray(raw) ? raw : [];
+  const rowKeys = keys.filter((k): k is string => typeof k === "string");
+  if (!Array.isArray(raw) || rowKeys.length !== keys.length) {
     throw new BadRequestException("overwriteManual must be an array of row keys");
   }
-  return new Set(raw as Array<string>);
+  return new Set(rowKeys);
 }

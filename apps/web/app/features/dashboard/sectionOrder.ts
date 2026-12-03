@@ -24,11 +24,11 @@ export const SECTION_PRIORITY: ReadonlyArray<DashboardWidgetKey> = [
 export const resolveSectionOrder = (
   saved: ReadonlyArray<string> | null | undefined,
 ): Array<DashboardWidgetKey> => {
-  const known = new Set<string>(SECTION_PRIORITY);
   const head: Array<DashboardWidgetKey> = [];
   for (const key of saved ?? []) {
-    if (known.has(key) && !head.includes(key as DashboardWidgetKey)) {
-      head.push(key as DashboardWidgetKey);
+    const known = SECTION_PRIORITY.find((section) => section === key);
+    if (known && !head.includes(known)) {
+      head.push(known);
     }
   }
   return [...head, ...SECTION_PRIORITY.filter((k) => !head.includes(k))];

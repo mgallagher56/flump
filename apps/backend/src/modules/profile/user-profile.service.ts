@@ -616,9 +616,11 @@ export class UserProfileService implements ProfileLifecycle {
       if (error instanceof ServiceUnavailableException) {
         throw error;
       }
-      const e = error as { name?: string; code?: string } | null;
+      const e = typeof error === "object" && error !== null ? error : undefined;
+      const name = e && "name" in e ? e.name : undefined;
+      const code = e && "code" in e ? e.code : undefined;
       this.logger.warn(
-        `Password reset failed: ${e?.name ?? "Error"}${e?.code ? ` (${e.code})` : ""}`,
+        `Password reset failed: ${String(name ?? "Error")}${code ? ` (${String(code)})` : ""}`,
       );
       return fail();
     }

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { IncomingHttpHeaders } from "node:http";
 import { errorCodeForStatus } from "@flump/api-contract";
 import type { ErrorIssue, ErrorResponse, ValidationIssue } from "@flump/api-contract";
 import { Catch, HttpException, Logger } from "@nestjs/common";
@@ -15,15 +16,15 @@ export const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
 
 interface RequestLike {
   requestId?: unknown;
-  headers?: Record<string, unknown>;
+  headers?: IncomingHttpHeaders;
 }
 
 interface ResponseLike {
   headersSent?: boolean;
   status(code: number): ResponseLike;
-  json(body: unknown): unknown;
-  setHeader?(name: string, value: string): unknown;
-  end?(): unknown;
+  json(body: unknown): void;
+  setHeader?(name: string, value: string): void;
+  end?(): void;
 }
 
 /** The request id from the request-context middleware, else a safe client header, else none. */
@@ -68,23 +69,36 @@ const issuesFrom = (raw: unknown): Array<ErrorIssue> | undefined => {
  * client's fault and stays a 500.
  */
 const httpErrorStatus = (exception: unknown): number | undefined => {
-  const candidate = exception as {
-    status?: unknown;
-    statusCode?: unknown;
-    type?: unknown;
-    expose?: unknown;
-  } | null;
-  if (typeof candidate?.type !== "string" || candidate.expose !== true) {
+  if (typeof exception !== "object" || exception === null) {
     return undefined;
   }
-  const status = candidate.status ?? candidate.statusCode;
+  if (
+    !("type" in exception) ||
+    typeof exception.type !== "string" ||
+    !("expose" in exception) ||
+    exception.expose !== true
+  ) {
+    return undefined;
+  }
+  const status =
+    ("status" in exception ? exception.status : undefined) ??
+    ("statusCode" in exception ? exception.statusCode : undefined);
   return typeof status === "number" && status >= 400 && status < 500 ? status : undefined;
 };
 
 /** Postgres SQLSTATE of a TypeORM QueryFailedError (`driverError.code`), or of a bare pg error. */
 const pgCodeOf = (exception: unknown): string | undefined => {
-  const e = exception as { code?: unknown; driverError?: { code?: unknown } } | null;
-  const code = e?.driverError?.code ?? e?.code;
+  if (typeof exception !== "object" || exception === null) {
+    return undefined;
+  }
+  const driverError =
+    "driverError" in exception &&
+    typeof exception.driverError === "object" &&
+    exception.driverError !== null
+      ? exception.driverError
+      : undefined;
+  const driverCode = driverError && "code" in driverError ? driverError.code : undefined;
+  const code = driverCode ?? ("code" in exception ? exception.code : undefined);
   return typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? code : undefined;
 };
 
@@ -96,11 +110,11 @@ const PG_UNIQUE_VIOLATION = "23505";
 const PG_RETRYABLE = new Set(["55P03", "57014"]);
 export const DB_RETRY_AFTER_SECONDS = "2";
 
-const CLIENT_ERROR_MESSAGES: Record<number, string> = {
-  400: "The request could not be read.",
-  413: "The request body is too large.",
-  415: "The request body must be JSON.",
-};
+const CLIENT_ERROR_MESSAGES = new Map([
+  [400, "The request could not be read."],
+  [413, "The request body is too large."],
+  [415, "The request body must be JSON."],
+]);
 
 /**
  * Maps any thrown value to the ErrorResponse fields (BE-09, M-API2). HttpExceptions keep their
@@ -112,18 +126,19 @@ export function describeException(exception: unknown): ErrorDescription {
   if (exception instanceof HttpException) {
     const status = exception.getStatus();
     const body = exception.getResponse();
-    const fields =
-      typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
-    const named = [fields.code, fields.error].find(
-      (value): value is string => typeof value === "string" && SNAKE_CODE.test(value),
-    );
+    const fields: object = typeof body === "object" && body !== null ? body : {};
+    const bodyMessage = "message" in fields ? fields.message : undefined;
+    const named = [
+      "code" in fields ? fields.code : undefined,
+      "error" in fields ? fields.error : undefined,
+    ].find((value): value is string => typeof value === "string" && SNAKE_CODE.test(value));
     let message =
       typeof body === "string"
         ? body
-        : typeof fields.message === "string"
-          ? fields.message
-          : Array.isArray(fields.message)
-            ? fields.message.filter((m) => typeof m === "string").join("; ")
+        : typeof bodyMessage === "string"
+          ? bodyMessage
+          : Array.isArray(bodyMessage)
+            ? bodyMessage.filter((m) => typeof m === "string").join("; ")
             : exception.message;
     let code = named ?? errorCodeForStatus(status);
     // Nest turns body-parser's SyntaxError into a 400 whose message can quote the body.
@@ -137,12 +152,12 @@ export function describeException(exception: unknown): ErrorDescription {
     }
     // Nest wraps body-parser's size and media-type errors with the parser's own wording.
     if (!named && (status === 413 || status === 415)) {
-      message = CLIENT_ERROR_MESSAGES[status] ?? message;
+      message = CLIENT_ERROR_MESSAGES.get(status) ?? message;
     }
     if (status === 500) {
       message = GENERIC_ERROR_MESSAGE;
     }
-    const issues = issuesFrom(fields.issues);
+    const issues = issuesFrom("issues" in fields ? fields.issues : undefined);
     return { status, code, message: text(message), ...(issues && { issues }) };
   }
   const pgCode = pgCodeOf(exception);
@@ -178,7 +193,7 @@ export function describeException(exception: unknown): ErrorDescription {
       code: isJsonSyntax ? "invalid_json" : errorCodeForStatus(clientStatus),
       message: isJsonSyntax
         ? "The request body is not valid JSON."
-        : (CLIENT_ERROR_MESSAGES[clientStatus] ?? "The request could not be processed."),
+        : (CLIENT_ERROR_MESSAGES.get(clientStatus) ?? "The request could not be processed."),
     };
   }
   return { status: 500, code: "internal_error", message: GENERIC_ERROR_MESSAGE };

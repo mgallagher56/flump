@@ -17,6 +17,7 @@ import type { FormFieldControlState } from "@repo/ui";
 import type { FC } from "react";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { optionValue } from "~/utils/optionValue";
 import {
   dialogBody,
   editGrid,
@@ -368,7 +369,12 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
             legend="Repayment type"
             options={TYPE_OPTIONS}
             value={editMortgageType}
-            onValueChange={(value) => onEditMortgageTypeChange(value as MortgageKind)}
+            onValueChange={(value) => {
+              const kind = optionValue(TYPE_OPTIONS, value);
+              if (kind) {
+                onEditMortgageTypeChange(kind);
+              }
+            }}
           />
         ) : null}
 

@@ -71,7 +71,7 @@ const parametersFor = (route: RouteDefinition): Array<JsonObject> => {
 
 export const ERROR_RESPONSE_REF = "#/components/schemas/ErrorResponse";
 
-const errorResponse = (description: string): JsonObject => ({
+const errorResponse = (description: string) => ({
   description,
   content: { "application/json": { schema: { $ref: ERROR_RESPONSE_REF } } },
 });
@@ -84,8 +84,8 @@ const isRateLimitExempt = (route: RouteDefinition): boolean =>
  * The error statuses a route can answer, each with the shared ErrorResponse body (BE-09). Derived
  * from the route so a new route is documented without extra wiring.
  */
-const errorResponsesFor = (route: RouteDefinition): Record<string, JsonObject> => {
-  const out: Record<string, JsonObject> = {};
+const errorResponsesFor = (route: RouteDefinition) => {
+  const out: Partial<Record<string, ReturnType<typeof errorResponse>>> = {};
   if (route.params || route.query || route.body) {
     out["400"] = errorResponse("`validation_failed`: the request does not match the contract.");
   }
@@ -145,14 +145,14 @@ const errorResponsesFor = (route: RouteDefinition): Record<string, JsonObject> =
   return out;
 };
 
-const stringHeader = (description: string): JsonObject => ({
+const stringHeader = (description: string) => ({
   description,
   schema: { type: "string" },
 });
 
 /** Response headers a route's success answer may carry (pagination, versioning, replay). */
-const successHeadersFor = (route: RouteDefinition): JsonObject | undefined => {
-  const headers: JsonObject = {};
+const successHeadersFor = (route: RouteDefinition) => {
+  const headers: Partial<Record<string, ReturnType<typeof stringHeader>>> = {};
   if (route.page) {
     headers[NEXT_CURSOR_HEADER] = stringHeader(
       "The cursor of the next page: pass it back as `?cursor=`. Absent on the last page.",
@@ -171,7 +171,7 @@ const successHeadersFor = (route: RouteDefinition): JsonObject | undefined => {
   return Object.keys(headers).length > 0 ? headers : undefined;
 };
 
-const successResponseFor = (route: RouteDefinition): Record<string, JsonObject> => {
+const successResponseFor = (route: RouteDefinition) => {
   const status = String(successStatusOf(route));
   if (status === "204") {
     return { [status]: { description: "Success. No body." } };
@@ -190,8 +190,25 @@ const successResponseFor = (route: RouteDefinition): Record<string, JsonObject> 
   };
 };
 
-const operationFor = (route: RouteDefinition): JsonObject => {
-  const operation: JsonObject = {
+interface ResponseObject {
+  description: string;
+  content?: { "application/json": { schema: JsonObject | { $ref: string } } };
+  headers?: Partial<Record<string, ReturnType<typeof stringHeader>>>;
+}
+
+interface OperationObject {
+  operationId: string;
+  tags: Array<string>;
+  deprecated?: boolean;
+  description?: string;
+  responses: Partial<Record<string, ResponseObject>>;
+  parameters?: Array<JsonObject>;
+  requestBody?: { required: boolean; content: { "application/json": { schema: JsonObject } } };
+  security?: Array<Partial<Record<string, Array<never>>>>;
+}
+
+const operationFor = (route: RouteDefinition) => {
+  const operation: OperationObject = {
     operationId: route.id,
     tags: [route.group],
     ...(route.aliasOf && {
@@ -262,9 +279,9 @@ export const sortKeysDeep = (value: unknown): unknown => {
     return value;
   }
   return Object.fromEntries(
-    Object.keys(value)
-      .sort()
-      .map((key) => [key, sortKeysDeep((value as JsonObject)[key])]),
+    Object.entries(value)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, entry]) => [key, sortKeysDeep(entry)]),
   );
 };
 

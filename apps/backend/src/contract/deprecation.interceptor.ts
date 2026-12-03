@@ -8,14 +8,11 @@ import { API_VERSION_PREFIX, setDeprecationHeaders } from "../config/v1-alias.mi
 interface RequestLike {
   method?: string;
   route?: { path?: unknown };
-  params?: Record<string, unknown>;
+  params?: Record<string, string>;
 }
 
 /** The /v1 URL of `route` with the request's path params filled in (encoded). */
-export function successorPath(
-  route: RouteDefinition,
-  params: Record<string, unknown> = {},
-): string {
+export function successorPath(route: RouteDefinition, params: Record<string, string> = {}): string {
   const path = route.path.replaceAll(/:([A-Za-z0-9_]+)/g, (_, name: string) =>
     encodeURIComponent(String(params[name] ?? `:${name}`)),
   );

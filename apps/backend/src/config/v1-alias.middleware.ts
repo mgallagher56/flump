@@ -23,7 +23,7 @@ const NOT_DEPRECATED = /^\/(health(\/ready)?|mcp)\/?$/i;
  * the successor on /v1, and `Sunset` once a date is set.
  */
 export function setDeprecationHeaders(
-  res: { setHeader(name: string, value: string): unknown },
+  res: { setHeader(name: string, value: string): void },
   successorPath: string,
 ): void {
   res.setHeader("Deprecation", "true");

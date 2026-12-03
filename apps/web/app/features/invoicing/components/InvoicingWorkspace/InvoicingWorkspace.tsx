@@ -29,6 +29,7 @@ import {
 } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
+import { oneOf } from "~/utils/optionValue";
 import {
   actionRow,
   buttonGroup,
@@ -85,6 +86,9 @@ export interface InvoicingWorkspaceProps {
   /** One quiet notice under the figures, such as the Making Tax Digital notice (E28). */
   notice?: ReactNode;
 }
+
+/** The work-log filter's options, as its select lists them. */
+const BILLED_FILTERS = ["all", "unbilled", "billed"] as const;
 
 const STATUS_LABELS: Record<InvoiceDto["status"], string> = {
   draft: "Draft",
@@ -162,7 +166,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const [editRate, setEditRate] = useState<string>("");
 
   // Work log filters & multi-select
-  const [billedFilter, setBilledFilter] = useState<"all" | "unbilled" | "billed">("all");
+  const [billedFilter, setBilledFilter] = useState<(typeof BILLED_FILTERS)[number]>("all");
   const [searchText, setSearchText] = useState<string>("");
   const [selectedEntryIds, setSelectedEntryIds] = useState<Array<string>>([]);
 
@@ -732,7 +736,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               data-testid="work-log-filter-status"
               className={textInputStyle()}
               value={billedFilter}
-              onChange={(e) => setBilledFilter(e.target.value as "all" | "unbilled" | "billed")}
+              onChange={(e) => {
+                const filter = oneOf(BILLED_FILTERS, e.target.value);
+                if (filter) {
+                  setBilledFilter(filter);
+                }
+              }}
             >
               <option value="all">All entries</option>
               <option value="unbilled">Unbilled entries</option>

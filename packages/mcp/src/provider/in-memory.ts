@@ -128,12 +128,12 @@ export function inMemoryQueries(load: (userId: string) => Promise<BuildContextPa
           (a, b) => a - b,
         );
         const gaps: Array<MonthRange> = [];
-        for (let i = 1; i < months.length; i++) {
-          const prev = months[i - 1] as number;
-          const cur = months[i] as number;
-          if (cur - prev > 1) {
+        let prev: number | undefined;
+        for (const cur of months) {
+          if (prev !== undefined && cur - prev > 1) {
             gaps.push({ from: monthLabel(prev + 1), to: monthLabel(cur - 1) });
           }
+          prev = cur;
         }
         out.push({
           accountId,

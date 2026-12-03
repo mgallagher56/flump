@@ -41,7 +41,7 @@ export interface CheckInDaySettingProps {
   /** The saved check-in day (1 to 31), or null when none is chosen (shown as the 1st). */
   checkInDay: number | null;
   /** Saves the change through the profile update. Rejects when the save fails. */
-  onSave: (update: CheckInDayUpdate) => Promise<unknown>;
+  onSave: (update: CheckInDayUpdate) => Promise<void>;
 }
 
 /**

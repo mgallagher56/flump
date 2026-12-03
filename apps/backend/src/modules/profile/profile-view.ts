@@ -10,8 +10,19 @@ const PG_UNIQUE_VIOLATION = "23505";
 
 /** TypeORM wraps the pg error: QueryFailedError.driverError.code. Also accept a bare err.code. */
 export function isUniqueViolation(err: unknown): boolean {
-  const e = err as { code?: unknown; driverError?: { code?: unknown } } | null | undefined;
-  return e?.code === PG_UNIQUE_VIOLATION || e?.driverError?.code === PG_UNIQUE_VIOLATION;
+  if (typeof err !== "object" || err === null) {
+    return false;
+  }
+  if ("code" in err && err.code === PG_UNIQUE_VIOLATION) {
+    return true;
+  }
+  return (
+    "driverError" in err &&
+    typeof err.driverError === "object" &&
+    err.driverError !== null &&
+    "code" in err.driverError &&
+    err.driverError.code === PG_UNIQUE_VIOLATION
+  );
 }
 
 /**
@@ -34,8 +45,9 @@ export function oneOfOrNull<T extends string>(
   if (value === null) {
     return null;
   }
-  if (typeof value === "string" && (allowed as ReadonlyArray<string>).includes(value)) {
-    return value as T;
+  const match = typeof value === "string" ? allowed.find((a) => a === value) : undefined;
+  if (match !== undefined) {
+    return match;
   }
   throw new BadRequestException(`${field} must be one of ${allowed.join(", ")} or null`);
 }

@@ -14,7 +14,7 @@ const DIGIT_WIDTH = 0.7;
  * three boxes wrap rather than clip at large sizes.
  */
 export function boxWidth(theme: Theme, chars: number, textScale: number): number {
-  const digits = chars * (textStyle("body.md").fontSize as number) * DIGIT_WIDTH * textScale;
+  const digits = chars * textStyle("body.md").fontSize * DIGIT_WIDTH * textScale;
   return Math.max(
     theme.sizes["control.lg"],
     Math.ceil(digits + 2 * theme.spacing["density.controlPadX"] + 2 * BORDER),

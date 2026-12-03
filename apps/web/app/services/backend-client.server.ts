@@ -80,7 +80,7 @@ const sleep = (ms: number, signal?: AbortSignal) =>
 const transport = (accessToken: string): TransportConfig => ({
   baseUrl: apiConfig.apiBaseUrl,
   // Read through a wrapper so tests that replace globalThis.fetch are honoured.
-  fetch: (input, init) => fetch(input, init),
+  fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
   headers: () =>
     withClientIpHeaders(withRequestIdHeader({ Authorization: `Bearer ${accessToken}` })),
 });
@@ -422,23 +422,27 @@ export async function loadWorkspaceSnapshot(
   const list = <T>(endpoint: string, schema: ContractSchema<Array<T>>) =>
     backendFetchAll(endpoint, { accessToken, signal, schema });
 
-  let accounts: Array<any>;
-  let userProfile: any | null;
-  let budgetEntries: Array<any>;
-  let taxRecords: Array<any>;
-  let bankConnections: Array<any>;
+  let accounts: AccountListResponse;
+  let userProfile: UserProfileResponse;
+  let budgetEntries: BudgetEntryListResponse;
+  let taxRecords: TaxRecordListResponse;
+  let bankConnections: BankConnectionListResponse;
   const checkIns = includeCheckIns
     ? fetchCheckInMonths(accessToken, signal)
-    : Promise.resolve(undefined);
+    : Promise.resolve<CheckInMonths | undefined>(undefined);
   try {
     [accounts, userProfile, budgetEntries, taxRecords, bankConnections] = await Promise.all([
       list("/accounts", AccountListResponse),
       backendFetch("/user-profile", { accessToken, signal, schema: UserProfileResponse }),
-      includeBudget ? list("/budget-entries", BudgetEntryListResponse) : Promise.resolve([]),
-      includeTax ? list("/tax-records", TaxRecordListResponse) : Promise.resolve([]),
+      includeBudget
+        ? list("/budget-entries", BudgetEntryListResponse)
+        : Promise.resolve<BudgetEntryListResponse>([]),
+      includeTax
+        ? list("/tax-records", TaxRecordListResponse)
+        : Promise.resolve<TaxRecordListResponse>([]),
       includeConnections
         ? list("/bank-connections", BankConnectionListResponse)
-        : Promise.resolve([]),
+        : Promise.resolve<BankConnectionListResponse>([]),
     ]);
   } catch (error) {
     throwRouteError(error);
@@ -569,10 +573,10 @@ export async function loadWorkspacePicture(
   const signal = args.request.signal;
 
   let loaded: LoadedFinancialPicture;
-  let bankConnections: Array<any>;
+  let bankConnections: BankConnectionListResponse;
   const checkIns = includeCheckIns
     ? fetchCheckInMonths(accessToken, signal)
-    : Promise.resolve(undefined);
+    : Promise.resolve<CheckInMonths | undefined>(undefined);
   try {
     [loaded, bankConnections] = await Promise.all([
       loadFinancialPicture(backendPictureSource(accessToken, signal), { asOf: new Date() }),
@@ -582,7 +586,7 @@ export async function loadWorkspacePicture(
             signal,
             schema: BankConnectionListResponse,
           })
-        : Promise.resolve([]),
+        : Promise.resolve<BankConnectionListResponse>([]),
     ]);
   } catch (error) {
     throwRouteError(error);
@@ -591,11 +595,11 @@ export async function loadWorkspacePicture(
   return {
     user,
     accessToken,
-    accounts: loaded.rows.accounts as Array<any>,
-    accountDetails: loaded.rows.accountDetails as Array<any>,
+    accounts: loaded.rows.accounts,
+    accountDetails: loaded.rows.accountDetails,
     userProfile: loaded.rows.profile,
-    budgetEntries: loaded.rows.budgetEntries as Array<any>,
-    taxRecords: loaded.rows.taxRecords as Array<any>,
+    budgetEntries: loaded.rows.budgetEntries,
+    taxRecords: loaded.rows.taxRecords,
     bankConnections,
     ...(includeCheckIns && checkInFields(await checkIns)),
     picture: loaded.picture,

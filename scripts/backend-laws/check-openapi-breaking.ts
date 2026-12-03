@@ -61,10 +61,12 @@ const sameChange = (entry: AllowEntry, change: BreakingChange): boolean =>
   entry.kind === change.kind && entry.where === change.where;
 
 /** Splits breaking changes into those the allow-list covers and those it does not. */
+type AllowlistResult = { unallowed: Array<BreakingChange>; unused: Array<AllowEntry> };
+
 export function applyAllowlist(
   changes: Array<BreakingChange>,
   allowlist: Array<AllowEntry>,
-): { unallowed: Array<BreakingChange>; unused: Array<AllowEntry> } {
+): AllowlistResult {
   const unallowed = changes.filter((c) => !allowlist.some((e) => sameChange(e, c)));
   const unused = allowlist.filter((e) => !changes.some((c) => sameChange(e, c)));
   return { unallowed, unused };

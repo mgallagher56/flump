@@ -13,7 +13,9 @@ const round = (n: number): number => Math.round(n * 10_000) / 10_000 + 0;
  * of the box (`objectBoundingBox`): 0 runs bottom to top, 90 left to right, 180 top to bottom. The
  * line runs through the centre and is as long as CSS makes it, so its ends meet the corners.
  */
-export function linearPoints(angle: number): { x1: number; y1: number; x2: number; y2: number } {
+type LinearPoints = { x1: number; y1: number; x2: number; y2: number };
+
+export function linearPoints(angle: number): LinearPoints {
   const radians = (angle * Math.PI) / 180;
   const dx = Math.sin(radians);
   const dy = -Math.cos(radians);
@@ -33,7 +35,9 @@ const RGBA = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/;
  * stop colour's own alpha and takes the opacity alone, so an rgba stop is split into its hex
  * colour and its alpha.
  */
-export function stopPaint(color: string): { stopColor: string; stopOpacity: number } {
+type StopPaint = { stopColor: string; stopOpacity: number };
+
+export function stopPaint(color: string): StopPaint {
   const m = RGBA.exec(color);
   if (!m) {
     return { stopColor: color, stopOpacity: 1 };

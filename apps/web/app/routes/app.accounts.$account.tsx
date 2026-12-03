@@ -109,12 +109,12 @@ export const loader = async (args: LoaderFunctionArgs) => {
         accessToken,
         signal: args.request.signal,
         schema: UserProfileResponse,
-      }).catch(() => null),
+      }).catch((): null => null),
       backendFetch(`/accounts/${accountId}/goal`, {
         accessToken,
         signal: args.request.signal,
         schema: AccountGoalResponse,
-      }).catch(() => null),
+      }).catch((): null => null),
     ]);
     if (!account) {
       throw new BackendError("not-found", `/accounts/${accountId}`);
@@ -128,7 +128,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
             accessToken,
             signal: args.request.signal,
             schema: AccountListResponse,
-          }).catch(() => [])
+          }).catch((): AccountListResponse => [])
         : [];
     // Whether this account counts toward net worth follows the user's choices (net worth choices).
     // A profile that loaded but has no choices gets the defaults; a failed fetch stays unknown.

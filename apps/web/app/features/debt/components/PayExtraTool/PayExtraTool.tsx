@@ -46,6 +46,7 @@ import {
 } from "~/features/charts/utils/chartProps";
 import { monthTicks, yAxisScale } from "~/features/debt/utils/chartAxis";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { optionValue } from "~/utils/optionValue";
 import {
   chartLabel,
   chartWrap,
@@ -389,7 +390,12 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
           items={ORDERS.map(({ value, label }) => ({ value, label }))}
           size="sm"
           value={selectedStrategy}
-          onValueChange={(value) => onSelectStrategy(value as PayoffOrder)}
+          onValueChange={(value) => {
+            const order = optionValue(ORDERS, value);
+            if (order) {
+              onSelectStrategy(order);
+            }
+          }}
         />
         <InfoTip id="payoff-order-info" term="Payoff order">
           {sameResult ? "Both orders give the same result for your debts." : activeOrder.hint}

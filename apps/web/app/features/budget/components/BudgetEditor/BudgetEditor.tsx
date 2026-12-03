@@ -27,6 +27,7 @@ import type { HousingTenure } from "~/features/housing/components/HousingDetails
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { getCategoryLabel } from "~/types/budget";
 import type { BudgetEntry } from "~/types/budget";
+import { optionValue } from "~/utils/optionValue";
 import { isNotSetEntry, linkedAccountFor, notSetActionFor } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
 import { rankCategories } from "../BudgetCategoryList";
@@ -265,11 +266,12 @@ const EntryRow: FC<EntryRowProps> = ({
             options={FREQUENCY_OPTIONS}
             size="sm"
             value={entry.frequency}
-            onChange={(event) =>
-              void onSave(entry.id, {
-                frequency: event.target.value as BudgetEntry["frequency"],
-              })
-            }
+            onChange={(event) => {
+              const frequency = optionValue(FREQUENCY_OPTIONS, event.target.value);
+              if (frequency) {
+                void onSave(entry.id, { frequency });
+              }
+            }}
           />
         </div>
         {/* Spending and savings rows offer it; an essential saving counts in Breathing room. */}
@@ -742,7 +744,12 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
             options={FREQUENCY_OPTIONS}
             size="sm"
             value={frequency}
-            onChange={(event) => setFrequency(event.target.value as BudgetEntry["frequency"])}
+            onChange={(event) => {
+              const next = optionValue(FREQUENCY_OPTIONS, event.target.value);
+              if (next) {
+                setFrequency(next);
+              }
+            }}
           />
         </div>
         <div className={essentialField()}>

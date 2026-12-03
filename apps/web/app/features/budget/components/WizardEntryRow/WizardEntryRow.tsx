@@ -1,8 +1,10 @@
+import { BUDGET_FREQUENCIES } from "@flump/api-contract";
 import { Button, CurrencyInput, Icon, Money } from "@repo/ui";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { FC } from "react";
 import type { BudgetEntry } from "~/types/budget";
+import { oneOf } from "~/utils/optionValue";
 import { nativeSelect } from "../BudgetEntryDialog";
 import {
   amountField,
@@ -81,9 +83,12 @@ export const WizardEntryRow: FC<WizardEntryRowProps> = ({
             aria-label={`Frequency for ${entry.name}`}
             className={`${nativeSelect()} ${frequencySelect()}`}
             value={entry.frequency}
-            onChange={(e) =>
-              onUpdate(entry.id, { frequency: e.target.value as BudgetEntry["frequency"] })
-            }
+            onChange={(e) => {
+              const frequency = oneOf(BUDGET_FREQUENCIES, e.target.value);
+              if (frequency) {
+                onUpdate(entry.id, { frequency });
+              }
+            }}
           >
             <option value="monthly">a month</option>
             <option value="annual">a year</option>

@@ -164,7 +164,7 @@ const BudgetContainer: FC = () => {
 
   // Normalize accountDetails to support both snake_case and camelCase
   const normalizedAccountDetails = useMemo(() => {
-    return accountDetails.map((d: any) => ({
+    return accountDetails.map((d) => ({
       ...d,
       account_id: d.account_id || d.accountId,
       month: Number(d.month) || 0,

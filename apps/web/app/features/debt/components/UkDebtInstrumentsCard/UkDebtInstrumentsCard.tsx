@@ -19,6 +19,7 @@ import { cx } from "@repo/ui/styled-system/css";
 import { useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { optionValue } from "~/utils/optionValue";
 import {
   cardSubtitle,
   factRow,
@@ -368,7 +369,12 @@ export const UkDebtInstrumentsCard: FC<UkDebtInstrumentsCardProps> = ({ classNam
               {...controlProps(field)}
               options={STUDENT_PLAN_OPTIONS}
               value={studentPlan}
-              onChange={(e) => setStudentPlan(e.target.value as StudentPlan)}
+              onChange={(e) => {
+                const plan = optionValue(STUDENT_PLAN_OPTIONS, e.target.value);
+                if (plan) {
+                  setStudentPlan(plan);
+                }
+              }}
             />
           )}
         </FormField>
@@ -441,7 +447,12 @@ export const UkDebtInstrumentsCard: FC<UkDebtInstrumentsCardProps> = ({ classNam
         panels={panels}
         size="sm"
         value={activeTool}
-        onValueChange={(value) => setActiveTool(value as ToolId)}
+        onValueChange={(value) => {
+          const tool = optionValue(TOOLS, value);
+          if (tool) {
+            setActiveTool(tool);
+          }
+        }}
       />
     </div>
   );

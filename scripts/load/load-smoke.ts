@@ -85,7 +85,7 @@ let base: URL;
 try {
   base = assertLocalTarget(process.env.LOAD_BASE_URL ?? "http://127.0.0.1:4100");
 } catch (error) {
-  fail((error as Error).message);
+  fail(error instanceof Error ? error.message : String(error));
 }
 const token = process.env.LOAD_AUTH_TOKEN;
 if (!token) {
@@ -171,7 +171,7 @@ async function agreeToTerms(): Promise<void> {
   try {
     agreement = termsAgreementFor(status.json);
   } catch (error) {
-    fail((error as Error).message);
+    fail(error instanceof Error ? error.message : String(error));
   }
   if (!agreement) {
     return;
@@ -244,7 +244,7 @@ async function run(): Promise<Array<Sample>> {
   while (performance.now() < endAt) {
     const now = performance.now();
     if (now >= nextRead) {
-      send(READ_ROUTES[readIndex++ % READ_ROUTES.length] as string, true);
+      send(READ_ROUTES[readIndex++ % READ_ROUTES.length] ?? "", true);
       nextRead += 1000 / rate;
     }
     if (now >= nextHealth) {

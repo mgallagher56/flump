@@ -74,7 +74,7 @@ export function waypointProgress(
 }
 
 /** One of a stop's two orb colours: 0 its own, 1 its accent. */
-export interface ToneRef {
+interface ToneRef {
   readonly stop: number;
   readonly role: 0 | 1;
 }
@@ -84,11 +84,13 @@ export interface ToneRef {
  * arrival, turning to its accent through the rest, then to the next stop's own colour through the
  * travel (the last stop keeps its accent).
  */
+type ColourMix = { from: ToneRef; to: ToneRef; t: number };
+
 export function colourMixAt(
   s: number,
   restShares: ReadonlyArray<number>,
   stopCount: number,
-): { from: ToneRef; to: ToneRef; t: number } {
+): ColourMix {
   const lastStop = Math.max(0, stopCount - 1);
   const k = Math.floor(s);
   if (k < 0) {

@@ -96,15 +96,16 @@ export const TAX_RECORD_CATEGORIES = {
 
 const UNKNOWN_CATEGORY_MESSAGE = "Choose a category from the list for this income source";
 
+const isTaxRecordSource = (source: string): source is (typeof TAX_RECORD_SOURCES)[number] =>
+  (TAX_RECORD_SOURCES as ReadonlyArray<string>).includes(source);
+
 const isListedCategory = (source: string | undefined, category: string): boolean =>
   source === undefined
     ? Object.values(TAX_RECORD_CATEGORIES).some((list) =>
         (list as ReadonlyArray<string>).includes(category),
       )
-    : (
-        (TAX_RECORD_CATEGORIES[source as keyof typeof TAX_RECORD_CATEGORIES] ??
-          []) as ReadonlyArray<string>
-      ).includes(category);
+    : isTaxRecordSource(source) &&
+      (TAX_RECORD_CATEGORIES[source] as ReadonlyArray<string>).includes(category);
 
 /**
  * Why a record's category is not one it can be written with, or null. With no source (a partial

@@ -78,11 +78,13 @@ export function createRepoView(repoRoot: string): FmRepoView {
   };
 }
 
-export function loadFunctionalityMap(repoRoot: string): {
+type FunctionalityMap = {
   index: FmIndex;
   pages: Array<FmPageEntry>;
   valueMap: ValueMapRefs;
-} {
+};
+
+export function loadFunctionalityMap(repoRoot: string): FunctionalityMap {
   const indexText = readFileSync(resolve(repoRoot, FM_INDEX_PATH), "utf8");
   const index = parseFmIndex(indexText);
 

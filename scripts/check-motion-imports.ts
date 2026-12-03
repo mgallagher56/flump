@@ -31,7 +31,7 @@ export function findMotionImports(source: string): Array<string> {
   const found: Array<string> = [];
   for (const pattern of IMPORT_PATTERNS) {
     for (const match of source.matchAll(pattern)) {
-      found.push(match[1] as string);
+      found.push(match[1] ?? "");
     }
   }
   return found;

@@ -4,9 +4,10 @@
  *   bun scripts/check-london-dates.ts                   check against the baseline
  *   bun scripts/check-london-dates.ts --write-baseline  lock in a fall
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { baselineRaises } from "./lib/baseline-vs-main";
+import { readCountBaseline } from "./lib/count-baseline";
 import { compareToBaseline } from "./lib/design-tokens";
 import { countLocalDateReads, LONDON_DATE_HOME } from "./lib/london-dates";
 import { collectTrackedFiles, MOBILE_SCAN_DIRS, readSource, repoRoot, SCAN_DIRS } from "./lib/scan";
@@ -36,9 +37,7 @@ if (process.argv.includes("--write-baseline")) {
   process.exit(0);
 }
 
-const baseline: Record<string, number> = existsSync(baselinePath)
-  ? JSON.parse(readFileSync(baselinePath, "utf8"))
-  : {};
+const baseline = readCountBaseline(baselinePath);
 const { failures, stale } = compareToBaseline(counts, baseline);
 // The baseline itself may only shrink: an allowance new or higher than on main fails.
 const vsMain = baselineRaises("scripts/london-dates-baseline.json", baseline);

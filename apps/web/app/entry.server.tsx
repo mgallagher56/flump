@@ -40,7 +40,7 @@ export default async function handleRequest(
   responseHeaders: Headers,
   reactRouterContext: EntryContext,
   loadContext: RouterContextProvider,
-): Promise<unknown> {
+): Promise<Response> {
   // Written by the root middleware (E20-N11); empty only if the middleware did not run.
   const nonce = loadContext.get(nonceContext);
   const callbackName = isbot(request.headers.get("user-agent")) ? "onAllReady" : "onShellReady";
@@ -57,7 +57,7 @@ export default async function handleRequest(
       backend: { loadPath: resolve("./public/locales/{{lng}}/{{ns}}.json") },
     });
 
-  return new Promise((resolve, reject) => {
+  return new Promise<Response>((resolve, reject) => {
     let didError = false;
 
     const { pipe, abort } = renderToPipeableStream(

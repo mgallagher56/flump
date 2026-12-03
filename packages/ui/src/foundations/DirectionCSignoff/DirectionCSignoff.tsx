@@ -65,10 +65,7 @@ const Y_MAX = 100_000;
 const x = (i: number): number => PAD.l + (i * (W - PAD.l - PAD.r)) / (MONTHS.length - 1);
 const y = (v: number): number => PAD.t + (1 - v / Y_MAX) * (H - PAD.t - PAD.b);
 const points = (series: Array<number>, from = 0): string =>
-  series
-    .map((v, i) => (i >= from ? `${x(i).toFixed(1)},${y(v).toFixed(1)}` : null))
-    .filter(Boolean)
-    .join(" ");
+  series.flatMap((v, i) => (i >= from ? [`${x(i).toFixed(1)},${y(v).toFixed(1)}`] : [])).join(" ");
 
 const gridTicks = [0, 25_000, 50_000, 75_000, 100_000];
 

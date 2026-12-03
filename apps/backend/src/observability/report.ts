@@ -12,7 +12,7 @@ export interface RequestScope {
 
 interface Reporter {
   capture(error: unknown, requestId?: string): void;
-  close(timeoutMs: number): Promise<unknown>;
+  close(timeoutMs: number): Promise<boolean>;
   /** Runs one request inside its own Sentry scope tagged with the request id. */
   runRequest?(requestId: string, run: (scope: RequestScope) => void): void;
 }

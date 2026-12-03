@@ -23,6 +23,7 @@ import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields";
 import { debtTypeToAccountType } from "~/features/debt/utils/debtAccountMapping";
+import { optionValue } from "~/utils/optionValue";
 import { debtForm, deleteAction, fieldRow, footerButton } from "./AddDebtDialog.styles";
 
 /**
@@ -277,7 +278,12 @@ const DebtForm: FC<DebtFormProps> = ({
                 {...controlProps(field)}
                 options={TYPE_OPTIONS}
                 value={type}
-                onChange={(e) => setType(e.target.value as DebtItem["type"])}
+                onChange={(e) => {
+                  const next = optionValue(TYPE_OPTIONS, e.target.value);
+                  if (next) {
+                    setType(next);
+                  }
+                }}
               />
             )}
           </FormField>

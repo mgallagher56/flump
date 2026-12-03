@@ -248,11 +248,8 @@ export interface PlaceholderField {
 }
 
 function stringsFor(key: keyof BusinessDetails, details: BusinessDetails): Array<string> {
-  const field = details[key];
-  if (key === "price") {
-    return [details.price.value.label];
-  }
-  return [field.value as string];
+  const { value } = details[key];
+  return [typeof value === "string" ? value : value.label];
 }
 
 /** Fields still marked as placeholders. Empty means the config is launch-ready. */

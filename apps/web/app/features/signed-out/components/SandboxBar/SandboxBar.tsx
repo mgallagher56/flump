@@ -44,7 +44,12 @@ export const SandboxBar = <Key extends string>({
         items={personas.map((p) => ({ value: p.key, label: p.label }))}
         size="sm"
         value={active}
-        onValueChange={(value) => onSelect(value as Key)}
+        onValueChange={(value) => {
+          const persona = personas.find((p) => p.key === value);
+          if (persona) {
+            onSelect(persona.key);
+          }
+        }}
       />
     </div>
 

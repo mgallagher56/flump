@@ -105,10 +105,17 @@ export interface OverflowCueInput {
 }
 
 /** Which edges of a scrolling tab row have hidden tabs past them. */
-export function overflowCues({ scroll, scrollX, viewportWidth, contentWidth }: OverflowCueInput): {
+interface OverflowCues {
   readonly left: boolean;
   readonly right: boolean;
-} {
+}
+
+export function overflowCues({
+  scroll,
+  scrollX,
+  viewportWidth,
+  contentWidth,
+}: OverflowCueInput): OverflowCues {
   if (!scroll) {
     return { left: false, right: false };
   }

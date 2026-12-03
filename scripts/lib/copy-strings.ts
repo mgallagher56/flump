@@ -138,7 +138,9 @@ function nameOf(node: unknown): string | undefined {
   return undefined;
 }
 
-function calleeName(callee: unknown): { object?: string; name?: string } {
+type CalleeName = { object?: string; name?: string };
+
+function calleeName(callee: unknown): CalleeName {
   if (!isNode(callee)) {
     return {};
   }

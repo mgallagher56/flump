@@ -62,7 +62,7 @@ export const taxAction = async (args: ActionFunctionArgs) => {
         method: "PATCH",
         ifMatch: ifMatchFromForm(formData, PROFILE_VERSION_FIELD),
         body: {
-          annualSalary: annualSalary ? roundTo2dp(Number.parseFloat(annualSalary as string)) : null,
+          annualSalary: annualSalary ? roundTo2dp(Number.parseFloat(String(annualSalary))) : null,
         },
       });
     } else if (intent === "create-transaction") {
@@ -89,7 +89,7 @@ export const taxAction = async (args: ActionFunctionArgs) => {
           source,
           type,
           category,
-          amount: amount ? roundTo2dp(Number.parseFloat(amount as string)) : 0,
+          amount: amount ? roundTo2dp(Number.parseFloat(String(amount))) : 0,
           date,
           frequency,
           endDate,
@@ -127,7 +127,7 @@ export const taxAction = async (args: ActionFunctionArgs) => {
           source,
           type,
           category,
-          amount: amount ? roundTo2dp(Number.parseFloat(amount as string)) : 0,
+          amount: amount ? roundTo2dp(Number.parseFloat(String(amount))) : 0,
           date,
           frequency,
           endDate,
@@ -147,9 +147,9 @@ export const taxAction = async (args: ActionFunctionArgs) => {
         method: "DELETE",
       });
     } else if (intent === "delete-tax-year") {
-      const recordIdsJson = formData.get("recordIds") as string | null;
+      const recordIdsJson = formData.get("recordIds");
       if (recordIdsJson) {
-        const recordIds: unknown = JSON.parse(recordIdsJson);
+        const recordIds: unknown = JSON.parse(String(recordIdsJson));
         if (!Array.isArray(recordIds)) {
           throw new SyntaxError("recordIds must be an array");
         }
@@ -164,11 +164,13 @@ export const taxAction = async (args: ActionFunctionArgs) => {
         );
       }
     } else if (intent === "bulk-create-transactions") {
-      const recordsJson = formData.get("records") as string;
-      const capPreviousJson = formData.get("capPreviousRecordIds") as string | null;
+      const recordsJson = formData.get("records");
+      const capPreviousJson = formData.get("capPreviousRecordIds");
 
-      const records = recordsJson ? JSON.parse(recordsJson) : [];
-      const capPreviousRecordIds = capPreviousJson ? JSON.parse(capPreviousJson) : [];
+      const records: unknown = recordsJson ? JSON.parse(String(recordsJson)) : [];
+      const capPreviousRecordIds: unknown = capPreviousJson
+        ? JSON.parse(String(capPreviousJson))
+        : [];
       if (!Array.isArray(records) || !Array.isArray(capPreviousRecordIds)) {
         throw new SyntaxError("records and capPreviousRecordIds must be arrays");
       }

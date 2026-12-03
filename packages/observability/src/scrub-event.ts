@@ -108,7 +108,7 @@ function redactPath(path: string): string {
  * removed from the whole URL before anything is cut to length, so a long userinfo cannot be cut
  * before its '@' and then kept.
  */
-function splitUrl(url: string): { origin: string; path: string } {
+function splitUrl(url: string) {
   const parts = URL_PARTS.exec(url);
   if (parts === null) {
     return { origin: "", path: stripQueryAndHash(url) };
@@ -210,8 +210,17 @@ function scrubTags(tags: unknown): Json | undefined {
   return out;
 }
 
-function scrubFrame(frame: Json): Json {
-  const out: Json = {};
+interface ScrubbedFrame {
+  function?: string;
+  module?: string;
+  filename?: string;
+  lineno?: number;
+  colno?: number;
+  in_app?: boolean;
+}
+
+function scrubFrame(frame: Json): ScrubbedFrame {
+  const out: ScrubbedFrame = {};
   const fn = str(frame.function);
   if (fn !== undefined) {
     out.function = redactString(fn);
@@ -249,8 +258,15 @@ function scrubMechanism(mechanism: Json): Json {
   return out;
 }
 
-function scrubException(ex: Json): Json {
-  const out: Json = {};
+interface ScrubbedException {
+  type?: string;
+  value?: string;
+  mechanism?: Json;
+  stacktrace?: { frames: Array<ScrubbedFrame> };
+}
+
+function scrubException(ex: Json): ScrubbedException {
+  const out: ScrubbedException = {};
   const type = str(ex.type);
   if (type !== undefined) {
     out.type = redactString(type);

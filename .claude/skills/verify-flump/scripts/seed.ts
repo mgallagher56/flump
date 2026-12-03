@@ -9,8 +9,10 @@ import { applyPersona, PERSONAS } from "../../../../apps/e2e/support/personas";
 import type { PersonaName } from "../../../../apps/e2e/support/personas";
 import { requireEnv } from "./env.ts";
 
-const persona = (process.argv[2] ?? "homeowner") as PersonaName;
-if (!(persona in PERSONAS)) {
+const isPersonaName = (name: string): name is PersonaName => Object.hasOwn(PERSONAS, name);
+
+const persona = process.argv[2] ?? "homeowner";
+if (!isPersonaName(persona)) {
   console.error(`unknown persona ${persona}; one of: ${Object.keys(PERSONAS).join(", ")}`);
   process.exit(2);
 }

@@ -50,7 +50,7 @@ export interface PayExtraToolProps {
 
 /** "Sep 2029" for the month `offset` months from today's London month, as web's `monthLabel`. */
 function monthLabel(offset: number, today: Date): string {
-  const [year, month] = getUkCalendarDate(today).split("-").map(Number) as [number, number];
+  const [year = Number.NaN, month = Number.NaN] = getUkCalendarDate(today).split("-").map(Number);
   const count = year * 12 + (month - 1) + offset;
   const key = `${Math.floor(count / 12)}-${String((count % 12) + 1).padStart(2, "0")}-01`;
   return formatIsoMonthYear(key) ?? key;

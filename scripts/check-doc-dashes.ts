@@ -5,9 +5,10 @@
  *   bun scripts/check-doc-dashes.ts                   check against the baseline
  *   bun scripts/check-doc-dashes.ts --write-baseline  lock in a fall
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { baselineRaises } from "./lib/baseline-vs-main";
+import { readCountBaseline } from "./lib/count-baseline";
 import { compareToBaseline } from "./lib/design-tokens";
 import { countEmDashes, isDashCheckedFile } from "./lib/doc-dashes";
 import { repoRoot, trackedFiles } from "./lib/scan";
@@ -30,9 +31,7 @@ if (process.argv.includes("--write-baseline")) {
   process.exit(0);
 }
 
-const baseline: Record<string, number> = existsSync(baselinePath)
-  ? JSON.parse(readFileSync(baselinePath, "utf8"))
-  : {};
+const baseline = readCountBaseline(baselinePath);
 const { failures, stale } = compareToBaseline(counts, baseline);
 // The baseline itself may only shrink: an allowance new or higher than on main fails.
 const vsMain = baselineRaises("scripts/doc-dashes-baseline.json", baseline);

@@ -158,10 +158,10 @@ export const loader = async (args: LoaderFunctionArgs) => {
       accessToken,
       schema: TermsStatusResponse,
       signal: args.request.signal,
-    }).catch(() => null);
+    }).catch((): null => null);
     if (status && isUpcoming(status)) {
       const [effectiveFrom] = [status.terms.effectiveFrom, status.privacyNotice.effectiveFrom]
-        .sort()
+        .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
         .reverse();
       termsUpcoming = {
         terms: status.terms.changed,
@@ -375,11 +375,11 @@ function isInvitePath(pathname: string): boolean {
 
 /** The invite gate's refusal (or the root loader's): a 403 whose payload kind is "not-invited". */
 function isNotInvitedError(error: unknown): boolean {
-  return (
-    isRouteErrorResponse(error) &&
-    error.status === 403 &&
-    (error.data as { kind?: unknown } | null)?.kind === "not-invited"
-  );
+  if (!isRouteErrorResponse(error) || error.status !== 403) {
+    return false;
+  }
+  const data: unknown = error.data;
+  return typeof data === "object" && data !== null && "kind" in data && data.kind === "not-invited";
 }
 
 export function ErrorBoundary() {

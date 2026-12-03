@@ -25,7 +25,7 @@ export function skeletonHeights(theme: Theme, fontScale: number) {
   const scale = theme.textScale === 1 ? fontScale : theme.textScale;
   return {
     label: theme.textStyles["label.md"].lineHeight * scale,
-    figure: (textStyle("numeric.hero").lineHeight as number) * scale,
+    figure: textStyle("numeric.hero").lineHeight * scale,
     line: theme.textStyles["body.sm"].lineHeight * scale,
   };
 }

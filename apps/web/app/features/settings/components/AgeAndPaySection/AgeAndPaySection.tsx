@@ -35,6 +35,7 @@ import { fieldGrid, sectionCard, statusText } from "~/features/settings/settings
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
+import { optionValue } from "~/utils/optionValue";
 import {
   ageAndPayAnchor,
   numericField,
@@ -245,8 +246,8 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
 
   /** Moving between the two rate fields is not leaving them: the pair saves once focus goes. */
   const leavePension = (event: FocusEvent<HTMLInputElement>) => {
-    const next = event.relatedTarget as HTMLElement | null;
-    if (next && PENSION_FIELD_IDS.has(next.id)) {
+    const next = event.relatedTarget;
+    if (next instanceof Element && PENSION_FIELD_IDS.has(next.id)) {
       return;
     }
     commitPension();
@@ -278,8 +279,12 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     return monthly === null ? null : Math.round(monthly * 100) / 100;
   };
   const switchUnit = (next: string) => {
+    const nextUnit = optionValue(CONTRIBUTION_UNIT_ITEMS, next);
+    if (!nextUnit) {
+      return;
+    }
     setTypedMonthly({});
-    setUnitChoice(next as ContributionUnit);
+    setUnitChoice(nextUnit);
   };
   /** The other form beside the one being entered, or "Not set" while the rate is not answered. */
   const contributionHint = (notSet: boolean, percent: number | null) => {
@@ -380,7 +385,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
                 options={EMPLOYMENT_TYPE_OPTIONS}
                 value={employmentType ?? ""}
                 onChange={(e) =>
-                  commitEmploymentType((e.target.value || null) as EmploymentType | null)
+                  commitEmploymentType(optionValue(EMPLOYMENT_TYPE_OPTIONS, e.target.value) || null)
                 }
               />
             )}

@@ -213,9 +213,14 @@ const Plot: FC<PlotProps> = ({ rows, showOverpay, standardName, overpayName, gra
           <Tooltip
             content={
               <ChartTooltip
-                labelFormatter={(year, payload) =>
-                  (payload[0]?.payload as ChartRow | undefined)?.month ?? String(year)
-                }
+                labelFormatter={(year, payload) => {
+                  const row: unknown = payload[0]?.payload;
+                  const month =
+                    typeof row === "object" && row !== null && "month" in row
+                      ? row.month
+                      : undefined;
+                  return typeof month === "string" ? month : String(year);
+                }}
               />
             }
             cursor={chartCursorProps}

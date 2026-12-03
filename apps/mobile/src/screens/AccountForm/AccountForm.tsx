@@ -91,7 +91,10 @@ export function AccountFormScreen({ open, onBackToAccounts, ...props }: AccountF
   // Read loosely, as S6 reads the home estimate: the profile pick keeps fields it does not name,
   // and an older backend without partner mode leaves it off, web's default.
   const partnerMode =
-    (profile.data as { partnerMode?: unknown } | null | undefined)?.partnerMode === true;
+    typeof profile.data === "object" &&
+    profile.data !== null &&
+    "partnerMode" in profile.data &&
+    profile.data.partnerMode === true;
   if (open.kind === "edit") {
     const found = list.find((a) => a.id === open.id);
     if (found) {

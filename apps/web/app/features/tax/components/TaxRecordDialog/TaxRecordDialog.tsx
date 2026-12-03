@@ -1,3 +1,4 @@
+import { TAX_RECORD_TYPES } from "@flump/api-contract";
 import { SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 import {
@@ -16,6 +17,7 @@ import { Camera, FileText, Image as ImageIcon, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FC, FormEvent } from "react";
 import { isAcceptableReceiptFile, RECEIPT_ACCEPT } from "~/containers/tax/receipt-file";
+import { oneOf, optionValue } from "~/utils/optionValue";
 import { linkableAccountsFor, linkFits } from "../../linkedAccounts";
 import type { TaxAccount } from "../../linkedAccounts";
 import {
@@ -181,7 +183,8 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
         ...d,
         receiptFilename: file.name,
         receiptMimeType: file.type,
-        receiptData: reader.result as string,
+        // readAsDataURL gives a string; null when the read failed.
+        receiptData: typeof reader.result === "string" ? reader.result : null,
         receiptCleared: false,
       }));
     reader.readAsDataURL(file);
@@ -303,7 +306,12 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                 id={field.id}
                 aria-describedby={field.describedBy}
                 value={draft.frequency}
-                onChange={(e) => set("frequency", e.target.value as TaxRecord["frequency"])}
+                onChange={(e) => {
+                  const frequency = optionValue(FREQUENCY_OPTIONS, e.target.value);
+                  if (frequency) {
+                    set("frequency", frequency);
+                  }
+                }}
               >
                 {FREQUENCY_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -350,7 +358,12 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                 id={field.id}
                 aria-describedby={field.describedBy}
                 value={draft.source}
-                onChange={(e) => changeSourceOrType(e.target.value as TaxSource, draft.type)}
+                onChange={(e) => {
+                  const source = optionValue(SOURCE_OPTIONS, e.target.value);
+                  if (source) {
+                    changeSourceOrType(source, draft.type);
+                  }
+                }}
               >
                 {SOURCE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -366,9 +379,12 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                 id={field.id}
                 aria-describedby={field.describedBy}
                 value={draft.type}
-                onChange={(e) =>
-                  changeSourceOrType(draft.source, e.target.value as "income" | "expense")
-                }
+                onChange={(e) => {
+                  const type = oneOf(TAX_RECORD_TYPES, e.target.value);
+                  if (type) {
+                    changeSourceOrType(draft.source, type);
+                  }
+                }}
               >
                 <option value="income">Income</option>
                 <option value="expense">Expense</option>

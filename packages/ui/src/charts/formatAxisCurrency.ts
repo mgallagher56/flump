@@ -24,7 +24,11 @@ export function formatAxisCurrency(value: number, opts: FormatAxisCurrencyOption
     0,
     Math.min(
       4,
-      Math.trunc(Number.isFinite(opts.maxFractionDigits) ? (opts.maxFractionDigits as number) : 1),
+      Math.trunc(
+        typeof opts.maxFractionDigits === "number" && Number.isFinite(opts.maxFractionDigits)
+          ? opts.maxFractionDigits
+          : 1,
+      ),
     ),
   );
 

@@ -107,9 +107,12 @@ function loadAppLookAssets(): BrandTokens["appLookAssets"] {
       standard: pair((t) => `grain/grain-standard-${t}.webp`),
       figure: pair((t) => `grain/grain-figure-${t}.webp`),
     },
-    orbs: Object.fromEntries(
-      APP_ORB_TONES.map((tone) => [tone, pair((t) => `orbs/${tone}-${t}.webp`)]),
-    ) as Record<AppOrbTone, ThemePair>,
+    orbs: {
+      sky: pair((t) => `orbs/sky-${t}.webp`),
+      teal: pair((t) => `orbs/teal-${t}.webp`),
+      violet: pair((t) => `orbs/violet-${t}.webp`),
+      rose: pair((t) => `orbs/rose-${t}.webp`),
+    } satisfies Record<AppOrbTone, ThemePair>,
   };
 }
 

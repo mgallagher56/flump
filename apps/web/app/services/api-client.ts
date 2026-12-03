@@ -43,7 +43,7 @@ const PROXY: TransportConfig = {
   version: false,
   credentials: "same-origin",
   // Read through a wrapper so tests that replace globalThis.fetch are honoured.
-  fetch: (input, init) => fetch(input, init),
+  fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
   headers: () => ({ "X-Flump-Request": "1" }),
 };
 

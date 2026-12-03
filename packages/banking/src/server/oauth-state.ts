@@ -39,15 +39,17 @@ export interface CreateOAuthStateInput {
   keyring?: BankingKeyring;
 }
 
+interface CreatedOAuthState {
+  issued: IssuedOAuthState;
+  record: StoredOAuthStateRecord;
+}
+
 /**
  * Generates a fresh 256-bit random OAuth state and PKCE S256 verifier/challenge pair, returning
  * the public redirect values (`issued`) and the database record (`record`) whose `codeVerifier`
  * is AES-256-GCM encrypted with `stateHash` as AAD.
  */
-export function createOAuthStateRecord(input: CreateOAuthStateInput): {
-  issued: IssuedOAuthState;
-  record: StoredOAuthStateRecord;
-} {
+export function createOAuthStateRecord(input: CreateOAuthStateInput): CreatedOAuthState {
   const now = input.now ?? new Date();
   const state = base64url(randomBytes(32));
   const verifier = base64url(randomBytes(32));

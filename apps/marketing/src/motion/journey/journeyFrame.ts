@@ -69,12 +69,16 @@ export function stopTonesAt(
 }
 
 /** The orb's colour at progress `s`: a mix from one stop colour to another, `t` of the way. */
+type OrbToneMix = { from: OrbTone; to: OrbTone; t: number };
+type BeadLook = { radius: number; glow: number; whiten: number };
+type BubbleRise = { lift: number; scale: number };
+
 export function orbToneAt(
   s: number,
   restShares: ReadonlyArray<number>,
   stopTones: ReadonlyArray<readonly [OrbTone, OrbTone]>,
   stopCount: number,
-): { from: OrbTone; to: OrbTone; t: number } {
+): OrbToneMix {
   const { from, to, t } = colourMixAt(s, restShares, stopCount);
   return {
     from: stopTonesAt(stopTones, from.stop, stopCount)[from.role],
@@ -99,12 +103,7 @@ export const stopLightIntensity = (s: number, waypoint: number, dark: boolean) =
  * 2.4 before the orb, smaller on a phone; those just passed glow in the orb's colour, fading over
  * about 2.2 behind it. `glow` multiplies the bead's colour; `whiten` is the share mixed to white.
  */
-export function beadLook(
-  along: number,
-  d: number,
-  phone: boolean,
-  dark: boolean,
-): { radius: number; glow: number; whiten: number } {
+export function beadLook(along: number, d: number, phone: boolean, dark: boolean): BeadLook {
   const g = smooth((along - d + 2.4) / 2.4);
   const behind = along - d;
   const trail = behind >= 0 ? Math.exp(-behind / 2.2) : 0;
@@ -124,7 +123,7 @@ export function bubbleRise(
   cameraZ: number,
   s: number,
   t: number,
-): { lift: number; scale: number } {
+): BubbleRise {
   const clearance = smooth((cameraZ - bubble.z - 4) / 5);
   const grow = smooth((s - bubble.stop + 0.4) / 0.6) * clearance;
   return {

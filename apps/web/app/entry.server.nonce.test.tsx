@@ -68,13 +68,13 @@ function scriptsWithoutNonce(html: string): Array<string> {
 async function renderDocument(nonce: string): Promise<string> {
   const loadContext = new RouterContextProvider();
   loadContext.set(nonceContext, nonce);
-  const response = (await handleRequest(
+  const response = await handleRequest(
     new Request("http://localhost/", { headers: { "user-agent": "Googlebot" } }),
     200,
     new Headers(),
     {} as EntryContext,
     loadContext,
-  )) as Response;
+  );
   return await response.text();
 }
 

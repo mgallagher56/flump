@@ -117,7 +117,7 @@ function createDeviceAppLock(): AppLock | undefined {
   });
 }
 
-export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }): {
+type AppSessionParts = {
   session: Session;
   api: ApiClient;
   checkForUpdate: UpdateCheck;
@@ -125,7 +125,9 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
   appLock: AppLock | undefined;
   offlineCache: OfflineCache | undefined;
   connectivity: Connectivity | undefined;
-} {
+};
+
+export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }): AppSessionParts {
   const version = Constants.expoConfig?.version ?? "0.0.0";
   let session: Session | undefined;
   const platform = Platform.OS === "ios" ? "ios" : "android";

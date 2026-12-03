@@ -23,7 +23,7 @@ export const HOUSEHOLD_INTENT = {
 export type HouseholdIntent = (typeof HOUSEHOLD_INTENT)[keyof typeof HOUSEHOLD_INTENT];
 
 export const isHouseholdIntent = (value: unknown): value is HouseholdIntent =>
-  Object.values(HOUSEHOLD_INTENT).includes(value as HouseholdIntent);
+  Object.values(HOUSEHOLD_INTENT).some((intent) => intent === value);
 
 export type HouseholdActionData =
   | { intent: typeof HOUSEHOLD_INTENT.createLink; link: string; expiresAt: string }

@@ -189,7 +189,7 @@ export function utf8Decode(bytes: Uint8Array): string {
     return byte & 0x3f;
   };
   while (i < bytes.length) {
-    const first = bytes[i++] as number;
+    const first = bytes[i++] ?? 0;
     let code: number;
     if (first < 0x80) {
       code = first;

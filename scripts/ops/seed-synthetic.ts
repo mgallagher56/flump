@@ -328,8 +328,8 @@ async function main(): Promise<void> {
 }
 
 if (import.meta.main) {
-  main().catch((error: Error) => {
-    console.error(`ERROR: ${error.message}`);
+  main().catch((error: unknown) => {
+    console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(2);
   });
 }

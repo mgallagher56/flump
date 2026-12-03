@@ -4,12 +4,13 @@ import type { FC } from "react";
 import { useLoaderData, useNavigate } from "react-router";
 import { TakeHomeCalculator } from "~/features/take-home/components/TakeHomeCalculator";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
+import type { loader } from "~/routes/app.take-home";
 import { salaryProfileFirst } from "~/utils/profileFirst";
 import { pageRoot } from "./TakeHomeContainer.styles";
 
 /** Take-home pay from saved figures, and what a pay rise would change. */
 const TakeHomeContainer: FC = () => {
-  const loaderData = useLoaderData<any>();
+  const loaderData = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const { profile: rootProfile } = useUserProfile();
   const userProfile = loaderData?.userProfile;

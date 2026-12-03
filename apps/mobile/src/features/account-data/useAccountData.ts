@@ -26,7 +26,9 @@ export interface AccountDataActions {
 }
 
 /** "Download your data": the section's state and its one action. */
-export function useExportData(): { state: ExportState; download: () => void; available: boolean } {
+type ExportData = { state: ExportState; download: () => void; available: boolean };
+
+export function useExportData(): ExportData {
   const app = useSession();
   const [state, setState] = useState<ExportState>("idle");
   const inFlight = useRef(false);

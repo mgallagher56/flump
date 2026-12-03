@@ -11,11 +11,18 @@ import { scheduleHydration } from "./utils/scheduleHydration";
 
 type ClientEnv = { SENTRY_DSN?: string; SENTRY_ENVIRONMENT?: string; SENTRY_RELEASE?: string };
 
+declare global {
+  interface Window {
+    /** Written by the root document's inline script (root.tsx); public values only. */
+    ENV?: ClientEnv;
+  }
+}
+
 // Set once the lazy Sentry module has loaded; stays undefined (and no SDK is fetched) without a DSN.
 let captureClientError: ((error: unknown) => void) | undefined;
 
 async function startSentry(): Promise<void> {
-  const env = (window as unknown as { ENV?: ClientEnv }).ENV;
+  const env = window.ENV;
   if (!env?.SENTRY_DSN) {
     return;
   }

@@ -1281,7 +1281,7 @@ export const NON_JSON_RESPONSE_ROUTES = [
 ] as const;
 
 export const allRoutes: ReadonlyArray<RouteDefinition> = Object.values(routes).flatMap((group) =>
-  Object.values(group),
+  Object.values<RouteDefinition>(group),
 );
 
 /** Look up a route by its HTTP method and Nest path template (no leading slash). */

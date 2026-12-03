@@ -17,6 +17,7 @@ import {
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
+import { optionValue } from "~/utils/optionValue";
 import {
   stampDutyFigure,
   stampDutyLine,
@@ -288,7 +289,12 @@ export const StampDutyEstimate: FC<StampDutyEstimateProps> = ({
             name="stamp-duty-location"
             options={LOCATION_OPTIONS}
             value={jurisdiction ?? ""}
-            onValueChange={(value) => onJurisdictionChange(value as UkPropertyTaxJurisdiction)}
+            onValueChange={(value) => {
+              const location = optionValue(LOCATION_OPTIONS, value);
+              if (location) {
+                onJurisdictionChange(location);
+              }
+            }}
           />
 
           {asksFtb ? (

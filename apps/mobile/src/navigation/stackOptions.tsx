@@ -21,13 +21,13 @@ export function useStackScreenOptions() {
 interface StackHeaderProps {
   options: { title?: string };
   navigation: { goBack(): void };
-  route: { key: string; name: string; params?: object };
+  route: { key: string; name: string; params?: { key?: unknown } };
   back?: unknown;
 }
 
 /** A More page's key from its route's params (`page/[key]`). */
-const pageKey = (params: object | undefined): string | undefined => {
-  const key = (params as { key?: unknown } | undefined)?.key;
+const pageKey = (params: { key?: unknown } | undefined): string | undefined => {
+  const key = params?.key;
   return typeof key === "string" ? key : undefined;
 };
 

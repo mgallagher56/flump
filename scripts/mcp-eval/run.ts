@@ -58,7 +58,7 @@ export function parseArgs(
   let maxGbpRaw: string | undefined;
   const taskIds: Array<string> = [];
   for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i] as string;
+    const arg = argv[i] ?? "";
     if (arg === "--max-gbp") {
       maxGbpRaw = argv[++i];
     } else if (arg.startsWith("--max-gbp=")) {
@@ -225,7 +225,7 @@ export async function main(
   try {
     args = parseArgs(argv, env);
   } catch (error) {
-    io.log(`mcp-eval: ${(error as Error).message}`);
+    io.log(`mcp-eval: ${error instanceof Error ? error.message : String(error)}`);
     return 2;
   }
 

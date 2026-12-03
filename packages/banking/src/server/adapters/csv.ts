@@ -173,6 +173,11 @@ function parseCsvAmount(cell: string | undefined, row: number): number {
   return value;
 }
 
+interface ParsedBankCsv {
+  account: NormalizedAccount;
+  transactions: Array<NormalizedTransaction>;
+}
+
 /**
  * Standardizes UK CSV Statements from Monzo, Starling, Amex, and HSBC. Throws `CsvAmountError`
  * for a row with no readable amount.
@@ -181,7 +186,7 @@ export function parseBankCsvContent(
   csvContent: string,
   externalAccountId = "csv-account-default",
   category: FlumpAccountCategory = "CURRENT",
-): { account: NormalizedAccount; transactions: Array<NormalizedTransaction> } {
+): ParsedBankCsv {
   const lines = csvContent
     .split(/\r?\n/)
     .map((l) => l.trim())

@@ -38,7 +38,7 @@ export function rollup(lines: Iterable<string>): Map<string, Map<string, number>
 export function render(days: Map<string, Map<string, number>>): string {
   const out: Array<string> = [];
   for (const day of [...days.keys()].sort()) {
-    const keys = days.get(day) as Map<string, number>;
+    const keys = days.get(day) ?? new Map<string, number>();
     for (const key of [...keys.keys()].sort()) {
       out.push(`${day}\t${key}\t${keys.get(key)}`);
     }

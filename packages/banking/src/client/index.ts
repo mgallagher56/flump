@@ -27,14 +27,24 @@ export function getConsentStatus(
   return "ACTIVE";
 }
 
-/**
- * Client display metadata for Flump account categories.
- */
-export function getAccountCategoryMetadata(category: FlumpAccountCategory): {
+interface AccountCategoryMetadata {
   label: string;
   group: "CASH" | "SAVINGS_ISA" | "INVESTMENTS_PENSIONS" | "CREDIT_DEBT" | "MORTGAGES";
   isAsset: boolean;
-} {
+}
+
+interface BudgetBucketMetadata {
+  label: string;
+  isPriority: boolean;
+  color: string;
+}
+
+/**
+ * Client display metadata for Flump account categories.
+ */
+export function getAccountCategoryMetadata(
+  category: FlumpAccountCategory,
+): AccountCategoryMetadata {
   switch (category) {
     case "CURRENT":
       return { label: "Current Account", group: "CASH", isAsset: true };
@@ -72,11 +82,7 @@ export function getAccountCategoryMetadata(category: FlumpAccountCategory): {
 /**
  * Client display metadata for Flump budget buckets.
  */
-export function getBudgetBucketMetadata(bucket: FlumpBudgetBucket): {
-  label: string;
-  isPriority: boolean;
-  color: string;
-} {
+export function getBudgetBucketMetadata(bucket: FlumpBudgetBucket): BudgetBucketMetadata {
   switch (bucket) {
     case "PRIORITY_HOUSING_COUNCIL_ENERGY":
       return {

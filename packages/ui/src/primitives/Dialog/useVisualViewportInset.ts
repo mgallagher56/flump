@@ -13,6 +13,11 @@ export const KEYBOARD_OPEN_ATTR = "data-keyboard-open";
 let openModals = 0;
 let stop: (() => void) | null = null;
 
+interface KeyboardMeasure {
+  height: number;
+  inset: number;
+}
+
 /**
  * The keyboard's share of the screen, from the visual viewport. On a phone the on-screen keyboard
  * shrinks the visual viewport but not the layout viewport, so a `position: fixed` sheet anchored at
@@ -22,7 +27,7 @@ let stop: (() => void) | null = null;
 export function measureKeyboard(
   layoutHeight: number,
   viewport: { height: number; offsetTop: number; scale?: number },
-): { height: number; inset: number } {
+): KeyboardMeasure {
   // Pinch zoom shrinks the visual viewport too; that is not a keyboard, so keep the full height.
   if ((viewport.scale ?? 1) > 1) {
     return { height: Math.round(layoutHeight), inset: 0 };

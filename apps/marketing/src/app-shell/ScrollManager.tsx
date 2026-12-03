@@ -16,10 +16,20 @@ type Positions = Record<string, number>;
 
 // Optional storage: nothing is read or written once the visitor switches it off on /cookies. Back
 // and forward inside one visit still restore, from the positions held in memory.
+const isPositions = (value: unknown): value is Positions =>
+  typeof value === "object" &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.values(value).every((position) => typeof position === "number");
+
 function readPositions(): Positions {
   try {
     const stored = optionalSessionStorage()?.getItem(SCROLL_STORAGE_KEY);
-    return stored ? (JSON.parse(stored) as Positions) : {};
+    if (!stored) {
+      return {};
+    }
+    const parsed: unknown = JSON.parse(stored);
+    return isPositions(parsed) ? parsed : {};
   } catch {
     return {};
   }
@@ -61,10 +71,9 @@ export function positionKey(
 /** The first load is a reload or back/forward (restore), not a fresh visit (leave at the top). */
 function isReturnVisit(): boolean {
   try {
-    const [entry] = performance.getEntriesByType(
-      "navigation",
-    ) as Array<PerformanceNavigationTiming>;
-    return entry?.type === "reload" || entry?.type === "back_forward";
+    const [entry] = performance.getEntriesByType("navigation");
+    const type = entry && "type" in entry ? entry.type : undefined;
+    return type === "reload" || type === "back_forward";
   } catch {
     return false;
   }

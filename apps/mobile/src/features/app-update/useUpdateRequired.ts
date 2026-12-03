@@ -7,10 +7,12 @@ import type { UpdateCheck } from "../../data/clientPolicy";
  * 4.9). With no check (a misconfigured build) it never blocks. A late answer from an earlier check
  * never overwrites a newer one.
  */
-export function useUpdateRequired(check: UpdateCheck | undefined): {
+type UpdateRequired = {
   required: boolean;
   recheck: () => void;
-} {
+};
+
+export function useUpdateRequired(check: UpdateCheck | undefined): UpdateRequired {
   const [required, setRequired] = useState(false);
   const latest = useRef(0);
 

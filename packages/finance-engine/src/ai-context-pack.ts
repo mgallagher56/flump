@@ -119,6 +119,11 @@ export type ContextPackBudgetLineNotSet = Omit<BudgetEntryItem, "amount" | "notS
   notSet: true;
 };
 
+interface ContextPackLines {
+  entries: Array<BudgetEntryItem>;
+  entriesNotSet: Array<ContextPackBudgetLineNotSet>;
+}
+
 /**
  * The budget as the picture counts it (`listedBudgetEntries`: lines the engine added included,
  * shadowed rows left out, linked figures resolved), and apart from them the linked rows
@@ -127,7 +132,7 @@ export type ContextPackBudgetLineNotSet = Omit<BudgetEntryItem, "amount" | "notS
 function contextPackLines(
   entries: ReadonlyArray<BudgetEntryItem>,
   resolved: ReadonlyArray<BudgetEntryItem>,
-): { entries: Array<BudgetEntryItem>; entriesNotSet: Array<ContextPackBudgetLineNotSet> } {
+): ContextPackLines {
   const listed: Array<BudgetEntryItem> = [];
   const notSet: Array<ContextPackBudgetLineNotSet> = [];
   for (const entry of listedBudgetEntries(entries, resolved)) {

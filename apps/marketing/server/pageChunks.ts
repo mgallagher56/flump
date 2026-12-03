@@ -64,7 +64,7 @@ export function entryKey(manifest: BuildManifest): string {
   if (entries.length !== 1) {
     throw new Error(`Expected one entry chunk, found ${entries.length}`);
   }
-  return entries[0]?.[0] as string;
+  return entries[0]?.[0] ?? "";
 }
 
 /** A page's own files: its chunk and the shared chunks it imports, less what the entry already loads. */

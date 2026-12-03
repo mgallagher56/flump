@@ -10,6 +10,7 @@ import { analyticsMiddleware } from "./server/analytics";
 import { brandBookRouter } from "./server/brandBook";
 import { applyServerHardening } from "./server/hardening";
 import { buildHeadMeta, splitHoistables } from "./server/headMeta";
+import type { HeadMetaInput } from "./server/headMeta";
 import { registerOps } from "./server/ops";
 import { fontPreloadLinks, pagePreloadLinks } from "./server/pageChunks";
 import type { BuildManifest } from "./server/pageChunks";
@@ -119,7 +120,11 @@ async function createServer() {
 
     try {
       let template: string;
-      let render: (url: string) => { html: string; helmet: any; status?: number };
+      let render: (url: string) => {
+        html: string;
+        helmet: HeadMetaInput["helmet"];
+        status?: number;
+      };
       if (!isProd && vite) {
         template = fs.readFileSync(path.resolve(__dirname, "index.html"), "utf8");
         template = await vite.transformIndexHtml(url, template);
@@ -159,9 +164,9 @@ async function createServer() {
         .status(status ?? 200)
         .set({ "Content-Type": "text/html" })
         .end(html);
-    } catch (error: any) {
+    } catch (error) {
       try {
-        if (!isProd && vite) {
+        if (!isProd && vite && error instanceof Error) {
           vite.ssrFixStacktrace(error);
         }
       } catch (traceError) {

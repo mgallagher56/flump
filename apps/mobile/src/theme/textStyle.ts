@@ -28,7 +28,14 @@ type FluidTextStyleKey = "pageTitle" | "numeric.hero";
  * "heading"), not an installed font, so it is left out and the system font is used until the brand
  * fonts are bundled. Sizes follow the system text size because React Native scales them by default.
  */
-export function textStyle(key: TextStyleKey): TextStyle {
+/** A text style whose size, line height and letter spacing are set, as every token style's are. */
+export type SizedTextStyle = TextStyle & {
+  fontSize: number;
+  lineHeight: number;
+  letterSpacing: number;
+};
+
+export function textStyle(key: TextStyleKey): SizedTextStyle {
   if (key === "pageTitle" || key === "numeric.hero") {
     const { fontFamily: _role, fontSize, lineHeight, letterSpacing, ...rest } = textStyles[key];
     return {

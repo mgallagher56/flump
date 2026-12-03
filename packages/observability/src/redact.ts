@@ -71,7 +71,10 @@ const CREDENTIAL_PATTERNS: ReadonlyArray<
 function redactCredentialText(input: string): string {
   let out = input;
   for (const [pattern, replacement] of CREDENTIAL_PATTERNS) {
-    out = out.replace(pattern, replacement as string);
+    out =
+      typeof replacement === "string"
+        ? out.replace(pattern, replacement)
+        : out.replace(pattern, replacement);
   }
   return out;
 }

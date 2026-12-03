@@ -247,6 +247,12 @@ type SnapshotAccounts = NonNullable<ConstructorParameters<typeof PortfolioSnapsh
 type SnapshotDetails = ConstructorParameters<typeof PortfolioSnapshot>[1];
 type MortgageRow = { id?: unknown; interestRate?: unknown; termMonths?: unknown };
 
+interface SavedMortgageFigures {
+  balance: number | null;
+  rate: number | null;
+  termYears: number | null;
+}
+
 /**
  * One mortgage account's saved figures, read from the whole-loan rows: each is null when it is not
  * saved (not above 0), so the caller decides what an unsaved figure falls back to. `row` defaults
@@ -259,7 +265,7 @@ export const savedMortgageFigures = (
   row: MortgageRow | undefined = (accounts as unknown as ReadonlyArray<MortgageRow>).find(
     (a) => a.id === id,
   ),
-): { balance: number | null; rate: number | null; termYears: number | null } => {
+): SavedMortgageFigures => {
   const balance = new PortfolioSnapshot(
     withWholeBalances(accounts),
     accountDetails,
@@ -273,6 +279,13 @@ export const savedMortgageFigures = (
   };
 };
 
+interface FirstResidentialFigures {
+  accountId: string | null;
+  loanAmount: number;
+  interestRate: number;
+  remainingTerm: number;
+}
+
 /**
  * The first residential mortgage account and its saved figures, read as `savedMortgageFigures`
  * reads them: a balance, rate or term that is not saved stays at its fallback (the profile
@@ -282,12 +295,7 @@ export const firstResidentialFigures = (
   accounts: SnapshotAccounts,
   accountDetails: SnapshotDetails,
   profileBalance: number,
-): {
-  accountId: string | null;
-  loanAmount: number;
-  interestRate: number;
-  remainingTerm: number;
-} => {
+): FirstResidentialFigures => {
   const rows = accounts as unknown as ReadonlyArray<
     MortgageRow & { type?: string; name?: string | null; accountSubtype?: string | null }
   >;
@@ -305,6 +313,12 @@ export const firstResidentialFigures = (
   };
 };
 
+interface MortgageAccountFigures {
+  balance: number;
+  rate: number;
+  term: number;
+}
+
 /**
  * One mortgage account's stored figures for the page when it is chosen: unset values are 0
  * (empty). The balance is the whole loan (E34).
@@ -313,7 +327,7 @@ export const mortgageAccountFigures = (
   accounts: SnapshotAccounts,
   accountDetails: SnapshotDetails,
   id: string,
-): { balance: number; rate: number; term: number } => {
+): MortgageAccountFigures => {
   const account = (accounts as unknown as ReadonlyArray<MortgageRow>).find((a) => a.id === id);
   const balance = new PortfolioSnapshot(
     withWholeBalances(accounts),
@@ -813,8 +827,7 @@ export function selectRateChange(input: {
   };
 }
 
-/** The rate change figures as shown, to the pound: each payment and each change. */
-export function roundRateChange(rates: CompareMortgageRatesResult): {
+interface RoundedRateChange {
   base: number;
   higher: number;
   higherChange: number;
@@ -823,7 +836,10 @@ export function roundRateChange(rates: CompareMortgageRatesResult): {
   lowerChange: number;
   /** The lower rate gives exactly the same payment (no change to state). */
   lowerSame: boolean;
-} {
+}
+
+/** The rate change figures as shown, to the pound: each payment and each change. */
+export function roundRateChange(rates: CompareMortgageRatesResult): RoundedRateChange {
   return {
     base: Math.round(rates.baseMonthlyPaymentGbp),
     higher: Math.round(rates.higherMonthlyPaymentGbp),
@@ -844,6 +860,11 @@ export interface MortgageScenarioValues {
   overpayment: number;
 }
 
+interface ScenarioMonthlyPayment {
+  payment: number;
+  withOverpayment: number;
+}
+
 /**
  * The what-if's monthly payment at its figures, or 0 when one is missing, and that payment with
  * the overpayment on top: the zone's announcement says the second (E12 S11, moved from web's
@@ -852,7 +873,7 @@ export interface MortgageScenarioValues {
 export function scenarioMonthlyPayment(
   values: MortgageScenarioValues,
   mortgageType: RepaymentType,
-): { payment: number; withOverpayment: number } {
+): ScenarioMonthlyPayment {
   const payment = monthlyMortgagePayment(
     values.loanAmount,
     values.interestRate,

@@ -31,8 +31,10 @@ export async function jointSummarySourceUserIds(
   }
   return {
     householdId: first.household_id,
-    members: rows
-      .filter((r) => r.shares_joint_summary === true)
-      .map((r) => ({ userId: r.user_id, addedBy: r.user_id === viewerId ? "you" : "other" })),
+    members: rows.flatMap((r) =>
+      r.shares_joint_summary === true
+        ? [{ userId: r.user_id, addedBy: r.user_id === viewerId ? "you" : "other" }]
+        : [],
+    ),
   };
 }

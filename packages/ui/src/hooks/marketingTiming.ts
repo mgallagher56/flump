@@ -59,11 +59,13 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t:
 
 function parseCubicBezier(value: string): (t: number) => number {
   const match = /cubic-bezier\(([^)]+)\)/.exec(value);
-  const [x1, y1, x2, y2] = (match?.[1] ?? "").split(",").map((n) => Number.parseFloat(n));
-  if ([x1, y1, x2, y2].some((n) => n === undefined || Number.isNaN(n))) {
+  const [x1 = Number.NaN, y1 = Number.NaN, x2 = Number.NaN, y2 = Number.NaN] = (match?.[1] ?? "")
+    .split(",")
+    .map((n) => Number.parseFloat(n));
+  if ([x1, y1, x2, y2].some((n) => Number.isNaN(n))) {
     throw new Error(`Not a cubic-bezier easing: ${value}`);
   }
-  return cubicBezier(x1 as number, y1 as number, x2 as number, y2 as number);
+  return cubicBezier(x1, y1, x2, y2);
 }
 
 /** `easings.marketing.calm` as a function: arriving, opening, gliding. */

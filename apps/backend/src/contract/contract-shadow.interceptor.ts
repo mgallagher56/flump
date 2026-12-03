@@ -87,12 +87,21 @@ interface RequestLike {
 
 type RequestPart = "params" | "query" | "body";
 
+/** In the order the parts are checked and put back on the request. */
+const REQUEST_PARTS = ["params", "query", "body"] as const satisfies ReadonlyArray<RequestPart>;
+
+interface ParsedParts {
+  params?: unknown;
+  query?: unknown;
+  body?: unknown;
+}
+
 interface CheckResult {
   group: string;
   route: RouteDefinition;
   blocking: Array<ValidationIssue>;
   /** The zod-parsed value of each part the route has a schema for. */
-  parsed: Partial<Record<RequestPart, unknown>>;
+  parsed: ParsedParts;
 }
 
 /**
@@ -169,8 +178,10 @@ export class ContractShadowInterceptor implements NestInterceptor {
     }
     if (enforced && result) {
       // M-API3 / M6: the handler reads the parsed contract output, never the raw input.
-      for (const [part, value] of Object.entries(result.parsed) as Array<[RequestPart, unknown]>) {
-        replacePart(req, part, value);
+      for (const part of REQUEST_PARTS) {
+        if (part in result.parsed) {
+          replacePart(req, part, result.parsed[part]);
+        }
       }
     }
     const matched = result?.route;

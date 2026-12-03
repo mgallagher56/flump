@@ -135,7 +135,7 @@ export const action = async (args: ActionFunctionArgs) => {
       const authType = formData.get("authType");
       const isOAuth = authType === "oauth" || (!bankToken && authType !== "token");
 
-      let backendData: any = null;
+      let backendData: ConnectBankResponse | null = null;
       try {
         backendData = await post("/bank-connections", ConnectBankResponse, {
           institutionId,
@@ -149,7 +149,7 @@ export const action = async (args: ActionFunctionArgs) => {
       }
 
       if (isOAuth) {
-        if (backendData?.oauth && backendData?.redirectUrl) {
+        if (backendData && "oauth" in backendData && backendData.oauth && backendData.redirectUrl) {
           return data({ success: true, oauth: true, redirectUrl: backendData.redirectUrl });
         }
 

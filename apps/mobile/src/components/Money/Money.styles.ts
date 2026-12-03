@@ -1,7 +1,6 @@
 import { StyleSheet } from "react-native";
-import type { TextStyle } from "react-native";
 import { SHRINK_FLOOR, textStyle } from "../../theme/textStyle";
-import type { TextStyleKey } from "../../theme/textStyle";
+import type { SizedTextStyle, TextStyleKey } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider";
 
 /**
@@ -29,22 +28,22 @@ export const SIZE_TEXT: Record<MoneySize, TextStyleKey> = {
  * and a full-width card on a phone both take the 2xl step), its line height and tracking kept in
  * proportion (1.2 and -0.02em). Every KPI figure, pounds or words, takes this one size.
  */
-export function kpiStep(theme: Theme): TextStyle {
+export function kpiStep(theme: Theme): SizedTextStyle {
   const token = textStyle("numeric.kpi");
-  const base = token.fontSize as number;
+  const base = token.fontSize;
   const size = theme.fontSizes["2xl"];
   const scale = theme.textScale;
   return {
     fontSize: size * scale,
     // Rounded to a hundredth: 38.4 x 24 / 32 is 28.799999... in floating point.
-    lineHeight: (Math.round(((token.lineHeight as number) * size * 100) / base) / 100) * scale,
-    letterSpacing: ((token.letterSpacing as number) * size) / base,
+    lineHeight: (Math.round((token.lineHeight * size * 100) / base) / 100) * scale,
+    letterSpacing: (token.letterSpacing * size) / base,
   };
 }
 
 /** The size a figure is drawn at, before the person's text size. */
 function drawnSize(size: MoneySize, theme: Theme): number {
-  return size === "kpi" ? theme.fontSizes["2xl"] : (textStyle(SIZE_TEXT[size]).fontSize as number);
+  return size === "kpi" ? theme.fontSizes["2xl"] : textStyle(SIZE_TEXT[size]).fontSize;
 }
 
 /**
@@ -53,7 +52,7 @@ function drawnSize(size: MoneySize, theme: Theme): number {
  * is never smaller than at the default size. A figure at that size or under never shrinks.
  */
 export function fitScale(size: MoneySize, theme: Theme): number {
-  const toSmallest = (textStyle("numeric.sm").fontSize as number) / drawnSize(size, theme);
+  const toSmallest = textStyle("numeric.sm").fontSize / drawnSize(size, theme);
   return Math.max(SHRINK_FLOOR, Math.min(1, toSmallest));
 }
 

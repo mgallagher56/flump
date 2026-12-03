@@ -12,6 +12,7 @@ import { parseSettingsTab, settingsTabItems } from "~/features/settings/settings
 import type { SettingsTab } from "~/features/settings/settings-tabs";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
+import { optionValue } from "~/utils/optionValue";
 import { headerAndTabs } from "./SettingsPage.styles";
 
 export interface SettingsPageProps {
@@ -94,7 +95,12 @@ export const SettingsPage: FC<SettingsPageProps> = ({
           aria-label="Settings sections"
           items={[...settingsTabItems(householdAvailable)]}
           value={activeTab}
-          onValueChange={(value) => setActiveTab(value as SettingsTab)}
+          onValueChange={(value) => {
+            const tab = optionValue(settingsTabItems(householdAvailable), value);
+            if (tab) {
+              setActiveTab(tab);
+            }
+          }}
         >
           <Tabs.Panel value="profile">
             <ProfileTab

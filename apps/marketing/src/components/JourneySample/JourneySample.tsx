@@ -33,6 +33,10 @@ interface SampleProps {
   setPiece?: boolean;
 }
 
+/** The bar's shades in order; the sixth and every one after it share the last. */
+const SHADE_ORDER = [0, 1, 2, 3, 4, 5] as const satisfies ReadonlyArray<s.BudgetShade>;
+const shadeOf = (index: number): s.BudgetShade => SHADE_ORDER[Math.min(5, index)] ?? 5;
+
 const BudgetSample: FC<SampleProps> = () => (
   <div className={`${s.panel} ${s.budget}`} data-sample="budget">
     <p className={s.budgetIn}>
@@ -50,7 +54,7 @@ const BudgetSample: FC<SampleProps> = () => (
     >
       {SAMPLE_BUDGET.segments.map((seg, i) => (
         <rect
-          className={s.barSegment({ shade: Math.min(5, i) as s.BudgetShade })}
+          className={s.barSegment({ shade: shadeOf(i) })}
           data-bar-segment=""
           height="12"
           key={seg.id}
@@ -73,10 +77,7 @@ const BudgetSample: FC<SampleProps> = () => (
     <ol aria-label="Example outgoings" className={s.rows}>
       {SAMPLE_BUDGET.segments.map((seg, i) => (
         <li className={s.row} data-budget-row="" key={seg.id}>
-          <span
-            aria-hidden="true"
-            className={s.swatch({ shade: Math.min(5, i) as s.BudgetShade })}
-          />
+          <span aria-hidden="true" className={s.swatch({ shade: shadeOf(i) })} />
           <span>{seg.label}</span>
           <span>{formatGbp(seg.amount)}</span>
         </li>
