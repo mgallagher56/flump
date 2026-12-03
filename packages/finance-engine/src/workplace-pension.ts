@@ -204,10 +204,16 @@ export function contributionPercentFromMonthly(
   return Math.round(((amount * 12) / pay) * 100 * 10_000) / 10_000;
 }
 
+interface PensionPotsTotal {
+  total: number;
+  count: number;
+  working: FigureWorking;
+}
+
 /** Pension pots total and its per-pot working from one snapshot read. */
 export function selectPensionPotsTotal(
   snapshot: Pick<PortfolioSnapshot, "getAccountsByCategory" | "getTotalPensions">,
-): { total: number; count: number; working: FigureWorking } {
+): PensionPotsTotal {
   const pots = snapshot.getAccountsByCategory("pensions");
   const total = snapshot.getTotalPensions();
   return {
@@ -257,17 +263,19 @@ const formatRatePct = (value: number, dp: 1 | 2): string =>
 
 const pctText = (value: number): string => formatRatePct(value, 1);
 
+// A negative or unreadable rate is invalid data: refused like an unset rate, so no figure is
+// made up from it (the old page showed -100 for -5% and 3%; a clamp would show 150).
+const validRate = (rate: number | null): rate is number =>
+  rate !== null && Number.isFinite(rate) && rate >= 0;
+
 /** Total going into pensions each month (salary percentages + employer NI saving + direct pot payments) and its working. */
 export function selectPensionMonthlyGoingIn(
   input: PensionMonthlyGoingInInput,
 ): PensionMonthlyGoingIn {
-  const hasSalary = input.annualSalary !== null && input.annualSalary > 0;
+  const { annualSalary, employeePercent, employerPercent } = input;
+  const hasSalary = annualSalary !== null && annualSalary > 0;
   const directMonthly = Math.max(0, Number(input.directMonthly) || 0);
-  // A negative or unreadable rate is invalid data: refused like an unset rate, so no figure is
-  // made up from it (the old page showed -100 for -5% and 3%; a clamp would show 150).
-  const validRate = (rate: number | null): boolean =>
-    rate !== null && Number.isFinite(rate) && rate >= 0;
-  const ratesNotSet = !validRate(input.employeePercent) || !validRate(input.employerPercent);
+  const ratesNotSet = !validRate(employeePercent) || !validRate(employerPercent);
 
   if (!hasSalary) {
     if (!(directMonthly > 0)) {
@@ -314,10 +322,8 @@ export function selectPensionMonthlyGoingIn(
     };
   }
 
-  const employeePercent = input.employeePercent as number;
-  const employerPercent = input.employerPercent as number;
   const workplace = calculateWorkplacePensionContributions({
-    annualSalary: input.annualSalary as number,
+    annualSalary,
     employeePercent,
     employerPercent,
     isSalarySacrifice: input.isSalarySacrifice,

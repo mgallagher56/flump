@@ -133,17 +133,21 @@ export function profileFactsFromProfile(
     studentLoanPlans = p.studentLoanPlan.trim().toUpperCase() === "NONE" ? [] : [p.studentLoanPlan];
   }
   const pensionEmployerPercent = toNumber(p.pensionEmployerPercent);
-  return {
+  const facts: ProfileFacts = {
     annualSalary: toNumber(p.annualSalary),
     employmentType,
     taxRegion,
     studentLoanPlans,
     pensionPercent: toNumber(p.pensionPercent),
-    ...(pensionEmployerPercent !== null ? { pensionEmployerPercent } : {}),
     isSalarySacrifice,
     monthlyTakeHome: positiveOrNull(toNumber(p.monthlyTakeHome)),
     housingStatus: HOUSING.find((h) => h === p.housingStatus) ?? null,
     monthlyHousingCost: toNumber(p.monthlyHousingCost),
     propertyOwnershipShare: toNumber(p.propertyOwnershipShare),
   };
+  // Present only when saved, so facts with no employer rate keep their earlier shape.
+  if (pensionEmployerPercent !== null) {
+    facts.pensionEmployerPercent = pensionEmployerPercent;
+  }
+  return facts;
 }

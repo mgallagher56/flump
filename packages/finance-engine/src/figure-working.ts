@@ -135,27 +135,26 @@ function appendNotes(sentence: string, notes?: ReadonlyArray<string>): string {
   return `${sentence} ${cleanNotes.join(" ")}`;
 }
 
-const OPERATOR_MAP: Record<string, "minus" | "equals" | "times"> = {
-  [REAL_MINUS]: "minus",
-  "=": "equals",
-  [MULTIPLY]: "times",
-};
+type OperatorToken = Extract<FigureWorkingToken, { kind: "operator" }>;
+
+/** Each operator character and the word a screen reader hears for it. */
+const OPERATORS: ReadonlyMap<string, OperatorToken> = new Map<string, OperatorToken>([
+  [REAL_MINUS, { kind: "operator", visual: REAL_MINUS, spoken: "minus" }],
+  ["=", { kind: "operator", visual: "=", spoken: "equals" }],
+  [MULTIPLY, { kind: "operator", visual: MULTIPLY, spoken: "times" }],
+]);
 
 function tokenizeOperators(text: string): Array<FigureWorkingToken> {
   const tokens: Array<FigureWorkingToken> = [];
   let buffer = "";
   for (const ch of text) {
-    const spoken = OPERATOR_MAP[ch];
-    if (spoken) {
+    const operator = OPERATORS.get(ch);
+    if (operator) {
       if (buffer.length > 0) {
         tokens.push({ kind: "text", value: buffer });
         buffer = "";
       }
-      tokens.push({
-        kind: "operator",
-        visual: ch as "\u2212" | "=" | "\u00d7",
-        spoken,
-      });
+      tokens.push({ ...operator });
     } else {
       buffer += ch;
     }
@@ -240,6 +239,13 @@ export class FigureWorkingMismatchError extends RangeError {
   }
 }
 
+/** Sum parts rounded to the penny, with the stated rounding part when there is one. */
+interface PenceRounding {
+  parts: Array<FigureWorkingPart>;
+  /** The rounding note, or null when no rounding part was added. */
+  note: string | null;
+}
+
 /**
  * Sum parts rounded to the penny, plus a stated "rounding" part when they miss the engine's total
  * (rounded once) by a penny or two, so the parts add up exactly to the figure shown. The note says
@@ -259,7 +265,7 @@ export function withPenceRounding(
   parts: ReadonlyArray<FigureWorkingPart>,
   total: number,
   roundings: number = parts.length + 1,
-): { parts: Array<FigureWorkingPart>; note: string | null } {
+): PenceRounding {
   const rounded = parts.map((part) => ({ ...part, amount: roundDisplay(part.amount, 2) }));
   const partsPence = rounded.reduce(
     (sum, part) => sum + Math.round((part.sign === "-" ? -part.amount : part.amount) * 100),
@@ -302,10 +308,12 @@ export function sumWorkingShowsPence(
   return parts.some((part) => part.amount !== 0 && roundDisplay(part.amount, 0) === 0);
 }
 
-function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): {
+interface FormattedSum {
   text: string;
   showPence: boolean;
-} {
+}
+
+function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): FormattedSum {
   const { parts, total, resultLabel, signDisplay = "auto", notes } = working;
   const mismatch = figureWorkingMismatch(working);
   if (mismatch) {

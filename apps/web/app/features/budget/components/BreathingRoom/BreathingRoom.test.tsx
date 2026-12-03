@@ -1,8 +1,19 @@
 import { figureKnown, figureUnknown } from "@flump/finance-engine";
-import type { MonthsOfCover } from "@flump/finance-engine";
+import type { EssentialCommitments, MonthsOfCover } from "@flump/finance-engine";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { BreathingRoom } from "./BreathingRoom";
+
+/** Essential spending of £2,800 a month, with no debt or essential savings. */
+const commitments: EssentialCommitments = {
+  essentialsExcludingDebt: 2800,
+  accountMinimums: 0,
+  minimumsEstimated: false,
+  budgetDebtPayments: 0,
+  debtCommitment: 0,
+  total: 2800,
+  essentialSavings: 0,
+};
 
 const known = (months: number, liquidCash: number) =>
   figureKnown<MonthsOfCover>({
@@ -101,7 +112,7 @@ describe("BreathingRoom", () => {
       months: 1.5,
       liquidCash: 4200,
       monthlyEssentials: 2800,
-      commitments: {} as MonthsOfCover["commitments"],
+      commitments,
       workings: {
         months: {
           kind: "formula",

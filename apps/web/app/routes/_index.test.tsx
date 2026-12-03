@@ -115,19 +115,12 @@ describe("_index route", () => {
   it("gives Home's short card the signed working, whose total is the card's figure", async () => {
     // Money in £1,800, rent £2,000: the card under "Short each month" shows −£200, so its working
     // must end on −£200 too, never the shortfall's positive £200 (the mobile strip does the same).
-    mockWorkspace({
-      user: { id: "u1", email: "real@example.com" },
-      accounts: [],
-      accountDetails: [],
+    const data = await loadSignedIn({
       budgetEntries: [
         { id: "b1", name: "Take-home pay", category: "income", amount: 1800, isIncome: true },
         { id: "b2", name: "Rent", category: "housing", amount: 2000, isEssential: true },
       ],
-      taxRecords: [],
-      userProfile: { onboardingCompleted: true },
-    } as any);
-    const request = new Request("http://localhost/");
-    const data = (await loader({ request, params: {}, context: {} } as any)) as any;
+    });
     expect(data.budgetData.monthlySurplus).toBe(-200);
     expect(data.budgetData.surplusWorking.total).toBe(data.budgetData.monthlySurplus);
     expect(formatFigureWorking(data.budgetData.surplusWorking).text).toContain(

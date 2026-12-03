@@ -144,12 +144,17 @@ export interface SelectTakeHomeOptions {
 export const ASSUMED_REGION_NOTE = "Assuming England, Wales and Northern Ireland rates.";
 export const ASSUMED_NO_STUDENT_LOAN_NOTE = "Assuming no student loan.";
 
+interface AnnualToMonthly {
+  sentence: string;
+  roundingNote: string | null;
+}
+
 function formatAnnualToMonthly(
   label: string,
   annualRaw: number,
   monthlyPart: number,
   opts: { wrapAnnualInParens?: boolean } = {},
-): { sentence: string; roundingNote: string | null } {
+): AnnualToMonthly {
   const annualShown = Math.round(annualRaw);
   const directMonthly = Math.round(annualShown / 12);
   const annualPart = opts.wrapAnnualInParens
@@ -351,18 +356,20 @@ export function selectTakeHome(
       amount: pensionAndLoan,
     });
   } else {
-    takeHomeParts.push({
-      labelKey: "incomeTax",
-      label: "Income Tax",
-      sign: "-",
-      amount: parts.incomeTax,
-    });
-    takeHomeParts.push({
-      labelKey: "nationalInsurance",
-      label: niKind,
-      sign: "-",
-      amount: parts.nationalInsurance,
-    });
+    takeHomeParts.push(
+      {
+        labelKey: "incomeTax",
+        label: "Income Tax",
+        sign: "-",
+        amount: parts.incomeTax,
+      },
+      {
+        labelKey: "nationalInsurance",
+        label: niKind,
+        sign: "-",
+        amount: parts.nationalInsurance,
+      },
+    );
   }
 
   let secondCard: FigureWorking;

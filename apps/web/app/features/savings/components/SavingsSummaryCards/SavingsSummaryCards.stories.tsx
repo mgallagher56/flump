@@ -22,12 +22,7 @@ const interest: SavingsInterestEstimate = {
   working: interestWorking,
 };
 
-const savingsWorkings: {
-  total: FigureWorking;
-  monthly: FigureWorking;
-  interest: FigureWorking;
-  isa: FigureWorking;
-} = {
+const savingsWorkings = {
   total: {
     kind: "sum",
     figureLabel: "total savings",
@@ -54,6 +49,11 @@ const savingsWorkings: {
     figureLabel: "paid into ISAs this tax year",
     sentence: "£200 a month × 8 months since 6 April = £1,600 paid into adult ISAs.",
   },
+} satisfies {
+  total: FigureWorking;
+  monthly: FigureWorking;
+  interest: FigureWorking;
+  isa: FigureWorking;
 };
 
 const meta: Meta<typeof SavingsSummaryCards> = {

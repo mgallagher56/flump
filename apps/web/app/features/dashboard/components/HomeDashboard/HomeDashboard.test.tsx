@@ -229,6 +229,14 @@ describe.each([
   });
 });
 
+/** A one-part sum working for a widget, ending on the amount given. */
+const w = (figureLabel: string, amount = 100) => ({
+  kind: "sum" as const,
+  figureLabel,
+  parts: [{ labelKey: "a", label: "Part", sign: "+" as const, amount }],
+  total: amount,
+});
+
 describe("HomeDashboard", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -742,12 +750,6 @@ describe("HomeDashboard", () => {
   });
 
   it("wires FigureWorking across hero, strip and section widgets", () => {
-    const w = (figureLabel: string, amount = 100) => ({
-      kind: "sum" as const,
-      figureLabel,
-      parts: [{ labelKey: "a", label: "Part", sign: "+" as const, amount }],
-      total: amount,
-    });
     renderDashboard({
       ...withDebt,
       accountsData: { ...withDebt.accountsData, netWorthWorking: w("net worth", -2000) },

@@ -1,41 +1,46 @@
 import { figureKnown, figureUnknown } from "@flump/finance-engine";
-import type { MonthsOfCover } from "@flump/finance-engine";
+import type { EssentialCommitments, MonthsOfCover } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { BreathingRoom } from "./BreathingRoom";
+
+/** Essential spending of £2,800 a month, with no debt or essential savings. */
+const commitments: EssentialCommitments = {
+  essentialsExcludingDebt: 2800,
+  accountMinimums: 0,
+  minimumsEstimated: false,
+  budgetDebtPayments: 0,
+  debtCommitment: 0,
+  total: 2800,
+  essentialSavings: 0,
+};
+
+const workings: MonthsOfCover["workings"] = {
+  months: {
+    kind: "formula",
+    figureLabel: "breathing room",
+    sentence: "£4,200 savings ÷ £2,800 essential spending a month = about 1.5 months.",
+  },
+  liquidCash: {
+    kind: "sum",
+    figureLabel: "your savings",
+    parts: [{ labelKey: "s1", label: "Easy Saver", sign: "+", amount: 4200 }],
+    total: 4200,
+  },
+  monthlyEssentials: {
+    kind: "sum",
+    figureLabel: "essential spending each month",
+    parts: [{ labelKey: "e1", label: "Rent and bills", sign: "+", amount: 2800 }],
+    total: 2800,
+  },
+};
 
 const baseFigure = figureKnown<MonthsOfCover>({
   months: 1.5,
   liquidCash: 4200,
   monthlyEssentials: 2800,
-  commitments: {} as MonthsOfCover["commitments"],
-  workings: {} as MonthsOfCover["workings"],
-});
-
-const figureWithWorkings = figureKnown<MonthsOfCover>({
-  months: 1.5,
-  liquidCash: 4200,
-  monthlyEssentials: 2800,
-  commitments: {} as MonthsOfCover["commitments"],
-  workings: {
-    months: {
-      kind: "formula",
-      figureLabel: "breathing room",
-      sentence: "£4,200 savings ÷ £2,800 essential spending a month = about 1.5 months.",
-    },
-    liquidCash: {
-      kind: "sum",
-      figureLabel: "your savings",
-      parts: [{ labelKey: "s1", label: "Easy Saver", sign: "+", amount: 4200 }],
-      total: 4200,
-    },
-    monthlyEssentials: {
-      kind: "sum",
-      figureLabel: "essential spending each month",
-      parts: [{ labelKey: "e1", label: "Rent and bills", sign: "+", amount: 2800 }],
-      total: 2800,
-    },
-  },
+  commitments,
+  workings,
 });
 
 const meta: Meta<typeof BreathingRoom> = {
@@ -81,7 +86,7 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
 };
 
 export const WithWorking: Story = {
-  args: { figure: figureWithWorkings },
+  args: { figure: baseFigure },
   globals: { theme: "light" },
   play: workingPlay,
 };

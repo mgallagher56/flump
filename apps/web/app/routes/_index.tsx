@@ -353,11 +353,12 @@ const Index = (): ReactElement => {
     taxData,
     debtData,
     consumerDebtTotal,
-    consumerDebtWorking,
     checkIn,
     netWorthPrior,
     netWorthTrend,
   } = data as any;
+  // Typed from the loader, so the engine's working reaches Home as it was built (Law 16).
+  const consumerDebtWorking = "consumerDebtWorking" in data ? data.consumerDebtWorking : null;
 
   if (user) {
     const safeAccountsData = accountsData || {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import * as fc from "fast-check";
+import fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
 import {
   FIGURE_WORKING_TITLE,
@@ -14,14 +14,29 @@ import {
 } from "./figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "./figure-working.js";
 
-describe("figureWorkingGapSize names how far a working misses, never by how much", () => {
-  const sum = (total: number): FigureWorking => ({
-    kind: "sum",
-    figureLabel: "x",
-    parts: [{ labelKey: "a", sign: "+", amount: 100 }],
-    total,
-  });
+/** A sum of one £100 part, with the total given. */
+const sum = (total: number): FigureWorking => ({
+  kind: "sum",
+  figureLabel: "x",
+  parts: [{ labelKey: "a", sign: "+", amount: 100 }],
+  total,
+});
 
+const part = (labelKey: string, amount: number): FigureWorkingPart => ({
+  labelKey,
+  label: labelKey,
+  sign: "+",
+  amount,
+});
+
+/** "£1,234.56" or "−£5" as a number. */
+const parsePounds = (token: string): number => {
+  const negative = token.startsWith("\u2212") || token.startsWith("-");
+  const clean = token.replace(/^[+\u2212-]?£/, "").replaceAll(",", "");
+  return (negative ? -1 : 1) * Number(clean);
+};
+
+describe("figureWorkingGapSize names how far a working misses, never by how much", () => {
   it("is null when the working adds up, and for a formula", () => {
     expect(figureWorkingGapSize(sum(100))).toBeNull();
     expect(figureWorkingGapSize({ kind: "formula", figureLabel: "x", sentence: "s" })).toBeNull();
@@ -39,13 +54,6 @@ describe("figureWorkingGapSize names how far a working misses, never by how much
 });
 
 describe("withPenceRounding caps the rounding part at what rounding can produce", () => {
-  const part = (labelKey: string, amount: number): FigureWorkingPart => ({
-    labelKey,
-    label: labelKey,
-    sign: "+",
-    amount,
-  });
-
   it("adds a rounding part at the cap: 3 parts and a total are 4 roundings, at most 2p", () => {
     // Each of 3 parts and the total is rounded to the penny once, each off by under half a penny,
     // so they can miss by at most 4 x 0.5p = 2p.
@@ -376,12 +384,6 @@ describe("figure-working core model and sentence formatter", () => {
   });
 
   it("property: displayed terms in rendered sentence always sum to displayed total", () => {
-    const parsePounds = (token: string): number => {
-      const negative = token.startsWith("\u2212") || token.startsWith("-");
-      const clean = token.replace(/^[+\u2212-]?£/, "").replaceAll(",", "");
-      return (negative ? -1 : 1) * Number(clean);
-    };
-
     fc.assert(
       fc.property(
         fc.array(

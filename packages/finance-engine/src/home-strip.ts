@@ -218,39 +218,51 @@ function firstCell(budget: HomeStripBudget): HomeStripFirstCell {
   // Straight after onboarding the budget can hold income and no spending: show the income and
   // ask for spending, never income minus nothing as "left over".
   if (budget.hasIncome && !budget.hasSpending && budget.income !== null) {
-    return {
+    const incomeOnly: Extract<HomeStripFirstCell, { kind: "incomeOnly" }> = {
       kind: "incomeOnly",
       figure: budget.income,
       leavesOut: budget.leavesOut,
-      ...(budget.incomeWorking !== undefined ? { working: budget.incomeWorking } : {}),
     };
+    if (budget.incomeWorking !== undefined) {
+      incomeOnly.working = budget.incomeWorking;
+    }
+    return incomeOnly;
   }
   const surplus = budgetSurplusOrNull(budget);
   if (surplus === null) {
     return { kind: "unset" };
   }
-  return {
+  const cell: Extract<HomeStripFirstCell, { kind: "leftOver" | "short" }> = {
     kind: surplus < 0 ? "short" : "leftOver",
     figure: surplus,
     leavesOut: budget.leavesOut,
-    ...(budget.surplusWorking !== undefined ? { working: budget.surplusWorking } : {}),
   };
+  if (budget.surplusWorking !== undefined) {
+    cell.working = budget.surplusWorking;
+  }
+  return cell;
 }
 
 function secondCell(facts: HomeStripFacts): HomeStripSecondCell {
   if ((facts.consumerDebt ?? 0) > 0) {
-    return {
+    const owed: Extract<HomeStripSecondCell, { kind: "owed" }> = {
       kind: "owed",
       figure: facts.consumerDebt as number,
-      ...(facts.consumerDebtWorking !== undefined ? { working: facts.consumerDebtWorking } : {}),
     };
+    if (facts.consumerDebtWorking !== undefined) {
+      owed.working = facts.consumerDebtWorking;
+    }
+    return owed;
   }
   if (facts.pensionPot !== null) {
-    return {
+    const pension: Extract<HomeStripSecondCell, { kind: "pension" }> = {
       kind: "pension",
       figure: facts.pensionPot,
-      ...(facts.pensionPotWorking !== undefined ? { working: facts.pensionPotWorking } : {}),
     };
+    if (facts.pensionPotWorking !== undefined) {
+      pension.working = facts.pensionPotWorking;
+    }
+    return pension;
   }
   return { kind: "none" };
 }

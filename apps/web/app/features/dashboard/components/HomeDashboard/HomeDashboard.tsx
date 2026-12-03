@@ -111,6 +111,25 @@ export interface HomeDashboardProps {
   footer?: ReactNode;
 }
 
+/** True for an engine-built working: a sum or a formula (G15). */
+const isFigureWorking = (value: unknown): value is FigureWorking =>
+  typeof value === "object" &&
+  value !== null &&
+  "kind" in value &&
+  (value.kind === "sum" || value.kind === "formula");
+
+/**
+ * The engine's working that the loader put on a section's data, or null when there is none. The
+ * working is built with its figure in the engine (Law 16); Home only passes it on.
+ */
+const workingOf = (data: unknown, key: string): FigureWorking | null => {
+  if (typeof data !== "object" || data === null) {
+    return null;
+  }
+  const value: unknown = Object.entries(data).find(([name]) => name === key)?.[1];
+  return isFigureWorking(value) ? value : null;
+};
+
 export const HERO_LABEL = "Net worth";
 /** The hero label when net worth includes the home at the user's own estimate (D3). */
 export const HERO_LABEL_WITH_HOME = "Net worth, including your home estimate";
@@ -214,8 +233,8 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
             ? budgetData.hasSpending
             : (budgetData?.monthlyExpenses ?? 0) > 0 || (budgetData?.budgetedSavings ?? 0) > 0,
         leavesOut: budgetData?.budgetLeavesOut ?? null,
-        surplusWorking: budgetData?.surplusWorking ?? null,
-        incomeWorking: budgetData?.incomeWorking ?? null,
+        surplusWorking: workingOf(budgetData, "surplusWorking"),
+        incomeWorking: workingOf(budgetData, "incomeWorking"),
       }
     : typeof budgetData?.budgetNotice === "string"
       ? { status: "refused", notice: budgetData.budgetNotice }
@@ -400,6 +419,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
 
   // Figures: unknown stays null (rendered "Not set"); only a real zero is £0.
   const netWorth = hasAccounts ? finiteOrNull(accountsData?.netWorth) : null;
+  const netWorthWorking = workingOf(accountsData, "netWorthWorking");
   const homeEstimate = hasAccounts ? finiteOrNull(accountsData?.homeEstimate) : null;
   const strip = selectHomeStrip({
     budget: stripBudget,
@@ -407,7 +427,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
     consumerDebtWorking: consumerDebtWorking ?? null,
     pensionPot:
       (pensionData?.potsCount ?? 0) > 0 ? finiteOrNull(pensionData?.totalPensionBalance) : null,
-    pensionPotWorking: pensionData?.potsWorking ?? null,
+    pensionPotWorking: workingOf(pensionData, "potsWorking"),
   });
   const totalOwed = strip.second.kind === "owed" ? strip.second.figure : null;
   const currentMonth = checkIn?.currentMonth ?? londonMonth();
@@ -447,7 +467,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           delta={delta}
           label={heroLabel}
           value={netWorth === null ? null : heroValue(netWorth)}
-          working={netWorth !== null ? (accountsData?.netWorthWorking ?? undefined) : undefined}
+          working={netWorth !== null ? (netWorthWorking ?? undefined) : undefined}
           workingId="home-net-worth-working"
         />
       ) : (
@@ -461,7 +481,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           emptyPrompt="Add an account to see your net worth."
           label={heroLabel}
           value={netWorth === null ? null : heroValue(netWorth)}
-          working={netWorth !== null ? (accountsData?.netWorthWorking ?? undefined) : undefined}
+          working={netWorth !== null ? (netWorthWorking ?? undefined) : undefined}
           workingId="home-net-worth-working"
         />
       )}

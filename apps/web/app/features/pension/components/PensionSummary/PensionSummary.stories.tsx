@@ -57,7 +57,7 @@ export const RatesNotSet: Story = {
   },
 };
 
-const pensionWorkings: { totalValue: FigureWorking; monthlyTotal: FigureWorking } = {
+const pensionWorkings = {
   totalValue: {
     kind: "sum",
     figureLabel: "total in your pots",
@@ -75,7 +75,7 @@ const pensionWorkings: { totalValue: FigureWorking; monthlyTotal: FigureWorking 
     total: 532,
     resultLabel: "going in each month",
   },
-};
+} satisfies { totalValue: FigureWorking; monthlyTotal: FigureWorking };
 
 const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
