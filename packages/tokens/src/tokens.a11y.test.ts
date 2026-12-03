@@ -12,6 +12,7 @@ import {
   pairLabel,
   parseColor,
   STATUSES,
+  SUBTLE_HOVER_PAIRS,
   pairContrast as sharedPairContrast,
   TEXTS,
   toRgb,
@@ -1205,5 +1206,97 @@ describe("W4 mint card surface and its contrast rows", () => {
 
   it("is part of the shared matrix, so the native theme runs it too", () => {
     for (const pair of MINT_CARD_PAIRS) expect(PASSING_PAIRS).toContain(pair);
+  });
+});
+
+// W4 (app redesign; coordinator sign-off, 3 Dec 2026): the check-in Update and No change hover
+// fill. The prototype's color-mix(in oklab, primary.subtle 70%, primary 12%) leaves primary at
+// 4.40:1 in light, so the mix is 74/8: still 82% opaque, with a smaller share of primary.
+describe("W4 check-in hover fill and its contrast rows", () => {
+  // OKLab (Ottosson), to prove the token is the authored mix of primary.subtle and primary.
+  const toLinear = (c: number) => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const fromLinear = (c: number) =>
+    255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+  const toOklab = (rgb: Rgb): Rgb => {
+    const [r, g, b] = rgb.map(toLinear) as Rgb;
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+  };
+  const fromOklab = ([L, a, b]: Rgb): Rgb => {
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+    const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+    const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return [
+      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+    ].map(fromLinear) as Rgb;
+  };
+  const hexOf = (rgb: Rgb) =>
+    `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
+
+  it("is color-mix(in oklab, primary.subtle 74%, primary 8%) in both themes", () => {
+    for (const theme of BOTH) {
+      const subtle = toOklab(toRgb(resolveColor("primary.subtle", theme)));
+      const primary = toOklab(toRgb(resolveColor("primary", theme)));
+      const share = 8 / 82;
+      const mixed = fromOklab(subtle.map((c, i) => c * (1 - share) + primary[i] * share) as Rgb);
+      const { rgb, alpha } = parseColor(resolveColor("primary.subtleHover", theme));
+      expect(alpha, theme).toBe(0.82);
+      for (const [i, channel] of rgb.entries()) {
+        expect(Math.abs(channel - mixed[i]), `${theme} channel ${i}`).toBeLessThanOrEqual(0.005);
+      }
+    }
+  });
+
+  it("paints the signed fills on the card and the overlay", () => {
+    const expected: Record<Theme, Record<string, string>> = {
+      light: { "surface.card": "#c8e2db", "surface.overlay": "#c8e1da" },
+      dark: { "surface.card": "#253c3a", "surface.overlay": "#273f3d" },
+    };
+    for (const theme of BOTH) {
+      for (const [surface, hex] of Object.entries(expected[theme])) {
+        const fill = toRgb(
+          resolveColor("primary.subtleHover", theme),
+          resolveColor(surface, theme),
+        );
+        expect(hexOf(fill), `${surface} ${theme}`).toBe(hex);
+      }
+    }
+  });
+
+  it("covers primary on the fill over the card and the overlay, at 4.5:1 in both themes", () => {
+    expect(SUBTLE_HOVER_PAIRS.map((p) => [p.fg, p.bg, p.under, p.min, p.role, p.themes])).toEqual([
+      ["primary", "primary.subtleHover", "surface.card", 4.5, "text", BOTH],
+      ["primary", "primary.subtleHover", "surface.overlay", 4.5, "text", BOTH],
+    ]);
+  });
+
+  it("measures each row at its signed ratio", () => {
+    const expected: Record<string, Record<Theme, number>> = {
+      "surface.card": { light: 4.68, dark: 6.37 },
+      "surface.overlay": { light: 4.65, dark: 6.11 },
+    };
+    for (const pair of SUBTLE_HOVER_PAIRS) {
+      for (const theme of BOTH) {
+        expect(sharedPairContrast(pair, theme, resolveColor), pairLabel(pair, theme)).toBeCloseTo(
+          expected[pair.under ?? "surface.card"][theme],
+          2,
+        );
+      }
+    }
+  });
+
+  it("is part of the shared matrix, so the native theme runs it too", () => {
+    for (const pair of SUBTLE_HOVER_PAIRS) expect(PASSING_PAIRS).toContain(pair);
   });
 });

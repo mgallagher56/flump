@@ -188,9 +188,26 @@ export const MINT_CARD_PAIRS: Pair[] = ["text.primary", "text.secondary"].map(
   (fg): Pair => ({ fg, bg: "surface.mintCard", themes: BOTH, min: 4.5, role: "text" }),
 );
 
+/**
+ * W4 (app redesign; coordinator sign-off, 3 Dec 2026): primary on the check-in Update and No change
+ * hover fill (primary.subtleHover, 82% opaque), over the card and over the sheet's overlay.
+ * Measured (WCAG): light 4.68:1 and 4.65:1, Midnight 6.37:1 and 6.11:1.
+ */
+export const SUBTLE_HOVER_PAIRS: Pair[] = ["surface.card", "surface.overlay"].map(
+  (under): Pair => ({
+    fg: "primary",
+    bg: "primary.subtleHover",
+    under,
+    themes: BOTH,
+    min: 4.5,
+    role: "text",
+  }),
+);
+
 export const PASSING_PAIRS: Pair[] = [
   ...GRAIN_PAIRS,
   ...MINT_CARD_PAIRS,
+  ...SUBTLE_HOVER_PAIRS,
   ...TEXTS.flatMap((fg) =>
     SURFACES.map((bg): Pair => ({ fg, bg, themes: BOTH, min: 4.5, role: "text" })),
   ),

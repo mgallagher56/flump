@@ -78,6 +78,7 @@ export type ColorKey =
   | "primary.markLit"
   | "primary.solid"
   | "primary.subtle"
+  | "primary.subtleHover"
   | "status.danger.bg"
   | "status.danger.border"
   | "status.danger.solid"
@@ -248,6 +249,7 @@ export const light: NativeTheme = {
     "primary.markLit": "#0b6b5d",
     "primary.solid": "#14171c",
     "primary.subtle": "#cfe9e2",
+    "primary.subtleHover": "rgba(189, 220, 212, 0.82)",
     "status.danger.bg": "#fbe5e0",
     "status.danger.border": "#e8b0a4",
     "status.danger.solid": "#b64030",
@@ -425,6 +427,7 @@ export const dark: NativeTheme = {
     "primary.markLit": "#9be3d2",
     "primary.solid": "#6fd0ba",
     "primary.subtle": "#1f3532",
+    "primary.subtleHover": "rgba(38, 66, 62, 0.82)",
     "status.danger.bg": "#3b2320",
     "status.danger.border": "#74403a",
     "status.danger.solid": "#be5337",
