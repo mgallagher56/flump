@@ -1,3 +1,4 @@
+import type { FigureWorking } from "@flump/finance-engine";
 import { HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
@@ -18,6 +19,11 @@ export interface PensionSummaryProps {
   ratesNotSet?: boolean;
   /** Opens the add-pot dialog, shown in the hero when there are no pots. */
   onAddPot: () => void;
+  /** Engine-built workings for total in pots and going in each month (W5 / G15). */
+  workings?: {
+    totalValue?: FigureWorking;
+    monthlyTotal?: FigureWorking | null;
+  };
 }
 
 const PROFILE_PATH = "/app/profile#settings-age-and-pay";
@@ -42,6 +48,7 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
   includesPotPayments = false,
   ratesNotSet = false,
   onAddPot,
+  workings,
 }) => {
   const hasPots = potsCount > 0;
   return (
@@ -57,6 +64,7 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
         subline={`In ${potsCount} ${potsCount === 1 ? "pension pot" : "pension pots"}`}
         value={hasPots ? totalValue : null}
         valueFormat={{ fractionDigits: 0 }}
+        working={workings?.totalValue}
       />
       <KpiStrip
         emptyPrompt={
@@ -88,6 +96,7 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
             }
             value={monthlyTotal}
             valueFormat={{ fractionDigits: 0 }}
+            working={workings?.monthlyTotal ?? undefined}
           />,
         ]}
       />

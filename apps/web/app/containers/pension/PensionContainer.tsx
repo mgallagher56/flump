@@ -1,6 +1,5 @@
 import {
   calculate100kTaxTrap,
-  calculateEmployerNISavings,
   getCurrentUKTaxYear,
   getUkTaxYearRules,
   isInTaxTrapAlertBand,
@@ -9,6 +8,8 @@ import {
   resolveUkTaxYear,
   salarySacrificeFromProfile,
   scottishRatesRefusal,
+  selectPensionMonthlyGoingIn,
+  selectPensionPotsTotal,
 } from "@flump/finance-engine";
 import { Button, EmptyState, Icon, InfoTip, PageBody, PageHeader } from "@repo/ui";
 import { Plus } from "lucide-react";
@@ -94,10 +95,11 @@ const PensionContainer: FC = () => {
       });
   }, [accounts, accountDetails]);
 
-  const totalValue = useMemo(() => {
+  const pots = useMemo(() => {
     const snapshot = new PortfolioSnapshot(accounts, accountDetails);
-    return snapshot.getTotalPensions();
+    return selectPensionPotsTotal(snapshot);
   }, [accounts, accountDetails]);
+  const totalValue = pots.total;
 
   // Direct monthly contributions set on individual pension pots (current pots only)
   const directMonthlyContrib = useMemo(() => {
@@ -133,17 +135,27 @@ const PensionContainer: FC = () => {
     profile.isSalarySacrificeEmployerNi ?? userProfile?.isSalarySacrificeEmployerNi ?? false;
   const employmentType = profile.employmentType ?? userProfile?.employmentType ?? null;
 
-  const monthlyEmployeeContrib = (annualSalary * (employeePercent / 100)) / 12;
-  const standardMonthlyEmployerContrib = (annualSalary * ((savedEmployerPercent ?? 0) / 100)) / 12;
-  const annualEmployerNiSavings =
-    isSalarySacrifice && isSalarySacrificeEmployerNi
-      ? calculateEmployerNISavings(
-          annualSalary,
-          annualSalary * (employeePercent / 100),
-          getCurrentUKTaxYear(),
-        )
-      : 0;
-  const monthlyEmployerContrib = standardMonthlyEmployerContrib + annualEmployerNiSavings / 12;
+  const goingIn = useMemo(
+    () =>
+      selectPensionMonthlyGoingIn({
+        annualSalary: hasSalary ? annualSalary : null,
+        employeePercent: savedEmployeePercent,
+        employerPercent: savedEmployerPercent,
+        isSalarySacrifice,
+        passEmployerNi: isSalarySacrificeEmployerNi,
+        directMonthly: directMonthlyContrib,
+        taxYear: getCurrentUKTaxYear(),
+      }),
+    [
+      annualSalary,
+      directMonthlyContrib,
+      hasSalary,
+      isSalarySacrifice,
+      isSalarySacrificeEmployerNi,
+      savedEmployeePercent,
+      savedEmployerPercent,
+    ],
+  );
 
   // Saved profile facts for the take-home engine. Region and student-loan plans come from the
   // profile, so a Scottish or Plan 2 user gets the right figures. Read only.
@@ -180,13 +192,7 @@ const PensionContainer: FC = () => {
 
   const hasPots = pensionAccounts.length > 0;
   // With a salary, the total needs both rates: one that is not set makes it unknown, never 0.
-  const monthlyTotal = hasSalary
-    ? ratesNotSet
-      ? null
-      : monthlyEmployeeContrib + monthlyEmployerContrib + directMonthlyContrib
-    : directMonthlyContrib > 0
-      ? directMonthlyContrib
-      : null;
+  const monthlyTotal = goingIn.monthlyTotal;
   // No checklist write here: the Dashboard reads the pension step as done once a pot exists, so
   // opening this page never writes to the profile (LD-2, CS-6).
 
@@ -315,6 +321,7 @@ const PensionContainer: FC = () => {
         potsCount={pensionAccounts.length}
         ratesNotSet={hasSalary && ratesNotSet}
         totalValue={totalValue}
+        workings={{ totalValue: pots.working, monthlyTotal: goingIn.working }}
         onAddPot={openAddPot}
       />
 

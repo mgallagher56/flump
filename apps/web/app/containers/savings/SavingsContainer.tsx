@@ -3,7 +3,8 @@ import {
   estimateSavingsInterestNext12Months,
   getUkTaxYearContext,
   PortfolioSnapshot,
-  totalMonthlySavingAtShare,
+  selectSavingsTotals,
+  totalMonthlySavingWithWorking,
 } from "@flump/finance-engine";
 import {
   Button,
@@ -109,14 +110,18 @@ const SavingsContainer: FC = () => {
     }
   }, [location?.state]);
 
+  const snapshot = useMemo(
+    () => new PortfolioSnapshot(accounts, accountDetails),
+    [accounts, accountDetails],
+  );
+
   // Saved figures only: these feed the hero and the KPI strip, and seed the scenario inputs.
   const savingsAccounts = useMemo(() => {
-    const snapshot = new PortfolioSnapshot(accounts, accountDetails);
     return accounts.filter(isSavingsType).map((acc) => ({
       ...acc,
       balance: snapshot.getAccount(acc.id)?.nominalBalance ?? (Number(acc.balance) || 0),
     }));
-  }, [accounts, accountDetails]);
+  }, [accounts, snapshot]);
 
   // No checklist write here: the Dashboard reads the savings step as done once a savings account
   // exists, so opening this page never writes to the profile (LD-2, CS-6).
@@ -130,17 +135,28 @@ const SavingsContainer: FC = () => {
     const total = savingsBalance;
     // `balance` is at the user's share (PortfolioSnapshot), while `monthlyContribution` is the
     // whole stored saving: the engine scales it by the share so both are on one basis.
-    const monthly = totalMonthlySavingAtShare(savingsAccounts);
+    const { total: monthly, working: monthlyWorking } =
+      totalMonthlySavingWithWorking(savingsAccounts);
     return {
       total,
+      totalWorking: loaderData?.savingsBalanceWorking ?? selectSavingsTotals(snapshot).working,
       monthly,
+      monthlyWorking,
       // Seeds the what-if forecast only. The headline shows interest in pounds instead: one
       // blended rate across ISA and non-ISA savings hides that ISA interest is tax-free.
       averageRate: balanceWeightedRate(savingsAccounts),
       interest: estimateSavingsInterestNext12Months(savingsAccounts),
       isaUsed: isaAllowanceUsed,
+      isaWorking: loaderData?.isaAllowanceWorking ?? null,
     };
-  }, [savingsAccounts, savingsBalance, isaAllowanceUsed]);
+  }, [
+    savingsAccounts,
+    savingsBalance,
+    isaAllowanceUsed,
+    loaderData?.savingsBalanceWorking,
+    loaderData?.isaAllowanceWorking,
+    snapshot,
+  ]);
 
   // What-if inputs, in memory only (useScenarioState): nothing here reaches saved data.
   const savedForecast = useMemo<SavingsForecastValues>(
@@ -216,6 +232,12 @@ const SavingsContainer: FC = () => {
             isaUsed={saved.isaUsed}
             monthlySaving={saved.monthly}
             totalSavingsBalance={saved.total}
+            workings={{
+              total: saved.totalWorking,
+              monthly: saved.monthlyWorking,
+              interest: saved.interest?.working ?? null,
+              isa: saved.isaWorking,
+            }}
           />
 
           <SavingsAccountsList
