@@ -388,7 +388,7 @@ describe("KpiCard surface (G1; app redesign 2.2, 2.3, 6)", () => {
     });
   });
 
-  it("renders FigureWorking when known, takes precedence over explain, and hides when empty", () => {
+  it("renders FigureWorking with paired id when known, takes precedence over explain, and hides when empty", () => {
     const sampleWorking = {
       kind: "sum" as const,
       figureLabel: "money in each month",
@@ -399,19 +399,28 @@ describe("KpiCard surface (G1; app redesign 2.2, 2.3, 6)", () => {
     const { rerender } = render(
       <KpiCard
         explain="Fallback text"
+        id="budget-money-in"
         label="Money in each month"
         value={4000}
         working={sampleWorking}
       />,
     );
+    const card = screen.getByTestId("budget-money-in");
+    expect(card.id).toBe("budget-money-in");
     const btn = screen.getByRole("button", { name: "How money in each month is worked out" });
+    expect(btn.getAttribute("data-working-id")).toBe("budget-money-in-working");
     expect(screen.queryByRole("button", { name: "About Money in each month" })).toBeNull();
     fireEvent.click(btn);
-    expect(screen.getByRole("dialog", { name: "How this is worked out" }).textContent).toContain(
-      "£4,000",
-    );
+    expect(screen.getByTestId("budget-money-in-working").textContent).toContain("£4,000");
 
-    rerender(<KpiCard label="Money in each month" value={null} working={sampleWorking} />);
+    rerender(
+      <KpiCard
+        id="budget-money-in"
+        label="Money in each month"
+        value={null}
+        working={sampleWorking}
+      />,
+    );
     expect(
       screen.queryByRole("button", { name: "How money in each month is worked out" }),
     ).toBeNull();

@@ -84,7 +84,6 @@ export const heroFigure = sva({
       alignItems: "center",
       gap: "1",
       minWidth: "0",
-      minHeight: "6",
     },
     label: {
       textStyle: "label.md",
