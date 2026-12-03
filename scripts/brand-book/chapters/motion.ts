@@ -303,7 +303,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
             <ul class="plain-list">
               <li>Chart line drawing itself once per visit</li>
               <li>Empty-state and check-in document pictures settling once per visit</li>
-              <li>Onboarding step art entrances (280ms) and setup progress fills, stopped under reduced motion</li>
+              <li>Onboarding step entrances (280ms on caption, picture and step form) and setup progress fills, stopped under reduced motion</li>
             </ul>
             <div>${renderUiStatusBadgesSpecimen()}</div>
           </article>

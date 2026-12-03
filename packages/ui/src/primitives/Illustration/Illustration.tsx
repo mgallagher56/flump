@@ -34,7 +34,7 @@ export interface FlatIllustrationProps extends CommonProps {
 }
 
 export interface DocumentIllustrationProps extends CommonProps {
-  /** Document cards (STYLE-GUIDE 8.3): tilted cards and paper with sample content. Never moves. */
+  /** Document cards (STYLE-GUIDE 8.3): tilted cards and paper with sample content. Still by default (opt-in settle on empty states and check-in summary). */
   variant: "document";
   scene: DocumentScene;
   /**
