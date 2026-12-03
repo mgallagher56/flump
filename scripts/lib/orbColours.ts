@@ -49,6 +49,11 @@ export const ORB_COLOUR_ALLOW_LIST: ReadonlyArray<{ path: string; reason: string
       "area icon tiles: self assessment and tax are violet, budget and pay rose (STYLE-GUIDE 2.4 area map; MC1 keeps the tints on tiles)",
   },
   {
+    path: "apps/mobile/src/components/IconTile/IconTile.styles.ts",
+    reason:
+      "the mobile area icon tiles, mirroring packages/ui IconTile's entry: self assessment and tax are violet, budget and pay rose (STYLE-GUIDE 2.4 area map; MC1 keeps the tints on tiles). Signed by the coordinator, 3 Dec 2026 (E12 M1)",
+  },
+  {
     path: "packages/ui/src/assets/app-look/stamp-inks.css",
     reason:
       "the stamp glyph inks of those same area tiles (tax violet, budget and pay rose), moved out of IconTile's recipe into a web-only stylesheet holding only the inks (app redesign W1, G11)",

@@ -20,17 +20,15 @@ export type IconTileSize = 16 | 20 | 24 | 32 | 40;
 /**
  * The stamp's ink per tone (spec table 3.1): the chart series, debt apricot and never rose. Neutral
  * takes `primary`, the stamp sheet's neutral; the page's area ink comes with the screens.
- *
- * Violet (chart.series4) and rose (chart.series5) are the orb's only on mobile: the orb colour check
- * (scripts/lib/orbColours.ts, STYLE-GUIDE 2.7 MC1) allows them in web's IconTile but not here, and
- * an entry needs sign-off. Until then those two tones draw in the neutral ink; the props stay.
+ * Violet (chart.series4) and rose (chart.series5) are allowed here by the orb colour check's entry
+ * for this file (scripts/lib/orbColours.ts, STYLE-GUIDE 2.7 MC1), as on web's IconTile.
  */
 export const TONE_INK = {
   teal: "chart.series1",
   sage: "chart.series2",
   apricot: "chart.series3",
-  violet: "primary",
-  rose: "primary",
+  violet: "chart.series4",
+  rose: "chart.series5",
   sky: "chart.series6",
   accent: "accent",
   neutral: "primary",
