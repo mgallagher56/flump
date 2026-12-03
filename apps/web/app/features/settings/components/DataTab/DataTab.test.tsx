@@ -270,13 +270,14 @@ describe("<DataTab />", () => {
     for (const id of ids) {
       const section = document.getElementById(id) as HTMLElement;
       const classes = section.className.split(" ");
-      // No header rule and no tile, a smaller heading (prototype r4 section 10).
+      // No header rule and no tile, a smaller heading: the prototype's 1.125rem (18px) at every
+      // width (prototype r4 section 10), on heading.md's own 1.3 line height.
       expect(classes.some((c) => c.includes("-header") && c.endsWith("bd-b-w_0"))).toBe(true);
       expect(classes.some((c) => c.includes("[data-tile-tone]") && c.endsWith("d_none"))).toBe(
         true,
       );
       expect(
-        classes.some((c) => c.includes("-header") && c.includes("h2") && c.endsWith("fs_md")),
+        classes.some((c) => c.includes("-header") && c.includes("h2") && c.endsWith("fs_lg")),
       ).toBe(true);
       const card = section.querySelector("[data-card]") as HTMLElement;
       expect(card.className).toContain("py_3.5");
