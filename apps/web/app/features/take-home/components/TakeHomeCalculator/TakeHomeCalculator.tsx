@@ -1,7 +1,6 @@
 import {
   getUkTaxYearContext,
   isFigureKnown,
-  monthlyPayParts,
   profileFactsFromProfile,
   selectTakeHome,
   studentLoanThresholdNotPublishedNotice,
@@ -252,15 +251,12 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   const salary = savedSalary;
   const shareNotTakenHome = salary > 0 ? (salary - v.annual) / salary : 0;
   const payAfterPension = Math.max(0, salary - v.pension);
-  const parts = monthlyPayParts({
-    salary,
-    incomeTax: v.incomeTax,
-    nationalInsurance: v.nationalInsurance,
-    pension: v.pension,
-    studentLoan: v.studentLoan,
-    takeHome: v.annual,
-  });
-  const pensionAndLoan = parts.pension + parts.studentLoan;
+  // The engine's own monthly parts and card totals, from the same call as the workings (Law 16):
+  // nothing is re-worked or added up here.
+  const parts = v.monthlyParts;
+  const taxAndNi = v.workings.secondCard.total ?? null;
+  const pensionAndLoan = v.workings.thirdCard.total ?? 0;
+  const hasPensionOrLoan = parts.pension > 0 || parts.studentLoan > 0;
 
   // The hero is the answer: the estimated monthly take-home pay, marked as an estimate inside the
   // hero. The strip is the saved pay before tax, a month, then what comes off in two cards, so
@@ -289,54 +285,52 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       working={v.workings.payBeforeTax}
     />
   );
-  const secondCard =
-    pensionAndLoan > 0 ? (
-      <KpiCard
-        id="take-home-tax-and-ni"
-        key="tax"
-        label="Tax and National Insurance"
-        value={parts.incomeTax + parts.nationalInsurance}
-        valueFormat={{ fractionDigits: 0 }}
-        working={v.workings.secondCard}
-      />
-    ) : (
-      <KpiCard
-        id="take-home-income-tax"
-        key="income-tax"
-        label="Income Tax"
-        notSetLabel="None"
-        value={parts.incomeTax > 0 ? parts.incomeTax : null}
-        valueFormat={{ fractionDigits: 0 }}
-        working={v.workings.secondCard}
-      />
-    );
+  const secondCard = hasPensionOrLoan ? (
+    <KpiCard
+      id="take-home-tax-and-ni"
+      key="tax"
+      label="Tax and National Insurance"
+      value={taxAndNi}
+      valueFormat={{ fractionDigits: 0 }}
+      working={v.workings.secondCard}
+    />
+  ) : (
+    <KpiCard
+      id="take-home-income-tax"
+      key="income-tax"
+      label="Income Tax"
+      notSetLabel="None"
+      value={parts.incomeTax > 0 ? parts.incomeTax : null}
+      valueFormat={{ fractionDigits: 0 }}
+      working={v.workings.secondCard}
+    />
+  );
   const pensionLabel =
     parts.pension > 0 && parts.studentLoan > 0
       ? "Pension and student loan"
       : parts.pension > 0
         ? "Pension"
         : "Student loan";
-  const thirdCard =
-    pensionAndLoan > 0 ? (
-      <KpiCard
-        id="take-home-pension-and-loan"
-        key="pension"
-        label={pensionLabel}
-        value={pensionAndLoan}
-        valueFormat={{ fractionDigits: 0 }}
-        working={v.workings.thirdCard}
-      />
-    ) : (
-      <KpiCard
-        id="take-home-ni"
-        key="ni"
-        label="National Insurance"
-        notSetLabel="None"
-        value={parts.nationalInsurance > 0 ? parts.nationalInsurance : null}
-        valueFormat={{ fractionDigits: 0 }}
-        working={v.workings.thirdCard}
-      />
-    );
+  const thirdCard = hasPensionOrLoan ? (
+    <KpiCard
+      id="take-home-pension-and-loan"
+      key="pension"
+      label={pensionLabel}
+      value={pensionAndLoan}
+      valueFormat={{ fractionDigits: 0 }}
+      working={v.workings.thirdCard}
+    />
+  ) : (
+    <KpiCard
+      id="take-home-ni"
+      key="ni"
+      label="National Insurance"
+      notSetLabel="None"
+      value={parts.nationalInsurance > 0 ? parts.nationalInsurance : null}
+      valueFormat={{ fractionDigits: 0 }}
+      working={v.workings.thirdCard}
+    />
+  );
 
   // Content for the breakdown's one quiet "Show details" disclosure, under its table.
   const details = (
