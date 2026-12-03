@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, userEvent } from "@testing-library/reac
 import {
   AccessibilityInfo,
   Dimensions,
+  processColor,
   StyleSheet,
   type TextStyle,
   type ViewStyle,
@@ -17,6 +18,26 @@ jest.mock("../../../assets/grain/grain-standard-light.webp", () => "standard-lig
 jest.mock("../../../assets/grain/grain-figure-light.webp", () => "figure-light");
 
 const HIDDEN = { includeHiddenElements: true } as const;
+
+/**
+ * A box shadow's layers as a phone reads them: split on the commas outside brackets, each layer's
+ * colour must pass React Native's `processColor`: React Native drops the whole shadow
+ * when any layer's colour does not parse (its box-shadow parser returns no layers).
+ */
+function shadowLayers(shadow: unknown) {
+  return String(shadow)
+    .split(/,(?![^(]*\))/)
+    .map((layer) => {
+      const parts = layer.trim().split(/\s+(?![^(]*\))/);
+      const colour = parts.find((part) => /^(rgba?\(|#|color-mix\()/.test(part));
+      return {
+        inset: parts.includes("inset"),
+        lengths: parts.filter((part) => /^-?\d/.test(part)),
+        colour,
+        parses: colour !== undefined && processColor(colour) != null,
+      };
+    });
+}
 const textOf = (words: string) =>
   StyleSheet.flatten(screen.getByText(words).props.style) as TextStyle;
 const boxOf = (testID: string) =>
@@ -112,6 +133,44 @@ describe("HeroFigure", () => {
       expect(card.overflow).toBeUndefined();
     },
   );
+
+  it.each([
+    ["light", "rgba(11, 107, 93, 0.45)"],
+    ["dark", "rgba(111, 208, 186, 0.45)"],
+  ] as const)(
+    "in %s, the phone can draw the hero's shadow: all four layers parse, the glow %s among them",
+    async (scheme, glow) => {
+      // Device check (M1 step 5): flat heroes. W1 first generated heroGlow with color-mix(), which
+      // React Native cannot parse, so the phone dropped the whole shadow. Expected values copied
+      // from W1's spec 2.3 (the glow is 0 18px 36px -18px at 45% of the theme's primary).
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <HeroFigure label="Net worth" value={48250} testID="h" />
+        </ThemeProvider>,
+      );
+      const layers = shadowLayers(boxOf("h").boxShadow);
+      expect(layers).toHaveLength(4);
+      expect(layers.every((layer) => layer.parses)).toBe(true);
+      expect(layers.filter((layer) => layer.inset)).toHaveLength(2);
+      expect(layers[3]).toEqual({
+        inset: false,
+        lengths: ["0", "18px", "36px", "-18px"],
+        colour: glow,
+        parses: true,
+      });
+    },
+  );
+
+  it("nothing in the hero clips its shadow: the card has no overflow and only the grain is clipped", async () => {
+    // A shadow on a view with overflow hidden is cut on a phone; the grain has its own clip layer.
+    await render(
+      <ThemeProvider scheme="dark">
+        <HeroFigure label="Net worth" value={48250} caption="Recorded in October" testID="h" />
+      </ThemeProvider>,
+    );
+    expect(boxOf("h").overflow).toBeUndefined();
+    expect(boxOf("h-grain-clip").overflow).toBe("hidden");
+  });
 
   it("the hero carries the figure grain, clipped to its corners and never read", async () => {
     await render(
