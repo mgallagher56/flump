@@ -21,6 +21,9 @@ import { HOME, leftOutSentence } from "./home";
 /* The list (web's `AccountsGroupList` and `AccountsContainer`) */
 
 export const ACCOUNTS = {
+  /** Web's page title and the line under it (`AccountsContainer`'s `PageHeader`). */
+  pageTitle: "Your accounts",
+  pageDescription: "Everything you own and owe, in one place.",
   /** The list's hero label: the total of what is listed, under the person's choices. */
   heroLabel: "Total of the accounts listed",
   seeHowItHasChanged: "See how it has changed",

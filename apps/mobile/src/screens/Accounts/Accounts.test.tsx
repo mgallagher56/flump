@@ -94,6 +94,49 @@ describe("Accounts", () => {
     expect(screen.queryByTestId("accounts-not-counted")).toBeNull();
   });
 
+  it("opens as the prototype: web's line and Add account, then the hero; each group and row has its stamp tile", async () => {
+    const props = await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
+    await screen.findByTestId("accounts-hero");
+    expect(screen.getByText("Everything you own and owe, in one place.")).toBeOnTheScreen();
+    const ids: string[] = [];
+    const walk = (node: unknown) => {
+      if (!node || typeof node !== "object") return;
+      const n = node as { props?: { testID?: string }; children?: unknown[] };
+      if (n.props?.testID) ids.push(n.props.testID);
+      for (const child of n.children ?? []) walk(child);
+    };
+    const json = screen.toJSON();
+    for (const root of Array.isArray(json) ? json : [json]) walk(root);
+    const order = ["accounts-intro", "accounts-add-account", "accounts-hero", "accounts-own"];
+    expect(ids.filter((id) => order.includes(id))).toEqual(order);
+    // One add button on the page, the primary one at the top.
+    expect(screen.getAllByTestId("accounts-add-account")).toHaveLength(1);
+    await userEvent.setup().press(screen.getByRole("button", { name: "Add account" }));
+    expect(props.onAddAccount).toHaveBeenCalledTimes(1);
+    const hidden = { includeHiddenElements: true };
+    expect(screen.getByTestId("accounts-own-header-tile", hidden)).toBeTruthy();
+    expect(screen.getByTestId("accounts-owe-header-tile", hidden)).toBeTruthy();
+    // Every row (eight here) leads with its type's tile; the tiles are not read.
+    const rows = screen
+      .getAllByTestId(/^account-row-/)
+      .filter(
+        (r) => !String(r.props.testID).endsWith("-tile") && r.props.accessibilityRole === "link",
+      );
+    expect(rows).toHaveLength(8);
+    for (const r of rows) {
+      expect(screen.getByTestId(`${r.props.testID}-tile`, hidden)).toBeTruthy();
+      expect(screen.queryByTestId(`${r.props.testID}-tile`)).toBeNull();
+    }
+  });
+
+  it("with no accounts: web's line over the empty state, whose button is the one way to add", async () => {
+    await accounts(fakeApi(routes(household([]))));
+    expect(await screen.findByTestId("accounts-empty")).toBeOnTheScreen();
+    expect(screen.getByText("Everything you own and owe, in one place.")).toBeOnTheScreen();
+    expect(screen.getAllByTestId("accounts-add-account")).toHaveLength(1);
+    expect(screen.queryByTestId("accounts-intro")).toBeNull();
+  });
+
   it("the renter: one debt has no total; the student loan sits under not counted, with its facts", async () => {
     await accounts(fakeApi(routes(personaHousehold(RENTER))));
     // 13,500 owned less 1,800 owed.

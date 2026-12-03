@@ -1,4 +1,5 @@
-import { useContext } from "react";
+import { useContext, useMemo } from "react";
+import { View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup";
 import { AccountRow } from "../../components/AccountRow";
 import { Button } from "../../components/Button";
@@ -7,15 +8,19 @@ import { ErrorState } from "../../components/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure";
 import { NetWorthBasisLine } from "../../components/NetWorthBasisLine";
 import { Screen } from "../../components/Screen";
+import { Text } from "../../components/Text";
 import { Toast } from "../../components/Toast";
 import { ACCOUNTS, STUDENT_LOAN_FACTS, studentLoanFootnote, typeLine } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { AccountRow as Row } from "../../features/accounts/accountsModel";
+import { accountTypeTile, GROUP_TILE } from "../../features/accounts/accountTiles";
 import { type AccountsListState, useAccountsList } from "../../features/accounts/useAccountsData";
 import { ShellContext, type WebLink } from "../../navigation/shell";
+import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
+import { createStyles } from "./Accounts.styles";
 
 /** The list sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
@@ -47,7 +52,8 @@ export interface AccountsProps {
 /**
  * The Accounts tab (E12 S6, plan 9.9): the total of the accounts listed with what it leaves out,
  * the way to history and the check-in, then what you own, what you owe and what is not counted,
- * each row one account. Read only: adding an account is on the website until S8.
+ * each row one account. Laid out as the approved prototype (W1): the page's line and "Add account"
+ * under the title, the hero card, then each group under its stamp tile with a tile on every row.
  */
 export function Accounts({
   onSignOut,
@@ -111,6 +117,8 @@ function Body({
 >) {
   // Saved figures shown offline (E12 S7): adding writes, so no way in is offered.
   const offline = useContext(ShellContext)?.offline ?? false;
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   // Nothing for 200 ms, then blocks for at least 400 ms. A refetch keeps the list on screen.
   const skeleton = useDelayedLoading(state.status === "loading");
   if (state.status === "error") {
@@ -142,23 +150,26 @@ function Body({
   const { list } = state;
   if (!list) {
     return (
-      <EmptyState
-        title={ACCOUNTS.emptyTitle}
-        description={ACCOUNTS.emptyDescription}
-        actions={
-          offline
-            ? []
-            : [
-                {
-                  label: ACCOUNTS.addAccount,
-                  variant: "primary",
-                  onPress: onAddAccount,
-                  testID: "accounts-add-account",
-                },
-              ]
-        }
-        testID="accounts-empty"
-      />
+      <>
+        <Text color="secondary">{ACCOUNTS.pageDescription}</Text>
+        <EmptyState
+          title={ACCOUNTS.emptyTitle}
+          description={ACCOUNTS.emptyDescription}
+          actions={
+            offline
+              ? []
+              : [
+                  {
+                    label: ACCOUNTS.addAccount,
+                    variant: "primary",
+                    onPress: onAddAccount,
+                    testID: "accounts-add-account",
+                  },
+                ]
+          }
+          testID="accounts-empty"
+        />
+      </>
     );
   }
   const row = (r: Row) => (
@@ -166,6 +177,7 @@ function Body({
       key={r.id}
       name={r.name}
       typeLine={typeLine(r)}
+      tile={accountTypeTile(r.type)}
       balance={r.balance}
       note={r.belowZeroToCheck ? ACCOUNTS.belowZeroToCheck : null}
       testID={`account-row-${r.id}`}
@@ -174,6 +186,17 @@ function Body({
   );
   return (
     <>
+      {/* Web's page header on a phone: its line, then its one action (the primary button). */}
+      <View style={styles.intro} testID="accounts-intro">
+        <Text color="secondary">{ACCOUNTS.pageDescription}</Text>
+        {offline ? null : (
+          <Button
+            label={ACCOUNTS.addAccount}
+            testID="accounts-add-account"
+            onPress={onAddAccount}
+          />
+        )}
+      </View>
       <HeroFigure label={ACCOUNTS.heroLabel} value={list.netWorth} testID="accounts-hero" />
       <NetWorthBasisLine
         leftOut={list.leftOut}
@@ -200,6 +223,7 @@ function Body({
         <AccountGroup
           title={ACCOUNTS.ownTitle}
           description={ACCOUNTS.ownDescription}
+          tile={GROUP_TILE.own}
           total={list.own.length > 1 ? { label: ACCOUNTS.ownTotal, value: list.totalOwn } : null}
           testID="accounts-own"
         >
@@ -210,6 +234,7 @@ function Body({
         <AccountGroup
           title={ACCOUNTS.oweTitle}
           description={ACCOUNTS.oweDescription}
+          tile={GROUP_TILE.owe}
           total={list.owe.length > 1 ? { label: ACCOUNTS.oweTotal, value: list.totalOwe } : null}
           footnote={list.countedStudentLoan ? studentLoanFootnote(true) : null}
           testID="accounts-owe"
@@ -221,20 +246,13 @@ function Body({
         <AccountGroup
           title={ACCOUNTS.notCountedTitle}
           description={ACCOUNTS.notCountedDescription}
+          tile={GROUP_TILE.notCounted}
           footnote={list.leftOutStudentLoan ? STUDENT_LOAN_FACTS : null}
           testID="accounts-not-counted"
         >
           {list.notCounted.map(row)}
         </AccountGroup>
       ) : null}
-      {offline ? null : (
-        <Button
-          label={ACCOUNTS.addAccount}
-          variant="outline"
-          testID="accounts-add-account"
-          onPress={onAddAccount}
-        />
-      )}
     </>
   );
 }
