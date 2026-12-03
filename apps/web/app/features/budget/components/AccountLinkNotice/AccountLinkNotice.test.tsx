@@ -69,8 +69,16 @@ describe("AccountLinkNotice", () => {
     expect(keep?.getAttribute("data-testid")).toBe(`account-link-${ROW_ID}-keep-btn`);
     expect(link?.className).toContain("[@media_(pointer:_coarse)]:min-h_touch");
     expect(keep?.className).toContain("[@media_(pointer:_coarse)]:min-h_touch");
-    expect(note.className).toContain("bg_material.paper.fill");
-    expect(note.className).toContain("bd-c_material.paper.edge");
+    const noteClasses = note.className.split(" ");
+    expect(noteClasses).toContain("bg_material.paper.fill");
+    expect(noteClasses).toContain("dark:bg_surface.overlay");
+    expect(noteClasses).toContain("systemDark:bg_surface.overlay");
+    expect(noteClasses).toContain("bd-c_material.paper.edge");
+    expect(noteClasses).toContain("mt_0");
+    expect(noteClasses).toContain("mr_0");
+    expect(noteClasses).toContain("gap_2");
+    expect(noteClasses).toContain("md:gap_4");
+    expect(note.firstElementChild?.className.split(" ")).toContain("gap_0.5");
   });
 
   it("keys its controls by the row's id, so two rows with one name, or a name in other scripts, never share an id", () => {
