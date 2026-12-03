@@ -103,6 +103,9 @@ describe("CheckInStep", () => {
     expect(update.className).toContain("border-style_dashed");
     expect(update.className).toContain("bd-c_border.strong");
     expect(update.className).toContain("trf_none");
+    // Button's sm size sets the 40px control height (44px on touch); no second, smaller height
+    // competes with it.
+    expect(update.className.split(" ")).not.toContain("min-h_9");
     const noChange = screen.getByRole("button", { name: "No change" });
     expect(noChange).toBeDefined();
     expect(noChange.getAttribute("data-variant")).toBe("outline");

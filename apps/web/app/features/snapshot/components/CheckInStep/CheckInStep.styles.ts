@@ -106,7 +106,6 @@ export const actions = cva({
 export const checkInButton = cva({
   base: {
     borderRadius: "lg",
-    minHeight: "9",
     px: "3.5",
     fontWeight: "semibold",
     borderWidth: "1px",
