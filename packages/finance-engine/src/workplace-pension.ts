@@ -399,12 +399,29 @@ export function buildPensionRateShareWorking(
     roundPct(employerPercent, 1) === roundPct(employerPercent, 2)
       ? 1
       : 2;
+  const exact = formatRatePct(total, dp);
+  const shown = pensionRateShareShown(total);
   return {
     kind: "formula",
     figureLabel: "paid in as a share of pay",
-    sentence: `${formatRatePct(employeePercent, dp)} your contribution + ${formatRatePct(employerPercent, dp)} employer contribution = ${formatRatePct(total, dp)} of your pay.`,
+    sentence: `${formatRatePct(employeePercent, dp)} your contribution + ${formatRatePct(employerPercent, dp)} employer contribution = ${exact} of your pay${shown === exact ? "" : `, shown as ${shown}`}.`,
     total,
   };
+}
+
+const oneDpPercent = new Intl.NumberFormat("en-GB", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/**
+ * The share of pay as the Home pension card shows it: whole when whole, otherwise one decimal
+ * place, rounded half up as the card's `formatNumber` rounds ("8.9%" for 8.89).
+ */
+function pensionRateShareShown(total: number): string {
+  if (Number.isInteger(total)) return `${total}%`;
+  const rounded = Math.round(Math.abs(total) * 10) / 10;
+  return `${total < 0 ? "-" : ""}${oneDpPercent.format(rounded)}%`;
 }
 
 /** Combined workplace pension contribution share of pay and its working, or null when either rate is unset. */

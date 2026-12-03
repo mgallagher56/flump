@@ -1,5 +1,5 @@
 import { selectPensionRateShare } from "@flump/finance-engine";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { PensionWidget } from "./PensionWidget";
@@ -63,5 +63,17 @@ describe("PensionWidget", () => {
       name: "How paid in as a share of pay is worked out",
     });
     expect(trigger.getAttribute("data-working-id")).toBe("widget-pension-rate-share-working");
+  });
+
+  it("the working ends on the share the card shows, 8.9% for 5.5% and 3.39%", async () => {
+    const rateShare = selectPensionRateShare(5.5, 3.39);
+    renderWidget({ data: { ...data, rateShare }, potInStrip: true });
+    expect(screen.getByText("8.9%")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "How paid in as a share of pay is worked out" }),
+    );
+    expect((await screen.findByRole("dialog")).textContent).toContain(
+      "of your pay, shown as 8.9%.",
+    );
   });
 });
