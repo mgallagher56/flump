@@ -207,10 +207,20 @@ export class FigureWorkingMismatchError extends RangeError {
  * (rounded once) by a penny or two, so the parts add up exactly to the figure shown. The note says
  * why the rounding part is there. Use when each part is rounded on its own but the total is not
  * the sum of those rounded parts (weekly, yearly and joint budget rows).
+ *
+ * The rounding part is capped at what rounding can produce. Rounding an amount to the penny moves
+ * it by at most half a penny. With `roundings` amounts rounded on their own (by default each part
+ * once and the total once, so parts + 1), the rounded parts can miss the rounded total by at most
+ * roundings x 0.5p; the gap is a whole number of pence, so at most floor(roundings / 2) pence.
+ * Example: 3 parts and a total are 4 roundings, at most 2p. A gap over the cap is not rounding (a
+ * row the parts leave out, such as a negative income row), so the parts are left alone and the
+ * mismatch guard (`figureWorkingMismatch`) fires instead of the gap being called rounding.
+ * Pass a larger `roundings` when a part is itself a sum of amounts rounded on their own.
  */
 export function withPenceRounding(
   parts: readonly FigureWorkingPart[],
   total: number,
+  roundings: number = parts.length + 1,
 ): { parts: FigureWorkingPart[]; note: string | null } {
   const rounded = parts.map((part) => ({ ...part, amount: roundDisplay(part.amount, 2) }));
   const partsPence = rounded.reduce(
@@ -218,7 +228,10 @@ export function withPenceRounding(
     0,
   );
   const deltaPence = Math.round(roundDisplay(total, 2) * 100) - partsPence;
-  if (rounded.length === 0 || deltaPence === 0) return { parts: rounded, note: null };
+  const capPence = Math.floor(roundings / 2);
+  if (rounded.length === 0 || deltaPence === 0 || Math.abs(deltaPence) > capPence) {
+    return { parts: rounded, note: null };
+  }
   const amount = Math.abs(deltaPence) / 100;
   rounded.push({
     labelKey: "rounding",
