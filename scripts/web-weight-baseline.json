@@ -3,7 +3,7 @@
   "routes": {
     "root": {
       "baseline": {
-        "firstLoadJsGzip": 368414,
+        "firstLoadJsGzip": 265821,
         "cssGzip": 35347
       },
       "budget": {
@@ -23,7 +23,7 @@
     },
     "routes/$": {
       "baseline": {
-        "firstLoadJsGzip": 368621,
+        "firstLoadJsGzip": 266028,
         "cssGzip": 35347
       },
       "budget": {
@@ -33,7 +33,7 @@
     },
     "routes/$feature._index": {
       "baseline": {
-        "firstLoadJsGzip": 368621,
+        "firstLoadJsGzip": 266028,
         "cssGzip": 35347
       },
       "budget": {
@@ -43,7 +43,7 @@
     },
     "routes/account-deleted": {
       "baseline": {
-        "firstLoadJsGzip": 372009,
+        "firstLoadJsGzip": 269448,
         "cssGzip": 35347
       },
       "budget": {
@@ -53,7 +53,7 @@
     },
     "routes/app._index": {
       "baseline": {
-        "firstLoadJsGzip": 368532,
+        "firstLoadJsGzip": 265939,
         "cssGzip": 35347
       },
       "budget": {
@@ -133,7 +133,7 @@
     },
     "routes/app.invites": {
       "baseline": {
-        "firstLoadJsGzip": 375656,
+        "firstLoadJsGzip": 273102,
         "cssGzip": 35347
       },
       "budget": {
@@ -213,7 +213,7 @@
     },
     "routes/app.sandbox": {
       "baseline": {
-        "firstLoadJsGzip": 368532,
+        "firstLoadJsGzip": 265939,
         "cssGzip": 35347
       },
       "budget": {
@@ -263,7 +263,7 @@
     },
     "routes/callback": {
       "baseline": {
-        "firstLoadJsGzip": 370125,
+        "firstLoadJsGzip": 267529,
         "cssGzip": 35347
       },
       "budget": {
@@ -273,7 +273,7 @@
     },
     "routes/household.join._index": {
       "baseline": {
-        "firstLoadJsGzip": 372418,
+        "firstLoadJsGzip": 269860,
         "cssGzip": 35347
       },
       "budget": {
@@ -283,7 +283,7 @@
     },
     "routes/household.join.$token": {
       "baseline": {
-        "firstLoadJsGzip": 368632,
+        "firstLoadJsGzip": 266040,
         "cssGzip": 35347
       },
       "budget": {
@@ -293,7 +293,7 @@
     },
     "routes/invite._index": {
       "baseline": {
-        "firstLoadJsGzip": 370149,
+        "firstLoadJsGzip": 267559,
         "cssGzip": 35347
       },
       "budget": {
@@ -303,7 +303,7 @@
     },
     "routes/invite.$token": {
       "baseline": {
-        "firstLoadJsGzip": 368570,
+        "firstLoadJsGzip": 265977,
         "cssGzip": 35347
       },
       "budget": {
@@ -313,7 +313,7 @@
     },
     "routes/login._index": {
       "baseline": {
-        "firstLoadJsGzip": 368532,
+        "firstLoadJsGzip": 265939,
         "cssGzip": 35347
       },
       "budget": {
@@ -323,7 +323,7 @@
     },
     "routes/logout._index": {
       "baseline": {
-        "firstLoadJsGzip": 368532,
+        "firstLoadJsGzip": 265939,
         "cssGzip": 35347
       },
       "budget": {
@@ -333,7 +333,7 @@
     },
     "routes/ping": {
       "baseline": {
-        "firstLoadJsGzip": 368828,
+        "firstLoadJsGzip": 266235,
         "cssGzip": 35347
       },
       "budget": {
@@ -343,7 +343,7 @@
     },
     "routes/sandbox": {
       "baseline": {
-        "firstLoadJsGzip": 368532,
+        "firstLoadJsGzip": 265939,
         "cssGzip": 35347
       },
       "budget": {
@@ -353,7 +353,7 @@
     },
     "routes/signup._index": {
       "baseline": {
-        "firstLoadJsGzip": 368532,
+        "firstLoadJsGzip": 265939,
         "cssGzip": 35347
       },
       "budget": {
@@ -363,7 +363,7 @@
     },
     "routes/terms-acceptance": {
       "baseline": {
-        "firstLoadJsGzip": 370296,
+        "firstLoadJsGzip": 267714,
         "cssGzip": 35347
       },
       "budget": {
@@ -373,7 +373,7 @@
     },
     "routes/tools._index": {
       "baseline": {
-        "firstLoadJsGzip": 373494,
+        "firstLoadJsGzip": 270934,
         "cssGzip": 35347
       },
       "budget": {
