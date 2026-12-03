@@ -1436,7 +1436,10 @@ describe("W3 wash and translucent card contrast matrix", () => {
   it("measures Save and exit where the outline face's card layer is weakest", () => {
     // gradients.buttonOutline is surface.card at alpha 0.7 fading to 0. The card layer only raises
     // the ratio in both themes, so the row at alpha 0 is the worst point: full card is higher.
-    const exit = WASH_PAIRS.find((p) => p.fg === "primary") as Pair;
+    const exit = WASH_PAIRS.find((p) => p.fg === "primary");
+    if (exit === undefined) {
+      throw new Error("WASH_PAIRS has no Save and exit row");
+    }
     const fullCard: Pair = {
       ...exit,
       under: ["surface.canvas", "surface.wash.soft", "surface.card"],
@@ -1459,6 +1462,9 @@ describe("W3 wash and translucent card contrast matrix", () => {
     // The art panel's ground is darker in light and lighter in dark than the bare canvas: each
     // teal or mint layer moves it towards the ink, which is why the peak is the worst case.
     const art = WASH_PAIRS[3];
+    if (art === undefined) {
+      throw new Error("WASH_PAIRS has no art panel row");
+    }
     const bare: Pair = { ...art, bg: "surface.canvas", under: "surface.canvas" };
     for (const theme of BOTH) {
       expect(sharedPairContrast(art, theme, resolveColor)).toBeLessThan(
