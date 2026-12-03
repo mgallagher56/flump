@@ -16,17 +16,19 @@ export const figureWorkingTriggerRecipe = cva({
       padding: "0",
       minWidth: "0",
       minHeight: "0",
+      marginBlock: "-3px",
       color: "text.muted",
     },
     "&&:hover": { color: "text.primary" },
     "&&[data-state='open']": { color: "primary", backgroundColor: "primary.subtle" },
-    "@media (pointer: coarse)": {
+    "@media (any-pointer: coarse)": {
       "&&": {
         width: "touch",
         height: "touch",
         minWidth: "touch",
         minHeight: "touch",
-        margin: "-10px",
+        marginBlock: "-13px",
+        marginInline: "-10px",
       },
     },
     _highContrast: {

@@ -168,7 +168,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
           {label}
         </p>
         {working ? (
-          <FigureWorking working={working} />
+          <FigureWorking id={`${id}-working`} working={working} />
         ) : explain ? (
           <InfoTip term={label}>{explain}</InfoTip>
         ) : null}
@@ -179,9 +179,13 @@ export const HeroFigure: FC<HeroFigureProps> = ({
         </p>
       ) : null}
       {isValidElement(value) ? (
-        <div className={slots.value}>{value}</div>
+        <div className={slots.value} data-hero-value="">
+          {value}
+        </div>
       ) : (
-        <p className={slots.value}>{renderValue(value, valueFormat)}</p>
+        <p className={slots.value} data-hero-value="">
+          {renderValue(value, valueFormat)}
+        </p>
       )}
       {delta ? (
         <p className={slots.delta}>

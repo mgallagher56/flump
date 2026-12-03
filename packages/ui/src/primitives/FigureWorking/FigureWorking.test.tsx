@@ -77,26 +77,37 @@ describe("FigureWorking", () => {
     expect(bodyStyle.fontVariantNumeric).toBe("tabular-nums");
   });
 
-  it("opens on Enter and Space on a real button, closes on Escape and returns focus to trigger", async () => {
+  it("renders a native button that supports Enter/Space activation, closes on Escape and returns focus to trigger", async () => {
     render(<FigureWorking working={netWorthWorking} />);
     const trigger = screen.getByRole("button", { name: "How net worth is worked out" });
     expect(trigger.tagName).toBe("BUTTON");
     expect(trigger.getAttribute("type")).toBe("button");
 
     trigger.focus();
-    fireEvent.keyDown(trigger, { key: "Enter" });
+    const enterAllowed = fireEvent.keyDown(trigger, { key: "Enter" });
+    const spaceAllowed = fireEvent.keyDown(trigger, { key: " " });
+    expect(enterAllowed).toBe(true);
+    expect(spaceAllowed).toBe(true);
+
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "How this is worked out" });
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).toBe(trigger);
+  });
 
-    fireEvent.keyDown(trigger, { key: " " });
+  it("pairs trigger data-working-id and body id/data-testid when id is given", async () => {
+    render(<FigureWorking id="accounts-net-worth-working" working={netWorthWorking} />);
+    const trigger = screen.getByRole("button", { name: "How net worth is worked out" });
+    expect(trigger.getAttribute("data-working-id")).toBe("accounts-net-worth-working");
+    expect(trigger.id).toBe("accounts-net-worth-working-trigger");
+    expect(trigger.getAttribute("data-testid")).toBe("accounts-net-worth-working-trigger");
+
     fireEvent.click(trigger);
-    const dialog2 = await screen.findByRole("dialog", { name: "How this is worked out" });
-    fireEvent.keyDown(dialog2, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(document.activeElement).toBe(trigger);
+    await screen.findByRole("dialog", { name: "How this is worked out" });
+    const body = screen.getByTestId("accounts-net-worth-working");
+    expect(body.id).toBe("accounts-net-worth-working");
+    expect(body.textContent).toContain("£641,700");
   });
 
   it("closes on outside click", async () => {
@@ -138,9 +149,9 @@ describe("FigureWorking", () => {
     expect(formulaDialog.textContent).toContain("£4,000 paid into adult ISAs.");
   });
 
-  it("keeps 44px touch target on coarse pointers and forced-colours system rules", () => {
+  it("keeps 44px touch target on any-pointer coarse devices and forced-colours system rules", () => {
     const raw = figureWorkingTriggerRecipe.raw({}) as Record<string, unknown>;
-    expect(raw["@media (pointer: coarse)"]).toBeDefined();
+    expect(raw["@media (any-pointer: coarse)"]).toBeDefined();
     expect(raw._highContrast).toBeDefined();
   });
 });

@@ -1,3 +1,4 @@
+import type { FigureWorking } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
@@ -437,3 +438,51 @@ export const SurfaceLight: Story = { ...Light, play: surfacePlay(Light, "light",
 export const SurfaceDark: Story = { ...Dark, play: surfacePlay(Dark, "dark", "20px") };
 export const HeroSurfaceLight: Story = { ...Hero, play: surfacePlay(Hero, "light", "24px") };
 export const HeroSurfaceDark: Story = { ...HeroDark, play: surfacePlay(HeroDark, "dark", "24px") };
+
+const kpiWorking: FigureWorking = {
+  kind: "sum",
+  figureLabel: "net worth",
+  parts: [
+    { labelKey: "own", label: "what you own", sign: "+", amount: 420000 },
+    { labelKey: "owe", label: "what you owe", sign: "-", amount: 179000 },
+  ],
+  total: 241000,
+};
+
+const kpiWorkingPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const card = canvas.getByTestId("kpi-net-worth");
+  await expect(card).toHaveAttribute("id", "kpi-net-worth");
+  const trigger = canvas.getByRole("button", { name: "How net worth is worked out" });
+  await expect(trigger).toHaveAttribute("data-working-id", "kpi-net-worth-working");
+  await userEvent.click(trigger);
+  const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+  await expect(dialog).toHaveTextContent("£420,000 what you own");
+  await expect(dialog).toHaveTextContent("£241,000 net worth");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+};
+
+export const WithWorking: Story = {
+  args: {
+    id: "kpi-net-worth",
+    label: "Net worth",
+    value: 241000,
+    working: kpiWorking,
+    deltaText: undefined,
+    subtext: "Across 4 accounts",
+  },
+  globals: { theme: "light" },
+  play: kpiWorkingPlay,
+};
+
+export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };
+
+export const WithWorkingHero: Story = {
+  ...WithWorking,
+  args: { ...WithWorking.args, tone: "hero" },
+  globals: { theme: "light" },
+};
+
+export const WithWorkingHeroDark: Story = { ...WithWorkingHero, globals: { theme: "dark" } };

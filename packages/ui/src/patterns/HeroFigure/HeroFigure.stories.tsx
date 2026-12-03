@@ -1,3 +1,4 @@
+import type { FigureWorking } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
@@ -249,6 +250,37 @@ const surfacePlay =
 
 export const SurfaceLight: Story = { ...Default, play: surfacePlay(Default, "light", "figure") };
 export const SurfaceDark: Story = { ...Dark, play: surfacePlay(Dark, "dark", "figure") };
+
+const heroWorking: FigureWorking = {
+  kind: "sum",
+  figureLabel: "net worth",
+  parts: [
+    { labelKey: "own", label: "what you own", sign: "+", amount: 420000 },
+    { labelKey: "owe", label: "what you owe", sign: "-", amount: 179000 },
+  ],
+  total: 241000,
+};
+
+const workingPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const trigger = canvas.getByRole("button", { name: "How net worth is worked out" });
+  await expect(trigger).toHaveAttribute("data-working-id", "hero-figure-working");
+  await userEvent.click(trigger);
+  const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+  await expect(dialog).toHaveTextContent("£420,000 what you own");
+  await expect(dialog).toHaveTextContent("£241,000 net worth");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+};
+
+export const WithWorking: Story = {
+  args: { working: heroWorking },
+  globals: { theme: "light" },
+  play: workingPlay,
+};
+
+export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };
 export const NotSetSurfaceLight: Story = {
   ...NotSet,
   play: surfacePlay(NotSet, "light", "standard"),
