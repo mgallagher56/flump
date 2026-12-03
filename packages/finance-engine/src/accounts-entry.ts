@@ -26,6 +26,18 @@ export {
 export { categorizeAccountType } from "./account-category.js";
 export { selectChartFractions } from "./chart-fractions.js";
 export {
+  FIGURE_WORKING_TITLE,
+  type FigureWorking,
+  type FigureWorkingPart,
+  type FigureWorkingSign,
+  type FigureWorkingToken,
+  type FormattedFigureWorking,
+  figureWorkingButtonLabel,
+  formatFigureWorking,
+  formatWorkingPounds,
+  sumWorkingParts,
+} from "./figure-working.js";
+export {
   type AccountOwnership,
   describeJointShareOfWhole,
   describeJointWholeHistory,

@@ -101,6 +101,11 @@ describe("selectBudgetTotals", () => {
       debtPayments: 100,
       hasIncome: true,
       hasEssentials: true,
+      workings: expect.objectContaining({
+        surplus: expect.objectContaining({ total: 1260 }),
+        goingOut: expect.objectContaining({ total: 1240 }),
+        outgoings: expect.objectContaining({ total: 1040 }),
+      }),
     });
     expect(fig.provenance).toBe("derived");
   });

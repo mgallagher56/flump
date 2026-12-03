@@ -1,10 +1,17 @@
-import { incomeOutsidePaye } from "../../tax-calculator.js";
-import type { RentalShareAccount, TaxRecord } from "../../tax-calculator.js";
+import {
+  type FigureWorking,
+  type FigureWorkingPart,
+  formatWorkingPounds,
+} from "../../figure-working.js";
+import {
+  incomeOutsidePaye,
+  type RentalShareAccount,
+  type TaxRecord,
+} from "../../tax-calculator.js";
 import { calculateEstimatedTax, estimateInputsFor } from "../../tax-estimate-inputs.js";
 import type { UkTaxYear } from "../../types.js";
 import { resolveUkTaxYear, UnsupportedUkTaxYearError } from "../../uk-tax-year.js";
-import { figureKnown, figureRefused, figureUnknown } from "../figure.js";
-import type { Figure } from "../figure.js";
+import { type Figure, figureKnown, figureRefused, figureUnknown } from "../figure.js";
 import type { ProfileFacts } from "../input.js";
 
 export interface EstimatedTaxDue {
@@ -16,12 +23,13 @@ export interface EstimatedTaxDue {
   taxYear: UkTaxYear;
   /** Income outside PAYE for the year (rental, self-employed, taxable savings, dividends). */
   untaxedIncome: number;
+  working: FigureWorking;
 }
 
 export interface SelectEstimatedTaxDueOptions {
   taxYear?: UkTaxYear;
   /** The accounts, for the share of each rental property and buy-to-let mortgage (decision 6). */
-  accounts?: ReadonlyArray<RentalShareAccount>;
+  accounts?: readonly RentalShareAccount[];
 }
 
 /**
@@ -41,36 +49,89 @@ export interface SelectEstimatedTaxDueOptions {
  */
 export function selectEstimatedTaxDue(
   facts: ProfileFacts,
-  records: ReadonlyArray<TaxRecord> | null | undefined,
+  records: readonly TaxRecord[] | null | undefined,
   opts: SelectEstimatedTaxDueOptions = {},
 ): Figure<EstimatedTaxDue> {
   let taxYear: UkTaxYear;
   try {
     taxYear = resolveUkTaxYear(opts.taxYear);
   } catch (error) {
-    if (error instanceof UnsupportedUkTaxYearError) {
-      return figureUnknown([], "unsupported-year");
-    }
+    if (error instanceof UnsupportedUkTaxYearError) return figureUnknown([], "unsupported-year");
     throw error;
   }
 
   // The one rule every Self Assessment surface uses (estimateInputsFor).
   const inputs = estimateInputsFor({ ...facts, accounts: opts.accounts ?? [] }, records, taxYear);
-  if (inputs.status === "refused") {
-    return figureRefused(inputs.refusal);
-  }
-  if (inputs.status !== "known") {
-    return figureUnknown(inputs.missing, "not-set");
-  }
+  if (inputs.status === "refused") return figureRefused(inputs.refusal);
+  if (inputs.status !== "known") return figureUnknown(inputs.missing, "not-set");
   const result = calculateEstimatedTax(inputs);
   const untaxedIncome = incomeOutsidePaye(result).income;
+  const amount = Math.round(result.netAdditionalTaxToPay);
+  const regionLabel =
+    inputs.options.region === "SCOTLAND"
+      ? "Scottish rates"
+      : "England, Wales and Northern Ireland rates";
+  const baseNotes = [`${taxYear} tax year, ${regionLabel}.`];
+  if (result.rentalPropertyTaxCredit > 0) {
+    baseNotes.push(
+      `Includes a ${formatWorkingPounds(Math.round(result.rentalPropertyTaxCredit))} finance cost tax credit.`,
+    );
+  }
+
+  let working: FigureWorking;
+  if (result.netAdditionalTaxToPay <= 0) {
+    working = {
+      kind: "formula",
+      figureLabel: "tax due this tax year",
+      sentence:
+        result.payeTaxDue > 0
+          ? `Total tax and National Insurance of ${formatWorkingPounds(Math.round(result.totalTaxDue))} is covered by ${formatWorkingPounds(Math.round(result.payeTaxDue))} taken through PAYE, leaving £0 extra to pay.`
+          : `Income outside PAYE of ${formatWorkingPounds(Math.round(untaxedIncome))} falls within allowances, leaving £0 to pay.`,
+      total: 0,
+      notes: baseNotes,
+    };
+  } else {
+    const parts: FigureWorkingPart[] = [
+      {
+        labelKey: "incomeTax",
+        label: "total Income Tax",
+        sign: "+",
+        amount: result.totalIncomeTaxDue,
+      },
+    ];
+    if (result.totalNIDue > 0) {
+      parts.push({
+        labelKey: "class4Ni",
+        label: "Class 4 National Insurance",
+        sign: "+",
+        amount: result.totalNIDue,
+      });
+    }
+    if (result.payeTaxDue > 0) {
+      parts.push({
+        labelKey: "paye",
+        label: "tax already taken through PAYE",
+        sign: "-",
+        amount: result.payeTaxDue,
+      });
+    }
+    working = {
+      kind: "sum",
+      figureLabel: "tax due this tax year",
+      parts,
+      total: result.netAdditionalTaxToPay,
+      resultLabel: "estimated to pay",
+      notes: baseNotes,
+    };
+  }
 
   // Scottish taxpayers are worked out on Scottish bands (decision 7), so no region assumption.
   return figureKnown<EstimatedTaxDue>(
     {
-      amount: Math.round(result.netAdditionalTaxToPay),
+      amount,
       taxYear,
       untaxedIncome: Math.round(untaxedIncome * 100) / 100,
+      working,
     },
     "derived",
     [],

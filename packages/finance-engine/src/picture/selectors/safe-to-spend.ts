@@ -1,4 +1,9 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
+import {
+  type FigureWorking,
+  type FigureWorkingPart,
+  formatWorkingPounds,
+} from "../../figure-working.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 import { calculateSafeToSpend } from "../../safe-to-spend-allowance.js";
 import { figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
@@ -24,6 +29,7 @@ export interface SafeToSpend {
   incomeMonthly: number;
   plannedSavings: number;
   commitments: EssentialCommitments;
+  working: FigureWorking;
 }
 
 export const ESTIMATED_MINIMUMS_NOTE =
@@ -92,6 +98,63 @@ export function selectSafeToSpend(
     assumptions.push(ESTIMATED_MINIMUMS_NOTE);
   }
 
+  const deductionNotes = [...assumptions];
+  if (
+    commitments.debtCommitment > 0 &&
+    commitments.debtCommitment === commitments.accountMinimums &&
+    commitments.budgetDebtPayments > 0
+  ) {
+    deductionNotes.push("Debt minimums count once between your budget and debt accounts.");
+  }
+
+  let working: FigureWorking;
+  if (gap >= 0) {
+    const parts: FigureWorkingPart[] = [
+      { labelKey: "moneyIn", label: "money in", sign: "+", amount: incomeMonthly },
+    ];
+    if (commitments.essentialsExcludingDebt > 0) {
+      parts.push({
+        labelKey: "essentials",
+        label: "essential bills",
+        sign: "-",
+        amount: commitments.essentialsExcludingDebt,
+      });
+    }
+    if (commitments.debtCommitment > 0) {
+      parts.push({
+        labelKey: "debt",
+        label: "debt payments",
+        sign: "-",
+        amount: commitments.debtCommitment,
+      });
+    }
+    if (plannedSavings > 0) {
+      parts.push({
+        labelKey: "savings",
+        label: "planned savings",
+        sign: "-",
+        amount: plannedSavings,
+      });
+    }
+    working = {
+      kind: "sum",
+      figureLabel: "safe to spend",
+      parts,
+      total: result.monthlyDiscretionary,
+      resultLabel: "safe to spend a month",
+      notes: deductionNotes.length > 0 ? deductionNotes : undefined,
+    };
+  } else {
+    const totalCommitments = round2(commitments.total + plannedSavings);
+    working = {
+      kind: "formula",
+      figureLabel: "safe to spend",
+      sentence: `${formatWorkingPounds(incomeMonthly)} money in \u2212 ${formatWorkingPounds(totalCommitments)} essential bills, debt and savings leaves £0 safe to spend a month before flexible spending.`,
+      total: 0,
+      notes: deductionNotes.length > 0 ? deductionNotes : undefined,
+    };
+  }
+
   return figureKnown<SafeToSpend>(
     {
       weekly: result.weeklyAllowance,
@@ -101,6 +164,7 @@ export function selectSafeToSpend(
       incomeMonthly,
       plannedSavings,
       commitments,
+      working,
     },
     assumptions.length > 0 ? "assumption" : "derived",
     assumptions,

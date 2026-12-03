@@ -1,3 +1,9 @@
+import {
+  type FigureWorking,
+  type FigureWorkingPart,
+  formatWorkingPounds,
+} from "./figure-working.js";
+import { applyAccountShare } from "./joint-share.js";
 import { STUDENT_LOAN_WRITE_OFF_YEARS } from "./tax-rules.js";
 import type {
   AvalancheVsSnowballComparison,
@@ -942,4 +948,119 @@ export function bridgePayoffMonth(points: ReadonlyArray<DebtToWealthBridgePoint>
     return null;
   }
   return lastPaying.month;
+}
+
+/** Account-by-account sum working for Debt page "Total you owe" (includes overdrawn current accounts). */
+export function buildDebtTotalWorking(input: {
+  debts: readonly Pick<DebtItem, "id" | "name" | "balance" | "balanceGbp">[];
+  accounts?:
+    | readonly {
+        id?: unknown;
+        name?: unknown;
+        type?: unknown;
+        balance?: unknown;
+        ownership?: unknown;
+        sharePercent?: unknown;
+      }[]
+    | null;
+  totalDebt: number;
+}): FigureWorking {
+  const parts: FigureWorkingPart[] = [];
+  let hasJoint = false;
+  for (const d of input.debts) {
+    const amt = Math.abs(d.balance ?? d.balanceGbp ?? 0);
+    if (amt > 0) parts.push({ labelKey: d.id, label: d.name, sign: "+", amount: amt });
+    const raw = (input.accounts ?? []).find((a) => String(a?.id ?? "") === d.id);
+    if (raw?.ownership === "joint") hasJoint = true;
+  }
+  for (let i = 0; i < (input.accounts?.length ?? 0); i += 1) {
+    const acc = input.accounts?.[i];
+    if (!acc || acc.type !== "Current") continue;
+    const rawBalance = Number(acc.balance);
+    if (!Number.isFinite(rawBalance) || rawBalance >= 0) continue;
+    const overdrawn = applyAccountShare(Math.abs(rawBalance), {
+      ownership: acc.ownership as "sole" | "joint" | null | undefined,
+      sharePercent: Number(acc.sharePercent) || undefined,
+    });
+    if (overdrawn > 0) {
+      parts.push({
+        labelKey: String(acc.id ?? `overdrawn_${i}`),
+        label: `${typeof acc.name === "string" && acc.name ? acc.name : "Current account"} (overdrawn)`,
+        sign: "+",
+        amount: overdrawn,
+      });
+      if (acc.ownership === "joint") hasJoint = true;
+    }
+  }
+  return {
+    kind: "sum",
+    figureLabel: "total you owe",
+    parts,
+    total: Math.abs(input.totalDebt),
+    resultLabel: "you owe in total",
+    notes: [
+      "Student loans and mortgages are left out.",
+      ...(hasJoint ? ["Joint accounts count your share only."] : []),
+    ],
+  };
+}
+
+/** Sentence working for the debt-free date estimate. */
+export function buildDebtFreeDateWorking(input: {
+  payoffAchievable: boolean;
+  debtFreeDate: string | null;
+  monthlyMinimumTotal: number;
+  promoRevertAssumed: boolean;
+  minimumEstimated: boolean;
+}): FigureWorking {
+  const notes: string[] = [];
+  if (input.promoRevertAssumed) {
+    notes.push(
+      `Assumes ${ASSUMED_PROMO_REVERT_APR_PCT}% APR once a 0% deal ends when no revert rate is saved.`,
+    );
+  }
+  if (input.minimumEstimated) {
+    notes.push("Where no minimum payment is saved, an estimate is used.");
+  }
+  if (!input.payoffAchievable || !input.debtFreeDate) {
+    return {
+      kind: "formula",
+      figureLabel: "debt-free date",
+      sentence: `At minimum payments of ${formatWorkingPounds(input.monthlyMinimumTotal)} a month, interest is not cleared fast enough to pay off the balance.`,
+      notes: notes.length > 0 ? notes : undefined,
+    };
+  }
+  return {
+    kind: "formula",
+    figureLabel: "debt-free date",
+    sentence: `Estimated payoff in ${input.debtFreeDate} at minimum payments of ${formatWorkingPounds(input.monthlyMinimumTotal)} a month, worked out month by month from your saved balances, APRs and minimum payments, assuming no new borrowing and moving cleared payments to the next debt.`,
+    notes: notes.length > 0 ? notes : undefined,
+  };
+}
+
+/** Sum working for "Paying each month" across saved and estimated minimum payments. */
+export function buildDebtMinimumsWorking(input: {
+  debts: readonly Pick<
+    DebtItem,
+    "id" | "name" | "minimumPayment" | "minimumPaymentGbp" | "minimumPaymentEstimated"
+  >[];
+  monthlyMinimumTotal: number;
+  minimumEstimated: boolean;
+}): FigureWorking {
+  const parts: FigureWorkingPart[] = input.debts.map((d) => ({
+    labelKey: d.id,
+    label: d.minimumPaymentEstimated ? `${d.name} (estimated)` : d.name,
+    sign: "+",
+    amount: d.minimumPayment ?? d.minimumPaymentGbp ?? 0,
+  }));
+  return {
+    kind: "sum",
+    figureLabel: "paying each month",
+    parts,
+    total: input.monthlyMinimumTotal,
+    resultLabel: "a month",
+    notes: input.minimumEstimated
+      ? ["Where no minimum payment is saved, an estimate is used."]
+      : undefined,
+  };
 }

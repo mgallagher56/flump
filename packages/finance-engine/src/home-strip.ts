@@ -1,24 +1,26 @@
+import type { FigureWorking } from "./figure-working.js";
 import { selectBudgetFigures } from "./picture/budget-figures.js";
-import { budgetEntryFromRow } from "./picture/budget-rows.js";
-import type { BudgetRowLike } from "./picture/budget-rows.js";
+import { type BudgetRowLike, budgetEntryFromRow } from "./picture/budget-rows.js";
 import type { Figure } from "./picture/figure.js";
 import { profileFactsFromProfile } from "./picture/input.js";
-import { budgetRowMonthly } from "./picture/selectors/budget-totals.js";
-import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
+import { type BudgetTotals, budgetRowMonthly } from "./picture/selectors/budget-totals.js";
 import type { BudgetRowLink } from "./picture/selectors/linked-budget-rows.js";
-import { selectConsumerDebtTotal } from "./picture/selectors/portfolio-totals.js";
+import {
+  buildConsumerDebtWorking,
+  selectConsumerDebtTotal,
+} from "./picture/selectors/portfolio-totals.js";
 import type { TakeHome } from "./picture/selectors/take-home.js";
-import { PortfolioSnapshot } from "./portfolio.js";
-import type { RawAccount, RawAccountDetail } from "./portfolio.js";
+import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
 import type { UserProfileData } from "./profile.js";
 import type { UkTaxYear } from "./types.js";
 import {
   getUkCalendarDate,
   getUkTaxYearContext,
   getUkTaxYearForDate,
+  type UkTaxYearContext,
   UnsupportedUkTaxYearError,
 } from "./uk-tax-year-calendar.js";
-import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
+import { selectPensionPotsTotal } from "./workplace-pension.js";
 
 /**
  * Home's two-figure strip (E12 S5b): what is left over each month, then what the person owes or,
@@ -39,6 +41,8 @@ export type HomeStripBudget =
       hasSpending: boolean;
       /** What income and left over leave out (a refused student loan plan), or null. */
       leavesOut: string | null;
+      surplusWorking?: FigureWorking | null;
+      incomeWorking?: FigureWorking | null;
     }
   | { status: "unknown" }
   /** Unknown only because the linked take-home is refused: the notice to show instead. */
@@ -48,8 +52,10 @@ export interface HomeStripFacts {
   budget: HomeStripBudget;
   /** Owed on cards, loans and overdrafts (`selectConsumerDebtTotal`), or null. */
   consumerDebt: number | null;
+  consumerDebtWorking?: FigureWorking | null;
   /** The pension pots total when the person has a pension account, otherwise null. */
   pensionPot: number | null;
+  pensionPotWorking?: FigureWorking | null;
   /**
    * Today's rates context when the budget counts a worked-out take-home line, otherwise null or
    * absent. The strip's rates notice reads it.
@@ -59,15 +65,25 @@ export interface HomeStripFacts {
 
 /** The first card: left over, short, income only, not set, or refused with its notice. */
 export type HomeStripFirstCell =
-  | { kind: "leftOver" | "short"; figure: number; leavesOut: string | null }
-  | { kind: "incomeOnly"; figure: number; leavesOut: string | null }
+  | {
+      kind: "leftOver" | "short";
+      figure: number;
+      leavesOut: string | null;
+      working?: FigureWorking | null;
+    }
+  | {
+      kind: "incomeOnly";
+      figure: number;
+      leavesOut: string | null;
+      working?: FigureWorking | null;
+    }
   | { kind: "unset" }
   | { kind: "refused"; notice: string };
 
 /** The second card: what the person owes, their pension pots, or no card. */
 export type HomeStripSecondCell =
-  | { kind: "owed"; figure: number }
-  | { kind: "pension"; figure: number }
+  | { kind: "owed"; figure: number; working?: FigureWorking | null }
+  | { kind: "pension"; figure: number; working?: FigureWorking | null }
   | { kind: "none" };
 
 export interface HomeStrip {
@@ -94,11 +110,9 @@ export interface HomeStrip {
  */
 export function budgetHasSpending(
   totals: Pick<BudgetTotals, "outgoings" | "savings"> | null,
-  rows: ReadonlyArray<BudgetRowLike | null | undefined> | null | undefined,
+  rows: readonly (BudgetRowLike | null | undefined)[] | null | undefined,
 ): boolean {
-  if ((totals?.outgoings ?? 0) > 0 || (totals?.savings ?? 0) > 0) {
-    return true;
-  }
+  if ((totals?.outgoings ?? 0) > 0 || (totals?.savings ?? 0) > 0) return true;
   return (
     Array.isArray(rows) &&
     rows.some((row) => row != null && !row.isIncome && Number(row.amount) > 0)
@@ -129,29 +143,21 @@ interface LinkedRowLike {
 export function budgetRefusalNotice(input: {
   budget: Figure<BudgetTotals>;
   takeHome: Figure<TakeHome>;
-  budgetRows: ReadonlyArray<LinkedRowLike>;
+  budgetRows: readonly LinkedRowLike[];
 }): string | null {
   const { budget, takeHome, budgetRows } = input;
-  if (budget.status === "known" || takeHome.status === "known") {
-    return null;
-  }
-  if (takeHome.reason !== "rates-not-published") {
-    return null;
-  }
-  if (!budgetRows.some((row) => row.linked === "take_home" && row.notSet)) {
-    return null;
-  }
+  if (budget.status === "known" || takeHome.status === "known") return null;
+  if (takeHome.reason !== "rates-not-published") return null;
+  if (!budgetRows.some((row) => row.linked === "take_home" && row.notSet)) return null;
   return takeHome.notice ?? null;
 }
 
 /** True when the budget counts a worked-out take-home line (one read from the saved salary). */
 export function budgetCountsWorkedOutTakeHome(
   takeHome: Figure<TakeHome>,
-  budgetRows: ReadonlyArray<Parameters<typeof budgetRowMonthly>[0]>,
+  budgetRows: readonly Parameters<typeof budgetRowMonthly>[0][],
 ): boolean {
-  if (takeHome.status !== "known" || takeHome.value.basis !== "worked-out") {
-    return false;
-  }
+  if (takeHome.status !== "known" || takeHome.value.basis !== "worked-out") return false;
   return budgetRows.some(
     (row) =>
       (row as LinkedRowLike).linked === "take_home" &&
@@ -167,8 +173,8 @@ export function budgetCountsWorkedOutTakeHome(
 export function homeStripBudget(input: {
   budget: Figure<BudgetTotals>;
   takeHome: Figure<TakeHome>;
-  budgetRows: ReadonlyArray<Parameters<typeof budgetRowMonthly>[0] & LinkedRowLike>;
-  savedRows: ReadonlyArray<BudgetRowLike | null | undefined> | null | undefined;
+  budgetRows: readonly (Parameters<typeof budgetRowMonthly>[0] & LinkedRowLike)[];
+  savedRows: readonly (BudgetRowLike | null | undefined)[] | null | undefined;
 }): HomeStripBudget {
   const { budget } = input;
   if (budget.status !== "known") {
@@ -182,34 +188,48 @@ export function homeStripBudget(input: {
     hasIncome: budget.value.hasIncome,
     hasSpending: budgetHasSpending(budget.value, input.savedRows),
     leavesOut: budgetLeavesOut(budget),
+    surplusWorking: budget.value.workings?.surplus ?? null,
+    incomeWorking: budget.value.workings?.income ?? null,
   };
 }
 
 function firstCell(budget: HomeStripBudget): HomeStripFirstCell {
-  if (budget.status === "refused") {
-    return { kind: "refused", notice: budget.notice };
-  }
-  if (budget.status === "unknown") {
-    return { kind: "unset" };
-  }
+  if (budget.status === "refused") return { kind: "refused", notice: budget.notice };
+  if (budget.status === "unknown") return { kind: "unset" };
   // Straight after onboarding the budget can hold income and no spending: show the income and
   // ask for spending, never income minus nothing as "left over".
   if (budget.hasIncome && !budget.hasSpending && budget.income !== null) {
-    return { kind: "incomeOnly", figure: budget.income, leavesOut: budget.leavesOut };
+    return {
+      kind: "incomeOnly",
+      figure: budget.income,
+      leavesOut: budget.leavesOut,
+      ...(budget.incomeWorking !== undefined ? { working: budget.incomeWorking } : {}),
+    };
   }
   const surplus = budgetSurplusOrNull(budget);
-  if (surplus === null) {
-    return { kind: "unset" };
-  }
-  return { kind: surplus < 0 ? "short" : "leftOver", figure: surplus, leavesOut: budget.leavesOut };
+  if (surplus === null) return { kind: "unset" };
+  return {
+    kind: surplus < 0 ? "short" : "leftOver",
+    figure: surplus,
+    leavesOut: budget.leavesOut,
+    ...(budget.surplusWorking !== undefined ? { working: budget.surplusWorking } : {}),
+  };
 }
 
-function secondCell(consumerDebt: number | null, pensionPot: number | null): HomeStripSecondCell {
-  if ((consumerDebt ?? 0) > 0) {
-    return { kind: "owed", figure: consumerDebt as number };
+function secondCell(facts: HomeStripFacts): HomeStripSecondCell {
+  if ((facts.consumerDebt ?? 0) > 0) {
+    return {
+      kind: "owed",
+      figure: facts.consumerDebt as number,
+      ...(facts.consumerDebtWorking !== undefined ? { working: facts.consumerDebtWorking } : {}),
+    };
   }
-  if (pensionPot !== null) {
-    return { kind: "pension", figure: pensionPot };
+  if (facts.pensionPot !== null) {
+    return {
+      kind: "pension",
+      figure: facts.pensionPot,
+      ...(facts.pensionPotWorking !== undefined ? { working: facts.pensionPotWorking } : {}),
+    };
   }
   return { kind: "none" };
 }
@@ -222,7 +242,7 @@ function ratesNeedNotice(rates: UkTaxYearContext): boolean {
 /** Home's strip from its facts: the one rule web and mobile share. */
 export function selectHomeStrip(facts: HomeStripFacts): HomeStrip {
   const first = firstCell(facts.budget);
-  const second = secondCell(facts.consumerDebt, facts.pensionPot);
+  const second = secondCell(facts);
   // KpiStrip's rule: one prompt when unset cards * 2 >= cards. Only the first card can be unset
   // and there are at most two, so the rule comes to "the first card is unset" (1 of 1, 1 of 2).
   const collapsed = first.kind === "unset";
@@ -241,18 +261,16 @@ function ratesContextOn(today: Date): UkTaxYearContext | null {
   try {
     return getUkTaxYearContext(today);
   } catch (error) {
-    if (error instanceof UnsupportedUkTaxYearError) {
-      return null;
-    }
+    if (error instanceof UnsupportedUkTaxYearError) return null;
     throw error;
   }
 }
 
 /** The saved rows the mobile app reads, as the API returns them. */
 export interface HomeStripRows {
-  accounts?: ReadonlyArray<RawAccount> | null;
-  details?: ReadonlyArray<RawAccountDetail> | null;
-  budgetEntries?: ReadonlyArray<BudgetRowLike | null | undefined> | null;
+  accounts?: readonly RawAccount[] | null;
+  details?: readonly RawAccountDetail[] | null;
+  budgetEntries?: readonly (BudgetRowLike | null | undefined)[] | null;
   profile?: Partial<UserProfileData> | null;
   /** The date the take-home's tax year is read from. */
   today: Date;
@@ -282,6 +300,8 @@ export function selectHomeStripFromRows(rows: HomeStripRows): HomeStrip {
     snapshot,
     { taxYear },
   );
+  const hasPension = accounts.some((a) => a.type === "Pension");
+  const pensionPots = hasPension ? selectPensionPotsTotal(snapshot) : null;
   return selectHomeStrip({
     budget: homeStripBudget({
       budget: figures.budget,
@@ -290,7 +310,9 @@ export function selectHomeStripFromRows(rows: HomeStripRows): HomeStrip {
       savedRows: saved,
     }),
     consumerDebt: selectConsumerDebtTotal(snapshot),
-    pensionPot: accounts.some((a) => a.type === "Pension") ? snapshot.getTotalPensions() : null,
+    consumerDebtWorking: buildConsumerDebtWorking(snapshot),
+    pensionPot: pensionPots ? pensionPots.total : null,
+    pensionPotWorking: pensionPots ? pensionPots.working : null,
     takeHomeRates: budgetCountsWorkedOutTakeHome(figures.takeHome, figures.linked.rows)
       ? rates
       : null,

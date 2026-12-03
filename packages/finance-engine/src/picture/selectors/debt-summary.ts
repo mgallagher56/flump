@@ -1,8 +1,14 @@
-import { calculateDebtSchedule, normalizeDebtItem } from "../../debt-payoff.js";
+import {
+  buildDebtFreeDateWorking,
+  buildDebtMinimumsWorking,
+  calculateDebtSchedule,
+  normalizeDebtItem,
+} from "../../debt-payoff.js";
+import type { FigureWorking } from "../../figure-working.js";
 import { isHighInterestDebt } from "../../health-score.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 import type { DebtItem, PromoRevertAssumption } from "../../types.js";
-import { selectConsumerDebtTotal } from "./portfolio-totals.js";
+import { buildConsumerDebtWorking, selectConsumerDebtTotal } from "./portfolio-totals.js";
 
 export interface DebtSummary {
   totalDebt: number;
@@ -19,8 +25,13 @@ export interface DebtSummary {
    * Debts whose 0% deal ends inside that schedule with no rate saved for after it, so the
    * assumed rate (`ASSUMED_PROMO_REVERT_APR_PCT`) is charged. Empty when nothing is assumed.
    */
-  promoRevertAssumed: Array<PromoRevertAssumption>;
-  debts: Array<DebtItem>;
+  promoRevertAssumed: PromoRevertAssumption[];
+  debts: DebtItem[];
+  workings: {
+    totalDebt: FigureWorking;
+    debtFreeDate: FigureWorking;
+    monthlyMinimumTotal: FigureWorking;
+  };
 }
 
 /**
@@ -38,13 +49,9 @@ export function selectDebtSummary(
   const debts = snapshot.toDebtItems();
   // No debt account, no summary: an overdrawn current account alone has no debt to plan (the
   // Debt page, DebtWidget and the debt-free date read this). Home's owed card does not need one.
-  if (debts.length === 0) {
-    return null;
-  }
+  if (debts.length === 0) return null;
   const totalDebt = selectConsumerDebtTotal(snapshot);
-  if (totalDebt === null) {
-    return null;
-  }
+  if (totalDebt === null) return null;
 
   const aprUnknown = debts.some((d) => d.aprKnown === false);
   const minimumOnly = calculateDebtSchedule(
@@ -55,16 +62,45 @@ export function selectDebtSummary(
   );
   const debtFreeDate =
     !aprUnknown && minimumOnly.payoffAchievable ? minimumOnly.debtFreeDate : null;
+  const monthlyMinimumTotal = debts.reduce((sum, d) => sum + (d.minimumPayment ?? 0), 0);
+  const monthlyMinimumEstimated = debts.some((d) => d.minimumPaymentEstimated === true);
 
   return {
     totalDebt,
     debtCount: debts.length,
     highInterestCount: debts.filter((d) => isHighInterestDebt(d)).length,
-    monthlyMinimumTotal: debts.reduce((sum, d) => sum + (d.minimumPayment ?? 0), 0),
-    monthlyMinimumEstimated: debts.some((d) => d.minimumPaymentEstimated === true),
+    monthlyMinimumTotal,
+    monthlyMinimumEstimated,
     debtFreeDate,
     totalInterest: debtFreeDate === null ? null : minimumOnly.totalInterestPaidGbp,
     promoRevertAssumed: minimumOnly.promoRevertAssumed,
     debts,
+    workings: {
+      totalDebt: buildConsumerDebtWorking(snapshot) ?? {
+        kind: "sum",
+        figureLabel: "what you owe",
+        parts: debts.map((d) => ({
+          labelKey: d.id,
+          label: d.name,
+          sign: "+",
+          amount: d.balance ?? d.balanceGbp ?? 0,
+        })),
+        total: totalDebt,
+        resultLabel: "you owe in total",
+        notes: ["Student loans and mortgages are left out."],
+      },
+      debtFreeDate: buildDebtFreeDateWorking({
+        payoffAchievable: debtFreeDate !== null,
+        debtFreeDate,
+        monthlyMinimumTotal,
+        promoRevertAssumed: minimumOnly.promoRevertAssumed.length > 0,
+        minimumEstimated: monthlyMinimumEstimated,
+      }),
+      monthlyMinimumTotal: buildDebtMinimumsWorking({
+        debts,
+        monthlyMinimumTotal,
+        minimumEstimated: monthlyMinimumEstimated,
+      }),
+    },
   };
 }

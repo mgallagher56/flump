@@ -16,6 +16,7 @@ export * from "./debt-page.js";
 export * from "./debt-payoff.js";
 export * from "./deposit-timeline.js";
 export * from "./disclaimers.js";
+export * from "./figure-working.js";
 export * from "./forecast.js";
 export * from "./health-score.js";
 export * from "./home-equity.js";

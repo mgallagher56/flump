@@ -22,6 +22,7 @@ describe("selectRecordedMonthComparison", () => {
       previousNetWorth: 1200,
       netWorthChange: 300,
       consecutive: true,
+      working: expect.objectContaining({ figureLabel: "net worth change", total: 300 }),
     });
   });
 

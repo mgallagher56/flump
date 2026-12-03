@@ -1,8 +1,18 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { applyBudgetEntryShare } from "../../budget-entry-share.js";
-import { figureKnown, figureUnknown } from "../figure.js";
-import type { Figure } from "../figure.js";
+import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
+import { type Figure, figureKnown, figureUnknown } from "../figure.js";
 import type { MissingKey } from "../input.js";
+
+export interface BudgetWorkings {
+  /** Signed left over (or negative shortfall for Home strip); null without income. */
+  surplus: FigureWorking | null;
+  /** Positive shortfall ("going out minus money in = £X short each month") when short. */
+  shortfall: FigureWorking | null;
+  income: FigureWorking | null;
+  goingOut: FigureWorking;
+  outgoings: FigureWorking;
+}
 
 /** Monthly budget totals from saved budget rows. All amounts are pounds a month. */
 export interface BudgetTotals {
@@ -24,7 +34,16 @@ export interface BudgetTotals {
   hasIncome: boolean;
   /** True when at least one essential row has an amount above 0 (a £0 suggestion is not one). */
   hasEssentials: boolean;
+  workings: BudgetWorkings;
 }
+
+export const BUDGET_CATEGORY_WORKING_LABELS: Readonly<Record<string, string>> = {
+  housing: "housing",
+  bills: "bills",
+  expenses: "everyday spending",
+  savings: "savings",
+  debt: "debt",
+};
 
 export const SAVINGS_CATEGORY = "savings";
 export const DEBT_CATEGORY = "debt";
@@ -43,11 +62,8 @@ export function budgetRowMonthly(
   const amount = Number(entry.amount);
   const safe = Number.isFinite(amount) ? amount : 0;
   let monthly = safe;
-  if (entry.frequency === "weekly") {
-    monthly = (safe * 52) / 12;
-  } else if (entry.frequency === "annual") {
-    monthly = safe / 12;
-  }
+  if (entry.frequency === "weekly") monthly = (safe * 52) / 12;
+  else if (entry.frequency === "annual") monthly = safe / 12;
   return entry.ownership === "joint" ? applyBudgetEntryShare(monthly, entry) : monthly;
 }
 
@@ -62,6 +78,9 @@ const NOT_SET_LINK_MISSING: Record<NonNullable<BudgetEntryItem["linked"]>, Missi
   debt: "linkedAccountMonthly",
 };
 
+const BUDGET_SURPLUS_NOTE =
+  "Money in is your income after tax. Going out is the bills, spending and savings in your budget.";
+
 /**
  * The one budget-totals selector. No rows means unknown, never £0. A linked line whose saved fact
  * is not set (`notSet`) makes the totals unknown too, naming the missing fact: its stored £0 is
@@ -72,21 +91,15 @@ const NOT_SET_LINK_MISSING: Record<NonNullable<BudgetEntryItem["linked"]>, Missi
  * carry it as an assumption, so income and left over say what they leave out.
  */
 export function selectBudgetTotals(
-  budget: ReadonlyArray<BudgetEntryItem>,
-  takeHomeLeavesOut: ReadonlyArray<string> = [],
+  budget: readonly BudgetEntryItem[],
+  takeHomeLeavesOut: readonly string[] = [],
 ): Figure<BudgetTotals> {
-  if (budget.length === 0) {
-    return figureUnknown(["budget"], "not-set");
-  }
+  if (budget.length === 0) return figureUnknown(["budget"], "not-set");
   const notSet = new Set<MissingKey>();
   for (const row of budget) {
-    if (row.notSet && row.linked) {
-      notSet.add(NOT_SET_LINK_MISSING[row.linked]);
-    }
+    if (row.notSet && row.linked) notSet.add(NOT_SET_LINK_MISSING[row.linked]);
   }
-  if (notSet.size > 0) {
-    return figureUnknown([...notSet], "not-set");
-  }
+  if (notSet.size > 0) return figureUnknown([...notSet], "not-set");
 
   let income = 0;
   let essentials = 0;
@@ -95,45 +108,152 @@ export function selectBudgetTotals(
   let debtPayments = 0;
   let hasIncome = false;
   let hasEssentials = false;
+  const incomeParts: FigureWorkingPart[] = [];
+  let incomeHasJoint = false;
+  let incomeConverted = false;
 
   for (const row of budget) {
     const monthly = budgetRowMonthly(row);
     if (row.isIncome) {
       if (monthly > 0) {
         hasIncome = true;
+        incomeParts.push({
+          labelKey: row.id,
+          label: row.name,
+          sign: "+",
+          amount: monthly,
+        });
+        if (row.ownership === "joint") incomeHasJoint = true;
+        if (row.frequency === "weekly" || row.frequency === "annual") incomeConverted = true;
       }
       income += monthly;
       continue;
     }
-    if (row.category === DEBT_CATEGORY) {
-      debtPayments += monthly;
-    }
+    if (row.category === DEBT_CATEGORY) debtPayments += monthly;
     if (row.category === SAVINGS_CATEGORY) {
       savings += monthly;
     } else if (row.isEssential) {
-      if (monthly > 0) {
-        hasEssentials = true;
-      }
+      if (monthly > 0) hasEssentials = true;
       essentials += monthly;
     } else {
       discretionary += monthly;
     }
   }
 
-  const totals: BudgetTotals = {
-    income: round2(income),
-    essentials: round2(essentials),
-    savings: round2(savings),
-    discretionary: round2(discretionary),
-    outgoings: round2(essentials + discretionary),
-    surplus: round2(income - essentials - discretionary - savings),
-    debtPayments: round2(debtPayments),
-    hasIncome,
-    hasEssentials,
-  };
+  const roundedIncome = round2(income);
+  const roundedEssentials = round2(essentials);
+  const roundedSavings = round2(savings);
+  const roundedDiscretionary = round2(discretionary);
+  const outgoings = round2(essentials + discretionary);
+  const surplus = round2(income - essentials - discretionary - savings);
+  const goingOutTotal = round2(roundedEssentials + roundedDiscretionary + roundedSavings);
+
   const takeHomeCounted = budget.some(
     (row) => row.linked === "take_home" && !row.notSet && budgetRowMonthly(row) > 0,
   );
+  const assumptionNotes = takeHomeCounted ? [...takeHomeLeavesOut] : [];
+
+  const goingOutParts: FigureWorkingPart[] = [];
+  if (roundedEssentials > 0) {
+    goingOutParts.push({
+      labelKey: "essentials",
+      label: "essential bills and debt",
+      sign: "+",
+      amount: roundedEssentials,
+    });
+  }
+  if (roundedDiscretionary > 0) {
+    goingOutParts.push({
+      labelKey: "discretionary",
+      label: "other spending",
+      sign: "+",
+      amount: roundedDiscretionary,
+    });
+  }
+  if (roundedSavings > 0) {
+    goingOutParts.push({
+      labelKey: "savings",
+      label: "planned savings",
+      sign: "+",
+      amount: roundedSavings,
+    });
+  }
+
+  const outgoingsParts: FigureWorkingPart[] = goingOutParts.filter((p) => p.labelKey !== "savings");
+
+  const isShort = hasIncome && surplus < 0;
+  const surplusWorking: FigureWorking | null = hasIncome
+    ? {
+        kind: "sum",
+        figureLabel: isShort ? "short each month" : "left over each month",
+        parts: [
+          { labelKey: "moneyIn", label: "money in", sign: "+", amount: roundedIncome },
+          { labelKey: "goingOut", label: "going out", sign: "-", amount: goingOutTotal },
+        ],
+        total: surplus,
+        resultLabel: isShort ? "short each month" : "left over each month",
+        notes: [BUDGET_SURPLUS_NOTE, ...assumptionNotes],
+      }
+    : null;
+  const shortfallWorking: FigureWorking | null = isShort
+    ? {
+        kind: "sum",
+        figureLabel: "short each month",
+        parts: [
+          { labelKey: "goingOut", label: "going out", sign: "+", amount: goingOutTotal },
+          { labelKey: "moneyIn", label: "money in", sign: "-", amount: roundedIncome },
+        ],
+        total: Math.abs(surplus),
+        resultLabel: "short each month",
+        notes: [BUDGET_SURPLUS_NOTE, ...assumptionNotes],
+      }
+    : null;
+
+  const incomeNotes: string[] = [];
+  if (incomeConverted) incomeNotes.push("Weekly and yearly entries are shown as a monthly amount.");
+  if (incomeHasJoint) incomeNotes.push("Joint income counts your share only.");
+  incomeNotes.push(...assumptionNotes);
+
+  const totals: BudgetTotals = {
+    income: roundedIncome,
+    essentials: roundedEssentials,
+    savings: roundedSavings,
+    discretionary: roundedDiscretionary,
+    outgoings,
+    surplus,
+    debtPayments: round2(debtPayments),
+    hasIncome,
+    hasEssentials,
+    workings: {
+      surplus: surplusWorking,
+      shortfall: shortfallWorking,
+      income: hasIncome
+        ? {
+            kind: "sum",
+            figureLabel: "money in each month",
+            parts: incomeParts,
+            total: roundedIncome,
+            resultLabel: "money in each month",
+            notes: incomeNotes.length > 0 ? incomeNotes : undefined,
+          }
+        : null,
+      goingOut: {
+        kind: "sum",
+        figureLabel: "going out each month",
+        parts: goingOutParts,
+        total: goingOutTotal,
+        resultLabel: "going out each month",
+      },
+      outgoings: {
+        kind: "sum",
+        figureLabel: "spending each month",
+        parts: outgoingsParts,
+        total: outgoings,
+        resultLabel: "spending each month",
+        notes: ["Planned savings in your budget are not counted here."],
+      },
+    },
+  };
   return takeHomeCounted && takeHomeLeavesOut.length > 0
     ? figureKnown<BudgetTotals>(totals, "assumption", [...takeHomeLeavesOut])
     : figureKnown<BudgetTotals>(totals);

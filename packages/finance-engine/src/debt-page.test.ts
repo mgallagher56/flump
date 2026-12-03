@@ -199,6 +199,14 @@ describe("selectDebtPage", () => {
       debtFreeDate: "December 2026",
       payoffAchievable: true,
       promoRevertAssumed: [],
+      workings: expect.objectContaining({
+        totalDebt: expect.objectContaining({ figureLabel: "total you owe", total: 0 }),
+        debtFreeDate: expect.objectContaining({ figureLabel: "debt-free date" }),
+        monthlyMinimumTotal: expect.objectContaining({
+          figureLabel: "paying each month",
+          total: 0,
+        }),
+      }),
     });
   });
 
