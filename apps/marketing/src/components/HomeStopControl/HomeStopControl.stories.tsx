@@ -61,6 +61,15 @@ const scrollStill = async (view: Window) => {
   );
 };
 
+/** Waits until the page has stopped scrolling and the control has returned (takes the pointer). */
+const controlBack = async (inControl: HTMLElement) => {
+  const view = inControl.ownerDocument.defaultView ?? window;
+  await scrollStill(view);
+  await waitFor(() => expect(view.getComputedStyle(inControl).pointerEvents).not.toBe("none"), {
+    timeout: 5000,
+  });
+};
+
 /**
  * Clicks a control button once the last move has settled and the control is back. While the page
  * scrolls the control steps out of the way and takes no pointer; a mouse resting on it keeps it
@@ -68,11 +77,7 @@ const scrollStill = async (view: Window) => {
  * stop and the control to return (700ms after the last scroll).
  */
 const clickWhenBack = async (button: HTMLElement) => {
-  const view = button.ownerDocument.defaultView ?? window;
-  await scrollStill(view);
-  await waitFor(() => expect(view.getComputedStyle(button).pointerEvents).not.toBe("none"), {
-    timeout: 5000,
-  });
+  await controlBack(button);
   await userEvent.click(button);
 };
 
@@ -90,7 +95,11 @@ const assertStepping: Story["play"] = async ({ canvasElement }) => {
   view.scrollTo({ top: 0, behavior: "auto" });
   await waitFor(() => expect(nav).toHaveTextContent("1 of 3"));
   await expect(inNav.getByRole("button", { name: "Previous section" })).toBeDisabled();
-  await expect(inNav.getByText("One picture")).toBeVisible();
+  // Any scroll (this one, or the page shortening as the story before unmounted) hides the control
+  // for 700ms, so the name is checked once the control is back, as clickWhenBack does; it fades in
+  // from opacity 0 over a short transition, so the check waits for the first frame of that too.
+  await controlBack(nav);
+  await waitFor(() => expect(inNav.getByText("One picture")).toBeVisible());
 
   await clickWhenBack(inNav.getByRole("button", { name: "Next section: Five areas" }));
   await waitFor(() => expect(canvas.getByRole("heading", { name: "Five areas" })).toHaveFocus());
