@@ -1,13 +1,15 @@
 import {
   FIGURE_WORKING_TITLE,
+  type FigureWorkingGapSize,
   FigureWorkingMismatchError,
   type FigureWorking as FigureWorkingModel,
   figureWorkingButtonLabel,
+  figureWorkingGapSize,
   figureWorkingMismatch,
   formatFigureWorking,
 } from "@flump/finance-engine";
 import { Info } from "lucide-react";
-import type { FC } from "react";
+import { type FC, useEffect } from "react";
 import { cx } from "../../../styled-system/css";
 import { IconButton } from "../Button";
 import { Icon } from "../Icon";
@@ -16,6 +18,27 @@ import { VisuallyHidden } from "../VisuallyHidden";
 import { figureWorkingBodyRecipe, figureWorkingTriggerRecipe } from "./FigureWorking.styles";
 
 declare const process: { env: { NODE_ENV?: string } };
+
+/**
+ * What is reported when production hides a working that does not add up: the working's id and
+ * the size of the gap only. Never an amount, a label or anything the person typed.
+ */
+export interface FigureWorkingHiddenReport {
+  workingId: string;
+  gap: FigureWorkingGapSize;
+}
+
+let hiddenReporter: ((report: FigureWorkingHiddenReport) => void) | null = null;
+
+/**
+ * Sets where hidden workings are reported (the app's error reporting), or null for nowhere. The
+ * app sets it once its error reporting has started; until then nothing is reported.
+ */
+export function setFigureWorkingHiddenReporter(
+  reporter: ((report: FigureWorkingHiddenReport) => void) | null,
+): void {
+  hiddenReporter = reporter;
+}
 
 export interface FigureWorkingProps {
   /** Engine-built working explaining how the figure on this line is calculated. */
@@ -58,7 +81,8 @@ const FigureWorkingBody: FC<{ working: FigureWorkingModel }> = ({ working }) => 
  *
  * A sum working whose parts do not add up to its total is a builder bug: it throws in tests and
  * development so it is caught there, and in production the working is left out (no trigger) so
- * the page never crashes and nothing that does not add up is shown.
+ * the page never crashes and nothing that does not add up is shown. Production reports the hidden
+ * working (its id and gap size, no figures) to `setFigureWorkingHiddenReporter`'s reporter.
  */
 export const FigureWorking: FC<FigureWorkingProps> = ({
   working,
@@ -71,6 +95,13 @@ export const FigureWorking: FC<FigureWorkingProps> = ({
   className,
 }) => {
   const mismatch = figureWorkingMismatch(working);
+  const hiddenGap =
+    mismatch && process.env.NODE_ENV === "production" ? figureWorkingGapSize(working) : null;
+  const workingId = id ?? "unnamed";
+  // Reported after render, once per hidden working, so a re-render does not report it again.
+  useEffect(() => {
+    if (hiddenGap) hiddenReporter?.({ workingId, gap: hiddenGap });
+  }, [hiddenGap, workingId]);
   if (mismatch) {
     if (process.env.NODE_ENV !== "production") throw new FigureWorkingMismatchError(mismatch);
     return null;

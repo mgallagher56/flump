@@ -1,7 +1,8 @@
 import { assertSafeOptions, PRIVATE_DATA_COLLECTION, scrubBreadcrumb } from "@flump/observability";
+import { setFigureWorkingHiddenReporter } from "@repo/ui";
 import * as Sentry from "@sentry/react";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { DENY_URLS, init } from "./sentry.client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { captureFigureWorkingHidden, DENY_URLS, init } from "./sentry.client";
 import { WITHHELD } from "./withhold";
 
 vi.mock("@sentry/react", async (importOriginal) => {
@@ -14,12 +15,14 @@ vi.mock("@sentry/react", async (importOriginal) => {
   };
 });
 
+vi.mock("@repo/ui", () => ({ setFigureWorkingHiddenReporter: vi.fn() }));
+
 const DSN = "http://public@127.0.0.1:9/1";
 
 function initArgs() {
   return vi.mocked(Sentry.init).mock.calls[0]?.[0] as unknown as Record<string, unknown> & {
-    integrations: Array<{ name: string }>;
-    beforeSend: (e: unknown) => { exception: { values: Array<{ value: string }> } } | null;
+    integrations: { name: string }[];
+    beforeSend: (e: unknown) => { exception: { values: { value: string }[] } } | null;
     beforeBreadcrumb: (b: unknown) => { data: Record<string, string> } | null;
   };
 }
@@ -111,5 +114,42 @@ describe("sentry.client init", () => {
       exception: { values: [{ type: "TypeError", value: "ada@example.com is not valid" }] },
     });
     expect(out?.exception.values[0]?.value).toBe(WITHHELD);
+  });
+});
+
+describe("hidden figure workings", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("registers the reporter only once Sentry is initialised", () => {
+    init(undefined);
+    expect(setFigureWorkingHiddenReporter).not.toHaveBeenCalled();
+    init({ SENTRY_DSN: DSN });
+    expect(setFigureWorkingHiddenReporter).toHaveBeenCalledExactlyOnceWith(
+      captureFigureWorkingHidden,
+    );
+  });
+
+  it("reports the working id and gap size as tags, which survive scrubbing, and no amounts", () => {
+    init({ SENTRY_DSN: DSN });
+    captureFigureWorkingHidden({ workingId: "budget-left-over-working", gap: "pounds" });
+    expect(Sentry.captureException).toHaveBeenCalledOnce();
+    const [error, hint] = vi.mocked(Sentry.captureException).mock.calls[0] as unknown as [
+      Error,
+      { tags: Record<string, string> },
+    ];
+    expect(error.name).toBe("FigureWorkingHidden");
+    expect(hint.tags).toEqual({
+      figure_working: "budget-left-over-working",
+      figure_working_gap: "pounds",
+    });
+    // The event as Sentry builds it from that error and hint, through the app's beforeSend.
+    const sent = initArgs().beforeSend({
+      exception: { values: [{ type: error.name, value: error.message }] },
+      tags: hint.tags,
+    }) as unknown as { tags: Record<string, string>; exception: unknown };
+    expect(sent.tags).toEqual(hint.tags);
+    const payload = JSON.stringify(sent);
+    expect(payload).not.toMatch(/\d/);
+    expect(payload).not.toContain("£");
   });
 });
