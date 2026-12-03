@@ -1,19 +1,11 @@
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { callResult } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
+import { compareMortgageOverpayVsInvestResult } from "./compareMortgageOverpayVsInvest.js";
 
-type Env = {
-  result: {
-    mortgageAccountId: string | null;
-    comparison: Record<string, unknown> | null;
-    notes: Array<string>;
-  };
-  provenance: Record<string, string>;
-  assumptions: Array<{ field: string; value?: unknown; source: string }>;
-  missing: Array<{ field: string; why: string; askUser: string }>;
-};
 type ErrorEnv = { error: { code: string; message: string; hint?: string; field?: string } };
 
 const TOOL = "compare_mortgage_overpay_vs_invest";
@@ -41,7 +33,7 @@ describe("compare_mortgage_overpay_vs_invest behaviour", () => {
     h = undefined;
   });
   const call = async (args: Record<string, unknown> = ARGS) =>
-    (await h?.callJson(TOOL, args)) as Env;
+    await callResult(compareMortgageOverpayVsInvestResult, h, TOOL, args);
 
   it("names the mortgage by short id and states its inputs and caveats", async () => {
     h = await connectTestClient(user([mortgage("m1")]));

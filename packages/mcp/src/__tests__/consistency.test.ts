@@ -25,6 +25,7 @@ import type { PersonaName } from "@flump/finance-engine/testing";
 import {
   afterAll,
   afterEach,
+  assert,
   beforeAll,
   beforeEach,
   describe,
@@ -33,8 +34,15 @@ import {
   vi,
 } from "vite-plus/test";
 import { inMemoryPictureSource } from "../provider/in-memory.js";
+import { callResult } from "../testing/call-result.js";
 import { connectTestClient } from "../testing/client.js";
 import type { TestHarness } from "../testing/client.js";
+import { getBalanceHistoryResult } from "../tools/read/getBalanceHistory.js";
+import { getBudgetSummaryResult } from "../tools/read/getBudgetSummary.js";
+import { getDebtOverviewResult } from "../tools/read/getDebtOverview.js";
+import { getFinancialSnapshotResult } from "../tools/read/getFinancialSnapshot.js";
+import { getTaxYearPositionResult } from "../tools/read/getTaxYearPosition.js";
+import { projectNetWorthResult } from "../tools/simulate/projectNetWorth.js";
 
 const BASELINE: FinancialBaseline = {
   userId: "persona",
@@ -151,13 +159,6 @@ const BASES: Array<NetWorthBasis> = [
   { countProperty: false, countStudentLoan: true },
 ];
 
-interface Envelope<T> {
-  result: T;
-  taxYear?: string;
-  missing?: Array<{ field: string }>;
-  assumptions: Array<{ reason?: string }>;
-}
-
 const month = (p: { month: string }) => p.month;
 
 describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as const)))(
@@ -192,20 +193,15 @@ describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as cons
 
     it("project_net_worth: year 0 is the picture's net worth under the basis", async () => {
       const p = picture();
-      const e = (await h.callJson("project_net_worth", { expectedReturnPct: 5 })) as Envelope<{
-        startingNetWorthGbp: number;
-      }>;
+      const e = await callResult(projectNetWorthResult, h, "project_net_worth", {
+        expectedReturnPct: 5,
+      });
       expect(e.result.startingNetWorthGbp).toBe(Math.round(p.netWorth.netWorth * 100) / 100);
     });
 
     it("get_financial_snapshot: net worth, totals and leave-out list", async () => {
       const p = picture();
-      const e = (await h.callJson("get_financial_snapshot")) as Envelope<{
-        netWorthGbp: number;
-        assetsGbp: number;
-        liabilitiesGbp: number;
-        netWorthLeavesOut: Array<string>;
-      }>;
+      const e = await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot");
       expect(e.result.netWorthGbp).toBe(round2(p.netWorth.netWorth));
       expect(e.result.assetsGbp).toBe(round2(p.netWorth.totalAssets));
       expect(e.result.liabilitiesGbp).toBe(round2(p.netWorth.totalLiabilities));
@@ -227,14 +223,11 @@ describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as cons
       if (!first || !last) {
         return;
       }
-      const e = (await h.callJson("get_balance_history", {
+      const e = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: month(first),
         to: month(last),
         groupBy: "total",
-      })) as Envelope<{
-        series: Array<{ points: Array<{ period: string; value: number }> }>;
-        netWorthLeavesOut: Array<string>;
-      }>;
+      });
       expect(e.result.netWorthLeavesOut).toEqual(leftOut);
       const points = e.result.series[0]?.points ?? [];
       // The current London month (the clock is 2026-11) ends on the saved balances, as on the
@@ -261,31 +254,6 @@ describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as cons
 // of this contract (pages against the same picture) is added beside these cases in phase B.
 // ---------------------------------------------------------------------------------------------
 
-interface SnapshotResult {
-  netWorthGbp: number;
-  assetsGbp: number;
-  liabilitiesGbp: number;
-  monthlyIncomeGbp: number | null;
-  monthlyEssentialSpendGbp: number | null;
-  monthlySurplusAfterStoredMinimumsGbp: number | null;
-  emergencyRunwayMonths: number | null;
-}
-interface BudgetResult {
-  monthlyIncomeGbp: number | null;
-  essentialMonthlyGbp: number;
-  discretionaryMonthlyGbp: number;
-  savingsMonthlyGbp: number;
-  monthlySurplusBeforeDebtGbp: number | null;
-  categories: Array<{ monthlyGbp: number }>;
-}
-interface DebtResult {
-  totalConsumerDebtGbp: number;
-  totalMinimumPaymentsGbp: number;
-  debtFreeDateOnMinimums: string | null;
-  mortgageGbp: number;
-  studentLoanGbp: number;
-}
-
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Reads the three summary tools and checks each shared figure against the loaded picture. */
@@ -293,7 +261,7 @@ async function expectToolsMatchPicture(h: TestHarness, picture: FinancialPicture
   const budget = isFigureKnown(picture.budget) ? picture.budget.value : null;
   const cover = isFigureKnown(picture.monthsOfCover) ? picture.monthsOfCover.value : null;
 
-  const snap = ((await h.callJson("get_financial_snapshot")) as Envelope<SnapshotResult>).result;
+  const snap = (await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot")).result;
   expect(snap.netWorthGbp).toBe(round2(picture.netWorth.netWorth));
   expect(snap.assetsGbp).toBe(round2(picture.netWorth.totalAssets));
   expect(snap.liabilitiesGbp).toBe(round2(picture.netWorth.totalLiabilities));
@@ -302,7 +270,7 @@ async function expectToolsMatchPicture(h: TestHarness, picture: FinancialPicture
   expect(snap.monthlySurplusAfterStoredMinimumsGbp).toBe(budget?.hasIncome ? budget.surplus : null);
   expect(snap.emergencyRunwayMonths).toBe(cover?.months ?? null);
 
-  const b = ((await h.callJson("get_budget_summary")) as Envelope<BudgetResult>).result;
+  const b = (await callResult(getBudgetSummaryResult, h, "get_budget_summary")).result;
   expect(b.monthlyIncomeGbp).toBe(budget?.hasIncome ? budget.income : null);
   expect(b.essentialMonthlyGbp).toBe(budget?.essentials ?? 0);
   expect(b.discretionaryMonthlyGbp).toBe(budget?.discretionary ?? 0);
@@ -315,7 +283,7 @@ async function expectToolsMatchPicture(h: TestHarness, picture: FinancialPicture
     (budget?.essentials ?? 0) + (budget?.discretionary ?? 0) + (budget?.savings ?? 0);
   expect(Math.abs(categorySum - spending)).toBeLessThanOrEqual(0.01 * b.categories.length + 1e-9);
 
-  const d = ((await h.callJson("get_debt_overview")) as Envelope<DebtResult>).result;
+  const d = (await callResult(getDebtOverviewResult, h, "get_debt_overview")).result;
   expect(d.totalConsumerDebtGbp).toBe(round2(picture.debt.consumerDebt));
   expect(d.totalMinimumPaymentsGbp).toBe(picture.debt.monthlyMinimums);
   expect(d.mortgageGbp).toBe(round2(picture.debt.mortgage));
@@ -374,10 +342,9 @@ describe.each(NAMES)("persona %s: AI read tools match the loaded picture", (name
       expect(lastPoint.netWorth).toBeCloseTo(picture.netWorth.netWorth, 6);
     }
 
-    const e = (await h.callJson("project_net_worth", { expectedReturnPct: 5 })) as Envelope<{
-      startingNetWorthGbp: number;
-      points: Array<{ year: number; baselineNetWorthGbp: number }>;
-    }>;
+    const e = await callResult(projectNetWorthResult, h, "project_net_worth", {
+      expectedReturnPct: 5,
+    });
     expect(e.result.startingNetWorthGbp).toBe(round2(picture.netWorth.netWorth));
     expect(e.result.points[0]?.baselineNetWorthGbp).toBe(round2(picture.netWorth.netWorth));
   });
@@ -386,13 +353,12 @@ describe.each(NAMES)("persona %s: AI read tools match the loaded picture", (name
     const { picture } = await loadFinancialPicture(inMemoryPictureSource(input), {
       asOf: new Date(),
     });
-    const e = (await h.callJson("get_tax_year_position", {})) as Envelope<{
-      estimate: { selfAssessmentGbp: number };
-    }>;
+    const e = await callResult(getTaxYearPositionResult, h, "get_tax_year_position", {});
     const due = picture.estimatedTaxDue;
     if (isFigureKnown(due)) {
       expect(e.taxYear).toBe(due.value.taxYear);
       // The picture keeps whole pounds; the tool reports pence.
+      assert(e.result.estimate, "estimate is null");
       expect(Math.round(e.result.estimate.selfAssessmentGbp)).toBe(due.value.amount);
     } else {
       // Unknown on the Dashboard: the tool names the same missing fact rather than a bare figure.
@@ -425,7 +391,7 @@ describe("overdrawn current account only: the pack and get_debt_overview agree",
   it("both give £500", async () => {
     const pack = buildFlumpAiContextPack(input, { asOf: new Date() });
     expect(pack.debtSummary.totalStartingDebtGbp).toBe(500);
-    const d = ((await h.callJson("get_debt_overview")) as Envelope<DebtResult>).result;
+    const d = (await callResult(getDebtOverviewResult, h, "get_debt_overview")).result;
     expect(d.totalConsumerDebtGbp).toBe(500);
   });
 });
@@ -510,7 +476,7 @@ describe("BU-3 worked example: the AI tools give the Dashboard's left over and B
     // Breathing room essentials: rent and food 1,200, plus the larger of the saved minimum (100)
     // and the debt row (100), plus the essential savings row 200 (owner item 28: a saving the
     // person would keep paying) = 1,500. 6,000 / 1,500 = 4.0 months.
-    const snap = ((await h.callJson("get_financial_snapshot")) as Envelope<SnapshotResult>).result;
+    const snap = (await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot")).result;
     expect(snap.monthlySurplusAfterStoredMinimumsGbp).toBe(1000);
     expect(snap.monthlyEssentialSpendGbp).toBe(1500);
     expect(snap.emergencyRunwayMonths).toBe(4);
@@ -519,7 +485,7 @@ describe("BU-3 worked example: the AI tools give the Dashboard's left over and B
 
     // Budget summary: essentials 1,300 (the debt row is essential), flexible 0, savings 200;
     // categories 900 + 300 + 200 + 100 = 1,500 = 1,300 + 0 + 200.
-    const b = ((await h.callJson("get_budget_summary")) as Envelope<BudgetResult>).result;
+    const b = (await callResult(getBudgetSummaryResult, h, "get_budget_summary")).result;
     expect(b.essentialMonthlyGbp).toBe(1300);
     expect(b.discretionaryMonthlyGbp).toBe(0);
     expect(b.savingsMonthlyGbp).toBe(200);
@@ -527,7 +493,7 @@ describe("BU-3 worked example: the AI tools give the Dashboard's left over and B
     expect(b.categories.reduce((s, c) => s + c.monthlyGbp, 0)).toBe(1500);
 
     // Debt overview: £2,000 owed, £100 of minimums. The date is the picture's minimum-only date.
-    const d = ((await h.callJson("get_debt_overview")) as Envelope<DebtResult>).result;
+    const d = (await callResult(getDebtOverviewResult, h, "get_debt_overview")).result;
     expect(d.totalConsumerDebtGbp).toBe(2000);
     expect(d.totalMinimumPaymentsGbp).toBe(100);
     expect(d.debtFreeDateOnMinimums).not.toBeNull();
@@ -599,13 +565,13 @@ describe("linked budget lines: the AI tools count the saved fact, never the stor
     h = await connectTestClient(input);
     // Income 1,048 (take-home). Essentials: rent 850 (saved) + groceries 300 = 1,150.
     // Discretionary 100. Left over = 1,048 - 1,150 - 100 = -202.
-    const b = ((await h.callJson("get_budget_summary")) as Envelope<BudgetResult>).result;
+    const b = (await callResult(getBudgetSummaryResult, h, "get_budget_summary")).result;
     expect(b.monthlyIncomeGbp).toBe(1048);
     expect(b.essentialMonthlyGbp).toBe(1150);
     expect(b.discretionaryMonthlyGbp).toBe(100);
     expect(b.monthlySurplusBeforeDebtGbp).toBe(-202);
     // Breathing room: cash 5,000 / essentials 1,150 = 4.347..., shown as 4.3 months.
-    const snap = ((await h.callJson("get_financial_snapshot")) as Envelope<SnapshotResult>).result;
+    const snap = (await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot")).result;
     expect(snap.monthlySurplusAfterStoredMinimumsGbp).toBe(-202);
     expect(snap.monthlyEssentialSpendGbp).toBe(1150);
     expect(snap.emergencyRunwayMonths).toBe(4.3);
@@ -626,15 +592,15 @@ describe("linked budget lines: the AI tools count the saved fact, never the stor
       h = await connectTestClient(input);
       const notice =
         "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.";
-      const b = (await h.callJson("get_budget_summary")) as Envelope<BudgetResult>;
+      const b = await callResult(getBudgetSummaryResult, h, "get_budget_summary");
       expect(b.result.monthlyIncomeGbp).not.toBeNull();
       expect(reasons(b)).toContain(notice);
-      const snap = (await h.callJson("get_financial_snapshot")) as Envelope<SnapshotResult>;
+      const snap = await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot");
       expect(reasons(snap)).toContain(notice);
-      const proj = (await h.callJson("project_net_worth", {
+      const proj = await callResult(projectNetWorthResult, h, "project_net_worth", {
         horizonYears: 5,
         expectedReturnPct: 5,
-      })) as Envelope<unknown>;
+      });
       expect(reasons(proj)).toContain(notice);
     } finally {
       vi.useRealTimers();
@@ -643,7 +609,7 @@ describe("linked budget lines: the AI tools count the saved fact, never the stor
 
   it("no salary saved: income and left over are not set, spending is still the saved lines", async () => {
     h = await connectTestClient(linkedInput(null));
-    const b = (await h.callJson("get_budget_summary")) as Envelope<BudgetResult>;
+    const b = await callResult(getBudgetSummaryResult, h, "get_budget_summary");
     expect(b.result.monthlyIncomeGbp).toBeNull();
     expect(b.result.monthlySurplusBeforeDebtGbp).toBeNull();
     // Essentials 850 + 300 = 1,150 and discretionary 100: the take-home line is the only one
@@ -652,7 +618,7 @@ describe("linked budget lines: the AI tools count the saved fact, never the stor
     expect(b.result.discretionaryMonthlyGbp).toBe(100);
     expect((b.missing ?? []).map((m) => m.field)).toContain("salary");
 
-    const snap = (await h.callJson("get_financial_snapshot")) as Envelope<SnapshotResult>;
+    const snap = await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot");
     expect(snap.result.monthlyIncomeGbp).toBeNull();
     expect(snap.result.monthlySurplusAfterStoredMinimumsGbp).toBeNull();
     // Breathing room does not use income, so it stays known: 5,000 / 1,150 = 4.3 months.

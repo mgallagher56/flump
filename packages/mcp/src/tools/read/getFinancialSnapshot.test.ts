@@ -1,20 +1,18 @@
 import { profileFactsFromProfile } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { callResult } from "../../testing/call-result.js";
+import type { ResultEnvelope } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
 import { emptyUser, mixedAccountsWithHistory } from "../../testing/personas.js";
+import { getFinancialSnapshotResult } from "./getFinancialSnapshot.js";
 
-type Env = {
-  result: Record<string, unknown> & { notes: Array<string> };
-  missing: Array<{ field: string; why: string; askUser: string }>;
-  assumptions: Array<{ field: string; source: string; reason: string }>;
-  provenance: Record<string, string>;
-};
+type Env = ResultEnvelope<typeof getFinancialSnapshotResult>;
 
 const snapshotOf = async (data: BuildContextPackInput, args: Record<string, unknown> = {}) => {
   const h = await connectTestClient(data);
   try {
-    return (await h.callJson("get_financial_snapshot", args)) as Env;
+    return await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot", args);
   } finally {
     await h.close();
   }
@@ -209,7 +207,9 @@ describe("get_financial_snapshot: a past month", () => {
     const h = await connectTestClient(emptyUser);
     const spy = vi.spyOn(h.provider, "getAccountSnapshots");
     try {
-      const e = (await h.callJson("get_financial_snapshot", { asOfMonth: "2024-08" })) as Env;
+      const e = await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot", {
+        asOfMonth: "2024-08",
+      });
       expect(fields(e)).toEqual(["accounts"]);
       expect(spy).not.toHaveBeenCalled();
     } finally {

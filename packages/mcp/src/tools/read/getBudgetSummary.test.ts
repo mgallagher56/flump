@@ -1,22 +1,18 @@
 import { profileFactsFromProfile } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
+import { callResult } from "../../testing/call-result.js";
+import type { ResultEnvelope } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
+import { getBudgetSummaryResult } from "./getBudgetSummary.js";
 
-type Env = {
-  result: Record<string, unknown> & {
-    notes: Array<string>;
-    categories: Array<{ category: string; monthlyGbp: number; essential: boolean }>;
-  };
-  missing: Array<{ field: string; why: string; askUser: string }>;
-  provenance: Record<string, string>;
-};
+type Env = ResultEnvelope<typeof getBudgetSummaryResult>;
 
 const summaryOf = async (data: BuildContextPackInput, args: Record<string, unknown> = {}) => {
   const h = await connectTestClient(data);
   try {
-    return (await h.callJson("get_budget_summary", args)) as Env;
+    return await callResult(getBudgetSummaryResult, h, "get_budget_summary", args);
   } finally {
     await h.close();
   }
