@@ -60,6 +60,7 @@ export * from "./primitives/CurrencyInput";
 export * from "./primitives/DataList";
 export * from "./primitives/DatePicker";
 export * from "./primitives/Dialog";
+export * from "./primitives/DocumentIllustration";
 export * from "./primitives/ExampleTag";
 export * from "./primitives/FlumpLogo";
 export * from "./primitives/FormField";

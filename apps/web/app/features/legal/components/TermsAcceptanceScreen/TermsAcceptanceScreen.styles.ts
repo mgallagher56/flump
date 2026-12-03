@@ -217,8 +217,10 @@ export const dataStack = cva({
     gap: "4",
     width: "100%",
     maxWidth: "36rem",
-    // Reaches into settings' DataExportSection/DeleteAccountSection/PageSection until a shared
-    // compact/quiet prop is added after W4 finishes restyling Settings.
+    // Reaches into settings' DataExportSection/DeleteAccountSection/PageSection. W4 has since
+    // given those two sections a `compact` prop (the Settings Data tab's look), but the terms rows
+    // do not pass it yet, so these rules still apply. A follow-up can pass `compact` and keep only
+    // the rules it does not cover.
     '& section > [id$="-header"]': {
       borderBottomWidth: "0",
       paddingBottom: "1",
