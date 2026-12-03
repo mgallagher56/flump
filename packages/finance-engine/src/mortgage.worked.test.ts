@@ -468,3 +468,26 @@ describe("compareMortgageOverpayVsSave, worked", () => {
     expect(res.isOverpayBetter).toBe(false);
   });
 });
+
+describe("calculateMortgageAmortization payoff month from London day 31", () => {
+  // £1,200 at 0% over 12 months with £1,100 a month overpaid: 100 + 1,100 = 1,200 clears it in
+  // month 1. The payoff month is the start plus 1 calendar month, with the day clamped.
+  const input = {
+    propertyValueGbp: 100000,
+    currentBalanceGbp: 1200,
+    interestRateApr: 0,
+    remainingTermMonths: 12,
+    monthlyOverpaymentGbp: 1100,
+  };
+
+  it("puts a payoff 1 month after 31 January in February", () => {
+    const res = calculateMortgageAmortization(input, new Date("2026-01-31T12:00:00Z"));
+    expect(res.newTermMonths).toBe(1);
+    expect(res.payoffDate).toBe("February 2026");
+  });
+
+  it("uses the London date: 00:30 BST on 31 March is a 31 March start, paid off in April", () => {
+    const res = calculateMortgageAmortization(input, new Date("2026-03-30T23:30:00Z"));
+    expect(res.payoffDate).toBe("April 2026");
+  });
+});
