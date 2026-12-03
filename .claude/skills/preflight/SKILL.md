@@ -1,21 +1,27 @@
 ---
 
 name: preflight
-description: Run the local fast pre-flight (lint, check-types, check:laws, tests for changed packages) from AGENTS.md section 5 and report real results
+description: Run the default light checks from AGENTS.md section 5 (lint, check-types, check:laws, knip, the build of each app the change reaches, quick tests) and report real results
 disable-model-invocation: true
 ---
 
-Run these from the repo root, in order, and do not skip any. Stop at the first failure, fix it, then restart from step 1.
+Run these from the repo root, in order. Stop at the first failure, fix it, then restart from step 1.
 
 ```bash
 bun run lint
-bun run check-types
+bun run check-types -- --continue
 bun run check:laws
+bun run knip
 ```
 
-Then run the tests for the packages the change touches only, for example `bunx vitest run <paths>` or `bun run test --filter=<package>`. Do not run the whole monorepo test suite or `bun run build` locally: CI runs the full tests, the build, Storybook a11y, the E2E smoke test and the Docker images on the PR.
+Then:
 
-If `check:laws` reports stale baselines after a change that removed violations, regenerate them with the three `--write-baseline` scripts named in AGENTS.md section 5.
+- Build each app the change reaches, for example `bunx turbo run build --filter=<app>...`, with the checks that run as part of that build (such as the marketing page weight check).
+- Run the quick tests: the unit tests of each package the change touches and of the packages that consume it (`bunx vitest run <paths>` or `bun run test --filter=<package>`), and `bun run test:scripts` when scripts change.
+
+This list is the section 5 default, not a fixed line: run a check locally when it is much quicker than waiting for CI and the machine can take it. Light checks need no slot. Resource-heavy runs (a full e2e stack, Storybook runs, an emulator or simulator, several builds at once) need a slot from the coordinator; the slow suites otherwise stay in CI.
+
+If `check:laws` reports stale baselines after a change that removed violations, regenerate them with the `--write-baseline` scripts named in AGENTS.md section 5.
 
 Note: `bun run lint` is check-only (`biome ci`) and never modifies files. If it reports formatting or lint errors, `bun run lint:fix` applies the safe fixes locally; check `git status` afterwards and mention any auto-fixes.
 
