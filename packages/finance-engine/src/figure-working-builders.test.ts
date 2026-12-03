@@ -7,6 +7,7 @@ import { buildDebtMinimumsWorking } from "./debt-payoff.js";
 import {
   type FigureWorking,
   type FormattedFigureWorking,
+  figureWorkingMismatch,
   formatFigureWorking,
   sumWorkingParts,
 } from "./figure-working.js";
@@ -1396,6 +1397,69 @@ describe("all FigureWorking builders beside real engine functions", () => {
         },
       ),
       { seed: 20261203, numRuns: 3000 },
+    );
+  });
+
+  it("a negative income row is never written off as rounding: the money in working is left out", () => {
+    // `amount` is signed money in the API, so a -£50 income row can reach the engine. Money in
+    // counts it (2,400 - 50 = 2,350), but only rows above £0 are parts, so the parts miss by £50.
+    // That is far over what rounding two amounts to the penny can produce (1p), so no "rounding"
+    // part may hide it: the parts stay as they are and the mismatch guard fires.
+    const bt = selectBudgetTotals([
+      {
+        id: "pay",
+        name: "Pay",
+        amount: 2400,
+        frequency: "monthly",
+        isIncome: true,
+        isEssential: false,
+        category: "income",
+      },
+      {
+        id: "refund",
+        name: "Refund",
+        amount: -50,
+        frequency: "monthly",
+        isIncome: true,
+        isEssential: false,
+        category: "income",
+      },
+    ]);
+    if (!isFigureKnown(bt)) throw new Error("expected a known budget");
+    expect(bt.value.income).toBe(2350);
+    const income = bt.value.workings.income;
+    if (!income || income.kind !== "sum") throw new Error("expected a money in sum");
+    expect(income.parts.map((p) => p.labelKey)).toEqual(["pay"]);
+    expect(income.notes ?? []).not.toContain(
+      "Each amount is rounded to the penny, so £50.00 of rounding makes the parts add up.",
+    );
+    expect(figureWorkingMismatch(income)).not.toBeNull();
+  });
+
+  it("left over can miss by 2p: money in and three rounded spending totals are 5 roundings", () => {
+    // Income 10.006 rounds up to 10.01; essentials, other spending and savings of 1.004 each round
+    // down to 1.00. Left over is rounded once from the rows: 10.006 - 3.012 = 6.994, so 6.99.
+    // 10.01 - 3.00 = 7.01, which is 2p over 6.99: the working states 2p of rounding.
+    const row = (id: string, amount: number, over: Record<string, unknown>) => ({
+      id,
+      name: id,
+      amount,
+      frequency: "monthly",
+      isIncome: false,
+      isEssential: false,
+      category: "expenses",
+      ...over,
+    });
+    const bt = selectBudgetTotals([
+      row("Pay", 10.006, { isIncome: true, category: "income" }),
+      row("Rent", 1.004, { isEssential: true, category: "housing" }),
+      row("Treats", 1.004, {}),
+      row("Saver", 1.004, { category: "savings" }),
+    ]);
+    if (!isFigureKnown(bt)) throw new Error("expected a known budget");
+    expect(bt.value.surplus).toBe(6.99);
+    expect(expectSumMatches(bt.value.workings.surplus, 6.99).text).toBe(
+      "£10.01 money in \u2212 £3.00 going out \u2212 £0.02 rounding = £6.99 left over each month. Money in is your income after tax. Going out is the bills, spending and savings in your budget. Each amount is rounded to the penny, so £0.02 of rounding makes the parts add up.",
     );
   });
 
