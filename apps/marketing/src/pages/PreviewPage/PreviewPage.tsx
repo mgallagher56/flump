@@ -2,7 +2,7 @@ import {
   BreathingRoomPreview,
   CheckInPreview,
   DashboardPreview,
-  Illustration,
+  DocumentIllustration,
   PreviewFrame,
 } from "@repo/ui";
 import type { SampleHouseholdKey } from "@repo/ui";
@@ -146,7 +146,7 @@ export const PreviewPage: FC = () => {
         <PreviewMoment
           id="checkin"
           link={{ to: "/features/accounts", label: "About accounts and the monthly check-in" }}
-          picture={<Illustration palette="orb" scene="check-in" size="sm" variant="document" />}
+          picture={<DocumentIllustration palette="orb" scene="check-in" size="sm" />}
           text="Spend a couple of minutes once a month updating or confirming your balances. Choose Update or No change to step through each sample account."
           title="Monthly check-in"
           tone="canvas"

@@ -1,4 +1,4 @@
-import { Button, Illustration } from "@repo/ui";
+import { Button, DocumentIllustration } from "@repo/ui";
 import { useRef } from "react";
 import type { FC } from "react";
 import { Helmet } from "react-helmet-async";
@@ -64,7 +64,7 @@ export const NotFoundPage: FC = () => {
               radius="showcase"
             >
               <div className={notFoundPicture} data-arrive-item="">
-                <Illustration palette="orb" scene="not-found" size="sm" variant="document" />
+                <DocumentIllustration palette="orb" scene="not-found" size="sm" />
               </div>
               <h1 className={notFoundHeading} data-arrive-item="" id="not-found-title">
                 {NOT_FOUND_COPY.heading}

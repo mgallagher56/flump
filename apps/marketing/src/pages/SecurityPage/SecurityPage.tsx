@@ -1,4 +1,4 @@
-import { Illustration } from "@repo/ui";
+import { DocumentIllustration } from "@repo/ui";
 import { useRef } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -105,7 +105,7 @@ const Facts: FC = () => {
           ))}
         </ul>
         <div className={splitPicture} data-arrive-item="">
-          <Illustration palette="orb" scene="security" size="md" variant="document" />
+          <DocumentIllustration palette="orb" scene="security" size="md" />
         </div>
       </div>
     </MarketingBand>
