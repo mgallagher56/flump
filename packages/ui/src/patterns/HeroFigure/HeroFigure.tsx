@@ -42,6 +42,11 @@ interface HeroFigureBaseProps {
   /** Engine-built working (W5 / G15). Takes precedence over free-text `explain`. */
   working?: FigureWorkingModel;
   /**
+   * Id for the working's popover body (and `-trigger` for its button), named for the figure
+   * ("savings-total-working"). Defaults to `{id}-working`.
+   */
+  workingId?: string;
+  /**
    * Marks the value as an estimate, inside the hero ("Unverified estimate"). Only for a page whose
    * answer is an estimate (take-home pay, an estimated tax bill, a calculator's result). Saved
    * figures such as net worth and balances never carry it. Not drawn when the value is unknown.
@@ -121,6 +126,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
   valueFormat,
   explain,
   working,
+  workingId,
   estimateLabel,
   delta,
   subline,
@@ -168,7 +174,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
           {label}
         </p>
         {working ? (
-          <FigureWorking id={`${id}-working`} working={working} />
+          <FigureWorking id={workingId ?? `${id}-working`} working={working} />
         ) : explain ? (
           <InfoTip term={label}>{explain}</InfoTip>
         ) : null}

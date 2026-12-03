@@ -307,4 +307,23 @@ describe("HeroFigure surface (G1; app redesign 2.3)", () => {
     );
     expect(screen.getByTestId("accounts-net-worth-working").textContent).toContain("£641,700");
   });
+
+  it("names the working by the figure when workingId is given", () => {
+    render(
+      <HeroFigure
+        label="Total savings"
+        value={21000}
+        working={{
+          kind: "sum",
+          figureLabel: "total savings",
+          parts: [{ labelKey: "a", label: "Saver", sign: "+", amount: 21000 }],
+          total: 21000,
+        }}
+        workingId="savings-total-working"
+      />,
+    );
+    const btn = screen.getByRole("button", { name: "How total savings is worked out" });
+    expect(btn.getAttribute("data-working-id")).toBe("savings-total-working");
+    expect(btn.id).toBe("savings-total-working-trigger");
+  });
 });
