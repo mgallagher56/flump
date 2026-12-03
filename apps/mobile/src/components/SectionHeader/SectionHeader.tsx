@@ -7,6 +7,12 @@ import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { Text, type TextRef } from "../Text";
 import { createStyles } from "./SectionHeader.styles";
 
+/** Hidden from a screen reader, as `ChartFigure`'s `SAID_BY_CHART`. */
+const SAID_ELSEWHERE = {
+  accessibilityElementsHidden: true,
+  importantForAccessibility: "no-hide-descendants",
+} as const;
+
 export interface SectionHeaderProps {
   /** Sentence case, names the section: "Your debts". Read as a heading. */
   title: string;
@@ -17,6 +23,11 @@ export interface SectionHeaderProps {
    * apricot for debt and never rose. Left out until a section's glyph is in the app's shapes.
    */
   tile?: { name: IconName; tone: IconTileTone };
+  /**
+   * The description is also said by a control below (a chart's spoken name carries it): drawn, but
+   * a screen reader skips it here so it is heard once. The account page's joint sentence.
+   */
+  descriptionSaidElsewhere?: boolean;
   /** The heading, so another control can move focus to it ("Update your details"). */
   headingRef?: Ref<TextRef>;
   testID?: string;
@@ -31,6 +42,7 @@ export function SectionHeader({
   title,
   description,
   tile,
+  descriptionSaidElsewhere = false,
   headingRef,
   testID = "section-header",
 }: SectionHeaderProps) {
@@ -44,7 +56,12 @@ export function SectionHeader({
           {title}
         </Text>
         {description ? (
-          <Text textStyle="body.sm" color="secondary">
+          <Text
+            textStyle="body.sm"
+            color="secondary"
+            testID={`${testID}-description`}
+            {...(descriptionSaidElsewhere ? SAID_ELSEWHERE : {})}
+          >
             {description}
           </Text>
         ) : null}
