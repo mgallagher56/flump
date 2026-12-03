@@ -289,7 +289,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
             <p class="prose">Changes no layout, timing or reading order.</p>
             <ul class="plain-list">
               <li>Glass card surfaces on cards holding no figure</li>
-              <li>The still grain, the stamps and the lit edges of cards and buttons</li>
+              <li>Still textures: the grain, the stamps and lit edges</li>
               <li>Still document pictures</li>
               <li>Crisp focus rings and quiet hover lights</li>
             </ul>
@@ -346,7 +346,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
           <article class="card">
             <h3 class="card-title">The orbs' drift and "Pause motion"</h3>
             <p class="prose">
-              The web app has one motion that runs on its own: the orbs in a page header drift a few pixels towards the middle of their group and back, growing by 2.5 to 5%, over ${driftSeconds} seconds with a soft ease in and out. Each orb is on its own phase, and only their position and size change, so nothing on the page moves with them. Wherever orbs move, the top bar's first action is a "Pause motion" button. Pressing it returns the orbs to rest, shows its state to screen readers and is remembered on the device, as the theme is, under the same choice as the website's "Reduce motion". Between 1024 and 1279 pixels wide it shows as a 44 pixel icon button that keeps the same name, so the navigation still fits.
+              The web app has one motion that runs on its own: the orbs in a page header drift a few pixels towards the middle of their group and back, growing by 2.5 to 5%, over ${driftSeconds} seconds with a soft ease in and out. Each orb is on its own phase, and only their position and size change, so nothing on the page moves with them. Wherever orbs move, the top bar's first action is a "Pause motion" button. Pressing it returns the orbs to rest, shows its state to screen readers and is remembered on the device, as the theme is, under the same choice as the website's "Reduce motion". Below 768 pixels, and between 1024 and 1279 pixels so the navigation still fits, it shows as a 44 pixel icon button that keeps the same name.
             </p>
             <p class="prose">
               The orbs also stand still while they are off screen or the tab is hidden. When the device asks for reduced motion they rest from the start and the button is not shown, since there is nothing to pause.
