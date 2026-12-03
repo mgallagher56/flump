@@ -1,5 +1,6 @@
 import type { ColorKey } from "@flump/tokens/native";
 import { StyleSheet } from "react-native";
+import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
 import type { Theme } from "../../theme/ThemeProvider";
 import type { FixedTextStyleKey } from "../../theme/textStyle";
 
@@ -138,7 +139,7 @@ export const createStyles = (theme: Theme) => {
       justifyContent: "center",
       gap: theme.spacing["2"],
       borderRadius: theme.radii.xl,
-      borderWidth: 1.5,
+      borderWidth: CONTROL_BORDER_WIDTH,
       borderColor: "transparent",
       paddingVertical: theme.spacing["2"],
     },
