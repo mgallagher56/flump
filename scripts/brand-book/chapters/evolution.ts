@@ -318,6 +318,17 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
             </p>
             ${renderProvenanceComment("STYLE-GUIDE 2.7, 11.1, 14 (W2, 3 Dec 2026); UX-GUIDELINES C6, AT3; data-viz.md")}
           </article>
+
+          <article class="timeline-entry">
+            <div class="timeline-head">
+              <span class="pill num">3 December 2026</span>
+              <h3 class="card-title">App redesign W3: paper documents on the first screens</h3>
+            </div>
+            <p class="prose">
+              Shared paper document pictures replaced flat scenes in web empty states, onboarding, the terms screen and app error pages. Spacing inside <code>DOCUMENT_SPACING</code> grew the paper canvases instead of shrinking labels below 12 pixels, <code>not-found-app</code> added Home and Accounts destination tabs with one still sky orb, and onboarding gained uncropped step art with a 280ms entrance that stops under reduced motion.
+            </p>
+            ${renderProvenanceComment("STYLE-GUIDE 8.2, 8.3, 11.1, 14 (3 Dec 2026); PRODUCTION-PLAN A5, A6, A11 to A13, G9, G10, G12")}
+          </article>
         </div>
       </div>
     </div>
