@@ -222,6 +222,7 @@ export function extractCopyStrings(source: string, fileName = "file.tsx"): Array
       return;
     }
 
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- build script over repo files; constant pattern, linear
     const value = stringValue(node);
     if (value !== undefined) {
       if (parent?.type === "JSXAttribute") {

@@ -56,6 +56,7 @@ function scanSource(file: string, source: string): Array<Offence> {
       continue;
     }
     lines.forEach((text, index) => {
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- test-time scan of repo source; pattern linear, not user input
       if (rule.pattern.test(text)) {
         offences.push({ rule: rule.id, line: index + 1 });
       }

@@ -277,6 +277,7 @@ export function asFiniteNumber(value: unknown, field: string, ctx: ProviderCallC
   if (typeof value === "number" && Number.isFinite(value)) {
     return value;
   }
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, unnested pattern; linear on provider amount strings
   if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value.trim())) {
     return Number(value);
   }
