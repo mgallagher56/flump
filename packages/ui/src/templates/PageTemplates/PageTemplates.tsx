@@ -28,17 +28,7 @@ import { Switch } from "../../primitives/Switch/Switch";
 import { Table, TBody, Td, THead, Th } from "../../primitives/Table/Table";
 import { Tabs } from "../../primitives/Tabs/Tabs";
 import { TextInput } from "../../primitives/TextInput/TextInput";
-import { PageBody } from "./PageBody";
-
-// The page building blocks live in `PageBody.tsx`, so a page shell that renders them (the web app's
-// error boundary) loads none of the templates' sample figures or finance engine code.
-export {
-  PageBody,
-  type PageBodyProps,
-  PageSkeleton,
-  type PageSkeletonProps,
-} from "./PageBody";
-
+import { PageBody } from "./PageTemplates.pageBody";
 import {
   buttonRow,
   cardHeader,
@@ -75,6 +65,15 @@ import {
   toolStack,
   wrapCell,
 } from "./PageTemplates.styles";
+
+// The page building blocks live in `PageTemplates.pageBody.tsx`, so a page shell that renders them
+// (the web app's error boundary) loads none of the templates' sample figures or engine code.
+export {
+  PageBody,
+  type PageBodyProps,
+  PageSkeleton,
+  type PageSkeletonProps,
+} from "./PageTemplates.pageBody";
 
 /**
  * Page templates: compositions of the kit that anchor visual regression and show how a screen is
