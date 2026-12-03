@@ -1371,8 +1371,8 @@ describe("all FigureWorking builders beside real engine functions", () => {
     const close = selectSafeToSpend(
       { status: "unknown", missing: ["annualSalary"] },
       [
-        row("Pay", 1800.4, { isIncome: true, isEssential: false, category: "income" }),
-        row("Rent", 1800.45, { category: "housing" }),
+        budgetRow("Pay", 1800.4, { isIncome: true, isEssential: false, category: "income" }),
+        budgetRow("Rent", 1800.45, { isEssential: true, category: "housing" }),
       ],
       new PortfolioSnapshot([], []),
     );
