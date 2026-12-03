@@ -16,11 +16,16 @@ type Listener = (on: boolean) => void;
 let listeners: Record<string, Listener[]>;
 let reduceTransparency: boolean;
 let highContrast: boolean;
+let darkerColours: boolean;
 
 beforeEach(() => {
   listeners = {};
   reduceTransparency = false;
   highContrast = false;
+  darkerColours = false;
+  jest
+    .spyOn(AccessibilityInfo, "isDarkerSystemColorsEnabled")
+    .mockImplementation(() => Promise.resolve(darkerColours));
   jest
     .spyOn(AccessibilityInfo, "isReduceTransparencyEnabled")
     .mockImplementation(() => Promise.resolve(reduceTransparency));
@@ -135,6 +140,16 @@ describe("GrainLayer", () => {
       for (const listener of listeners.highTextContrastChanged ?? []) listener(true);
     });
     expect(tiles()).toHaveLength(0);
+  });
+
+  it("draws nothing under iOS Increase contrast, and comes back when it is turned off", async () => {
+    darkerColours = true;
+    await renderMeasured(100, 100);
+    expect(tiles()).toHaveLength(0);
+    await act(async () => {
+      for (const listener of listeners.darkerSystemColorsChanged ?? []) listener(false);
+    });
+    expect(tiles()).toHaveLength(1);
   });
 
   it("draws nothing when the setting cannot be read", async () => {

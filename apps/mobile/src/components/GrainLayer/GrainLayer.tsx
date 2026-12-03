@@ -16,14 +16,16 @@ export interface GrainLayerProps {
 }
 
 /**
- * True when the phone asks for plainer surfaces: Reduce transparency on iOS, High contrast text on
- * Android (the native match for web's forced colours, G1). Read once and heard on change. Starts
+ * True when the phone asks for plainer surfaces: Reduce transparency or Increase contrast on iOS,
+ * High contrast text on Android (the native match for web's forced colours and `prefers-contrast`,
+ * G1). Read once and heard on change. Starts
  * true, so a person with the setting on never sees the grain flash before the answer arrives. The
  * header orbs (`OrbGroup`) go with the grain under the same settings.
  */
 export function usePlainSurfaces(): boolean {
   const [reduceTransparency, setReduceTransparency] = useState<boolean | null>(null);
   const [highContrast, setHighContrast] = useState<boolean | null>(null);
+  const [darkerColours, setDarkerColours] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
     const settle = (set: (on: boolean) => void) => (on: boolean) => {
@@ -38,6 +40,10 @@ export function usePlainSurfaces(): boolean {
       settle(setHighContrast),
       settle(() => setHighContrast(true)),
     );
+    AccessibilityInfo.isDarkerSystemColorsEnabled().then(
+      settle(setDarkerColours),
+      settle(() => setDarkerColours(true)),
+    );
     const transparency = AccessibilityInfo.addEventListener(
       "reduceTransparencyChanged",
       settle(setReduceTransparency),
@@ -46,13 +52,18 @@ export function usePlainSurfaces(): boolean {
       "highTextContrastChanged",
       settle(setHighContrast),
     );
+    const darker = AccessibilityInfo.addEventListener(
+      "darkerSystemColorsChanged",
+      settle(setDarkerColours),
+    );
     return () => {
       live = false;
       transparency.remove();
       contrast.remove();
+      darker.remove();
     };
   }, []);
-  return reduceTransparency !== false || highContrast !== false;
+  return reduceTransparency !== false || highContrast !== false || darkerColours !== false;
 }
 
 /**
