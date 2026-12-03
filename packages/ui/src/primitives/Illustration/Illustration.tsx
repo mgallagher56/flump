@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { useSceneSettle } from "../../hooks/useSceneSettle";
-import { DocumentIllustration } from "./Illustration.documentIllustration";
-import type { DocumentIllustrationOwnProps } from "./Illustration.documentIllustration";
+import { DocumentIllustration } from "../DocumentIllustration/DocumentIllustration";
+import type { DocumentIllustrationOwnProps } from "../DocumentIllustration/DocumentIllustration";
 import { SceneShapeList, sceneDefinitions } from "./Illustration.scenes";
 import type { IllustrationScene } from "./Illustration.scenes";
 import { illustrationRecipe } from "./Illustration.scenes.styles";

@@ -353,9 +353,9 @@ Detail and the migration table: [`docs/design/e15/iconography.md`](../design/e15
 
 ## 8. Illustration
 
-Flump has two picture styles, drawn by the one `Illustration` primitive:
+Flump has two picture styles, drawn by the one `Illustration` primitive (`DocumentIllustration` draws a document card on its own, so a page without flat scenes never loads them):
 
-- **Document cards** (section 8.3, owner, 27 Nov 2026): tilted cards and paper documents (a bank card, a payslip, a budget slip, a statement, a calendar page, a ticket) with sample content and an "Example" tag. The marketing site uses them now. The web app switched its empty states, onboarding, terms and error pages to them in W3 (check-in follows in W4); mobile adopts them in M2 (Q7).
+- **Document cards** (section 8.3, owner, 27 Nov 2026): tilted cards and paper documents (a bank card, a payslip, a budget slip, a statement, a calendar page, a ticket) with sample content and an "Example" tag. The marketing site uses them now. The web app switched its empty states, onboarding, terms and error pages to them in W3, and its check-in in W4; mobile adopts them in M2 (Q7).
 - **Flat scenes** (section 8.1, E17): flat shapes on a ground line. Mobile keeps them until M2; remaining web spots without a drawn document card use no automatic picture.
 
 Rules for both styles:

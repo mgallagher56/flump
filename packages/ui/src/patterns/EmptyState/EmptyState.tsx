@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from "react";
 import { useSceneSettle } from "../../hooks/useSceneSettle";
-import { DocumentIllustration } from "../../primitives/Illustration/Illustration.documentIllustration";
+import { DocumentIllustration } from "../../primitives/DocumentIllustration/DocumentIllustration";
 import type { DocumentScene } from "../../primitives/Illustration/Illustration.documents";
 import { useOrbArea } from "../OrbGroup/OrbGroup";
 import type { OrbArea } from "../OrbGroup/OrbGroup";
