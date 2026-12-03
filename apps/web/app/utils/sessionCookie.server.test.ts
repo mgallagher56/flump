@@ -15,7 +15,9 @@ const env = { WORKOS_COOKIE_PASSWORD: secret, WORKOS_COOKIE_NAME: "wos-session" 
 const cookieFor = async (data: Record<string, string>, name = "wos-session", key = secret) => {
   const storage = createCookieSessionStorage({ cookie: { name, secrets: [key] } });
   const session = await storage.getSession();
-  for (const [k, v] of Object.entries(data)) session.set(k, v);
+  for (const [k, v] of Object.entries(data)) {
+    session.set(k, v);
+  }
   return (await storage.commitSession(session)).split(";")[0];
 };
 

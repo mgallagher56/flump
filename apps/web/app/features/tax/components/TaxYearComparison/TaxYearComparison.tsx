@@ -12,7 +12,8 @@ import {
   useTableFilter,
 } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { type FC, Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
+import type { FC, ReactNode } from "react";
 import { NotSet } from "~/features/feedback/components/NotSet";
 import {
   groupRow,
@@ -41,7 +42,7 @@ const field =
   (r: TaxCalculationResult | undefined) =>
     r ? gbp(r[key] as number | undefined, negate) : "Not set";
 
-const GROUPS: Array<{ heading: string; lines: Line[] }> = [
+const GROUPS: Array<{ heading: string; lines: Array<Line> }> = [
   {
     heading: "Rental property (whole property)",
     lines: [
@@ -95,7 +96,7 @@ const GROUPS: Array<{ heading: string; lines: Line[] }> = [
 ];
 
 export interface TaxYearComparisonProps {
-  years: string[];
+  years: Array<string>;
   selectedYear: string;
   results: Record<string, TaxCalculationResult>;
   /** False when no salary is saved, so the salary line shows the "add your salary" prompt. */

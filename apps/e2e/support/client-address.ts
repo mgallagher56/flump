@@ -71,16 +71,18 @@ const LINK_SPEC_BASE = 40;
 const LINK_SPEC_SLOTS = 60; // 192.0.2.40 to .99: below the chromium workers' .100 upwards.
 export const LINK_SPEC_DIR = join(import.meta.dirname, "../tests/links");
 
-export function linkSpecFiles(dir: string = LINK_SPEC_DIR): string[] {
+export function linkSpecFiles(dir: string = LINK_SPEC_DIR): Array<string> {
   return readdirSync(dir)
     .filter((name) => name.endsWith(".spec.ts"))
     .sort();
 }
 
 /** The address for one link spec file, given its path (pass `import.meta.filename`). */
-export function linkSpecAddress(specPath: string, files: string[] = linkSpecFiles()): string {
+export function linkSpecAddress(specPath: string, files: Array<string> = linkSpecFiles()): string {
   const index = files.indexOf(basename(specPath));
-  if (index < 0) throw new Error(`${basename(specPath)} is not a link spec in tests/links`);
+  if (index < 0) {
+    throw new Error(`${basename(specPath)} is not a link spec in tests/links`);
+  }
   if (index >= LINK_SPEC_SLOTS) {
     throw new Error(`More than ${LINK_SPEC_SLOTS} link spec files: widen the address range`);
   }

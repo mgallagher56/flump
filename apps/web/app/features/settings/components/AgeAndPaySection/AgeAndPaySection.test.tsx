@@ -3,7 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { DEFAULT_PROFILE, type UserProfile } from "~/hooks/useUserProfile";
+import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
+import type { UserProfile } from "~/hooks/useUserProfile";
 import {
   AGE_AND_PAY_SAVE_FAILED,
   AGE_AND_PAY_SAVED_MESSAGE,
@@ -36,7 +37,7 @@ const NOW = new Date("2026-11-18T12:00:00Z");
 const SAVED: UserProfile = {
   ...DEFAULT_PROFILE,
   birthYear: 1986,
-  annualSalary: 52000,
+  annualSalary: 52_000,
   pensionPercent: 6,
   pensionEmployerPercent: 4,
 };
@@ -139,7 +140,7 @@ describe("<AgeAndPaySection />", () => {
     const { salary, onSave } = setup();
     fireEvent.change(salary, { target: { value: "60000" } });
     fireEvent.blur(salary);
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ annualSalary: 60000 }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ annualSalary: 60_000 }));
   });
 
   it("saves both pension rates together once one is entered, after leaving the pair", async () => {
@@ -236,7 +237,7 @@ describe("<AgeAndPaySection />", () => {
   });
 
   it("round-trips a typed £100 a month to the penny, showing the rate to two places", async () => {
-    const { onSave } = setup({ ...SAVED, annualSalary: 37260 });
+    const { onSave } = setup({ ...SAVED, annualSalary: 37_260 });
     fireEvent.mouseDown(screen.getByRole("tab", { name: "£ a month" }));
     fireEvent.click(screen.getByRole("tab", { name: "£ a month" }));
     const own = screen.getByLabelText("Your pension contribution (£ a month)") as HTMLInputElement;
@@ -260,11 +261,11 @@ describe("<AgeAndPaySection />", () => {
   it("shows a stored 3.2206% as £100 a month after a reload, with no typed text kept", () => {
     // Fresh mount from the stored rate only: 37,260 × 0.032206 ÷ 12 = £99.9996, shown as £100.
     // At two places (3.22%) it would be 37,260 × 0.0322 ÷ 12 = £99.98.
-    setup({ ...SAVED, annualSalary: 37260, pensionPercent: 3.2206 });
+    setup({ ...SAVED, annualSalary: 37_260, pensionPercent: 3.2206 });
     fireEvent.mouseDown(screen.getByRole("tab", { name: "£ a month" }));
     fireEvent.click(screen.getByRole("tab", { name: "£ a month" }));
     const own = screen.getByLabelText("Your pension contribution (£ a month)") as HTMLInputElement;
-    expect(Number(own.value.replace(/,/g, ""))).toBe(100);
+    expect(Number(own.value.replaceAll(",", ""))).toBe(100);
   });
 
   it("turns off pounds a month without a saved salary and says why", () => {

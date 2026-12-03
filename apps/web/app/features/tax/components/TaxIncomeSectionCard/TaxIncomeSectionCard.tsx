@@ -1,12 +1,10 @@
-import {
-  getRecordAnnualTotalForTaxYear,
-  isRecordActiveInTaxYear,
-  type TaxRecord,
-  type TaxSource,
-} from "@flump/finance-engine";
+import { getRecordAnnualTotalForTaxYear, isRecordActiveInTaxYear } from "@flump/finance-engine";
+import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 import { Icon, IconTile, Money } from "@repo/ui";
-import { ChevronRight, type LucideIcon } from "lucide-react";
-import { type FC, useMemo } from "react";
+import { ChevronRight } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useMemo } from "react";
+import type { FC } from "react";
 import { Link } from "react-router";
 import { sourcePagePath } from "../../source-pages";
 import {
@@ -28,7 +26,7 @@ export interface TaxIncomeSectionCardProps {
   source: TaxSource;
   title: string;
   icon: LucideIcon;
-  records: TaxRecord[];
+  records: Array<TaxRecord>;
   selectedTaxYear: string;
   /**
    * Show the income less expenses. Default true. False when this is the only source outside PAYE,
@@ -66,7 +64,9 @@ export const TaxIncomeSectionCard: FC<TaxIncomeSectionCardProps> = ({
   );
 
   const count = sectionRecords.length;
-  if (count === 0) return null;
+  if (count === 0) {
+    return null;
+  }
 
   return (
     <li

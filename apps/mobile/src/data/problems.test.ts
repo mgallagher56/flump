@@ -3,7 +3,9 @@ import { classifyApiError } from "./problems";
 
 const err = (kind: BackendError["kind"], code?: string) => {
   const e = new BackendError(kind, "/accounts");
-  if (code) e.code = code;
+  if (code) {
+    e.code = code;
+  }
   return e;
 };
 

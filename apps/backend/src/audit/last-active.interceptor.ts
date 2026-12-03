@@ -1,10 +1,5 @@
-import {
-  type CallHandler,
-  type ExecutionContext,
-  Injectable,
-  Logger,
-  type NestInterceptor,
-} from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
+import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import type { Observable } from "rxjs";
 import type { DataSource } from "typeorm";
@@ -32,7 +27,9 @@ export class LastActiveInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (context.getType() === "http") {
       const userId = context.switchToHttp().getRequest<{ user?: { id?: unknown } }>()?.user?.id;
-      if (typeof userId === "string" && userId.length > 0) void this.touch(userId);
+      if (typeof userId === "string" && userId.length > 0) {
+        void this.touch(userId);
+      }
     }
     return next.handle();
   }
@@ -40,8 +37,12 @@ export class LastActiveInterceptor implements NestInterceptor {
   /** Marks the user active; resolves to whether a query ran. Never throws. */
   async touch(userId: string, now: number = Date.now()): Promise<boolean> {
     const last = this.markedAt.get(userId);
-    if (last !== undefined && now - last < DAY_MS) return false;
-    if (this.markedAt.size >= MAX_CACHED_USERS) this.markedAt.clear();
+    if (last !== undefined && now - last < DAY_MS) {
+      return false;
+    }
+    if (this.markedAt.size >= MAX_CACHED_USERS) {
+      this.markedAt.clear();
+    }
     this.markedAt.set(userId, now);
     try {
       await this.dataSource.query(

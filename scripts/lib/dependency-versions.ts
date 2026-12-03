@@ -12,17 +12,17 @@ export type WorkspaceManifest = {
 
 export type Mismatch = {
   name: string;
-  versions: { dir: string; version: string }[];
+  versions: Array<{ dir: string; version: string }>;
 };
 
 /** Packages that are deliberately allowed to differ between workspaces. Keep empty unless there is a reason. */
 export const ALLOWED_MISMATCHES: Record<string, string> = {};
 
 export function findMismatches(
-  workspaces: WorkspaceManifest[],
+  workspaces: Array<WorkspaceManifest>,
   allow: Record<string, string> = ALLOWED_MISMATCHES,
-): Mismatch[] {
-  const byName = new Map<string, { dir: string; version: string }[]>();
+): Array<Mismatch> {
+  const byName = new Map<string, Array<{ dir: string; version: string }>>();
   for (const { dir, manifest } of workspaces) {
     for (const section of COMPARED_SECTIONS) {
       for (const [name, version] of Object.entries(manifest[section] ?? {})) {
@@ -32,12 +32,18 @@ export function findMismatches(
       }
     }
   }
-  const out: Mismatch[] = [];
+  const out: Array<Mismatch> = [];
   for (const [name, entries] of [...byName].sort(([a], [b]) => a.localeCompare(b))) {
-    if (name in allow) continue;
+    if (name in allow) {
+      continue;
+    }
     // Compare every declaration, so one workspace listing a package in two sections with different versions is caught too.
-    if (new Set(entries.map((e) => e.dir)).size < 2 && entries.length < 2) continue;
-    if (new Set(entries.map((e) => e.version)).size < 2) continue;
+    if (new Set(entries.map((e) => e.dir)).size < 2 && entries.length < 2) {
+      continue;
+    }
+    if (new Set(entries.map((e) => e.version)).size < 2) {
+      continue;
+    }
     const unique = new Map(entries.map((e) => [`${e.dir}\0${e.version}`, e]));
     out.push({
       name,
@@ -49,13 +55,17 @@ export function findMismatches(
   return out;
 }
 
-export function readWorkspaces(root: string): WorkspaceManifest[] {
+export function readWorkspaces(root: string): Array<WorkspaceManifest> {
   const dirs = ["."];
   for (const group of ["apps", "packages"]) {
     const base = join(root, group);
-    if (!existsSync(base)) continue;
+    if (!existsSync(base)) {
+      continue;
+    }
     for (const e of readdirSync(base, { withFileTypes: true })) {
-      if (e.isDirectory()) dirs.push(`${group}/${e.name}`);
+      if (e.isDirectory()) {
+        dirs.push(`${group}/${e.name}`);
+      }
     }
   }
   return dirs
@@ -66,7 +76,7 @@ export function readWorkspaces(root: string): WorkspaceManifest[] {
     }));
 }
 
-export function formatMismatches(mismatches: Mismatch[]): string {
+export function formatMismatches(mismatches: Array<Mismatch>): string {
   return mismatches
     .map((m) => `  ${m.name}\n${m.versions.map((v) => `    ${v.dir}: ${v.version}`).join("\n")}`)
     .join("\n");

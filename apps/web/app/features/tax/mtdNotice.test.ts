@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { checkMtdQualifyingIncome, type TaxRecordFields } from "@flump/finance-engine";
+import { checkMtdQualifyingIncome } from "@flump/finance-engine";
+import type { TaxRecordFields } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import { mtdNoticeCopy, mtdNoticePosition } from "./mtdNotice";
 
@@ -20,7 +21,9 @@ const record = (fields: Partial<TaxRecordFields>): TaxRecordFields => ({
 
 const copyFor = (amount: number, date: string, taxYear: string) => {
   const check = checkMtdQualifyingIncome([record({ amount, date })], taxYear, "2026-11-25");
-  if (!check) throw new Error("fixture: measured year");
+  if (!check) {
+    throw new Error("fixture: measured year");
+  }
   return mtdNoticeCopy({ kind: "over", check });
 };
 

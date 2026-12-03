@@ -1,12 +1,11 @@
 import type { UkTaxRegion } from "./types.js";
 import {
   dividendBandLimits,
-  type IncomeTaxBandLimit,
   incomeTaxBandLimits,
   propertyRatesFor,
-  type UkTaxYearRules,
   ukIncomeTaxBandLimits,
 } from "./uk-tax-year.js";
+import type { IncomeTaxBandLimit, UkTaxYearRules } from "./uk-tax-year.js";
 
 /**
  * Where the Personal Allowance is set against income (ITA 2007 s.25(2)): "in the way which will
@@ -55,7 +54,7 @@ export function allowanceGoesToOtherIncomeFirst(rules: UkTaxYearRules): boolean 
 }
 
 /** Tax on the slice [lo, hi] of taxable income, at each band's rate. */
-function taxBetween(bands: readonly IncomeTaxBandLimit[], lo: number, hi: number): number {
+function taxBetween(bands: ReadonlyArray<IncomeTaxBandLimit>, lo: number, hi: number): number {
   let tax = 0;
   for (const band of bands) {
     tax += band.rate * Math.max(0, Math.min(hi, band.upper) - Math.max(lo, band.lower));
@@ -145,12 +144,20 @@ export function allocatePersonalAllowance(
     ...ukBands.map((b) => b.lower),
   ];
   const kLines = [0, savings, psa];
-  const points: [number, number][] = [];
+  const points: Array<[number, number]> = [];
   for (const n of nLines) {
-    for (const m of mLines) points.push(place(n, m));
-    for (const k of kLines) points.push(place(n, n + k));
+    for (const m of mLines) {
+      points.push(place(n, m));
+    }
+    for (const k of kLines) {
+      points.push(place(n, n + k));
+    }
   }
-  for (const m of mLines) for (const k of kLines) points.push(place(m - k, m));
+  for (const m of mLines) {
+    for (const k of kLines) {
+      points.push(place(m - k, m));
+    }
+  }
   // Sorted by n, then m: the first point is today's order (the least taxable non-savings income,
   // then the least taxable savings), and each later point gives less allowance to non-savings,
   // then to savings. So keeping the first point strictly lower picks, among equal lowest, the one

@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vite-plus/test";
 import { safeRedirect, useMatchesData, validateEmail } from "./utils";
 
 const matches = vi.hoisted(() => ({
-  current: [{ id: "home", data: { page: "first" } }] as { id: string; data: unknown }[],
+  current: [{ id: "home", data: { page: "first" } }] as Array<{ id: string; data: unknown }>,
 }));
 
 vi.mock("react-router", () => ({ useMatches: () => matches.current }));

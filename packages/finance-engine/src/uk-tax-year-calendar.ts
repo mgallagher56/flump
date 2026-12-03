@@ -6,13 +6,8 @@
  * it without importing each other. uk-tax-year.ts re-exports the public names.
  */
 
-import {
-  PROVISIONAL_UK_TAX_YEARS,
-  SUPPORTED_UK_TAX_YEARS,
-  type UkProvisionalTaxYear,
-  type UkRatesYear,
-  type UkTaxYear,
-} from "./types.js";
+import { PROVISIONAL_UK_TAX_YEARS, SUPPORTED_UK_TAX_YEARS } from "./types.js";
+import type { UkProvisionalTaxYear, UkRatesYear, UkTaxYear } from "./types.js";
 
 // ---------------------------------------------------------------------------
 // Errors
@@ -51,7 +46,9 @@ function yearLabel(startYear: number): string {
  */
 export function getUkTaxYearForDate(isoDate: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
-  if (!match) throw new RangeError(`Not an ISO date (YYYY-MM-DD): "${isoDate}"`);
+  if (!match) {
+    throw new RangeError(`Not an ISO date (YYYY-MM-DD): "${isoDate}"`);
+  }
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
@@ -96,12 +93,12 @@ export function addUkCalendarMonths(start: Date, months: number): Date {
 }
 
 export function isSupportedUkTaxYear(year: string): year is UkTaxYear {
-  return (SUPPORTED_UK_TAX_YEARS as readonly string[]).includes(year);
+  return (SUPPORTED_UK_TAX_YEARS as ReadonlyArray<string>).includes(year);
 }
 
 /** A year whose tables are held but which is not supported yet (2027/28: announced, not yet law). */
 export function isProvisionalUkTaxYear(year: string): year is UkProvisionalTaxYear {
-  return (PROVISIONAL_UK_TAX_YEARS as readonly string[]).includes(year);
+  return (PROVISIONAL_UK_TAX_YEARS as ReadonlyArray<string>).includes(year);
 }
 
 export function isUkRatesYear(year: string): year is UkRatesYear {
@@ -111,7 +108,9 @@ export function isUkRatesYear(year: string): year is UkRatesYear {
 /** Current UK tax year (UK calendar date). Throws if the year is not supported. */
 export function getCurrentUkTaxYear(now: Date = new Date()): UkTaxYear {
   const year = getUkTaxYearForDate(getUkCalendarDate(now));
-  if (!isSupportedUkTaxYear(year)) throw new UnsupportedUkTaxYearError(year);
+  if (!isSupportedUkTaxYear(year)) {
+    throw new UnsupportedUkTaxYearError(year);
+  }
   return year;
 }
 
@@ -170,7 +169,9 @@ export function getUkTaxYearContext(now: Date = new Date()): UkTaxYearContext {
  * its own rates: provisional when that year is provisional, else no notice.
  */
 export function ratesContextForYear(year: string, today: UkTaxYearContext): UkTaxYearContext {
-  if (year === today.ratesYear || !isSupportedUkTaxYear(year)) return today;
+  if (year === today.ratesYear || !isSupportedUkTaxYear(year)) {
+    return today;
+  }
   return isProvisionalUkTaxYear(year)
     ? { calendarYear: year, ratesYear: year, isFallback: false, kind: "provisional" }
     : { calendarYear: year, ratesYear: year, isFallback: false };

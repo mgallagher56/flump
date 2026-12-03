@@ -1,12 +1,13 @@
 import { CurrencyInput, controlProps, FormField, RadioCardGroup } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine";
-import { type HousingStatus, type OnboardingValues, ownsHome, STEP_LABELS } from "../../types";
+import { ownsHome, STEP_LABELS } from "../../types";
+import type { HousingStatus, OnboardingValues } from "../../types";
 import { StepFrame } from "../StepFrame";
 import { housingStepRecipe } from "./HousingStep.styles";
 
 /** Four answers with equal weight, in a fixed order. None is picked until the person picks one. */
-export const HOUSING_OPTIONS: { value: HousingStatus; label: string }[] = [
+export const HOUSING_OPTIONS: Array<{ value: HousingStatus; label: string }> = [
   { value: "renting", label: "Renting" },
   { value: "mortgage", label: "Paying a mortgage" },
   { value: "own_outright", label: "Own with no mortgage" },

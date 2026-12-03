@@ -5,7 +5,7 @@ import { StaticRouter } from "react-router-dom";
 
 export interface ServerEntryConfig {
   App: React.ComponentType;
-  providers?: React.ComponentType<{ children: React.ReactNode }>[];
+  providers?: Array<React.ComponentType<{ children: React.ReactNode }>>;
   /** Maps a request URL to the HTTP status of the response. Defaults to 200. */
   resolveStatus?: (url: string) => number;
 }

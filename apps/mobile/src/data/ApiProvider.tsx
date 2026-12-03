@@ -4,8 +4,10 @@
  * data hook then reports an error instead of calling anything.
  */
 import type { ApiClient } from "@flump/api-client";
-import { focusManager, type QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext, useEffect } from "react";
+import { focusManager, QueryClientProvider } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
+import { createContext, useContext, useEffect } from "react";
+import type { ReactNode } from "react";
 import { AppState } from "react-native";
 
 const ApiContext = createContext<ApiClient | null>(null);
@@ -23,7 +25,9 @@ export function ApiProvider({
   children: ReactNode;
 }) {
   useEffect(() => {
-    if (!signedIn) queryClient.clear();
+    if (!signedIn) {
+      queryClient.clear();
+    }
   }, [signedIn, queryClient]);
   // Back in the foreground counts as focus: stale reads are fetched again, and screens that read
   // today's date (the check-in row) render again with it.

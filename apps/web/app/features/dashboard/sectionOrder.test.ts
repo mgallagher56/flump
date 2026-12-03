@@ -26,7 +26,7 @@ describe("sectionOrder", () => {
     const ticked = ["accounts", "budget", "debt", "pension", "tax"] as const;
     const rows = orderSections(["accounts", "budget", "debt", "savings", "pension", "tax"], order);
     const shown = selectSectionCards([...ticked], order);
-    expect(shown).toEqual(rows.filter((k) => (ticked as readonly string[]).includes(k)));
+    expect(shown).toEqual(rows.filter((k) => (ticked as ReadonlyArray<string>).includes(k)));
   });
 });
 

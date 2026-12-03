@@ -1,5 +1,6 @@
 import "reflect-metadata";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
@@ -9,10 +10,10 @@ import {
   explainHotQuery,
   HOT_QUERIES,
   planNodes,
-  type SeedScale,
   seedHotQueryData,
   userIdFor,
 } from "../testing/hotQueries";
+import type { SeedScale } from "../testing/hotQueries";
 
 // Plan BE-02 acceptance: EXPLAIN shows index scans for the audit's query shapes (H7). Migrates a
 // throwaway schema, seeds enough users that one user's rows are a small slice of each table, and
@@ -64,7 +65,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     }, 60_000);
 
     afterAll(async () => {
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
     it.each(HOT_QUERIES.map((q) => [q.name, q] as const))(

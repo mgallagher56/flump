@@ -36,7 +36,7 @@ export const AnnualAllowancePill: FC<AnnualAllowancePillProps> = ({
   contributingAccounts,
 }) => {
   const isIsa = type === "isa";
-  const limit = customLimit ?? (isIsa ? 20000 : 60000);
+  const limit = customLimit ?? (isIsa ? 20_000 : 60_000);
   const used = Math.max(0, Math.min(currentAmount, limit));
   const remaining = Math.max(0, limit - used);
   const percentage = Math.min(100, (used / limit) * 100);

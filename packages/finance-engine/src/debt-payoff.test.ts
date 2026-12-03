@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 describe("debt-payoff module", () => {
-  const sampleDebts: DebtItem[] = [
+  const sampleDebts: Array<DebtItem> = [
     {
       id: "cc-1",
       name: "Barclaycard Platinum",
@@ -50,7 +50,7 @@ describe("debt-payoff module", () => {
     {
       id: "student-loan",
       name: "Student Finance England Plan 2",
-      balanceGbp: 42000,
+      balanceGbp: 42_000,
       interestRateApr: 7.1,
       minimumPaymentGbp: 100,
       debtType: "student_loan",
@@ -122,14 +122,14 @@ describe("debt-payoff module", () => {
       return { interest, months, bal };
     }
 
-    const debt = (balanceGbp: number, apr: number, min: number): DebtItem[] => [
+    const debt = (balanceGbp: number, apr: number, min: number): Array<DebtItem> => [
       { id: "d", name: "D", balanceGbp, interestRateApr: apr, minimumPaymentGbp: min },
     ];
 
     it("10000 at 24.9% with minimum 5 is BALANCE_GROWING with null debtFreeDate", () => {
       // Derivation: monthly interest = 10000 * 24.9/1200 = 207.50 > 5 payment, so the balance
       // grows every month and never clears.
-      const res = calculateDebtSchedule(debt(10000, 24.9, 5), 0, "AVALANCHE", {
+      const res = calculateDebtSchedule(debt(10_000, 24.9, 5), 0, "AVALANCHE", {
         referenceDate: ref,
       });
       expect(res.payoffAchievable).toBe(false);
@@ -137,7 +137,7 @@ describe("debt-payoff module", () => {
       expect(res.debtFreeDate).toBeNull();
       expect(res.monthsToPayoff).toBe(360);
       expect(res.schedule[0]?.totalInterestGbp).toBe(207.5);
-      expect(res.schedule[0]?.remainingDebtGbp).toBe(10202.5);
+      expect(res.schedule[0]?.remainingDebtGbp).toBe(10_202.5);
     });
 
     it("5000 at 20%, min 150, extra 100: interest saved equals simulated baseline minus this run", () => {
@@ -165,7 +165,7 @@ describe("debt-payoff module", () => {
 
     it("multi-debt baseline is true minimum-only: freed minimums do not roll over", () => {
       // Independent reference: each debt amortises alone on its own minimum, no rollover.
-      const debts: DebtItem[] = [
+      const debts: Array<DebtItem> = [
         { id: "a", name: "A", balanceGbp: 600, interestRateApr: 18, minimumPaymentGbp: 100 },
         { id: "b", name: "B", balanceGbp: 6000, interestRateApr: 24, minimumPaymentGbp: 160 },
       ];
@@ -217,7 +217,7 @@ describe("debt-payoff module", () => {
     });
 
     it("legacy PayoffResult wrappers expose the flag and a string date", () => {
-      const res = calculateAvalanche(debt(10000, 24.9, 5), 0);
+      const res = calculateAvalanche(debt(10_000, 24.9, 5), 0);
       expect(res.payoffAchievable).toBe(false);
       expect(res.unachievableReason).toBe("BALANCE_GROWING");
       expect(typeof res.debtFreeDate).toBe("string");
@@ -245,7 +245,7 @@ describe("debt-payoff module", () => {
     });
 
     it("detects 0% balance transfer promo cliffs and raises alert", () => {
-      const debtsWithCliff: DebtItem[] = [
+      const debtsWithCliff: Array<DebtItem> = [
         {
           id: "bt-1",
           name: "Virgin Money 0% Balance Transfer",
@@ -283,8 +283,8 @@ describe("debt-payoff module", () => {
       const proj = projectCrossoverWealth(400, new Date("2026-01-01T00:00:00Z"), 6);
       expect(proj.length).toBe(60);
       const lastMonth = proj[59]!;
-      expect(lastMonth.totalContributedGbp).toBe(24000); // 400 * 60
-      expect(lastMonth.projectedWealthGbp).toBeGreaterThan(24000);
+      expect(lastMonth.totalContributedGbp).toBe(24_000); // 400 * 60
+      expect(lastMonth.projectedWealthGbp).toBeGreaterThan(24_000);
       expect(lastMonth.interestEarnedGbp).toBeGreaterThan(0);
     });
   });
@@ -310,7 +310,7 @@ describe("debt-payoff module", () => {
     });
 
     it("evaluateUkStudentLoan treats a zero balance as nothing to repay", () => {
-      const sl = evaluateUkStudentLoan("plan2", 20000, 0, "2026/27");
+      const sl = evaluateUkStudentLoan("plan2", 20_000, 0, "2026/27");
       expect(sl.projectedOutcome).toBe("repaid_before_write_off");
       expect(sl.reasoning).toBe("There is no balance left to repay.");
     });
@@ -318,8 +318,8 @@ describe("debt-payoff module", () => {
     it("evaluateUkStudentLoan reads the per-year table (2025/26 Plan 2)", () => {
       // https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026
       // threshold 28,470; (35,000 - 28,470) * 9% = 587.70; monthly 587.70 / 12 = 48.975 -> 48.98
-      const sl = evaluateUkStudentLoan("plan2", 35000, 40000, "2025/26");
-      expect(sl.threshold).toBe(28470);
+      const sl = evaluateUkStudentLoan("plan2", 35_000, 40_000, "2025/26");
+      expect(sl.threshold).toBe(28_470);
       expect(sl.annualRepayment).toBe(587.7);
       expect(sl.monthlyRepayment).toBe(48.98);
       expect(sl.rate).toBe(9);
@@ -327,25 +327,25 @@ describe("debt-payoff module", () => {
     });
 
     it("evaluateUkStudentLoan reports a projectedOutcome and no recommendation field", () => {
-      const written = evaluateUkStudentLoan("plan2", 35000, 90000, "2025/26");
+      const written = evaluateUkStudentLoan("plan2", 35_000, 90_000, "2025/26");
       expect(written.projectedOutcome).toBe("written_off_first");
       expect("recommendation" in written).toBe(false);
-      const repaid = evaluateUkStudentLoan("plan2", 80000, 5000, "2025/26");
+      const repaid = evaluateUkStudentLoan("plan2", 80_000, 5000, "2025/26");
       expect(repaid.projectedOutcome).toBe("repaid_before_write_off");
     });
 
     it("evaluateUkStudentLoan reasoning states the projected outcome without imperatives or advice wording", () => {
-      const written = evaluateUkStudentLoan("plan2", 35000, 90000, "2025/26");
+      const written = evaluateUkStudentLoan("plan2", 35_000, 90_000, "2025/26");
       expect(written.reasoning).toContain("do not pay off the £90,000 balance");
       expect(written.reasoning).not.toMatch(/gift|prioritise|should|consider/i);
-      const repaid = evaluateUkStudentLoan("plan2", 80000, 5000, "2025/26");
+      const repaid = evaluateUkStudentLoan("plan2", 80_000, 5000, "2025/26");
       expect(repaid.reasoning).toContain("Estimate: repayments of");
     });
 
     it("evaluateUkStudentLoan agrees for PLAN_2 and plan2 spellings", () => {
       for (const year of ["2024/25", "2025/26", "2026/27"]) {
-        expect(evaluateUkStudentLoan("PLAN_2", 35000, 40000, year)).toEqual(
-          evaluateUkStudentLoan("plan2", 35000, 40000, year),
+        expect(evaluateUkStudentLoan("PLAN_2", 35_000, 40_000, year)).toEqual(
+          evaluateUkStudentLoan("plan2", 35_000, 40_000, year),
         );
       }
     });
@@ -354,28 +354,28 @@ describe("debt-payoff module", () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-11-11T12:00:00Z"));
       // 2026/27 Plan 2: threshold 29,385; (35,000 - 29,385) * 9% = 505.35
-      const sl = evaluateUkStudentLoan("PLAN_2", 35000, 40000);
-      expect(sl.threshold).toBe(29385);
+      const sl = evaluateUkStudentLoan("PLAN_2", 35_000, 40_000);
+      expect(sl.threshold).toBe(29_385);
       expect(sl.annualRepayment).toBe(505.35);
     });
 
     it("evaluateUkStudentLoan throws for an unsupported tax year", () => {
-      expect(() => evaluateUkStudentLoan("plan2", 35000, 40000, "2019/20")).toThrow(
+      expect(() => evaluateUkStudentLoan("plan2", 35_000, 40_000, "2019/20")).toThrow(
         UnsupportedUkTaxYearError,
       );
     });
 
     it("evaluateUkStudentLoan takes write-off years from STUDENT_LOAN_WRITE_OFF_YEARS", () => {
-      expect(evaluateUkStudentLoan("plan5", 35000, 40000, "2026/27").writeOffYears).toBe(
+      expect(evaluateUkStudentLoan("plan5", 35_000, 40_000, "2026/27").writeOffYears).toBe(
         STUDENT_LOAN_WRITE_OFF_YEARS.plan5,
       );
-      expect(evaluateUkStudentLoan("postgrad", 35000, 40000, "2026/27").writeOffYears).toBe(30);
+      expect(evaluateUkStudentLoan("postgrad", 35_000, 40_000, "2026/27").writeOffYears).toBe(30);
     });
 
     it("evaluateUkStudentLoan matches every VERIFIED studentLoan vector", () => {
       for (const v of selectUkTaxVectors({ kind: "studentLoan", status: "VERIFIED" })) {
         const input = v.input as { grossIncome: number; plan: string };
-        const sl = evaluateUkStudentLoan(input.plan, input.grossIncome, 100000, v.taxYear);
+        const sl = evaluateUkStudentLoan(input.plan, input.grossIncome, 100_000, v.taxYear);
         expect(sl.annualRepayment, v.id).toBeCloseTo(v.expected, 2);
       }
     });
@@ -424,15 +424,21 @@ describe("debt-payoff module", () => {
     const originalTz = process.env.TZ;
 
     afterAll(() => {
-      if (originalTz === undefined) delete process.env.TZ;
-      else process.env.TZ = originalTz;
+      if (originalTz === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = originalTz;
+      }
       vi.resetModules();
     });
 
     async function loadDebtPayoffUnder(tz?: string) {
       if (tz === undefined) {
-        if (originalTz === undefined) delete process.env.TZ;
-        else process.env.TZ = originalTz;
+        if (originalTz === undefined) {
+          delete process.env.TZ;
+        } else {
+          process.env.TZ = originalTz;
+        }
       } else {
         process.env.TZ = tz;
       }

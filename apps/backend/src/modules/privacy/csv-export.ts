@@ -15,7 +15,9 @@ export function sanitizeCsvFormula(value: string): string {
  * doubled internal quotes.
  */
 export function formatCsvCell(value: unknown): string {
-  if (value === null || value === undefined) return "";
+  if (value === null || value === undefined) {
+    return "";
+  }
   let raw: string;
   if (value instanceof Date) {
     raw = value.toISOString();
@@ -35,6 +37,6 @@ export function formatCsvCell(value: unknown): string {
 }
 
 /** Formats one RFC 4180 CSV row terminated with CRLF (`\r\n`). */
-export function formatCsvRow(cells: readonly unknown[]): string {
+export function formatCsvRow(cells: ReadonlyArray<unknown>): string {
   return `${cells.map(formatCsvCell).join(",")}\r\n`;
 }

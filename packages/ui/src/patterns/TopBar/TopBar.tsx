@@ -1,16 +1,12 @@
 import { ChevronDown, Menu } from "lucide-react";
-import { type FC, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Button } from "../../primitives/Button/Button";
 import { focusWithoutJump } from "../../primitives/Dialog/useDialogFocusReturn";
 import { Icon } from "../../primitives/Icon/Icon";
-import {
-  type AppNavChild,
-  type AppNavItem,
-  type AppNavRenderLink,
-  defaultRenderLink,
-  isActiveItem,
-} from "../AppShell/AppNav.types";
+import { defaultRenderLink, isActiveItem } from "../AppShell/AppNav.types";
+import type { AppNavChild, AppNavItem, AppNavRenderLink } from "../AppShell/AppNav.types";
 import {
   topBarActions,
   topBarBadge,
@@ -33,7 +29,7 @@ import {
 } from "./TopBar.styles";
 
 export interface TopBarProps {
-  items: AppNavItem[];
+  items: Array<AppNavItem>;
   /** Key of the active item (or active child, which marks its group). */
   activeKey?: string;
   /** Logo element, usually wrapped in a link home. */
@@ -85,9 +81,13 @@ const FlyoutGroup: FC<FlyoutGroupProps> = ({ item, active, activeKey, renderLink
   const panelId = useId();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const onPointer = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
     };
     const onFlyoutClick = (event: MouseEvent) => {
       const target = event.target as Element | null;
@@ -108,13 +108,17 @@ const FlyoutGroup: FC<FlyoutGroupProps> = ({ item, active, activeKey, renderLink
       className={topBarNavItem({ wideOnly: item.wideOnly })}
       onBlur={(event) => {
         const next = event.relatedTarget as Node | null;
-        if (open && next && !event.currentTarget.contains(next)) setOpen(false);
+        if (open && next && !event.currentTarget.contains(next)) {
+          setOpen(false);
+        }
       }}
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {
           event.stopPropagation();
           setOpen(false);
-          if (triggerRef.current) focusWithoutJump(triggerRef.current);
+          if (triggerRef.current) {
+            focusWithoutJump(triggerRef.current);
+          }
         }
       }}
       ref={rootRef}

@@ -79,7 +79,7 @@ describe("estimateHomeEquity", () => {
         mortgageBalance: 195_000,
         mortgageSharePercent: 50,
       }),
-    ).toEqual({ whole: -15_000, yours: -7_500 });
+    ).toEqual({ whole: -15_000, yours: -7500 });
   });
 
   it("is unknown when no value above 0 is known", () => {

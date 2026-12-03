@@ -4,7 +4,8 @@ import { Screen } from "../../components/Screen";
 import { Text } from "../../components/Text";
 import { ThemeProvider, useTheme } from "../../theme/ThemeProvider";
 import { createStyles } from "./Gallery.styles";
-import { GALLERY, type GalleryEntry } from "./galleryEntries";
+import { GALLERY } from "./galleryEntries";
+import type { GalleryEntry } from "./galleryEntries";
 
 /** The three ways each component is shown: each theme, and 200% text (plan section 6). */
 export const PANELS = [

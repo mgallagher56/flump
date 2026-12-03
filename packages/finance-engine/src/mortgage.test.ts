@@ -16,21 +16,21 @@ import {
 describe("mortgage module", () => {
   describe("unknown property value", () => {
     it("returns no LTV milestones rather than reporting every band as achieved", () => {
-      expect(calculateLtvMilestones(0, 180000)).toEqual([]);
+      expect(calculateLtvMilestones(0, 180_000)).toEqual([]);
     });
   });
 
   describe("calculateMonthlyMortgagePayment", () => {
     it("calculates monthly repayment for standard UK repayment mortgage", () => {
       // £250,000 at 4.5% over 25 years (300 months)
-      const payment = calculateMonthlyMortgagePayment(250000, 4.5, 300);
+      const payment = calculateMonthlyMortgagePayment(250_000, 4.5, 300);
       // M = P r (1+r)^n / ((1+r)^n - 1), r = 0.045/12 = 0.00375, n = 300:
       // 250000 x 0.00375 x 3.073742528 / 2.073742528 = 1389.5811949 -> 1389.58
       expect(payment).toBe(1389.58);
     });
 
     it("handles 0% interest rate as linear repayment", () => {
-      const payment = calculateMonthlyMortgagePayment(120000, 0, 120);
+      const payment = calculateMonthlyMortgagePayment(120_000, 0, 120);
       expect(payment).toBe(1000);
     });
   });
@@ -39,8 +39,8 @@ describe("mortgage module", () => {
     it("calculates lump sum needed to reach 80%, 75%, and 60% LTV", () => {
       // £400,000 property value, current balance £340,000 (85% LTV)
       const milestones = calculateLtvMilestones(
-        400000,
-        340000,
+        400_000,
+        340_000,
         "2026-12-01",
         new Date("2026-01-01T00:00:00Z"),
       );
@@ -48,8 +48,8 @@ describe("mortgage module", () => {
       expect(milestones.length).toBe(4);
       const ltv80 = milestones.find((m) => m.targetLtvPct === 80)!;
       // 80% of 400k is 320k -> lump sum needed is 20k
-      expect(ltv80.targetBalanceGbp).toBe(320000);
-      expect(ltv80.lumpSumNeededGbp).toBe(20000);
+      expect(ltv80.targetBalanceGbp).toBe(320_000);
+      expect(ltv80.lumpSumNeededGbp).toBe(20_000);
       expect(ltv80.requiredMonthlyOverpaymentBeforeFixGbp).toBeGreaterThan(0);
       expect(ltv80.isAchieved).toBe(false);
     });
@@ -58,8 +58,8 @@ describe("mortgage module", () => {
   describe("calculateMortgageAmortization", () => {
     it("computes overpayment savings and compares against after-tax ISA investment", () => {
       const res = calculateMortgageAmortization({
-        propertyValueGbp: 350000,
-        currentBalanceGbp: 250000,
+        propertyValueGbp: 350_000,
+        currentBalanceGbp: 250_000,
         interestRateApr: 5.0,
         remainingTermMonths: 300,
         monthlyOverpaymentGbp: 200,
@@ -76,7 +76,7 @@ describe("mortgage module", () => {
     });
 
     it("calculateMortgageVsIsa returns comparison results", () => {
-      const res = calculateMortgageVsIsa(200000, 4.5, 20, 200, 6.0);
+      const res = calculateMortgageVsIsa(200_000, 4.5, 20, 200, 6.0);
       expect(res.standardPayment).toBeGreaterThan(0);
       expect(res.interestSaved).toBeGreaterThan(0);
       expect(res.monthsShaved).toBeGreaterThan(0);
@@ -87,66 +87,66 @@ describe("mortgage module", () => {
   describe("calculateMortgagePayment", () => {
     it("returns 0 for missing or non-positive inputs rather than NaN or Infinity", () => {
       expect(calculateMortgagePayment(0, 4, 25)).toBe(0);
-      expect(calculateMortgagePayment(200000, 4, 0)).toBe(0);
-      expect(calculateMortgagePayment(200000, Number.NaN, 25)).toBe(0);
+      expect(calculateMortgagePayment(200_000, 4, 0)).toBe(0);
+      expect(calculateMortgagePayment(200_000, Number.NaN, 25)).toBe(0);
     });
 
     it("treats a negative rate as 0%, in both functions", () => {
       // 120,000 over 10 years = 120 months: 120,000 / 120 = 1,000 a month, as at 0%.
-      expect(calculateMonthlyMortgagePayment(120000, -1, 120)).toBe(1000);
-      expect(calculateMortgagePayment(120000, -1, 10)).toBe(1000);
+      expect(calculateMonthlyMortgagePayment(120_000, -1, 120)).toBe(1000);
+      expect(calculateMortgagePayment(120_000, -1, 10)).toBe(1000);
       // Interest-only at a negative rate has no interest to pay.
-      expect(calculateMortgagePayment(120000, -1, 10, "interest-only")).toBe(0);
+      expect(calculateMortgagePayment(120_000, -1, 10, "interest-only")).toBe(0);
     });
 
     it("repays a 0% mortgage in equal parts, the same as calculateMonthlyMortgagePayment", () => {
       // £120,000 over 10 years at 0%: 120,000 / 120 months = £1,000 a month.
-      expect(calculateMortgagePayment(120000, 0, 10, "repayment")).toBe(1000);
-      expect(calculateMonthlyMortgagePayment(120000, 0, 120)).toBe(1000);
+      expect(calculateMortgagePayment(120_000, 0, 10, "repayment")).toBe(1000);
+      expect(calculateMonthlyMortgagePayment(120_000, 0, 120)).toBe(1000);
       // Interest-only at 0% has no interest to pay.
-      expect(calculateMortgagePayment(120000, 0, 10, "interest-only")).toBe(0);
+      expect(calculateMortgagePayment(120_000, 0, 10, "interest-only")).toBe(0);
     });
 
     it("gives the same repayment as the months-based formula, worked by hand", () => {
       // M = P r (1+r)^n / ((1+r)^n - 1), r = 0.045 / 12 = 0.00375, n = 25 x 12 = 300:
       // (1.00375)^300 = 3.073742528, so 250,000 x 0.00375 x 3.073742528 / 2.073742528
       // = 1,389.5811949, which rounds to 1,389.58 (the same figure calculateMonthlyMortgagePayment gives).
-      expect(calculateMortgagePayment(250000, 4.5, 25)).toBeCloseTo(1389.5811949, 6);
+      expect(calculateMortgagePayment(250_000, 4.5, 25)).toBeCloseTo(1389.5811949, 6);
       // 0%: 186,000 / (18 x 12 = 216) = 861.111..., equal parts.
-      expect(calculateMortgagePayment(186000, 0, 18)).toBeCloseTo(861.1111111, 6);
-      expect(calculateMonthlyMortgagePayment(186000, 0, 216)).toBe(861.11);
+      expect(calculateMortgagePayment(186_000, 0, 18)).toBeCloseTo(861.1111111, 6);
+      expect(calculateMonthlyMortgagePayment(186_000, 0, 216)).toBe(861.11);
     });
 
     it("computes repayment and interest-only monthly payments", () => {
-      expect(calculateMortgagePayment(200000, 4, 25, "repayment")).toBeCloseTo(1055.67, 1);
-      expect(calculateMortgagePayment(200000, 4, 25, "interest-only")).toBeCloseTo(666.67, 1);
+      expect(calculateMortgagePayment(200_000, 4, 25, "repayment")).toBeCloseTo(1055.67, 1);
+      expect(calculateMortgagePayment(200_000, 4, 25, "interest-only")).toBeCloseTo(666.67, 1);
     });
   });
 
   describe("calculateMortgageCostSummary", () => {
     it("returns null when required inputs are missing", () => {
       expect(calculateMortgageCostSummary(0, 4.5, 20)).toBeNull();
-      expect(calculateMortgageCostSummary(200000, 0, 20)).toBeNull();
-      expect(calculateMortgageCostSummary(200000, 4.5, 0)).toBeNull();
+      expect(calculateMortgageCostSummary(200_000, 0, 20)).toBeNull();
+      expect(calculateMortgageCostSummary(200_000, 4.5, 0)).toBeNull();
     });
 
     it("computes total interest, total paid, and interest share for repayment and interest-only", () => {
-      const repayment = calculateMortgageCostSummary(200000, 4.5, 25, "repayment");
+      const repayment = calculateMortgageCostSummary(200_000, 4.5, 25, "repayment");
       expect(repayment).not.toBeNull();
-      expect(repayment?.totalPaid).toBeCloseTo((repayment?.totalInterest ?? 0) + 200000, 2);
+      expect(repayment?.totalPaid).toBeCloseTo((repayment?.totalInterest ?? 0) + 200_000, 2);
       expect(repayment?.interestPercentage).toBeGreaterThan(0);
 
-      const io = calculateMortgageCostSummary(120000, 5, 10, "interest-only");
+      const io = calculateMortgageCostSummary(120_000, 5, 10, "interest-only");
       expect(io?.monthlyPayment).toBeCloseTo(500, 2);
-      expect(io?.totalInterest).toBeCloseTo(60000, 2);
-      expect(io?.totalPaid).toBeCloseTo(180000, 2);
+      expect(io?.totalInterest).toBeCloseTo(60_000, 2);
+      expect(io?.totalPaid).toBeCloseTo(180_000, 2);
     });
   });
 
   describe("simulateMortgageOverpayment", () => {
     it("reduces term and interest for repayment overpayments", () => {
       const sim = simulateMortgageOverpayment({
-        loanAmount: 200000,
+        loanAmount: 200_000,
         annualRatePct: 4.5,
         termYears: 20,
         overpayment: 250,
@@ -161,7 +161,7 @@ describe("mortgage module", () => {
 
     it("reduces principal without shortening term for interest-only overpayments", () => {
       const sim = simulateMortgageOverpayment({
-        loanAmount: 200000,
+        loanAmount: 200_000,
         annualRatePct: 4.5,
         termYears: 10,
         overpayment: 200,
@@ -176,16 +176,16 @@ describe("mortgage module", () => {
   describe("compareMortgageOverpayVsSave", () => {
     it("compares overpaying against saving the same monthly amount", () => {
       const res = compareMortgageOverpayVsSave({
-        loanAmount: 200000,
+        loanAmount: 200_000,
         annualRatePct: 5,
         termYears: 20,
         overpayment: 200,
         netSavingsRatePct: 3,
         horizonYears: 5,
       });
-      expect(res.totalInvested).toBe(12000);
-      expect(res.debtReduction).toBeGreaterThan(12000);
-      expect(res.savingsBalance).toBeGreaterThan(12000);
+      expect(res.totalInvested).toBe(12_000);
+      expect(res.debtReduction).toBeGreaterThan(12_000);
+      expect(res.savingsBalance).toBeGreaterThan(12_000);
       expect(res.isOverpayBetter).toBe(true);
     });
   });
@@ -193,12 +193,12 @@ describe("mortgage module", () => {
   describe("calculateLoanFromMonthlyPayment", () => {
     it("worked case 2: 0% rate over 300 months gives payment * months", () => {
       // E39 section 8 case 2: £900 x 300 months = £270,000.
-      expect(calculateLoanFromMonthlyPayment(900, 0, 300)).toBe(270000);
+      expect(calculateLoanFromMonthlyPayment(900, 0, 300)).toBe(270_000);
     });
 
     it("treats negative annual rate as 0%", () => {
       // -2% treated as 0%: £900 x 300 = £270,000.
-      expect(calculateLoanFromMonthlyPayment(900, -2, 300)).toBe(270000);
+      expect(calculateLoanFromMonthlyPayment(900, -2, 300)).toBe(270_000);
     });
 
     it("worked case 3: £1,000/month at 4.5% over 25 years (300 months)", () => {
@@ -206,7 +206,7 @@ describe("mortgage module", () => {
       // r = 0.045 / 12 = 0.00375, n = 300
       // (1 + r)^n = 1.00375^300 = 3.073742528...
       // loan = 1000 * (3.073742528 - 1) / (0.00375 * 3.073742528) = 179910.32
-      expect(calculateLoanFromMonthlyPayment(1000, 4.5, 300)).toBe(179910.32);
+      expect(calculateLoanFromMonthlyPayment(1000, 4.5, 300)).toBe(179_910.32);
     });
 
     it("returns 0 for non-positive payment, non-positive term, or non-finite rate", () => {
@@ -221,7 +221,7 @@ describe("mortgage module", () => {
     it("handles very large term where (1 + r)^n overflows to Infinity", () => {
       // When factor overflows, loan approaches payment / r:
       // r = 0.12 / 12 = 0.01 -> 1000 / 0.01 = 100000.
-      expect(calculateLoanFromMonthlyPayment(1000, 12, 100000)).toBe(100000);
+      expect(calculateLoanFromMonthlyPayment(1000, 12, 100_000)).toBe(100_000);
     });
   });
 
@@ -232,7 +232,7 @@ describe("mortgage module", () => {
       // At 6%: r = 0.06/12 = 0.005, (1.005)^300 = 4.4649698... -> payment = £1,288.60 (rise: +£232.93)
       // At 2%: r = 0.02/12, (1+r)^300 = 1.648041... -> payment = £847.71 (fall: -£207.96)
       const res = compareMortgageRates({
-        loanGbp: 200000,
+        loanGbp: 200_000,
         annualRatePct: 4,
         termMonths: 300,
         deltaPct: 2,
@@ -254,7 +254,7 @@ describe("mortgage module", () => {
       // At 1.5%: r = 0.00125, (1.00125)^240 = 1.3496069... -> £579.05
       // At 3.5%: r = 0.035/12, (1+r)^240 = 2.012470... -> £695.95
       const res = compareMortgageRates({
-        loanGbp: 120000,
+        loanGbp: 120_000,
         annualRatePct: 1.5,
         termMonths: 240,
         deltaPct: 2,
@@ -270,7 +270,7 @@ describe("mortgage module", () => {
       // £240,000 interest-only at 5% = 240000 * 0.05 / 12 = £1,000/month
       // At 6% = £1,200/month; at 4% = £800/month
       const res = compareMortgageRates({
-        loanGbp: 240000,
+        loanGbp: 240_000,
         annualRatePct: 5,
         termMonths: 300,
         repaymentType: "interest_only",
@@ -300,7 +300,7 @@ describe("mortgage module", () => {
       expect(zero.lowerMonthlyPaymentGbp).toBe(0);
 
       const ioZero = compareMortgageRates({
-        loanGbp: 100000,
+        loanGbp: 100_000,
         annualRatePct: 0,
         termMonths: 120,
         deltaPct: 0,
@@ -321,7 +321,7 @@ describe("mortgage module", () => {
       // Remaining term = 240 - 2 = 238 months.
       // At 5% over 238 months: r = 0.05/12 = 0.0041666667, (1+r)^238 = 2.690179... -> payment = £659.87.
       const res = estimateMortgageAtFixEnd({
-        balanceGbp: 100000,
+        balanceGbp: 100_000,
         currentAnnualRatePct: 3,
         remainingTermMonths: 240,
         monthsUntilFixEnd: 2,
@@ -332,14 +332,14 @@ describe("mortgage module", () => {
       expect(res.monthsProjected).toBe(2);
       expect(res.remainingTermAtFixEndMonths).toBe(238);
       expect(res.monthlyPaymentDuringFixGbp).toBe(500);
-      expect(res.balanceAtFixEndGbp).toBe(99499.38);
+      expect(res.balanceAtFixEndGbp).toBe(99_499.38);
       expect(res.rates.baseRatePct).toBe(5);
       expect(res.rates.baseMonthlyPaymentGbp).toBe(659.87);
     });
 
     it("estimates current payment when omitted and keeps balance unchanged for interest-only (both spellings)", () => {
       const res = estimateMortgageAtFixEnd({
-        balanceGbp: 150000,
+        balanceGbp: 150_000,
         currentAnnualRatePct: 4,
         remainingTermMonths: 240,
         monthsUntilFixEnd: 12,
@@ -347,7 +347,7 @@ describe("mortgage module", () => {
       });
       // Interest-only: 150000 * 0.04 / 12 = £500/month during fix; balance stays £150,000.
       expect(res.monthlyPaymentDuringFixGbp).toBe(500);
-      expect(res.balanceAtFixEndGbp).toBe(150000);
+      expect(res.balanceAtFixEndGbp).toBe(150_000);
       expect(res.remainingTermAtFixEndMonths).toBe(228);
       expect(res.rates.baseMonthlyPaymentGbp).toBe(500);
       expect(res.rates.higherMonthlyPaymentGbp).toBe(625);
@@ -355,29 +355,29 @@ describe("mortgage module", () => {
 
       // Even with a higher or lower saved payment during fix, interest-only keeps principal unchanged.
       const ioHyphen = estimateMortgageAtFixEnd({
-        balanceGbp: 150000,
+        balanceGbp: 150_000,
         currentAnnualRatePct: 4,
         remainingTermMonths: 240,
         monthsUntilFixEnd: 12,
         currentMonthlyPaymentGbp: 700,
         repaymentType: "interest-only",
       });
-      expect(ioHyphen.balanceAtFixEndGbp).toBe(150000);
+      expect(ioHyphen.balanceAtFixEndGbp).toBe(150_000);
 
       const ioUnderscore = estimateMortgageAtFixEnd({
-        balanceGbp: 150000,
+        balanceGbp: 150_000,
         currentAnnualRatePct: 4,
         remainingTermMonths: 240,
         monthsUntilFixEnd: 12,
         currentMonthlyPaymentGbp: 700,
         repaymentType: "interest_only",
       });
-      expect(ioUnderscore.balanceAtFixEndGbp).toBe(150000);
+      expect(ioUnderscore.balanceAtFixEndGbp).toBe(150_000);
     });
 
     it("caps monthsProjected at remainingTermMonths and handles non-positive inputs", () => {
       const res = estimateMortgageAtFixEnd({
-        balanceGbp: 10000,
+        balanceGbp: 10_000,
         currentAnnualRatePct: 4,
         remainingTermMonths: 6,
         monthsUntilFixEnd: 12,
@@ -402,7 +402,7 @@ describe("mortgage module", () => {
       // Explicit 0 currentMonthlyPaymentGbp on a positive balance falls back to estimated payment,
       // and negative monthsUntilFixEnd is clamped to 0.
       const fallbackPayment = estimateMortgageAtFixEnd({
-        balanceGbp: 100000,
+        balanceGbp: 100_000,
         currentAnnualRatePct: 3,
         remainingTermMonths: 240,
         monthsUntilFixEnd: -3,
@@ -410,7 +410,7 @@ describe("mortgage module", () => {
         comparisonAnnualRatePct: Number.NaN,
       });
       expect(fallbackPayment.monthsProjected).toBe(0);
-      expect(fallbackPayment.balanceAtFixEndGbp).toBe(100000);
+      expect(fallbackPayment.balanceAtFixEndGbp).toBe(100_000);
       expect(fallbackPayment.monthlyPaymentDuringFixGbp).toBe(554.6);
       expect(fallbackPayment.rates.baseRatePct).toBe(3);
     });
@@ -430,7 +430,7 @@ describe("mortgage module", () => {
       // An infinite or negative rate reads as 0%: £120,000 over 240 months = 120000 / 240 = £500.
       for (const currentAnnualRatePct of [Number.POSITIVE_INFINITY, -2]) {
         const badRate = estimateMortgageAtFixEnd({
-          balanceGbp: 120000,
+          balanceGbp: 120_000,
           currentAnnualRatePct,
           remainingTermMonths: 240,
           monthsUntilFixEnd: 0,
@@ -442,7 +442,7 @@ describe("mortgage module", () => {
       // An infinite or negative term is no term: nothing projected, no term left.
       for (const remainingTermMonths of [Number.POSITIVE_INFINITY, -5]) {
         const badTerm = estimateMortgageAtFixEnd({
-          balanceGbp: 100000,
+          balanceGbp: 100_000,
           currentAnnualRatePct: 3,
           remainingTermMonths,
           monthsUntilFixEnd: 2,
@@ -450,7 +450,7 @@ describe("mortgage module", () => {
         });
         expect(badTerm.monthsProjected).toBe(0);
         expect(badTerm.remainingTermAtFixEndMonths).toBe(0);
-        expect(badTerm.balanceAtFixEndGbp).toBe(100000);
+        expect(badTerm.balanceAtFixEndGbp).toBe(100_000);
       }
     });
   });
@@ -466,7 +466,7 @@ describe("mortgage module", () => {
       expect(infLoan.higherMonthlyPaymentGbp).toBe(0);
 
       const infTerm = compareMortgageRates({
-        loanGbp: 200000,
+        loanGbp: 200_000,
         annualRatePct: 4,
         termMonths: Number.POSITIVE_INFINITY,
       });
@@ -478,7 +478,7 @@ describe("mortgage module", () => {
       // Interest-only skips the repayment formula's own guard, so these rely on the input checks.
       for (const input of [
         { loanGbp: Number.POSITIVE_INFINITY, termMonths: 300 },
-        { loanGbp: 240000, termMonths: Number.POSITIVE_INFINITY },
+        { loanGbp: 240_000, termMonths: Number.POSITIVE_INFINITY },
       ]) {
         const res = compareMortgageRates({
           ...input,
@@ -493,7 +493,7 @@ describe("mortgage module", () => {
     it("gives no interest-only payment over a zero term", () => {
       // £240,000 interest-only at 5% would be £1,000 a month, but with no term left there is none.
       const res = compareMortgageRates({
-        loanGbp: 240000,
+        loanGbp: 240_000,
         annualRatePct: 5,
         termMonths: 0,
         repaymentType: "interest-only",

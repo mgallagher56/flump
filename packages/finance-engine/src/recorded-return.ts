@@ -86,7 +86,7 @@ export interface RecordedBalance {
 
 export interface RecordedReturnInput {
   /** Recorded months in any order. A month given twice keeps the last one given. */
-  balances: readonly RecordedBalance[];
+  balances: ReadonlyArray<RecordedBalance>;
   /** The account's regular monthly contribution setting, assumed paid in every month. */
   monthlyContribution?: number | null;
 }
@@ -115,7 +115,7 @@ export type RecordedReturnResult =
   | {
       status: "ok";
       /** Oldest first. */
-      years: RecordedYearReturn[];
+      years: Array<RecordedYearReturn>;
       overall: {
         /** Monthly returns measured in all. */
         months: number;
@@ -144,11 +144,13 @@ const monthIndex = (b: { year: number; month: number }): number => b.year * 12 +
 /** The Modified Dietz return for one month, or null when the starting value is not positive. */
 export function modifiedDietzMonth(start: number, end: number, paidIn: number): number | null {
   const base = start + MID_MONTH_WEIGHT * paidIn;
-  if (!(base > 0)) return null;
+  if (!(base > 0)) {
+    return null;
+  }
   return (end - start - paidIn) / base;
 }
 
-const chain = (returns: readonly number[]): number =>
+const chain = (returns: ReadonlyArray<number>): number =>
   returns.reduce((growth, r) => growth * (1 + r), 1) - 1;
 
 export function estimateRecordedReturn(input: RecordedReturnInput): RecordedReturnResult {
@@ -172,13 +174,13 @@ export function estimateRecordedReturn(input: RecordedReturnInput): RecordedRetu
   }
   const ordered = [...byMonth.entries()].sort(([a], [b]) => a - b);
 
-  const monthly: {
+  const monthly: Array<{
     year: number;
     r: number;
     rose: boolean;
     from: RecordedBalance;
     to: RecordedBalance;
-  }[] = [];
+  }> = [];
   let run = 1;
   let longestRun = ordered.length > 0 ? 1 : 0;
   for (let i = 1; i < ordered.length; i++) {
@@ -219,7 +221,7 @@ export function estimateRecordedReturn(input: RecordedReturnInput): RecordedRetu
     };
   }
 
-  const yearMap = new Map<number, number[]>();
+  const yearMap = new Map<number, Array<number>>();
   for (const { year, r } of monthly) {
     const list = yearMap.get(year) ?? [];
     list.push(r);

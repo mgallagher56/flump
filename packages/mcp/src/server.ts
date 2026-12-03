@@ -25,7 +25,7 @@ const { version: SERVER_VERSION } = createRequire(import.meta.url)("../package.j
  * Tools built with `defineFlumpTool` (envelope, error contract, own scope check). Registered in
  * array order on the raw server, so `tools/list` order is deterministic.
  */
-export const FLUMP_TOOLS: readonly DefinedFlumpTool[] = [
+export const FLUMP_TOOLS: ReadonlyArray<DefinedFlumpTool> = [
   ...READ_TOOLS,
   ...SIMULATE_TOOLS,
   ...WRITE_TOOLS,
@@ -82,7 +82,11 @@ export function createFlumpMcpServer(options: CreateMcpServerOptions): McpServer
 
   // Defined tools do their own scope check, so they take the raw server, not `scoped`.
   const available = options.isToolAvailable ?? (() => true);
-  for (const tool of FLUMP_TOOLS) if (available(tool.name)) tool.register(server, getContext);
+  for (const tool of FLUMP_TOOLS) {
+    if (available(tool.name)) {
+      tool.register(server, getContext);
+    }
+  }
 
   return server;
 }

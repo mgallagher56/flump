@@ -14,7 +14,7 @@ const SERVED_TYPES = new Set([...RASTER_TYPES, "application/pdf"]);
  * characters; the extra pass covers the few it leaves alone.
  */
 const encodeFilename = (name: string): string =>
-  encodeURIComponent(name).replace(
+  encodeURIComponent(name).replaceAll(
     /['()*]/g,
     (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
   );

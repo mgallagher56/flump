@@ -7,7 +7,8 @@
  * nor a remount ever comes from the sign-in browser or the phone's own prompt.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { AppState, type AppStateStatus, Platform } from "react-native";
+import { AppState, Platform } from "react-native";
+import type { AppStateStatus } from "react-native";
 import type { AppLock, AppLockPhase } from "./deviceLock";
 
 const noSubscription = () => () => {};
@@ -25,7 +26,9 @@ export function lockCoversShell(
   exempt: boolean,
   os: typeof Platform.OS,
 ): boolean {
-  if (phase !== "unlocked" || exempt || os !== "ios") return false;
+  if (phase !== "unlocked" || exempt || os !== "ios") {
+    return false;
+  }
   return appState === "background" || appState === "inactive";
 }
 
@@ -43,7 +46,9 @@ export function useAppLock(lock: AppLock | undefined): {
     () => (AppState.currentState as AppStateStatus | null) ?? "active",
   );
   useEffect(() => {
-    if (!lock) return;
+    if (!lock) {
+      return;
+    }
     void lock.start();
     const subscription = AppState.addEventListener("change", (next) => {
       lock.appStateChanged(next);

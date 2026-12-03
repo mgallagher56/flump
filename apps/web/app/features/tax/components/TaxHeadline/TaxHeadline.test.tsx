@@ -1,9 +1,5 @@
-import {
-  calculateEstimatedTax,
-  calculateUKTax,
-  estimateInputsFor,
-  type TaxRecord,
-} from "@flump/finance-engine";
+import { calculateEstimatedTax, calculateUKTax, estimateInputsFor } from "@flump/finance-engine";
+import type { TaxRecord } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { taxRecordsFixture, taxResultFixture } from "../../__fixtures__/taxRecords";
@@ -82,7 +78,7 @@ describe("TaxHeadline", () => {
       ...over,
     });
     const records = [
-      rec("rent", { amount: 12000 }),
+      rec("rent", { amount: 12_000 }),
       rec("repairs", { type: "expense", category: "repairs_maintenance", amount: 2000 }),
       rec("isa", { source: "savings", category: "isa_interest", amount: 300 }),
     ];
@@ -96,11 +92,13 @@ describe("TaxHeadline", () => {
       },
     ];
     const inputs = estimateInputsFor(
-      { employmentType: "employed", annualSalary: 30000, accounts },
+      { employmentType: "employed", annualSalary: 30_000, accounts },
       records,
       "2026/27",
     );
-    if (inputs.status !== "known") throw new Error("expected a known estimate");
+    if (inputs.status !== "known") {
+      throw new Error("expected a known estimate");
+    }
     const { container } = render(
       <TaxHeadline result={calculateEstimatedTax(inputs)} taxYear="2026/27" />,
     );
@@ -115,7 +113,7 @@ describe("TaxHeadline", () => {
     render(
       <TaxHeadline
         onAddExpense={onAddExpense}
-        result={calculateUKTax("2026/27", incomeOnly, 52000, 50)}
+        result={calculateUKTax("2026/27", incomeOnly, 52_000, 50)}
         taxYear="2026/27"
       />,
     );
@@ -196,8 +194,8 @@ describe("finance costs brought forward", () => {
       createdAt: "2026-06-06T00:00:00.000Z",
       updatedAt: "2026-06-06T00:00:00.000Z",
     };
-    const records: TaxRecord[] = [
-      { ...base, id: "i", type: "income", category: "rental_income", amount: 10000 },
+    const records: Array<TaxRecord> = [
+      { ...base, id: "i", type: "income", category: "rental_income", amount: 10_000 },
       { ...base, id: "a", type: "expense", category: "repairs_maintenance", amount: 500 },
       {
         ...base,
@@ -209,7 +207,7 @@ describe("finance costs brought forward", () => {
     ];
     // Only the 500 of repairs is a cost of 2026/27: 10,000 - 500 = 9,500.
     const { container } = render(
-      <TaxHeadline result={calculateUKTax("2026/27", records, 30000, 100)} taxYear="2026/27" />,
+      <TaxHeadline result={calculateUKTax("2026/27", records, 30_000, 100)} taxYear="2026/27" />,
     );
     const values = [...container.querySelectorAll("[data-kpi-value]")].map((n) => n.textContent);
     expect(values[1]).toContain("£9,500");

@@ -4,18 +4,15 @@
  * (owner rule of 20 Nov 2026, DECISIONS). The signer's name is written to `signedOffBy` as given.
  * The CLI refuses in CI.
  */
-import {
-  isValidSigner,
-  type SignableVector,
-  signVector,
-} from "../../packages/finance-engine/src/test-vectors/signoff";
+import { isValidSigner, signVector } from "../../packages/finance-engine/src/test-vectors/signoff";
+import type { SignableVector } from "../../packages/finance-engine/src/test-vectors/signoff";
 
 /** Core (`uk-tax.vectors.ts`) and E25 what-if (`uk-whatif.vectors.ts`) vectors are both accepted. */
 type UkTaxVector = SignableVector;
 
 const VECTOR_FILE_SIGNED_NULL = "signedOffBy: null,";
 
-export function generateSheet(year: string, vectors: readonly UkTaxVector[]): string {
+export function generateSheet(year: string, vectors: ReadonlyArray<UkTaxVector>): string {
   const ys = vectors.filter((v) => v.taxYear === year);
   const lines = [
     `# Tax vector sign-off sheet: ${year}`,
@@ -38,7 +35,7 @@ export function generateSheet(year: string, vectors: readonly UkTaxVector[]): st
     lines.push(
       `- [${signed ? "x" : " "}] \`${v.id}\` ${v.kind} ${v.region} ${JSON.stringify(v.input)} => ${v.expected}${signed ? " (already signed)" : ""}`,
       `  - source: ${v.source}`,
-      `  - derivation: ${v.derivation.replace(/\s+/g, " ").trim()}`,
+      `  - derivation: ${v.derivation.replaceAll(/\s+/g, " ").trim()}`,
     );
     if (v.status === "UNVERIFIED") {
       lines.push(`  - ${v.unverifiedReason ?? "UNVERIFIED"}`, "  - ruling: ");
@@ -52,16 +49,20 @@ export interface Ticked {
   ruling?: string;
 }
 
-export function parseTicked(sheet: string): Ticked[] {
-  const out: Ticked[] = [];
+export function parseTicked(sheet: string): Array<Ticked> {
+  const out: Array<Ticked> = [];
   const rows = sheet.split("\n");
   for (let i = 0; i < rows.length; i++) {
     const m = /^- \[[xX]\] `([^`]+)`/.exec(rows[i] ?? "");
-    if (!m?.[1]) continue;
+    if (!m?.[1]) {
+      continue;
+    }
     let ruling: string | undefined;
     for (let j = i + 1; j < rows.length && !(rows[j] ?? "").startsWith("- ["); j++) {
       const r = /^\s+- ruling:\s*(.+)$/.exec(rows[j] ?? "");
-      if (r?.[1]?.trim()) ruling = r[1].trim();
+      if (r?.[1]?.trim()) {
+        ruling = r[1].trim();
+      }
     }
     out.push({ id: m[1], ...(ruling ? { ruling } : {}) });
   }
@@ -70,23 +71,25 @@ export function parseTicked(sheet: string): Ticked[] {
 
 export interface ApplyResult {
   text: string;
-  signed: string[];
-  skipped: { id: string; reason: string }[];
+  signed: Array<string>;
+  skipped: Array<{ id: string; reason: string }>;
 }
 
 /** Rewrites the vectors source text, setting sign-off fields for ticked, not-yet-signed vectors. */
 export function applySignoff(
   fileText: string,
   year: string,
-  ticked: readonly Ticked[],
-  vectors: readonly UkTaxVector[],
+  ticked: ReadonlyArray<Ticked>,
+  vectors: ReadonlyArray<UkTaxVector>,
   isoDate: string,
   signer: string,
 ): ApplyResult {
-  if (!isValidSigner(signer)) throw new Error(`not a valid signer name: ${JSON.stringify(signer)}`);
+  if (!isValidSigner(signer)) {
+    throw new Error(`not a valid signer name: ${JSON.stringify(signer)}`);
+  }
   let text = fileText;
-  const signed: string[] = [];
-  const skipped: { id: string; reason: string }[] = [];
+  const signed: Array<string> = [];
+  const skipped: Array<{ id: string; reason: string }> = [];
   for (const { id, ruling } of ticked) {
     const v = vectors.find((x) => x.id === id);
     if (!v) {
@@ -125,15 +128,15 @@ export function applySignoff(
 }
 
 /** IDs of vectors with no sign-off (`signedOffBy: null`), sorted and de-duplicated. */
-export function unsignedVectorIds(vectors: readonly Pick<UkTaxVector, "id" | "signedOffBy">[]) {
+export function unsignedVectorIds(vectors: ReadonlyArray<Pick<UkTaxVector, "id" | "signedOffBy">>) {
   return [...new Set(vectors.filter((v) => v.signedOffBy === null).map((v) => v.id))].sort();
 }
 
 export interface UnsignedRatchetResult {
   /** Unsigned now but not in the baseline: a vector was added (or edited) without sign-off. */
-  added: string[];
+  added: Array<string>;
   /** In the baseline but no longer unsigned (signed off or removed): regenerate the baseline. */
-  stale: string[];
+  stale: Array<string>;
 }
 
 /**
@@ -142,8 +145,8 @@ export interface UnsignedRatchetResult {
  * consciously regenerated.
  */
 export function compareUnsignedToBaseline(
-  unsigned: readonly string[],
-  baseline: readonly string[],
+  unsigned: ReadonlyArray<string>,
+  baseline: ReadonlyArray<string>,
 ): UnsignedRatchetResult {
   const base = new Set(baseline);
   const now = new Set(unsigned);

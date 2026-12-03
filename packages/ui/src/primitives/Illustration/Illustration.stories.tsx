@@ -4,7 +4,8 @@ import { css } from "../../../styled-system/css";
 import { EmptyState } from "../../patterns/EmptyState/EmptyState";
 import { Button } from "../Button/Button";
 import { Text } from "../Text/Text";
-import { type DocumentPalette, Illustration } from "./Illustration";
+import { Illustration } from "./Illustration";
+import type { DocumentPalette } from "./Illustration";
 import {
   DOCUMENT_GRID_WIDTH,
   DOCUMENT_MIN_TEXT,
@@ -167,7 +168,9 @@ const assertSheet: Story["play"] = async ({ canvasElement }) => {
         shape.kind === "text" && shape.lines.some((line) => /£|%|\d+(\.\d+)? months?/.test(line)),
     );
     const tags = [...svg.querySelectorAll("[data-doc-tag] text")].map((t) => t.textContent);
-    if (hasFigure) await expect(tags).toContain("Example");
+    if (hasFigure) {
+      await expect(tags).toContain("Example");
+    }
     // The picture fits inside its cell: no sideways overflow at this page width.
     const cell = svg.closest("[data-sheet-cell]")?.getBoundingClientRect();
     const box = svg.getBoundingClientRect();
@@ -220,7 +223,9 @@ export const Document: Story = {
 const assertOrbSheet: Story["play"] = async (context) => {
   await assertSheet?.(context);
   const pictures = context.canvasElement.querySelectorAll('svg[data-variant="document"]');
-  for (const svg of pictures) await expect(svg.getAttribute("data-palette")).toBe("orb");
+  for (const svg of pictures) {
+    await expect(svg.getAttribute("data-palette")).toBe("orb");
+  }
   await expect(context.canvasElement.querySelectorAll("[data-doc-orb]").length).toBe(9);
 };
 

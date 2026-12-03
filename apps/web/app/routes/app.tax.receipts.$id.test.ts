@@ -6,12 +6,12 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 const getAuthSession = vi.fn();
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: unknown[]) => getAuthSession(...a),
+  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
   requireAccessToken: ({ accessToken }: { accessToken?: string }) => accessToken,
 }));
 const backendFetchBytes = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetchBytes: (...a: unknown[]) => backendFetchBytes(...a),
+  backendFetchBytes: (...a: Array<unknown>) => backendFetchBytes(...a),
 }));
 
 import { loader } from "./app.tax.receipts.$id";
@@ -23,7 +23,7 @@ const run = (id: string) =>
     context: {},
   } as never);
 
-const bytes = (...b: number[]) => new Uint8Array(b).buffer;
+const bytes = (...b: Array<number>) => new Uint8Array(b).buffer;
 
 describe("app.tax.receipts.$id loader", () => {
   beforeEach(() => {

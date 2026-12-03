@@ -48,7 +48,9 @@ describe("SlowQueryLogger", () => {
     logger.logQueryError();
     logger.logSchemaBuild();
     logger.log();
-    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    for (const spy of spies) {
+      expect(spy).not.toHaveBeenCalled();
+    }
   });
 
   it("slowQueryOptions wires the threshold and the logger for TypeORM", () => {

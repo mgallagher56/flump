@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import { EXISTING_ACCOUNTS, PREVIEW_ACCOUNTS } from "../../fixtures";
-import { type AccountMap, initialAccountMap } from "../../importModel";
+import { initialAccountMap } from "../../importModel";
+import type { AccountMap } from "../../importModel";
 import { AccountMappingPanel } from "./AccountMappingPanel";
 
 const Stateful = () => {

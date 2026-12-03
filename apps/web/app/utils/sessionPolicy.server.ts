@@ -52,9 +52,13 @@ export function applySessionPolicy(env: Record<string, string | undefined>): voi
  * Callers must append it, never set, so authkit's own Set-Cookie headers survive.
  */
 export function legacySessionCookieClear(env: Record<string, string | undefined>): string | null {
-  if (env.NODE_ENV !== "production") return null;
+  if (env.NODE_ENV !== "production") {
+    return null;
+  }
   const name = env.WORKOS_COOKIE_NAME?.trim() || LEGACY_SESSION_COOKIE_NAME;
-  if (name === LEGACY_SESSION_COOKIE_NAME) return null;
+  if (name === LEGACY_SESSION_COOKIE_NAME) {
+    return null;
+  }
   return `${LEGACY_SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`;
 }
 

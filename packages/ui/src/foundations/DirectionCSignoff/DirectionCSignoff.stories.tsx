@@ -14,7 +14,9 @@ type Story = StoryObj<typeof DirectionCSignoff>;
 /** Parses the computed colour strings that the browser returns for resolved tokens. */
 const parseRgb = (value: string): [number, number, number] => {
   const m = value.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
-  if (!m) throw new Error(`Unexpected colour format: ${value}`);
+  if (!m) {
+    throw new Error(`Unexpected colour format: ${value}`);
+  }
   return [Number(m[1]), Number(m[2]), Number(m[3])];
 };
 

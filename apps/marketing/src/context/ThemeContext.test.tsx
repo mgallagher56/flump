@@ -64,7 +64,7 @@ describe("ThemeContext", () => {
 
   it("renders the server default first, then syncs after mount (hydration safe)", () => {
     localStorage.setItem("flump-theme", "dark");
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     renderHook(
       () => {
         const ctx = useThemeContext();

@@ -1,12 +1,10 @@
 import { Button, Icon, VisuallyHidden } from "@repo/ui";
 import { CalendarCheck } from "lucide-react";
-import { type FC, useId } from "react";
+import { useId } from "react";
+import type { FC } from "react";
 import { Link } from "react-router";
-import {
-  CHECK_IN_ROUTE,
-  isCheckInDue,
-  type MonthlyCheckInCardProps,
-} from "~/features/snapshot/components/MonthlyCheckInCard";
+import { CHECK_IN_ROUTE, isCheckInDue } from "~/features/snapshot/components/MonthlyCheckInCard";
+import type { MonthlyCheckInCardProps } from "~/features/snapshot/components/MonthlyCheckInCard";
 import { formatMonth } from "~/features/snapshot/snapshotModel";
 import { row, rowIcon, rowText } from "./CheckInRow.styles";
 
@@ -17,7 +15,9 @@ const MONTH_KEY = /^(\d{4})-(0[1-9]|1[0-2])$/;
 /** "November" for "2026-11" (en-GB, the month name only); the key itself if it is malformed. */
 export const monthName = (month: string): string => {
   const m = MONTH_KEY.exec(month);
-  if (!m) return month;
+  if (!m) {
+    return month;
+  }
   return new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" }).format(
     new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)),
   );
@@ -41,7 +41,9 @@ export const checkInLine = ({ currentMonth, lastCheckInMonth }: CheckInRowProps)
  */
 export const CheckInRow: FC<CheckInRowProps> = (props) => {
   const headingId = useId();
-  if (!isCheckInDue(props)) return null;
+  if (!isCheckInDue(props)) {
+    return null;
+  }
 
   return (
     <section

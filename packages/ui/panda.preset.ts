@@ -30,9 +30,9 @@ import {
 export { colorSchemeConditions };
 
 type TokenTree = Record<string, unknown>;
-const omit = (tree: TokenTree, keys: readonly string[]): TokenTree =>
+const omit = (tree: TokenTree, keys: ReadonlyArray<string>): TokenTree =>
   Object.fromEntries(Object.entries(tree).filter(([key]) => !keys.includes(key)));
-const pick = (tree: TokenTree, keys: readonly string[]): TokenTree =>
+const pick = (tree: TokenTree, keys: ReadonlyArray<string>): TokenTree =>
   Object.fromEntries(Object.entries(tree).filter(([key]) => keys.includes(key)));
 
 const colours = semanticTokens.colors as TokenTree;

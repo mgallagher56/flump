@@ -1,10 +1,12 @@
 import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { CurrencyInput, type CurrencyInputProps, parseMoneyInput } from "./CurrencyInput";
+import { CurrencyInput, parseMoneyInput } from "./CurrencyInput";
+import type { CurrencyInputProps } from "./CurrencyInput";
 import { currencyInputStates } from "./CurrencyInput.states";
 
 const LABEL = "Current account balance";

@@ -78,7 +78,7 @@ describe("useUserProfile conditional saves", () => {
     await act(async () => {
       await Promise.all([
         result.current.updateProfile({ firstName: "One" }),
-        result.current.updateProfile({ annualSalary: 41000 }),
+        result.current.updateProfile({ annualSalary: 41_000 }),
       ]);
     });
     expect(api.sentIfMatch(0)).toBe(`"${V1}"`);

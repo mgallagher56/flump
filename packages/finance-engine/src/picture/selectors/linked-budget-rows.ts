@@ -14,7 +14,7 @@ export type BudgetRowLink = "take_home" | "housing" | "savings" | "debt";
 export type BudgetAccountLink = "savings" | "debt";
 
 /** The stored link kinds, in the order the CHECK on `budget_entries.link_kind` lists them. */
-export const BUDGET_ROW_LINKS: readonly BudgetRowLink[] = [
+export const BUDGET_ROW_LINKS: ReadonlyArray<BudgetRowLink> = [
   "take_home",
   "housing",
   "savings",
@@ -22,11 +22,13 @@ export const BUDGET_ROW_LINKS: readonly BudgetRowLink[] = [
 ];
 
 /** The stored link kinds that read an account. */
-export const BUDGET_ACCOUNT_LINKS: readonly BudgetAccountLink[] = ["savings", "debt"];
+export const BUDGET_ACCOUNT_LINKS: ReadonlyArray<BudgetAccountLink> = ["savings", "debt"];
 
 /** A stored `linkKind`, or null for anything else. */
 export function budgetRowLinkOf(value: unknown): BudgetRowLink | null {
-  return (BUDGET_ROW_LINKS as readonly unknown[]).includes(value) ? (value as BudgetRowLink) : null;
+  return (BUDGET_ROW_LINKS as ReadonlyArray<unknown>).includes(value)
+    ? (value as BudgetRowLink)
+    : null;
 }
 
 /** True for a link kind that reads an account's monthly amount. */
@@ -92,16 +94,16 @@ export interface BudgetLinkOffer {
   /** True when the figure is the mortgage accounts' estimate ("about £X"). */
   paymentEstimated: boolean;
   /** The saved rows the person can pick one of to replace, in budget order. */
-  rowIds: string[];
+  rowIds: Array<string>;
 }
 
 export interface LinkedBudgetRows {
   /** The budget the figures count: saved rows, less the ones a linked row stands in for, plus it. */
-  rows: BudgetEntryItem[];
+  rows: Array<BudgetEntryItem>;
   /** Saved rows a linked row stands in for. Kept in storage, left out of every figure. */
-  shadowedRowIds: string[];
+  shadowedRowIds: Array<string>;
   /** Saved facts not in the budget yet, each with the rows it could replace. */
-  offers: BudgetLinkOffer[];
+  offers: Array<BudgetLinkOffer>;
 }
 
 /**
@@ -152,7 +154,7 @@ const isHousingRow = (row: BudgetEntryItem): boolean =>
  * such lines; without it they all read "Not set".
  */
 export function withLinkedBudgetRows(
-  budget: readonly BudgetEntryItem[],
+  budget: ReadonlyArray<BudgetEntryItem>,
   sources: {
     takeHome: Figure<Pick<TakeHome, "monthly">>;
     housing: HousingPayment | null;
@@ -160,9 +162,11 @@ export function withLinkedBudgetRows(
   },
 ): LinkedBudgetRows {
   // No budget yet stays no budget (unknown, never £0): linked rows join a budget once it is started.
-  if (budget.length === 0) return { rows: [...budget], shadowedRowIds: [], offers: [] };
+  if (budget.length === 0) {
+    return { rows: [...budget], shadowedRowIds: [], offers: [] };
+  }
 
-  const offers: BudgetLinkOffer[] = [];
+  const offers: Array<BudgetLinkOffer> = [];
   const replaced = new Map<string, BudgetEntryItem>();
   let addTakeHome: BudgetEntryItem | null = null;
   let addHousing: BudgetEntryItem | null = null;
@@ -260,10 +264,14 @@ export function withLinkedBudgetRows(
   const readAccountIds = new Set<string>();
   for (const row of budget) {
     const kind = row.linkKind;
-    if (!isBudgetAccountLink(kind)) continue;
+    if (!isBudgetAccountLink(kind)) {
+      continue;
+    }
     const accountId = row.linkAccountId ?? null;
     const firstOnAccount = accountId !== null && !readAccountIds.has(accountId);
-    if (accountId !== null) readAccountIds.add(accountId);
+    if (accountId !== null) {
+      readAccountIds.add(accountId);
+    }
     const account = firstOnAccount ? accountsById.get(accountId) : undefined;
     const monthly =
       account && row.isIncome !== true && accountFitsBudgetLink(kind, account.rawType)
@@ -293,9 +301,13 @@ export function withLinkedBudgetRows(
   // Any further row linked to the same fact is Not set, never its stored £0.
   for (const extra of budget) {
     const kind = extra.linkKind;
-    if (!kind || isBudgetAccountLink(kind) || replaced.has(extra.id)) continue;
+    if (!kind || isBudgetAccountLink(kind) || replaced.has(extra.id)) {
+      continue;
+    }
     const chosen = kind === "take_home" ? chosenTakeHome : chosenHousing;
-    if (chosen?.id === extra.id) continue;
+    if (chosen?.id === extra.id) {
+      continue;
+    }
     replaced.set(
       extra.id,
       notSetLine(
@@ -320,9 +332,13 @@ export function withLinkedBudgetRows(
   if (replaced.size === 0 && !addTakeHome && !addHousing) {
     return { rows: [...budget], shadowedRowIds: [], offers };
   }
-  const rows: BudgetEntryItem[] = addTakeHome ? [addTakeHome] : [];
-  for (const row of budget) rows.push(replaced.get(row.id) ?? row);
-  if (addHousing) rows.push(addHousing);
+  const rows: Array<BudgetEntryItem> = addTakeHome ? [addTakeHome] : [];
+  for (const row of budget) {
+    rows.push(replaced.get(row.id) ?? row);
+  }
+  if (addHousing) {
+    rows.push(addHousing);
+  }
   return { rows, shadowedRowIds: [...replaced.keys()], offers };
 }
 
@@ -335,16 +351,18 @@ export function withLinkedBudgetRows(
  * caller's entry as it is. A line the engine added has a fixed name ("Take-home pay", "Rent").
  */
 export function listedBudgetEntries(
-  entries: readonly BudgetEntryItem[],
-  resolvedRows: readonly BudgetEntryItem[],
-): BudgetEntryItem[] {
+  entries: ReadonlyArray<BudgetEntryItem>,
+  resolvedRows: ReadonlyArray<BudgetEntryItem>,
+): Array<BudgetEntryItem> {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
-  const listed: BudgetEntryItem[] = [];
+  const listed: Array<BudgetEntryItem> = [];
   for (const row of resolvedRows) {
     const savedId = row.linked ? row.linkedRowId : row.id;
     const saved = savedId ? byId.get(savedId) : undefined;
     if (!row.linked) {
-      if (saved) listed.push(saved);
+      if (saved) {
+        listed.push(saved);
+      }
       continue;
     }
     if (!saved) {

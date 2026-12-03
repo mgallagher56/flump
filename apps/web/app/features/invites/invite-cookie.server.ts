@@ -29,7 +29,9 @@ export function readInviteCookie(request: Request): string | null {
   const header = request.headers.get("Cookie") ?? "";
   for (const part of header.split(";")) {
     const [name, ...rest] = part.trim().split("=");
-    if (name !== INVITE_COOKIE_NAME) continue;
+    if (name !== INVITE_COOKIE_NAME) {
+      continue;
+    }
     const value = rest.join("=");
     return BetaInviteToken.safeParse(value).success ? value : null;
   }

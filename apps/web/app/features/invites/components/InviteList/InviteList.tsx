@@ -20,7 +20,7 @@ const STATUS_LABEL: Record<BetaInviteStatus, string> = {
 };
 
 export interface InviteListProps {
-  invites: BetaInviteDto[];
+  invites: Array<BetaInviteDto>;
   /** Cancels an unused invite link. */
   onCancel: (id: string) => void;
   /** The invite being cancelled, if any. */
@@ -29,16 +29,20 @@ export interface InviteListProps {
 
 /** "Used by <name>, <email>" for a used link whose person is known; null otherwise. */
 function usedByLine(invite: BetaInviteDto): string | null {
-  if (invite.status !== "used") return null;
+  if (invite.status !== "used") {
+    return null;
+  }
   const who = [invite.usedByName, invite.usedByEmail].filter(Boolean).join(", ");
   return who ? `Used by ${who}` : null;
 }
 
 function metaLine(invite: BetaInviteDto): string {
   const parts = [`Created ${formatInviteDate(invite.createdAt)}`];
-  if (invite.usedAt) parts.push(`used ${formatInviteDate(invite.usedAt)}`);
-  else if (invite.status === "unused")
+  if (invite.usedAt) {
+    parts.push(`used ${formatInviteDate(invite.usedAt)}`);
+  } else if (invite.status === "unused") {
     parts.push(`works until ${formatInviteDate(invite.expiresAt)}`);
+  }
   return parts.join(", ");
 }
 

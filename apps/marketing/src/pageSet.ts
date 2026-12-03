@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
-import { AI_CONNECTION, FEATURES_INDEX, MONEY_AREAS, type MoneyArea } from "./utils/featureAreas";
+import { AI_CONNECTION, FEATURES_INDEX, MONEY_AREAS } from "./utils/featureAreas";
+import type { MoneyArea } from "./utils/featureAreas";
 
 /**
  * Every page component, by name. The server renders from the eager set (`eagerPages.ts`); the
@@ -41,7 +42,7 @@ const EVERY_PAGE: Record<PageName, true> = {
   AccessibilityPage: true,
   NotFoundPage: true,
 };
-export const PAGE_NAMES = Object.keys(EVERY_PAGE) as PageName[];
+export const PAGE_NAMES = Object.keys(EVERY_PAGE) as Array<PageName>;
 
 /** Each page's module, relative to the app root: the key Vite's build manifest uses. */
 export const pageSource = (name: PageName) => `src/pages/${name}/index.ts`;
@@ -75,7 +76,11 @@ export function pageForPath(pathname: string): PageName {
   const lower = decoded.toLowerCase();
   const path = lower.length > 1 ? lower.replace(/\/+$/, "") : lower;
   const fixed = FIXED[path];
-  if (fixed) return fixed;
-  if (MONEY_AREAS.some((area) => area.path === path)) return "AreaPage";
+  if (fixed) {
+    return fixed;
+  }
+  if (MONEY_AREAS.some((area) => area.path === path)) {
+    return "AreaPage";
+  }
   return "NotFoundPage";
 }

@@ -127,7 +127,9 @@ describe("useVisualViewportInset", () => {
     const flush = () => {
       const queued = [...frames.values()];
       frames.clear();
-      for (const cb of queued) cb(0);
+      for (const cb of queued) {
+        cb(0);
+      }
     };
     let dialog: HTMLElement;
     let input: HTMLInputElement;

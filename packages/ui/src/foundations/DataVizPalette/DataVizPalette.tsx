@@ -1,12 +1,7 @@
 import type { FC } from "react";
 import { css } from "../../../styled-system/css";
-import {
-  CHART_RULES,
-  type ChartColorRole,
-  chartColor,
-  formatAxisCurrency,
-  SERIES_ROLES,
-} from "../../charts";
+import { CHART_RULES, chartColor, formatAxisCurrency, SERIES_ROLES } from "../../charts";
+import type { ChartColorRole } from "../../charts";
 import {
   axisText,
   caption,
@@ -28,18 +23,18 @@ const Y_MAX = 400_000;
 
 const xAt = (i: number) => PAD.left + (i / (YEARS.length - 1)) * (W - PAD.left - PAD.right);
 const yAt = (v: number) => PAD.top + (1 - v / Y_MAX) * (H - PAD.top - PAD.bottom);
-const path = (values: number[], from = 0) =>
+const path = (values: Array<number>, from = 0) =>
   values.map((v, i) => `${i === 0 ? "M" : "L"}${xAt(i + from)},${yAt(v)}`).join(" ");
 
 type SampleSeries = {
   name: string;
   role: ChartColorRole;
-  values: number[];
+  values: Array<number>;
   dash?: string;
   marker: "circle" | "square" | "diamond" | "none";
 };
 
-const SERIES: SampleSeries[] = [
+const SERIES: Array<SampleSeries> = [
   {
     name: "Pension",
     role: "series1",
@@ -71,12 +66,17 @@ const Marker: FC<{ shape: SampleSeries["marker"]; x: number; y: number; tone: Ch
   tone,
 }) => {
   const fill = chartColor(tone);
-  if (shape === "circle") return <circle cx={x} cy={y} r={4} fill={fill} />;
-  if (shape === "square") return <rect x={x - 4} y={y - 4} width={8} height={8} fill={fill} />;
-  if (shape === "diamond")
+  if (shape === "circle") {
+    return <circle cx={x} cy={y} r={4} fill={fill} />;
+  }
+  if (shape === "square") {
+    return <rect x={x - 4} y={y - 4} width={8} height={8} fill={fill} />;
+  }
+  if (shape === "diamond") {
     return (
       <polygon points={`${x},${y - 5} ${x + 5},${y} ${x},${y + 5} ${x - 5},${y}`} fill={fill} />
     );
+  }
   return null;
 };
 

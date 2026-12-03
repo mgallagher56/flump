@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { ENGINE_CHECK_KINDS, runEngineCheck } from "./engine-check.js";
-import { selectUkTaxVectors, UK_TAX_VECTORS, type UkTaxVector } from "./uk-tax.vectors.js";
+import { selectUkTaxVectors, UK_TAX_VECTORS } from "./uk-tax.vectors.js";
+import type { UkTaxVector } from "./uk-tax.vectors.js";
 
 // The engine check on V8. The mobile app runs the same function on Hermes (E12 S1a).
 describe("runEngineCheck", () => {
@@ -23,7 +24,7 @@ describe("runEngineCheck", () => {
 
   it("leaves out the kinds it has no evaluator for", () => {
     const others = UK_TAX_VECTORS.filter(
-      (v) => !(ENGINE_CHECK_KINDS as readonly string[]).includes(v.kind),
+      (v) => !(ENGINE_CHECK_KINDS as ReadonlyArray<string>).includes(v.kind),
     );
     expect(others.length).toBeGreaterThan(0);
     expect(runEngineCheck(others)).toEqual({ checked: 0, failures: [] });

@@ -1,13 +1,9 @@
 import { RetirementPlanResponse, UpsertRetirementPlanRequest } from "@flump/api-contract";
 import { budgetEntryFromRow } from "@flump/finance-engine";
-import { type ReactElement, useMemo } from "react";
-import {
-  type ActionFunctionArgs,
-  type LoaderFunctionArgs,
-  type MetaFunction,
-  useFetcher,
-  useLoaderData,
-} from "react-router";
+import { useMemo } from "react";
+import type { ReactElement } from "react";
+import { useFetcher, useLoaderData } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { RetirementPlanner } from "~/features/retirement/components/RetirementPlanner";
 import {
   isSelfEmployedFromLoader,

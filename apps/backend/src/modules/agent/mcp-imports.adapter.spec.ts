@@ -1,4 +1,5 @@
-import { FlumpToolError, type VerifiedToken } from "@flump/mcp";
+import { FlumpToolError } from "@flump/mcp";
+import type { VerifiedToken } from "@flump/mcp";
 import {
   BadRequestException,
   ConflictException,
@@ -27,7 +28,7 @@ const view = (overrides: Partial<ImportBatchView> = {}): ImportBatchView => ({
   ...overrides,
 });
 
-const token = (scopes: string[]): VerifiedToken => ({
+const token = (scopes: Array<string>): VerifiedToken => ({
   userId: "user_a",
   tokenId: "00000000-0000-4000-8000-000000000002",
   scopes: scopes as VerifiedToken["scopes"],
@@ -116,8 +117,9 @@ describe("McpImportsAdapter (E17 re-plan PR D)", () => {
 
   it("shares the per-user importStage budget (30 an hour) and reports RATE_LIMITED", async () => {
     const { adapter, store } = make();
-    for (let i = 0; i < 30; i++)
+    for (let i = 0; i < 30; i++) {
       store.hit("user:user_a:importStage", [{ limit: 30, windowMs: 3_600_000 }]);
+    }
     let err: FlumpToolError | undefined;
     try {
       await adapter.stageImport(STAGER, input());

@@ -1,11 +1,12 @@
-import { type BuildContextPackInput, profileFactsFromProfile } from "@flump/finance-engine";
+import { profileFactsFromProfile } from "@flump/finance-engine";
+import type { BuildContextPackInput } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import { connectTestClient } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 
 type Env = {
   result: Record<string, unknown> & {
-    notes: string[];
+    notes: Array<string>;
     categories: Array<{ category: string; monthlyGbp: number; essential: boolean }>;
   };
   missing: Array<{ field: string; why: string; askUser: string }>;
@@ -117,7 +118,7 @@ describe("get_budget_summary", () => {
           id: "m",
           name: "Mortgage",
           type: "Mortgage",
-          balance: 200000,
+          balance: 200_000,
           interestRate: 4,
           termMonths: 240,
         },

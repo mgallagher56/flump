@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Trash2 } from "lucide-react";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { Menu, type MenuEntry } from "./Menu";
+import { Menu } from "./Menu";
+import type { MenuEntry } from "./Menu";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -11,7 +12,7 @@ beforeAll(() => {
   };
 });
 
-const build = (onSelect = vi.fn()): MenuEntry[] => [
+const build = (onSelect = vi.fn()): Array<MenuEntry> => [
   { id: "edit", label: "Edit account", onSelect },
   { id: "export", label: "Export data", disabled: true },
   { type: "separator" },
@@ -77,7 +78,7 @@ describe("Menu", () => {
 
 describe("Menu labels and page", () => {
   it("shows a group label as a label, not as an item", async () => {
-    const items: MenuEntry[] = [
+    const items: Array<MenuEntry> = [
       { type: "label", label: "Account" },
       { id: "edit", label: "Edit account" },
     ];

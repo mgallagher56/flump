@@ -43,7 +43,9 @@ const unset = placeholderConfigFields();
 if (hits.length > 0 || unset.length > 0) {
   if (hits.length > 0) {
     console.error(`Launch placeholder guard FAILED: ${hits.length} hit(s) in the build output.`);
-    for (const h of hits) console.error(`  ${h.file}:${h.line} [${h.pattern}] ...${h.excerpt}...`);
+    for (const h of hits) {
+      console.error(`  ${h.file}:${h.line} [${h.pattern}] ...${h.excerpt}...`);
+    }
   }
   if (unset.length > 0) {
     console.error(

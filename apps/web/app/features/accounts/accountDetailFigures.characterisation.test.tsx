@@ -50,7 +50,7 @@ vi.mock("recharts", async () => {
 const GOAL = {
   id: "g1",
   accountId: "a1",
-  targetAmount: 100000,
+  targetAmount: 100_000,
   targetDate: null,
   label: null,
   createdAt: "2026-01-01T00:00:00.000Z",
@@ -59,7 +59,7 @@ const GOAL = {
 
 const renderAccount = (
   account: Record<string, unknown>,
-  accountDetails: unknown[],
+  accountDetails: Array<unknown>,
   goal = null,
 ) => {
   mocks.mockUseLoaderData.mockReturnValue({
@@ -75,7 +75,7 @@ const heroAmount = (getByTestId: (id: string) => HTMLElement): string =>
   getByTestId("hero-figure").textContent?.match(/£[\d,]+/)?.[0] ?? "";
 
 /** The "Show data" table's rows: month, balance and source, oldest first. */
-const chartRows = async (view: ReturnType<typeof renderAccount>): Promise<string[][]> => {
+const chartRows = async (view: ReturnType<typeof renderAccount>): Promise<Array<Array<string>>> => {
   await view.user.click(view.getByRole("button", { name: "Show data" }));
   const table = view.getByRole("table", { name: /balance history by month$/ });
   return within(table)
@@ -106,8 +106,8 @@ describe("account page figures", () => {
     test("shows a debt as the positive amount owed", () => {
       // Stored -186,000, shown as 186,000 owed.
       const { getByTestId } = renderAccount(
-        { name: "Home loan", type: "Mortgage", balance: -186000 },
-        [{ month: 10, year: 2026, value: -186500 }],
+        { name: "Home loan", type: "Mortgage", balance: -186_000 },
+        [{ month: 10, year: 2026, value: -186_500 }],
       );
       expect(getByTestId("hero-figure").textContent).toContain("Amount owed");
       expect(heroAmount(getByTestId)).toBe("£186,000");
@@ -197,7 +197,7 @@ describe("account page figures", () => {
       const { getByTestId } = renderAccount(
         { name: "Car loan", type: "Loan", balance: -9000 },
         [
-          { month: 1, year: 2026, value: -10000 },
+          { month: 1, year: 2026, value: -10_000 },
           { month: 10, year: 2026, value: -9500 },
         ],
         GOAL as never,
@@ -241,9 +241,9 @@ describe("account page figures", () => {
     test("a debt's months are the amounts owed, and owing less reads as down", async () => {
       // 181,000 then 180,500 owed, then the saved 180,000 for November.
       // 180,000 - 181,000 = down 1,000 since September.
-      const view = renderAccount({ name: "Home loan", type: "Mortgage", balance: -180000 }, [
-        { month: 9, year: 2026, value: -181000 },
-        { month: 10, year: 2026, value: -180500 },
+      const view = renderAccount({ name: "Home loan", type: "Mortgage", balance: -180_000 }, [
+        { month: 9, year: 2026, value: -181_000 },
+        { month: 10, year: 2026, value: -180_500 },
       ]);
       expect(
         view.getByText(

@@ -8,11 +8,15 @@ import { describe, expect, it } from "vite-plus/test";
  * imports must stay free of React (and of anything that pulls React in, such as lucide-react).
  */
 const collect = (file: string, seen = new Set<string>()): Set<string> => {
-  if (seen.has(file)) return seen;
+  if (seen.has(file)) {
+    return seen;
+  }
   seen.add(file);
   const text = readFileSync(file, "utf8");
   for (const [, spec] of text.matchAll(/(?:from|import)\s+["']([^"']+)["']/g)) {
-    if (!spec?.startsWith(".")) continue;
+    if (!spec?.startsWith(".")) {
+      continue;
+    }
     const base = resolve(dirname(file), spec.replace(/\.js$/, ""));
     collect(`${base}.ts`, seen);
   }

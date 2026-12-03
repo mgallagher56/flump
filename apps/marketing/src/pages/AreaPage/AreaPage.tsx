@@ -5,10 +5,11 @@ import {
   DebtHelpLink,
   MoneyHelperGuidance,
   PreviewFrame,
-  type SampleHouseholdKey,
   SavingsPensionPreview,
 } from "@repo/ui";
-import { type FC, useRef, useState } from "react";
+import type { SampleHouseholdKey } from "@repo/ui";
+import { useRef, useState } from "react";
+import type { FC } from "react";
 import { AreaPills } from "../../components/AreaPills";
 import { Footer } from "../../components/Footer";
 import { GlassOrb } from "../../components/GlassOrb";
@@ -24,15 +25,12 @@ import { TicketClose } from "../../components/TicketClose";
 import { TiltLight } from "../../components/TiltLight";
 import { TryItSection } from "../../components/TryItSection";
 import { SAMPLE_MOMENTS } from "../../motion/journey/sampleMoments";
-import {
-  arriveMoment,
-  type BandMoment,
-  dealInMoment,
-  setPieceMoment,
-} from "../../motion/moments/bandMoments";
+import { arriveMoment, dealInMoment, setPieceMoment } from "../../motion/moments/bandMoments";
+import type { BandMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { AREA_HERO_TONES } from "../../utils/areaOrbTones";
-import { type MoneyArea, RETIREMENT_SECTION } from "../../utils/featureAreas";
+import { RETIREMENT_SECTION } from "../../utils/featureAreas";
+import type { MoneyArea } from "../../utils/featureAreas";
 import {
   depthCard,
   depthList,
@@ -69,7 +67,9 @@ const factsArrive = arriveMoment("[data-arrive-item]", 16);
 const samplePlays: BandMoment = (kit, root) => {
   const name = root.querySelector<HTMLElement>("[data-sample]")?.dataset.sample ?? "";
   const moment = SAMPLE_MOMENTS[name];
-  if (moment) setPieceMoment(moment)(kit, root);
+  if (moment) {
+    setPieceMoment(moment)(kit, root);
+  }
 };
 
 /** "What you see": the three facts as cards beside the area's set piece from the journey. */
@@ -108,7 +108,9 @@ const WhatYouSee: FC<{ feature: MoneyArea }> = ({ feature }) => {
 /** The interactive sample, still and with no decoration behind it (production's words). */
 const SampleBand: FC<{ sample: MoneyArea["sample"] }> = ({ sample }) => {
   const [household, setHousehold] = useState<SampleHouseholdKey>("renter");
-  if (sample === "none") return null;
+  if (sample === "none") {
+    return null;
+  }
   const { title, Preview } = SAMPLES[sample];
   return (
     <MarketingBand

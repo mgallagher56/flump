@@ -9,7 +9,7 @@ describe("RateChangeTool", () => {
       <RateChangeTool
         annualRatePct={4}
         deltaPct={2}
-        loanGbp={200000}
+        loanGbp={200_000}
         mode="new-loan"
         referenceDate={new Date("2026-11-21T00:00:00Z")}
         termYears={25}
@@ -30,7 +30,7 @@ describe("RateChangeTool", () => {
       <RateChangeTool
         annualRatePct={1.5}
         deltaPct={2}
-        loanGbp={120000}
+        loanGbp={120_000}
         mode="new-loan"
         referenceDate={new Date("2026-11-21T00:00:00Z")}
         termYears={20}
@@ -50,7 +50,7 @@ describe("RateChangeTool", () => {
         currentMonthlyPaymentGbp={500}
         deltaPct={1}
         fixEndDate="2027-01-21"
-        loanGbp={100000}
+        loanGbp={100_000}
         mode="saved-mortgage"
         referenceDate={new Date("2026-11-21T00:00:00Z")}
         termYears={20}
@@ -67,7 +67,7 @@ describe("RateChangeTool", () => {
       <RateChangeTool
         annualRatePct={4}
         deltaPct={1}
-        loanGbp={200000}
+        loanGbp={200_000}
         mode="saved-mortgage"
         referenceDate={new Date("2026-11-21T00:00:00Z")}
         termYears={25}

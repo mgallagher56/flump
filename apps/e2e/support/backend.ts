@@ -22,7 +22,9 @@ export async function backendCall<T = unknown>(
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${DEV_TOKEN}` },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!response.ok) throw new Error(`${method} ${path} ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`${method} ${path} ${response.status}`);
+  }
   const text = await response.text();
   return (text ? JSON.parse(text) : null) as T;
 }

@@ -18,23 +18,33 @@ export const smooth = (v: number) => {
  * Journey progress at scroll `y`. `anchors` are scroll positions: one before the first stop, one
  * per stop (where its rest starts), one after the last. Before the first anchor it is -1.
  */
-export function progressFromScroll(y: number, anchors: readonly number[]): number {
+export function progressFromScroll(y: number, anchors: ReadonlyArray<number>): number {
   const n = anchors.length - 1;
-  if (n < 1) return 0;
-  if (y <= (anchors[0] ?? 0)) return -1;
+  if (n < 1) {
+    return 0;
+  }
+  if (y <= (anchors[0] ?? 0)) {
+    return -1;
+  }
   for (let i = 0; i < n; i += 1) {
     const a = anchors[i] ?? 0;
     const b = anchors[i + 1] ?? a + 1;
-    if (y < b) return i - 1 + (y - a) / Math.max(1, b - a);
+    if (y < b) {
+      return i - 1 + (y - a) / Math.max(1, b - a);
+    }
   }
   return n - 1;
 }
 
 /** Piecewise linear from `xs` to `ys` (both rising), held at the ends. */
-export function piecewise(x: number, xs: readonly number[], ys: readonly number[]): number {
+export function piecewise(x: number, xs: ReadonlyArray<number>, ys: ReadonlyArray<number>): number {
   const count = Math.min(xs.length, ys.length);
-  if (count === 0) return 0;
-  if (x <= (xs[0] ?? 0)) return ys[0] ?? 0;
+  if (count === 0) {
+    return 0;
+  }
+  if (x <= (xs[0] ?? 0)) {
+    return ys[0] ?? 0;
+  }
   for (let i = 0; i < count - 1; i += 1) {
     const a = xs[i] ?? 0;
     const b = xs[i + 1] ?? a;
@@ -56,10 +66,10 @@ export const restShare = (span: number, beat: number) =>
  * where the orb rolls through the turn below the resting pair) and the end.
  */
 export function waypointProgress(
-  restShares: readonly number[],
+  restShares: ReadonlyArray<number>,
   start: number,
   end: number,
-): number[] {
+): Array<number> {
   return [start, ...restShares.map((share, k) => k + share * 0.5), end];
 }
 
@@ -76,12 +86,14 @@ export interface ToneRef {
  */
 export function colourMixAt(
   s: number,
-  restShares: readonly number[],
+  restShares: ReadonlyArray<number>,
   stopCount: number,
 ): { from: ToneRef; to: ToneRef; t: number } {
   const lastStop = Math.max(0, stopCount - 1);
   const k = Math.floor(s);
-  if (k < 0) return { from: { stop: 0, role: 0 }, to: { stop: 0, role: 0 }, t: 0 };
+  if (k < 0) {
+    return { from: { stop: 0, role: 0 }, to: { stop: 0, role: 0 }, t: 0 };
+  }
   const stop = Math.min(lastStop, k);
   const f = s - k;
   const share = restShares[stop] ?? 0.5;

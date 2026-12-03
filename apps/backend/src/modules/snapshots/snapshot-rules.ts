@@ -4,8 +4,8 @@ import {
   londonDate,
   londonYearMonth,
   parseMonthKey,
-  type YearMonth,
 } from "./london-date";
+import type { YearMonth } from "./london-date";
 
 /**
  * The E30 snapshot rules, shared by `PUT /snapshots/:month` and the import pipeline (E17 PR C) so
@@ -32,10 +32,15 @@ export function checkSnapshotMonth(
   now: Date = new Date(),
 ): { ok: true; target: YearMonth } | { ok: false; code: SnapshotMonthError } {
   const target = typeof key === "string" ? parseMonthKey(key) : null;
-  if (!target) return { ok: false, code: "bad_month" };
-  if (compareYearMonth(target, londonYearMonth(now)) > 0)
+  if (!target) {
+    return { ok: false, code: "bad_month" };
+  }
+  if (compareYearMonth(target, londonYearMonth(now)) > 0) {
     return { ok: false, code: "future_month" };
-  if (compareYearMonth(target, EARLIEST_SNAPSHOT) < 0) return { ok: false, code: "too_early" };
+  }
+  if (compareYearMonth(target, EARLIEST_SNAPSHOT) < 0) {
+    return { ok: false, code: "too_early" };
+  }
   return { ok: true, target };
 }
 

@@ -1,10 +1,7 @@
-import { errorName, type McpLogger, stderrLogger } from "../logger.js";
-import {
-  isMissingTableError,
-  type LimitStore,
-  type LimitWindow,
-  MemoryLimitStore,
-} from "./limit-store.js";
+import { errorName, stderrLogger } from "../logger.js";
+import type { McpLogger } from "../logger.js";
+import { isMissingTableError, MemoryLimitStore } from "./limit-store.js";
+import type { LimitStore, LimitWindow } from "./limit-store.js";
 
 /**
  * Pre-auth limiter: counts authentication attempts per client IP so PAT guessing is throttled
@@ -30,8 +27,12 @@ export interface FailedAuthCheck {
  */
 export function normalizeIpKey(ip: string): string {
   const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
-  if (mapped?.[1]) return mapped[1];
-  if (!ip.includes(":")) return ip;
+  if (mapped?.[1]) {
+    return mapped[1];
+  }
+  if (!ip.includes(":")) {
+    return ip;
+  }
   const addr = ip.split("%")[0] ?? ip;
   const [head, tail] = addr.split("::");
   const headParts = head ? head.split(":") : [];
@@ -44,9 +45,13 @@ export function normalizeIpKey(ip: string): string {
           ...Array(Math.max(0, 8 - headParts.length - tailParts.length)).fill("0"),
           ...tailParts,
         ];
-  if (groups.length !== 8) return ip;
+  if (groups.length !== 8) {
+    return ip;
+  }
   const prefix = groups.slice(0, 4).map((g) => Number.parseInt(g || "0", 16).toString(16));
-  if (prefix.some((g) => g === "NaN")) return ip;
+  if (prefix.some((g) => g === "NaN")) {
+    return ip;
+  }
   return `${prefix.join(":")}::/64`;
 }
 
@@ -81,11 +86,15 @@ export class FailedAuthLimiter {
 
   /** The store, or memory once the store reported its table missing. */
   private async run<T>(op: (store: LimitStore) => Promise<T>): Promise<T> {
-    if (this.missingTable) return op(this.fallback);
+    if (this.missingTable) {
+      return op(this.fallback);
+    }
     try {
       return await op(this.store);
     } catch (err) {
-      if (!isMissingTableError(err)) throw err;
+      if (!isMissingTableError(err)) {
+        throw err;
+      }
       this.missingTable = true;
       this.logger.warn("MCP limit store table is missing (unmigrated schema): limits in memory");
       return op(this.fallback);
@@ -133,9 +142,13 @@ export class FailedAuthLimiter {
       await this.run(async (s) => {
         await s.refund(failKey(key), this.window, now);
         const left = await s.peek(failKey(key), this.anyAttempt, now);
-        if (left.allowed) return; // nothing else counted in this window
+        if (left.allowed) {
+          return;
+        } // nothing else counted in this window
         const marker = await s.hit(clearKey(key), [this.clearMarker], now);
-        if (marker.allowed) await s.reset(failKey(key), this.window);
+        if (marker.allowed) {
+          await s.reset(failKey(key), this.window);
+        }
       });
     } catch (err) {
       this.logStoreFailure(" on success", err);

@@ -49,10 +49,12 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
 }) => {
   const slots = trendBars();
   // One slot per bar, and one empty slot before a bar that follows a break in the check-ins.
-  const placed: { bar: NetWorthTrendBar; slot: number }[] = [];
+  const placed: Array<{ bar: NetWorthTrendBar; slot: number }> = [];
   let slot = 0;
   for (const bar of trend.bars) {
-    if (bar.missedBefore) slot += 1;
+    if (bar.missedBefore) {
+      slot += 1;
+    }
     placed.push({ bar, slot });
     slot += 1;
   }

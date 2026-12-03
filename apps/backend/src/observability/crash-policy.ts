@@ -29,7 +29,9 @@ export function resetCrashStateForTests(): void {
  */
 export async function crash(kind: CrashKind, error: unknown, deps: CrashDeps): Promise<void> {
   const exit = deps.exit ?? ((code: number) => process.exit(code));
-  if (crashing) return;
+  if (crashing) {
+    return;
+  }
   crashing = true;
   try {
     const logger = deps.logger;

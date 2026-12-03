@@ -123,8 +123,8 @@ export function detectBankCsvFormat(headerLine: string): SupportedBankCsvFormat 
 /**
  * Parses simple CSV rows, handling commas inside quotation marks.
  */
-function parseCsvLine(line: string): string[] {
-  const result: string[] = [];
+function parseCsvLine(line: string): Array<string> {
+  const result: Array<string> = [];
   let current = "";
   let inQuotes = false;
 
@@ -133,13 +133,13 @@ function parseCsvLine(line: string): string[] {
     if (char === '"') {
       inQuotes = !inQuotes;
     } else if (char === "," && !inQuotes) {
-      result.push(current.trim().replace(/^"|"$/g, ""));
+      result.push(current.trim().replaceAll(/^"|"$/g, ""));
       current = "";
     } else {
       current += char;
     }
   }
-  result.push(current.trim().replace(/^"|"$/g, ""));
+  result.push(current.trim().replaceAll(/^"|"$/g, ""));
   return result;
 }
 
@@ -162,10 +162,14 @@ export class CsvAmountError extends Error {
  * or unreadable cell throws `CsvAmountError` rather than being stored as 0.
  */
 function parseCsvAmount(cell: string | undefined, row: number): number {
-  const cleaned = (cell ?? "").replace(/[^0-9.-]/g, "");
-  if (!/[0-9]/.test(cleaned)) throw new CsvAmountError(row);
+  const cleaned = (cell ?? "").replaceAll(/[^0-9.-]/g, "");
+  if (!/[0-9]/.test(cleaned)) {
+    throw new CsvAmountError(row);
+  }
   const value = Number(cleaned);
-  if (!Number.isFinite(value)) throw new CsvAmountError(row);
+  if (!Number.isFinite(value)) {
+    throw new CsvAmountError(row);
+  }
   return value;
 }
 
@@ -177,7 +181,7 @@ export function parseBankCsvContent(
   csvContent: string,
   externalAccountId = "csv-account-default",
   category: FlumpAccountCategory = "CURRENT",
-): { account: NormalizedAccount; transactions: NormalizedTransaction[] } {
+): { account: NormalizedAccount; transactions: Array<NormalizedTransaction> } {
   const lines = csvContent
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -191,13 +195,15 @@ export function parseBankCsvContent(
   const format = detectBankCsvFormat(headerLine);
   const rows = lines.slice(1);
 
-  const transactions: NormalizedTransaction[] = [];
+  const transactions: Array<NormalizedTransaction> = [];
   let computedBalance = 0;
 
   for (let idx = 0; idx < rows.length; idx++) {
     const row = rows[idx]!;
     const cols = parseCsvLine(row);
-    if (cols.length < 3) continue;
+    if (cols.length < 3) {
+      continue;
+    }
     const dataRow = idx + 1;
 
     let date = "";
@@ -247,7 +253,7 @@ export function parseBankCsvContent(
     const flumpBucket = categorizeUkMerchant(merchant, amount, rawCategory);
 
     transactions.push({
-      externalTransactionId: `csv-tx-${idx + 1}-${date.replace(/\D/g, "")}`,
+      externalTransactionId: `csv-tx-${idx + 1}-${date.replaceAll(/\D/g, "")}`,
       externalAccountId,
       postedDate: isoDate,
       merchantOrDescription: merchant,

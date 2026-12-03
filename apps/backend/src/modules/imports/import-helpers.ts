@@ -1,12 +1,9 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
-import { type EntityManager, In } from "typeorm";
+import { In } from "typeorm";
+import type { EntityManager } from "typeorm";
 import { Account } from "../../entities/account.entity";
-import {
-  type ImportBatch,
-  ImportBatch as ImportBatchEntity,
-  type StagedAccount,
-  type StagedBalance,
-} from "../../entities/import-batch.entity";
+import { ImportBatch as ImportBatchEntity } from "../../entities/import-batch.entity";
+import type { ImportBatch, StagedAccount, StagedBalance } from "../../entities/import-batch.entity";
 import { isRealDate, londonYearMonth } from "../snapshots/london-date";
 import {
   checkSnapshotMonth,
@@ -14,7 +11,7 @@ import {
   isValidSnapshotValue,
   UUID,
 } from "../snapshots/snapshot-rules";
-import { type SnapshotRowWrite } from "../snapshots/snapshot-write";
+import type { SnapshotRowWrite } from "../snapshots/snapshot-write";
 import { storedBalance } from "../snapshots/stored-balance";
 
 /** E17 re-plan section 7 caps. */
@@ -52,7 +49,7 @@ export async function resolveAccountMap(
   userId: string,
   batch: ImportBatch,
   accountMap: Map<string, string | null>,
-): Promise<{ mappedIds: string[]; ownedById: Map<string, Account> }> {
+): Promise<{ mappedIds: Array<string>; ownedById: Map<string, Account> }> {
   const refs = new Set(batch.payload.accounts.map((a) => a.ref));
   for (const ref of accountMap.keys()) {
     if (!refs.has(ref)) {
@@ -70,18 +67,22 @@ export async function resolveAccountMap(
         select: { id: true, type: true, balance: true, connectionId: true },
       })
     : [];
-  if (owned.length !== mappedIds.length) throw new NotFoundException("Account not found");
+  if (owned.length !== mappedIds.length) {
+    throw new NotFoundException("Account not found");
+  }
   return { mappedIds, ownedById: new Map(owned.map((a) => [a.id, a])) };
 }
 
 /** Stored monthly values of the given (already ownership-checked) accounts, by cell key. */
 export async function readExisting(
   m: EntityManager,
-  accountIds: string[],
+  accountIds: Array<string>,
   lock: boolean,
 ): Promise<Map<string, ExistingCell>> {
   const existing = new Map<string, ExistingCell>();
-  if (accountIds.length === 0) return existing;
+  if (accountIds.length === 0) {
+    return existing;
+  }
   const rows: Array<{
     account_id: string;
     year: number;
@@ -125,16 +126,18 @@ export type ClassifiedRow =
  * preview and commit, so the review page shows exactly what commit does.
  */
 export function classifyRows(
-  balances: StagedBalance[],
+  balances: Array<StagedBalance>,
   accountByRef: Map<string, RefAccount>,
   existing: Map<string, ExistingCell>,
   now: Date,
-): ClassifiedRow[] {
+): Array<ClassifiedRow> {
   const current = londonYearMonth(now);
   return balances.map((b): ClassifiedRow => {
     const month = checkSnapshotMonth(b.month, now);
     const account = accountByRef.get(b.accountRef);
-    if (!month.ok || !account) return { status: "error" };
+    if (!month.ok || !account) {
+      return { status: "error" };
+    }
     const { year, month: mm } = month.target;
     const value = storedBalance(account.type, b.value);
     const prior = existing.get(cellKey(account.id, year, mm)) ?? null;
@@ -159,7 +162,7 @@ export function classifyRows(
   });
 }
 
-const normaliseName = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+const normaliseName = (s: string) => s.trim().toLowerCase().replaceAll(/\s+/g, " ");
 
 /** An existing account with the same name and type, when exactly one matches. */
 export function suggestAccount(
@@ -203,7 +206,9 @@ export async function findOwned(
   id: string,
   lock = false,
 ): Promise<ImportBatch | null> {
-  if (typeof id !== "string" || !UUID.test(id)) return null;
+  if (typeof id !== "string" || !UUID.test(id)) {
+    return null;
+  }
   return m.findOne(ImportBatchEntity, {
     where: { id: id.toLowerCase(), userId },
     ...(lock ? { lock: { mode: "pessimistic_write" as const } } : {}),
@@ -212,7 +217,7 @@ export async function findOwned(
 
 export function toView(
   batch: ImportBatch,
-  validationErrors: ImportValidationError[] = [],
+  validationErrors: Array<ImportValidationError> = [],
 ): ImportBatchView {
   const c = batch.counts;
   return {
@@ -241,7 +246,9 @@ const twoDecimals = (v: number) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-
 
 /** Account details, checked against the column ranges so a commit can never fail on them. */
 function parseDetails(d: unknown): StagedAccount["details"] | undefined {
-  if (d === undefined || d === null) return undefined;
+  if (d === undefined || d === null) {
+    return undefined;
+  }
   if (typeof d !== "object" || Array.isArray(d)) {
     throw new BadRequestException("account details must be an object");
   }
@@ -278,15 +285,17 @@ function parseDetails(d: unknown): StagedAccount["details"] | undefined {
   const extra = Object.keys(raw).filter(
     (k) => !["interestRate", "monthlyContribution", "termMonths", "fixedRateEndDate"].includes(k),
   );
-  if (extra.length > 0) throw new BadRequestException("account details has unknown fields");
+  if (extra.length > 0) {
+    throw new BadRequestException("account details has unknown fields");
+  }
   return out;
 }
 
 /** Re-validates the request shape (the contract may run in shadow mode). */
 export function parseStageInput(input: StageImportInput): {
   key: string;
-  accounts: StagedAccount[];
-  balances: StagedBalance[];
+  accounts: Array<StagedAccount>;
+  balances: Array<StagedBalance>;
 } {
   const key = input?.idempotencyKey;
   if (typeof key !== "string" || !IDEMPOTENCY_KEY.test(key)) {
@@ -315,7 +324,9 @@ export function parseStageInput(input: StageImportInput): {
     if (name.length < 1 || name.length > 120) {
       throw new BadRequestException("account name must be 1-120 characters");
     }
-    if (!ACCOUNT_TYPES.has(a.type)) throw new BadRequestException("account type is not recognised");
+    if (!ACCOUNT_TYPES.has(a.type)) {
+      throw new BadRequestException("account type is not recognised");
+    }
     const details = parseDetails(a.details);
     return { ref: a.ref, name, type: a.type, ...(details ? { details } : {}) };
   });
@@ -330,23 +341,33 @@ export function parseStageInput(input: StageImportInput): {
 
 export function parseAccountMap(raw: unknown): Map<string, string | null> {
   const map = new Map<string, string | null>();
-  if (raw === undefined || raw === null) return map;
+  if (raw === undefined || raw === null) {
+    return map;
+  }
   if (typeof raw !== "object" || Array.isArray(raw)) {
     throw new BadRequestException("accountMap must be an object");
   }
   for (const [ref, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (!REF.test(ref)) throw new BadRequestException("accountMap has an invalid ref");
-    if (value === null) map.set(ref, null);
-    else if (typeof value === "string" && UUID.test(value)) map.set(ref, value.toLowerCase());
-    else throw new BadRequestException("accountMap values must be an account id or null");
+    if (!REF.test(ref)) {
+      throw new BadRequestException("accountMap has an invalid ref");
+    }
+    if (value === null) {
+      map.set(ref, null);
+    } else if (typeof value === "string" && UUID.test(value)) {
+      map.set(ref, value.toLowerCase());
+    } else {
+      throw new BadRequestException("accountMap values must be an account id or null");
+    }
   }
   return map;
 }
 
 export function parseOverwrite(raw: unknown): Set<string> {
-  if (raw === undefined || raw === null) return new Set();
+  if (raw === undefined || raw === null) {
+    return new Set();
+  }
   if (!Array.isArray(raw) || raw.some((k) => typeof k !== "string")) {
     throw new BadRequestException("overwriteManual must be an array of row keys");
   }
-  return new Set(raw as string[]);
+  return new Set(raw as Array<string>);
 }

@@ -29,7 +29,7 @@ export type ContributionUnit = "percent" | "monthly";
 
 /** The one switch between the two forms (the shared Tabs), on the Profile tab. */
 export const CONTRIBUTION_UNIT_LABEL = "Enter pension contributions as";
-export const CONTRIBUTION_UNIT_ITEMS: { value: ContributionUnit; label: string }[] = [
+export const CONTRIBUTION_UNIT_ITEMS: Array<{ value: ContributionUnit; label: string }> = [
   { value: "percent", label: "% of salary" },
   { value: "monthly", label: "£ a month" },
 ];
@@ -63,10 +63,14 @@ export const contributionSliderHelper = (
   edited: boolean,
   formatPounds: (value: number) => string,
 ): string | undefined => {
-  const parts: string[] = [];
+  const parts: Array<string> = [];
   const pounds = contributionMonthlyHint(monthly, formatPounds);
-  if (pounds) parts.push(`${pounds}.`);
-  if (edited) parts.push(CONTRIBUTION_EDITED_TEXT);
+  if (pounds) {
+    parts.push(`${pounds}.`);
+  }
+  if (edited) {
+    parts.push(CONTRIBUTION_EDITED_TEXT);
+  }
   return parts.length > 0 ? parts.join(" ") : undefined;
 };
 

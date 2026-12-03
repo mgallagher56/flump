@@ -14,7 +14,9 @@ describe("discoverMigrations", () => {
     expect(migrations.length).toBeGreaterThan(0);
     const stamps = migrations.map((m) => Number(m.name.slice(-13)));
     expect(stamps).toEqual([...stamps].sort((a, b) => a - b));
-    for (const m of migrations) expect(m.name).toMatch(/\d{13}$/);
+    for (const m of migrations) {
+      expect(m.name).toMatch(/\d{13}$/);
+    }
   });
 
   it("throws when a file does not export exactly one migration class", async () => {

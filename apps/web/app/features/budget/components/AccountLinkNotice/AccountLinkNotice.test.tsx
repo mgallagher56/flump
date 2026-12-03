@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { AccountLinkNotice, type AccountLinkNoticeProps } from "./AccountLinkNotice";
+import { AccountLinkNotice } from "./AccountLinkNotice";
+import type { AccountLinkNoticeProps } from "./AccountLinkNotice";
 
 const renderNotice = (over: Partial<AccountLinkNoticeProps> = {}) => {
   const props: AccountLinkNoticeProps = {

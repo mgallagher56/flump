@@ -1,4 +1,5 @@
-import { decodeSeedPayload, encodeSeedPayload, type ProfilePersistenceAdapter } from "./profile.js";
+import { decodeSeedPayload, encodeSeedPayload } from "./profile.js";
+import type { ProfilePersistenceAdapter } from "./profile.js";
 import { getStorageDriver, parseCookieValue } from "./storage-driver.js";
 import type { FinancialBaseline, OnboardingSeedPayload } from "./types.js";
 
@@ -33,14 +34,18 @@ export function readOnboardingSeed(): any | null {
   const cookieVal = driver.getCookie(ONBOARDING_SEED_STORAGE_KEY);
   if (cookieVal) {
     const decoded = decodeSeedPayload(cookieVal);
-    if (decoded) return decoded;
+    if (decoded) {
+      return decoded;
+    }
   }
 
   // 2. Fall back to localStorage
   const raw = driver.getItem(ONBOARDING_SEED_STORAGE_KEY);
   if (raw) {
     const decoded = decodeSeedPayload(raw);
-    if (decoded) return decoded;
+    if (decoded) {
+      return decoded;
+    }
   }
 
   return null;
@@ -50,10 +55,14 @@ export function readOnboardingSeed(): any | null {
  * Reads onboarding seed payload from a server-side request Cookie header.
  */
 export function readOnboardingSeedFromHeader(cookieHeader: string | null | undefined): any | null {
-  if (!cookieHeader) return null;
+  if (!cookieHeader) {
+    return null;
+  }
   try {
     const raw = parseCookieValue(cookieHeader, ONBOARDING_SEED_STORAGE_KEY);
-    if (!raw) return null;
+    if (!raw) {
+      return null;
+    }
     return decodeSeedPayload(raw);
   } catch {
     return null;

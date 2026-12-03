@@ -1,29 +1,27 @@
 import {
-  type CanActivate,
-  type ExecutionContext,
   ForbiddenException,
   Inject,
   Injectable,
   Optional,
   UnauthorizedException,
 } from "@nestjs/common";
+import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
 import { ALLOW_UNINVITED } from "./allow-uninvited";
-import {
-  BETA_MEMBERSHIP_CHECK,
-  type BetaMembershipCheck,
-  isBetaUserAllowedByEnv,
-} from "./beta-access";
-import { ALLOW_ERASED, ERASED_ACCOUNT_CHECK, type ErasedAccountCheck } from "./erased-account";
+import { BETA_MEMBERSHIP_CHECK, isBetaUserAllowedByEnv } from "./beta-access";
+import type { BetaMembershipCheck } from "./beta-access";
+import { ALLOW_ERASED, ERASED_ACCOUNT_CHECK } from "./erased-account";
+import type { ErasedAccountCheck } from "./erased-account";
 import { accountDeletedException } from "./recent-login";
 import {
   ALLOW_WITHOUT_TERMS,
   TERMS_ACCEPTANCE_CHECK,
-  type TermsAcceptanceCheck,
   termsCheckUnavailableException,
   termsNotAcceptedException,
 } from "./terms-acceptance";
-import { type AuthenticatedUser, TOKEN_VERIFIER, type TokenVerifier } from "./token-verifier";
+import type { TermsAcceptanceCheck } from "./terms-acceptance";
+import { TOKEN_VERIFIER } from "./token-verifier";
+import type { AuthenticatedUser, TokenVerifier } from "./token-verifier";
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -49,7 +47,9 @@ export class AuthGuard implements CanActivate {
    * provider must never let a caller through.
    */
   private resolveTermsCheck(): TermsAcceptanceCheck | null {
-    if (this.termsCheck !== undefined) return this.termsCheck;
+    if (this.termsCheck !== undefined) {
+      return this.termsCheck;
+    }
     try {
       this.termsCheck =
         this.moduleRef?.get<TermsAcceptanceCheck>(TERMS_ACCEPTANCE_CHECK, { strict: false }) ??
@@ -63,14 +63,18 @@ export class AuthGuard implements CanActivate {
   /** Fails closed: no provider, or a failed read, is 503; not agreed is 403. */
   private async assertTermsAgreed(userId: string): Promise<void> {
     const check = this.resolveTermsCheck();
-    if (!check) throw termsCheckUnavailableException();
+    if (!check) {
+      throw termsCheckUnavailableException();
+    }
     let agreed: boolean;
     try {
       agreed = await check.hasAgreedToTermsInForce(userId);
     } catch {
       throw termsCheckUnavailableException();
     }
-    if (!agreed) throw termsNotAcceptedException();
+    if (!agreed) {
+      throw termsNotAcceptedException();
+    }
   }
 
   /**
@@ -78,7 +82,9 @@ export class AuthGuard implements CanActivate {
    * once. Null when absent (some unit tests): nobody counts as a member then.
    */
   private resolveMembershipCheck(): BetaMembershipCheck | null {
-    if (this.membershipCheck !== undefined) return this.membershipCheck;
+    if (this.membershipCheck !== undefined) {
+      return this.membershipCheck;
+    }
     try {
       this.membershipCheck =
         this.moduleRef?.get<BetaMembershipCheck>(BETA_MEMBERSHIP_CHECK, { strict: false }) ?? null;
@@ -90,7 +96,9 @@ export class AuthGuard implements CanActivate {
 
   /** Resolved lazily from the whole app (AppModule provides it), once; null when absent. */
   private resolveErasedCheck(): ErasedAccountCheck | null {
-    if (this.erasedCheck !== undefined) return this.erasedCheck;
+    if (this.erasedCheck !== undefined) {
+      return this.erasedCheck;
+    }
     try {
       this.erasedCheck =
         this.moduleRef?.get<ErasedAccountCheck>(ERASED_ACCOUNT_CHECK, { strict: false }) ?? null;
@@ -105,7 +113,9 @@ export class AuthGuard implements CanActivate {
    * beta_members. Never cached, so removing a member refuses their very next request.
    */
   private async isBetaAllowed(user: AuthenticatedUser): Promise<boolean> {
-    if (isBetaUserAllowedByEnv(process.env, user)) return true;
+    if (isBetaUserAllowedByEnv(process.env, user)) {
+      return true;
+    }
     const membership = this.resolveMembershipCheck();
     return membership ? membership.isActiveMember(user.id) : false;
   }
@@ -138,7 +148,9 @@ export class AuthGuard implements CanActivate {
     const allowErased = handler ? Reflect.getMetadata(ALLOW_ERASED, handler) === true : false;
     const check = this.resolveErasedCheck();
     if (check && (await check.isErased(request.user.id))) {
-      if (allowErased) return true;
+      if (allowErased) {
+        return true;
+      }
       throw accountDeletedException();
     }
     // Closed beta (E19 A7, invite links): a valid sign-in is not enough while the beta is
@@ -158,7 +170,9 @@ export class AuthGuard implements CanActivate {
     const allowWithoutTerms = handler
       ? typeof Reflect.getMetadata(ALLOW_WITHOUT_TERMS, handler) === "string"
       : false;
-    if (!allowWithoutTerms) await this.assertTermsAgreed(request.user.id);
+    if (!allowWithoutTerms) {
+      await this.assertTermsAgreed(request.user.id);
+    }
     return true;
   }
 }

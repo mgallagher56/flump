@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { Controller, Get, HttpCode, HttpStatus, Inject, Res } from "@nestjs/common";
 import type { Response } from "express";
 import { DataSource } from "typeorm";
-import { BOOT_CONFIG, type BootConfig } from "../config/config.module";
+import { BOOT_CONFIG } from "../config/config.module";
+import type { BootConfig } from "../config/config.module";
 import { readLastRetentionSuccess } from "../jobs/retention";
 import { retentionScheduleEnabled } from "../jobs/retention.scheduler";
 import { SkipRateLimit } from "../security/rate-limit.decorator";
@@ -31,7 +32,9 @@ function readCommit(): string {
 }
 
 function hoursSince(at: Date | null): number | null {
-  if (!at || Number.isNaN(at.getTime())) return null;
+  if (!at || Number.isNaN(at.getTime())) {
+    return null;
+  }
   return Math.max(0, Math.floor((Date.now() - at.getTime()) / 3_600_000));
 }
 
@@ -90,7 +93,9 @@ export class HealthController {
       res.status(HttpStatus.SERVICE_UNAVAILABLE);
       return { status: "unavailable" };
     } finally {
-      if (timer) clearTimeout(timer);
+      if (timer) {
+        clearTimeout(timer);
+      }
     }
   }
 }

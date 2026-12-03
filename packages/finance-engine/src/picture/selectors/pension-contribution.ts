@@ -9,6 +9,8 @@ export function selectPensionContributionMonthly(
   facts: Pick<ProfileFacts, "annualSalary" | "pensionPercent">,
 ): number | null {
   const { annualSalary, pensionPercent } = facts;
-  if (!annualSalary || pensionPercent === null) return null;
+  if (!annualSalary || pensionPercent === null) {
+    return null;
+  }
   return Math.round((annualSalary * pensionPercent) / 100 / 12);
 }

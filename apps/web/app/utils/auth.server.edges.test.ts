@@ -6,7 +6,7 @@ import { DEV_ACCESS_TOKEN, DEV_SESSION_USER, getAuthSession } from "./auth.serve
 const mockAuthkitLoader = vi.fn();
 
 vi.mock("@workos-inc/authkit-react-router", () => ({
-  authkitLoader: (...args: any[]) => mockAuthkitLoader(...args),
+  authkitLoader: (...args: Array<any>) => mockAuthkitLoader(...args),
 }));
 
 // authkit's own data carries the user but no access token: the token reaches the page only

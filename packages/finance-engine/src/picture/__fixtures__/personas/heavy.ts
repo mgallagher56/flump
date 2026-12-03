@@ -19,7 +19,7 @@ const YEARS = [
   { start: 2026, interest: 7000, insurance: 430, office: 260, savings: 710, dividends: 480 },
 ] as const;
 
-const annualRecords: TaxRecord[] = YEARS.flatMap((y) => {
+const annualRecords: Array<TaxRecord> = YEARS.flatMap((y) => {
   const n = y.start;
   return [
     taxRecord({
@@ -89,7 +89,7 @@ const annualRecords: TaxRecord[] = YEARS.flatMap((y) => {
 export const heavy: PersonaFixture = {
   netWorthBasis: DEFAULT_NET_WORTH_BASIS,
   profile: {
-    annualSalary: 118000,
+    annualSalary: 118_000,
     employmentType: "employed",
     taxRegion: "ENGLAND",
     studentLoanPlans: ["PLAN_2"],
@@ -100,23 +100,23 @@ export const heavy: PersonaFixture = {
     { id: "heavy-current", name: "Main current", type: "Current", balance: 3850 },
     { id: "heavy-joint", name: "Joint current", type: "Current", balance: -640 },
     { id: "heavy-saver", name: "Instant saver", type: "Saving", balance: 9200, interestRate: 4.2 },
-    { id: "heavy-cash-isa", name: "Cash ISA", type: "Saving", balance: 14000, interestRate: 4.5 },
-    { id: "heavy-isa", name: "Stocks and shares ISA", type: "Investment", balance: 36000 },
+    { id: "heavy-cash-isa", name: "Cash ISA", type: "Saving", balance: 14_000, interestRate: 4.5 },
+    { id: "heavy-isa", name: "Stocks and shares ISA", type: "Investment", balance: 36_000 },
     {
       id: "heavy-pension",
       name: "Workplace pension",
       type: "Pension",
-      balance: 88000,
+      balance: 88_000,
       monthlyContribution: 786.67,
     },
-    { id: "heavy-sipp", name: "SIPP", type: "Pension", balance: 34000, monthlyContribution: 400 },
-    { id: "heavy-home", name: "Home", type: "Property", balance: 380000 },
-    { id: "heavy-btl", name: "Buy-to-let flat", type: "Property", balance: 260000 },
+    { id: "heavy-sipp", name: "SIPP", type: "Pension", balance: 34_000, monthlyContribution: 400 },
+    { id: "heavy-home", name: "Home", type: "Property", balance: 380_000 },
+    { id: "heavy-btl", name: "Buy-to-let flat", type: "Property", balance: 260_000 },
     {
       id: "heavy-home-mortgage",
       name: "Home mortgage",
       type: "Mortgage",
-      balance: 205000,
+      balance: 205_000,
       interestRate: 4.2,
       termMonths: 240,
       monthlyContribution: 1150,
@@ -125,7 +125,7 @@ export const heavy: PersonaFixture = {
       id: "heavy-btl-mortgage",
       name: "BTL interest-only mortgage",
       type: "Mortgage",
-      balance: 150000,
+      balance: 150_000,
       interestRate: 4.5,
       monthlyContribution: 560,
     },
@@ -137,7 +137,12 @@ export const heavy: PersonaFixture = {
       interestRate: 7.9,
       monthlyContribution: 265,
     },
-    { id: "heavy-student-loan", name: "Student loan Plan 2", type: "Student Loan", balance: 38200 },
+    {
+      id: "heavy-student-loan",
+      name: "Student loan Plan 2",
+      type: "Student Loan",
+      balance: 38_200,
+    },
     {
       id: "heavy-card-a",
       name: "Card A",
@@ -174,17 +179,17 @@ export const heavy: PersonaFixture = {
     { accountId: "heavy-saver", year: 2026, month: 6, value: 8000 },
     { accountId: "heavy-saver", year: 2026, month: 9, value: 9200 },
     // SIPP: first row in July, so June has nothing before it.
-    { accountId: "heavy-sipp", year: 2026, month: 7, value: 30000 },
-    { accountId: "heavy-sipp", year: 2026, month: 10, value: 34000 },
+    { accountId: "heavy-sipp", year: 2026, month: 7, value: 30_000 },
+    { accountId: "heavy-sipp", year: 2026, month: 10, value: 34_000 },
     // Home mortgage (liability).
-    { accountId: "heavy-home-mortgage", year: 2026, month: 6, value: 207000 },
-    { accountId: "heavy-home-mortgage", year: 2026, month: 9, value: 205000 },
+    { accountId: "heavy-home-mortgage", year: 2026, month: 6, value: 207_000 },
+    { accountId: "heavy-home-mortgage", year: 2026, month: 9, value: 205_000 },
     // Overdrawn joint account: a negative asset counts as a liability.
     { accountId: "heavy-joint", year: 2026, month: 6, value: -300 },
     { accountId: "heavy-joint", year: 2026, month: 10, value: -640 },
     // Student loan history is never part of net worth history.
-    { accountId: "heavy-student-loan", year: 2026, month: 6, value: 39000 },
-  ] satisfies RawAccountDetail[],
+    { accountId: "heavy-student-loan", year: 2026, month: 6, value: 39_000 },
+  ] satisfies Array<RawAccountDetail>,
   budget: [
     budgetEntry("heavy-b01", "income", "Salary (net)", 5390, { isIncome: true }),
     budgetEntry("heavy-b02", "income", "Side income", 400, { isIncome: true }),

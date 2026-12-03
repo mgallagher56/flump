@@ -57,7 +57,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
     const headers = new Headers(response.headers);
     headers.append("Set-Cookie", sessionPresenceCookie);
     const legacyClear = legacySessionCookieClear(process.env);
-    if (legacyClear) headers.append("Set-Cookie", legacyClear);
+    if (legacyClear) {
+      headers.append("Set-Cookie", legacyClear);
+    }
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
@@ -74,7 +76,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
  */
 export default function CallbackRoute() {
   const data = useLoaderData<typeof loader>() as { error?: unknown } | null;
-  if (!data?.error) return null;
+  if (!data?.error) {
+    return null;
+  }
   return (
     <div className={callbackRoot}>
       <EmptyState

@@ -2,11 +2,11 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import {
-  type BreathingRoomFixedReason,
-  type BudgetRowLink,
-  type LinkedBudgetSource,
-  linkedBudgetSource,
+import { linkedBudgetSource } from "@flump/finance-engine";
+import type {
+  BreathingRoomFixedReason,
+  BudgetRowLink,
+  LinkedBudgetSource,
 } from "@flump/finance-engine";
 import {
   MONEYHELPER_DEBT_ADVICE_URL,
@@ -49,7 +49,7 @@ interface MobileBudget {
   RUNWAY: Words;
   DEBT_HELP: Words;
   EDITOR: Words;
-  FREQUENCY_OPTIONS: readonly { value: string; label: string }[];
+  FREQUENCY_OPTIONS: ReadonlyArray<{ value: string; label: string }>;
   safeToSpendLine(monthly: number): string;
   equationSpoken(isShort: boolean): string;
   categoryLabel(category: string): string;
@@ -150,7 +150,7 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
       { id: "isa", name: "Stocks ISA", type: "Investment" },
       { id: "card", name: "Credit card", type: "Credit Card" },
     ];
-    const entries: { linked: BudgetRowLink; linkAccountId?: string; notSet?: true }[] = [
+    const entries: Array<{ linked: BudgetRowLink; linkAccountId?: string; notSet?: true }> = [
       { linked: "housing", notSet: true },
       { linked: "take_home" },
       { linked: "savings", linkAccountId: "isa" },
@@ -182,7 +182,7 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(basis).toContain(`closedLabel="${b.closed}"`);
     expect(basis).toContain(`openLabel="${b.open}"`);
     expect(basis).toContain(`title="${b.title}"`);
-    expect(basis.replace(/\s+/g, " ")).toContain(b.intro);
+    expect(basis.replaceAll(/\s+/g, " ")).toContain(b.intro);
     for (const words of [
       b.accountsHeading,
       b.spendingHeading,

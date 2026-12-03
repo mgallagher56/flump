@@ -44,7 +44,6 @@ import {
   rollStep,
   routeAlong,
   routeShare,
-  type SceneLook,
   sceneLook,
   shouldLoop,
   stopIndexAt,
@@ -52,6 +51,7 @@ import {
   stopTonesAt,
   toneShare,
 } from "./journeyFrame";
+import type { SceneLook } from "./journeyFrame";
 import {
   beadDistances,
   bubbleField,
@@ -117,7 +117,7 @@ export interface JourneySceneOptions {
   /** The journey: its stops (`[data-journey-stop]`, `[data-stop-frame]`) set the route. */
   readonly journey: HTMLElement;
   /** Each stop's two orb colours, in stop order. */
-  readonly stopTones: readonly (readonly [OrbTone, OrbTone])[];
+  readonly stopTones: ReadonlyArray<readonly [OrbTone, OrbTone]>;
   readonly palette: () => JourneyPalette;
   readonly frameCheck: { tick(now: number): SceneVerdict | null; reset(): void };
   readonly running: boolean;
@@ -126,7 +126,7 @@ export interface JourneySceneOptions {
   readonly onFirstFrame: () => void;
 }
 
-const TONE_NAMES: readonly OrbTone[] = ["sky", "violet", "teal", "rose"];
+const TONE_NAMES: ReadonlyArray<OrbTone> = ["sky", "violet", "teal", "rose"];
 
 const FLOOR_VERTEX = /* glsl */ `
   attribute float aSeed;
@@ -213,7 +213,9 @@ const nextTask = () => new Promise<void>((resolve) => window.setTimeout(resolve,
 
 /** Resolves a CSS colour (any syntax the browser knows) to sRGB through a 1px canvas. */
 function toColour(css: string, ctx: CanvasRenderingContext2D | null, out = new Color()): Color {
-  if (!ctx || !css) return out.setRGB(1, 1, 1);
+  if (!ctx || !css) {
+    return out.setRGB(1, 1, 1);
+  }
   ctx.clearRect(0, 0, 1, 1);
   ctx.fillStyle = css;
   ctx.fillRect(0, 0, 1, 1);
@@ -466,10 +468,10 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
   let route: CatmullRomCurve3 | null = null;
   let routeLength = 1;
   /** Route distance of each waypoint (start, stop 1 to n, end). */
-  let routeAt: number[] = [];
+  let routeAt: Array<number> = [];
   /** Journey progress of each waypoint. */
-  let waypointS: number[] = [];
-  let restShares: number[] = [];
+  let waypointS: Array<number> = [];
+  let restShares: Array<number> = [];
 
   const buildRoute = () => {
     const pts = routeWaypoints(stopCount, amplitude, floorY).map(
@@ -497,7 +499,7 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
   beadSet.frustumCulled = false;
   beadSet.count = 0;
   glassGroup.add(beadSet);
-  let beads: { p: Vector3; d: number }[] = [];
+  let beads: Array<{ p: Vector3; d: number }> = [];
 
   const MAX_BUBBLES = 8 * 8;
   const bubbleSet = new InstancedMesh(sphere, bubbleGlass, MAX_BUBBLES);
@@ -505,12 +507,14 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
   bubbleSet.frustumCulled = false;
   bubbleSet.count = 0;
   glassGroup.add(bubbleSet);
-  let bubbles: { p: Vector3; r: number; stop: number; seed: number; accent: boolean }[] = [];
+  let bubbles: Array<{ p: Vector3; r: number; stop: number; seed: number; accent: boolean }> = [];
 
   const buildBeads = () => {
     beads = [];
     const curve = route;
-    if (!curve) return;
+    if (!curve) {
+      return;
+    }
     beads = beadDistances(routeLength, BEAD_STEP, MAX_BEADS).map((d) => ({
       p: curve.getPointAt(d / routeLength),
       d,
@@ -527,7 +531,9 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
       tint.copy(white).lerp(toneOf(b.accent ? accent : own), look.bubbleTint);
       bubbleSet.setColorAt(i, tint);
     });
-    if (bubbleSet.instanceColor) bubbleSet.instanceColor.needsUpdate = true;
+    if (bubbleSet.instanceColor) {
+      bubbleSet.instanceColor.needsUpdate = true;
+    }
   };
 
   const buildBubbles = () => {
@@ -542,7 +548,7 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
 
   // ----- Scroll: each stop's anchor is where its frame starts to hold -----
 
-  let anchors: number[] = [];
+  let anchors: Array<number> = [];
   const measure = () => {
     // With `?stops=scroll` no frame is lifted: the travel between two holds is a whole frame, its
     // pair scrolling out at the top as the next comes up from below.
@@ -567,7 +573,9 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
     const width = container.clientWidth;
     const height = container.clientHeight;
     const lane = laneFor(width, height);
-    if (!lane) return;
+    if (!lane) {
+      return;
+    }
     renderer.setSize(width, height, false);
     camera.aspect = lane.aspect;
     camera.updateProjectionMatrix();
@@ -598,7 +606,9 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
     floorUniforms.uOpacity.value = look.floorOpacity;
     TONE_NAMES.forEach((name, i) => {
       const tone = tones[i];
-      if (tone) toColour(palette.tones[name], probe, tone);
+      if (tone) {
+        toColour(palette.tones[name], probe, tone);
+      }
     });
     toColour(palette.ink, probe, inkColour);
     const blending = look.additive ? AdditiveBlending : NormalBlending;
@@ -634,7 +644,9 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
   // ----- Step 4: compile the glass where the browser can, then add it -----
 
   await renderer.compileAsync(glassGroup, camera, scene).catch(() => undefined);
-  if (!disposed) scene.add(glassGroup);
+  if (!disposed) {
+    scene.add(glassGroup);
+  }
   await nextTask();
 
   // ----- The frame -----
@@ -660,7 +672,9 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
   /** One frame. `snap` puts everything on its goal at once: used while ambient motion is paused. */
   const draw = (dt: number, snap = false) => {
     const curve = route;
-    if (anchors.length < 2 || !curve) return;
+    if (anchors.length < 2 || !curve) {
+      return;
+    }
     const target = progressFromScroll(window.scrollY, anchors);
     // Follows scroll softly, at the calm pace; never stops while scroll moves.
     s = followProgress(s, target, dt, snap);
@@ -732,7 +746,9 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
       beadSet.setColorAt(index, beadTint);
     });
     beadSet.instanceMatrix.needsUpdate = true;
-    if (beadSet.instanceColor) beadSet.instanceColor.needsUpdate = true;
+    if (beadSet.instanceColor) {
+      beadSet.instanceColor.needsUpdate = true;
+    }
 
     // Bubbles: a stop's cluster rises as the reader nears it, drifts, and sinks before the camera.
     bubbles.forEach((bubble, index) => {
@@ -780,7 +796,9 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
     schedule();
   };
   function schedule() {
-    if (raf || disposed) return;
+    if (raf || disposed) {
+      return;
+    }
     if (!shouldLoop({ onScreen, running, hidden: document.hidden })) {
       last = 0;
       frameCheck.reset();
@@ -789,7 +807,9 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
     raf = requestAnimationFrame(frame);
   }
   const stop = () => {
-    if (raf) cancelAnimationFrame(raf);
+    if (raf) {
+      cancelAnimationFrame(raf);
+    }
     raf = 0;
     last = 0;
     frameCheck.reset();
@@ -797,7 +817,9 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
 
   const resizeObserver = new ResizeObserver(() => {
     layout();
-    if (!running) draw(0, true);
+    if (!running) {
+      draw(0, true);
+    }
     schedule();
   });
   resizeObserver.observe(container);
@@ -807,8 +829,11 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
 
   const intersection = new IntersectionObserver(([entry]) => {
     onScreen = entry?.isIntersecting ?? false;
-    if (onScreen) schedule();
-    else stop();
+    if (onScreen) {
+      schedule();
+    } else {
+      stop();
+    }
   });
   intersection.observe(journey);
   const onVisibility = () => (document.hidden ? stop() : schedule());
@@ -817,7 +842,9 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
   // scrolls: one still frame per scroll, never a loop (MK14).
   let pausedFrame = 0;
   const onScroll = () => {
-    if (running || !onScreen || pausedFrame || disposed) return;
+    if (running || !onScreen || pausedFrame || disposed) {
+      return;
+    }
     pausedFrame = requestAnimationFrame(() => {
       pausedFrame = 0;
       draw(0, true);
@@ -836,12 +863,17 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
   return {
     setRunning(next) {
       running = next;
-      if (running) schedule();
-      else stop();
+      if (running) {
+        schedule();
+      } else {
+        stop();
+      }
     },
     refreshColours() {
       refreshColours();
-      if (!raf) draw(0, true);
+      if (!raf) {
+        draw(0, true);
+      }
     },
     dispose() {
       disposed = true;
@@ -851,7 +883,9 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
       intersection.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("scroll", onScroll);
-      if (pausedFrame) cancelAnimationFrame(pausedFrame);
+      if (pausedFrame) {
+        cancelAnimationFrame(pausedFrame);
+      }
       canvas.removeEventListener("webglcontextlost", onLost);
       scene.add(glassGroup);
       scene.traverse((object) => {

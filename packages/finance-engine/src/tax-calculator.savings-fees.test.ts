@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { calculateUKTax, incomeOutsidePaye, type TaxRecordFields } from "./tax-calculator.js";
+import { calculateUKTax, incomeOutsidePaye } from "./tax-calculator.js";
+import type { TaxRecordFields } from "./tax-calculator.js";
 
 /**
  * Investment management fees do not reduce the tax on savings interest or dividends for an
@@ -35,7 +36,7 @@ describe.each(["2025/26", "2026/27"])("investment fees and savings tax, %s", (ye
         savings(year, "savings_interest", "income", 3000),
         savings(year, "investment_fees", "expense", 500),
       ],
-      60000,
+      60_000,
       100,
     );
     expect(r.savingsTaxDue).toBe(1000);

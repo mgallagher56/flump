@@ -20,7 +20,9 @@ export const meta: MetaFunction = ({ error }) => [
  * only the shape is checked here; `/household/join` asks the backend whether the link can be used.
  */
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
-  if (!(await householdSwitchOn(request.signal))) throw householdNotFound();
+  if (!(await householdSwitchOn(request.signal))) {
+    throw householdNotFound();
+  }
   const token = params.token ?? "";
   const cookie = HouseholdInvitationToken.safeParse(token).success
     ? householdInviteCookie(token, request)

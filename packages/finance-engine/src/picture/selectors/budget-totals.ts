@@ -1,6 +1,7 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { applyBudgetEntryShare } from "../../budget-entry-share.js";
-import { type Figure, figureKnown, figureUnknown } from "../figure.js";
+import { figureKnown, figureUnknown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { MissingKey } from "../input.js";
 
 /** Monthly budget totals from saved budget rows. All amounts are pounds a month. */
@@ -42,8 +43,11 @@ export function budgetRowMonthly(
   const amount = Number(entry.amount);
   const safe = Number.isFinite(amount) ? amount : 0;
   let monthly = safe;
-  if (entry.frequency === "weekly") monthly = (safe * 52) / 12;
-  else if (entry.frequency === "annual") monthly = safe / 12;
+  if (entry.frequency === "weekly") {
+    monthly = (safe * 52) / 12;
+  } else if (entry.frequency === "annual") {
+    monthly = safe / 12;
+  }
   return entry.ownership === "joint" ? applyBudgetEntryShare(monthly, entry) : monthly;
 }
 
@@ -68,15 +72,21 @@ const NOT_SET_LINK_MISSING: Record<NonNullable<BudgetEntryItem["linked"]>, Missi
  * carry it as an assumption, so income and left over say what they leave out.
  */
 export function selectBudgetTotals(
-  budget: readonly BudgetEntryItem[],
-  takeHomeLeavesOut: readonly string[] = [],
+  budget: ReadonlyArray<BudgetEntryItem>,
+  takeHomeLeavesOut: ReadonlyArray<string> = [],
 ): Figure<BudgetTotals> {
-  if (budget.length === 0) return figureUnknown(["budget"], "not-set");
+  if (budget.length === 0) {
+    return figureUnknown(["budget"], "not-set");
+  }
   const notSet = new Set<MissingKey>();
   for (const row of budget) {
-    if (row.notSet && row.linked) notSet.add(NOT_SET_LINK_MISSING[row.linked]);
+    if (row.notSet && row.linked) {
+      notSet.add(NOT_SET_LINK_MISSING[row.linked]);
+    }
   }
-  if (notSet.size > 0) return figureUnknown([...notSet], "not-set");
+  if (notSet.size > 0) {
+    return figureUnknown([...notSet], "not-set");
+  }
 
   let income = 0;
   let essentials = 0;
@@ -89,15 +99,21 @@ export function selectBudgetTotals(
   for (const row of budget) {
     const monthly = budgetRowMonthly(row);
     if (row.isIncome) {
-      if (monthly > 0) hasIncome = true;
+      if (monthly > 0) {
+        hasIncome = true;
+      }
       income += monthly;
       continue;
     }
-    if (row.category === DEBT_CATEGORY) debtPayments += monthly;
+    if (row.category === DEBT_CATEGORY) {
+      debtPayments += monthly;
+    }
     if (row.category === SAVINGS_CATEGORY) {
       savings += monthly;
     } else if (row.isEssential) {
-      if (monthly > 0) hasEssentials = true;
+      if (monthly > 0) {
+        hasEssentials = true;
+      }
       essentials += monthly;
     } else {
       discretionary += monthly;

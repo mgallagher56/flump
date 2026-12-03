@@ -1,14 +1,14 @@
 import type { UkTaxYear } from "../../types.js";
-import { scenarioWithPublishedRates, type UkIncomeScenario } from "../../uk-take-home.js";
-import {
-  getUkIncomeThresholds,
-  type UkIncomeThreshold,
-  type UkThresholdKind,
-} from "../../uk-tax-thresholds.js";
-import { getUkTaxYearRules, type UkStudentLoanPlanKey } from "../../uk-tax-year.js";
+import { scenarioWithPublishedRates } from "../../uk-take-home.js";
+import type { UkIncomeScenario } from "../../uk-take-home.js";
+import { getUkIncomeThresholds } from "../../uk-tax-thresholds.js";
+import type { UkIncomeThreshold, UkThresholdKind } from "../../uk-tax-thresholds.js";
+import { getUkTaxYearRules } from "../../uk-tax-year.js";
+import type { UkStudentLoanPlanKey } from "../../uk-tax-year.js";
 import { toStudentLoanPlanKey } from "../../uk-tax.js";
 import { whatIfGrossChange } from "../../uk-what-if.js";
-import { type Figure, figureKnown, figureRefused, figureUnknown } from "../figure.js";
+import { figureKnown, figureRefused, figureUnknown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { FactKey, ProfileFacts } from "../input.js";
 import { ASSUMED_REGION_NOTE } from "./take-home.js";
 
@@ -52,8 +52,8 @@ const NEXT = 1000;
  * below the taper start, up to the taper end (£90,000 to £125,140 in 2026/27).
  */
 export const TAPER_SURFACE_WINDOW = 10_000;
-const TAPER_KINDS: readonly UkThresholdKind[] = ["taperStart", "taperEnd"];
-const UNDERGRADUATE_ORDER: readonly UkStudentLoanPlanKey[] = [
+const TAPER_KINDS: ReadonlyArray<UkThresholdKind> = ["taperStart", "taperEnd"];
+const UNDERGRADUATE_ORDER: ReadonlyArray<UkStudentLoanPlanKey> = [
   "plan1",
   "plan2",
   "plan4",
@@ -68,13 +68,21 @@ const UNDERGRADUATE_ORDER: readonly UkStudentLoanPlanKey[] = [
 export function incomeScenarioFromFacts(
   facts: ProfileFacts,
   opts: { taxYear?: UkTaxYear } = {},
-): { scenario: UkIncomeScenario; missing: FactKey[] } {
-  const missing: FactKey[] = [];
-  if (facts.annualSalary === null || !(facts.annualSalary > 0)) missing.push("annualSalary");
+): { scenario: UkIncomeScenario; missing: Array<FactKey> } {
+  const missing: Array<FactKey> = [];
+  if (facts.annualSalary === null || !(facts.annualSalary > 0)) {
+    missing.push("annualSalary");
+  }
   // The core works out PAYE pay; self-employed profits are not modelled here.
-  if (facts.employmentType !== "employed") missing.push("employmentType");
-  if (facts.pensionPercent === null) missing.push("pensionPercent");
-  if (facts.isSalarySacrifice === null) missing.push("isSalarySacrifice");
+  if (facts.employmentType !== "employed") {
+    missing.push("employmentType");
+  }
+  if (facts.pensionPercent === null) {
+    missing.push("pensionPercent");
+  }
+  if (facts.isSalarySacrifice === null) {
+    missing.push("isSalarySacrifice");
+  }
 
   const picked = new Set(
     (facts.studentLoanPlans ?? [])
@@ -106,16 +114,22 @@ export function incomeScenarioFromFacts(
 
 /** The first threshold above `grossPay`, from the engine's thresholds map. */
 export function nextThresholdAbove(
-  thresholds: readonly UkIncomeThreshold[],
+  thresholds: ReadonlyArray<UkIncomeThreshold>,
   grossPay: number,
 ): NextIncomeThreshold | null {
   let best: UkIncomeThreshold | null = null;
   for (const t of thresholds) {
     // Under 50p away rounds to "£0 above your pay", so the next one is shown instead.
-    if (t.grossAt === null || t.grossAt < grossPay + 0.5) continue;
-    if (!best || (best.grossAt as number) > t.grossAt) best = t;
+    if (t.grossAt === null || t.grossAt < grossPay + 0.5) {
+      continue;
+    }
+    if (!best || (best.grossAt as number) > t.grossAt) {
+      best = t;
+    }
   }
-  if (!best || best.grossAt === null) return null;
+  if (!best || best.grossAt === null) {
+    return null;
+  }
   return {
     kind: best.kind,
     ...(best.plan ? { plan: best.plan } : {}),
@@ -135,12 +149,16 @@ export function selectMarginalRate(
 ): Figure<MarginalRate> {
   const f: ProfileFacts = { ...facts, ...opts.overrides };
   const built = incomeScenarioFromFacts(f, { taxYear: opts.taxYear });
-  if (built.missing.length > 0) return figureUnknown(built.missing, "not-set");
+  if (built.missing.length > 0) {
+    return figureUnknown(built.missing, "not-set");
+  }
 
   // Refused, never carried forward: no Scottish rates for the year means no figure; a loan plan
   // with no published threshold is left out, and the figure says so (scenarioWithPublishedRates).
   const checked = scenarioWithPublishedRates(built.scenario, { now: opts.now });
-  if (checked.status === "refused") return figureRefused(checked.refusal);
+  if (checked.status === "refused") {
+    return figureRefused(checked.refusal);
+  }
   const scenario = checked.scenario;
   const refusalNotes = checked.notes;
 

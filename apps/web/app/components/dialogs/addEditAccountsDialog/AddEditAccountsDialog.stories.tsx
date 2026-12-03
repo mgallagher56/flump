@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { type ReactNode, useEffect } from "react";
+import { useEffect } from "react";
+import type { ReactNode } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 import { AccountTypeEnum } from "~/containers/accounts/utils";
 import AddEditAccountsDialogBtn from "./AddEditAccountsDialog";
@@ -84,7 +85,7 @@ const liabilityLoaderData = {
       id: "sl-1",
       name: "Student loan",
       type: AccountTypeEnum.STUDENT_LOAN,
-      balance: -38500,
+      balance: -38_500,
       studentLoanPlan: "PLAN_2",
     },
   ],

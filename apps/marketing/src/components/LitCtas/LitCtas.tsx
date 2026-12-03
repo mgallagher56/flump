@@ -1,6 +1,7 @@
 import { Button, usePrefersReducedMotion } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { type FC, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { FC } from "react";
 import { litButton, row } from "./LitCtas.styles";
 
 /** Where the light sits and how far the button leans, for a pointer over a button's box. */
@@ -53,14 +54,18 @@ export const LitCtas: FC<LitCtasProps> = ({ previewHref = "/preview", className 
 
   useEffect(() => {
     const root = ref.current;
-    if (!root || reduced) return;
+    if (!root || reduced) {
+      return;
+    }
     let frame = 0;
     let latest: PointerEvent | null = null;
     const paint = () => {
       frame = 0;
       const event = latest;
       const light = (event?.target as Element | null)?.closest<HTMLElement>("[data-light]");
-      if (!event || !light) return;
+      if (!event || !light) {
+        return;
+      }
       const r = light.getBoundingClientRect();
       const at = pointerLightAt(event.clientX, event.clientY, r);
       light.style.setProperty("--lx", `${at.lx}px`);
@@ -69,9 +74,13 @@ export const LitCtas: FC<LitCtasProps> = ({ previewHref = "/preview", className 
       light.style.setProperty("--ty", `${at.ty}px`);
     };
     const move = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
+      if (event.pointerType !== "mouse") {
+        return;
+      }
       latest = event;
-      if (!frame) frame = requestAnimationFrame(paint);
+      if (!frame) {
+        frame = requestAnimationFrame(paint);
+      }
     };
     const settle = (node: HTMLElement) => {
       node.style.setProperty("--tx", "0px");
@@ -80,16 +89,22 @@ export const LitCtas: FC<LitCtasProps> = ({ previewHref = "/preview", className 
     const out = (event: PointerEvent) => {
       const from = (event.target as Element | null)?.closest<HTMLElement>("[data-light]");
       const to = (event.relatedTarget as Element | null)?.closest?.("[data-light]");
-      if (from && from !== to) settle(from);
+      if (from && from !== to) {
+        settle(from);
+      }
     };
     root.addEventListener("pointermove", move);
     root.addEventListener("pointerout", out);
     return () => {
-      if (frame) cancelAnimationFrame(frame);
+      if (frame) {
+        cancelAnimationFrame(frame);
+      }
       root.removeEventListener("pointermove", move);
       root.removeEventListener("pointerout", out);
       for (const node of Array.from(root.querySelectorAll<HTMLElement>("[data-light]"))) {
-        for (const name of ["--lx", "--ly", "--tx", "--ty"]) node.style.removeProperty(name);
+        for (const name of ["--lx", "--ly", "--tx", "--ty"]) {
+          node.style.removeProperty(name);
+        }
       }
     };
   }, [reduced]);

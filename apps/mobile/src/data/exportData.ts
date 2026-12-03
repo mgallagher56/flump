@@ -63,7 +63,9 @@ export interface ExportDataDeps {
 function headerValue(headers: Record<string, string>, name: string): string {
   const wanted = name.toLowerCase();
   for (const [key, value] of Object.entries(headers)) {
-    if (key.toLowerCase() === wanted) return value;
+    if (key.toLowerCase() === wanted) {
+      return value;
+    }
   }
   return "";
 }
@@ -82,7 +84,9 @@ function exportFolder(files: Pick<ExportFiles, "cacheDirectory">): string | null
 /** Deletes every export file left in the cache folder. Never throws. */
 export async function sweepExports(files: ExportFiles): Promise<void> {
   const folder = exportFolder(files);
-  if (!folder) return;
+  if (!folder) {
+    return;
+  }
   try {
     await files.remove(folder);
   } catch {
@@ -127,7 +131,9 @@ export function createExportData(deps: ExportDataDeps): () => Promise<ExportOutc
       Authorization: `Bearer ${token}`,
       "Cache-Control": "no-store",
     };
-    if (deps.clientHeader) headers["X-Flump-Client"] = deps.clientHeader;
+    if (deps.clientHeader) {
+      headers["X-Flump-Client"] = deps.clientHeader;
+    }
     try {
       const answer = await files.download(url, to, headers);
       return { to, ...answer };
@@ -140,7 +146,9 @@ export function createExportData(deps: ExportDataDeps): () => Promise<ExportOutc
   return async () => {
     const folder = exportFolder(files);
     const token = deps.session.getAccessToken();
-    if (!folder || !token) return "failed";
+    if (!folder || !token) {
+      return "failed";
+    }
     try {
       await files.makeDirectory(folder);
     } catch {
@@ -152,18 +160,28 @@ export function createExportData(deps: ExportDataDeps): () => Promise<ExportOutc
     if (answer?.status === 401) {
       await removeQuietly(answer.to);
       const refreshed = await deps.session.refresh();
-      if (refreshed === "ended") return "ended";
+      if (refreshed === "ended") {
+        return "ended";
+      }
       const fresh = deps.session.getAccessToken();
-      if (refreshed !== "refreshed" || !fresh) return "failed";
+      if (refreshed !== "refreshed" || !fresh) {
+        return "failed";
+      }
       used = fresh;
       answer = await attempt(folder, fresh);
     }
-    if (!answer) return "failed";
+    if (!answer) {
+      return "failed";
+    }
     if (answer.status < 200 || answer.status > 299) {
       const deleted = answer.status === 410 && (await namesAccountDeleted(answer.to));
       await removeQuietly(answer.to);
-      if (answer.status === 429) return "rateLimited";
-      if (deleted) return "accountDeleted";
+      if (answer.status === 429) {
+        return "rateLimited";
+      }
+      if (deleted) {
+        return "accountDeleted";
+      }
       return "failed";
     }
     // Signed out, or the session ended, while the file came in: it is not shared after all. A token
@@ -178,7 +196,9 @@ export function createExportData(deps: ExportDataDeps): () => Promise<ExportOutc
     try {
       await removeQuietly(shared);
       await files.move(answer.to, shared);
-      if (!(await deps.share.isAvailable())) return "failed";
+      if (!(await deps.share.isAvailable())) {
+        return "failed";
+      }
       await deps.share.share(shared, { mimeType: "application/json", UTI: "public.json" });
       return "shared";
     } catch {

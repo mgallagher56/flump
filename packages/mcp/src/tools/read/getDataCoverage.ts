@@ -3,7 +3,8 @@ import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import { FlumpToolError } from "../../errors.js";
 import { parseMonth } from "../../provider/in-memory.js";
-import { ACCOUNT_CATEGORIES, ASK_NO_ACCOUNTS, loadAccountIndex, type Missing } from "./common.js";
+import { ACCOUNT_CATEGORIES, ASK_NO_ACCOUNTS, loadAccountIndex } from "./common.js";
+import type { Missing } from "./common.js";
 import { SNAPSHOT_SOURCES, safeSnapshotSource } from "./getBalanceHistory.js";
 
 /** Most gap ranges listed per account; the count still covers them all. */
@@ -53,8 +54,10 @@ export const getDataCoverage = defineFlumpTool({
     const coverage = new Map(
       (await ctx.dataProvider.getDataCoverage(ctx.token.userId)).map((c) => [c.accountId, c]),
     );
-    const missing: Missing[] = [];
-    if (index.accounts.length === 0) missing.push(ASK_NO_ACCOUNTS);
+    const missing: Array<Missing> = [];
+    if (index.accounts.length === 0) {
+      missing.push(ASK_NO_ACCOUNTS);
+    }
 
     const selected = index.accounts.filter((a) => !category || a.category === category);
     const totalPages = Math.ceil(selected.length / ACCOUNTS_PER_PAGE);

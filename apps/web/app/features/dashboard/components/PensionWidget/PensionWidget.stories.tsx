@@ -7,7 +7,7 @@ const meta: Meta<typeof PensionWidget> = {
   component: PensionWidget,
   parameters: { layout: "padded" },
   args: {
-    data: { totalPensionBalance: 30000, potsCount: 2, employeePercent: 5, employerPercent: 3 },
+    data: { totalPensionBalance: 30_000, potsCount: 2, employeePercent: 5, employerPercent: 3 },
   },
 };
 

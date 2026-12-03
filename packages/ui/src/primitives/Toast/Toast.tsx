@@ -1,11 +1,6 @@
 import { X } from "lucide-react";
 import {
   createContext,
-  type FC,
-  type FocusEvent,
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -13,9 +8,11 @@ import {
   useRef,
   useState,
 } from "react";
+import type { FC, FocusEvent, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon";
-import { INLINE_ALERT_TONE_META, type InlineAlertTone } from "../InlineAlert";
+import { INLINE_ALERT_TONE_META } from "../InlineAlert";
+import type { InlineAlertTone } from "../InlineAlert";
 import { LiveRegion } from "../LiveRegion";
 import {
   toastActionRecipe,
@@ -80,7 +77,9 @@ const NBSP = "\u00A0";
 
 export const useToast = (): ToastApi => {
   const api = useContext(ToastContext);
-  if (!api) throw new Error("useToast must be used inside <ToastProvider>");
+  if (!api) {
+    throw new Error("useToast must be used inside <ToastProvider>");
+  }
   return api;
 };
 
@@ -122,7 +121,9 @@ const ToastItem: FC<ToastItemProps> = ({ entry, dismissLabel, onDismiss }) => {
 
   // Pausing keeps the unspent time, so the toast resumes where it left off.
   useEffect(() => {
-    if (duration === 0 || paused) return;
+    if (duration === 0 || paused) {
+      return;
+    }
     const startedAt = Date.now();
     const id = setTimeout(() => onDismissRef.current(entry.id), remaining.current);
     return () => {
@@ -134,17 +135,25 @@ const ToastItem: FC<ToastItemProps> = ({ entry, dismissLabel, onDismiss }) => {
   // Only a mouse hovers. A tap fires pointerenter on touch and no pointerleave until the next
   // tap elsewhere, which would otherwise pin the toast open.
   const handlePointerEnter = (event: PointerEvent<HTMLLIElement>) => {
-    if (event.pointerType === "mouse") setHovered(true);
+    if (event.pointerType === "mouse") {
+      setHovered(true);
+    }
   };
   const handlePointerLeave = (event: PointerEvent<HTMLLIElement>) => {
-    if (event.pointerType === "mouse") setHovered(false);
+    if (event.pointerType === "mouse") {
+      setHovered(false);
+    }
   };
 
   const handleBlur = (event: FocusEvent<HTMLLIElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setFocused(false);
+    }
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLLIElement>) => {
-    if (event.key === "Escape") onDismiss(entry.id);
+    if (event.key === "Escape") {
+      onDismiss(entry.id);
+    }
   };
 
   return (
@@ -196,7 +205,7 @@ export interface ToastProviderProps {
  */
 const useAnnouncer = () => {
   const [message, setMessage] = useState("");
-  const queue = useRef<string[]>([]);
+  const queue = useRef<Array<string>>([]);
   const busy = useRef(false);
   const lastRaw = useRef<string | null>(null);
   const lastEmitted = useRef("");
@@ -222,7 +231,9 @@ const useAnnouncer = () => {
   const announce = useCallback(
     (text: string) => {
       queue.current.push(text);
-      if (!busy.current) drain();
+      if (!busy.current) {
+        drain();
+      }
     },
     [drain],
   );
@@ -233,7 +244,7 @@ const useAnnouncer = () => {
 };
 
 /** Drops the oldest non-error toast first; errors only go when nothing else can. */
-const evict = (list: ToastEntry[], max: number): ToastEntry[] => {
+const evict = (list: Array<ToastEntry>, max: number): Array<ToastEntry> => {
   const next = [...list];
   while (next.length > max) {
     const older = next.slice(0, -1);
@@ -250,7 +261,7 @@ export const ToastProvider: FC<ToastProviderProps> = ({
   maxVisible = 4,
   viewportClassName,
 }) => {
-  const [toasts, setToasts] = useState<ToastEntry[]>([]);
+  const [toasts, setToasts] = useState<Array<ToastEntry>>([]);
   const polite = useAnnouncer();
   const assertive = useAnnouncer();
   const counter = useRef(0);
@@ -272,8 +283,11 @@ export const ToastProvider: FC<ToastProviderProps> = ({
       const body = opts.description ? `${opts.title}. ${opts.description}` : opts.title;
       // Same tone word as InlineAlert, so meaning does not rest on the icon colour.
       const spoken = tone === "neutral" ? body : `${INLINE_ALERT_TONE_META[tone].label}: ${body}`;
-      if (tone === "danger") announceAssertive(spoken);
-      else announcePolite(spoken);
+      if (tone === "danger") {
+        announceAssertive(spoken);
+      } else {
+        announcePolite(spoken);
+      }
       return id;
     },
     [maxVisible, announcePolite, announceAssertive],

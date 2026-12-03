@@ -1,7 +1,8 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { BudgetCategoryList, type BudgetCategoryListProps } from "./BudgetCategoryList";
+import { BudgetCategoryList } from "./BudgetCategoryList";
+import type { BudgetCategoryListProps } from "./BudgetCategoryList";
 import { budgetCategoryListStates } from "./BudgetCategoryList.states";
 
 const draw = (props: BudgetCategoryListProps) =>

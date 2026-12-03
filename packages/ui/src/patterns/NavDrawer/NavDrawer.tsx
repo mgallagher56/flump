@@ -1,6 +1,7 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { type FC, type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { focusWithoutJump } from "../../primitives/Dialog/useDialogFocusReturn";
 import { Icon } from "../../primitives/Icon/Icon";
@@ -65,31 +66,43 @@ export const NavDrawer: FC<NavDrawerProps> = ({
 
   // Remember the opener once per open (the portal remount must not overwrite it) and return to it.
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      return;
+    }
     openerRef.current = document.activeElement as HTMLElement | null;
     return () => {
       const opener = openerRef.current;
-      if (opener && typeof opener.focus === "function") focusWithoutJump(opener);
+      if (opener && typeof opener.focus === "function") {
+        focusWithoutJump(opener);
+      }
     };
   }, [isOpen]);
 
   // Focus moves in on open, and again after the portal remount on the first open.
   useEffect(() => {
-    if (isOpen) closeRef.current?.focus();
+    if (isOpen) {
+      closeRef.current?.focus();
+    }
   }, [isOpen, mounted]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      return;
+    }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onCloseRef.current();
         return;
       }
-      if (event.key !== "Tab" || !drawerRef.current) return;
+      if (event.key !== "Tab" || !drawerRef.current) {
+        return;
+      }
       const focusable = Array.from(drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (!first || !last) return;
+      if (!first || !last) {
+        return;
+      }
       const active = document.activeElement;
       if (event.shiftKey && (active === first || !drawerRef.current.contains(active))) {
         event.preventDefault();
@@ -105,7 +118,9 @@ export const NavDrawer: FC<NavDrawerProps> = ({
     };
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return null;
+  }
 
   const content = (
     // Root and Overlay only lend the drawer Radix's scroll lock; focus, Escape and Tab stay here.

@@ -3,24 +3,17 @@ import { PAGE_LIMITS } from "@flump/api-contract";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import type { Repository } from "typeorm";
-import {
-  type KeysetOrder,
-  keysetPage,
-  type Page,
-  type PageRequest,
-} from "../../contract/pagination";
-import {
-  AGENT_AUDIT_OUTCOMES,
-  AgentAuditEvent,
-  type AgentAuditOutcome,
-} from "../../entities/agent-audit-event.entity";
+import { keysetPage } from "../../contract/pagination";
+import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
+import { AGENT_AUDIT_OUTCOMES, AgentAuditEvent } from "../../entities/agent-audit-event.entity";
+import type { AgentAuditOutcome } from "../../entities/agent-audit-event.entity";
 
 export interface AgentAuditInput {
   userId: string;
   tokenId?: string | null;
   clientName?: string | null;
   toolName: string;
-  scopesUsed?: string[];
+  scopesUsed?: Array<string>;
   outcome: AgentAuditOutcome;
   errorCode?: string | null;
   latencyMs: number;
@@ -37,7 +30,7 @@ export interface AgentAuditActivity {
   toolName: string;
   outcome: AgentAuditOutcome;
   errorCode: string | null;
-  scopesUsed: string[];
+  scopesUsed: Array<string>;
   clientName: string | null;
   latencyMs: number;
   responseBytes: number;
@@ -62,7 +55,9 @@ const ACTIVITY_ORDER: KeysetOrder = {
 
 /** JSON with object keys sorted at every level, so equal arguments always hash the same. */
 function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map((v) => canonicalJson(v ?? null)).join(",")}]`;
+  if (Array.isArray(value)) {
+    return `[${value.map((v) => canonicalJson(v ?? null)).join(",")}]`;
+  }
   if (value && typeof value === "object") {
     const entries = Object.keys(value as Record<string, unknown>)
       .filter((k) => (value as Record<string, unknown>)[k] !== undefined)
@@ -75,9 +70,11 @@ function canonicalJson(value: unknown): string {
 
 /** Client names are self-reported: keep a short identifier-like token, never free text. */
 function safeClientName(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
+  if (typeof raw !== "string") {
+    return null;
+  }
   const cleaned = raw
-    .replace(/[^A-Za-z0-9 ._/-]/g, "")
+    .replaceAll(/[^A-Za-z0-9 ._/-]/g, "")
     .trim()
     .slice(0, 64);
   return cleaned.length > 0 ? cleaned : null;
@@ -99,12 +96,14 @@ export class AgentAuditService {
 
   /** HMAC-SHA256 of the canonical JSON of `args` under `MCP_AUDIT_HMAC_KEY`; null when unset. */
   fingerprint(args: unknown, key = process.env.MCP_AUDIT_HMAC_KEY): string | null {
-    if (!key || args === undefined) return null;
+    if (!key || args === undefined) {
+      return null;
+    }
     return createHmac("sha256", key).update(canonicalJson(args)).digest("hex");
   }
 
   async record(input: AgentAuditInput): Promise<void> {
-    const outcome = (AGENT_AUDIT_OUTCOMES as readonly string[]).includes(input.outcome)
+    const outcome = (AGENT_AUDIT_OUTCOMES as ReadonlyArray<string>).includes(input.outcome)
       ? input.outcome
       : "error";
     const row = {

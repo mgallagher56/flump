@@ -101,17 +101,17 @@ describe("niceYDomain", () => {
   });
 
   it("keeps zero when the data comes near zero", () => {
-    expect(niceYDomain([1_200, 8_000, 20_000])[0]).toBe(0);
+    expect(niceYDomain([1200, 8000, 20_000])[0]).toBe(0);
   });
 
   it("keeps zero inside the domain when the data crosses it", () => {
-    const [lo, hi] = niceYDomain([-4_000, 2_000, 12_000]);
+    const [lo, hi] = niceYDomain([-4000, 2000, 12_000]);
     expect(lo).toBeLessThan(0);
     expect(hi).toBeGreaterThan(12_000);
   });
 
   it("mirrors the rule for negative data", () => {
-    expect(niceYDomain([-20_000, -9_000, -1_000])[1]).toBe(0);
+    expect(niceYDomain([-20_000, -9000, -1000])[1]).toBe(0);
     const [lo, hi] = niceYDomain([-240_000, -200_000]);
     expect(hi).toBeLessThan(0);
     expect(lo).toBeLessThanOrEqual(-240_000);
@@ -167,20 +167,20 @@ describe("niceYDomain worked examples", () => {
   it("anchors at zero when the nearest value is exactly a quarter of the largest", () => {
     // 2,500 is 25% of 10,000, so the low end is 0. Pad 750, top 10,750. Step 1,075 rounds to
     // 2,000, so the top is 12,000. Without the anchor the domain would be [1,000, 11,000].
-    expect(niceYDomain([2_500, 10_000], { tickCount: 10 })).toEqual([0, 12_000]);
-    expect(niceYDomain([-10_000, -2_500], { tickCount: 10 })).toEqual([-12_000, 0]);
+    expect(niceYDomain([2500, 10_000], { tickCount: 10 })).toEqual([0, 12_000]);
+    expect(niceYDomain([-10_000, -2500], { tickCount: 10 })).toEqual([-12_000, 0]);
   });
 
   it("anchors at zero for data well inside the near-zero share", () => {
     // 2,000 is 20% of 10,000. Pad 800, top 10,800, step 1,080 rounds to 2,000: [0, 12,000].
-    expect(niceYDomain([2_000, 10_000], { tickCount: 10 })).toEqual([0, 12_000]);
-    expect(niceYDomain([-10_000, -2_000], { tickCount: 10 })).toEqual([-12_000, 0]);
+    expect(niceYDomain([2000, 10_000], { tickCount: 10 })).toEqual([0, 12_000]);
+    expect(niceYDomain([-10_000, -2000], { tickCount: 10 })).toEqual([-12_000, 0]);
   });
 
   it("measures near zero against the largest value, not the smallest", () => {
     // Largest 18,000: 4,500 is 25% of it, so the low end is 0. Pad 1,350, top 19,350.
     // Step 1,935 rounds to 2,000: [0, 20,000].
-    expect(niceYDomain([4_500, 18_000], { tickCount: 10 })).toEqual([0, 20_000]);
+    expect(niceYDomain([4500, 18_000], { tickCount: 10 })).toEqual([0, 20_000]);
   });
 
   it("pads a flat series by a tenth of its value", () => {
@@ -197,8 +197,8 @@ describe("niceYDomain worked examples", () => {
   it("returns a positive zero top for negative data that rounds up to zero", () => {
     // 300 is 30% of 1,000, so no anchor. Pad 70: -1,070 to -230. Step 840 / 4 = 210 rounds to
     // 250. Low: floor(-4.28) x 250 = -1,250. Math.ceil(-230 / 250) is -0, normalised to 0.
-    const [lo, hi] = niceYDomain([-1_000, -300]);
-    expect(lo).toBe(-1_250);
+    const [lo, hi] = niceYDomain([-1000, -300]);
+    expect(lo).toBe(-1250);
     expect(Object.is(hi, 0)).toBe(true);
   });
 });

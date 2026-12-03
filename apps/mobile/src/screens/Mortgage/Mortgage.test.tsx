@@ -8,7 +8,8 @@ import { NOW, routes } from "../../features/check-in/checkInTestData";
 import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import { ShellContext } from "../../navigation/shell";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { Mortgage, type MortgageWebLinks } from "./Mortgage";
+import { Mortgage } from "./Mortgage";
+import type { MortgageWebLinks } from "./Mortgage";
 
 type Account = AccountListResponse[number];
 
@@ -57,25 +58,37 @@ const OWNER_HERO = "Monthly payment, £1,250, Fixed until Jul 2028";
 function treeText(): string {
   const seen = new WeakSet<object>();
   return JSON.stringify(screen.toJSON(), (key, value: unknown) => {
-    if (key === "refreshControl" || key === "_owner") return undefined;
+    if (key === "refreshControl" || key === "_owner") {
+      return undefined;
+    }
     if (value && typeof value === "object") {
-      if (seen.has(value)) return undefined;
+      if (seen.has(value)) {
+        return undefined;
+      }
       seen.add(value);
     }
     return value;
   });
 }
 
-function testIdsInOrder(): string[] {
-  const ids: string[] = [];
+function testIdsInOrder(): Array<string> {
+  const ids: Array<string> = [];
   const walk = (node: unknown) => {
-    if (!node || typeof node !== "object") return;
-    const n = node as { props?: { testID?: string }; children?: unknown[] };
-    if (n.props?.testID) ids.push(n.props.testID);
-    for (const child of n.children ?? []) walk(child);
+    if (!node || typeof node !== "object") {
+      return;
+    }
+    const n = node as { props?: { testID?: string }; children?: Array<unknown> };
+    if (n.props?.testID) {
+      ids.push(n.props.testID);
+    }
+    for (const child of n.children ?? []) {
+      walk(child);
+    }
   };
   const json = screen.toJSON();
-  for (const root of Array.isArray(json) ? json : [json]) walk(root);
+  for (const root of Array.isArray(json) ? json : [json]) {
+    walk(root);
+  }
   return ids;
 }
 
@@ -283,7 +296,7 @@ describe("Mortgage", () => {
             id: BTL_ID,
             name: "Flat mortgage",
             accountSubtype: "btl_mortgage",
-            balance: -120000,
+            balance: -120_000,
             interestRate: 5,
             monthlyContribution: null,
             termMonths: 120,
@@ -322,7 +335,7 @@ describe("Mortgage", () => {
             ...(rows.find((a) => a.type === "Mortgage") as Account),
             id: SECOND_ID,
             name: "Second charge",
-            balance: -30000,
+            balance: -30_000,
             monthlyContribution: 400,
             fixedRateEndDate: null,
           },

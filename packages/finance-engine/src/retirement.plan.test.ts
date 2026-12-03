@@ -33,49 +33,49 @@ describe("Single pot projection in today's prices", () => {
   it("uses the typed inflation rate, and 2% when none is typed", () => {
     // 5% growth with 5% inflation is a real rate of 0, so £1,000 stays £1,000.
     const typed = projectRealPotBalance({
-      initialBalance: 1_000,
+      initialBalance: 1000,
       nominalRate: 0.05,
       inflationRate: 0.05,
       years: 2,
     });
     expect(typed.inflationAnnualRate).toBe(0.05);
     expect(typed.realAnnualRate).toBe(0);
-    expect(typed.endBalance).toBe(1_000);
+    expect(typed.endBalance).toBe(1000);
 
-    const defaulted = projectRealPotBalance({ initialBalance: 1_000, nominalRate: 0.02, years: 2 });
+    const defaulted = projectRealPotBalance({ initialBalance: 1000, nominalRate: 0.02, years: 2 });
     expect(defaulted.inflationAnnualRate).toBe(0.02);
-    expect(defaulted.endBalance).toBe(1_000);
+    expect(defaulted.endBalance).toBe(1000);
   });
 
   it("a pot with no contributions records £0 paid in at each year end", () => {
     const result = projectRealPotBalance({
-      initialBalance: 1_000,
+      initialBalance: 1000,
       nominalRate: 0.02,
       inflationRate: 0.02,
       years: 2,
     });
     expect(result.yearEndContributions).toEqual([0, 0]);
-    expect(result.yearEndBalances).toEqual([1_000, 1_000]);
+    expect(result.yearEndBalances).toEqual([1000, 1000]);
   });
 
   it("real growth is the end balance less the starting balance and what was paid in", () => {
     // Real rate 0: 1,000 + 12 × 100 = 2,200 at the end, 1,200 paid in, so no growth.
     const flatResult = projectRealPotBalance({
-      initialBalance: 1_000,
+      initialBalance: 1000,
       monthlyContribution: 100,
       nominalRate: 0.02,
       inflationRate: 0.02,
       years: 1,
     });
-    expect(flatResult.endBalance).toBe(2_200);
-    expect(flatResult.totalContributions).toBe(1_200);
+    expect(flatResult.endBalance).toBe(2200);
+    expect(flatResult.totalContributions).toBe(1200);
     expect(flatResult.realGrowth).toBe(0);
   });
 
   it("a -100% real rate wipes the pot out without an error", () => {
     // (1 − 1) ÷ (1 + 0) − 1 = −1, so £1,000 is worth £0 after a year.
     const lump = projectRealPotBalance({
-      initialBalance: 1_000,
+      initialBalance: 1000,
       nominalRate: -1,
       inflationRate: 0,
       years: 1,
@@ -86,14 +86,14 @@ describe("Single pot projection in today's prices", () => {
     // With £100 a month, each month wipes out the balance before the £100 goes in, so it ends
     // at £100. Real growth 100 − 1,000 − 1,200 = −2,100.
     const withContributions = projectRealPotBalance({
-      initialBalance: 1_000,
+      initialBalance: 1000,
       monthlyContribution: 100,
       nominalRate: -1,
       inflationRate: 0,
       years: 1,
     });
     expect(withContributions.endBalance).toBe(100);
-    expect(withContributions.realGrowth).toBe(-2_100);
+    expect(withContributions.realGrowth).toBe(-2100);
   });
 
   it("a 100% real rate compounds monthly at the twelfth root of 2", () => {
@@ -107,20 +107,20 @@ describe("Single pot projection in today's prices", () => {
       inflationRate: 0,
       years: 1,
     });
-    expect(result.endBalance).toBeCloseTo(1_681.72, 1);
+    expect(result.endBalance).toBeCloseTo(1681.72, 1);
   });
 });
 
 describe("Even real drawdown", () => {
   it("draws nothing from an empty or negative pot, or over no years", () => {
     expect(calculateEvenRealDrawdown(-100, 0, 10)).toBe(0);
-    expect(calculateEvenRealDrawdown(1_000, 0, 0)).toBe(0);
+    expect(calculateEvenRealDrawdown(1000, 0, 0)).toBe(0);
   });
 
   it("falls back to an even split when the real rate is -100% or below", () => {
     // 1,000 ÷ 10 = 100 a year.
-    expect(calculateEvenRealDrawdown(1_000, -1, 10)).toBe(100);
-    expect(calculateEvenRealDrawdown(1_000, -1.5, 10)).toBe(100);
+    expect(calculateEvenRealDrawdown(1000, -1, 10)).toBe(100);
+    expect(calculateEvenRealDrawdown(1000, -1.5, 10)).toBe(100);
   });
 });
 
@@ -164,7 +164,7 @@ describe("State Pension inputs", () => {
     // 241.30 × 52 × 10 ÷ 35 = 12,547.60 × 10 ÷ 35 = 3,585.03 a year.
     const ten = calculateRetirementStatePension({ qualifyingYears: 10, taxYear: "2026/27" });
     expect(ten.weeklyAmountGbp).toBe(68.94);
-    expect(ten.annualAmountGbp).toBe(3_585.03);
+    expect(ten.annualAmountGbp).toBe(3585.03);
 
     const nine = calculateRetirementStatePension({ qualifyingYears: 9, taxYear: "2026/27" });
     expect(nine.source).toBe("qualifying-years");
@@ -213,20 +213,20 @@ describe("Retirement plan: hand-worked cases", () => {
         { id: "i", type: "ISA", balanceGbp: 20_000 },
         { id: "s", type: "Savings", balanceGbp: 40_000 },
       ],
-      statePension: { statePensionAge: 65, annualForecastGbp: 5_000 },
+      statePension: { statePensionAge: 65, annualForecastGbp: 5000 },
       housing: { override: { kind: "custom", monthlyAmountGbp: 250 } },
       target: 20_000,
       assumptions: flat,
     });
     const band = (value: number) => ({ lower: value, middle: value, higher: value });
     expect(result.projectedPotAtRetirementGbp).toEqual(band(70_000));
-    expect(result.annualPotIncomeGbp).toEqual(band(7_000));
+    expect(result.annualPotIncomeGbp).toEqual(band(7000));
     expect(result.yearlySchedule[0]?.grossYearlyIncome).toEqual(band(12_000));
-    expect(result.yearlySchedule[0]?.yearlyIncomeAfterHousing).toEqual(band(9_000));
+    expect(result.yearlySchedule[0]?.yearlyIncomeAfterHousing).toEqual(band(9000));
     expect(result.yearlySchedule[0]?.yearOfRetirement).toBe(1);
     expect(result.yearlySchedule[1]?.yearOfRetirement).toBe(2);
     expect(result.targetYearlyIncome).toBe(20_000);
-    expect(result.differenceYearly).toEqual(band(-8_000));
+    expect(result.differenceYearly).toEqual(band(-8000));
   });
 
   it("with no pots and no State Pension, the path to retirement is all zeros", () => {
@@ -267,7 +267,7 @@ describe("Retirement plan: hand-worked cases", () => {
           monthlyContributionGbp: 100,
           interestRatePct: 5,
         },
-        { id: "c", type: "Current", balanceGbp: 5_000, countsTowardsRetirement: true },
+        { id: "c", type: "Current", balanceGbp: 5000, countsTowardsRetirement: true },
       ],
       assumptions: {
         growthRates: { lower: 0.05, middle: 0.05, higher: 0.05 },
@@ -277,7 +277,7 @@ describe("Retirement plan: hand-worked cases", () => {
     });
     expect(result.projectedPotByGroupGbp.savings).toBe(17_400);
     expect(result.projectedPotByGroupGbp.investments).toEqual({ lower: 0, middle: 0, higher: 0 });
-    expect(result.annualPotIncomeGbp).toEqual({ lower: 1_740, middle: 1_740, higher: 1_740 });
+    expect(result.annualPotIncomeGbp).toEqual({ lower: 1740, middle: 1740, higher: 1740 });
     expect(result.accumulation.map((p) => p.paidInGbp)).toEqual([15_000, 16_200, 17_400]);
     expect(result.accumulation[1]?.potGbp).toEqual({
       lower: 16_200,
@@ -316,10 +316,10 @@ describe("Retirement plan: hand-worked cases", () => {
       additionalMonthlySavingsContributionGbp: 100,
       assumptions: flat,
     });
-    expect(result.pensionPaidInYearlyGbp).toBe(1_200);
-    expect(result.projectedPotByGroupGbp.savings).toBe(2_400);
+    expect(result.pensionPaidInYearlyGbp).toBe(1200);
+    expect(result.projectedPotByGroupGbp.savings).toBe(2400);
     expect(result.annualPotIncomeGbp.middle).toBe(600);
-    expect(result.accumulation.map((p) => p.paidInGbp)).toEqual([0, 3_000, 6_000]);
+    expect(result.accumulation.map((p) => p.paidInGbp)).toEqual([0, 3000, 6000]);
   });
 
   it("passes the saved rent growth through and adds average housing to a budget target", () => {
@@ -331,7 +331,7 @@ describe("Retirement plan: hand-worked cases", () => {
       retirementAge: 65,
       planToAge: 67,
       accounts: [],
-      housing: { housingStatus: "renting", monthlyHousingCostGbp: 1_000, realRentGrowthRate: 0.1 },
+      housing: { housingStatus: "renting", monthlyHousingCostGbp: 1000, realRentGrowthRate: 0.1 },
       target: {
         kind: "budget",
         lines: [{ category: "Food", monthlyAmount: 500, status: "continues" }],
@@ -363,13 +363,13 @@ describe("Counted retirement series", () => {
       ],
       [{ accountId: "s1", year: 2026, month: 9, value: 10_000 }],
     );
-    expect(series.map((p) => p.totalCountedGbp)).toEqual([3_000]);
+    expect(series.map((p) => p.totalCountedGbp)).toEqual([3000]);
   });
 
   it("is empty when no account counts towards retirement", () => {
     const series = selectRetirementCountedSeries(
-      [{ id: "c1", type: "Current", balanceGbp: 2_000 }],
-      [{ accountId: "c1", year: 2026, month: 9, value: 2_000 }],
+      [{ id: "c1", type: "Current", balanceGbp: 2000 }],
+      [{ accountId: "c1", year: 2026, month: 9, value: 2000 }],
     );
     expect(series).toEqual([]);
   });

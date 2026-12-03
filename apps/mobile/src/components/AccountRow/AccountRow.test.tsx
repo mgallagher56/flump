@@ -1,6 +1,7 @@
 import { light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { Dimensions, StyleSheet, type TextStyle } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
+import type { TextStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -48,7 +49,7 @@ describe("AccountRow", () => {
     expect(tile.props.accessibilityElementsHidden).toBe(true);
     // The stamp's ring and glyph in the debt ink, chart.series3 (IconTile), as native's ARGB brush.
     const apricot =
-      (0xff000000 | Number.parseInt(light.colors["chart.series3"].slice(1), 16)) >>> 0;
+      (0xff_00_00_00 | Number.parseInt(light.colors["chart.series3"].slice(1), 16)) >>> 0;
     expect(JSON.stringify(screen.toJSON())).toContain(`"payload":${apricot}`);
   });
 
@@ -125,7 +126,7 @@ describe("AccountRow", () => {
       const words = screen.getByTestId("r-words");
       expect(within(words).getByTestId("r-balance")).toBeOnTheScreen();
       // Last in the words column: name, type line, then the figure.
-      const kids = words.children as { props: { testID?: string } }[];
+      const kids = words.children as Array<{ props: { testID?: string } }>;
       expect(kids[kids.length - 1]?.props.testID).toBe("r-balance");
       expect(StyleSheet.flatten(screen.getByTestId("r").props.style)).toMatchObject({
         flexDirection: "row",

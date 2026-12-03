@@ -54,7 +54,7 @@ describe("transaction cleaning", () => {
   });
 
   it("bounds very long transactions", () => {
-    const out = scrubEvent({ transaction: "a ".repeat(20000) })?.transaction ?? "";
+    const out = scrubEvent({ transaction: "a ".repeat(20_000) })?.transaction ?? "";
     expect(out.length).toBeLessThanOrEqual(8192);
   });
 });
@@ -98,7 +98,7 @@ describe("filename and financial patterns", () => {
   it("strips home directories case-insensitively", () => {
     const frames = [
       { filename: "/USERS/Bob/app/a.js" },
-      { filename: "C:\\users\\Bob\\app\\b.js" },
+      { filename: String.raw`C:\users\Bob\app\b.js` },
       { filename: "/HOME/bob/app/c.js" },
     ];
     const out = scrubEvent({ exception: { values: [{ stacktrace: { frames } }] } });

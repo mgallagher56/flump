@@ -7,12 +7,12 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 const getAuthSession = vi.fn();
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: unknown[]) => getAuthSession(...a),
+  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
   requireAccessToken: ({ accessToken }: { accessToken?: string }) => accessToken,
 }));
 const backendFetch = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: unknown[]) => backendFetch(...a),
+  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
 }));
 
 import { apiConfig } from "~/config.server";
@@ -166,8 +166,11 @@ describe("export route", () => {
       expect(headers[CLIENT_IP_SIG_HEADER]).toMatch(/^v1=\d+\.[0-9a-f]{64}$/);
       expect(headers["x-request-id"]).toBe("req-12345678");
     } finally {
-      if (saved === undefined) delete process.env[CLIENT_IP_KEY_ENV];
-      else process.env[CLIENT_IP_KEY_ENV] = saved;
+      if (saved === undefined) {
+        delete process.env[CLIENT_IP_KEY_ENV];
+      } else {
+        process.env[CLIENT_IP_KEY_ENV] = saved;
+      }
     }
   });
 
@@ -176,9 +179,13 @@ describe("export route", () => {
     const upstreamBody = new ReadableStream<Uint8Array>({
       pull(controller) {
         pull += 1;
-        if (pull === 1) controller.enqueue(new TextEncoder().encode('{"profile":'));
-        else if (pull === 2) controller.enqueue(new TextEncoder().encode("{}}"));
-        else controller.close();
+        if (pull === 1) {
+          controller.enqueue(new TextEncoder().encode('{"profile":'));
+        } else if (pull === 2) {
+          controller.enqueue(new TextEncoder().encode("{}}"));
+        } else {
+          controller.close();
+        }
       },
     });
     const fetchImpl = vi.fn().mockResolvedValue(

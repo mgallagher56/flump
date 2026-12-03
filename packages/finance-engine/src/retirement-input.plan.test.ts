@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  type BuildRetirementPlanInputArgs,
-  buildRetirementPlanInput,
-  type RetirementSavedPlanInput,
-} from "./retirement-input.js";
+import { buildRetirementPlanInput } from "./retirement-input.js";
+import type { BuildRetirementPlanInputArgs, RetirementSavedPlanInput } from "./retirement-input.js";
 
 // Born 1981, so 45 in 2026.
 const NOW = new Date("2026-11-17T12:00:00Z");
@@ -23,13 +20,17 @@ function run(over: Partial<BuildRetirementPlanInputArgs>) {
 
 function built(over: Partial<BuildRetirementPlanInputArgs>) {
   const result = run(over);
-  if (!result.ok) throw new Error("expected a built input");
+  if (!result.ok) {
+    throw new Error("expected a built input");
+  }
   return result;
 }
 
 function missing(over: Partial<BuildRetirementPlanInputArgs>) {
   const result = run(over);
-  if (result.ok) throw new Error("expected missing details");
+  if (result.ok) {
+    throw new Error("expected missing details");
+  }
   return result.missing;
 }
 
@@ -50,7 +51,9 @@ describe("buildRetirementPlanInput: missing details", () => {
     const result = run({ birthYear: 0 });
     expect(result.ok).toBe(false);
     expect(result.currentAge).toBeNull();
-    if (!result.ok) expect(result.missing).toEqual(["birthYear"]);
+    if (!result.ok) {
+      expect(result.missing).toEqual(["birthYear"]);
+    }
   });
 
   it("treats a retirement age that is not a whole number as not saved", () => {

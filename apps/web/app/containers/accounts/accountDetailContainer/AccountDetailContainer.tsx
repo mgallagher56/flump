@@ -5,16 +5,18 @@ import {
   DEFAULT_NET_WORTH_BASIS,
   describeJointShareOfWhole,
   describeJointWholeValue,
-  type NetWorthBasis,
   selectAccountBalance,
 } from "@flump/finance-engine";
+import type { NetWorthBasis } from "@flump/finance-engine";
 import { Button, HeroFigure, Icon, PageBody, PageHeader } from "@repo/ui";
 import { ArrowLeft } from "lucide-react";
-import { type FC, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC } from "react";
 import { Link, useFetcher, useLoaderData } from "react-router";
 import AccountDetails from "~/components/accounts/AccountDetails";
 import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
-import { type AccountType, isLiabilityType } from "~/containers/accounts/utils";
+import { isLiabilityType } from "~/containers/accounts/utils";
+import type { AccountType } from "~/containers/accounts/utils";
 import { AccountGoalSection } from "~/features/accounts/components/AccountGoalSection";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList";
 import { QuickBalanceUpdate } from "~/features/accounts/components/QuickBalanceUpdate";
@@ -48,9 +50,13 @@ export interface BalanceDateInput {
  * (null). With no monthly balance at all the line says so.
  */
 export const balanceDateLine = ({ current, latest }: BalanceDateInput): string | null => {
-  if (!latest) return "No monthly balances recorded yet";
+  if (!latest) {
+    return "No monthly balances recorded yet";
+  }
   const words = monthWords(latest.month, latest.year, current.year);
-  if (latest.source === "calculated") return `Calculated for ${words}`;
+  if (latest.source === "calculated") {
+    return `Calculated for ${words}`;
+  }
   const isCurrent = latest.month === current.month && latest.year === current.year;
   return isCurrent ? null : `As of ${words}`;
 };
@@ -75,7 +81,9 @@ export const accountCounts = (
   type: unknown,
   basis: NetWorthBasis | null | undefined,
 ): boolean | null => {
-  if (basis === null) return null;
+  if (basis === null) {
+    return null;
+  }
   return countsTowardNetWorth(
     categorizeAccountType(typeof type === "string" ? type : null),
     basis ?? DEFAULT_NET_WORTH_BASIS,
@@ -96,7 +104,9 @@ export const typeSubtitle = (name: unknown, typeLabel: string): string | undefin
 /** The page that owns this account's detail, with its quiet link text; null when none does. */
 export const ownerPageFor = (type: unknown): { to: string; label: string } | null => {
   const category = categorizeAccountType(typeof type === "string" ? type : null);
-  if (category === "mortgages") return { to: "/app/mortgage", label: "See your mortgage" };
+  if (category === "mortgages") {
+    return { to: "/app/mortgage", label: "See your mortgage" };
+  }
   if (category === "debt" || category === "studentLoans") {
     return { to: "/app/debt", label: "See your debts" };
   }
@@ -104,10 +114,14 @@ export const ownerPageFor = (type: unknown): { to: string; label: string } | nul
 };
 
 /** Joins the subline's sentences with a full stop between them; undefined when there are none. */
-const sentences = (...parts: (string | null)[]): string | undefined => {
+const sentences = (...parts: Array<string | null>): string | undefined => {
   const said = parts.filter((part): part is string => Boolean(part));
-  if (said.length === 0) return undefined;
-  if (said.length === 1) return said[0];
+  if (said.length === 0) {
+    return undefined;
+  }
+  if (said.length === 1) {
+    return said[0];
+  }
   return said.map((part) => (part.endsWith(".") ? part : `${part}.`)).join(" ");
 };
 
@@ -137,7 +151,7 @@ const AccountDetailContainer: FC = () => {
   const { hero } = useMemo(
     // The loader returns this account's recorded months only.
     () =>
-      selectAccountBalance(account ?? {}, (accountDetails ?? []) as never[], currentMonth, {
+      selectAccountBalance(account ?? {}, (accountDetails ?? []) as Array<never>, currentMonth, {
         detailsAreThisAccounts: true,
       }),
     [account, accountDetails, currentMonth],

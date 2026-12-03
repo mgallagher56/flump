@@ -27,7 +27,9 @@ const MIN_KEY_LENGTH = 32;
  */
 export function clientIpFromRequest(request: Request): string | null {
   const last = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
-  if (!last || last.length > 64) return null;
+  if (!last || last.length > 64) {
+    return null;
+  }
   return isIP(last) === 0 ? null : last;
 }
 
@@ -38,8 +40,12 @@ function signedHeadersForIp(
   nowMs: number = Date.now(),
 ): Record<string, string> {
   const key = env[CLIENT_IP_KEY_ENV]?.trim();
-  if (!key || key.length < MIN_KEY_LENGTH) return {};
-  if (!ip || ip.length > 64 || isIP(ip) === 0) return {};
+  if (!key || key.length < MIN_KEY_LENGTH) {
+    return {};
+  }
+  if (!ip || ip.length > 64 || isIP(ip) === 0) {
+    return {};
+  }
   const seconds = Math.floor(nowMs / 1000);
   const mac = createHmac("sha256", key).update(`v1|${ip}|${seconds}`).digest("hex");
   return { [CLIENT_IP_HEADER]: ip, [CLIENT_IP_SIG_HEADER]: `v1=${seconds}.${mac}` };
@@ -67,6 +73,8 @@ export function withClientIpHeaders(
   env: Record<string, string | undefined> = process.env,
   nowMs: number = Date.now(),
 ): Record<string, string> {
-  if (Object.keys(headers).some((k) => k.toLowerCase() === CLIENT_IP_HEADER)) return headers;
+  if (Object.keys(headers).some((k) => k.toLowerCase() === CLIENT_IP_HEADER)) {
+    return headers;
+  }
   return { ...headers, ...signedHeadersForIp(getClientIp(), env, nowMs) };
 }

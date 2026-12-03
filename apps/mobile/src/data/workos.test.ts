@@ -7,7 +7,7 @@ const access = () => `a.${randomUUID()}.c`;
 const refresh = () => `r_${randomUUID()}`;
 
 function fakeFetch(status: number, body: unknown) {
-  const calls: { url: string; init: RequestInit }[] = [];
+  const calls: Array<{ url: string; init: RequestInit }> = [];
   const fn = jest.fn(async (url: string, init: RequestInit) => {
     calls.push({ url, init });
     return new Response(typeof body === "string" ? body : JSON.stringify(body), { status });

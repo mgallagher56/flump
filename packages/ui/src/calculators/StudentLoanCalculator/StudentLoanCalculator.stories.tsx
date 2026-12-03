@@ -28,7 +28,7 @@ const play: Story["play"] = async ({ canvasElement, args }) => {
 
   await userEvent.click(canvas.getByRole("button", { name: /Continue to sign up/ }));
   await expect(args.onSaveAndContinue).toHaveBeenCalledWith(
-    expect.objectContaining({ annualIncome: 120000, studentLoanPlan: "plan5" }),
+    expect.objectContaining({ annualIncome: 120_000, studentLoanPlan: "plan5" }),
   );
 };
 

@@ -2,14 +2,8 @@ import { useId, useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Defs, Ellipse, G, RadialGradient, Stop } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider";
-import {
-  createStyles,
-  type FlumpLogoSize,
-  floorLayout,
-  LOGO_ART,
-  LOGO_SIZES,
-  orbLayout,
-} from "./FlumpLogo.styles";
+import { createStyles, floorLayout, LOGO_ART, LOGO_SIZES, orbLayout } from "./FlumpLogo.styles";
+import type { FlumpLogoSize } from "./FlumpLogo.styles";
 
 export interface FlumpLogoProps {
   /** Defaults to `md`. */
@@ -30,7 +24,7 @@ const floor = floorLayout(LOGO_ART.floor);
  */
 export function FlumpLogo({ size = "md", label, testID }: FlumpLogoProps) {
   const theme = useTheme();
-  const uid = `flump-logo-${useId().replace(/[^\w-]/g, "")}`;
+  const uid = `flump-logo-${useId().replaceAll(/[^\w-]/g, "")}`;
   const side = LOGO_SIZES[size];
   const { box, paint, opacity, dark } = useMemo(() => createStyles(theme), [theme]);
   const named = Boolean(label?.trim());

@@ -1,8 +1,5 @@
-import {
-  calculateUKTax,
-  compareExpensesWithAllowance,
-  type TaxRecordFields,
-} from "@flump/finance-engine";
+import { calculateUKTax, compareExpensesWithAllowance } from "@flump/finance-engine";
+import type { TaxRecordFields } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { AllowanceComparison } from "./AllowanceComparison";
@@ -35,7 +32,7 @@ const rentalRecord = (
 describe("<AllowanceComparison />", () => {
   it("shows the recorded expenses and the trading allowance side by side", () => {
     render(
-      <AllowanceComparison allowanceUsedInEstimate={1000} comparison={selfEmployed(12000, 250)} />,
+      <AllowanceComparison allowanceUsedInEstimate={1000} comparison={selfEmployed(12_000, 250)} />,
     );
     expect(
       screen.getByRole("heading", { name: "Expenses and the trading allowance" }),
@@ -57,7 +54,7 @@ describe("<AllowanceComparison />", () => {
 
   it("says when the recorded expenses are larger and the estimate uses them", () => {
     const { container } = render(
-      <AllowanceComparison allowanceUsedInEstimate={0} comparison={selfEmployed(20000, 3500)} />,
+      <AllowanceComparison allowanceUsedInEstimate={0} comparison={selfEmployed(20_000, 3500)} />,
     );
     expect(container.textContent).toContain(
       "The expenses you have recorded are larger than the trading allowance. Your Self Assessment estimate compares the two deductions and uses the expenses you have recorded, which is larger.",
@@ -78,7 +75,7 @@ describe("<AllowanceComparison />", () => {
     const comparison = compareExpensesWithAllowance({
       source: "rental",
       taxYear: "2026/27",
-      grossIncome: 12000,
+      grossIncome: 12_000,
       recordedExpenses: 600,
       financeCosts: 4000,
       ownershipSharePct: 50,

@@ -15,7 +15,6 @@ import {
   Info,
   Landmark,
   Lock,
-  type LucideIcon,
   Percent,
   PieChart,
   PiggyBank,
@@ -27,6 +26,7 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { css } from "../../../styled-system/css";
 import { Icon } from "./Icon";
 

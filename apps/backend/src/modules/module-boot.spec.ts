@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { type Type } from "@nestjs/common";
+import type { Type } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { Test } from "@nestjs/testing";
 import { getRepositoryToken, TypeOrmModule } from "@nestjs/typeorm";
@@ -113,7 +113,9 @@ describe("a missing provider fails at boot", () => {
 function reachableModules(root: unknown, seen = new Set<unknown>()): Set<unknown> {
   const moduleClass =
     root && typeof root === "object" ? (root as { module?: unknown }).module : root;
-  if (typeof moduleClass !== "function" || seen.has(moduleClass)) return seen;
+  if (typeof moduleClass !== "function" || seen.has(moduleClass)) {
+    return seen;
+  }
   seen.add(moduleClass);
   for (const imported of Reflect.getMetadata("imports", moduleClass) ?? []) {
     reachableModules(imported, seen);
@@ -126,8 +128,8 @@ describe("the erased-account port stays wired (BE-04)", () => {
   // so losing the PrivacyModule import would silently switch the check off.
   it("AppModule reaches a module that provides and exports ERASED_ACCOUNT_CHECK", () => {
     const providing = [...reachableModules(AppModule)].filter((m) => {
-      const providers: unknown[] = Reflect.getMetadata("providers", m as object) ?? [];
-      const exportsList: unknown[] = Reflect.getMetadata("exports", m as object) ?? [];
+      const providers: Array<unknown> = Reflect.getMetadata("providers", m as object) ?? [];
+      const exportsList: Array<unknown> = Reflect.getMetadata("exports", m as object) ?? [];
       const provides = providers.some(
         (p) =>
           typeof p === "object" && (p as { provide?: unknown }).provide === ERASED_ACCOUNT_CHECK,
@@ -158,7 +160,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
     process.env = savedEnv;
   });
 
-  const cases: [string, Type, Type[]][] = [
+  const cases: Array<[string, Type, Array<Type>]> = [
     ["banking", BankingModule, [BankProviderRegistry]],
     ["snapshots", SnapshotsModule, [SnapshotsController]],
     ["budget", BudgetModule, [BudgetController, BudgetService]],
@@ -191,7 +193,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
       .useValue({})
       .compile();
     try {
-      for (const token of resolves) expect(moduleRef.get(token, { strict: false })).toBeDefined();
+      for (const token of resolves) {
+        expect(moduleRef.get(token, { strict: false })).toBeDefined();
+      }
     } finally {
       await moduleRef.close();
     }

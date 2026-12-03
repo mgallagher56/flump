@@ -6,12 +6,12 @@ import {
   scottishRatesRefusal,
   studentLoanThresholdNotPublishedNotice,
   studentLoanThresholdRefusal,
-  type UkRefusal,
-  type UkTaxYearRules,
   UnsupportedUkTaxYearError,
 } from "../../uk-tax-year.js";
+import type { UkRefusal, UkTaxYearRules } from "../../uk-tax-year.js";
 import { calculateUkTax, toStudentLoanPlanKey } from "../../uk-tax.js";
-import { type Figure, figureKnown, figureRefused, figureUnknown } from "../figure.js";
+import { figureKnown, figureRefused, figureUnknown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { FactKey, ProfileFacts } from "../input.js";
 
 /**
@@ -52,14 +52,16 @@ export type TakeHome =
  * carried forward; a published plan beside a refused one is kept.
  */
 export function withoutRefusedPlans(
-  plans: readonly string[],
+  plans: ReadonlyArray<string>,
   rules: UkTaxYearRules,
-): { kept: string[]; refusal: UkRefusal | null } {
+): { kept: Array<string>; refusal: UkRefusal | null } {
   let refusal: UkRefusal | null = null;
   const kept = plans.filter((plan) => {
     const key = toStudentLoanPlanKey(normalizeStudentLoanPlan(plan));
     const refused = key ? studentLoanThresholdRefusal(rules, key) : null;
-    if (refused) refusal = refused;
+    if (refused) {
+      refusal = refused;
+    }
     return refused === null;
   });
   return { kept, refusal };
@@ -69,8 +71,10 @@ export function withoutRefusedPlans(
  * What a worked-out take-home leaves out because its threshold is not published (a refused
  * student loan plan): the notices to carry into any total the take-home is counted in.
  */
-export function takeHomeLeavesOut(takeHome: Figure<TakeHome>): string[] {
-  if (takeHome.status !== "known" || takeHome.value.taxYear === null) return [];
+export function takeHomeLeavesOut(takeHome: Figure<TakeHome>): Array<string> {
+  if (takeHome.status !== "known" || takeHome.value.taxYear === null) {
+    return [];
+  }
   const notice = studentLoanThresholdNotPublishedNotice(takeHome.value.taxYear);
   return (takeHome.assumptions ?? []).filter((a) => a === notice);
 }
@@ -111,17 +115,23 @@ export function selectTakeHome(
     );
   }
 
-  const missing: FactKey[] = [];
-  if (f.annualSalary === null || !(f.annualSalary > 0)) missing.push("annualSalary");
+  const missing: Array<FactKey> = [];
+  if (f.annualSalary === null || !(f.annualSalary > 0)) {
+    missing.push("annualSalary");
+  }
   if (f.employmentType !== "employed" && f.employmentType !== "self-employed") {
     missing.push("employmentType");
   }
-  if (f.pensionPercent === null) missing.push("pensionPercent");
+  if (f.pensionPercent === null) {
+    missing.push("pensionPercent");
+  }
   // Salary sacrifice is a payroll arrangement: only employees are asked about it.
   if (f.employmentType !== "self-employed" && f.isSalarySacrifice === null) {
     missing.push("isSalarySacrifice");
   }
-  if (missing.length > 0) return figureUnknown(missing, "not-set");
+  if (missing.length > 0) {
+    return figureUnknown(missing, "not-set");
+  }
 
   const salary = f.annualSalary as number;
   const pensionPercent = f.pensionPercent as number;
@@ -130,18 +140,24 @@ export function selectTakeHome(
   try {
     taxYear = resolveUkTaxYear(opts.taxYear);
   } catch (error) {
-    if (error instanceof UnsupportedUkTaxYearError) return figureUnknown([], "unsupported-year");
+    if (error instanceof UnsupportedUkTaxYearError) {
+      return figureUnknown([], "unsupported-year");
+    }
     throw error;
   }
 
-  const assumptions: string[] = [];
+  const assumptions: Array<string> = [];
   const region: UkTaxRegion = f.taxRegion === "SCOTLAND" ? "SCOTLAND" : "ENGLAND_NI_WALES";
-  if (f.taxRegion === null) assumptions.push(ASSUMED_REGION_NOTE);
+  if (f.taxRegion === null) {
+    assumptions.push(ASSUMED_REGION_NOTE);
+  }
 
   // Refused, never carried forward: no Scottish rates for the year means no take-home figure.
   const rules = getUkTaxYearRules(taxYear);
   const scottish = scottishRatesRefusal(rules, region);
-  if (scottish) return figureRefused(scottish);
+  if (scottish) {
+    return figureRefused(scottish);
+  }
 
   let studentLoanPlan: UkStudentLoanPlan = "NONE";
   if (f.studentLoanPlans === null) {
@@ -150,8 +166,12 @@ export function selectTakeHome(
     // A plan with no published threshold for the year is left out before the engine's one plan
     // is picked, so a published plan saved beside it (Plan 2 with Plan 1) is still charged.
     const { kept, refusal } = withoutRefusedPlans(f.studentLoanPlans, rules);
-    if (refusal) assumptions.push(refusal.notice);
-    if (kept.length > 0) studentLoanPlan = normalizeStudentLoanPlan(pickEnginePlan(kept));
+    if (refusal) {
+      assumptions.push(refusal.notice);
+    }
+    if (kept.length > 0) {
+      studentLoanPlan = normalizeStudentLoanPlan(pickEnginePlan(kept));
+    }
   }
 
   const selfEmployed = f.employmentType === "self-employed";

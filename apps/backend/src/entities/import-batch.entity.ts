@@ -33,10 +33,10 @@ export interface StagedBalance {
 }
 
 export interface ImportPayload {
-  accounts: StagedAccount[];
-  balances: StagedBalance[];
+  accounts: Array<StagedAccount>;
+  balances: Array<StagedBalance>;
   /** Idempotency keys of the chunks appended after the first (the first is `idempotency_key`). */
-  chunkKeys: string[];
+  chunkKeys: Array<string>;
 }
 
 /**
@@ -73,9 +73,9 @@ export interface RevertRow {
 }
 
 export interface RevertData {
-  rows: RevertRow[];
+  rows: Array<RevertRow>;
   /** Accounts the commit created (ref null in the map). */
-  createdAccountIds: string[];
+  createdAccountIds: Array<string>;
   /** Current-month balance moves: the balance before and the one the commit set. */
   balances: Array<{
     accountId: string;
@@ -85,7 +85,7 @@ export interface RevertData {
     written: number;
   }>;
   /** Row keys (`ref:YYYY-MM`) skipped because they would overwrite a non-agent value. */
-  skippedManual: string[];
+  skippedManual: Array<string>;
   /** Set by revert. */
   result?: { restored: number; removed: number; kept: number };
 }
@@ -120,7 +120,7 @@ export class ImportBatch {
 
   /** Validation errors per stage call, keyed by its idempotency key, so a replay returns them. */
   @Column({ name: "validation_errors", type: "jsonb" })
-  validationErrors: Record<string, StageValidationError[]>;
+  validationErrors: Record<string, Array<StageValidationError>>;
 
   @Column({ name: "revert_data", type: "jsonb", nullable: true })
   revertData: RevertData | null;

@@ -1,11 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import {
-  type A11yBaseline,
-  type CheckFindings,
-  EMPTY_BASELINE,
-  type FindingsFragment,
-} from "./baseline";
+import { EMPTY_BASELINE } from "./baseline";
+import type { A11yBaseline, CheckFindings, FindingsFragment } from "./baseline";
 
 /** The committed known-failures baseline. */
 export const BASELINE_PATH = path.resolve(import.meta.dirname, "baseline.json");
@@ -24,7 +20,9 @@ export const UPDATE_HINT =
   "(or run the a11y-gate workflow with update=true) and commit apps/e2e/a11y/baseline.json.";
 
 export function readBaseline(): A11yBaseline {
-  if (!existsSync(BASELINE_PATH)) return EMPTY_BASELINE;
+  if (!existsSync(BASELINE_PATH)) {
+    return EMPTY_BASELINE;
+  }
   const parsed = JSON.parse(readFileSync(BASELINE_PATH, "utf8")) as Partial<A11yBaseline>;
   return { generated: parsed.generated === true, routes: parsed.routes ?? {} };
 }
@@ -45,8 +43,10 @@ export function writeFragment(route: string, project: string, findings: CheckFin
   writeFileSync(path.join(FRAGMENTS_DIR, `${route}__${project}.json`), JSON.stringify(fragment));
 }
 
-export function readFragments(): FindingsFragment[] {
-  if (!existsSync(FRAGMENTS_DIR)) return [];
+export function readFragments(): Array<FindingsFragment> {
+  if (!existsSync(FRAGMENTS_DIR)) {
+    return [];
+  }
   return readdirSync(FRAGMENTS_DIR)
     .filter((name) => name.endsWith(".json"))
     .sort()

@@ -95,10 +95,12 @@ describe("recordAuditEvent", () => {
 });
 
 /** Every production .ts file under src (no specs, no testing helpers). */
-function sourceFiles(dir: string): string[] {
+function sourceFiles(dir: string): Array<string> {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "testing" ? [] : sourceFiles(path);
+    if (statSync(path).isDirectory()) {
+      return name === "testing" ? [] : sourceFiles(path);
+    }
     return name.endsWith(".ts") && !name.endsWith(".spec.ts") ? [path] : [];
   });
 }

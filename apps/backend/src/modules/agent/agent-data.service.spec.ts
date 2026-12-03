@@ -52,7 +52,7 @@ describe("AgentDataService.getUserFinancialData never exposes receipts (E20-N16,
 
   it("has no receipt* key in the provider output", async () => {
     const data = await build().service.getUserFinancialData("u1");
-    const records = (data.taxRecords ?? []) as unknown as Record<string, unknown>[];
+    const records = (data.taxRecords ?? []) as unknown as Array<Record<string, unknown>>;
     expect(records).toHaveLength(1);
     for (const r of records) {
       expect(Object.keys(r).filter((k) => k.startsWith("receipt"))).toEqual([]);
@@ -143,9 +143,10 @@ describe("AgentDataService.getUserFinancialData profile facts (E23)", () => {
 
   it("returns the picture built from the same rows (audit slice 3)", async () => {
     // No accounts or budget: net worth is a real £0 and the budget is unknown, never £0.
-    const data = await serviceWith({ annualSalary: 24000, pensionPercent: 4 }).getUserFinancialData(
-      "u1",
-    );
+    const data = await serviceWith({
+      annualSalary: 24_000,
+      pensionPercent: 4,
+    }).getUserFinancialData("u1");
     expect(data.picture.netWorth.netWorth).toBe(0);
     expect(data.picture.budget.status).toBe("unknown");
     // 24,000 x 4 / 100 / 12 = 80.
@@ -162,7 +163,7 @@ describe("AgentDataService.getUserFinancialData profile facts (E23)", () => {
       isSalarySacrifice: false,
     }).getUserFinancialData("u1");
     expect(data.profileFacts).toMatchObject({
-      annualSalary: 38000,
+      annualSalary: 38_000,
       taxRegion: "SCOTLAND",
       studentLoanPlans: ["PLAN_2"],
       pensionPercent: 5,
@@ -183,12 +184,12 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
     userId: "u1",
     retirementAge: 66,
     planToAge: 95,
-    target: { kind: "typed", yearlyAmount: 24000 },
+    target: { kind: "typed", yearlyAmount: 24_000 },
     housingOverride: null,
     statePensionAge: 67,
     // numericTransformer turns decimal columns into numbers; the shared formatter also
     // converts the rate columns itself, so a string that slipped through still arrives as a number.
-    statePensionAnnualForecastGbp: 11502.4,
+    statePensionAnnualForecastGbp: 11_502.4,
     statePensionQualifyingYears: 30,
     growthRates: { lower: 0.02, middle: 0.05, higher: 0.08 },
     inflationRate: "0.0250",
@@ -223,10 +224,10 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
     expect(data.retirementPlan).toEqual({
       retirementAge: 66,
       planToAge: 95,
-      target: { kind: "typed", yearlyAmount: 24000 },
+      target: { kind: "typed", yearlyAmount: 24_000 },
       housingOverride: null,
       statePensionAge: 67,
-      statePensionAnnualForecastGbp: 11502.4,
+      statePensionAnnualForecastGbp: 11_502.4,
       statePensionQualifyingYears: 30,
       growthRates: { lower: 0.02, middle: 0.05, higher: 0.08 },
       inflationRate: 0.025,
@@ -243,7 +244,9 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
     const data = await service.getUserFinancialData("u1");
     expect(data.retirementPlan).toBeNull();
     expect(data.birthYear).toBeNull();
-    for (const fn of Object.values(writes)) expect(fn).not.toHaveBeenCalled();
+    for (const fn of Object.values(writes)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
   });
 
   it("reads and passes the plan for any account, with no list to be on", async () => {
@@ -263,12 +266,12 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
     };
     const allowed = await serviceWith(profile, null).service.getUserFinancialData("u1");
     expect(allowed.workplacePension).toMatchObject({
-      annualSalary: 40000,
+      annualSalary: 40_000,
       employeePercent: 6,
       employerPercent: 4,
     });
     const other = await serviceWith(profile, null).service.getUserFinancialData("u2");
-    expect(other.workplacePension).toMatchObject({ annualSalary: 40000 });
+    expect(other.workplacePension).toMatchObject({ annualSalary: 40_000 });
   });
 
   it("passes no birth year for a saved 0 or a negative year", async () => {
@@ -281,7 +284,7 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
 });
 
 describe("AgentDataService ranged MCP reads (E17 re-plan PR B, unit)", () => {
-  function build(query = vi.fn(async (): Promise<unknown[]> => [])) {
+  function build(query = vi.fn(async (): Promise<Array<unknown>> => [])) {
     const qb = {
       select: vi.fn().mockReturnThis(),
       where: vi.fn().mockReturnThis(),
@@ -332,7 +335,7 @@ describe("AgentDataService ranged MCP reads (E17 re-plan PR B, unit)", () => {
       to: "2025-02",
       accountIds: ["x", id],
     });
-    const [sql, params] = query.mock.calls[0] as unknown as [string, unknown[]];
+    const [sql, params] = query.mock.calls[0] as unknown as [string, Array<unknown>];
     expect(params).toEqual(["u1", 2025 * 12, 2025 * 12 + 1, [id.toLowerCase()]]);
     expect(sql).toContain("= ANY($4::uuid[])");
     expect(sql).toContain('a."user_id" = $1');
@@ -345,13 +348,13 @@ describe("AgentDataService ranged MCP reads (E17 re-plan PR B, unit)", () => {
       .mockResolvedValueOnce([
         {
           accountId: "a1",
-          first: 24300,
-          last: 24305,
+          first: 24_300,
+          last: 24_305,
           recorded: "3",
           sources: "{manual,connected}",
         },
       ])
-      .mockResolvedValueOnce([{ accountId: "a1", from: 24301, to: 24303 }]);
+      .mockResolvedValueOnce([{ accountId: "a1", from: 24_301, to: 24_303 }]);
     const { service } = build(query);
     expect(await service.getDataCoverage("u1")).toEqual([
       {
@@ -383,9 +386,9 @@ describe("AgentDataService ranged MCP reads (E17 re-plan PR B, unit)", () => {
     const query = vi
       .fn()
       .mockResolvedValueOnce([
-        { accountId: "a1", first: 24300, last: 24300, recorded: 1, sources: null },
-        { accountId: "a2", first: 24300, last: 24300, recorded: 1, sources: "{}" },
-        { accountId: "a3", first: 24300, last: 24300, recorded: 1, sources: ["manual"] },
+        { accountId: "a1", first: 24_300, last: 24_300, recorded: 1, sources: null },
+        { accountId: "a2", first: 24_300, last: 24_300, recorded: 1, sources: "{}" },
+        { accountId: "a3", first: 24_300, last: 24_300, recorded: 1, sources: ["manual"] },
       ])
       .mockResolvedValueOnce([]);
     const { service } = build(query);
@@ -434,7 +437,7 @@ describe("AgentDataService ranged MCP reads (E17 re-plan PR B, unit)", () => {
     const { service, qb } = build();
     expect(await service.getTaxRecords("u1", { fromDate: "x", toDate: "2026-03-31" })).toEqual([]);
     await service.getTaxRecords("u1", { fromDate: "2025-04-01", toDate: "2026-03-31" });
-    const cols = (qb.select.mock.calls[0] as unknown as [string[]])[0];
+    const cols = (qb.select.mock.calls[0] as unknown as [Array<string>])[0];
     expect(cols).toContain("t.id");
     expect(cols.filter((c) => /receipt|notes/i.test(c))).toEqual([]);
     expect(qb.where).toHaveBeenCalledWith("t.user_id = :userId", { userId: "u1" });

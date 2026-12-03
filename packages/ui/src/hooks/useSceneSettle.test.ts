@@ -26,7 +26,9 @@ function mockMatchMedia(initial: boolean) {
     mql,
     set(value: boolean) {
       matches = value;
-      for (const l of [...listeners]) l();
+      for (const l of [...listeners]) {
+        l();
+      }
     },
   };
 }
@@ -146,8 +148,11 @@ describe("scene settled storage", () => {
     const own = Object.getOwnPropertyDescriptor(window, "sessionStorage");
     Object.defineProperty(window, "sessionStorage", { value: fake, configurable: true });
     return () => {
-      if (own) Object.defineProperty(window, "sessionStorage", own);
-      else Reflect.deleteProperty(window, "sessionStorage");
+      if (own) {
+        Object.defineProperty(window, "sessionStorage", own);
+      } else {
+        Reflect.deleteProperty(window, "sessionStorage");
+      }
     };
   };
 

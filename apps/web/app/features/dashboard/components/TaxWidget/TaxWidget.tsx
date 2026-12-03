@@ -18,9 +18,9 @@ export interface TaxWidgetProps {
      */
     estimatedTaxDue: number | null;
     /** The facts an unknown estimate is missing (the selector's `missing`). */
-    estimatedTaxDueMissing?: readonly string[];
+    estimatedTaxDueMissing?: ReadonlyArray<string>;
     /** The estimate's assumption notes from the engine, if any. */
-    estimatedTaxDueNotes?: readonly string[];
+    estimatedTaxDueNotes?: ReadonlyArray<string>;
     /**
      * The engine's line when the estimate is refused because the year's rates for this person
      * are not published (Scottish 2027/28). Shown in place of the figure, never £0.

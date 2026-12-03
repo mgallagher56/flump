@@ -7,10 +7,10 @@ import {
   ORB_IMAGES,
   ORB_SLOTS,
   ORB_TONES_BY_AREA,
-  type OrbArea,
   showsOrbs,
   slotLayout,
 } from "./OrbGroup.styles";
+import type { OrbArea } from "./OrbGroup.styles";
 
 export interface OrbGroupProps {
   /** The screen's area: picks each slot's tone (web's `ORB_TONES_BY_AREA`). */
@@ -28,7 +28,9 @@ export function OrbGroup({ area, testID = "orb-group" }: OrbGroupProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const plain = usePlainSurfaces();
-  if (plain || !showsOrbs(area)) return null;
+  if (plain || !showsOrbs(area)) {
+    return null;
+  }
   const tones = ORB_TONES_BY_AREA[area];
   return (
     <View

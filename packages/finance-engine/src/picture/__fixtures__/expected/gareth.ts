@@ -10,16 +10,16 @@ export const garethExpected: PersonaExpected = {
     pensionDeduction: 7200, // 72,000 x 10% = 600 a month, matches the workplace pot (D21)
   },
   portfolio: {
-    netWorth: 824600, // 863,100 - 38,500
-    totalAssets: 863100, // 3,100 + 15,000 + 88,000 + 142,000 + 205,000 + 410,000
-    totalLiabilities: 38500, // mortgage
+    netWorth: 824_600, // 863,100 - 38,500
+    totalAssets: 863_100, // 3,100 + 15,000 + 88,000 + 142,000 + 205,000 + 410,000
+    totalLiabilities: 38_500, // mortgage
     consumerDebt: 0,
-    liquidCash: 18100, // 3,100 + 15,000
-    investments: 88000, // the ISA
-    pensions: 347000, // 142,000 + 205,000
-    property: 410000,
+    liquidCash: 18_100, // 3,100 + 15,000
+    investments: 88_000, // the ISA
+    pensions: 347_000, // 142,000 + 205,000
+    property: 410_000,
     studentLoans: 0,
-    mortgageBalance: 38500,
+    mortgageBalance: 38_500,
     debtItemIds: [],
   },
   budget: {

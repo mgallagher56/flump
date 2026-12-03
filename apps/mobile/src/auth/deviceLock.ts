@@ -98,10 +98,14 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   const options = { keychainAccessible: deps.accessible };
 
   function set(next: AppLockPhase) {
-    if (next === phase) return;
+    if (next === phase) {
+      return;
+    }
     phase = next;
     guardScreenCapture();
-    for (const listener of listeners) listener(phase);
+    for (const listener of listeners) {
+      listener(phase);
+    }
   }
 
   /**
@@ -110,9 +114,13 @@ export function createAppLock(deps: AppLockDeps): AppLock {
    */
   function guardScreenCapture() {
     const guard = deps.screenCapture;
-    if (!guard) return;
+    if (!guard) {
+      return;
+    }
     if (phase !== "off" && phase !== "checking") {
-      if (captureBlocked || preventing) return;
+      if (captureBlocked || preventing) {
+        return;
+      }
       preventing = true;
       void guard.prevent().then(
         () => {
@@ -127,7 +135,9 @@ export function createAppLock(deps: AppLockDeps): AppLock {
       );
       return;
     }
-    if (!captureBlocked) return;
+    if (!captureBlocked) {
+      return;
+    }
     captureBlocked = false;
     void guard.allow().catch(() => undefined);
   }
@@ -154,33 +164,47 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   }
 
   async function start() {
-    if (phase !== "checking") return;
+    if (phase !== "checking") {
+      return;
+    }
     let flag: string | null;
     try {
       flag = await deps.store.getItemAsync(DEVICE_LOCK_KEY, options);
     } catch {
       // Fail closed: Unlock or Sign out will sort it out (unless cleared meanwhile).
-      if (phase === "checking") set("locked");
+      if (phase === "checking") {
+        set("locked");
+      }
       return;
     }
     // Cleared (signed out) while the flag was read: the flag is gone, so nothing may lock now.
-    if (phase !== "checking") return;
-    if (flag !== FLAG_ON) return set("off");
+    if (phase !== "checking") {
+      return;
+    }
+    if (flag !== FLAG_ON) {
+      return set("off");
+    }
     let next: AppLockPhase;
     try {
       next = (await hasScreenLock()) ? "locked" : "noScreenLock";
     } catch {
       next = "locked";
     }
-    if (phase === "checking") set(next);
+    if (phase === "checking") {
+      set(next);
+    }
   }
 
   function appStateChanged(next: AppStateLike) {
     if (next === "background") {
-      if (phase === "unlocked" && !deps.isExempt() && prompting === 0) leftAt = deps.now();
+      if (phase === "unlocked" && !deps.isExempt() && prompting === 0) {
+        leftAt = deps.now();
+      }
       return;
     }
-    if (next !== "active") return;
+    if (next !== "active") {
+      return;
+    }
     guardScreenCapture();
     const awayFrom = leftAt;
     leftAt = null;
@@ -190,15 +214,21 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   }
 
   async function unlock() {
-    if (phase !== "locked") return;
+    if (phase !== "locked") {
+      return;
+    }
     let available: boolean;
     try {
       available = await hasScreenLock();
     } catch {
       return;
     }
-    if (!available) return set("noScreenLock");
-    if (await confirm(deps.prompts.unlock)) set("unlocked");
+    if (!available) {
+      return set("noScreenLock");
+    }
+    if (await confirm(deps.prompts.unlock)) {
+      set("unlocked");
+    }
   }
 
   async function availability(): Promise<"available" | "noScreenLock"> {
@@ -210,8 +240,12 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   }
 
   async function turnOn() {
-    if ((await availability()) === "noScreenLock") return "noScreenLock" as const;
-    if (!(await confirm(deps.prompts.turnOn))) return "cancelled" as const;
+    if ((await availability()) === "noScreenLock") {
+      return "noScreenLock" as const;
+    }
+    if (!(await confirm(deps.prompts.turnOn))) {
+      return "cancelled" as const;
+    }
     try {
       await deps.store.setItemAsync(DEVICE_LOCK_KEY, FLAG_ON, options);
     } catch {
@@ -223,8 +257,12 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   }
 
   async function turnOff() {
-    if (!(await confirm(deps.prompts.turnOff))) return "cancelled" as const;
-    if (!(await removeFlag())) return "failed" as const;
+    if (!(await confirm(deps.prompts.turnOff))) {
+      return "cancelled" as const;
+    }
+    if (!(await removeFlag())) {
+      return "failed" as const;
+    }
     leftAt = null;
     set("off");
     return "off" as const;

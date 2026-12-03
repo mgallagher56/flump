@@ -11,7 +11,9 @@ const HOISTED_RUN = /^(?:<(?:title|meta|link)\b[^>]*?(?:\/>|>[^<]*<\/title>))+/;
  */
 export function splitHoistables(appHtml: string): { hoisted: string; rest: string } {
   const match = HOISTED_RUN.exec(appHtml);
-  if (!match) return { hoisted: "", rest: appHtml };
+  if (!match) {
+    return { hoisted: "", rest: appHtml };
+  }
   return { hoisted: match[0], rest: appHtml.slice(match[0].length) };
 }
 

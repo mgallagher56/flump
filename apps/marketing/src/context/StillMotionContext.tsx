@@ -1,4 +1,5 @@
-import { createContext, type FC, type ReactNode, useContext } from "react";
+import { createContext, useContext } from "react";
+import type { FC, ReactNode } from "react";
 
 /**
  * Renders the marketing page's finished, still state, as reduced motion does: no entrance, deal-in

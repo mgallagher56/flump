@@ -1,9 +1,11 @@
 import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { PercentInput, type PercentInputProps, parsePercentInput } from "./PercentInput";
+import { PercentInput, parsePercentInput } from "./PercentInput";
+import type { PercentInputProps } from "./PercentInput";
 import { percentInputStates } from "./PercentInput.states";
 
 const LABEL = "Interest rate";

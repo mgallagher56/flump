@@ -12,11 +12,11 @@ import {
   indexAccounts,
   loadReadModel,
   MISSING_INCOME,
-  type Missing,
   missingLinkedLines,
   netWorthBasisNotes,
   sanitiseText,
 } from "./common.js";
+import type { Missing } from "./common.js";
 
 const FULL_TOKEN: VerifiedToken = {
   userId: "user_full",
@@ -57,7 +57,7 @@ describe("sanitiseText", () => {
   });
 
   it("replaces zero-width and bidirectional controls at both ends of each range", () => {
-    for (const code of [0x200b, 0x200f, 0x202a, 0x202e, 0x2066, 0x2069]) {
+    for (const code of [0x20_0b, 0x20_0f, 0x20_2a, 0x20_2e, 0x20_66, 0x20_69]) {
       expect(sanitiseText(`a${String.fromCharCode(code)}b`), code.toString(16)).toBe("a b");
     }
   });
@@ -261,7 +261,9 @@ describe("missing entries", () => {
         row({ notSet: true, linked }),
       ),
     );
-    for (const m of [...all, ASK_NO_ACCOUNTS, MISSING_INCOME]) expectAskable(m);
+    for (const m of [...all, ASK_NO_ACCOUNTS, MISSING_INCOME]) {
+      expectAskable(m);
+    }
   });
 });
 

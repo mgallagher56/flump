@@ -1,13 +1,7 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import {
-  AccessibilityInfo,
-  Dimensions,
-  processColor,
-  StyleSheet,
-  type TextStyle,
-  type ViewStyle,
-} from "react-native";
+import { AccessibilityInfo, Dimensions, processColor, StyleSheet } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { HeroFigure } from "./HeroFigure";
@@ -53,7 +47,7 @@ describe("HeroFigure", () => {
   it("shows the label, the figure in whole pounds and the caption", async () => {
     await render(
       <ThemeProvider scheme="light">
-        <HeroFigure label="Net worth" value={48250.4} caption="Recorded in October" />
+        <HeroFigure label="Net worth" value={48_250.4} caption="Recorded in October" />
       </ThemeProvider>,
     );
     expect(screen.getByText("Net worth")).toBeOnTheScreen();
@@ -70,7 +64,7 @@ describe("HeroFigure", () => {
   it("is read out as one item", async () => {
     await render(
       <ThemeProvider scheme="light">
-        <HeroFigure label="Net worth" value={48250} caption="Recorded in October" />
+        <HeroFigure label="Net worth" value={48_250} caption="Recorded in October" />
       </ThemeProvider>,
     );
     expect(screen.getByLabelText("Net worth, £48,250, Recorded in October").props.accessible).toBe(
@@ -116,7 +110,7 @@ describe("HeroFigure", () => {
     async (scheme, fill, edge) => {
       await render(
         <ThemeProvider scheme={scheme}>
-          <HeroFigure label="Net worth" value={48250} testID="h" />
+          <HeroFigure label="Net worth" value={48_250} testID="h" />
         </ThemeProvider>,
       );
       const card = boxOf("h");
@@ -145,7 +139,7 @@ describe("HeroFigure", () => {
       // from W1's spec 2.3 (the glow is 0 18px 36px -18px at 45% of the theme's primary).
       await render(
         <ThemeProvider scheme={scheme}>
-          <HeroFigure label="Net worth" value={48250} testID="h" />
+          <HeroFigure label="Net worth" value={48_250} testID="h" />
         </ThemeProvider>,
       );
       const layers = shadowLayers(boxOf("h").boxShadow);
@@ -165,7 +159,7 @@ describe("HeroFigure", () => {
     // A shadow on a view with overflow hidden is cut on a phone; the grain has its own clip layer.
     await render(
       <ThemeProvider scheme="dark">
-        <HeroFigure label="Net worth" value={48250} caption="Recorded in October" testID="h" />
+        <HeroFigure label="Net worth" value={48_250} caption="Recorded in October" testID="h" />
       </ThemeProvider>,
     );
     expect(boxOf("h").overflow).toBeUndefined();
@@ -175,7 +169,7 @@ describe("HeroFigure", () => {
   it("the hero carries the figure grain, clipped to its corners and never read", async () => {
     await render(
       <ThemeProvider scheme="light">
-        <HeroFigure label="Net worth" value={48250} caption="Recorded in October" testID="h" />
+        <HeroFigure label="Net worth" value={48_250} caption="Recorded in October" testID="h" />
       </ThemeProvider>,
     );
     const card = screen.getByTestId("h", HIDDEN);
@@ -257,7 +251,7 @@ describe("HeroFigure", () => {
         <ThemeProvider scheme="dark">
           <HeroFigure
             label="Net worth"
-            value={52100}
+            value={52_100}
             change={{
               direction,
               text: "£320 since October",
@@ -281,7 +275,7 @@ describe("HeroFigure", () => {
     const { Text } = require("../Text");
     await render(
       <ThemeProvider scheme="light">
-        <HeroFigure label="Net worth" value={52100} testID="h">
+        <HeroFigure label="Net worth" value={52_100} testID="h">
           <Text testID="slot">Bars</Text>
         </HeroFigure>
       </ThemeProvider>,

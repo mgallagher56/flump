@@ -8,7 +8,7 @@ export interface SandboxPersona<Key extends string = string> {
 }
 
 export interface SandboxBarProps<Key extends string = string> {
-  personas: readonly SandboxPersona<Key>[];
+  personas: ReadonlyArray<SandboxPersona<Key>>;
   active: Key;
   onSelect: (key: Key) => void;
   onSave: () => void;

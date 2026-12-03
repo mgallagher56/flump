@@ -2,9 +2,8 @@ import {
   calculateForecast,
   contributionMonthlyFromPercent,
   isFigureKnown,
-  type LifeEventScenario,
-  type NetWorthLeftOut,
 } from "@flump/finance-engine";
+import type { LifeEventScenario, NetWorthLeftOut } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import {
@@ -12,10 +11,10 @@ import {
   askSalaryForPension,
   budgetLeavesOutAssumptions,
   loadReadModel,
-  type Missing,
   missingLinkedLines,
   sanitiseText,
 } from "../read/common.js";
+import type { Missing } from "../read/common.js";
 import {
   agentSupplied,
   defaulted,
@@ -33,9 +32,9 @@ export const MAX_EVENTS = 10;
 /** Neutral notes for what the user's net worth choices leave out of the estimate. */
 function netWorthBasisLeavesOutNotes(
   basis: { countProperty: boolean; countStudentLoan: boolean },
-  leftOut: readonly NetWorthLeftOut[],
-): string[] {
-  const notes: string[] = [];
+  leftOut: ReadonlyArray<NetWorthLeftOut>,
+): Array<string> {
+  const notes: Array<string> = [];
   if (!basis.countProperty && (leftOut.includes("property") || leftOut.includes("mortgage"))) {
     notes.push(
       "Property and mortgages are not counted in net worth under the user's choices, so they are left out of the estimate.",
@@ -147,9 +146,11 @@ export const projectNetWorth = defineFlumpTool({
         "Constant annual investment return.",
       ),
     ];
-    const missing: Missing[] = [];
-    const earlyNotes: string[] = [];
-    if (m.accounts.length === 0) missing.push(ASK_NO_ACCOUNTS);
+    const missing: Array<Missing> = [];
+    const earlyNotes: Array<string> = [];
+    if (m.accounts.length === 0) {
+      missing.push(ASK_NO_ACCOUNTS);
+    }
 
     let saving = input.monthlySavingGbp;
     if (saving !== undefined) {
@@ -212,7 +213,9 @@ export const projectNetWorth = defineFlumpTool({
       annualSalary: base?.annualGrossSalary,
     });
     const salaryAsk = askSalaryForPension(m.raw);
-    if (salaryAsk && !missing.some((x) => x.field === salaryAsk.field)) missing.push(salaryAsk);
+    if (salaryAsk && !missing.some((x) => x.field === salaryAsk.field)) {
+      missing.push(salaryAsk);
+    }
     const monthlyPension = pensionFromSalary ?? 0;
     if (monthlyPension > 0) {
       assumptions.push(
@@ -229,7 +232,7 @@ export const projectNetWorth = defineFlumpTool({
     const equity = m.basis.countProperty
       ? Math.max(0, s.getTotalProperty() - s.getTotalMortgageBalance())
       : 0;
-    const scenarios: LifeEventScenario[] = input.events.map((e, i) => ({
+    const scenarios: Array<LifeEventScenario> = input.events.map((e, i) => ({
       id: `event_${i + 1}`,
       // The engine only treats BUY_HOME specially (lump sum becomes equity); the other type is a plain cost.
       type: e.becomesPropertyEquity ? "BUY_HOME" : "HAVE_CHILD",

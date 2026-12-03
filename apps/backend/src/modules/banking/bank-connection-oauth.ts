@@ -1,12 +1,11 @@
 import {
-  type ConsumedOAuthState,
   createOAuthStateRecord,
   hashOAuthState,
-  type IssuedOAuthState,
   MAX_OAUTH_STATE_LENGTH,
   verifyOAuthStateRecord,
   withPkceChallenge,
 } from "@flump/banking/server";
+import type { ConsumedOAuthState, IssuedOAuthState } from "@flump/banking/server";
 import type { EntityManager } from "typeorm";
 
 export { withPkceChallenge };
@@ -59,7 +58,9 @@ export async function consumeOAuthState(
   institutionId: string,
   now: Date = new Date(),
 ): Promise<ConsumedOAuthState | null> {
-  if (!state || state.length > MAX_OAUTH_STATE_LENGTH) return null;
+  if (!state || state.length > MAX_OAUTH_STATE_LENGTH) {
+    return null;
+  }
   const stateHash = hashOAuthState(state);
   const result: unknown = await manager.query(
     `DELETE FROM "bank_oauth_states" WHERE "state_hash" = $1
@@ -75,7 +76,9 @@ export async function consumeOAuthState(
     expires_at: Date;
   }>;
   const row = rows[0];
-  if (!row) return null;
+  if (!row) {
+    return null;
+  }
   return verifyOAuthStateRecord(
     {
       userId: row.user_id,

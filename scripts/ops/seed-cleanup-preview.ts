@@ -22,7 +22,7 @@ import {
 } from "../../apps/backend/src/migrations/RemoveSeededExampleData1794355400000";
 
 const literal = (value: string): string => `'${value.replaceAll("'", "''")}'`;
-const textArray = (values: readonly string[]): string =>
+const textArray = (values: ReadonlyArray<string>): string =>
   `ARRAY[${values.map(literal).join(", ")}]::text[]`;
 const jsonLiteral = (value: unknown): string => `${literal(JSON.stringify(value))}::jsonb`;
 
@@ -50,13 +50,15 @@ const BUDGET_MATCH_FROM = `"budget_entries" b, jsonb_to_recordset(${jsonLiteral(
 
 export interface PreviewOptions {
   // Tests pass fingerprints of generic rows, like the migration's constructor parameter.
-  taxFingerprints?: readonly string[];
+  taxFingerprints?: ReadonlyArray<string>;
 }
 
 export function buildPreviewSql(options: PreviewOptions = {}): string {
   const taxFingerprints = options.taxFingerprints ?? SEEDED_TAX_FINGERPRINTS;
   for (const fingerprint of taxFingerprints) {
-    if (!/^[0-9a-f]{32}$/.test(fingerprint)) throw new Error("unexpected tax fingerprint format");
+    if (!/^[0-9a-f]{32}$/.test(fingerprint)) {
+      throw new Error("unexpected tax fingerprint format");
+    }
   }
   const TAX_MATCH = `${TAX_FINGERPRINT_SQL} = ANY(${textArray(taxFingerprints)})`;
   const MOCK = textArray(MOCK_USER_IDS);

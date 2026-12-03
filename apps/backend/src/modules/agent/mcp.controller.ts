@@ -23,7 +23,8 @@ import { McpAllowlistGuard, McpKillSwitchGuard } from "../../auth/mcp-access";
 import { resolvePage, sendPage } from "../../contract/pagination";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { AgentAuditService } from "./agent-audit.service";
-import { McpPatGuard, type PatAuthenticatedRequest } from "./mcp-pat.guard";
+import { McpPatGuard } from "./mcp-pat.guard";
+import type { PatAuthenticatedRequest } from "./mcp-pat.guard";
 import { McpTokenService } from "./mcp-token.service";
 import { McpService } from "./mcp.service";
 

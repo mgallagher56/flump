@@ -95,7 +95,9 @@ describe("SecurityPage (E16 PR 12)", () => {
     expect(
       facts.map((li) => li.querySelectorAll("[data-glass-orb]")[0]?.getAttribute("data-orb-tone")),
     ).toEqual(["sky", "teal", "violet", "sky", "teal", "rose"]);
-    for (const li of facts) expect(li.querySelectorAll("[data-glass-orb]")).toHaveLength(1);
+    for (const li of facts) {
+      expect(li.querySelectorAll("[data-glass-orb]")).toHaveLength(1);
+    }
     expect(container.querySelectorAll('svg[data-scene="security"]')).toHaveLength(1);
     // Never a bubble behind text here; the orbs stay in the hero and beside the facts.
     expect(container.querySelector("[data-bubble-field]")).toBeNull();

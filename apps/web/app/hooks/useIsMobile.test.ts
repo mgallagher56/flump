@@ -27,7 +27,7 @@ describe("useIsMobile", () => {
 
   test("first render is false even on a narrow viewport, so it matches server HTML", () => {
     stubViewport(true);
-    const renders: boolean[] = [];
+    const renders: Array<boolean> = [];
     renderHook(() => {
       const value = useIsMobile();
       renders.push(value);

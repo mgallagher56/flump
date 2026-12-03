@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { SCENARIO } from "../../copy/budget";
 import { useTheme } from "../../theme/ThemeProvider";

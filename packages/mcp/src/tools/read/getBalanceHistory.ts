@@ -2,25 +2,18 @@ import {
   countsTowardNetWorth,
   getUkCalendarDate,
   MCP_NOTICE,
-  type NetWorthBasis,
   PortfolioSnapshot,
-  type RawAccount,
-  type ResolvedAccount,
   resolveNetWorthScope,
   selectNetWorthSeries,
 } from "@flump/finance-engine";
+import type { NetWorthBasis, RawAccount, ResolvedAccount } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import { FlumpToolError } from "../../errors.js";
 import { monthIndex, monthLabel, parseMonth } from "../../provider/in-memory.js";
 import type { AccountSnapshotRow } from "../../types.js";
-import {
-  ACCOUNT_CATEGORIES,
-  indexAccounts,
-  type Missing,
-  NET_WORTH_LEFT_OUT_VALUES,
-  round2,
-} from "./common.js";
+import { ACCOUNT_CATEGORIES, indexAccounts, NET_WORTH_LEFT_OUT_VALUES, round2 } from "./common.js";
+import type { Missing } from "./common.js";
 
 /** Most periods one series may have; past this the caller must widen the interval or narrow the range. */
 const MAX_PERIODS = 120;
@@ -87,8 +80,8 @@ interface Period {
   partial: boolean;
 }
 
-function periods(from: number, to: number, interval: Interval): Period[] {
-  const out: Period[] = [];
+function periods(from: number, to: number, interval: Interval): Array<Period> {
+  const out: Array<Period> = [];
   let cursor = from;
   while (cursor <= to) {
     const year = Math.floor(cursor / 12);
@@ -129,11 +122,13 @@ export const SNAPSHOT_SOURCES = [
 ] as const;
 
 export function safeSnapshotSource(source: string): string {
-  return (SNAPSHOT_SOURCES as readonly string[]).includes(source) ? source : "other";
+  return (SNAPSHOT_SOURCES as ReadonlyArray<string>).includes(source) ? source : "other";
 }
 
 function periodCount(from: number, to: number, interval: Interval): number {
-  if (interval === "month") return to - from + 1;
+  if (interval === "month") {
+    return to - from + 1;
+  }
   const size = interval === "quarter" ? 3 : 12;
   return Math.floor(to / size) - Math.floor(from / size) + 1;
 }
@@ -151,9 +146,9 @@ interface Cell {
  * A joint account (E34) counts at the user's share in every month, as `nominalBalance` does.
  */
 function buildGrid(
-  accounts: readonly ResolvedAccount[],
+  accounts: ReadonlyArray<ResolvedAccount>,
   saved: ReadonlyMap<string, RawAccount>,
-  rows: readonly AccountSnapshotRow[],
+  rows: ReadonlyArray<AccountSnapshotRow>,
   to: number,
   basis: NetWorthBasis,
 ): Map<number, Map<string, Cell>> {
@@ -190,7 +185,9 @@ function buildGrid(
     const cells = new Map<string, Cell>();
     for (const v of p.accounts) {
       const recorded = sourceAt.get(`${v.accountId}|${idx}`);
-      if (recorded !== undefined) lastSource.set(v.accountId, recorded);
+      if (recorded !== undefined) {
+        lastSource.set(v.accountId, recorded);
+      }
       cells.set(v.accountId, {
         value: v.value,
         carried: v.carried,
@@ -207,7 +204,7 @@ interface Group {
   label: string;
   category?: (typeof ACCOUNT_CATEGORIES)[number];
   isLiability: boolean;
-  members: ResolvedAccount[];
+  members: Array<ResolvedAccount>;
   /** Net worth (assets minus liabilities) rather than a plain sum. */
   net: boolean;
 }
@@ -218,7 +215,9 @@ const owes = (a: ResolvedAccount): boolean => a.isLiability || a.category === "s
 /** The group's balance at one month, or null when none of its accounts has a value yet. */
 function groupAt(grid: Map<number, Map<string, Cell>>, g: Group, idx: number) {
   const cells = grid.get(idx);
-  if (!cells) return null;
+  if (!cells) {
+    return null;
+  }
   let total = 0;
   let any = false;
   let carried = false;
@@ -226,14 +225,18 @@ function groupAt(grid: Map<number, Map<string, Cell>>, g: Group, idx: number) {
   const ids = new Set<string>();
   for (const a of g.members) {
     const c = cells.get(a.id);
-    if (!c) continue;
+    if (!c) {
+      continue;
+    }
     ids.add(a.id);
     any = true;
     carried ||= c.carried;
     sources.add(c.source);
     total += g.net && owes(a) ? -c.value : c.value;
   }
-  if (!any) return null;
+  if (!any) {
+    return null;
+  }
   return {
     value: round2(total),
     ids,
@@ -322,7 +325,9 @@ export const getBalanceHistory = defineFlumpTool({
       }
       selected = selected.filter((a) => wanted.has(a.id));
     }
-    if (input.category) selected = selected.filter((a) => a.category === input.category);
+    if (input.category) {
+      selected = selected.filter((a) => a.category === input.category);
+    }
 
     const rows =
       selected.length === 0
@@ -340,7 +345,7 @@ export const getBalanceHistory = defineFlumpTool({
     const inGrid = new Set([...cells.values()].flatMap((m) => [...m.keys()]));
     const withData = selected.filter((a) => recorded.has(a.id) || inGrid.has(a.id));
 
-    let groups: Group[];
+    let groups: Array<Group>;
     if (input.groupBy === "account") {
       groups = withData.map((a) => ({
         key: index.idOf("acc", a.id),
@@ -353,7 +358,9 @@ export const getBalanceHistory = defineFlumpTool({
     } else if (input.groupBy === "category") {
       groups = ACCOUNT_CATEGORIES.flatMap((category) => {
         const members = withData.filter((a) => a.category === category);
-        if (members.length === 0) return [];
+        if (members.length === 0) {
+          return [];
+        }
         return [
           {
             key: category,
@@ -398,10 +405,12 @@ export const getBalanceHistory = defineFlumpTool({
     const pageGroups = groups.slice((input.page - 1) * perPage, input.page * perPage);
 
     const series = pageGroups.map((g) => {
-      const points: z.infer<typeof point>[] = [];
+      const points: Array<z.infer<typeof point>> = [];
       for (const p of grid) {
         const end = groupAt(cells, g, p.end);
-        if (!end) continue;
+        if (!end) {
+          continue;
+        }
         if (input.metric === "balance") {
           points.push({
             period: p.label,
@@ -440,7 +449,7 @@ export const getBalanceHistory = defineFlumpTool({
       };
     });
 
-    const missing: Missing[] = [];
+    const missing: Array<Missing> = [];
     if (selected.length > 0 && withRecorded.length === 0) {
       missing.push({
         field: "accountHistory",

@@ -43,7 +43,9 @@ function cached(key: string, make: () => Intl.NumberFormat): Intl.NumberFormat {
   let f = formatterCache.get(key);
   if (!f) {
     // Bound memory: keys include caller-supplied currency codes.
-    if (formatterCache.size >= MAX_CACHED_FORMATTERS) formatterCache.clear();
+    if (formatterCache.size >= MAX_CACHED_FORMATTERS) {
+      formatterCache.clear();
+    }
     f = make();
     formatterCache.set(key, f);
   }
@@ -103,12 +105,15 @@ function compactParts(abs: number): { scaled: number; suffix: string } {
   const rounded = Math.round(abs * 10) / 10;
   for (let i = 0; i < COMPACT_UNITS.length; i++) {
     const [size, suffix] = COMPACT_UNITS[i] as [number, string];
-    if (rounded < size) continue;
+    if (rounded < size) {
+      continue;
+    }
     const scaled = Math.round((abs / size) * 10) / 10;
     const next = COMPACT_UNITS[i - 1];
     // 999,950 -> 1,000k -> 1m.
-    if (next && scaled * size >= next[0])
+    if (next && scaled * size >= next[0]) {
       return { scaled: (scaled * size) / next[0], suffix: next[1] };
+    }
     return { scaled, suffix };
   }
   return { scaled: rounded, suffix: "" };
@@ -124,7 +129,9 @@ export function formatCurrency(
   options: FormatCurrencyOptions = {},
 ): string {
   const { placeholder = DEFAULT_PLACEHOLDER, compact = false, fractionDigits = 0 } = options;
-  if (!isFiniteNumber(value)) return placeholder;
+  if (!isFiniteNumber(value)) {
+    return placeholder;
+  }
   const currency = safeCurrency(currencyCode || "GBP");
 
   if (compact) {
@@ -133,7 +140,7 @@ export function formatCurrency(
     // The symbol (and any spacing) is whatever Intl prints before the digits.
     const prefix = currencyFormat(currency, 0)
       .format(0)
-      .replace(/[\d.,]/g, "");
+      .replaceAll(/[\d.,]/g, "");
     return `${sign}${prefix}${plainNumber(scaled, 0, 1)}${suffix}`;
   }
 
@@ -156,7 +163,9 @@ export function formatPercent(
   options: FormatPercentOptions = {},
 ): string {
   const { placeholder = DEFAULT_PLACEHOLDER, fractionDigits = 0, fraction = false } = options;
-  if (!isFiniteNumber(value)) return placeholder;
+  if (!isFiniteNumber(value)) {
+    return placeholder;
+  }
   // Intl throws outside 0..20 (and on NaN): clamp so formatting never throws.
   const digits = Number.isFinite(fractionDigits)
     ? Math.min(20, Math.max(0, Math.trunc(fractionDigits)))
@@ -178,7 +187,9 @@ export function speakCurrency(
   options: FormatOptions = {},
 ): string {
   const { placeholder = "not set" } = options;
-  if (!isFiniteNumber(value)) return placeholder;
+  if (!isFiniteNumber(value)) {
+    return placeholder;
+  }
 
   const code = (currency || "GBP").toUpperCase();
   const names = SPOKEN[code];
@@ -195,7 +206,11 @@ export function speakCurrency(
 
   const majorText = `${plainNumber(major, 0, 0)} ${major === 1 ? names.major[0] : names.major[1]}`;
   const minorText = `${minor} ${minor === 1 ? names.minor[0] : names.minor[1]}`;
-  if (minor === 0) return `${sign}${majorText}`;
-  if (major === 0) return `${sign}${minorText}`;
+  if (minor === 0) {
+    return `${sign}${majorText}`;
+  }
+  if (major === 0) {
+    return `${sign}${minorText}`;
+  }
   return `${sign}${majorText} and ${minorText}`;
 }

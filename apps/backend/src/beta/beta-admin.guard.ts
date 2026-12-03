@@ -1,9 +1,5 @@
-import {
-  type CanActivate,
-  type ExecutionContext,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
+import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import { isBetaAdmin } from "../auth/beta-access";
 
 /**
@@ -20,7 +16,9 @@ export class BetaAdminGuard implements CanActivate {
       url: string;
       user?: { id?: string };
     }>();
-    if (isBetaAdmin(process.env, request.user?.id)) return true;
+    if (isBetaAdmin(process.env, request.user?.id)) {
+      return true;
+    }
     throw new NotFoundException(`Cannot ${request.method} ${request.originalUrl ?? request.url}`);
   }
 }

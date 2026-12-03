@@ -30,7 +30,9 @@ function resolveActiveReceiptKey(env: Record<string, string | undefined>): {
   }
 
   const configured = env.RECEIPT_ENCRYPTION_KEY;
-  if (!strict) return { version: 1, secret: configured || DEFAULT_DEV_RECEIPT_KEY };
+  if (!strict) {
+    return { version: 1, secret: configured || DEFAULT_DEV_RECEIPT_KEY };
+  }
   if (!configured || configured.length < MIN_KEY_LENGTH) {
     throw new Error(`RECEIPT_ENCRYPTION_KEY must be set to at least ${MIN_KEY_LENGTH} characters.`);
   }
@@ -68,11 +70,15 @@ export class EncryptTaxReceipts1795200000000 implements MigrationInterface {
         WHERE "receipt_data" IS NOT NULL
           AND "receipt_data" !~ '^v[1-9][0-9]*:[0-9a-f]{24}:[0-9a-f]{32}:[0-9a-f]+$'`,
     );
-    if (rows.length === 0) return;
+    if (rows.length === 0) {
+      return;
+    }
 
     const { version, secret } = resolveActiveReceiptKey(process.env);
     for (const row of rows) {
-      if (VERSIONED_RECEIPT_PATTERN.test(row.receipt_data)) continue;
+      if (VERSIONED_RECEIPT_PATTERN.test(row.receipt_data)) {
+        continue;
+      }
       const encrypted = encryptReceipt(row.receipt_data, row.id, version, secret);
       await queryRunner.query(`UPDATE "tax_records" SET "receipt_data" = $1 WHERE "id" = $2`, [
         encrypted,

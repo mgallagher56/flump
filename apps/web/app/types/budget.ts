@@ -57,16 +57,24 @@ const PRIORITY_KEYWORDS = [
 ];
 
 export function isPriorityBill(entry: BudgetEntry): boolean {
-  if (entry.isIncome) return false;
-  if (entry.category === "housing") return true;
+  if (entry.isIncome) {
+    return false;
+  }
+  if (entry.category === "housing") {
+    return true;
+  }
   const lowerName = entry.name.toLowerCase();
   return PRIORITY_KEYWORDS.some((kw) => lowerName.includes(kw));
 }
 
 export function getDaysUntilContractEnd(contractEndDate?: string | null): number | null {
-  if (!contractEndDate) return null;
+  if (!contractEndDate) {
+    return null;
+  }
   const target = new Date(contractEndDate).getTime();
-  if (Number.isNaN(target)) return null;
+  if (Number.isNaN(target)) {
+    return null;
+  }
   const now = new Date().getTime();
   return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
 }
@@ -100,12 +108,16 @@ const BASE_CATEGORY_ICONS: Record<string, string> = {
 export const CUSTOM_PALETTE = [seriesColor(5), seriesColor(6), seriesColor(7)];
 
 export function getCategoryLabel(category: string): string {
-  if (BASE_CATEGORY_LABELS[category]) return BASE_CATEGORY_LABELS[category];
+  if (BASE_CATEGORY_LABELS[category]) {
+    return BASE_CATEGORY_LABELS[category];
+  }
   return category.charAt(0).toUpperCase() + category.slice(1);
 }
 
 export function getCategoryColour(category: string): string {
-  if (BASE_CATEGORY_COLOURS[category]) return BASE_CATEGORY_COLOURS[category];
+  if (BASE_CATEGORY_COLOURS[category]) {
+    return BASE_CATEGORY_COLOURS[category];
+  }
   let hash = 0;
   for (let i = 0; i < category.length; i++) {
     hash = category.charCodeAt(i) + ((hash << 5) - hash);
@@ -114,7 +126,9 @@ export function getCategoryColour(category: string): string {
 }
 
 export function getCategoryIcon(category: string): string {
-  if (BASE_CATEGORY_ICONS[category]) return BASE_CATEGORY_ICONS[category];
+  if (BASE_CATEGORY_ICONS[category]) {
+    return BASE_CATEGORY_ICONS[category];
+  }
   return "📁";
 }
 

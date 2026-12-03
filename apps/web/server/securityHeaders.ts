@@ -29,19 +29,31 @@ const DEFAULT_CSP = SECURITY_HEADERS["Content-Security-Policy"];
  */
 export function wantsNonDocumentCsp(contentType: string | undefined, status = 200): boolean {
   const type = contentType?.split(";")[0]?.trim().toLowerCase();
-  if (!type) return status >= 400;
-  if (type === "application/json" || type.endsWith("+json")) return true;
-  if (type === "text/plain" || type === "text/css") return true;
-  if (type.startsWith("font/")) return true;
+  if (!type) {
+    return status >= 400;
+  }
+  if (type === "application/json" || type.endsWith("+json")) {
+    return true;
+  }
+  if (type === "text/plain" || type === "text/css") {
+    return true;
+  }
+  if (type.startsWith("font/")) {
+    return true;
+  }
   return false;
 }
 
 type WriteHeadArgs = Parameters<Response["writeHead"]>;
 
 function headerFromObject(headers: unknown, name: string): string | undefined {
-  if (!headers || typeof headers !== "object" || Array.isArray(headers)) return undefined;
+  if (!headers || typeof headers !== "object" || Array.isArray(headers)) {
+    return undefined;
+  }
   for (const [key, value] of Object.entries(headers)) {
-    if (key.toLowerCase() === name) return Array.isArray(value) ? value.join(", ") : String(value);
+    if (key.toLowerCase() === name) {
+      return Array.isArray(value) ? value.join(", ") : String(value);
+    }
   }
   return undefined;
 }
@@ -71,10 +83,12 @@ export function securityHeaders() {
       pending.add(name.toLowerCase());
     }
     const append = res.append.bind(res);
-    res.append = ((field: string, value?: string | string[]) => {
+    res.append = ((field: string, value?: string | Array<string>) => {
       const key = field.toLowerCase();
-      if (pending.delete(key)) res.removeHeader(key);
-      return append(field, value as string | string[]);
+      if (pending.delete(key)) {
+        res.removeHeader(key);
+      }
+      return append(field, value as string | Array<string>);
     }) as Response["append"];
 
     const writeHead = res.writeHead.bind(res) as (...args: WriteHeadArgs) => Response;

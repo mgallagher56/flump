@@ -1,5 +1,6 @@
 import { Logger } from "@nestjs/common";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
@@ -24,7 +25,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "PgRateLimitStore (real Postgres)",
   () => {
     const savedNodeEnv = process.env.NODE_ENV;
-    const pools: DataSource[] = [];
+    const pools: Array<DataSource> = [];
 
     /** A fresh pool, as a new process or another replica would have. */
     const connect = async (): Promise<DataSource> => {
@@ -54,7 +55,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     afterAll(async () => {
       process.env.NODE_ENV = savedNodeEnv;
-      for (const pool of pools) if (pool.isInitialized) await pool.destroy();
+      for (const pool of pools) {
+        if (pool.isInitialized) {
+          await pool.destroy();
+        }
+      }
     });
 
     beforeEach(async () => {
@@ -68,7 +73,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect((await first.hit("user:u1:credential", credential, T0)).allowed).toBe(true);
       }
       const restarted = new PgRateLimitStore(await connect());
-      const blocked = await restarted.hit("user:u1:credential", credential, T0 + 1_000);
+      const blocked = await restarted.hit("user:u1:credential", credential, T0 + 1000);
       expect(blocked.allowed).toBe(false);
       expect(blocked.exceeded).toEqual(credential[0]);
       expect(blocked.retryAfterSeconds).toBe(15 * 60 - 1);
@@ -102,7 +107,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       );
       expect(results.filter((r) => r.allowed)).toHaveLength(3);
       // The refused nine left the day window at 3, not 12.
-      const rows: { key: string; count: number }[] = await ds.query(
+      const rows: Array<{ key: string; count: number }> = await ds.query(
         "SELECT key, count FROM rate_limit_buckets ORDER BY key",
       );
       expect(rows.map((r) => r.count)).toEqual([3, 3]);
@@ -117,7 +122,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const window = [{ limit: 5, windowMs: MINUTE }];
       await store.hit("user:user_01SECRETID:credential", window, T0);
       await store.hit("mcp:fail:203.0.113.7", window, T0);
-      const rows: { key: string }[] = await ds.query("SELECT key FROM rate_limit_buckets");
+      const rows: Array<{ key: string }> = await ds.query("SELECT key FROM rate_limit_buckets");
       expect(rows).toHaveLength(2);
       for (const { key } of rows) {
         expect(key).toMatch(/^rl1:[0-9a-f]{32}$/);
@@ -142,7 +147,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect((await store.peek("p", window, T0)).allowed).toBe(true);
       await store.hit("p", [window], T0);
       await store.hit("p", [window], T0);
-      expect(await store.peek("p", window, T0 + 1_000)).toMatchObject({
+      expect(await store.peek("p", window, T0 + 1000)).toMatchObject({
         allowed: false,
         retryAfterSeconds: 59,
       });
@@ -174,8 +179,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       );
       const store = new PgRateLimitStore(ds);
       const sweep = vi.spyOn(store, "sweep");
-      for (let i = 0; i < SWEEP_EVERY; i++)
+      for (let i = 0; i < SWEEP_EVERY; i++) {
         await store.hit(`fresh:${i % 5}`, [{ limit: 1e6, windowMs: MINUTE }]);
+      }
       expect(sweep).toHaveBeenCalledTimes(1);
       await sweep.mock.results[0]?.value;
       expect(await ds.query("SELECT key FROM rate_limit_buckets WHERE key = 'old'")).toEqual([]);

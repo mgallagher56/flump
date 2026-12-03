@@ -2,13 +2,15 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { type Browser, type BrowserContext, type Page, test } from "@playwright/test";
+import { test } from "@playwright/test";
+import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { AUTH_STATE } from "../support/auth";
 import { WEB_URL } from "../support/env";
 import { settle, syncBrowserClock } from "../support/page";
 import { applyPersona, clearToNewUser } from "../support/personas";
 import { CLS_INIT, readHoverOnly, readOverlayMetrics, readPhoneMetrics } from "./phoneChecks";
-import { PHONE_SETS, type PhoneOverlay, type PhonePage, type PhoneSet } from "./phoneSets";
+import { PHONE_SETS } from "./phoneSets";
+import type { PhoneOverlay, PhonePage, PhoneSet } from "./phoneSets";
 
 /**
  * Phone audit sweep (docs/audit/phone-audit-2026-11): every journey at 320x568, 375x812, 390x844
@@ -35,7 +37,7 @@ const SIZES: Array<[number, number]> = [
   [390, 844],
   [430, 932],
 ];
-const PORTRAIT: Variant[] = SIZES.filter(([w]) => !widths || widths.includes(w)).flatMap(
+const PORTRAIT: Array<Variant> = SIZES.filter(([w]) => !widths || widths.includes(w)).flatMap(
   ([width, height]) => (["light", "dark"] as const).map((theme) => ({ width, height, theme })),
 );
 const LANDSCAPE: Variant = { width: 812, height: 375, theme: "light", landscape: true };
@@ -46,17 +48,17 @@ const only = process.env.PHONE_SETS?.split(",").map((s) => s.trim());
 const slug = (text: string) =>
   text
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "")
     .slice(0, 40);
 
 interface Run {
   set: PhoneSet;
   variant: Variant;
   page: Page;
-  errors: string[];
-  records: Record<string, unknown>[];
-  unreachable: string[];
+  errors: Array<string>;
+  records: Array<Record<string, unknown>>;
+  unreachable: Array<string>;
 }
 
 const tag = (v: Variant) => `${v.width}x${v.height}-${v.theme}`;
@@ -83,7 +85,9 @@ function shotPath(run: Run, name: string, suffix = "") {
 async function shoot(run: Run, name: string, fullPage: boolean) {
   const jpeg = { type: "jpeg", quality: 55, animations: "disabled", caret: "hide" } as const;
   await run.page.screenshot({ ...jpeg, path: shotPath(run, name, "-fold") });
-  if (fullPage) await run.page.screenshot({ ...jpeg, path: shotPath(run, name), fullPage: true });
+  if (fullPage) {
+    await run.page.screenshot({ ...jpeg, path: shotPath(run, name), fullPage: true });
+  }
 }
 
 function record(run: Run, kind: string, name: string, data: Record<string, unknown>) {
@@ -114,13 +118,15 @@ async function measurePage(run: Run, entry: PhonePage) {
   await run.page.evaluate(() => window.scrollTo(0, 0));
   await shoot(run, entry.name, fullAt(run.variant));
   record(run, "page", entry.name, { status, ...(await readPhoneMetrics(run.page)) });
-  if (!entry.tabs || run.variant.landscape || run.variant.width > 375) return;
+  if (!entry.tabs || run.variant.landscape || run.variant.width > 375) {
+    return;
+  }
 
   const tabs = await run.page.getByRole("tab").evaluateAll((els) =>
     els
       .filter((el) => (el as HTMLElement).checkVisibility?.())
       .map((el) => ({
-        name: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
+        name: (el.textContent ?? "").replaceAll(/\s+/g, " ").trim(),
         selected: el.getAttribute("aria-selected") === "true",
       })),
   );
@@ -145,11 +151,15 @@ async function walkFields(page: Page) {
       ...document.querySelectorAll('[role="dialog"], [role="alertdialog"], main'),
     ].filter((el) => (el as HTMLElement).checkVisibility?.());
     const panel = panels.find((el) => el.tagName !== "MAIN") ?? panels[0];
-    if (!panel) return [];
+    if (!panel) {
+      return [];
+    }
     const scroller = (el: Element | null): Element => {
       for (let n = el; n; n = n.parentElement) {
         const oy = getComputedStyle(n).overflowY;
-        if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight) return n;
+        if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight) {
+          return n;
+        }
       }
       return document.scrollingElement ?? document.documentElement;
     };
@@ -157,8 +167,8 @@ async function walkFields(page: Page) {
       (el) =>
         (el as HTMLElement).checkVisibility?.() &&
         !["hidden", "range"].includes((el as HTMLInputElement).type),
-    ) as HTMLElement[];
-    const jumps: string[] = [];
+    ) as Array<HTMLElement>;
+    const jumps: Array<string> = [];
     for (const field of fields.slice(0, 12)) {
       const box = scroller(field);
       const beforeWin = window.scrollY;
@@ -200,14 +210,16 @@ async function measureOverlay(run: Run, overlay: PhoneOverlay) {
       await run.page
         .locator('[role="dialog"], [role="alertdialog"], [role="menu"]')
         .first()
-        .waitFor({ state: "visible", timeout: 5_000 });
+        .waitFor({ state: "visible", timeout: 5000 });
     }
     await settleSafely(run.page);
     // The page's position with the overlay open (the click scrolls its trigger into view first).
     const before = await run.page.evaluate(() => Math.round(window.scrollY));
     const trigger = await run.page.evaluate(() => {
       const el = document.querySelector('[aria-expanded="true"]');
-      if (!el) return null;
+      if (!el) {
+        return null;
+      }
       const r = el.getBoundingClientRect();
       return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top) };
     });
@@ -227,7 +239,9 @@ async function measureOverlay(run: Run, overlay: PhoneOverlay) {
           scrollAfter: Math.round(window.scrollY),
           focusAfter: (() => {
             const a = document.activeElement;
-            if (!a || a === document.body) return "body";
+            if (!a || a === document.body) {
+              return "body";
+            }
             return `${a.tagName.toLowerCase()} "${(a.getAttribute("aria-label") || a.textContent || "").trim().slice(0, 30)}"`;
           })(),
         }),
@@ -251,7 +265,7 @@ async function measureOnboarding(run: Run) {
     run.page
       .getByRole("heading", { level: 2 })
       .first()
-      .textContent({ timeout: 5_000 })
+      .textContent({ timeout: 5000 })
       .catch(() => "");
   for (let step = 1; step <= 10; step++) {
     const title = (await heading()) ?? "";
@@ -263,7 +277,9 @@ async function measureOnboarding(run: Run) {
       fieldJumps: await walkFields(run.page),
     });
     const next = run.page.getByRole("button", { name: /^next/i });
-    if (!(await next.isVisible())) break;
+    if (!(await next.isVisible())) {
+      break;
+    }
     await next.click();
     await settleSafely(run.page);
     if ((await heading()) === title) {
@@ -317,7 +333,9 @@ async function measureNavigation(run: Run) {
         let previous = -1;
         for (let i = 0; i < 20; i++) {
           const y = await run.page.evaluate(() => Math.round(window.scrollY));
-          if (y === previous && y !== 0) break;
+          if (y === previous && y !== 0) {
+            break;
+          }
           previous = y;
           await run.page.waitForTimeout(150);
         }
@@ -341,7 +359,7 @@ async function measureNavigation(run: Run) {
   try {
     await visit(run, "/");
     await run.page.route("**/*.data*", async (route) => {
-      await new Promise((r) => setTimeout(r, 2_500));
+      await new Promise((r) => setTimeout(r, 2500));
       await route.continue();
     });
     await run.page
@@ -361,7 +379,7 @@ async function measureNavigation(run: Run) {
       .getByRole("link")
       .nth(2)
       .click();
-    await run.page.waitForTimeout(1_500);
+    await run.page.waitForTimeout(1500);
     await shoot(run, "state-error", false);
     record(run, "state", "error", { ...(await readPhoneMetrics(run.page)) });
     await run.page.unrouteAll({ behavior: "ignoreErrors" });
@@ -412,12 +430,17 @@ async function measureA11y(run: Run) {
 }
 
 async function prepare(browser: Browser, set: PhoneSet) {
-  if (!set.persona && !set.newUser) return;
+  if (!set.persona && !set.newUser) {
+    return;
+  }
   const context = await browser.newContext({ baseURL: WEB_URL, storageState: AUTH_STATE });
   const page = await context.newPage();
   await page.goto("/healthz");
-  if (set.newUser) await clearToNewUser(page);
-  else if (set.persona) await applyPersona(page, set.persona);
+  if (set.newUser) {
+    await clearToNewUser(page);
+  } else if (set.persona) {
+    await applyPersona(page, set.persona);
+  }
   await context.close();
 }
 
@@ -458,22 +481,27 @@ for (const set of ORDERED) {
     rmSync(path.join(OUT, set.name), { recursive: true, force: true });
     mkdirSync(path.join(OUT, set.name), { recursive: true });
 
-    const records: Record<string, unknown>[] = [];
-    const unreachable: string[] = [];
+    const records: Array<Record<string, unknown>> = [];
+    const unreachable: Array<string> = [];
     for (const variant of VARIANTS) {
       const context = await openContext(browser, set, variant);
       const page = await context.newPage();
       const run: Run = { set, variant, page, errors: [], records, unreachable };
       page.on("console", (m) => {
-        if (m.type() === "error") run.errors.push(m.text().slice(0, 200));
+        if (m.type() === "error") {
+          run.errors.push(m.text().slice(0, 200));
+        }
       });
       page.on("pageerror", (e) => run.errors.push(`pageerror: ${e.message.slice(0, 200)}`));
       // Name the failing resource: the console line alone does not say which URL.
       page.on("response", (res) => {
-        if (res.status() >= 400)
+        if (res.status() >= 400) {
           run.errors.push(`${res.status()} ${new URL(res.url()).pathname.slice(0, 120)}`);
+        }
       });
-      if (set.persona || set.newUser) await syncBrowserClock(page);
+      if (set.persona || set.newUser) {
+        await syncBrowserClock(page);
+      }
 
       const pages = variant.landscape ? set.pages.filter((e) => e.main) : set.pages;
       for (const entry of pages) {
@@ -487,13 +515,21 @@ for (const set of ORDERED) {
         await context.close();
         continue;
       }
-      if (set.onboarding) await measureOnboarding(run);
+      if (set.onboarding) {
+        await measureOnboarding(run);
+      }
       // Overlays at every width in light, and at 375 in dark.
       if (variant.theme === "light" || variant.width === 375) {
-        for (const overlay of set.overlays ?? []) await measureOverlay(run, overlay);
+        for (const overlay of set.overlays ?? []) {
+          await measureOverlay(run, overlay);
+        }
       }
-      if (set.navigation && variant.theme === "light") await measureNavigation(run);
-      if (set.a11y && variant.width === 375) await measureA11y(run);
+      if (set.navigation && variant.theme === "light") {
+        await measureNavigation(run);
+      }
+      if (set.a11y && variant.width === 375) {
+        await measureA11y(run);
+      }
       if (variant.width === 375 && variant.theme === "light") {
         await visit(run, set.pages[0]?.url ?? "/");
         record(run, "hover-only", "stylesheets", { rules: await readHoverOnly(page) });

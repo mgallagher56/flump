@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
-import { QuickBalanceUpdate, type QuickBalanceUpdateProps } from "./QuickBalanceUpdate";
+import { QuickBalanceUpdate } from "./QuickBalanceUpdate";
+import type { QuickBalanceUpdateProps } from "./QuickBalanceUpdate";
 
 /** A save that succeeds (or with `fail`, fails) straight away, as the page's fetcher would. */
 const Live = ({

@@ -61,14 +61,16 @@ export class AddUserIdIndexes1794358100000 implements MigrationInterface {
         "SELECT to_regclass('migrations') IS NOT NULL AS present",
       );
       if (present) {
-        const recorded: unknown[] = await queryRunner.query(
+        const recorded: Array<unknown> = await queryRunner.query(
           "SELECT 1 FROM migrations WHERE name = $1",
           [this.name],
         );
-        if (recorded.length > 0) return;
+        if (recorded.length > 0) {
+          return;
+        }
       }
       for (const index of USER_ID_INDEXES) {
-        const invalid: unknown[] = await queryRunner.query(
+        const invalid: Array<unknown> = await queryRunner.query(
           `SELECT 1 FROM pg_index i
            JOIN pg_class c ON c.oid = i.indexrelid
            JOIN pg_namespace n ON n.oid = c.relnamespace

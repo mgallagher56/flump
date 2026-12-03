@@ -18,12 +18,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { serializeOpenApiDocument } from "../../packages/api-contract/src/openapi";
-import {
-  type BreakingChange,
-  type BreakingKind,
-  findBreakingChanges,
-  jsonEqual,
-} from "./openapi-diff";
+import { findBreakingChanges, jsonEqual } from "./openapi-diff";
+import type { BreakingChange, BreakingKind } from "./openapi-diff";
 
 type Json = Record<string, unknown>;
 
@@ -51,13 +47,13 @@ export type BaseDocument = { doc: Json; ref: string } | { skipped: string } | { 
 export interface CheckResult {
   ok: boolean;
   /** Failures, one line each, ready to print. */
-  errors: string[];
+  errors: Array<string>;
   /** Non-fatal notes (skipped base comparison, unused allow-list entries). */
-  warnings: string[];
+  warnings: Array<string>;
   /** Breaking changes against the base that the allow-list does not cover. */
-  unallowed: BreakingChange[];
+  unallowed: Array<BreakingChange>;
   /** Allow-list entries that matched no breaking change. */
-  unused: AllowEntry[];
+  unused: Array<AllowEntry>;
   stale: boolean;
 }
 
@@ -66,17 +62,19 @@ const sameChange = (entry: AllowEntry, change: BreakingChange): boolean =>
 
 /** Splits breaking changes into those the allow-list covers and those it does not. */
 export function applyAllowlist(
-  changes: BreakingChange[],
-  allowlist: AllowEntry[],
-): { unallowed: BreakingChange[]; unused: AllowEntry[] } {
+  changes: Array<BreakingChange>,
+  allowlist: Array<AllowEntry>,
+): { unallowed: Array<BreakingChange>; unused: Array<AllowEntry> } {
   const unallowed = changes.filter((c) => !allowlist.some((e) => sameChange(e, c)));
   const unused = allowlist.filter((e) => !changes.some((c) => sameChange(e, c)));
   return { unallowed, unused };
 }
 
 /** Validates the parsed allow-list file: an array of `{kind, where, reason}` with a reason. */
-export function parseAllowlist(raw: unknown): AllowEntry[] {
-  if (!Array.isArray(raw)) throw new Error("openapi-breaking-allowlist.json must be a JSON array");
+export function parseAllowlist(raw: unknown): Array<AllowEntry> {
+  if (!Array.isArray(raw)) {
+    throw new Error("openapi-breaking-allowlist.json must be a JSON array");
+  }
   return raw.map((entry, i) => {
     const e = entry as Partial<AllowEntry>;
     if (
@@ -100,10 +98,10 @@ export function runCheck(input: {
   committed: Json;
   fresh: Json;
   base: BaseDocument;
-  allowlist: AllowEntry[];
+  allowlist: Array<AllowEntry>;
 }): CheckResult {
-  const errors: string[] = [];
-  const warnings: string[] = [];
+  const errors: Array<string> = [];
+  const warnings: Array<string> = [];
 
   const stale = !jsonEqual(input.committed, input.fresh);
   if (stale) {
@@ -120,8 +118,8 @@ export function runCheck(input: {
     );
   }
 
-  let unallowed: BreakingChange[] = [];
-  let unused: AllowEntry[] = [];
+  let unallowed: Array<BreakingChange> = [];
+  let unused: Array<AllowEntry> = [];
   const base = input.base;
   if ("skipped" in base) {
     warnings.push(`check-openapi-breaking: base comparison skipped: ${base.skipped}`);
@@ -157,7 +155,7 @@ export function runCheck(input: {
   return { ok: errors.length === 0, errors, warnings, unallowed, unused, stale };
 }
 
-type Git = (args: string[]) => { ok: boolean; stdout: string };
+type Git = (args: Array<string>) => { ok: boolean; stdout: string };
 
 const realGit: Git = (args) => {
   try {
@@ -175,7 +173,9 @@ export function loadBaseDocument(git: Git = realGit): BaseDocument {
   }
   let ref: string | undefined;
   for (const main of ["origin/main", "main"]) {
-    if (!git(["rev-parse", "--verify", "--quiet", `${main}^{commit}`]).ok) continue;
+    if (!git(["rev-parse", "--verify", "--quiet", `${main}^{commit}`]).ok) {
+      continue;
+    }
     const mergeBase = git(["merge-base", main, "HEAD"]);
     if (mergeBase.ok) {
       ref = mergeBase.stdout.trim();
@@ -190,7 +190,9 @@ export function loadBaseDocument(git: Git = realGit): BaseDocument {
     };
   }
   const shown = git(["show", `${ref}:${OPENAPI_RELATIVE}`]);
-  if (!shown.ok) return { skipped: `${OPENAPI_RELATIVE} does not exist at the merge base ${ref}.` };
+  if (!shown.ok) {
+    return { skipped: `${OPENAPI_RELATIVE} does not exist at the merge base ${ref}.` };
+  }
   return { doc: JSON.parse(shown.stdout) as Json, ref: `merge base ${ref.slice(0, 12)}` };
 }
 
@@ -201,7 +203,9 @@ if (import.meta.main) {
     base: loadBaseDocument(),
     allowlist: parseAllowlist(JSON.parse(readFileSync(ALLOWLIST_PATH, "utf8"))),
   });
-  for (const line of result.warnings) console.warn(line);
+  for (const line of result.warnings) {
+    console.warn(line);
+  }
   if (result.ok) {
     console.log("check-openapi-breaking: openapi.json is up to date and nothing unallowed breaks.");
   } else {

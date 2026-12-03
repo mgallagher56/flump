@@ -2,10 +2,11 @@ import { getUkTaxYearRules, resolveUkTaxYear } from "@flump/finance-engine";
 import { findFigures } from "@repo/ui/testing";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { PensionRules, type PensionRulesProps } from "./PensionRules";
+import { PensionRules } from "./PensionRules";
+import type { PensionRulesProps } from "./PensionRules";
 
 const props: PensionRulesProps = {
-  annualPaidIn: 6_380,
+  annualPaidIn: 6380,
   methodSet: true,
   isSalarySacrifice: false,
   passEmployerNi: false,

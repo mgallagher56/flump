@@ -7,7 +7,7 @@ import { heroFigure } from "./HeroFigure.styles";
 
 describe("HeroFigure", () => {
   it("draws the one hero block with the label and value, and no decoration", () => {
-    const { container } = render(<HeroFigure label="Net worth" value={241000} />);
+    const { container } = render(<HeroFigure label="Net worth" value={241_000} />);
     const group = screen.getByRole("group", { name: "Net worth" });
     expect(group.getAttribute("data-tone")).toBe("hero");
     expect(group.className).toContain("surface.hero");
@@ -37,7 +37,7 @@ describe("HeroFigure", () => {
   });
 
   it("never breaks the figure mid-number, and steps it down at large text (P43)", () => {
-    render(<HeroFigure label="Net worth" value={592700} />);
+    render(<HeroFigure label="Net worth" value={592_700} />);
     const value = screen.getByText("£592,700").closest("p") as HTMLElement;
     expect(value.className).toContain("white-space_nowrap");
     expect(value.className).not.toContain("ov-wrap_anywhere");
@@ -141,7 +141,7 @@ describe("HeroFigure", () => {
       <HeroFigure
         explain="What you own minus your debts, from your saved balances."
         label="Net worth"
-        value={241000}
+        value={241_000}
       />,
     );
     // The group keeps its plain label; the tip is a separate button.
@@ -211,7 +211,7 @@ describe("HeroFigure surface (G1; app redesign 2.3)", () => {
   const root = (tone: "hero" | "plain") => (heroFigure.raw({ tone }) as { root: Style }).root;
 
   it("marks the hero with the figure grain and the unknown card with the standard grain", () => {
-    const { rerender } = render(<HeroFigure label="Net worth" value={241000} />);
+    const { rerender } = render(<HeroFigure label="Net worth" value={241_000} />);
     expect(screen.getByRole("group", { name: "Net worth" }).getAttribute("data-grain")).toBe(
       "figure",
     );
@@ -238,7 +238,7 @@ describe("HeroFigure surface (G1; app redesign 2.3)", () => {
     ':where([data-look="app"].dark, [data-look="app"] .dark, [data-look="app"][data-theme="dark"], [data-look="app"] [data-theme="dark"]) div:is(';
 
   it("the hero is 24px with lit corners, the figure tile and the primary glow", () => {
-    render(<HeroFigure label="Net worth" value={241000} />);
+    render(<HeroFigure label="Net worth" value={241_000} />);
     expect(screen.getByRole("group", { name: "Net worth" }).hasAttribute("data-hero-figure")).toBe(
       true,
     );

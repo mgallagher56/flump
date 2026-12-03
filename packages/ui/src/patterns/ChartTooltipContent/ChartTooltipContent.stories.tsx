@@ -9,8 +9,8 @@ const meta: Meta<typeof ChartTooltipContent> = {
   args: {
     title: "Mar 2026",
     rows: [
-      { id: "assets", label: "Net worth", color: "primary", value: 48250 },
-      { id: "savings", label: "Savings", color: "wealth", value: 14300 },
+      { id: "assets", label: "Net worth", color: "primary", value: 48_250 },
+      { id: "savings", label: "Savings", color: "wealth", value: 14_300 },
       { id: "debt", label: "Debt", color: "debt", value: -6200.5 },
     ],
   },
@@ -32,7 +32,7 @@ export const Projection: Story = {
   args: {
     title: "Jun 2026 (projected)",
     rows: [
-      { id: "assets", label: "Net worth", color: "projection", swatch: "dashed", value: 52100 },
+      { id: "assets", label: "Net worth", color: "projection", swatch: "dashed", value: 52_100 },
     ],
   },
 };

@@ -2,7 +2,8 @@ import { render, screen, userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { SignIn, type SignInProps } from "./SignIn";
+import { SignIn } from "./SignIn";
+import type { SignInProps } from "./SignIn";
 
 jest.mock("expo-router", () => {
   const { Fragment } = require("react");

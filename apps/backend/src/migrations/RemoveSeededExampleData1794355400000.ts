@@ -10,7 +10,7 @@ import { MIGRATION_LOCK_KEY } from "../config/migration-lock";
 // Matching is by exact fingerprint only, so anything a user edited is kept.
 
 // Identities the dev-mode auth fallbacks used to share. All their data is deleted.
-export const MOCK_USER_IDS: readonly string[] = ["user_mock", "dev_user_123"];
+export const MOCK_USER_IDS: ReadonlyArray<string> = ["user_mock", "dev_user_123"];
 
 // md5 of name|amount|date|frequency|category|source|end_date, formatted in SQL
 // (to_char), never through the session DateStyle or a JS number. end_date is part of the
@@ -24,7 +24,7 @@ export const TAX_FINGERPRINT_SQL = `md5(
 // 62 fingerprints precomputed once from the old tax seed list (last in
 // apps/backend/src/tax.controller.ts at commit 11eccf8) and verified against the same
 // expression run in Postgres. Hashes only: the original values are not reintroduced.
-export const SEEDED_TAX_FINGERPRINTS: readonly string[] = [
+export const SEEDED_TAX_FINGERPRINTS: ReadonlyArray<string> = [
   "e0e4a4aa50f1bfe3a904915788fe6571",
   "f7d234b44b8dcb1ba323095b3e5693fe",
   "2772aa47961556c225de30643aa1cf42",
@@ -99,7 +99,7 @@ export interface SeededAccount {
 }
 
 // The four accounts the old account read created. is_current defaulted to true.
-export const SEEDED_ACCOUNTS: readonly SeededAccount[] = [
+export const SEEDED_ACCOUNTS: ReadonlyArray<SeededAccount> = [
   {
     name: "Main Checking",
     type: "Current",
@@ -111,7 +111,7 @@ export const SEEDED_ACCOUNTS: readonly SeededAccount[] = [
   {
     name: "High Yield Savings",
     type: "Saving",
-    balance: 15800,
+    balance: 15_800,
     interestRate: 4.5,
     monthlyContribution: 250,
     isCurrent: true,
@@ -119,7 +119,7 @@ export const SEEDED_ACCOUNTS: readonly SeededAccount[] = [
   {
     name: "Cash ISA — Trading 212",
     type: "Saving",
-    balance: 42100.5,
+    balance: 42_100.5,
     interestRate: 7,
     monthlyContribution: 300,
     isCurrent: true,
@@ -127,7 +127,7 @@ export const SEEDED_ACCOUNTS: readonly SeededAccount[] = [
   {
     name: "Workplace Pension — Nest",
     type: "Pension",
-    balance: 18500,
+    balance: 18_500,
     interestRate: 5.5,
     monthlyContribution: 433,
     isCurrent: true,
@@ -145,7 +145,7 @@ export interface SeededBudgetEntry {
 
 // The budget template (all monthly, is_default true), including the Salary row that was
 // later dropped from the template.
-export const SEEDED_BUDGET_ENTRIES: readonly SeededBudgetEntry[] = [
+export const SEEDED_BUDGET_ENTRIES: ReadonlyArray<SeededBudgetEntry> = [
   {
     category: "housing",
     name: "Rent / Mortgage",
@@ -273,9 +273,9 @@ export const SEEDED_BUDGET_ENTRIES: readonly SeededBudgetEntry[] = [
 const deleteCount = async (
   queryRunner: QueryRunner,
   deleteSql: string,
-  params: unknown[] = [],
+  params: Array<unknown> = [],
 ): Promise<number> => {
-  const rows: { n: number }[] = await queryRunner.query(
+  const rows: Array<{ n: number }> = await queryRunner.query(
     `WITH d AS (${deleteSql} RETURNING 1) SELECT count(*)::int AS n FROM d`,
     params,
   );
@@ -289,7 +289,7 @@ export class RemoveSeededExampleData1794355400000 implements MigrationInterface 
 
   // TypeORM instantiates migrations without arguments. The parameter exists so tests can
   // supply fingerprints of generic rows.
-  constructor(private readonly taxFingerprints: readonly string[] = SEEDED_TAX_FINGERPRINTS) {}
+  constructor(private readonly taxFingerprints: ReadonlyArray<string> = SEEDED_TAX_FINGERPRINTS) {}
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     // Same lock as the baseline: wait for any concurrent instance to commit, then
@@ -300,11 +300,13 @@ export class RemoveSeededExampleData1794355400000 implements MigrationInterface 
     const tableName = queryRunner.connection.options.migrationsTableName ?? "migrations";
     if (await queryRunner.hasTable(tableName)) {
       const escaped = queryRunner.connection.driver.escape(tableName);
-      const recorded: unknown[] = await queryRunner.query(
+      const recorded: Array<unknown> = await queryRunner.query(
         `SELECT 1 FROM ${escaped} WHERE "name" = $1`,
         [this.name],
       );
-      if (recorded.length > 0) return;
+      if (recorded.length > 0) {
+        return;
+      }
     }
 
     const taxRecords = await deleteCount(

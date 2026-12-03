@@ -62,7 +62,9 @@ describe("redactDeep", () => {
 
   it("stops at the depth limit", () => {
     let deep: unknown = "leaf";
-    for (let i = 0; i < 20; i++) deep = { a: deep };
+    for (let i = 0; i < 20; i++) {
+      deep = { a: deep };
+    }
     expect(JSON.stringify(redactDeep(deep))).toContain("[redacted]");
     expect(JSON.stringify(redactDeep(deep))).not.toContain("leaf");
   });
@@ -149,7 +151,7 @@ describe("redactString exact shapes", () => {
   it("redacts a Bearer value glued to a preceding word", () => {
     // An escaped newline leaves the letter n right before "Bearer", so there is no word
     // boundary; the catch-all Bearer rule still removes the value, however many spaces follow.
-    expect(redactString("line1\\nBearer  tok123")).toBe("line1\\n[redacted]");
+    expect(redactString(String.raw`line1\nBearer  tok123`)).toBe(String.raw`line1\n[redacted]`);
   });
 
   it("redacts a whole Stripe-style key", () => {
@@ -194,7 +196,9 @@ describe("redactString exact shapes", () => {
 describe("redactDeep arrays", () => {
   it("applies the depth limit to nested arrays as to objects", () => {
     let deep: unknown = "leaf";
-    for (let i = 0; i < 20; i++) deep = [deep];
+    for (let i = 0; i < 20; i++) {
+      deep = [deep];
+    }
     expect(JSON.stringify(redactDeep(deep))).not.toContain("leaf");
   });
 });

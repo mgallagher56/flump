@@ -21,7 +21,7 @@ import {
 
 // These tests cover the default net worth choices; the choices themselves are tested below.
 // The check-in list form (`buildCheckInRows`, `buildSnapshotPayload`) is tested in the engine.
-type Args<F extends (...a: never[]) => unknown> = Parameters<F>;
+type Args<F extends (...a: Array<never>) => unknown> = Parameters<F>;
 const buildSnapshotHistory = (
   accounts: Args<typeof historyFor>[0],
   details: Args<typeof historyFor>[1],
@@ -35,8 +35,8 @@ const BANK = "a0000000-0000-4000-8000-000000000004";
 
 const accounts = [
   { id: CURRENT, name: "Current account", type: "Current", balance: 1500 },
-  { id: ISA, name: "Stocks ISA", type: "ISA", balance: 20000 },
-  { id: MORTGAGE, name: "Mortgage", type: "Mortgage", balance: -180000 },
+  { id: ISA, name: "Stocks ISA", type: "ISA", balance: 20_000 },
+  { id: MORTGAGE, name: "Mortgage", type: "Mortgage", balance: -180_000 },
   { id: BANK, name: "Joint account", type: "Current", balance: 900, connectionId: "c1" },
 ];
 
@@ -118,18 +118,18 @@ describe("buildSnapshotHistory", () => {
       historyOnly,
       [
         row(CURRENT, 2026, 8, 1000),
-        row(MORTGAGE, 2026, 8, -181000),
+        row(MORTGAGE, 2026, 8, -181_000),
         row(CURRENT, 2026, 9, 1000),
-        row(MORTGAGE, 2026, 9, -180500),
+        row(MORTGAGE, 2026, 9, -180_500),
         row(CURRENT, 2026, 10, 1000),
         // Stored with the wrong sign: still read as the amount owed.
-        row(MORTGAGE, 2026, 10, 180000),
+        row(MORTGAGE, 2026, 10, 180_000),
       ],
       "2026-10",
     );
     expect(h.stage).toBe("trend");
     const mortgage = h.accountChanges.find((c) => c.accountId === MORTGAGE);
-    expect(mortgage).toMatchObject({ isLiability: true, previous: 180500, current: 180000 });
+    expect(mortgage).toMatchObject({ isLiability: true, previous: 180_500, current: 180_000 });
     expect(mortgage?.change).toBe(-500);
     // The effect on net worth: a debt that falls raises net worth.
     expect(mortgage?.effect).toBe(500);
@@ -184,14 +184,14 @@ describe("buildSnapshotHistory with saved balances", () => {
     // have no history at all.
     const h = buildSnapshotHistory(
       accounts,
-      [row(CURRENT, 2026, 10, 1000), row(MORTGAGE, 2026, 10, -181000)],
+      [row(CURRENT, 2026, 10, 1000), row(MORTGAGE, 2026, 10, -181_000)],
       "2026-11",
     );
     expect(h.latest?.month).toBe("2026-11");
     expect(h.latest?.allCarried).toBe(true);
-    expect(h.latest?.netWorth).toBe(1500 + 20000 - 180000 + 900);
+    expect(h.latest?.netWorth).toBe(1500 + 20_000 - 180_000 + 900);
     expect(h.latestRecorded?.month).toBe("2026-10");
-    expect(h.latestRecorded?.netWorth).toBe(1000 - 181000);
+    expect(h.latestRecorded?.netWorth).toBe(1000 - 181_000);
   });
 
   it("a recorded current month keeps its recorded value", () => {
@@ -234,8 +234,8 @@ describe("changeSinceSentence", () => {
   const gbp = (v: number) => `£${v.toLocaleString("en-GB")}`;
   it("words the change from first to last point the same up or down", () => {
     const up = [
-      { month: "2026-05", value: 200000 },
-      { month: "2026-11", value: 215000 },
+      { month: "2026-05", value: 200_000 },
+      { month: "2026-11", value: 215_000 },
     ];
     expect(changeSinceSentence(up, gbp)).toBe("Up £15,000 since May 2026.");
     expect(changeSinceSentence([...up].reverse(), gbp)).toBe("Down £15,000 since November 2026.");
@@ -268,7 +268,7 @@ describe("net worth choices", () => {
   const LOAN = "a0000000-0000-4000-8000-000000000005";
   const withLoan = [
     ...accounts,
-    { id: LOAN, name: "Student loan", type: "Student Loan", balance: -25000 },
+    { id: LOAN, name: "Student loan", type: "Student Loan", balance: -25_000 },
   ];
   const BOTH_ON = { countProperty: true, countStudentLoan: true };
   const BOTH_OFF = { countProperty: false, countStudentLoan: false };
@@ -277,9 +277,9 @@ describe("net worth choices", () => {
     const latest = (basis: typeof BOTH_ON) =>
       historyFor(withLoan, [row(CURRENT, 2026, 10, 1000)], "2026-11", basis).latest?.netWorth;
     // 1,500 + 20,000 + 900, less the mortgage and the loan as each choice says.
-    expect(latest(DEFAULT_NET_WORTH_BASIS)).toBe(22400 - 180000);
-    expect(latest(BOTH_ON)).toBe(22400 - 180000 - 25000);
-    expect(latest(BOTH_OFF)).toBe(22400);
+    expect(latest(DEFAULT_NET_WORTH_BASIS)).toBe(22_400 - 180_000);
+    expect(latest(BOTH_ON)).toBe(22_400 - 180_000 - 25_000);
+    expect(latest(BOTH_OFF)).toBe(22_400);
   });
 });
 

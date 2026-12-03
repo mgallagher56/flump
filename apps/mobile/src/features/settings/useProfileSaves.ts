@@ -6,7 +6,8 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { SAVE } from "../../copy/settings";
-import { type ProfileUpdate, useSaveProfile } from "../../data/profile";
+import { useSaveProfile } from "../../data/profile";
+import type { ProfileUpdate } from "../../data/profile";
 
 /** The Profile page's groups, each with its own error line. */
 type ProfileGroup = "details" | "netWorth" | "checkIn" | "sections";
@@ -39,14 +40,16 @@ export function useProfileSaves(): ProfileSaves {
 
   const save = useCallback(
     async (group: ProfileGroup, update: ProfileUpdate, failedMessage: string = SAVE.failed) => {
-      const keys = Object.keys(update) as (keyof ProfileUpdate)[];
+      const keys = Object.keys(update) as Array<keyof ProfileUpdate>;
       setPending((p) => ({ ...p, ...update }));
       setBusy((b) => new Set(b).add(group));
       setErrors(({ [group]: _cleared, ...rest }) => rest);
       const result = await saveProfile(update);
       setPending((p) => {
         const next = { ...p };
-        for (const key of keys) delete next[key];
+        for (const key of keys) {
+          delete next[key];
+        }
         return next;
       });
       setBusy((b) => {

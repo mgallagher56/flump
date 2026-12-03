@@ -23,11 +23,15 @@ export function termsAsk(status: TermsStatus): TermsAsk {
 
 /** The page heading for this status. */
 export function termsHeading(status: TermsStatus): string {
-  if (status.firstTime) return "Please read and agree to our terms";
+  if (status.firstTime) {
+    return "Please read and agree to our terms";
+  }
   if (status.terms.changed && status.privacyNotice.changed) {
     return "Our terms and privacy notice have changed";
   }
-  if (status.terms.changed) return "Our terms have changed";
+  if (status.terms.changed) {
+    return "Our terms have changed";
+  }
   return "Our privacy notice has changed";
 }
 
@@ -52,8 +56,14 @@ export function isUpcoming(status: TermsStatus): boolean {
  * a backslash trick, the acceptance page itself) goes to the app home.
  */
 export function safeNext(value: unknown): string {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) return "/app";
-  if (value.includes("\\") || [...value].some((char) => char.charCodeAt(0) < 0x20)) return "/app";
-  if (value === "/terms-acceptance" || value.startsWith("/terms-acceptance?")) return "/app";
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) {
+    return "/app";
+  }
+  if (value.includes("\\") || [...value].some((char) => char.charCodeAt(0) < 0x20)) {
+    return "/app";
+  }
+  if (value === "/terms-acceptance" || value.startsWith("/terms-acceptance?")) {
+    return "/app";
+  }
   return value;
 }

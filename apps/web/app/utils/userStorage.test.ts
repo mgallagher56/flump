@@ -23,7 +23,9 @@ describe("userStorage", () => {
   it("clearUserStorage removes every per-user key and the seed but keeps the theme", () => {
     expect(USER_STORAGE_KEYS).toContain(FINANCIAL_BASELINE_STORAGE_KEY);
     clearUserStorage();
-    for (const key of USER_STORAGE_KEYS) expect(window.localStorage.getItem(key)).toBeNull();
+    for (const key of USER_STORAGE_KEYS) {
+      expect(window.localStorage.getItem(key)).toBeNull();
+    }
     expect(window.localStorage.getItem(ONBOARDING_SEED_STORAGE_KEY)).toBeNull();
     expect(window.localStorage.getItem("flump-theme")).toBe("dark");
   });

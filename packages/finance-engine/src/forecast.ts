@@ -20,7 +20,7 @@ export interface ForecastInput {
   annualIsaReturnPct?: number; // default 6.0%
   annualPensionReturnPct?: number; // default 6.5%
   annualPropertyGrowthPct?: number; // default 2.5%
-  scenarios?: LifeEventScenario[];
+  scenarios?: Array<LifeEventScenario>;
   projectionYears?: number; // default 30
 }
 
@@ -55,7 +55,7 @@ export function calculateForecast(input: ForecastInput): ForecastResult {
   const startingNetWorth =
     cashBaseline + isaBaseline + pensionBaseline + propertyEquityBaseline - debtBaseline;
 
-  const trajectory: ForecastYearPoint[] = [
+  const trajectory: Array<ForecastYearPoint> = [
     {
       year: 0,
       age: currentAge,
@@ -78,7 +78,7 @@ export function calculateForecast(input: ForecastInput): ForecastResult {
     const investableSavings = annualSavingsTotal - debtPaymentYearly;
 
     // Allocate remaining savings to ISA (capped at £20k) and cash
-    const isaContribution = Math.min(20000, investableSavings);
+    const isaContribution = Math.min(20_000, investableSavings);
     const cashContribution = Math.max(0, investableSavings - isaContribution);
 
     isaBaseline = (isaBaseline + isaContribution) * (1 + isaRate);
@@ -139,7 +139,7 @@ export function calculateForecast(input: ForecastInput): ForecastResult {
       availableSavingsForScenario -= paydown;
     }
 
-    const scIsaContrib = Math.min(20000, availableSavingsForScenario);
+    const scIsaContrib = Math.min(20_000, availableSavingsForScenario);
     const scCashContrib = Math.max(0, availableSavingsForScenario - scIsaContrib);
 
     isaScenario = (isaScenario + scIsaContrib) * (1 + isaRate);
@@ -196,7 +196,7 @@ export function calculateCompoundTrajectory(
 
   let balance = principal;
   let totalContributed = principal;
-  const points: CompoundTrajectoryPoint[] = [
+  const points: Array<CompoundTrajectoryPoint> = [
     { year: 0, contributions: principal, interest: 0, total: principal },
   ];
 
@@ -258,7 +258,9 @@ export function calculateCompoundInterestEarned(
   monthlyContribution: number,
   months = 12,
 ): number {
-  if (!(annualRatePct > 0) || !Number.isFinite(annualRatePct)) return 0;
+  if (!(annualRatePct > 0) || !Number.isFinite(annualRatePct)) {
+    return 0;
+  }
   const wholeMonths = Math.max(0, Math.round(months));
   const endBalance = futureValue(
     balance,
@@ -280,7 +282,7 @@ export interface SavingsCompoundProjectionInput {
 }
 
 export interface SavingsCompoundProjection {
-  points: { year: number; balance: number }[];
+  points: Array<{ year: number; balance: number }>;
   final: number;
   paidIn: number;
   interest: number;
@@ -303,7 +305,9 @@ export function projectCompoundSavings(
     Number.isFinite(input.annualRatePct) && input.annualRatePct > 0 ? input.annualRatePct : 0;
   const monthlyRate = monthlyRateFromAer(rate);
 
-  const points: { year: number; balance: number }[] = [{ year: 0, balance: Math.round(starting) }];
+  const points: Array<{ year: number; balance: number }> = [
+    { year: 0, balance: Math.round(starting) },
+  ];
   let balance = starting;
   for (let year = 1; year <= years; year += 1) {
     balance = futureValue(balance, monthly, monthlyRate, 12);
@@ -338,7 +342,9 @@ export function calculateMonthsToSavingsGoal(input: {
   maxMonths?: number;
 }): SavingsGoalMonthsResult {
   const starting = Number.isFinite(input.starting) && input.starting > 0 ? input.starting : 0;
-  if (starting >= input.goal) return { status: "reached" };
+  if (starting >= input.goal) {
+    return { status: "reached" };
+  }
   const monthly = Number.isFinite(input.monthly) && input.monthly > 0 ? input.monthly : 0;
   const rate =
     Number.isFinite(input.annualRatePct) && input.annualRatePct > 0 ? input.annualRatePct : 0;
@@ -347,7 +353,9 @@ export function calculateMonthsToSavingsGoal(input: {
   let balance = starting;
   for (let months = 1; months <= maxMonths; months += 1) {
     balance = balance * (1 + monthlyRate) + monthly;
-    if (balance >= input.goal) return { status: "months", months };
+    if (balance >= input.goal) {
+      return { status: "months", months };
+    }
   }
   return { status: "not-reached" };
 }

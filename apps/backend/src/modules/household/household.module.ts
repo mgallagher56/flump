@@ -1,4 +1,5 @@
-import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common";
+import { Module } from "@nestjs/common";
+import type { MiddlewareConsumer, NestModule } from "@nestjs/common";
 import { PrivacyModule } from "../privacy/privacy.module";
 import { HouseholdGateMiddleware } from "./household-gate.middleware";
 import { HouseholdController } from "./household.controller";

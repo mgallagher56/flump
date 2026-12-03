@@ -3,7 +3,7 @@ import { Icon } from "../../primitives/Icon/Icon";
 import type { AppNavItem } from "./AppNav.types";
 
 /** Sample manifest for stories and tests. Home first; Debt and borrowing sits in slot four. */
-export const sampleNavItems: AppNavItem[] = [
+export const sampleNavItems: Array<AppNavItem> = [
   { key: "home", label: "Home", href: "/", icon: <Icon icon={Home} size="sm" /> },
   { key: "accounts", label: "Accounts", href: "/accounts", icon: <Icon icon={Wallet} size="sm" /> },
   {

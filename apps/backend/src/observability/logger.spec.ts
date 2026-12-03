@@ -24,7 +24,9 @@ describe("createAppLogger", () => {
     createAppLogger({ NODE_ENV: " Production " }).log("a");
     createAppLogger({ LOG_FORMAT: " JSON" }).log("b");
     expect(spy.mock.calls).toHaveLength(2);
-    for (const call of spy.mock.calls) expect(() => JSON.parse(String(call[0]))).not.toThrow();
+    for (const call of spy.mock.calls) {
+      expect(() => JSON.parse(String(call[0]))).not.toThrow();
+    }
   });
 
   it("LOG_FORMAT=text overrides production", () => {

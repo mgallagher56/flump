@@ -29,7 +29,9 @@ export async function downloadAccountExport(doc: Document = document): Promise<v
   } catch {
     throw new AccountExportError("failed");
   }
-  if (!res.ok) throw new AccountExportError(res.status === 429 ? "rate_limited" : "failed");
+  if (!res.ok) {
+    throw new AccountExportError(res.status === 429 ? "rate_limited" : "failed");
+  }
 
   let blob: Blob;
   try {

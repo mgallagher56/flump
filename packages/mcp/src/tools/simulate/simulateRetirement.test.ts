@@ -1,16 +1,17 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { connectTestClient, type TestHarness } from "../../testing/client.js";
+import { connectTestClient } from "../../testing/client.js";
+import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 
 type Env = {
-  result: { notes: string[] };
+  result: { notes: Array<string> };
   assumptions: Array<{ field: string; value?: unknown; source: string }>;
 };
 
 const saver = {
   ...emptyUser,
   birthYear: new Date().getUTCFullYear() - 45,
-  accounts: [{ id: "pen1", name: "Test Pension", type: "Pension", balance: 40000 }],
+  accounts: [{ id: "pen1", name: "Test Pension", type: "Pension", balance: 40_000 }],
 };
 
 describe("simulate_retirement behaviour", () => {

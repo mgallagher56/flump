@@ -26,8 +26,8 @@ import {
   resolveUkTaxYear,
   roundPence,
   studentLoanThresholdRefusal,
-  type UkRefusal,
 } from "./uk-tax-year.js";
+import type { UkRefusal } from "./uk-tax-year.js";
 import { toStudentLoanPlanKey } from "./uk-tax.js";
 
 /**
@@ -94,12 +94,12 @@ export function normalizeDebtItem(
  * In the UK, Student Loans are income-contingent graduate taxes collected via PAYE,
  * not commercial debts with standard default risks.
  */
-export function filterConsumerDebts(debts: DebtItem[]): {
-  consumerDebts: NormalizedDebtItem[];
-  excludedStudentLoans: NormalizedDebtItem[];
+export function filterConsumerDebts(debts: Array<DebtItem>): {
+  consumerDebts: Array<NormalizedDebtItem>;
+  excludedStudentLoans: Array<NormalizedDebtItem>;
 } {
-  const consumerDebts: NormalizedDebtItem[] = [];
-  const excludedStudentLoans: NormalizedDebtItem[] = [];
+  const consumerDebts: Array<NormalizedDebtItem> = [];
+  const excludedStudentLoans: Array<NormalizedDebtItem> = [];
 
   for (const raw of debts) {
     const d = normalizeDebtItem(raw);
@@ -119,9 +119,9 @@ export function filterConsumerDebts(debts: DebtItem[]): {
  * - SNOWBALL: smallest balance first for fastest quick wins.
  */
 export function sortDebtsByStrategy(
-  debts: { id: string; name: string; balance: number; apr: number; aprKnown?: boolean }[],
+  debts: Array<{ id: string; name: string; balance: number; apr: number; aprKnown?: boolean }>,
   strategy: DebtPayoffStrategy,
-): { id: string; name: string; balance: number; apr: number; aprKnown?: boolean }[] {
+): Array<{ id: string; name: string; balance: number; apr: number; aprKnown?: boolean }> {
   return [...debts].sort((a, b) => {
     if (strategy === "AVALANCHE") {
       // Debts with an unset APR go last until the APR is entered.
@@ -202,9 +202,9 @@ export function projectCrossoverWealth(
   totalMonthlyPaymentGbp: number,
   debtFreeDate: Date,
   annualIsaReturnPct = 6.0,
-): CrossoverMonth[] {
+): Array<CrossoverMonth> {
   const monthlyRate = (1 + annualIsaReturnPct / 100) ** (1 / 12) - 1;
-  const projection: CrossoverMonth[] = [];
+  const projection: Array<CrossoverMonth> = [];
 
   let accumulatedWealth = 0;
   let totalContributed = 0;
@@ -245,11 +245,11 @@ interface SimDebtState {
 
 /** Internal shared simulation core (main run and minimum-only baseline). No recursion. */
 interface DebtSimulation {
-  schedule: DebtScheduleMonth[];
+  schedule: Array<DebtScheduleMonth>;
   totalInterestPaid: number;
   month: number;
   displayDate: Date;
-  activeDebts: SimDebtState[];
+  activeDebts: Array<SimDebtState>;
   totalMonthlyCommitment: number;
   remainingGbp: number;
   firstQuickWinDate?: string;
@@ -258,7 +258,7 @@ interface DebtSimulation {
 }
 
 function simulateSchedule(
-  consumerDebts: NormalizedDebtItem[],
+  consumerDebts: Array<NormalizedDebtItem>,
   monthlyExtraBudgetGbp: number,
   strategy: DebtPayoffStrategy,
   referenceDate: Date,
@@ -267,7 +267,7 @@ function simulateSchedule(
 ): DebtSimulation {
   // Track active balances
 
-  const activeDebts: SimDebtState[] = consumerDebts.map((d) => ({
+  const activeDebts: Array<SimDebtState> = consumerDebts.map((d) => ({
     id: d.id,
     name: d.name,
     balance: Math.max(0, d.balanceGbp),
@@ -281,7 +281,7 @@ function simulateSchedule(
   const totalMinimumPayment = activeDebts.reduce((sum, d) => sum + d.minimumPayment, 0);
   const totalMonthlyCommitment = totalMinimumPayment + Math.max(0, monthlyExtraBudgetGbp);
 
-  const schedule: DebtScheduleMonth[] = [];
+  const schedule: Array<DebtScheduleMonth> = [];
   let totalInterestPaid = 0;
   let firstQuickWinDate: string | undefined;
   let firstQuickWinDebtName: string | undefined;
@@ -308,7 +308,7 @@ function simulateSchedule(
 
     // First: compute interest and mandatory minimum payments
     let availableBudgetThisMonth = totalMonthlyCommitment;
-    const monthPayments: DebtScheduleMonthPayment[] = [];
+    const monthPayments: Array<DebtScheduleMonthPayment> = [];
     let monthTotalInterest = 0;
     let monthTotalPaid = 0;
     // Per debt this month: the balance before interest, the interest charged and the money paid.
@@ -331,7 +331,9 @@ function simulateSchedule(
         if (displayDate.getTime() >= new Date(d.promoExpiryDate).getTime()) {
           const revert = resolvePromoRevertApr(d.revertApr);
           currentApr = Math.max(0, revert.aprPct);
-          if (revert.assumed) d.revertAssumedApplied = true;
+          if (revert.assumed) {
+            d.revertAssumedApplied = true;
+          }
         }
       }
 
@@ -377,7 +379,9 @@ function simulateSchedule(
     if (rolloverFreedMinimums && availableBudgetThisMonth > 0) {
       for (const target of sortedRemaining) {
         const debtObj = activeDebts.find((x) => x.id === target.id);
-        if (!debtObj || debtObj.balance <= 0.01) continue;
+        if (!debtObj || debtObj.balance <= 0.01) {
+          continue;
+        }
 
         const extraToPay = Math.min(debtObj.balance, availableBudgetThisMonth);
         debtObj.balance -= extraToPay;
@@ -403,7 +407,9 @@ function simulateSchedule(
           }
         }
 
-        if (availableBudgetThisMonth <= 0.01) break;
+        if (availableBudgetThisMonth <= 0.01) {
+          break;
+        }
       }
     }
 
@@ -446,7 +452,7 @@ const NOT_ACHIEVABLE_LABEL = "Not paid off at these payments";
  * Core Debt Payoff Schedule Generator (Snowball & Avalanche).
  */
 export function calculateDebtSchedule(
-  debts: DebtItem[],
+  debts: Array<DebtItem>,
   monthlyExtraBudgetGbp = 0,
   strategy: DebtPayoffStrategy = "AVALANCHE",
   options: DebtPayoffOptions = {},
@@ -503,7 +509,7 @@ export function calculateDebtSchedule(
     .map((d) => ({ debtId: d.id, aprPct: ASSUMED_PROMO_REVERT_APR_PCT }));
 
   // Analyze promo cliffs
-  const promoCliffAlerts: PromoCliffAlert[] = [];
+  const promoCliffAlerts: Array<PromoCliffAlert> = [];
   for (const d of consumerDebts) {
     if (d.promoAprExpiryDate) {
       const activeState = activeDebts.find((x) => x.id === d.id);
@@ -571,11 +577,11 @@ export function calculateDebtSchedule(
 /**
  * Convenience alias for Avalanche payoff simulation.
  */
-export function calculateAvalanche(debts: DebtItem[], extraMonthlyPayment = 0): PayoffResult {
+export function calculateAvalanche(debts: Array<DebtItem>, extraMonthlyPayment = 0): PayoffResult {
   const normalized = debts.map((d) => normalizeDebtItem(d));
   const res = calculateDebtSchedule(normalized, extraMonthlyPayment, "AVALANCHE");
 
-  const monthlySchedule: PayoffScheduleMonth[] = res.schedule.map((s) => {
+  const monthlySchedule: Array<PayoffScheduleMonth> = res.schedule.map((s) => {
     const debtBalances: Record<string, number> = {};
     const paymentsMade: Record<string, number> = {};
     s.payments.forEach((p) => {
@@ -609,11 +615,11 @@ export function calculateAvalanche(debts: DebtItem[], extraMonthlyPayment = 0): 
 /**
  * Convenience alias for Snowball payoff simulation.
  */
-export function calculateSnowball(debts: DebtItem[], extraMonthlyPayment = 0): PayoffResult {
+export function calculateSnowball(debts: Array<DebtItem>, extraMonthlyPayment = 0): PayoffResult {
   const normalized = debts.map((d) => normalizeDebtItem(d));
   const res = calculateDebtSchedule(normalized, extraMonthlyPayment, "SNOWBALL");
 
-  const monthlySchedule: PayoffScheduleMonth[] = res.schedule.map((s) => {
+  const monthlySchedule: Array<PayoffScheduleMonth> = res.schedule.map((s) => {
     const debtBalances: Record<string, number> = {};
     const paymentsMade: Record<string, number> = {};
     s.payments.forEach((p) => {
@@ -647,7 +653,7 @@ export function calculateSnowball(debts: DebtItem[], extraMonthlyPayment = 0): P
 /**
  * Minimum-only payoff calculation baseline.
  */
-export function calculateMinimumOnly(debts: DebtItem[]): PayoffResult {
+export function calculateMinimumOnly(debts: Array<DebtItem>): PayoffResult {
   return calculateAvalanche(debts, 0);
 }
 
@@ -655,7 +661,7 @@ export function calculateMinimumOnly(debts: DebtItem[]): PayoffResult {
  * Compares Avalanche and Snowball payoff strategies side by side.
  */
 export function compareAvalancheAndSnowball(
-  debts: DebtItem[],
+  debts: Array<DebtItem>,
   extraMonthlyPayment = 50,
 ): AvalancheVsSnowballComparison {
   const avalanche = calculateAvalanche(debts, extraMonthlyPayment);
@@ -874,12 +880,12 @@ export function evaluateUkStudentLoan(
  * The "Redirect Surplus to Wealth" Bridge Chart.
  */
 export function calculateDebtToWealthBridge(
-  debts: DebtItem[],
+  debts: Array<DebtItem>,
   extraMonthlyPayment = 50,
   investmentAnnualReturnPct = 6.0,
   postDebtYears = 5,
   strategy: DebtPayoffStrategy = "AVALANCHE",
-): DebtToWealthBridgePoint[] {
+): Array<DebtToWealthBridgePoint> {
   const normalized = debts.map((d) => normalizeDebtItem(d));
   // The same schedule as the payoff-order comparison, so "debts cleared after" always agrees.
   const payoff = calculateDebtSchedule(normalized, extraMonthlyPayment, strategy);
@@ -892,7 +898,7 @@ export function calculateDebtToWealthBridge(
   const postDebtMonths = postDebtYears * 12;
   const totalHorizonMonths = payoffMonths + postDebtMonths;
 
-  const points: DebtToWealthBridgePoint[] = [];
+  const points: Array<DebtToWealthBridgePoint> = [];
   let currentWealth = 0;
 
   for (let m = 0; m <= totalHorizonMonths; m++) {
@@ -928,10 +934,12 @@ export function calculateDebtToWealthBridge(
  * Points after the payoff month are sampled every 3 months, so the first post-debt-free point is
  * not the payoff month: the payoff month is the last point still counted as paying off debt.
  */
-export function bridgePayoffMonth(points: readonly DebtToWealthBridgePoint[]): number | null {
+export function bridgePayoffMonth(points: ReadonlyArray<DebtToWealthBridgePoint>): number | null {
   const hasPostDebtFree = points.some((p) => p.isPostDebtFree);
   const lastPaying = [...points].reverse().find((p) => !p.isPostDebtFree);
   // The engine caps the schedule, so a post-debt-free point alone does not prove the debt cleared.
-  if (!hasPostDebtFree || !lastPaying || lastPaying.debtRemaining !== 0) return null;
+  if (!hasPostDebtFree || !lastPaying || lastPaying.debtRemaining !== 0) {
+    return null;
+  }
   return lastPaying.month;
 }

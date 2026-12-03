@@ -1,10 +1,6 @@
 import { getUkCalendarDate } from "@flump/finance-engine/check-in";
-import {
-  type AvalancheVsSnowballComparison,
-  type PayoffOrder,
-  payExtraLeftOver,
-  selectPayExtra,
-} from "@flump/finance-engine/debt";
+import { payExtraLeftOver, selectPayExtra } from "@flump/finance-engine/debt";
+import type { AvalancheVsSnowballComparison, PayoffOrder } from "@flump/finance-engine/debt";
 import { formatIsoMonthYear } from "@flump/finance-engine/mortgage";
 import { useMemo } from "react";
 import { View } from "react-native";

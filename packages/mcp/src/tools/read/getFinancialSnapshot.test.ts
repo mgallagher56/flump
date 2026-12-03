@@ -1,10 +1,11 @@
-import { type BuildContextPackInput, profileFactsFromProfile } from "@flump/finance-engine";
+import { profileFactsFromProfile } from "@flump/finance-engine";
+import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { connectTestClient } from "../../testing/client.js";
 import { emptyUser, mixedAccountsWithHistory } from "../../testing/personas.js";
 
 type Env = {
-  result: Record<string, unknown> & { notes: string[] };
+  result: Record<string, unknown> & { notes: Array<string> };
   missing: Array<{ field: string; why: string; askUser: string }>;
   assumptions: Array<{ field: string; source: string; reason: string }>;
   provenance: Record<string, string>;
@@ -44,7 +45,9 @@ describe("get_financial_snapshot: current figures", () => {
     expect(fields(e)).not.toContain("monthlyIncome");
     expect(fields(e)).not.toContain("monthlyEssentialSpendGbp");
     expect(fields(e)).not.toContain("accounts");
-    for (const n of e.result.notes) expect(n.length).toBeGreaterThan(0);
+    for (const n of e.result.notes) {
+      expect(n.length).toBeGreaterThan(0);
+    }
   });
 
   it("counts only the debts with no saved minimum in the estimate it flags", async () => {
@@ -174,7 +177,9 @@ describe("get_financial_snapshot: a past month", () => {
     expect(e.result).toMatchObject({ netWorthGbp: 1500, accountCount: 2, debtCount: 0 });
     // One of the two counted accounts (the saver) repeats an earlier value.
     expect(e.result.notes[0]).toContain("1 of 2");
-    for (const n of e.result.notes) expect(n.length).toBeGreaterThan(0);
+    for (const n of e.result.notes) {
+      expect(n.length).toBeGreaterThan(0);
+    }
     // Three accounts, two with values: 3 - 2 = 1 left out.
     expect(fields(e)).toEqual(["accountHistory.accounts"]);
     expect(e.missing[0]?.why).toContain("1 of 3");

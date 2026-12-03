@@ -30,15 +30,17 @@ const VERBS: Partial<Record<number, string>> = {
 
 const joinPath = (a: string, b: string) =>
   `/${[a, b]
-    .map((s) => s.replace(/^\/+|\/+$/g, ""))
+    .map((s) => s.replaceAll(/^\/+|\/+$/g, ""))
     .filter(Boolean)
     .join("/")}`;
 
 /** Own and inherited method names, so a handler on a base controller class is not missed. */
-function handlerNames(proto: object): string[] {
+function handlerNames(proto: object): Array<string> {
   const names = new Set<string>();
   for (let p = proto; p && p !== Object.prototype; p = Object.getPrototypeOf(p)) {
-    for (const name of Object.getOwnPropertyNames(p)) names.add(name);
+    for (const name of Object.getOwnPropertyNames(p)) {
+      names.add(name);
+    }
   }
   return [...names];
 }
@@ -50,28 +52,36 @@ function handlerNames(proto: object): string[] {
  */
 /** The decorator's reason, or null when absent. Any other stored value is a bug: fail loudly. */
 function readReason(value: unknown): string | null {
-  if (value === undefined) return null;
-  if (typeof value !== "string") throw new Error("routes.ts: AllowWithoutTerms without a reason");
+  if (value === undefined) {
+    return null;
+  }
+  if (typeof value !== "string") {
+    throw new Error("routes.ts: AllowWithoutTerms without a reason");
+  }
   return value;
 }
 
-export function registeredRoutes(): RegisteredRoute[] {
+export function registeredRoutes(): Array<RegisteredRoute> {
   const controllers = moduleControllers(AppModule);
-  const routes: RegisteredRoute[] = [];
+  const routes: Array<RegisteredRoute> = [];
   for (const controller of controllers) {
     const prefix = (Reflect.getMetadata(PATH_METADATA, controller) as string | undefined) ?? "/";
-    const classGuards: unknown[] = Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
+    const classGuards: Array<unknown> = Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
     for (const name of handlerNames(controller.prototype)) {
       const handler = (controller.prototype as Record<string, unknown>)[name];
-      if (typeof handler !== "function") continue;
+      if (typeof handler !== "function") {
+        continue;
+      }
       const verb = Reflect.getMetadata(METHOD_METADATA, handler) as number | undefined;
-      if (verb === undefined) continue;
+      if (verb === undefined) {
+        continue;
+      }
       if (VERBS[verb] === undefined) {
         // ALL, OPTIONS, HEAD and SEARCH are not modelled; fail loudly rather than skip a route.
         throw new Error(`routes.ts: unsupported request method ${verb} on ${name}`);
       }
       const sub = (Reflect.getMetadata(PATH_METADATA, handler) as string | undefined) ?? "/";
-      const methodGuards: unknown[] = Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+      const methodGuards: Array<unknown> = Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
       routes.push({
         key: `${VERBS[verb]} ${joinPath(prefix, sub)}`,
         guarded: [...classGuards, ...methodGuards].includes(AuthGuard),

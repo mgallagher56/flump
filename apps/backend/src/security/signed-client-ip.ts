@@ -63,16 +63,24 @@ export function verifiedClientIp(
   key: string | null,
   nowMs = Date.now(),
 ): string | null {
-  if (!key || !headers) return null;
+  if (!key || !headers) {
+    return null;
+  }
   const ip = single(headers[CLIENT_IP_HEADER])?.trim();
   // SIG_FORMAT (below) is anchored with bounded, unnested quantifiers: matching is linear.
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos
   const sig = single(headers[CLIENT_IP_SIG_HEADER])?.trim();
-  if (!ip || !sig || ip.length > 64 || isIP(ip) === 0) return null;
+  if (!ip || !sig || ip.length > 64 || isIP(ip) === 0) {
+    return null;
+  }
   const match = SIG_FORMAT.exec(sig);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   const seconds = Number(match[1]);
-  if (Math.abs(nowMs / 1000 - seconds) > CLIENT_IP_MAX_SKEW_SECONDS) return null;
+  if (Math.abs(nowMs / 1000 - seconds) > CLIENT_IP_MAX_SKEW_SECONDS) {
+    return null;
+  }
   const expected = createHmac("sha256", key).update(`v1|${ip}|${seconds}`).digest();
   const given = Buffer.from(match[2] as string, "hex");
   return given.length === expected.length && timingSafeEqual(given, expected) ? ip : null;

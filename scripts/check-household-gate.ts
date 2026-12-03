@@ -18,14 +18,16 @@ import {
 import { findHouseholdSwitchOn, isScannedForHouseholdSwitch } from "./lib/household-gate-scan";
 import { repoRoot } from "./lib/scan";
 
-const failures: string[] = [];
+const failures: Array<string> = [];
 
 for (const value of [undefined, "", " ", "false", "1", "yes", "on"]) {
   if (isHouseholdEnabled({ HOUSEHOLD_ENABLED: value })) {
     failures.push(`isHouseholdEnabled reads HOUSEHOLD_ENABLED=${JSON.stringify(value)} as on`);
   }
 }
-if (isHouseholdEnabled({})) failures.push("isHouseholdEnabled is on with nothing set");
+if (isHouseholdEnabled({})) {
+  failures.push("isHouseholdEnabled is on with nothing set");
+}
 if (HOUSEHOLD_LAUNCH_CONDITIONS_MET) {
   failures.push(
     "HOUSEHOLD_LAUNCH_CONDITIONS_MET is true; only the owner sets it, and this check changes with it",

@@ -32,12 +32,12 @@ interface CategoryRow {
   total: number;
   count: number;
   notSet: boolean;
-  entries: readonly CategoryEntry[];
+  entries: ReadonlyArray<CategoryEntry>;
 }
 
 export interface BudgetCategoryListProps {
   /** The engine's ranked rows (`selectBudgetPageFromRows().categories`), largest first. */
-  rows: readonly CategoryRow[];
+  rows: ReadonlyArray<CategoryRow>;
   /** A quiet line under a row's name: the housing row names the tenure (web's `metaFor`). */
   metaFor?: (category: string) => string | undefined;
   /**
@@ -53,7 +53,9 @@ export interface BudgetCategoryListProps {
 
 /** "£295", or "Not set" for a row with a linked line that is not set: never £0. */
 function rowFigure(row: CategoryRow): string | null {
-  if (row.count === 0) return null;
+  if (row.count === 0) {
+    return null;
+  }
   return row.notSet ? formatWholePounds(null) : formatWholePounds(row.total);
 }
 

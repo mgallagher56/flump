@@ -1,10 +1,5 @@
-import {
-  INITIAL_STATE,
-  type SessionEvent,
-  type SessionState,
-  sessionHoldsData,
-  sessionReducer,
-} from "./sessionMachine";
+import { INITIAL_STATE, sessionHoldsData, sessionReducer } from "./sessionMachine";
+import type { SessionEvent, SessionState } from "./sessionMachine";
 
 const S = {
   loading: { status: "loading" },
@@ -20,7 +15,7 @@ const S = {
   accountDeleted: { status: "accountDeleted" },
 } satisfies Record<SessionState["status"], SessionState>;
 
-const ALL = Object.values(S) as SessionState[];
+const ALL = Object.values(S) as Array<SessionState>;
 
 describe("sessionReducer", () => {
   it("starts loading", () => {
@@ -135,7 +130,7 @@ describe("sessionReducer", () => {
       "deletionPending:SIGN_OUT_STARTED",
       "accountDeleted:DELETION_ACKNOWLEDGED",
     ]);
-    const events: SessionEvent[] = [
+    const events: Array<SessionEvent> = [
       { type: "NO_SESSION" },
       { type: "SIGN_IN_STARTED" },
       { type: "SIGN_IN_CANCELLED" },
@@ -154,7 +149,9 @@ describe("sessionReducer", () => {
     ];
     for (const state of ALL) {
       for (const event of events) {
-        if (allowed.has(`${state.status}:${event.type}`)) continue;
+        if (allowed.has(`${state.status}:${event.type}`)) {
+          continue;
+        }
         expect(sessionReducer(state, event)).toBe(state);
       }
     }

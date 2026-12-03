@@ -9,23 +9,23 @@ export interface PhoneMetrics {
   viewport: { width: number; height: number };
   /** The page scrolls sideways, and up to six elements that stick out past the viewport. */
   hscroll: boolean;
-  overflow: string[];
+  overflow: Array<string>;
   /** Visible controls under 44px in either direction (UX-GUIDELINES touch targets, WCAG 2.5.5). */
-  smallTargets: string[];
+  smallTargets: Array<string>;
   /** Controls under 24px with a neighbour closer than 24px centre to edge (WCAG 2.5.8 AA). */
-  crampedTargets: string[];
+  crampedTargets: Array<string>;
   /** Inputs whose text is under 16px (iOS Safari zooms the page on focus). */
-  zoomInputs: string[];
+  zoomInputs: Array<string>;
   /** Inputs that look like money, a percentage, a date or an email without the matching keyboard. */
-  keyboardMismatch: string[];
+  keyboardMismatch: Array<string>;
   /** Text inputs with no `autocomplete` where one exists for the field (name, email). */
-  autocompleteMissing: string[];
+  autocompleteMissing: Array<string>;
   /** Text cut off by its own box (ellipsis or clipped overflow). */
-  clipped: string[];
+  clipped: Array<string>;
   /** Fixed and sticky chrome in the first view: top and bottom heights in px. */
   chromeTop: number;
   chromeBottom: number;
-  chrome: string[];
+  chrome: Array<string>;
   /** The last piece of content ends under the bottom chrome when scrolled to the end. */
   hiddenUnderBottomBar: string | null;
   /** Top of the page's headline (the hero figure, else the h1) in px from the top of the page. */
@@ -62,16 +62,22 @@ export function readPhoneMetrics(page: Page): Promise<PhoneMetrics> {
         el.textContent ||
         el.getAttribute("name") ||
         "";
-      const text = label.replace(/\s+/g, " ").trim().slice(0, 40);
+      const text = label.replaceAll(/\s+/g, " ").trim().slice(0, 40);
       const id = el.id ? `#${el.id}` : "";
       return `${el.tagName.toLowerCase()}${id}${text ? ` "${text}"` : ""}`;
     };
     const shown = (el: Element) => {
       const he = el as HTMLElement;
-      if (!he.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) return false;
-      if (el.closest('[aria-hidden="true"], [inert]')) return false;
+      if (!he.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) {
+        return false;
+      }
+      if (el.closest('[aria-hidden="true"], [inert]')) {
+        return false;
+      }
       const r = el.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) return false;
+      if (r.width < 2 || r.height < 2) {
+        return false;
+      }
       const style = getComputedStyle(el);
       // The VisuallyHidden recipe.
       return !(style.position === "absolute" && style.clip !== "auto" && r.width <= 1);
@@ -80,7 +86,9 @@ export function readPhoneMetrics(page: Page): Promise<PhoneMetrics> {
     const inSideScroller = (el: Element) => {
       for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
         const ox = getComputedStyle(n).overflowX;
-        if (ox === "auto" || ox === "scroll" || ox === "hidden" || ox === "clip") return true;
+        if (ox === "auto" || ox === "scroll" || ox === "hidden" || ox === "clip") {
+          return true;
+        }
       }
       return false;
     };
@@ -107,8 +115,12 @@ export function readPhoneMetrics(page: Page): Promise<PhoneMetrics> {
       /^(P|LI|SPAN|SMALL|DD|TD)$/.test(el.parentElement?.tagName ?? "");
     // A native checkbox or radio inside a label is sized by the label.
     const labelled = (el: Element) => {
-      if (!(el instanceof HTMLInputElement)) return null;
-      if (!["checkbox", "radio", "range"].includes(el.type)) return null;
+      if (!(el instanceof HTMLInputElement)) {
+        return null;
+      }
+      if (!["checkbox", "radio", "range"].includes(el.type)) {
+        return null;
+      }
       return (
         el.closest("label") ?? (el.id ? document.querySelector(`label[for="${el.id}"]`) : null)
       );
@@ -122,9 +134,11 @@ export function readPhoneMetrics(page: Page): Promise<PhoneMetrics> {
     const smallTargets = boxes
       .filter(({ r }) => r.width < 43.5 || r.height < 43.5)
       .map(({ el, r }) => `${nameOf(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);
-    const crampedTargets: string[] = [];
+    const crampedTargets: Array<string> = [];
     for (const a of boxes) {
-      if (a.r.width >= 24 && a.r.height >= 24) continue;
+      if (a.r.width >= 24 && a.r.height >= 24) {
+        continue;
+      }
       const cx = a.r.left + a.r.width / 2;
       const cy = a.r.top + a.r.height / 2;
       const near = boxes.find(
@@ -136,7 +150,9 @@ export function readPhoneMetrics(page: Page): Promise<PhoneMetrics> {
             Math.max(b.r.top - cy, 0, cy - b.r.bottom) ** 2 <
             12 ** 2,
       );
-      if (near) crampedTargets.push(`${nameOf(a.el)} next to ${nameOf(near.el)}`);
+      if (near) {
+        crampedTargets.push(`${nameOf(a.el)} next to ${nameOf(near.el)}`);
+      }
     }
 
     const labelOf = (el: Element) => {
@@ -160,14 +176,16 @@ export function readPhoneMetrics(page: Page): Promise<PhoneMetrics> {
         !["checkbox", "radio", "range", "hidden", "submit", "button"].includes(
           (el as HTMLInputElement).type,
         ),
-    ) as HTMLInputElement[];
+    ) as Array<HTMLInputElement>;
     const zoomInputs = fields
       .filter((el) => Number.parseFloat(getComputedStyle(el).fontSize) < 16)
       .map((el) => `${nameOf(el)} ${getComputedStyle(el).fontSize}`);
-    const keyboardMismatch: string[] = [];
-    const autocompleteMissing: string[] = [];
+    const keyboardMismatch: Array<string> = [];
+    const autocompleteMissing: Array<string> = [];
     for (const el of fields) {
-      if (el.tagName !== "INPUT") continue;
+      if (el.tagName !== "INPUT") {
+        continue;
+      }
       const label = labelOf(el);
       const mode = el.inputMode;
       const type = el.type;
@@ -187,19 +205,24 @@ export function readPhoneMetrics(page: Page): Promise<PhoneMetrics> {
           : want
             ? type === "number" || mode === "decimal" || mode === "numeric"
             : true;
-      if (!ok)
+      if (!ok) {
         keyboardMismatch.push(
           `${nameOf(el)} wants ${want}, has type=${type} inputmode=${mode || "-"}`,
         );
-      if (/\b(first name|last name|your name|email)\b/.test(label) && !el.autocomplete)
+      }
+      if (/\b(first name|last name|your name|email)\b/.test(label) && !el.autocomplete) {
         autocompleteMissing.push(nameOf(el));
+      }
     }
 
     const clipped = [...document.body.querySelectorAll("*")]
       .filter((el) => {
-        if (!(el instanceof HTMLElement) || !shown(el)) return false;
-        if (![...el.childNodes].some((n) => n.nodeType === 3 && (n.nodeValue ?? "").trim()))
+        if (!(el instanceof HTMLElement) || !shown(el)) {
           return false;
+        }
+        if (![...el.childNodes].some((n) => n.nodeType === 3 && (n.nodeValue ?? "").trim())) {
+          return false;
+        }
         const s = getComputedStyle(el);
         const hidesX = s.overflowX === "hidden" || s.overflowX === "clip";
         const hidesY = s.overflowY === "hidden" || s.overflowY === "clip";
@@ -213,18 +236,25 @@ export function readPhoneMetrics(page: Page): Promise<PhoneMetrics> {
 
     const chromeEls = [...document.body.querySelectorAll("*")].filter((el) => {
       const p = getComputedStyle(el).position;
-      if (p !== "fixed" && p !== "sticky") return false;
-      if (!shown(el)) return false;
+      if (p !== "fixed" && p !== "sticky") {
+        return false;
+      }
+      if (!shown(el)) {
+        return false;
+      }
       const r = el.getBoundingClientRect();
       return r.width >= vw * 0.6 && r.top < vh && r.bottom > 0 && r.height < vh * 0.6;
     });
     let chromeTop = 0;
     let chromeBottom = 0;
-    const chrome: string[] = [];
+    const chrome: Array<string> = [];
     for (const el of chromeEls) {
       const r = el.getBoundingClientRect();
-      if (r.top <= 1) chromeTop = Math.max(chromeTop, r.bottom);
-      else if (r.bottom >= vh - 1) chromeBottom = Math.max(chromeBottom, vh - r.top);
+      if (r.top <= 1) {
+        chromeTop = Math.max(chromeTop, r.bottom);
+      } else if (r.bottom >= vh - 1) {
+        chromeBottom = Math.max(chromeBottom, vh - r.top);
+      }
       chrome.push(
         `${nameOf(el).slice(0, 30)} ${getComputedStyle(el).position} ${Math.round(r.top)}..${Math.round(r.bottom)}`,
       );
@@ -240,7 +270,9 @@ export function readPhoneMetrics(page: Page): Promise<PhoneMetrics> {
         'img[src*="illustration"], [data-illustration], svg[data-illustration]',
       ),
     ].filter((el) => {
-      if (!shown(el)) return false;
+      if (!shown(el)) {
+        return false;
+      }
       const r = el.getBoundingClientRect();
       return r.top < vh && r.bottom > 0;
     }).length;
@@ -261,8 +293,9 @@ export function readPhoneMetrics(page: Page): Promise<PhoneMetrics> {
       const last = content.sort(
         (a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom,
       )[0];
-      if (last && last.getBoundingClientRect().bottom > vh - chromeBottom + 1)
+      if (last && last.getBoundingClientRect().bottom > vh - chromeBottom + 1) {
         hiddenUnderBottomBar = `${nameOf(last)} bottom=${Math.round(last.getBoundingClientRect().bottom)} bar top=${Math.round(vh - chromeBottom)}`;
+      }
       window.scrollTo(0, y);
     }
 
@@ -302,9 +335,9 @@ export interface OverlayMetrics {
   focusInside: boolean;
   /** The page behind is not scroll-locked with the overlay open (body or html overflow). */
   backgroundScrolls: boolean;
-  smallTargets: string[];
-  zoomInputs: string[];
-  keyboardMismatch: string[];
+  smallTargets: Array<string>;
+  zoomInputs: Array<string>;
+  keyboardMismatch: Array<string>;
   hscroll: boolean;
 }
 
@@ -316,7 +349,9 @@ export function readOverlayMetrics(page: Page): Promise<OverlayMetrics | null> {
       ...document.querySelectorAll('[role="dialog"], [role="alertdialog"], [role="menu"]'),
     ].filter((el) => (el as HTMLElement).checkVisibility?.());
     const panel = panels.at(-1);
-    if (!panel) return null;
+    if (!panel) {
+      return null;
+    }
     const r = panel.getBoundingClientRect();
     const near = (a: number, b: number) => Math.abs(a - b) <= 2;
     const full = near(r.left, 0) && near(r.right, vw);
@@ -333,7 +368,7 @@ export function readOverlayMetrics(page: Page): Promise<OverlayMetrics | null> {
                 ? "right"
                 : "centre";
     const nameOf = (el: Element) =>
-      `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 30)}"`;
+      `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") || el.textContent || "").replaceAll(/\s+/g, " ").trim().slice(0, 30)}"`;
     const closeEl = [...panel.querySelectorAll("button")].find((b) =>
       /^(close|cancel|×|✕)/i.test((b.getAttribute("aria-label") || b.textContent || "").trim()),
     );
@@ -361,7 +396,7 @@ export function readOverlayMetrics(page: Page): Promise<OverlayMetrics | null> {
       (el) =>
         shown(el) &&
         !["checkbox", "radio", "range", "hidden"].includes((el as HTMLInputElement).type),
-    ) as HTMLInputElement[];
+    ) as Array<HTMLInputElement>;
     const zoomInputs = fields
       .filter((el) => Number.parseFloat(getComputedStyle(el).fontSize) < 16)
       .map((el) => `${nameOf(el)} ${getComputedStyle(el).fontSize}`);
@@ -415,7 +450,7 @@ export function readOverlayMetrics(page: Page): Promise<OverlayMetrics | null> {
 }
 
 /** Hover rules that reveal something with no matching focus rule: hover-only affordances. */
-export function readHoverOnly(page: Page): Promise<string[]> {
+export function readHoverOnly(page: Page): Promise<Array<string>> {
   return page.evaluate(() => {
     const found = new Set<string>();
     const walk = (rules: CSSRuleList) => {
@@ -426,17 +461,25 @@ export function readHoverOnly(page: Page): Promise<string[]> {
           !(rule instanceof CSSStyleRule)
         ) {
           const media = (rule as CSSMediaRule).media?.mediaText ?? "";
-          if (/hover:\s*hover|pointer:\s*fine/.test(media)) continue;
+          if (/hover:\s*hover|pointer:\s*fine/.test(media)) {
+            continue;
+          }
           walk((rule as CSSGroupingRule).cssRules);
           continue;
         }
-        if (!(rule instanceof CSSStyleRule)) continue;
+        if (!(rule instanceof CSSStyleRule)) {
+          continue;
+        }
         const sel = rule.selectorText;
-        if (!sel.includes(":hover") || /focus/.test(sel)) continue;
+        if (!sel.includes(":hover") || /focus/.test(sel)) {
+          continue;
+        }
         const s = rule.style;
         const reveals =
           s.opacity === "1" || s.visibility === "visible" || (s.display && s.display !== "none");
-        if (reveals) found.add(sel.slice(0, 120));
+        if (reveals) {
+          found.add(sel.slice(0, 120));
+        }
       }
     };
     for (const sheet of [...document.styleSheets]) {

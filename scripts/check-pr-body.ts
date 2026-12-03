@@ -8,7 +8,8 @@
  * no description text reaches a shell.
  */
 import { readFileSync } from "node:fs";
-import { checkPrBody, type PrBodyInput } from "./lib/pr-body";
+import { checkPrBody } from "./lib/pr-body";
+import type { PrBodyInput } from "./lib/pr-body";
 
 function readInput(): PrBodyInput {
   if (process.argv[2] === "-") {

@@ -67,7 +67,7 @@ const OWNERS: Array<[RegExp, CopyOwner]> = [
   [new RegExp(`^${M}utils/pricing`), "PR 12"],
 ];
 
-export const COPY_OWNERS: CopyOwner[] = [
+export const COPY_OWNERS: Array<CopyOwner> = [
   "PR 4",
   "PR 5",
   "PR 6",
@@ -81,6 +81,10 @@ export const COPY_OWNERS: CopyOwner[] = [
 ];
 
 export function copyOwner(relPath: string): CopyOwner {
-  for (const [pattern, owner] of OWNERS) if (pattern.test(relPath)) return owner;
+  for (const [pattern, owner] of OWNERS) {
+    if (pattern.test(relPath)) {
+      return owner;
+    }
+  }
   return "shared";
 }

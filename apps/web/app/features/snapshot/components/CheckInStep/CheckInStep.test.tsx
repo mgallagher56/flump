@@ -6,7 +6,8 @@ import type { CheckInAnswer, CheckInStep as Step } from "../../checkInModel";
 import { CHECK_IN_ACCOUNTS, CHECK_IN_DETAILS } from "../../fixtures";
 import { useCheckIn } from "../../useCheckIn";
 import type { SaveSnapshot } from "../../useSaveSnapshot";
-import { CheckInStep, type CheckInStepLayout } from "./CheckInStep";
+import { CheckInStep } from "./CheckInStep";
+import type { CheckInStepLayout } from "./CheckInStep";
 
 const [everyday, , mortgage, card] = CHECK_IN_ACCOUNTS.map((a) => a.id) as [
   string,
@@ -38,7 +39,9 @@ const Harness: FC<{
     onSave: onSave ?? (async () => true),
   });
   const step = checkIn.steps.find((s) => s.accountId === accountId);
-  if (!step) return null;
+  if (!step) {
+    return null;
+  }
   return (
     <CheckInStep
       checkIn={checkIn}
@@ -147,7 +150,7 @@ describe("CheckInStep", () => {
     const field = screen.getByRole("textbox", { name: /Amount owed now/ });
     await userEvent.type(field, "185900");
     await userEvent.click(screen.getByRole("button", { name: "Update" }));
-    expect(onAnswer.mock.calls[0]?.[1]).toEqual({ kind: "update", value: 185900 });
+    expect(onAnswer.mock.calls[0]?.[1]).toEqual({ kind: "update", value: 185_900 });
   });
 
   it("shows an inline error when the save fails and saves again on Try again", async () => {

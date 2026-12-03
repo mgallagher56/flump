@@ -1,6 +1,8 @@
 import type { ColorKey } from "@flump/tokens/native";
-import { StyleSheet, type TextStyle } from "react-native";
-import { SHRINK_FLOOR, type TextStyleKey, textStyle } from "../../theme/textStyle";
+import { StyleSheet } from "react-native";
+import type { TextStyle } from "react-native";
+import { SHRINK_FLOOR, textStyle } from "../../theme/textStyle";
+import type { TextStyleKey } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider";
 
 /** The same colour names as the web `Text` (packages/ui Text.styles.ts), each a token. */
@@ -44,7 +46,9 @@ export const createStyles = (theme: Theme) =>
  */
 export function scaledTextStyle(key: TextStyleKey, theme: Theme): TextStyle {
   const base = textStyle(key);
-  if (theme.textScale === 1) return base;
+  if (theme.textScale === 1) {
+    return base;
+  }
   return {
     ...base,
     fontSize: (base.fontSize as number) * theme.textScale,
@@ -71,11 +75,13 @@ export const WHOLE_WORDS_STEP = 0.9;
  * starts on one. A break after a space or a hyphen ("Debt-" / "free") is between words. Both
  * platforms keep the space that ended a line in that line's text.
  */
-export function breaksInsideWord(lines: readonly string[]): boolean {
+export function breaksInsideWord(lines: ReadonlyArray<string>): boolean {
   for (let i = 0; i < lines.length - 1; i += 1) {
     const end = (lines[i] as string).slice(-1);
     const start = (lines[i + 1] as string).slice(0, 1);
-    if (/[\p{L}\p{N}]/u.test(end) && /[\p{L}\p{N}]/u.test(start)) return true;
+    if (/[\p{L}\p{N}]/u.test(end) && /[\p{L}\p{N}]/u.test(start)) {
+      return true;
+    }
   }
   return false;
 }

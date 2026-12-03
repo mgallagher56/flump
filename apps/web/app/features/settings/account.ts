@@ -45,7 +45,7 @@ export type AllowedReturnPath = (typeof ALLOWED_RETURN_PATHS)[number];
 
 /** True only for one of the allowed return paths, compared exactly. */
 export function isAllowedReturnPath(value: unknown): value is AllowedReturnPath {
-  return (ALLOWED_RETURN_PATHS as readonly unknown[]).includes(value);
+  return (ALLOWED_RETURN_PATHS as ReadonlyArray<unknown>).includes(value);
 }
 
 /**

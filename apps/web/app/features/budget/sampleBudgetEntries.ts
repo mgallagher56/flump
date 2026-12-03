@@ -18,7 +18,7 @@ const entry = (over: Partial<BudgetEntry>): BudgetEntry => ({
 });
 
 /** Realistic plan for stories: 14 entries, 7 spending categories, one renewal inside 30 days. */
-export const sampleBudgetEntries = (): BudgetEntry[] => {
+export const sampleBudgetEntries = (): Array<BudgetEntry> => {
   const soon = new Date(Date.now() + 12 * 86_400_000).toISOString().slice(0, 10);
   return [
     entry({

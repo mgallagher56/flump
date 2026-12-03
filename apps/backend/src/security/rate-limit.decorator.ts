@@ -49,14 +49,14 @@ export const RATE_LIMIT_POLICIES = {
    * replicas cannot multiply it; fails open, so a database fault never stops a person signing out.
    */
   sessionSignOut: [{ limit: 10, windowMs: HOUR }],
-} as const satisfies Record<string, readonly RateLimitWindow[]>;
+} as const satisfies Record<string, ReadonlyArray<RateLimitWindow>>;
 
 /**
  * Per-IP ceiling for every non-exempt request. Requests from the web server are keyed by the
  * browser's address when they carry a valid signed client-IP header (signed-client-ip.ts, M9);
  * otherwise by the socket address, which for the web server is one IP shared by every user.
  */
-export const IP_RATE_LIMIT: readonly RateLimitWindow[] = [{ limit: 300, windowMs: MINUTE }];
+export const IP_RATE_LIMIT: ReadonlyArray<RateLimitWindow> = [{ limit: 300, windowMs: MINUTE }];
 
 export type RateLimitClass = keyof typeof RATE_LIMIT_POLICIES;
 

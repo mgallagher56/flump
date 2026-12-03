@@ -1,12 +1,12 @@
-import { Children, isValidElement, type ReactNode, useMemo } from "react";
+import { Children, isValidElement, useMemo } from "react";
+import type { ReactNode } from "react";
 // The one place raw React Native pressables are allowed (biome.json, apps/mobile override).
-import {
-  Pressable as NativePressable,
-  type PressableProps as NativePressableProps,
-  type PressableStateCallbackType,
-  type StyleProp,
-  StyleSheet,
-  type ViewStyle,
+import { Pressable as NativePressable, StyleSheet } from "react-native";
+import type {
+  PressableProps as NativePressableProps,
+  PressableStateCallbackType,
+  StyleProp,
+  ViewStyle,
 } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
@@ -44,9 +44,15 @@ export interface PressableProps extends Omit<
 /** True when the children put readable text on screen, so a screen reader has a name to read. */
 export function hasTextChild(children: ReactNode): boolean {
   return Children.toArray(children).some((child) => {
-    if (typeof child === "string") return child.trim().length > 0;
-    if (typeof child === "number") return true;
-    if (!isValidElement(child)) return false;
+    if (typeof child === "string") {
+      return child.trim().length > 0;
+    }
+    if (typeof child === "number") {
+      return true;
+    }
+    if (!isValidElement(child)) {
+      return false;
+    }
     const props = child.props as { children?: ReactNode };
     return child.type === Text
       ? hasTextChild(props.children)

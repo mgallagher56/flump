@@ -8,7 +8,8 @@ import {
 } from "@flump/banking/server";
 import { ConflictException, Logger, NotFoundException } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
@@ -17,16 +18,13 @@ import { BankConnection } from "../../entities/bank-connection.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations, type MigrationClass } from "../../testing/discoverMigrations";
+import { discoverMigrations } from "../../testing/discoverMigrations";
+import type { MigrationClass } from "../../testing/discoverMigrations";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { revokeAllBankConsentsForUser } from "./bank-connection-consent";
 import { consumeOAuthState, issueOAuthState } from "./bank-connection-oauth";
-import {
-  accessTokenAad,
-  BankConnectionSync,
-  refreshTokenAad,
-  type SyncLease,
-} from "./bank-connection-sync";
+import { accessTokenAad, BankConnectionSync, refreshTokenAad } from "./bank-connection-sync";
+import type { SyncLease } from "./bank-connection-sync";
 import { ProviderBankConsentRevoker } from "./bank-consent-revoker";
 import { createFakeBank, PROVIDER_ECHO_MARKER } from "./providers/__fixtures__/fake-bank";
 import { monzoCase } from "./providers/__fixtures__/provider-cases";
@@ -62,7 +60,7 @@ type Scripted = BankProvider & {
 };
 
 function scriptedProvider(
-  accounts: () => Promise<ProviderAccount[]> | ProviderAccount[],
+  accounts: () => Promise<Array<ProviderAccount>> | Array<ProviderAccount>,
 ): Scripted {
   return {
     getAuthUrl: (clientId: string, redirectUri: string, state: string) =>
@@ -90,7 +88,7 @@ function legacyEncrypt(plaintext: string, secret: string): string {
 
 describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Postgres)", () => {
   let ds: DataSource;
-  let migrations: MigrationClass[] = [];
+  let migrations: Array<MigrationClass> = [];
   let config: Record<string, string | undefined>;
   const savedKey = process.env.BANKING_TOKEN_ENCRYPTION_KEY;
   const savedKeys = process.env.BANKING_TOKEN_ENCRYPTION_KEYS;
@@ -119,9 +117,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
   afterEach(async () => {
     vi.unstubAllGlobals();
     process.env.BANKING_TOKEN_ENCRYPTION_KEY = savedKey;
-    if (savedKeys === undefined) delete process.env.BANKING_TOKEN_ENCRYPTION_KEYS;
-    else process.env.BANKING_TOKEN_ENCRYPTION_KEYS = savedKeys;
-    if (ds?.isInitialized) await ds.destroy();
+    if (savedKeys === undefined) {
+      delete process.env.BANKING_TOKEN_ENCRYPTION_KEYS;
+    } else {
+      process.env.BANKING_TOKEN_ENCRYPTION_KEYS = savedKeys;
+    }
+    if (ds?.isInitialized) {
+      await ds.destroy();
+    }
   });
 
   const financeWith = (provider: BankProvider | undefined) =>
@@ -214,7 +217,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
       await Promise.all([1, 2, 3, 4].map(() => sync.writeAccounts(id, PERSON, accounts)));
       const rows = await accountRows(id);
       expect(rows.map((r) => r.external_account_id)).toEqual(["a", "b", "c"]);
-      for (const row of rows) expect(await detailCount(row.id)).toBe(1);
+      for (const row of rows) {
+        expect(await detailCount(row.id)).toBe(1);
+      }
     });
 
     it("two concurrent token connects to one bank make one connection", async () => {
@@ -643,8 +648,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
 
     /** The first sync's fetch waits on `gate`; a newer sync runs once its lease has lapsed. */
     const slowSyncThenNewer = async (
-      slowFetch: () => Promise<ProviderAccount[]>,
-      newerFetch: () => Promise<ProviderAccount[]>,
+      slowFetch: () => Promise<Array<ProviderAccount>>,
+      newerFetch: () => Promise<Array<ProviderAccount>>,
     ) => {
       const id = await insertConnection();
       let open: () => void = () => {};
@@ -782,9 +787,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
       new ProviderBankConsentRevoker(ds.getRepository(BankConnection), {
         getProvider: () => monzoCase.make(),
       } as unknown as BankProviderRegistry);
-    const auditEvents = (spy: { mock: { calls: unknown[][] } }) =>
+    const auditEvents = (spy: { mock: { calls: Array<Array<unknown>> } }) =>
       spy.mock.calls
-        .map((args: unknown[]) => String(args[0]))
+        .map((args: Array<unknown>) => String(args[0]))
         .filter((m: string) => m.includes('"bank_consent_revoke"'))
         .map((m: string) => JSON.parse(m));
 
@@ -914,7 +919,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
         redirectUri: "https://api.test/cb",
         now: new Date(t0.getTime() + tenMinutes),
       });
-      const rows: { expires_at: Date }[] = await ds.query(
+      const rows: Array<{ expires_at: Date }> = await ds.query(
         "SELECT expires_at FROM bank_oauth_states WHERE user_id = $1",
         [PERSON],
       );
@@ -947,7 +952,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
         redirectUri: "https://api.test/cb",
         now: new Date(t0.getTime() + 10 * 60 * 1000 - 1),
       });
-      const rows: { user_id: string }[] = await ds.query(
+      const rows: Array<{ user_id: string }> = await ds.query(
         "SELECT user_id FROM bank_oauth_states ORDER BY user_id",
       );
       expect(rows.map((row) => row.user_id).sort()).toEqual([PERSON, PERSON, OTHER_PERSON].sort());
@@ -1069,15 +1074,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
       })) as unknown as {
         connection: Record<string, unknown>;
       };
-      for (const field of TOKEN_FIELDS)
+      for (const field of TOKEN_FIELDS) {
         expect(Object.keys(connected.connection)).not.toContain(field);
+      }
       const synced = (await finance.syncBankConnection(
         PERSON,
         connected.connection.id as string,
       )) as unknown as {
         connection: Record<string, unknown>;
       };
-      for (const field of TOKEN_FIELDS) expect(Object.keys(synced.connection)).not.toContain(field);
+      for (const field of TOKEN_FIELDS) {
+        expect(Object.keys(synced.connection)).not.toContain(field);
+      }
     });
 
     it("a failed token connect hides provider text and saves status error", async () => {

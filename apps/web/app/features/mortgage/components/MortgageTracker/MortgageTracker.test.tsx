@@ -2,7 +2,7 @@ import customRender from "~/testUtils/customRender";
 import { MortgageTracker } from "./MortgageTracker";
 
 describe("<MortgageTracker />", () => {
-  const defaultProps = { loanAmount: 150000, interestRate: 4.5, remainingTerm: 25 };
+  const defaultProps = { loanAmount: 150_000, interestRate: 4.5, remainingTerm: 25 };
 
   test("shows the saved cost details as estimates, with no editable controls", () => {
     const { getByText, container } = customRender(<MortgageTracker {...defaultProps} />);

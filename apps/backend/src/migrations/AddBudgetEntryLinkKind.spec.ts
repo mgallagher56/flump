@@ -9,7 +9,11 @@ import {
 
 function runner(responses: Record<string, unknown> = {}) {
   const query = vi.fn(async (sql: string) => {
-    for (const [match, result] of Object.entries(responses)) if (sql.includes(match)) return result;
+    for (const [match, result] of Object.entries(responses)) {
+      if (sql.includes(match)) {
+        return result;
+      }
+    }
     return [];
   });
   return { query, runner: { query } as unknown as QueryRunner };

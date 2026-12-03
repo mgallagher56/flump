@@ -64,7 +64,9 @@ describe("selectBudgetTotals", () => {
       // Joint savings £200 at 50%: £100.
       row({ id: "s", category: "savings", amount: 200, ownership: "joint" }),
     ]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value).toMatchObject({
       income: 500,
       essentials: 560,
@@ -86,7 +88,9 @@ describe("selectBudgetTotals", () => {
       row({ id: "gym", category: "expenses", amount: 30 }),
       row({ id: "ins", category: "bills", amount: 120, frequency: "annual", isEssential: true }),
     ]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value).toEqual({
       income: 2500,
       essentials: 1010,
@@ -106,13 +110,17 @@ describe("selectBudgetTotals", () => {
       row({ category: "income", amount: 1000, isIncome: true }),
       row({ category: "housing", amount: 1200, isEssential: true }),
     ]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value.surplus).toBe(-200);
   });
 
   it("knows the totals but flags missing income rows", () => {
     const fig = selectBudgetTotals([row({ category: "housing", amount: 800, isEssential: true })]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value.hasIncome).toBe(false);
     expect(fig.value.income).toBe(0);
   });
@@ -123,7 +131,9 @@ describe("selectBudgetTotals essentials flag", () => {
     const fig = selectBudgetTotals([
       row({ category: "housing", name: "Rent / Mortgage", amount: 0, isEssential: true }),
     ]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value.hasEssentials).toBe(false);
   });
 });
@@ -137,7 +147,9 @@ describe("selectBudgetTotals income flag (BU-8)", () => {
       row({ category: "income", name: "Salary", amount: 0, isIncome: true }),
       row({ category: "housing", name: "Rent", amount: 900, isEssential: true }),
     ]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value.hasIncome).toBe(false);
     expect(fig.value.essentials).toBe(900);
   });
@@ -148,7 +160,9 @@ describe("selectBudgetTotals income flag (BU-8)", () => {
       row({ category: "income", name: "Salary", amount: 0, isIncome: true }),
       row({ category: "income", name: "Freelance", amount: 1500, isIncome: true }),
     ]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value.hasIncome).toBe(true);
     expect(fig.value.income).toBe(1500);
   });
@@ -162,21 +176,27 @@ describe("selectBudgetTotals carries what the take-home leaves out", () => {
 
   it("adds the note as an assumption when the linked take-home line is counted", () => {
     const fig = selectBudgetTotals([linkedPay(2000), rent], [NOTE]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.provenance).toBe("assumption");
     expect(fig.assumptions).toEqual([NOTE]);
   });
 
   it("stays derived when the take-home leaves nothing out", () => {
     const fig = selectBudgetTotals([linkedPay(2000), rent], []);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.provenance).toBe("derived");
     expect(fig.assumptions).toBeUndefined();
   });
 
   it("adds no note when the linked take-home line counts £0", () => {
     const fig = selectBudgetTotals([linkedPay(0), rent], [NOTE]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.provenance).toBe("derived");
     expect(fig.assumptions).toBeUndefined();
   });
@@ -184,7 +204,9 @@ describe("selectBudgetTotals carries what the take-home leaves out", () => {
   it("adds no note when no line is linked to the take-home", () => {
     const pay = row({ category: "income", name: "Pay", amount: 2000, isIncome: true });
     const fig = selectBudgetTotals([pay, rent], [NOTE]);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.provenance).toBe("derived");
   });
 });

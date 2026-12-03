@@ -1,11 +1,11 @@
-import {
-  getTaxYearForRecordDate,
-  isSupportedUkTaxYear,
-  type TaxRecord,
-} from "@flump/finance-engine";
+import { getTaxYearForRecordDate, isSupportedUkTaxYear } from "@flump/finance-engine";
+import type { TaxRecord } from "@flump/finance-engine";
 
 /** The current tax year plus any year with records, limited to years the engine supports (E22). */
-export const availableTaxYears = (records: TaxRecord[], currentTaxYear: string): string[] => {
+export const availableTaxYears = (
+  records: Array<TaxRecord>,
+  currentTaxYear: string,
+): Array<string> => {
   const fromRecords = records.map((r) => getTaxYearForRecordDate(r.date));
   const set = new Set<string>([currentTaxYear, ...fromRecords].filter(isSupportedUkTaxYear));
   return Array.from(set).sort();
@@ -17,7 +17,7 @@ export const availableTaxYears = (records: TaxRecord[], currentTaxYear: string):
  */
 export const resolveSelectedTaxYear = (
   chosen: string | null,
-  years: string[],
+  years: Array<string>,
   currentTaxYear: string,
 ): string =>
   chosen && years.includes(chosen)

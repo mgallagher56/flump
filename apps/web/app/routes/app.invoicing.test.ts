@@ -6,8 +6,8 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 const backendFetch = vi.fn();
 const backendFetchAll = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: unknown[]) => backendFetch(...a),
-  backendFetchAll: (...a: unknown[]) => backendFetchAll(...a),
+  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
+  backendFetchAll: (...a: Array<unknown>) => backendFetchAll(...a),
 }));
 vi.mock("~/utils/auth.server", () => ({
   getAuthSession: async () => ({ user: { id: "u1" }, accessToken: "tok" }),
@@ -60,11 +60,15 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
   });
 
   let profile: { employmentType: string | null } = { employmentType: null };
-  const workspace = (taxRecords: unknown[] = [], employmentType: string | null = null) => {
+  const workspace = (taxRecords: Array<unknown> = [], employmentType: string | null = null) => {
     profile = { employmentType };
     backendFetchAll.mockImplementation(async (endpoint: string) => {
-      if (endpoint === "/tax-records") return taxRecords;
-      if (endpoint === "/accounts") return [];
+      if (endpoint === "/tax-records") {
+        return taxRecords;
+      }
+      if (endpoint === "/accounts") {
+        return [];
+      }
       throw new Error(`Unexpected list ${endpoint}`);
     });
   };
@@ -72,10 +76,18 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
   const backendReturnsEmptyLists = () => {
     workspace();
     return backendFetch.mockImplementation(async (endpoint: string) => {
-      if (endpoint === "/invoicing/settings") return { settings: settingsFixture };
-      if (endpoint === "/work-logs") return { entries: [], nextCursor: null };
-      if (endpoint === "/invoices") return { invoices: [], nextCursor: null };
-      if (endpoint === "/user-profile") return profile;
+      if (endpoint === "/invoicing/settings") {
+        return { settings: settingsFixture };
+      }
+      if (endpoint === "/work-logs") {
+        return { entries: [], nextCursor: null };
+      }
+      if (endpoint === "/invoices") {
+        return { invoices: [], nextCursor: null };
+      }
+      if (endpoint === "/user-profile") {
+        return profile;
+      }
       throw new Error(`Unexpected endpoint ${endpoint}`);
     });
   };
@@ -141,7 +153,7 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
         source: "rental",
         category: "rental_income",
         name: "Rent",
-        amount: 12000,
+        amount: 12_000,
         frequency: "annual",
         date: "2025-06-01",
       },

@@ -6,13 +6,8 @@ import { Account } from "../../src/entities/account.entity";
 import { BudgetEntry } from "../../src/entities/budget-entry.entity";
 import { IdempotencyKey } from "../../src/entities/idempotency-key.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
-import {
-  type AuthzHarness,
-  bootAuthzHarness,
-  sansRequestId,
-  truncateAll,
-  USER_A,
-} from "../authz/support";
+import { bootAuthzHarness, sansRequestId, truncateAll, USER_A } from "../authz/support";
+import type { AuthzHarness } from "../authz/support";
 
 // Migrations run on boot; see test/authz/support.ts.
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
@@ -54,8 +49,8 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
   };
 
   /** Follows X-Next-Cursor from `path` until the last page; returns each page's ids. */
-  const walk = async (path: string, limit: number): Promise<string[][]> => {
-    const pages: string[][] = [];
+  const walk = async (path: string, limit: number): Promise<Array<Array<string>>> => {
+    const pages: Array<Array<string>> = [];
     let cursor: string | undefined;
     for (let i = 0; i < 20; i++) {
       const sep = path.includes("?") ? "&" : "?";
@@ -63,9 +58,11 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
       const res = await h.call("get", url, h.tokens.a);
       expect(res.status, url).toBe(200);
       expect(Array.isArray(res.body)).toBe(true);
-      pages.push((res.body as { id: string | number }[]).map((r) => String(r.id)));
+      pages.push((res.body as Array<{ id: string | number }>).map((r) => String(r.id)));
       cursor = res.headers["x-next-cursor"];
-      if (!cursor) return pages;
+      if (!cursor) {
+        return pages;
+      }
     }
     throw new Error("pagination did not end");
   };
@@ -112,7 +109,7 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
 
   describe("pagination (M-API1)", () => {
     it("pages accounts oldest first with no row twice and no cursor on the last page", async () => {
-      const ids: string[] = [];
+      const ids: Array<string> = [];
       for (const name of ["one", "two", "three", "four", "five"]) {
         ids.push((await createAccount(name)).id);
       }
@@ -274,8 +271,12 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
       expect(await entries().countBy({ userId: USER_A })).toBe(1);
       const created = results.filter((r) => r.status === 201);
       expect(created.length).toBeGreaterThanOrEqual(1);
-      for (const r of results) expect([201, 409]).toContain(r.status);
-      for (const r of results.filter((x) => x.status === 409)) expect(r.body.code).toBe("conflict");
+      for (const r of results) {
+        expect([201, 409]).toContain(r.status);
+      }
+      for (const r of results.filter((x) => x.status === 409)) {
+        expect(r.body.code).toBe("conflict");
+      }
       expect(new Set(created.map((r) => r.body.id)).size).toBe(1);
     });
 

@@ -24,9 +24,9 @@ describe("2029 salary sacrifice NI cap (E25-T7)", () => {
   it("works out the extra employee and employer NI at the given year's rates", () => {
     const rules = getUkTaxYearRules("2026/27");
     // 40,000 with 5,000 sacrificed: 3,000 above the cap, all inside the main 8% band.
-    const extra = salarySacrificeCapExtraNi(40000, 5000, rules);
+    const extra = salarySacrificeCapExtraNi(40_000, 5000, rules);
     expect(extra.employee).toBeCloseTo(240, 2);
     expect(extra.employer).toBeCloseTo(3000 * rules.employerNi.rate, 2);
-    expect(salarySacrificeCapExtraNi(40000, 1000, rules)).toEqual({ employee: 0, employer: 0 });
+    expect(salarySacrificeCapExtraNi(40_000, 1000, rules)).toEqual({ employee: 0, employer: 0 });
   });
 });

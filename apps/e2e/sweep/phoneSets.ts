@@ -35,8 +35,8 @@ export interface PhoneSet {
   persona?: PersonaName;
   /** Make the dev user brand new first (runs last: it spends a reset and empties the data). */
   newUser?: boolean;
-  pages: PhonePage[];
-  overlays?: PhoneOverlay[];
+  pages: Array<PhonePage>;
+  overlays?: Array<PhoneOverlay>;
   onboarding?: boolean;
   /** Bottom-bar and drawer navigation checks (scroll after navigation, back, current state). */
   navigation?: boolean;
@@ -45,7 +45,7 @@ export interface PhoneSet {
 }
 
 const stem = (path: string) =>
-  path === "/" ? "home" : path.replace(/^\/(app\/)?/, "").replace(/[/?=#]/g, "_");
+  path === "/" ? "home" : path.replace(/^\/(app\/)?/, "").replaceAll(/[/?=#]/g, "_");
 const p = (path: string, extra: Partial<PhonePage> = {}): PhonePage => ({
   name: stem(path),
   url: path,
@@ -85,7 +85,7 @@ const firstAccount = (match: RegExp) => async (page: Page) => {
   await page.waitForURL(/\/app\/accounts\/[^/]+$/);
 };
 
-const ACCOUNT_OVERLAYS: PhoneOverlay[] = [
+const ACCOUNT_OVERLAYS: Array<PhoneOverlay> = [
   { name: "add-account", url: "/app/accounts", open: button(/^Add account$/), walkFields: true },
   {
     name: "edit-account",
@@ -108,7 +108,7 @@ const ACCOUNT_OVERLAYS: PhoneOverlay[] = [
   { name: "account-menu", url: "/", open: button(/account menu/i) },
 ];
 
-const BUDGET_OVERLAYS: PhoneOverlay[] = [
+const BUDGET_OVERLAYS: Array<PhoneOverlay> = [
   {
     name: "budget-wizard",
     url: "/app/budget",
@@ -138,7 +138,7 @@ const BUDGET_OVERLAYS: PhoneOverlay[] = [
   { name: "breathing-room-tip", url: "/app/budget", open: button(/breathing room/i) },
 ];
 
-const MARKETING_PAGES: PhonePage[] = [
+const MARKETING_PAGES: Array<PhonePage> = [
   { name: "mkt-home", url: `${MARKETING_URL}/`, main: true },
   ...[
     "/features",
@@ -165,7 +165,7 @@ const menuItem = (menu: RegExp, item: RegExp) => async (page: Page) => {
 };
 
 /** J11: one person who uses everything, every overlay once. */
-const EVERYTHING_OVERLAYS: PhoneOverlay[] = [
+const EVERYTHING_OVERLAYS: Array<PhoneOverlay> = [
   ...ACCOUNT_OVERLAYS,
   ...BUDGET_OVERLAYS.filter((o) => o.name !== "housing-rent"),
   {
@@ -256,7 +256,7 @@ const EVERYTHING_OVERLAYS: PhoneOverlay[] = [
   },
 ];
 
-export const PHONE_SETS: PhoneSet[] = [
+export const PHONE_SETS: Array<PhoneSet> = [
   {
     id: "J2",
     name: "renter",

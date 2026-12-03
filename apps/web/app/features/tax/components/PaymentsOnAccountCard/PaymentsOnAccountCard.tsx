@@ -40,7 +40,9 @@ export const PaymentsOnAccountCard: FC<PaymentsOnAccountCardProps> = ({
   taxDeductedAtSource,
 }) => {
   const tax = Math.max(0, Math.round(annualSelfAssessmentTax));
-  if (tax <= 0 || !isSupportedUkTaxYear(taxYear)) return null;
+  if (tax <= 0 || !isSupportedUkTaxYear(taxYear)) {
+    return null;
+  }
 
   const payments = calculateSelfAssessmentPayments({ taxYear, bill: tax, taxDeductedAtSource });
   const january = formatDue(payments.january.date);

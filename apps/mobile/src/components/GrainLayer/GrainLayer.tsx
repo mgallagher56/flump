@@ -1,14 +1,10 @@
 import { useMemo, useState } from "react";
-import { Image, type LayoutChangeEvent, View } from "react-native";
+import { Image, View } from "react-native";
+import type { LayoutChangeEvent } from "react-native";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme } from "../../theme/ThemeProvider";
-import {
-  createStyles,
-  GRAIN_TILE_PT,
-  GRAIN_TILES,
-  type GrainStrength,
-  tileGrid,
-} from "./GrainLayer.styles";
+import { createStyles, GRAIN_TILE_PT, GRAIN_TILES, tileGrid } from "./GrainLayer.styles";
+import type { GrainStrength } from "./GrainLayer.styles";
 
 export interface GrainLayerProps {
   /** Defaults to `standard`; `figure` is the fainter tile for a card holding a headline figure. */

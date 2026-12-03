@@ -1,4 +1,5 @@
-import { AI_CONNECTION, MONEY_AREAS, type MoneyAreaKey } from "./featureAreas";
+import { AI_CONNECTION, MONEY_AREAS } from "./featureAreas";
+import type { MoneyAreaKey } from "./featureAreas";
 
 /**
  * The grouped index on /features (owner, 26 November 2026, option A): every feature the app offers
@@ -31,7 +32,7 @@ export interface FeatureLine {
   /** What the reader does with it, in sentence case with no full stop, 13 words at most (the approved features prototype, 27 Nov 2026). */
   line: string;
   /** Two or three sentences, shown when the line is opened. */
-  detail: readonly string[];
+  detail: ReadonlyArray<string>;
   app: AppPlace;
   /** The page (and section) on this site that says more. */
   more?: { href: string; page: string };
@@ -41,12 +42,14 @@ export interface FeatureLine {
 export interface FeatureGroup {
   key: MoneyAreaKey | "home" | "ai-connection" | "settings";
   name: string;
-  lines: readonly FeatureLine[];
+  lines: ReadonlyArray<FeatureLine>;
 }
 
 const area = (key: MoneyAreaKey) => {
   const found = MONEY_AREAS.find((a) => a.key === key);
-  if (!found) throw new Error(`Unknown area ${key}`);
+  if (!found) {
+    throw new Error(`Unknown area ${key}`);
+  }
   return found;
 };
 
@@ -57,7 +60,7 @@ const areaLink = (key: MoneyAreaKey, anchor: string) => ({
 
 const AI_PAGE = { page: AI_CONNECTION.name };
 
-export const FEATURE_GROUPS: readonly FeatureGroup[] = [
+export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
   {
     key: "home",
     name: "Home and setup",
@@ -639,7 +642,7 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
 };
 
 /** "Start here": a few goals in plain words, each pointing at the lines it involves. */
-export const START_HERE: readonly { goal: string; lines: readonly string[] }[] = [
+export const START_HERE: ReadonlyArray<{ goal: string; lines: ReadonlyArray<string> }> = [
   {
     goal: "See your net worth",
     lines: ["accounts-list", "net-worth", "monthly-check-in", "net-worth-history"],
@@ -655,4 +658,4 @@ export const START_HERE: readonly { goal: string; lines: readonly string[] }[] =
   },
 ];
 
-export const ALL_FEATURE_LINES: readonly FeatureLine[] = FEATURE_GROUPS.flatMap((g) => g.lines);
+export const ALL_FEATURE_LINES: ReadonlyArray<FeatureLine> = FEATURE_GROUPS.flatMap((g) => g.lines);

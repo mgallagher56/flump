@@ -72,8 +72,12 @@ export function replaceLabel(row: PreviewRow, prior: string | null): string {
 }
 
 export function rowStatusLabel(row: PreviewRow): string {
-  if (row.status === "unchanged") return "No change";
-  if (row.status === "new") return "New";
+  if (row.status === "unchanged") {
+    return "No change";
+  }
+  if (row.status === "new") {
+    return "New";
+  }
   return "Replaces";
 }
 
@@ -83,7 +87,9 @@ export function planSentence(plan: CommitPlan): string {
     `${formatCount(plan.overwrite)} replaced`,
     `${formatCount(plan.unchanged)} unchanged`,
   ];
-  if (plan.kept > 0) parts.push(`${formatCount(plan.kept)} skipped`);
+  if (plan.kept > 0) {
+    parts.push(`${formatCount(plan.kept)} skipped`);
+  }
   return `${parts.join(", ")}.`;
 }
 
@@ -118,13 +124,17 @@ export function savedSentence(counts: {
     `${formatCount(n(counts.overwrite))} replaced`,
     `${formatCount(n(counts.unchanged))} unchanged`,
   ];
-  if (n(counts.skipped) > 0) parts.push(`${formatCount(n(counts.skipped))} skipped`);
+  if (n(counts.skipped) > 0) {
+    parts.push(`${formatCount(n(counts.skipped))} skipped`);
+  }
   return `${parts.join(", ")}.`;
 }
 
 export function undoneSentence(r: { restored: number; removed: number; kept: number }): string {
   const parts = [`${formatCount(r.restored)} restored`, `${formatCount(r.removed)} removed`];
-  if (r.kept > 0) parts.push(`${formatCount(r.kept)} left as they are now`);
+  if (r.kept > 0) {
+    parts.push(`${formatCount(r.kept)} left as they are now`);
+  }
   return `Import undone: ${parts.join(", ")}.`;
 }
 

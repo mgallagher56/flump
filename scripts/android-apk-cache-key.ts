@@ -53,7 +53,7 @@ type LockEntry = [
     dependencies?: Record<string, string>;
     optionalDependencies?: Record<string, string>;
     peerDependencies?: Record<string, string>;
-    optionalPeers?: string[];
+    optionalPeers?: Array<string>;
   },
   integrity?: string,
 ];
@@ -69,9 +69,9 @@ export interface BunLock {
 }
 
 /** "a/@s/b/c" -> ["a", "@s/b", "c"]: a scoped name is one segment. */
-const segments = (key: string): string[] => {
+const segments = (key: string): Array<string> => {
   const parts = key.split("/");
-  const out: string[] = [];
+  const out: Array<string> = [];
   for (let i = 0; i < parts.length; i++) {
     out.push(parts[i].startsWith("@") ? `${parts[i]}/${parts[++i]}` : parts[i]);
   }
@@ -83,7 +83,9 @@ const resolveKey = (lock: BunLock, from: string, dep: string): string | undefine
   const path = from === "" ? [] : segments(from);
   for (let n = path.length; n >= 0; n--) {
     const key = [...path.slice(0, n), dep].join("/");
-    if (lock.packages[key]) return key;
+    if (lock.packages[key]) {
+      return key;
+    }
   }
   return undefined;
 };
@@ -93,9 +95,11 @@ const resolveKey = (lock: BunLock, from: string, dep: string): string | undefine
  * "lockKey=name@version integrity" lines. Workspace packages are followed into their own
  * dependencies. A missing required dependency is a lockfile this script does not understand.
  */
-export function lockClosure(lock: BunLock, dir: string): string[] {
+export function lockClosure(lock: BunLock, dir: string): Array<string> {
   const start = lock.workspaces[dir];
-  if (!start) throw new Unsure(`bun.lock has no workspace ${dir}`);
+  if (!start) {
+    throw new Unsure(`bun.lock has no workspace ${dir}`);
+  }
   const seen = new Map<string, string>();
   const workspaceDirs = new Map(
     Object.entries(lock.workspaces).map(([wsDir, ws]) => [ws.name, wsDir]),
@@ -106,10 +110,10 @@ export function lockClosure(lock: BunLock, dir: string): string[] {
       dependencies?: Record<string, string>;
       optionalDependencies?: Record<string, string>;
       peerDependencies?: Record<string, string>;
-      optionalPeers?: string[];
+      optionalPeers?: Array<string>;
     },
   ) => {
-    const wanted: [string, boolean][] = [
+    const wanted: Array<[string, boolean]> = [
       ...Object.keys(deps.dependencies ?? {}).map((d): [string, boolean] => [d, true]),
       ...Object.keys(deps.optionalDependencies ?? {}).map((d): [string, boolean] => [d, false]),
       // Bun installs a peer next to its dependant whenever the lockfile has it; one it cannot find
@@ -119,16 +123,22 @@ export function lockClosure(lock: BunLock, dir: string): string[] {
     for (const [dep, required] of wanted) {
       const key = resolveKey(lock, from, dep);
       if (!key) {
-        if (required) throw new Unsure(`bun.lock does not resolve ${dep} from ${from || dir}`);
+        if (required) {
+          throw new Unsure(`bun.lock does not resolve ${dep} from ${from || dir}`);
+        }
         continue;
       }
-      if (seen.has(key)) continue;
+      if (seen.has(key)) {
+        continue;
+      }
       const [spec, , info, integrity] = lock.packages[key];
       seen.set(key, `${key}=${spec} ${integrity ?? ""}`.trim());
       const at = spec.lastIndexOf("@");
       if (spec.slice(at + 1).startsWith("workspace:")) {
         const wsDir = workspaceDirs.get(spec.slice(0, at));
-        if (!wsDir) throw new Unsure(`bun.lock has no workspace for ${spec}`);
+        if (!wsDir) {
+          throw new Unsure(`bun.lock has no workspace for ${spec}`);
+        }
         visit(key, lock.workspaces[wsDir]);
       } else if (info) {
         visit(key, info);
@@ -141,8 +151,8 @@ export function lockClosure(lock: BunLock, dir: string): string[] {
 
 /** Each module autolinking would build must be in the lockfile set at the same version. */
 export function checkAutolinked(
-  autolinked: readonly { name: string; version: string }[],
-  closure: readonly string[],
+  autolinked: ReadonlyArray<{ name: string; version: string }>,
+  closure: ReadonlyArray<string>,
 ): void {
   const versions = new Set(closure.map((line) => line.split("=")[1].split(" ")[0]));
   for (const { name, version } of autolinked) {
@@ -156,13 +166,17 @@ export function checkAutolinked(
 export function workflowStep(workflow: string, name: string): string {
   const lines = workflow.split("\n");
   const at = lines.findIndex((l) => l.trim() === `- name: ${name}`);
-  if (at === -1) throw new Unsure(`the workflow has no step named ${name}`);
+  if (at === -1) {
+    throw new Unsure(`the workflow has no step named ${name}`);
+  }
   const indent = lines[at].indexOf("-");
   let end = at + 1;
   while (end < lines.length) {
     const line = lines[end];
     const lead = line.length - line.trimStart().length;
-    if (line.trim() !== "" && lead <= indent) break;
+    if (line.trim() !== "" && lead <= indent) {
+      break;
+    }
     end++;
   }
   return lines.slice(at, end).join("\n").trimEnd();
@@ -173,14 +187,18 @@ const NOT_PREBUILD = new Set(["build", ".gradle", ".cxx", ".kotlin", ".idea"]);
 
 /** One digest of every prebuild file: relative path, executable bit and content. */
 export function treeDigest(dir: string): string {
-  if (!existsSync(dir)) throw new Unsure(`${dir} does not exist: run expo prebuild first`);
+  if (!existsSync(dir)) {
+    throw new Unsure(`${dir} does not exist: run expo prebuild first`);
+  }
   const hash = createHash("sha256");
   const walk = (at: string) => {
     for (const name of readdirSync(at).sort()) {
       const path = join(at, name);
       const stat = statSync(path);
       if (stat.isDirectory()) {
-        if (!NOT_PREBUILD.has(name)) walk(path);
+        if (!NOT_PREBUILD.has(name)) {
+          walk(path);
+        }
       } else if (name !== "local.properties") {
         const exec = stat.mode & 0o111 ? "x" : "-";
         hash.update(`${relative(dir, path)}\0${exec}\0${sha(readFileSync(path))}\n`);
@@ -197,20 +215,22 @@ export interface KeyInput {
 }
 
 /** The key: a fixed prefix and one digest of every labelled input, in order. */
-export function cacheKey(inputs: readonly KeyInput[]): string {
+export function cacheKey(inputs: ReadonlyArray<KeyInput>): string {
   const body = inputs.map((i) => `${i.label}\n${i.value}`).join("\n\0\n");
   return `android-debug-apk-${KEY_VERSION}-${sha(body)}`;
 }
 
-const run = (cmd: string, args: string[], cwd?: string): string => {
+const run = (cmd: string, args: Array<string>, cwd?: string): string => {
   const out = spawnSync(cmd, args, { cwd, encoding: "utf8" });
-  if (out.status !== 0) throw new Unsure(`${cmd} ${args.join(" ")} failed: ${out.stderr.trim()}`);
+  if (out.status !== 0) {
+    throw new Unsure(`${cmd} ${args.join(" ")} failed: ${out.stderr.trim()}`);
+  }
   return `${out.stdout}${out.stderr}`;
 };
 
 const readOr = (path: string): string => (existsSync(path) ? readFileSync(path, "utf8") : "");
 
-function autolinked(root: string): { name: string; version: string }[] {
+function autolinked(root: string): Array<{ name: string; version: string }> {
   const app = resolve(root, MOBILE);
   const fromExpo = createRequire(
     createRequire(join(app, "package.json")).resolve("expo/package.json"),
@@ -219,7 +239,7 @@ function autolinked(root: string): { name: string; version: string }[] {
   const expo = JSON.parse(
     run("node", [bin, "resolve", "--platform", "android", "--json"], app),
   ) as {
-    modules: { packageName: string; packageVersion: string }[];
+    modules: Array<{ packageName: string; packageVersion: string }>;
   };
   const rn = JSON.parse(
     run("node", [bin, "react-native-config", "--platform", "android", "--json"], app),
@@ -236,7 +256,9 @@ function autolinked(root: string): { name: string; version: string }[] {
 
 function toolchain(): string {
   const home = process.env.ANDROID_HOME;
-  if (!home) throw new Unsure("ANDROID_HOME is not set");
+  if (!home) {
+    throw new Unsure("ANDROID_HOME is not set");
+  }
   const list = (sub: string) =>
     existsSync(join(home, sub)) ? readdirSync(join(home, sub)).sort().join(",") : "(none)";
   return [
@@ -250,13 +272,15 @@ function toolchain(): string {
 }
 
 /** Every input of the key, in a fixed order. */
-export function gatherInputs(root: string): KeyInput[] {
+export function gatherInputs(root: string): Array<KeyInput> {
   const file = (p: string): KeyInput => ({ label: p, value: readOr(resolve(root, p)) });
   const app = resolve(root, MOBILE);
   const configs = readdirSync(app)
     .filter((f) => /^app\.(json|config\.(ts|js|mjs|cjs|json))$/.test(f))
     .sort();
-  if (configs.length === 0) throw new Unsure(`${MOBILE} has no app config`);
+  if (configs.length === 0) {
+    throw new Unsure(`${MOBILE} has no app config`);
+  }
   const lock = Bun.JSONC.parse(readFileSync(resolve(root, "bun.lock"), "utf8")) as BunLock;
   const closure = lockClosure(lock, MOBILE);
   checkAutolinked(autolinked(root), closure);
@@ -278,10 +302,14 @@ export function gatherInputs(root: string): KeyInput[] {
 
 if (import.meta.main) {
   const output = (line: string) => {
-    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${line}\n`);
+    if (process.env.GITHUB_OUTPUT) {
+      appendFileSync(process.env.GITHUB_OUTPUT, `${line}\n`);
+    }
   };
   const summary = (text: string) => {
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+    }
   };
   try {
     const inputs = gatherInputs(process.cwd());
@@ -291,7 +319,9 @@ if (import.meta.main) {
     summary(
       `### 🔑 Debug APK cache key\n\n\`${key}\`\n\n| Input | sha256 |\n| --- | --- |\n${rows.join("\n")}\n\n`,
     );
-    for (const i of inputs) console.log(`${sha(i.value).slice(0, 12)}  ${i.label}`);
+    for (const i of inputs) {
+      console.log(`${sha(i.value).slice(0, 12)}  ${i.label}`);
+    }
     // The toolchain in full: it is read from the runner, not the repo.
     console.log(inputs.find((i) => i.label === "toolchain")?.value);
     console.log(key);

@@ -6,7 +6,9 @@ const SCANNED =
   /(^|\/)(\.env[^/]*|Dockerfile[^/]*|Procfile)$|\.(json|ya?ml|toml|sh|[cm]?[jt]sx?|env)$/;
 
 export function isScannedForHouseholdSwitch(file: string): boolean {
-  if (TEST_FILE.test(file)) return false;
+  if (TEST_FILE.test(file)) {
+    return false;
+  }
   if (file.startsWith("scripts/check-household-gate") || file.includes("household-gate-scan")) {
     return false;
   }
@@ -32,7 +34,9 @@ function turnsSwitchOn(line: string): boolean {
     const rest = at + NAME.length;
     const sign = flat[rest];
     if ((sign === "=" || sign === ":") && flat.startsWith("true", rest + 1)) {
-      if (!isWordChar(flat[rest + 5])) return true;
+      if (!isWordChar(flat[rest + 5])) {
+        return true;
+      }
     }
   }
   return false;
@@ -45,7 +49,7 @@ const isComment = (line: string): boolean => {
 };
 
 /** 1-based line numbers where the switch is turned on. */
-export function findHouseholdSwitchOn(source: string): number[] {
+export function findHouseholdSwitchOn(source: string): Array<number> {
   return source
     .split("\n")
     .flatMap((line, i) => (!isComment(line) && turnsSwitchOn(line) ? [i + 1] : []));

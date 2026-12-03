@@ -1,11 +1,10 @@
-import {
-  type BudgetEntryItem,
-  type BuildRetirementPlanInputArgs,
-  type RawAccount,
-  type RetirementSavedPlanInput,
-  type WorkplacePensionInput,
-  workplacePensionFromProfile,
-  workplaceSalaryNotSet,
+import { workplacePensionFromProfile, workplaceSalaryNotSet } from "@flump/finance-engine";
+import type {
+  BudgetEntryItem,
+  BuildRetirementPlanInputArgs,
+  RawAccount,
+  RetirementSavedPlanInput,
+  WorkplacePensionInput,
 } from "@flump/finance-engine";
 
 /** The saved data the retirement route loads, as plain values. */
@@ -25,8 +24,8 @@ export interface RetirementLoaderData {
     /** Saved tax region, for income tax in retirement (Scotland has its own bands). */
     taxRegion?: string | null;
   } | null;
-  accounts: readonly RawAccount[];
-  budgetEntries: readonly BudgetEntryItem[];
+  accounts: ReadonlyArray<RawAccount>;
+  budgetEntries: ReadonlyArray<BudgetEntryItem>;
   retirementPlan: RetirementSavedPlanInput | null;
 }
 
@@ -39,7 +38,9 @@ const EMPLOYMENT_TYPES = ["employed", "self-employed", "other"] as const;
 function workplacePensionFromLoader(
   profile: RetirementLoaderData["userProfile"],
 ): WorkplacePensionInput | null {
-  if (!profile) return null;
+  if (!profile) {
+    return null;
+  }
   const employmentType = EMPLOYMENT_TYPES.find((type) => type === profile.employmentType) ?? null;
   return workplacePensionFromProfile({
     employmentType,
@@ -55,7 +56,9 @@ function workplacePensionFromLoader(
 export function workplaceSalaryNotSetFromLoader(
   profile: RetirementLoaderData["userProfile"],
 ): boolean {
-  if (!profile) return false;
+  if (!profile) {
+    return false;
+  }
   const employmentType = EMPLOYMENT_TYPES.find((type) => type === profile.employmentType) ?? null;
   return workplaceSalaryNotSet({
     employmentType,

@@ -2,9 +2,11 @@ import { expect, test } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
 
 test("the marketing home loads without console errors", async ({ page }) => {
-  const problems: string[] = [];
+  const problems: Array<string> = [];
   page.on("console", (message) => {
-    if (message.type() === "error") problems.push(`console: ${message.text()}`);
+    if (message.type() === "error") {
+      problems.push(`console: ${message.text()}`);
+    }
   });
   page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
 

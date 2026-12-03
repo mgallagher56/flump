@@ -1,4 +1,5 @@
-import { type BrandTokens, colorVar } from "../tokens";
+import { colorVar } from "../tokens";
+import type { BrandTokens } from "../tokens";
 
 export function renderCardMaterialLayersDiagram(_tokens: BrandTokens): string {
   const defs = (prefix: string) => `

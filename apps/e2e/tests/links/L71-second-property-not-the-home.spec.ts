@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
 import { applyPersona } from "../../support/personas";
@@ -14,7 +15,9 @@ const api = (page: Page, path: string, method = "GET", body?: unknown) =>
         headers: { "Content-Type": "application/json", "x-flump-request": "1" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      if (!response.ok) throw new Error(`${method} ${path} ${response.status}`);
+      if (!response.ok) {
+        throw new Error(`${method} ${path} ${response.status}`);
+      }
       return (await response.json()) as unknown;
     },
     { path, method, body },
@@ -34,7 +37,7 @@ test("L71 a second property does not change loan to value", async ({ page }) => 
   const rental = (await api(page, "/accounts", "POST", {
     name: "Rental flat",
     type: "Property",
-    balance: 200000,
+    balance: 200_000,
   })) as { id: string };
   try {
     await page.goto("/app/mortgage");
@@ -65,7 +68,7 @@ test("L71 a property saved as a rental is not the home", async ({ page }) => {
   // run on its own, seed the homeowner and add the rental here. applyPersona is not called when
   // reusing, since the extra property would make it reset (a destructive call).
   type Row = { id: string; name: string; type: string; accountSubtype?: string | null };
-  const existing = ((await api(page, "/accounts")) as Row[]).find(
+  const existing = ((await api(page, "/accounts")) as Array<Row>).find(
     (a) => a.name === "Flat 2" && a.type === "Property" && a.accountSubtype === "rental",
   );
   let rental = existing;
@@ -75,7 +78,7 @@ test("L71 a property saved as a rental is not the home", async ({ page }) => {
       name: "Flat 2",
       type: "Property",
       accountSubtype: "rental",
-      balance: 200000,
+      balance: 200_000,
     })) as Row;
   }
   // The last homeowner spec: no delete, since the renter specs after it start with a reset that

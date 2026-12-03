@@ -3,7 +3,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { PortfolioSnapshot } from "../../portfolio.js";
 import { selectConsumerDebtTotal } from "./portfolio-totals.js";
 
-const snap = (accounts: Record<string, unknown>[]) => new PortfolioSnapshot(accounts as never, []);
+const snap = (accounts: Array<Record<string, unknown>>) =>
+  new PortfolioSnapshot(accounts as never, []);
 const CARD = { id: "card", name: "Card", type: "Credit Card", balance: 1800 };
 
 describe("selectConsumerDebtTotal", () => {
@@ -41,8 +42,8 @@ describe("selectConsumerDebtTotal", () => {
         snap([
           CARD,
           { id: "loan", name: "Car loan", type: "Loan", balance: 3250 },
-          { id: "mort", name: "Mortgage", type: "Mortgage", balance: 180000 },
-          { id: "sl", name: "Student loan", type: "Student Loan", balance: 38500 },
+          { id: "mort", name: "Mortgage", type: "Mortgage", balance: 180_000 },
+          { id: "sl", name: "Student loan", type: "Student Loan", balance: 38_500 },
         ]),
       ),
     ).toBe(5050);

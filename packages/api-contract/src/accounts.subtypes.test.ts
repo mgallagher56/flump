@@ -6,9 +6,9 @@ import {
   PortfolioHistoryPointDto,
 } from "./domains/accounts.js";
 
-const typesTaking = (subtype: string): string[] =>
+const typesTaking = (subtype: string): Array<string> =>
   Object.entries(ACCOUNT_SUBTYPES_BY_TYPE)
-    .filter(([, subtypes]) => (subtypes as readonly string[]).includes(subtype))
+    .filter(([, subtypes]) => (subtypes as ReadonlyArray<string>).includes(subtype))
     .map(([type]) => type);
 
 describe("account subtypes by type", () => {
@@ -49,8 +49,8 @@ describe("PortfolioHistoryPointDto", () => {
     year: 2026,
     month: 1,
     label: "Jan 2026",
-    netWorth: 12000,
-    totalAssets: 20000,
+    netWorth: 12_000,
+    totalAssets: 20_000,
     totalLiabilities: -8000,
   };
 

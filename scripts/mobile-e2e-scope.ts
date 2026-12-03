@@ -20,7 +20,8 @@
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
-import { type BunLock, lockClosure } from "./android-apk-cache-key";
+import { lockClosure } from "./android-apk-cache-key";
+import type { BunLock } from "./android-apk-cache-key";
 
 export interface Scope {
   readonly run: boolean;
@@ -31,7 +32,7 @@ export interface Scope {
 
 export interface ScopeInput {
   readonly event: string;
-  readonly changed: readonly string[];
+  readonly changed: ReadonlyArray<string>;
   /** The workflow's header (triggers, env, concurrency) or this job's block differs from base. */
   readonly jobChanged: boolean;
   /** The app's transitive lockfile set (scripts/android-apk-cache-key.ts) differs from base. */
@@ -65,7 +66,9 @@ export function decideScope(input: ScopeInput): Scope {
     return { run: true, flows: "full", themes: "light dark", reason: `${input.event} event` };
   }
   const full = input.changed.find((f) => FULL.some((re) => re.test(f)));
-  if (full) return { run: true, flows: "full", themes: "light", reason: `${full} changed` };
+  if (full) {
+    return { run: true, flows: "full", themes: "light", reason: `${full} changed` };
+  }
   if (input.jobChanged) {
     return { run: true, flows: "full", themes: "light", reason: "this job's workflow changed" };
   }
@@ -73,7 +76,9 @@ export function decideScope(input: ScopeInput): Scope {
     return { run: true, flows: "full", themes: "light", reason: "the app's dependencies changed" };
   }
   const shared = input.changed.find((f) => SHARED.some((re) => re.test(f)));
-  if (shared) return { run: true, flows: "smoke", themes: "light", reason: `${shared} changed` };
+  if (shared) {
+    return { run: true, flows: "smoke", themes: "light", reason: `${shared} changed` };
+  }
   return { run: false, flows: "none", themes: "light", reason: "nothing the app uses changed" };
 }
 
@@ -81,8 +86,12 @@ export type Theme = "light" | "dark";
 
 /** What the leg for one theme runs: the decided scope, in that theme alone. */
 export function legScope(scope: Scope, theme: Theme): Scope {
-  if (scope.themes.split(" ").includes(theme)) return { ...scope, themes: theme };
-  if (!scope.run) return { ...scope, themes: theme };
+  if (scope.themes.split(" ").includes(theme)) {
+    return { ...scope, themes: theme };
+  }
+  if (!scope.run) {
+    return { ...scope, themes: theme };
+  }
   return {
     run: false,
     flows: "none",
@@ -99,7 +108,9 @@ export function jobText(workflow: string): string {
   const lines = workflow.split("\n");
   const jobs = lines.indexOf("jobs:");
   const start = lines.indexOf("  mobile-e2e-android:");
-  if (jobs === -1 || start === -1) return workflow;
+  if (jobs === -1 || start === -1) {
+    return workflow;
+  }
   let end = start + 1;
   const header = /^ {2}[\w-]+:\s*$/;
   while (
@@ -111,9 +122,11 @@ export function jobText(workflow: string): string {
   return [...lines.slice(0, jobs), ...lines.slice(start, end)].join("\n");
 }
 
-const git = (args: string[]): string => {
+const git = (args: Array<string>): string => {
   const out = spawnSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  if (out.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${out.stderr.trim()}`);
+  if (out.status !== 0) {
+    throw new Error(`git ${args.join(" ")} failed: ${out.stderr.trim()}`);
+  }
   return out.stdout;
 };
 
@@ -122,7 +135,9 @@ if (import.meta.main) {
   const base = process.env.BASE_REF ?? "";
   let input: ScopeInput = { event, changed: [], jobChanged: false, appLockChanged: false };
   if (event === "pull_request") {
-    if (!base) throw new Error("BASE_REF is not set on a pull_request event");
+    if (!base) {
+      throw new Error("BASE_REF is not set on a pull_request event");
+    }
     const mergeBase = git(["merge-base", `origin/${base}`, "HEAD"]).trim();
     const changed = git(["diff", "--name-only", `${mergeBase}...HEAD`])
       .split("\n")
@@ -149,7 +164,9 @@ if (import.meta.main) {
     };
   }
   const theme = process.env.THEME;
-  if (theme !== "light" && theme !== "dark") throw new Error("THEME must be light or dark");
+  if (theme !== "light" && theme !== "dark") {
+    throw new Error("THEME must be light or dark");
+  }
   const scope = legScope(decideScope(input), theme);
   const lines = [
     `run=${scope.run}`,
@@ -157,7 +174,9 @@ if (import.meta.main) {
     `themes=${scope.themes}`,
     `reason=${scope.reason}`,
   ];
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`);
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`);
+  }
   const what = scope.run ? `${scope.flows} flow set in ${scope.themes}` : "nothing to run";
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(

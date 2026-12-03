@@ -2,11 +2,13 @@ import { randomUUID } from "node:crypto";
 import {
   broughtForwardRuleError,
   MAX_BULK_TAX_RECORDS as CONTRACT_MAX_BULK_TAX_RECORDS,
-  type CreateTaxRecordRequest,
   LEGACY_PAYE_SALARY_CATEGORY,
-  type TaxRecordCap,
   taxCategoryError,
-  type UpdateTaxRecordRequest,
+} from "@flump/api-contract";
+import type {
+  CreateTaxRecordRequest,
+  TaxRecordCap,
+  UpdateTaxRecordRequest,
 } from "@flump/api-contract";
 import { decryptReceiptData, encryptReceiptData, isEncryptedToken } from "@flump/banking/server";
 import { categorizeAccountType, getAnnualRecordEndDate } from "@flump/finance-engine";
@@ -14,12 +16,8 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from "@nes
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { withVersionClaim } from "../../contract/etag";
-import {
-  type KeysetOrder,
-  keysetPage,
-  type Page,
-  type PageRequest,
-} from "../../contract/pagination";
+import { keysetPage } from "../../contract/pagination";
+import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
 import { Account } from "../../entities/account.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { TAX_RECORD_ACCOUNT_FOREIGN_KEY } from "../../migrations/TaxRecordAccountLink1795550000000";
@@ -72,7 +70,9 @@ const TAX_RECORD_FIELDS = [
 /** Finance costs brought forward are one yearly rental expense (contract rule, also held here). */
 const assertBroughtForwardRules = (record: Partial<TaxRecord>): void => {
   const error = broughtForwardRuleError(record);
-  if (error) throw new BadRequestException(error.message);
+  if (error) {
+    throw new BadRequestException(error.message);
+  }
 };
 
 /**
@@ -84,7 +84,9 @@ const assertBroughtForwardRules = (record: Partial<TaxRecord>): void => {
  */
 const assertKnownCategory = (record: Partial<TaxRecord>): void => {
   const error = taxCategoryError(record);
-  if (!error) return;
+  if (!error) {
+    return;
+  }
   throw new BadRequestException({
     code: "validation_failed",
     message: "Request failed validation",
@@ -95,11 +97,15 @@ const assertKnownCategory = (record: Partial<TaxRecord>): void => {
 const pickTaxRecordFields = (body: Partial<TaxRecord> | undefined): Partial<TaxRecord> => {
   const picked: Record<string, unknown> = {};
   for (const key of TAX_RECORD_FIELDS) {
-    if (body?.[key] !== undefined) picked[key] = body[key];
+    if (body?.[key] !== undefined) {
+      picked[key] = body[key];
+    }
   }
   // The contract trims the category; this holds with CONTRACT_MODE off or in shadow mode, so a
   // padded id is stored as the id the engine reads.
-  if (typeof picked.category === "string") picked.category = picked.category.trim();
+  if (typeof picked.category === "string") {
+    picked.category = picked.category.trim();
+  }
   // Slice 6: the profile salary is the one salary figure, so no record may be salary. The
   // contract refuses it too; this holds with CONTRACT_MODE off or in shadow mode.
   if (picked.category === LEGACY_PAYE_SALARY_CATEGORY) {
@@ -114,8 +120,9 @@ const pickTaxRecordFields = (body: Partial<TaxRecord> | undefined): Partial<TaxR
     delete picked.receiptFilename;
     delete picked.receiptMimeType;
   }
-  if (mime) picked.receiptMimeType = mime;
-  else if (picked.receiptData === null) {
+  if (mime) {
+    picked.receiptMimeType = mime;
+  } else if (picked.receiptData === null) {
     picked.receiptMimeType = null;
     picked.receiptFilename = null;
   }
@@ -137,7 +144,9 @@ const accountLinkRefusal = (): BadRequestException =>
  * a 500, and nothing about whose account it was). Any other error is returned unchanged.
  */
 const accountLinkWriteError = (err: unknown): unknown => {
-  if (!err || typeof err !== "object") return err;
+  if (!err || typeof err !== "object") {
+    return err;
+  }
   const e = err as {
     code?: string;
     constraint?: string;
@@ -167,7 +176,9 @@ const accountFitsSource = (
       (category === "property" && account.accountSubtype === "rental") || category === "mortgages"
     );
   }
-  if (source === "savings") return category === "savings" || category === "investments";
+  if (source === "savings") {
+    return category === "savings" || category === "investments";
+  }
   return false;
 };
 
@@ -176,7 +187,9 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 /** A real calendar date in YYYY-MM-DD form (rejects 2024-13-45 before Postgres 500s on it). */
 const isIsoCalendarDate = (value: string): boolean => {
   const m = ISO_DATE.exec(value);
-  if (!m) return false;
+  if (!m) {
+    return false;
+  }
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
   const dt = new Date(Date.UTC(y, mo - 1, d));
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
@@ -232,8 +245,8 @@ export const toTaxRecordResponse = (record: TaxRecord): TaxRecordResponse => {
 };
 
 export interface BulkTaxRecordsBody {
-  records: Partial<TaxRecord>[];
-  capPreviousRecordIds?: TaxRecordCap[];
+  records: Array<Partial<TaxRecord>>;
+  capPreviousRecordIds?: Array<TaxRecordCap>;
 }
 
 @Injectable()
@@ -260,11 +273,15 @@ export class TaxService {
     const found = new Map<string, Account | null>();
     for (const record of records) {
       const accountId = record.accountId;
-      if (accountId === undefined || accountId === null) continue;
+      if (accountId === undefined || accountId === null) {
+        continue;
+      }
       if (typeof accountId !== "string" || !UUID_PATTERN.test(accountId)) {
         throw accountLinkRefusal();
       }
-      if (record.source !== "rental" && record.source !== "savings") throw accountLinkRefusal();
+      if (record.source !== "rental" && record.source !== "savings") {
+        throw accountLinkRefusal();
+      }
       if (!found.has(accountId)) {
         found.set(
           accountId,
@@ -272,7 +289,9 @@ export class TaxService {
         );
       }
       const account = found.get(accountId);
-      if (!account || !accountFitsSource(record.source, account)) throw accountLinkRefusal();
+      if (!account || !accountFitsSource(record.source, account)) {
+        throw accountLinkRefusal();
+      }
     }
   }
 
@@ -282,7 +301,7 @@ export class TaxService {
    * before the transaction opens. Caps are scoped by `{ id, userId }`: another user's id matches
    * no row and changes nothing.
    */
-  async createBulk(userId: string, body: BulkTaxRecordsBody): Promise<TaxRecordResponse[]> {
+  async createBulk(userId: string, body: BulkTaxRecordsBody): Promise<Array<TaxRecordResponse>> {
     if (Array.isArray(body?.records) && body.records.length > MAX_BULK_TAX_RECORDS) {
       throw new BadRequestException(
         `A bulk request may contain at most ${MAX_BULK_TAX_RECORDS} tax records`,
@@ -325,14 +344,18 @@ export class TaxService {
           return item;
         })
       : [];
-    if (caps.length === 0 && picked.length === 0) return [];
+    if (caps.length === 0 && picked.length === 0) {
+      return [];
+    }
     await this.assertAccountLinks(userId, picked);
 
     return this.inTransaction(async (records) => {
       for (const item of caps) {
         await records.update({ id: item.id, userId }, { endDate: item.endDate });
       }
-      if (picked.length === 0) return [];
+      if (picked.length === 0) {
+        return [];
+      }
       const saved = await records.save(records.create(picked)).catch((err: unknown) => {
         throw accountLinkWriteError(err);
       });
@@ -368,7 +391,9 @@ export class TaxService {
       select: { id: true, receiptFilename: true, receiptMimeType: true, receiptData: true },
     });
     const notFound = new NotFoundException("Receipt not found");
-    if (!record?.receiptData) throw notFound;
+    if (!record?.receiptData) {
+      throw notFound;
+    }
     const legacyPlaintext = !isEncryptedToken(record.receiptData);
     let plaintextReceipt: string;
     let mime: ReturnType<typeof validateReceipt>;
@@ -386,8 +411,12 @@ export class TaxService {
     }
     const bytes = Buffer.from(plaintextReceipt.slice(plaintextReceipt.indexOf(",") + 1), "base64");
     const type = mime ?? sniffReceiptMime(bytes);
-    if (!type) throw notFound;
-    if (legacyPlaintext) await this.encryptLegacyReceipt(userId, record.id, plaintextReceipt);
+    if (!type) {
+      throw notFound;
+    }
+    if (legacyPlaintext) {
+      await this.encryptLegacyReceipt(userId, record.id, plaintextReceipt);
+    }
     return { bytes, type, filename: record.receiptFilename ?? null };
   }
 
@@ -452,7 +481,9 @@ export class TaxService {
       notFound,
       async (repository) => {
         const record = await repository.findOne({ where: { id, userId } });
-        if (!record) throw notFound();
+        if (!record) {
+          throw notFound();
+        }
         // receiptData is not loaded (select: false), so an omitted field keeps the stored bytes.
         const picked = pickTaxRecordFields(body);
         if (typeof picked.receiptData === "string" && picked.receiptData.length > 0) {

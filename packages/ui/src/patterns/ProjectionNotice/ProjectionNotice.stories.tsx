@@ -14,12 +14,18 @@ type Story = StoryObj<typeof ProjectionNotice>;
 
 /** The alpha channel of a computed CSS colour in any notation (`transparent`, `rgba()`, `oklch()`). */
 const alphaOf = (colour: string): number => {
-  if (colour === "transparent") return 0;
+  if (colour === "transparent") {
+    return 0;
+  }
   const match = colour.match(/^[a-z]+\((.*)\)$/i);
-  if (!match?.[1]) throw new Error(`Unrecognised colour: ${colour}`);
+  if (!match?.[1]) {
+    throw new Error(`Unrecognised colour: ${colour}`);
+  }
   const parts = match[1].split(/[\s,/]+/).filter(Boolean);
   // Three channels means no alpha: fully opaque.
-  if (parts.length < 4) return 1;
+  if (parts.length < 4) {
+    return 1;
+  }
   const alpha = parts[parts.length - 1] as string;
   return alpha.endsWith("%") ? Number.parseFloat(alpha) / 100 : Number.parseFloat(alpha);
 };

@@ -27,7 +27,9 @@ describe("Icon", () => {
     // calculator is one rect, two lines and seven dots.
     expect(ICON_SHAPES.calculator).toHaveLength(10);
     for (const shape of ICON_SHAPES.calculator) {
-      if (shape[0] === "path") expect(json).toContain(shape[1].d);
+      if (shape[0] === "path") {
+        expect(json).toContain(shape[1].d);
+      }
     }
     expect(svg.props.accessibilityElementsHidden).toBe(true);
     expect(svg.props.importantForAccessibility).toBe("no-hide-descendants");
@@ -98,11 +100,11 @@ describe("Icon", () => {
 
   const json = () => JSON.stringify(screen.toJSON());
   /** react-native-svg hands colours to native as ARGB integers, signed in a gradient's stops. */
-  const argb = (hex: string) => 0xff000000 | Number.parseInt(hex.slice(1), 16) | 0;
+  const argb = (hex: string) => 0xff_00_00_00 | Number.parseInt(hex.slice(1), 16) | 0;
   interface HostNode {
     type: string;
     props: Record<string, unknown>;
-    children: HostNode[] | null;
+    children: Array<HostNode> | null;
   }
   const hostOfType = (type: string): HostNode | undefined => {
     const walk = (node: HostNode): HostNode | undefined =>

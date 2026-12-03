@@ -1,9 +1,11 @@
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
-import { type FC, useRef } from "react";
+import { useRef } from "react";
+import type { FC } from "react";
 import { expect, within } from "storybook/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
-import { HeroOrbs, type HeroOrbTones } from "./HeroOrbs";
+import { HeroOrbs } from "./HeroOrbs";
+import type { HeroOrbTones } from "./HeroOrbs";
 
 const Demo: FC<{ tones: HeroOrbTones }> = ({ tones }) => {
   const ref = useRef<HTMLElement>(null);

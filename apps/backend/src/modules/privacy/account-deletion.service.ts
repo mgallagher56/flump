@@ -1,6 +1,7 @@
 import type { AccountExportKey, DeleteUserResponse } from "@flump/api-contract";
 import { Inject, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
-import { DataSource, type EntityManager, In, LessThan } from "typeorm";
+import { DataSource, In, LessThan } from "typeorm";
+import type { EntityManager } from "typeorm";
 import { allowAuditDelete } from "../../audit/audit-delete-guard";
 import { recordAuditEvent } from "../../audit/audit-events";
 import type { ErasedAccountCheck } from "../../auth/erased-account";
@@ -11,8 +12,10 @@ import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { Transaction } from "../../entities/transaction.entity";
-import { USER_IDENTITY_ADAPTER, type UserIdentityAdapter } from "../../identity/identity.adapter";
-import { BANK_CONSENT_REVOKER, type BankConsentRevoker } from "../banking/bank-consent-revoker";
+import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
+import type { UserIdentityAdapter } from "../../identity/identity.adapter";
+import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
+import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { leaveHousehold } from "./household-leave";
 import {
   resolveTombstoneKey,
@@ -21,7 +24,8 @@ import {
   tombstoneSubjectHash,
 } from "./tombstone-key";
 import { lockUserData, withoutWriteFence } from "./user-data-lock";
-import { type RemovedCounts, USER_DATA_REGISTRY, USER_LINKED_TABLES } from "./user-data-registry";
+import { USER_DATA_REGISTRY, USER_LINKED_TABLES } from "./user-data-registry";
+import type { RemovedCounts } from "./user-data-registry";
 
 /** Bound on the in-process cache of erased user ids (cleared whole when full). */
 const ERASED_CACHE_MAX = 10_000;
@@ -55,7 +59,9 @@ export class AccountDeletionService implements ErasedAccountCheck {
     const { key, warning } = resolveTombstoneKey(process.env);
     this.key = key;
     // The name of the variable only, never a value.
-    if (warning) this.logger.warn(warning);
+    if (warning) {
+      this.logger.warn(warning);
+    }
   }
 
   /**
@@ -65,15 +71,21 @@ export class AccountDeletionService implements ErasedAccountCheck {
    * deletion takes effect on the very next request.
    */
   async isErased(userId: string, manager?: EntityManager): Promise<boolean> {
-    if (!this.key || !userId) return false;
-    if (this.erasedCache.has(userId)) return true;
+    if (!this.key || !userId) {
+      return false;
+    }
+    if (this.erasedCache.has(userId)) {
+      return true;
+    }
     const found = await (manager ?? this.dataSource)
       .getRepository(AccountDeletionTombstone)
       .exists({
         where: { subjectHash: tombstoneSubjectHash(this.key, userId) },
       });
     if (found) {
-      if (this.erasedCache.size >= ERASED_CACHE_MAX) this.erasedCache.clear();
+      if (this.erasedCache.size >= ERASED_CACHE_MAX) {
+        this.erasedCache.clear();
+      }
       this.erasedCache.add(userId);
     }
     return found;
@@ -86,8 +98,12 @@ export class AccountDeletionService implements ErasedAccountCheck {
    * would miss it, so any other level is refused (run read-only work withoutWriteFence).
    */
   async isErasedForWrite(userId: string, manager: EntityManager): Promise<boolean> {
-    if (!this.key || !userId) return false;
-    if (this.erasedCache.has(userId)) return true;
+    if (!this.key || !userId) {
+      return false;
+    }
+    if (this.erasedCache.has(userId)) {
+      return true;
+    }
     const [row] = (await manager.query(
       `SELECT current_setting('transaction_isolation') AS "isolation",
               EXISTS (SELECT 1 FROM "account_deletion_tombstones" WHERE "subject_hash" = $1) AS "erased"`,
@@ -97,7 +113,9 @@ export class AccountDeletionService implements ErasedAccountCheck {
       throw new Error("The user-data write fence needs READ COMMITTED");
     }
     if (row.erased) {
-      if (this.erasedCache.size >= ERASED_CACHE_MAX) this.erasedCache.clear();
+      if (this.erasedCache.size >= ERASED_CACHE_MAX) {
+        this.erasedCache.clear();
+      }
       this.erasedCache.add(userId);
     }
     return row.erased === true;
@@ -149,8 +167,8 @@ export class AccountDeletionService implements ErasedAccountCheck {
    * redeemed keeps its row (it is the admin's record) with its link to the user blanked. Counts
    * per table, logged on their own line so the audit counts stay one per export section.
    */
-  private async sweepLinked(manager: EntityManager, userId: string): Promise<number[]> {
-    const counts: number[] = [];
+  private async sweepLinked(manager: EntityManager, userId: string): Promise<Array<number>> {
+    const counts: Array<number> = [];
     for (const t of USER_LINKED_TABLES) {
       const repo = manager.getRepository(t.entity);
       const where = { [t.userColumn]: userId };
@@ -179,7 +197,9 @@ export class AccountDeletionService implements ErasedAccountCheck {
       );
       throw accountDeletionUnavailable();
     }
-    if (!userId) throw accountDeletionUnavailable();
+    if (!userId) {
+      throw accountDeletionUnavailable();
+    }
     const subjectHash = tombstoneSubjectHash(key, userId);
 
     // (a) Bank consent, before Flump's copy of the connections goes. Never blocks the erasure.
@@ -240,7 +260,7 @@ export class AccountDeletionService implements ErasedAccountCheck {
       household: await leaveHousehold(manager, userId),
       linked: await this.sweepLinked(manager, userId),
     }));
-    for (const [k, n] of Object.entries(stragglers.removed) as [AccountExportKey, number][]) {
+    for (const [k, n] of Object.entries(stragglers.removed) as Array<[AccountExportKey, number]>) {
       removed[k] = (removed[k] ?? 0) + n;
     }
     const [betaMembers = 0, betaInvitesUnlinked = 0] = linked.map(
@@ -262,7 +282,9 @@ export class AccountDeletionService implements ErasedAccountCheck {
       // logging failure is ignored
     }
 
-    if (tombstone.identityDeletedAt) return { status: "deleted" };
+    if (tombstone.identityDeletedAt) {
+      return { status: "deleted" };
+    }
 
     // (c) The WorkOS login. A failure leaves the tombstone pending; the same request retried later
     // finishes the job, so this answers 200 identity_pending rather than an error.

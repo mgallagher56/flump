@@ -8,7 +8,7 @@ const mockResetFinancialData = vi.fn().mockResolvedValue(undefined);
 const fetcher = vi.hoisted(() => ({
   state: "idle" as "idle" | "submitting" | "loading",
   data: undefined as unknown,
-  submit: (() => undefined) as (...args: unknown[]) => unknown,
+  submit: (() => undefined) as (...args: Array<unknown>) => unknown,
 }));
 vi.mock("react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router")>()),
@@ -128,7 +128,9 @@ describe("<DataTab />", () => {
   });
 
   const fillUserStorage = () => {
-    for (const key of USER_STORAGE_KEYS) localStorage.setItem(key, "kept");
+    for (const key of USER_STORAGE_KEYS) {
+      localStorage.setItem(key, "kept");
+    }
   };
   const confirmReset = () => {
     fireEvent.click(screen.getByTestId("reset-financial-data-trigger"));
@@ -141,7 +143,9 @@ describe("<DataTab />", () => {
     render(<DataTab />);
     confirmReset();
     await waitFor(() => expect(screen.getByText("All financial data deleted")).toBeDefined());
-    for (const key of USER_STORAGE_KEYS) expect(localStorage.getItem(key)).toBeNull();
+    for (const key of USER_STORAGE_KEYS) {
+      expect(localStorage.getItem(key)).toBeNull();
+    }
   });
 
   it("leaves this browser's stored user data in place when the reset fails", async () => {
@@ -150,7 +154,9 @@ describe("<DataTab />", () => {
     render(<DataTab />);
     confirmReset();
     await screen.findByRole("alert");
-    for (const key of USER_STORAGE_KEYS) expect(localStorage.getItem(key)).toBe("kept");
+    for (const key of USER_STORAGE_KEYS) {
+      expect(localStorage.getItem(key)).toBe("kept");
+    }
     localStorage.clear();
   });
 

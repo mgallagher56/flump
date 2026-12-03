@@ -1,20 +1,12 @@
-import {
-  type ExecutionContext,
-  ForbiddenException,
-  GoneException,
-  Logger,
-  UnauthorizedException,
-} from "@nestjs/common";
+import { ForbiddenException, GoneException, Logger, UnauthorizedException } from "@nestjs/common";
+import type { ExecutionContext } from "@nestjs/common";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AllowUninvited } from "./allow-uninvited";
 import { AuthGuard as RealAuthGuard } from "./auth.guard";
 import { DEV_BYPASS_TOKEN, DevBypassVerifier } from "./dev-bypass.verifier";
 import { AllowErasedAccount } from "./erased-account";
-import {
-  AllowWithoutTerms,
-  TERMS_ACCEPTANCE_CHECK,
-  type TermsAcceptanceCheck,
-} from "./terms-acceptance";
+import { AllowWithoutTerms, TERMS_ACCEPTANCE_CHECK } from "./terms-acceptance";
+import type { TermsAcceptanceCheck } from "./terms-acceptance";
 import { createTestJwks } from "./testing/test-jwks";
 import type { TokenVerifier } from "./token-verifier";
 import { WorkOsJwtVerifier } from "./workos-jwt.verifier";
@@ -199,7 +191,7 @@ describe("AuthGuard", () => {
       verify: async () => user,
     });
     const members = new Set<string>();
-    const lookups: string[] = [];
+    const lookups: Array<string> = [];
     const membership = {
       isActiveMember: async (id: string) => {
         lookups.push(id);
@@ -217,7 +209,9 @@ describe("AuthGuard", () => {
       );
     const refusal = async (promise: Promise<unknown>) => {
       const err: unknown = await promise.catch((e) => e);
-      if (!(err instanceof ForbiddenException)) throw new Error("expected a ForbiddenException");
+      if (!(err instanceof ForbiddenException)) {
+        throw new Error("expected a ForbiddenException");
+      }
       // The body is exactly what it was before invite links.
       expect(err.getResponse()).toEqual({
         statusCode: 403,
@@ -356,8 +350,11 @@ describe("AuthGuard erased-account check (BE-04)", () => {
       process.env.BETA_ALLOWED_USER_IDS = OTHER_ID;
     });
     afterEach(() => {
-      if (before === undefined) delete process.env.BETA_ALLOWED_USER_IDS;
-      else process.env.BETA_ALLOWED_USER_IDS = before;
+      if (before === undefined) {
+        delete process.env.BETA_ALLOWED_USER_IDS;
+      } else {
+        process.env.BETA_ALLOWED_USER_IDS = before;
+      }
     });
     class Probe {
       @AllowErasedAccount()

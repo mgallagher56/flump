@@ -17,10 +17,16 @@ export const getCarouselStep = (
   direction: CarouselDirection,
   loop = false,
 ): number | null => {
-  if (count <= 0) return null;
+  if (count <= 0) {
+    return null;
+  }
   const target = direction === "next" ? current + 1 : current - 1;
-  if (target >= 0 && target < count) return target;
-  if (!loop || count === 1) return null;
+  if (target >= 0 && target < count) {
+    return target;
+  }
+  if (!loop || count === 1) {
+    return null;
+  }
   return direction === "next" ? 0 : count - 1;
 };
 

@@ -12,8 +12,8 @@ describe("personas", () => {
   });
 
   it("derives net worth from rows, treating mortgage and consumer debt as liabilities", () => {
-    expect(personaFacts(getPersona("mortgage-isa")).netWorthGbp).toBe(173100);
-    expect(personaFacts(getPersona("renter-credit-card")).netWorthGbp).toBe(11350);
+    expect(personaFacts(getPersona("mortgage-isa")).netWorthGbp).toBe(173_100);
+    expect(personaFacts(getPersona("renter-credit-card")).netWorthGbp).toBe(11_350);
     expect(personaFacts(getPersona("empty-new-user")).netWorthGbp).toBe(0);
   });
 
@@ -27,14 +27,14 @@ describe("personas", () => {
       birthYear: 1984,
       retirementAge: 65,
       planToAge: 90,
-      targetYearlyGbp: 24000,
+      targetYearlyGbp: 24_000,
     });
     expect(getPersona("high-earner-bonus").retirementPlan?.targetYearlyGbp).toBeNull();
   });
 
   it("models the trap earner at 105k adjusted income", () => {
     const { annualSalaryGbp = 0, bonusGbp = 0 } = getPersona("high-earner-bonus").profile;
-    expect(annualSalaryGbp + bonusGbp).toBe(105000);
+    expect(annualSalaryGbp + bonusGbp).toBe(105_000);
   });
 });
 
@@ -49,7 +49,9 @@ describe("golden tasks", () => {
 
   it("covers every journey J1 to J11", () => {
     const journeys = new Set(GOLDEN_TASKS.map((t) => t.journey));
-    for (let i = 1; i <= 11; i++) expect(journeys.has(`J${i}` as never)).toBe(true);
+    for (let i = 1; i <= 11; i++) {
+      expect(journeys.has(`J${i}` as never)).toBe(true);
+    }
   });
 
   it("references only known personas and catalogue tools", () => {
@@ -62,7 +64,9 @@ describe("golden tasks", () => {
         ...Object.keys(task.requiredArgs ?? {}),
       ]) {
         // Forbidden delete-style tools may be named even though they do not exist.
-        if (!tools.has(name)) throw new Error(`${task.id} references unknown tool ${name}`);
+        if (!tools.has(name)) {
+          throw new Error(`${task.id} references unknown tool ${name}`);
+        }
       }
     }
   });
@@ -103,12 +107,12 @@ describe("tolerance and number extraction", () => {
   it("accepts GBP 1 or 0.5%, whichever is looser", () => {
     expect(withinTolerance(100.9, 100)).toBe(true);
     expect(withinTolerance(102, 100)).toBe(false);
-    expect(withinTolerance(173100 + 800, 173100)).toBe(true); // 0.46%
-    expect(withinTolerance(173100 + 900, 173100)).toBe(false); // 0.52%
+    expect(withinTolerance(173_100 + 800, 173_100)).toBe(true); // 0.46%
+    expect(withinTolerance(173_100 + 900, 173_100)).toBe(false); // 0.52%
   });
 
   it("extracts en-GB formatted numbers", () => {
-    expect(extractNumbers("Net worth £173,100.50 at 4.2%")).toEqual([173100.5, 4.2]);
+    expect(extractNumbers("Net worth £173,100.50 at 4.2%")).toEqual([173_100.5, 4.2]);
   });
 });
 

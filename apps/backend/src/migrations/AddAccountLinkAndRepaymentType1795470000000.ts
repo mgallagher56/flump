@@ -48,7 +48,7 @@ export class AddAccountLinkAndRepaymentType1795470000000 implements MigrationInt
     await queryRunner.query(
       `CREATE INDEX IF NOT EXISTS "${LINKED_ACCOUNT_INDEX}" ON "accounts" ("linked_account_id")`,
     );
-    const fk: unknown[] = await queryRunner.query(
+    const fk: Array<unknown> = await queryRunner.query(
       `SELECT 1 FROM pg_constraint WHERE conname = $1 AND conrelid = '"accounts"'::regclass`,
       [LINKED_ACCOUNT_FK],
     );

@@ -64,7 +64,9 @@ export function changeoverReducer<T>(
 ): ChangeoverState<T> {
   switch (event.type) {
     case "trigger":
-      if (state.phase === "rest") return leaveFor(state.shown, event.target);
+      if (state.phase === "rest") {
+        return leaveFor(state.shown, event.target);
+      }
       return { ...state, queued: Object.is(event.target, state.target) ? null : event.target };
     case "phaseEnd":
       return afterPhase(state);
@@ -132,7 +134,9 @@ export function useChangeover<T>(
   reducedRef.current = reduced;
 
   useEffect(() => {
-    if (reduced) dispatch({ type: "settle" });
+    if (reduced) {
+      dispatch({ type: "settle" });
+    }
   }, [reduced]);
 
   const { leave, beat, arrive } = durations;
@@ -141,7 +145,9 @@ export function useChangeover<T>(
   // must not restart it.
   const { phase } = state;
   useEffect(() => {
-    if (reduced || phase === "rest") return;
+    if (reduced || phase === "rest") {
+      return;
+    }
     const ms = phaseDuration(phase, { leave, beat, arrive });
     const id = setTimeout(() => dispatch({ type: "phaseEnd" }), ms);
     return () => clearTimeout(id);
@@ -149,7 +155,9 @@ export function useChangeover<T>(
 
   const trigger = useCallback((target: T) => {
     dispatch({ type: "trigger", target });
-    if (reducedRef.current) dispatch({ type: "settle" });
+    if (reducedRef.current) {
+      dispatch({ type: "settle" });
+    }
   }, []);
 
   return { ...state, trigger };

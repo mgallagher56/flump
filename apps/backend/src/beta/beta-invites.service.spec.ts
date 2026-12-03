@@ -9,7 +9,7 @@ import { BetaInvitesService } from "./beta-invites.service";
  * beta-invites.integration.spec.ts against Postgres.
  */
 
-type Query = (sql: string, params?: unknown[]) => Promise<unknown>;
+type Query = (sql: string, params?: Array<unknown>) => Promise<unknown>;
 
 /** A fake data source whose `query` (top level and inside a transaction) is `answer`. */
 function fakeDataSource(answer: Query) {
@@ -65,10 +65,16 @@ describe("BetaInvitesService.redeem", () => {
   it("answers the one 410 when no unused link has the token (the UPDATE claims no row)", async () => {
     inviteOnly();
     const { ds } = fakeDataSource(async (sql) => {
-      if (sql.startsWith("SELECT pg_advisory_xact_lock")) return [];
-      if (sql.includes('FROM "beta_members"')) return []; // not a member yet
+      if (sql.startsWith("SELECT pg_advisory_xact_lock")) {
+        return [];
+      }
+      if (sql.includes('FROM "beta_members"')) {
+        return [];
+      } // not a member yet
       // An UPDATE answers [rows, count]: here no row was claimed.
-      if (sql.startsWith('UPDATE "beta_invites"')) return [[], 0];
+      if (sql.startsWith('UPDATE "beta_invites"')) {
+        return [[], 0];
+      }
       throw new Error(`unexpected query: ${sql}`);
     });
     await expectUnusable(new BetaInvitesService(ds).redeem(caller, validToken()));
@@ -76,11 +82,17 @@ describe("BetaInvitesService.redeem", () => {
 
   it("joins the caller when the UPDATE claims the link, reading its id from [rows, count]", async () => {
     inviteOnly();
-    const inserted: unknown[][] = [];
+    const inserted: Array<Array<unknown>> = [];
     const { ds } = fakeDataSource(async (sql, params) => {
-      if (sql.startsWith("SELECT pg_advisory_xact_lock")) return [];
-      if (sql.includes('FROM "beta_members"')) return [];
-      if (sql.startsWith('UPDATE "beta_invites"')) return [[{ id: "invite-1" }], 1];
+      if (sql.startsWith("SELECT pg_advisory_xact_lock")) {
+        return [];
+      }
+      if (sql.includes('FROM "beta_members"')) {
+        return [];
+      }
+      if (sql.startsWith('UPDATE "beta_invites"')) {
+        return [[{ id: "invite-1" }], 1];
+      }
       if (sql.startsWith('INSERT INTO "beta_members"')) {
         inserted.push(params ?? []);
         return [];
@@ -96,12 +108,20 @@ describe("BetaInvitesService.redeem", () => {
 
   /** Answers a redeem whose UPDATE claims `claimed` (empty: no row). */
   const claimAnswer =
-    (claimed: { id: string }[]): Query =>
+    (claimed: Array<{ id: string }>): Query =>
     async (sql) => {
-      if (sql.startsWith("SELECT pg_advisory_xact_lock")) return [];
-      if (sql.includes('FROM "beta_members"')) return [];
-      if (sql.startsWith('UPDATE "beta_invites"')) return [claimed, claimed.length];
-      if (sql.startsWith('INSERT INTO "beta_members"')) return [];
+      if (sql.startsWith("SELECT pg_advisory_xact_lock")) {
+        return [];
+      }
+      if (sql.includes('FROM "beta_members"')) {
+        return [];
+      }
+      if (sql.startsWith('UPDATE "beta_invites"')) {
+        return [claimed, claimed.length];
+      }
+      if (sql.startsWith('INSERT INTO "beta_members"')) {
+        return [];
+      }
       throw new Error(`unexpected query: ${sql}`);
     };
 

@@ -57,10 +57,12 @@ const BANNED: Array<[RegExp, string]> = [
   ],
 ];
 
-function files(dir: string): string[] {
+function files(dir: string): Array<string> {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) return files(p);
+    if (statSync(p).isDirectory()) {
+      return files(p);
+    }
     return /\.tsx?$/.test(p) && !/\.(test|stories)\.tsx?$/.test(p) ? [p] : [];
   });
 }
@@ -147,7 +149,9 @@ describe("advice-language guard", () => {
     (p) => [p, readFileSync(p, "utf8")] as const,
   )) {
     const rel = f.slice(__dirname.length + 1);
-    for (const hit of findAdviceHits(text)) found.add(`${rel}::${hit.id}`);
+    for (const hit of findAdviceHits(text)) {
+      found.add(`${rel}::${hit.id}`);
+    }
   }
   const allowed = new Set(ADVICE_ALLOWLIST.map((e) => `${e.file}::${e.patternId}`));
 

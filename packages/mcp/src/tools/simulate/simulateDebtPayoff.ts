@@ -1,14 +1,10 @@
-import {
-  ASSUMED_PROMO_REVERT_APR_PCT,
-  calculateDebtSchedule,
-  type DebtItem,
-  type DebtPayoffResult,
-  type DebtPayoffStrategy,
-} from "@flump/finance-engine";
+import { ASSUMED_PROMO_REVERT_APR_PCT, calculateDebtSchedule } from "@flump/finance-engine";
+import type { DebtItem, DebtPayoffResult, DebtPayoffStrategy } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import { FlumpToolError } from "../../errors.js";
-import { ASK_NO_ACCOUNTS, capMissing, loadReadModel, type Missing } from "../read/common.js";
+import { ASK_NO_ACCOUNTS, capMissing, loadReadModel } from "../read/common.js";
+import type { Missing } from "../read/common.js";
 import {
   agentSupplied,
   defaulted,
@@ -77,7 +73,7 @@ function toStrategyResult(strategy: StrategyName, r: DebtPayoffResult) {
 function toRows(
   schedule: DebtPayoffResult["schedule"],
   mode: "yearly" | "monthly",
-): { rows: z.infer<typeof scheduleRow>[]; truncated: boolean } {
+): { rows: Array<z.infer<typeof scheduleRow>>; truncated: boolean } {
   if (mode === "monthly") {
     return {
       rows: schedule.slice(0, MAX_MONTHLY_ROWS).map((s) => ({
@@ -90,11 +86,13 @@ function toRows(
       truncated: schedule.length > MAX_MONTHLY_ROWS,
     };
   }
-  const rows: z.infer<typeof scheduleRow>[] = [];
+  const rows: Array<z.infer<typeof scheduleRow>> = [];
   for (let i = 0; i < schedule.length; i += 12) {
     const chunk = schedule.slice(i, i + 12);
     const last = chunk[chunk.length - 1];
-    if (!last) continue;
+    if (!last) {
+      continue;
+    }
     rows.push({
       period: `Year ${i / 12 + 1}`,
       paymentsGbp: round2(chunk.reduce((s, c) => s + c.totalPaymentsGbp, 0)),
@@ -161,9 +159,9 @@ export const simulateDebtPayoff = defineFlumpTool({
         ? defaulted("extraMonthlyGbp", 0, "No extra payment given, so minimums only.")
         : agentSupplied("extraMonthlyGbp", extra, "Extra monthly payment used."),
     ];
-    const aprMissing: Missing[] = [];
-    const excluded: string[] = [];
-    const sim: DebtItem[] = [];
+    const aprMissing: Array<Missing> = [];
+    const excluded: Array<string> = [];
+    const sim: Array<DebtItem> = [];
     let anyEstimated = false;
 
     for (const d of items) {
@@ -218,7 +216,7 @@ export const simulateDebtPayoff = defineFlumpTool({
       );
     }
 
-    const missing: Missing[] = [
+    const missing: Array<Missing> = [
       ...(m.accounts.length === 0 ? [ASK_NO_ACCOUNTS] : []),
       ...capMissing(aprMissing, {
         field: "debts.aprPct",

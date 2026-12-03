@@ -16,12 +16,12 @@ const accounts = [
     id: "p2",
     name: "Old employer pot",
     type: "Pension",
-    balance: 27000,
+    balance: 27_000,
     interestRate: 6,
     monthlyContribution: 0,
     isCurrent: false,
   },
-] as never[];
+] as Array<never>;
 
 const meta: Meta<typeof PensionAccountsList> = {
   title: "3. Patterns/Pension/PensionAccountsList",
@@ -59,6 +59,6 @@ export const ManyPots: Story = {
       type: "Pension",
       balance: 1000 * (i + 1),
       isCurrent: i < 2,
-    })) as never[],
+    })) as Array<never>,
   },
 };

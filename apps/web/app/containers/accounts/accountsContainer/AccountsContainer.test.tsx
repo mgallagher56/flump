@@ -75,9 +75,9 @@ describe("<AccountsContainer />", () => {
       loaderData({
         accounts: [
           { id: "a1", name: "Monzo", type: "Current", balance: 5000 },
-          { id: "i1", name: "Stocks and shares ISA", type: "Investment", balance: 12000 },
-          { id: "h1", name: "Home (your estimate)", type: "Property", balance: 250000 },
-          { id: "m1", name: "Nationwide", type: "Mortgage", balance: -180000 },
+          { id: "i1", name: "Stocks and shares ISA", type: "Investment", balance: 12_000 },
+          { id: "h1", name: "Home (your estimate)", type: "Property", balance: 250_000 },
+          { id: "m1", name: "Nationwide", type: "Mortgage", balance: -180_000 },
         ],
         accountDetails: [],
       }),
@@ -118,7 +118,7 @@ describe("<AccountsContainer />", () => {
             id: "m1",
             name: "Nationwide",
             type: "Mortgage",
-            balance: -180000,
+            balance: -180_000,
             ownership: "joint",
             sharePercent: 40,
           },
@@ -198,8 +198,8 @@ describe("<AccountsContainer />", () => {
       loaderData({
         accounts: [
           { id: "a1", name: "Current", type: "Current", balance: 5000 },
-          { id: "p1", name: "House", type: "Property", balance: 250000 },
-          { id: "m1", name: "Mortgage", type: "Mortgage", balance: -100000 },
+          { id: "p1", name: "House", type: "Property", balance: 250_000 },
+          { id: "m1", name: "Mortgage", type: "Mortgage", balance: -100_000 },
         ],
         accountDetails: [],
       }),
@@ -231,7 +231,7 @@ describe("<AccountsContainer />", () => {
       loaderData({
         accounts: [
           { id: "a1", name: "Current", type: "Current", balance: 5000 },
-          { id: "s1", name: "SLC", type: "Student Loan", balance: -40000 },
+          { id: "s1", name: "SLC", type: "Student Loan", balance: -40_000 },
         ],
         accountDetails: [],
       }),
@@ -292,7 +292,7 @@ describe("<AccountsContainer />", () => {
     // is not counted; with one saved on the profile, that notice is not shown.
     const accounts = [
       { id: "a1", name: "Current", type: "Current", balance: 5000 },
-      { id: "m1", name: "Mortgage", type: "Mortgage", balance: -150000 },
+      { id: "m1", name: "Mortgage", type: "Mortgage", balance: -150_000 },
     ];
     mocks.mockUseLoaderData.mockReturnValue(
       loaderData({ accounts, accountDetails: [], userProfile: { homeValue: null } }),
@@ -303,7 +303,7 @@ describe("<AccountsContainer />", () => {
 
     mocks.mockUseLoaderData.mockReturnValue({
       ...loaderData({ accounts, accountDetails: [], userProfile: { homeValue: null } }),
-      userProfile: { homeValue: 250000 },
+      userProfile: { homeValue: 250_000 },
     });
     const withHome = customRender(<AccountsContainer />);
     expect(withHome.queryByText(/not counted until you add an estimate/)).toBeNull();
@@ -438,7 +438,7 @@ describe("<AccountsContainer />", () => {
               id: "m1",
               name: "Nationwide",
               type: "Mortgage",
-              balance: -180000,
+              balance: -180_000,
               ownership: "joint",
               sharePercent: 40,
             },

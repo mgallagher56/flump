@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
-import { type ComponentPropsWithRef, type FC, type ReactNode, useId } from "react";
+import { useId } from "react";
+import type { ComponentPropsWithRef, FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon/Icon";
 import { switchRecipe } from "./Switch.styles";
@@ -29,7 +30,7 @@ export const Switch: FC<SwitchProps> = ({
   ...inputProps
 }) => {
   const generatedId = useId();
-  const inputId = id ?? generatedId.replace(/:/g, "");
+  const inputId = id ?? generatedId.replaceAll(":", "");
   const hintId = hint ? `${inputId}-hint` : undefined;
   const describedBy = [ariaDescribedBy, hintId].filter(Boolean).join(" ") || undefined;
   const classes = switchRecipe();

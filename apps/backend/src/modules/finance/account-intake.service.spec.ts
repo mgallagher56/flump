@@ -41,9 +41,15 @@ const createMocks = () => {
       transaction: (work: (em: unknown) => Promise<unknown>) =>
         work({
           getRepository: (entity: { name: string }): unknown => {
-            if (entity.name === "AccountDetail") return accountDetailRepo;
-            if (entity.name === "Transaction") return { delete: vi.fn() };
-            if (entity.name === "AuditEvent") return { insert: auditInsert };
+            if (entity.name === "AccountDetail") {
+              return accountDetailRepo;
+            }
+            if (entity.name === "Transaction") {
+              return { delete: vi.fn() };
+            }
+            if (entity.name === "AuditEvent") {
+              return { insert: auditInsert };
+            }
             return accountRepo;
           },
         }),
@@ -80,10 +86,10 @@ describe("AccountIntakeService (Deep Module)", () => {
       const cases: Array<[string, number, number]> = [
         ["Credit Card", 500, -500],
         ["Credit Card", -500, -500],
-        ["Mortgage", 200000, -200000],
+        ["Mortgage", 200_000, -200_000],
         ["Loan", 1200, -1200],
         ["Overdraft", 300, -300],
-        ["Student Loan", 42000, -42000],
+        ["Student Loan", 42_000, -42_000],
         ["Current", -150, -150],
         ["Saving", 3000, 3000],
       ];
@@ -264,7 +270,7 @@ describe("AccountIntakeService (Deep Module)", () => {
     );
   });
   describe("student loan plan", () => {
-    const loan = { name: "SL", type: "Student Loan", balance: 40000, currency: "GBP" };
+    const loan = { name: "SL", type: "Student Loan", balance: 40_000, currency: "GBP" };
 
     it("persists a valid plan", async () => {
       await service.createAccount("userA", { ...loan, studentLoanPlan: "PLAN_2" });
@@ -323,7 +329,7 @@ describe("AccountIntakeService (Deep Module)", () => {
   });
 
   describe("mortgage term fields", () => {
-    const mortgage = { name: "Home", type: "Mortgage", balance: 200000, currency: "GBP" };
+    const mortgage = { name: "Home", type: "Mortgage", balance: 200_000, currency: "GBP" };
 
     it("createAccount persists a valid termMonths and fixedRateEndDate", async () => {
       await service.createAccount("userA", {
@@ -370,7 +376,7 @@ describe("AccountIntakeService (Deep Module)", () => {
         name: "Residential mortgage",
         type: "Mortgage",
         accountSubtype: null,
-        balance: -186550,
+        balance: -186_550,
         currency: "GBP",
         interestRate: 4.5,
         monthlyContribution: 1250,
@@ -385,9 +391,9 @@ describe("AccountIntakeService (Deep Module)", () => {
         sharePercent: 50,
       };
       mockAccountRepo.findOne.mockResolvedValueOnce({ ...saved });
-      await service.updateAccount("userA", "a1", { balance: 186000 });
+      await service.updateAccount("userA", "a1", { balance: 186_000 });
       // Sent as £186,000 owed; a mortgage is stored negative, so -186,000. Nothing else moves.
-      expect(mockAccountRepo.save.mock.calls.at(-1)?.[0]).toEqual({ ...saved, balance: -186000 });
+      expect(mockAccountRepo.save.mock.calls.at(-1)?.[0]).toEqual({ ...saved, balance: -186_000 });
     });
 
     it("a balance-only update leaves a credit card's limit and 0% date as saved", async () => {
@@ -438,7 +444,7 @@ describe("AccountIntakeService (Deep Module)", () => {
       expect(mockAccountRepo.save).not.toHaveBeenCalled();
     });
 
-    it.each(["2028-13-01", "2028-02-30", "01/02/2028", "2028-02-01T00:00:00Z", 20280201, ""])(
+    it.each(["2028-13-01", "2028-02-30", "01/02/2028", "2028-02-01T00:00:00Z", 20_280_201, ""])(
       "rejects fixedRateEndDate %s",
       async (fixedRateEndDate) => {
         await expect(
@@ -715,7 +721,7 @@ describe("AccountIntakeService (Deep Module)", () => {
           service.createAccount("userA", {
             name: "Joint Savings",
             type: "Saving",
-            balance: 5_000,
+            balance: 5000,
             ownership: "joint",
             sharePercent: sharePercent as never,
           }),
@@ -730,7 +736,7 @@ describe("AccountIntakeService (Deep Module)", () => {
           userId: "userA",
           name: "Joint Saver",
           type: "Saving",
-          balance: 5_000,
+          balance: 5000,
           ownership: "joint",
           sharePercent: 60,
         },
@@ -748,7 +754,7 @@ describe("AccountIntakeService (Deep Module)", () => {
           userId: "userA",
           name: "Saver",
           type: "Saving",
-          balance: 5_000,
+          balance: 5000,
           ownership: "joint",
           sharePercent: 60,
         },
@@ -759,7 +765,7 @@ describe("AccountIntakeService (Deep Module)", () => {
 
     it.each([
       { name: "Renamed saver" },
-      { balance: 6_000 },
+      { balance: 6000 },
       { type: "Current" },
       { name: "Lisa joint saver" },
       { interestRate: 4.1 },
@@ -793,7 +799,7 @@ describe("AccountIntakeService (Deep Module)", () => {
           userId: "userA",
           name: "Cash ISA",
           type: "Saving",
-          balance: 5_000,
+          balance: 5000,
           ownership: "joint",
           sharePercent: 50,
         },
@@ -802,7 +808,7 @@ describe("AccountIntakeService (Deep Module)", () => {
       return { accounts, svc };
     };
 
-    it.each([{ balance: 6_000 }, { interestRate: 4.1 }, { name: "Cash ISA" }])(
+    it.each([{ balance: 6000 }, { interestRate: 4.1 }, { name: "Cash ISA" }])(
       "accepts an unrelated edit to a stored legacy joint ISA: %j",
       async (body) => {
         const { svc } = legacyJointIsa();
@@ -856,7 +862,7 @@ describe("AccountIntakeService (Deep Module)", () => {
       const unset = await service.createAccount("userA", {
         name: "Cash ISA",
         type: "Saving",
-        balance: 1_000,
+        balance: 1000,
       });
       expect(unset.accountSubtype).toBeNull();
     });
@@ -892,16 +898,16 @@ describe("AccountIntakeService (Deep Module)", () => {
           name: "Card",
           type,
           balance: 0,
-          creditLimit: 5_000,
+          creditLimit: 5000,
           promoZeroPercentUntil: "2027-06-30",
         });
-        expect(saved.creditLimit).toBe(5_000);
+        expect(saved.creditLimit).toBe(5000);
         expect(saved.promoZeroPercentUntil).toBe("2027-06-30");
       },
     );
 
     it.each([
-      { type: "Loan", creditLimit: 5_000 },
+      { type: "Loan", creditLimit: 5000 },
       { type: "Saving", promoZeroPercentUntil: "2027-06-30" },
       { type: "Mortgage", creditLimit: 0 },
     ])("refuses a credit field on a $type account with 400", async (body) => {
@@ -928,16 +934,16 @@ describe("AccountIntakeService (Deep Module)", () => {
         name: "Card",
         type: "Credit Card",
         balance: 0,
-        creditLimit: 1_234.567,
+        creditLimit: 1234.567,
       });
-      expect(saved.creditLimit).toBe(1_234.57);
+      expect(saved.creditLimit).toBe(1234.57);
     });
 
     it("accepts null (not set) for every new field on any type", async () => {
       const saved = await service.createAccount("userA", {
         name: "Loan",
         type: "Loan",
-        balance: -2_000,
+        balance: -2000,
         accountSubtype: null,
         creditLimit: null,
         promoZeroPercentUntil: null,
@@ -948,13 +954,13 @@ describe("AccountIntakeService (Deep Module)", () => {
     });
 
     it("checks an update against the saved type when the type is not sent", async () => {
-      const svc = overOne({ name: "Loan", type: "Loan", balance: -2_000 });
-      await expect(svc.updateAccount("userA", "a1", { creditLimit: 1_000 })).rejects.toBeInstanceOf(
+      const svc = overOne({ name: "Loan", type: "Loan", balance: -2000 });
+      await expect(svc.updateAccount("userA", "a1", { creditLimit: 1000 })).rejects.toBeInstanceOf(
         BadRequestException,
       );
       const card = overOne({ name: "Card", type: "Credit Card", balance: -100 });
-      const updated = await card.updateAccount("userA", "a1", { creditLimit: 1_000 });
-      expect(updated.creditLimit).toBe(1_000);
+      const updated = await card.updateAccount("userA", "a1", { creditLimit: 1000 });
+      expect(updated.creditLimit).toBe(1000);
     });
 
     it("clears a saved subtype, limit and 0% date the new type does not take", async () => {
@@ -962,7 +968,7 @@ describe("AccountIntakeService (Deep Module)", () => {
         name: "Card",
         type: "Credit Card",
         balance: -100,
-        creditLimit: 3_000,
+        creditLimit: 3000,
         promoZeroPercentUntil: "2027-01-31",
       });
       const loan = await svc.updateAccount("userA", "a1", { type: "Loan" });
@@ -983,7 +989,7 @@ describe("AccountIntakeService (Deep Module)", () => {
       const svc = overOne({
         name: "Family pot",
         type: "Saving",
-        balance: 5_000,
+        balance: 5000,
         accountSubtype: "easy_access",
         ownership: "joint",
         sharePercent: 50,
@@ -1006,7 +1012,7 @@ describe("AccountIntakeService (Deep Module)", () => {
         service.createAccount("userA", {
           name: "Rainy day pot",
           type: "Saving",
-          balance: 1_000,
+          balance: 1000,
           accountSubtype: "cash_isa",
           ownership: "joint",
         }),
@@ -1014,7 +1020,7 @@ describe("AccountIntakeService (Deep Module)", () => {
       const joint = await service.createAccount("userA", {
         name: "Old ISA transfer pot",
         type: "Saving",
-        balance: 1_000,
+        balance: 1000,
         accountSubtype: "easy_access",
         ownership: "joint",
       });
@@ -1050,7 +1056,7 @@ describe("system audit slice 4: a mortgage linked to its property", () => {
     sharePercent: null,
     ...extra,
   });
-  const setup = (rows: Record<string, unknown>[]) => {
+  const setup = (rows: Array<Record<string, unknown>>) => {
     const accounts = createInMemoryRepository(rows);
     const details = createInMemoryRepository();
     const svc = intakeOver(accounts, details, connections);
@@ -1299,7 +1305,7 @@ describe("account writes: bounds, links and conditional updates", () => {
   const OTHER_HOME = "6f1c6a4e-5b0e-4a63-9d0a-00000000e004";
   const MORT_2 = "6f1c6a4e-5b0e-4a63-9d0a-00000000e005";
   const THEIR_MORT = "6f1c6a4e-5b0e-4a63-9d0a-00000000e006";
-  const setup = (rows: Record<string, unknown>[] = []) => {
+  const setup = (rows: Array<Record<string, unknown>> = []) => {
     const accounts = createInMemoryRepository(rows);
     const details = createInMemoryRepository();
     const svc = intakeOver(accounts, details, { findOne: vi.fn() });
@@ -1417,7 +1423,7 @@ describe("account writes: bounds, links and conditional updates", () => {
     const { svc, accounts } = setup([
       { id: SAVER, userId: "userA", name: "Saver", type: "Saving", balance: 1 },
     ]);
-    const claimParams: Record<string, unknown>[] = [];
+    const claimParams: Array<Record<string, unknown>> = [];
     const chain = {
       update: () => chain,
       set: () => chain,
@@ -1465,8 +1471,8 @@ describe("account writes: bounds, links and conditional updates", () => {
       },
     ]);
     // The subtype is unchanged, so only the balance changes: no joint question is asked.
-    await svc.updateAccount("userA", SAVER, { accountSubtype: "cash_isa", balance: 1_200 });
-    expect(row(SAVER)).toMatchObject({ balance: 1_200, ownership: "sole", sharePercent: null });
+    await svc.updateAccount("userA", SAVER, { accountSubtype: "cash_isa", balance: 1200 });
+    expect(row(SAVER)).toMatchObject({ balance: 1200, ownership: "sole", sharePercent: null });
   });
 
   it("gives an account made joint by an update the default 50% share", async () => {

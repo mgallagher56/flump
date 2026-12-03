@@ -2,12 +2,10 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import {
-  type NetWorthLeftOut,
-  type NetWorthTrendBar,
-  selectNetWorthChange,
-} from "@flump/finance-engine";
-import { TaxRatesStatusBanner, type TaxRatesStatusBannerProps } from "@repo/ui";
+import { selectNetWorthChange } from "@flump/finance-engine";
+import type { NetWorthLeftOut, NetWorthTrendBar } from "@flump/finance-engine";
+import { TaxRatesStatusBanner } from "@repo/ui";
+import type { TaxRatesStatusBannerProps } from "@repo/ui";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -44,7 +42,7 @@ interface ChangeLine {
 }
 interface MobileHome {
   HOME: Record<string, string>;
-  leftOutSentence(leftOut: readonly NetWorthLeftOut[]): string;
+  leftOutSentence(leftOut: ReadonlyArray<NetWorthLeftOut>): string;
   changeLine(change: { priorMonth: string; change: number }, currentMonth: string): ChangeLine;
   trendIntro(count: number): string;
   missedLine(missed: NonNullable<NetWorthTrendBar["missedBefore"]>): string;
@@ -64,7 +62,7 @@ const load = async <T,>(path: string) =>
 
 const bar = (over: Partial<NetWorthTrendBar>): NetWorthTrendBar => ({
   month: "2026-10",
-  netWorth: 52100,
+  netWorth: 52_100,
   latest: false,
   missedBefore: null,
   top: 0,
@@ -102,10 +100,10 @@ describe("the mobile Home hero says what web's Home says", () => {
   });
 
   it.each([
-    [52100, 51780, "2026-10", "2026-11"],
-    [51780, 52100, "2026-10", "2026-11"],
+    [52_100, 51_780, "2026-10", "2026-11"],
+    [51_780, 52_100, "2026-10", "2026-11"],
     [-6400, -5150, "2025-12", "2026-01"],
-    [52100.4, 52099.6, "2026-10", "2026-11"],
+    [52_100.4, 52_099.6, "2026-10", "2026-11"],
     [1000, 1000, "2026-10", "2026-11"],
   ])("the change line for %d against %d in %s", async (today, prior, month, current) => {
     const mobile = await load<MobileHome>("copy/home.ts");
@@ -116,7 +114,9 @@ describe("the mobile Home hero says what web's Home says", () => {
       [{ month, netWorth: prior, allCarried: false }],
       current,
     );
-    if (!change) throw new Error("expected a change");
+    if (!change) {
+      throw new Error("expected a change");
+    }
     const line = mobile.changeLine(change, current);
     expect([line.direction, line.text]).toEqual([web?.direction, web?.text]);
   });
@@ -142,7 +142,7 @@ describe("the mobile Home hero says what web's Home says", () => {
   ] as const)(
     "the change arrow %s draws lucide's shape, as web's HeroFigure",
     async (name, icon) => {
-      const { ICON_SHAPES } = await load<{ ICON_SHAPES: Record<string, readonly IconShape[]> }>(
+      const { ICON_SHAPES } = await load<{ ICON_SHAPES: Record<string, ReadonlyArray<IconShape>> }>(
         "navigation/iconShapes.ts",
       );
       const inner = renderToStaticMarkup(createElement(icon))
@@ -196,7 +196,7 @@ describe("the mobile Home strip says what web's dashboard strip says (E12 S5b)",
     { calendarYear: "2028/29", ratesYear: "2027/28", isFallback: true },
     { calendarYear: "2027/28", ratesYear: "2026/27", isFallback: false },
     { calendarYear: "2026/27", ratesYear: "2026/27", isFallback: false },
-  ] satisfies TaxRatesStatusBannerProps[])(
+  ] satisfies Array<TaxRatesStatusBannerProps>)(
     "the rates notice for %j is TaxRatesStatusBanner's sentence",
     async (rates) => {
       const mobile = await load<MobileStrip>("copy/home.ts");

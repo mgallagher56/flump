@@ -1,7 +1,8 @@
 import { Button } from "@repo/ui";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
-import { type AllowedReturnPath, REAUTH_RETURN_PATH } from "~/features/settings/account";
+import { REAUTH_RETURN_PATH } from "~/features/settings/account";
+import type { AllowedReturnPath } from "~/features/settings/account";
 import { clearUserStorage } from "~/utils/userStorage";
 import { signInAgainWrap } from "./SignInAgainButton.styles";
 

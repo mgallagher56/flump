@@ -68,7 +68,7 @@ export const SMALL_STAMP_PAD = 3 / 16;
  * reference cannot.
  */
 export const svgId = (reactId: string, part: string): string =>
-  `${part}-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  `${part}-${reactId.replaceAll(/[^a-zA-Z0-9_-]/g, "")}`;
 
 export const createStyles = (theme: Theme) => ({
   /** `accent` is the selected tab's teal, as web's current bottom bar item. */

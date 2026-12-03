@@ -2,7 +2,8 @@ import { ADVICE_PATTERNS } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { allCopyStrings, chartSummary, DELTA_PANEL_COPY, thresholdLabel } from "./copy";
-import { TakeHomeDeltaPanel, type TakeHomeDeltaPanelProps } from "./TakeHomeDeltaPanel";
+import { TakeHomeDeltaPanel } from "./TakeHomeDeltaPanel";
+import type { TakeHomeDeltaPanelProps } from "./TakeHomeDeltaPanel";
 
 const base: TakeHomeDeltaPanelProps = {
   deltaGross: 1000,
@@ -148,7 +149,9 @@ describe("TakeHomeDeltaPanel", () => {
   it("uses tabular figures in the table", () => {
     renderPanel();
     const cells = screen.getAllByRole("cell");
-    for (const cell of cells) expect(cell.className).toMatch(/tabular-nums|fv-num_tabular/);
+    for (const cell of cells) {
+      expect(cell.className).toMatch(/tabular-nums|fv-num_tabular/);
+    }
   });
 
   it("leaves the guidance notice to the surrounding zone when asked", () => {
@@ -214,7 +217,9 @@ describe("copy", () => {
     const banned = /\b(escape|reclaim|save tax|optimal|should|recommend|best|only|just)\b/i;
     for (const s of strings) {
       expect(s, s).not.toMatch(banned);
-      for (const p of ADVICE_PATTERNS) expect(s, `${p.id}: ${s}`).not.toMatch(p.pattern);
+      for (const p of ADVICE_PATTERNS) {
+        expect(s, `${p.id}: ${s}`).not.toMatch(p.pattern);
+      }
     }
   });
 });
@@ -256,7 +261,9 @@ describe("threshold labels and the copy guard list", () => {
 
   it("feeds the copy guard every threshold label and both chart summaries", () => {
     const strings = allCopyStrings();
-    for (const kind of KINDS) expect(strings).toContain(thresholdLabel({ kind }));
+    for (const kind of KINDS) {
+      expect(strings).toContain(thresholdLabel({ kind }));
+    }
     expect(strings).toContain(
       thresholdLabel({ kind: "scottishBand", band: { name: "Intermediate", rate: 0.21 } }),
     );

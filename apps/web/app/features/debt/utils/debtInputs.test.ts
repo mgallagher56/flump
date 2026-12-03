@@ -87,7 +87,7 @@ describe("debtInputsFromPicture in 2027/28 (refused Plan 1)", () => {
       entry({ name: "Rent", amount: 900 }),
     ];
     const result = buildDebtInputs([], [], entries, {
-      annualSalary: 40000,
+      annualSalary: 40_000,
       employmentType: "employed",
       taxRegion: "ENGLAND",
       studentLoanPlans: ["PLAN_1"],

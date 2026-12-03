@@ -9,8 +9,8 @@ import {
   emptyBaseline,
   isStyleScanExempt,
   STYLE_RULES,
-  type StyleBaseline,
 } from "./lib/style-literals";
+import type { StyleBaseline } from "./lib/style-literals";
 
 const baselinePath = resolve(import.meta.dir, "style-literals-baseline.json");
 const HINTS: Record<(typeof STYLE_RULES)[number], string> = {
@@ -22,9 +22,15 @@ const HINTS: Record<(typeof STYLE_RULES)[number], string> = {
 
 const counts = emptyBaseline();
 for (const file of collectFiles(repoRoot, UI_SCAN_DIRS)) {
-  if (isStyleScanExempt(file)) continue;
+  if (isStyleScanExempt(file)) {
+    continue;
+  }
   const c = countStyleLiterals(file, readSource(repoRoot, file));
-  for (const rule of STYLE_RULES) if (c[rule] > 0) counts[rule][file] = c[rule];
+  for (const rule of STYLE_RULES) {
+    if (c[rule] > 0) {
+      counts[rule][file] = c[rule];
+    }
+  }
 }
 
 if (process.argv.includes("--write-baseline")) {
@@ -49,7 +55,11 @@ for (const rule of STYLE_RULES) {
       `STALE [${rule}] ${s} (run: bun scripts/check-style-literals.ts --write-baseline)`,
     );
   }
-  if (failures.length || stale.length) failed = true;
+  if (failures.length || stale.length) {
+    failed = true;
+  }
 }
-if (failed) process.exit(1);
+if (failed) {
+  process.exit(1);
+}
 console.log("check-style-literals: OK");

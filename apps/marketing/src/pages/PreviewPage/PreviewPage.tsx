@@ -4,9 +4,10 @@ import {
   DashboardPreview,
   Illustration,
   PreviewFrame,
-  type SampleHouseholdKey,
 } from "@repo/ui";
-import { type FC, type ReactNode, useRef, useState } from "react";
+import type { SampleHouseholdKey } from "@repo/ui";
+import { useRef, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Footer } from "../../components/Footer";
 import { Header } from "../../components/Header";
@@ -14,7 +15,8 @@ import { HeroBand } from "../../components/HeroBand";
 import { MarketingBand } from "../../components/MarketingBand";
 import { MarketingPageShell } from "../../components/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta";
-import { type HeroOrbTones, StillHeroOrbs } from "../../components/StillHeroOrbs";
+import { StillHeroOrbs } from "../../components/StillHeroOrbs";
+import type { HeroOrbTones } from "../../components/StillHeroOrbs";
 import { TicketClose } from "../../components/TicketClose";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";

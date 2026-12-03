@@ -7,8 +7,6 @@ import {
 import {
   BUDGET_ACCOUNT_LINK_CATEGORY,
   BUDGET_HOUSING_CATEGORY,
-  type BudgetAccountLinkOffer,
-  type BudgetLinkOffer,
   budgetCategoryEntries,
   budgetPageCategories,
   getUkTaxYearContext,
@@ -19,6 +17,7 @@ import {
   STANDARD_BUDGET_CATEGORIES,
   takeHomeLeavesOut,
 } from "@flump/finance-engine";
+import type { BudgetAccountLinkOffer, BudgetLinkOffer } from "@flump/finance-engine";
 import {
   Button,
   DataList,
@@ -32,7 +31,8 @@ import {
   useOptionalToast,
 } from "@repo/ui";
 import { ListPlus } from "lucide-react";
-import { type FC, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FC } from "react";
 import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { AccountLinkNotice } from "~/features/budget/components/AccountLinkNotice";
 import { AddCategoryModal } from "~/features/budget/components/AddCategoryModal";
@@ -44,24 +44,20 @@ import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice"
 import { BudgetOverview } from "~/features/budget/components/BudgetOverview";
 import { BudgetSetupWizard } from "~/features/budget/components/BudgetSetupWizard";
 import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator";
-import {
-  type LinkableAccount,
-  linkedSourceText,
-  pageBudgetEntries,
-} from "~/features/budget/linkedEntries";
+import { linkedSourceText, pageBudgetEntries } from "~/features/budget/linkedEntries";
+import type { LinkableAccount } from "~/features/budget/linkedEntries";
 import { missingWizardCommonItems } from "~/features/budget/wizardCommonItems";
-import {
-  HousingDetails,
-  type HousingTenure,
-  housingTenureLabel,
-} from "~/features/housing/components/HousingDetails";
+import { HousingDetails, housingTenureLabel } from "~/features/housing/components/HousingDetails";
+import type { HousingTenure } from "~/features/housing/components/HousingDetails";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.budget";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { CONFLICT_MESSAGE, isConflict, versionEtag } from "~/services/conflict";
-import { type BudgetEntry, getCategoryLabel } from "~/types/budget";
+import { getCategoryLabel } from "~/types/budget";
+import type { BudgetEntry } from "~/types/budget";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
-import { clearRunwaySettings, type RunwayScenario } from "~/utils/runwayStorage";
+import { clearRunwaySettings } from "~/utils/runwayStorage";
+import type { RunwayScenario } from "~/utils/runwayStorage";
 
 /**
  * The page shows the budget, the budget with its entries editable in place (E16 round 3), or the
@@ -94,7 +90,7 @@ function writableEntryFields<T extends Partial<BudgetEntry>>(entry: T) {
 }
 
 /** A stable empty list, so a missing loader value never reads as new rows on every render. */
-const NO_ENTRIES: BudgetEntry[] = [];
+const NO_ENTRIES: Array<BudgetEntry> = [];
 
 const BudgetContainer: FC = () => {
   const {
@@ -112,7 +108,7 @@ const BudgetContainer: FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   // The one category whose entries are open in the list (E16 PR 5: rows open their entries).
   const [openCategory, setOpenCategory] = useState<string | null>(null);
-  const [entries, setEntries] = useState<BudgetEntry[]>(budgetEntries);
+  const [entries, setEntries] = useState<Array<BudgetEntry>>(budgetEntries);
   // Each write reloads saved data (audit slice 8, L63): the hero, the Dashboard and the next page
   // read the saved lines, and the list follows the reloaded rows.
   const revalidator = useRevalidator();
@@ -122,7 +118,7 @@ const BudgetContainer: FC = () => {
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
 
   // Custom categories initialized from profile + any non-standard categories in entries
-  const [customCategories, setCustomCategories] = useState<string[]>(() => {
+  const [customCategories, setCustomCategories] = useState<Array<string>>(() => {
     const fromProfile = userProfile?.customBudgetCategories || [];
     const fromEntries = budgetEntries
       .map((e) => e.category)
@@ -186,7 +182,7 @@ const BudgetContainer: FC = () => {
   // which applies a joint share once; rows already at share would be shared twice (JO-2).
   const accountsWithBalances = accounts;
   // Names and types for the savings and debt lines linked to an account (audit slice 5).
-  const linkableAccounts = useMemo<LinkableAccount[]>(
+  const linkableAccounts = useMemo<Array<LinkableAccount>>(
     () =>
       accounts.map((a: { id?: unknown; name?: unknown; type?: unknown }) => ({
         id: String(a.id ?? ""),
@@ -280,7 +276,9 @@ const BudgetContainer: FC = () => {
   const openWizardRef = useRef(openWizard);
   openWizardRef.current = openWizard;
   useEffect(() => {
-    if (setupParam !== SETUP_COMMON || handledSetupParam.current) return;
+    if (setupParam !== SETUP_COMMON || handledSetupParam.current) {
+      return;
+    }
     handledSetupParam.current = true;
     openWizardRef.current();
     setSearchParams(
@@ -400,7 +398,7 @@ const BudgetContainer: FC = () => {
   // Entries that match an account's monthly saving or payment (audit slice 5): each gets a quiet
   // note offering a one-tap link. "Keep my own figure" hides the note for this visit only; nothing
   // is stored, and nothing is linked unless the person taps.
-  const [keptOffers, setKeptOffers] = useState<string[]>([]);
+  const [keptOffers, setKeptOffers] = useState<Array<string>>([]);
   const accountLinkOffers = useMemo(
     () => picture.budgetAccountLinkOffers.filter((o) => !keptOffers.includes(o.rowId)),
     [picture.budgetAccountLinkOffers, keptOffers],
@@ -412,8 +410,8 @@ const BudgetContainer: FC = () => {
     const slug =
       category
         .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "") || "category";
+        .replaceAll(/[^a-z0-9]+/g, "-")
+        .replaceAll(/^-|-$/g, "") || "category";
     requestAnimationFrame(() => document.getElementById(`budget-category-${slug}`)?.focus());
   };
 
@@ -440,7 +438,9 @@ const BudgetContainer: FC = () => {
   // answered.
   const renderAccountLinkNotices = (category: string) => {
     const offer = accountLinkOffers.find((o) => o.rowCategory === category);
-    if (!offer) return null;
+    if (!offer) {
+      return null;
+    }
     return (
       <AccountLinkNotice
         key={offer.rowId}
@@ -469,7 +469,9 @@ const BudgetContainer: FC = () => {
 
   const handleAddCategory = async (catName: string) => {
     const trimmed = catName.trim().toLowerCase();
-    if (!trimmed) return;
+    if (!trimmed) {
+      return;
+    }
 
     let updatedCategories = Array.from(new Set([...customCategories, trimmed]));
     try {

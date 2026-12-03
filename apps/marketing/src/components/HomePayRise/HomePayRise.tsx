@@ -9,7 +9,8 @@ import {
   useGlide,
   VisuallyHidden,
 } from "@repo/ui";
-import { type FC, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import type { FC } from "react";
 import { Link } from "react-router-dom";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
@@ -143,7 +144,9 @@ export const HomePayRise: FC = () => {
 
   const handleStart = () => {
     seedSalaryForOnboarding(salary);
-    if (cta) window.location.href = cta.href;
+    if (cta) {
+      window.location.href = cta.href;
+    }
   };
 
   return (

@@ -15,7 +15,9 @@ export function placeChart(chart: HTMLElement, p: number): void {
   const readout = chart.querySelector("[data-chart-readout]");
   const box = readout?.querySelector("[data-readout-box]");
   const text = readout?.querySelector("[data-readout-text]");
-  if (!clip || !marker || !readout || !box || !text) return;
+  if (!clip || !marker || !readout || !box || !text) {
+    return;
+  }
   const values = (chart.dataset.values ?? "").split(",").map(Number);
   const readouts = (chart.dataset.readouts ?? "").split("|");
   const { x, y, index } = pointAt(values, p, Number(chart.dataset.max), Number(chart.dataset.min));
@@ -45,7 +47,9 @@ export function drawChartMoment(
   duration: number,
 ): void {
   const chart = root.querySelector<HTMLElement>("[data-drawn-chart]");
-  if (!chart) return;
+  if (!chart) {
+    return;
+  }
   const state = { p: 1 };
   const place = () => placeChart(chart, state.p);
   tl.fromTo(

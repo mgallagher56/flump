@@ -3,7 +3,8 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, test, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
-import { CopyTaxYearModal, type CopyTaxYearModalProps } from "./CopyTaxYearModal";
+import { CopyTaxYearModal } from "./CopyTaxYearModal";
+import type { CopyTaxYearModalProps } from "./CopyTaxYearModal";
 
 const mockSubmit = vi.fn();
 vi.mock("react-router", async () => {
@@ -31,7 +32,7 @@ const Harness = ({ modalProps }: { modalProps: CopyTaxYearModalProps }) => {
 };
 
 describe("<CopyTaxYearModal />", () => {
-  const mockRecords: TaxRecord[] = [
+  const mockRecords: Array<TaxRecord> = [
     {
       id: "rec-1",
       userId: "user-1",
@@ -153,7 +154,7 @@ describe("<CopyTaxYearModal />", () => {
       ),
     ).toBeDefined();
     fireEvent.click(screen.getByText("Copy records"));
-    const copied = JSON.parse(String(mockSubmit.mock.calls[0][0].records)) as TaxRecord[];
+    const copied = JSON.parse(String(mockSubmit.mock.calls[0][0].records)) as Array<TaxRecord>;
     expect(copied.map((r) => r.category)).toEqual(["rental_income"]);
   });
 
@@ -174,7 +175,7 @@ describe("<CopyTaxYearModal />", () => {
       screen.getAllByText("Salary records are not copied. Your salary comes from your profile."),
     ).toHaveLength(1);
     fireEvent.click(screen.getByText("Copy records"));
-    const copied = JSON.parse(String(mockSubmit.mock.calls[0][0].records)) as TaxRecord[];
+    const copied = JSON.parse(String(mockSubmit.mock.calls[0][0].records)) as Array<TaxRecord>;
     expect(copied.map((r) => r.category)).toEqual(["rental_income"]);
   });
 

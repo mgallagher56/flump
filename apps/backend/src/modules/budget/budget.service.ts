@@ -1,11 +1,13 @@
 import {
   ACCOUNT_OWNERSHIPS,
-  type AccountOwnership,
-  type AddBudgetCategoryRequest,
-  type CreateBudgetEntryRequest,
   MAX_BUDGET_CATEGORY_NAME_LENGTH,
   MAX_CUSTOM_BUDGET_CATEGORIES,
-  type UpdateBudgetEntryRequest,
+} from "@flump/api-contract";
+import type {
+  AccountOwnership,
+  AddBudgetCategoryRequest,
+  CreateBudgetEntryRequest,
+  UpdateBudgetEntryRequest,
 } from "@flump/api-contract";
 import {
   accountFitsBudgetLink,
@@ -18,12 +20,8 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { withVersionClaim } from "../../contract/etag";
-import {
-  type KeysetOrder,
-  keysetPage,
-  type Page,
-  type PageRequest,
-} from "../../contract/pagination";
+import { keysetPage } from "../../contract/pagination";
+import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
@@ -45,7 +43,9 @@ const BUDGET_ORDER: KeysetOrder = {
 /** The entry name from `name`, or its `title` alias; undefined when neither is a non-blank string. */
 function resolveEntryName(body: { name?: unknown; title?: unknown }): string | undefined {
   for (const candidate of [body.name, body.title]) {
-    if (typeof candidate === "string" && candidate.trim() !== "") return candidate.trim();
+    if (typeof candidate === "string" && candidate.trim() !== "") {
+      return candidate.trim();
+    }
   }
   return undefined;
 }
@@ -54,8 +54,10 @@ function resolveEntryName(body: { name?: unknown; title?: unknown }): string | u
 const DEFAULT_JOINT_SHARE_PERCENT = 50;
 
 function validateOwnership(value: unknown): AccountOwnership | undefined {
-  if (value === undefined) return undefined;
-  if (typeof value === "string" && (ACCOUNT_OWNERSHIPS as readonly string[]).includes(value)) {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value === "string" && (ACCOUNT_OWNERSHIPS as ReadonlyArray<string>).includes(value)) {
     return value as AccountOwnership;
   }
   throw new BadRequestException(`ownership must be one of ${ACCOUNT_OWNERSHIPS.join(", ")}`);
@@ -67,7 +69,9 @@ function validateOwnership(value: unknown): AccountOwnership | undefined {
  * is sent.
  */
 function validateSharePercent(value: unknown): number | null | undefined {
-  if (value === undefined || value === null) return value;
+  if (value === undefined || value === null) {
+    return value;
+  }
   if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100) {
     return value;
   }
@@ -114,10 +118,16 @@ function storedShare(
     }
     return { ownership: "sole", sharePercent: null };
   }
-  if (ownership !== "joint") return { ownership: "sole", sharePercent: null };
+  if (ownership !== "joint") {
+    return { ownership: "sole", sharePercent: null };
+  }
   const share = sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT;
-  if (share === 0) throw new BadRequestException(ZERO_SHARE_MESSAGE);
-  if (share === 100) throw new BadRequestException(FULL_SHARE_MESSAGE);
+  if (share === 0) {
+    throw new BadRequestException(ZERO_SHARE_MESSAGE);
+  }
+  if (share === 100) {
+    throw new BadRequestException(FULL_SHARE_MESSAGE);
+  }
   return { ownership: "joint", sharePercent: share };
 }
 
@@ -144,7 +154,7 @@ export class BudgetService {
   async addCustomCategory(
     userId: string,
     body: AddBudgetCategoryRequest,
-  ): Promise<{ success: boolean; categories: string[] }> {
+  ): Promise<{ success: boolean; categories: Array<string> }> {
     const catName = body?.category?.trim();
     if (!catName) {
       throw new BadRequestException("Category name is required");
@@ -260,17 +270,31 @@ export class BudgetService {
       { ownership, sharePercent },
     );
 
-    if (body.category !== undefined) entry.category = body.category;
+    if (body.category !== undefined) {
+      entry.category = body.category;
+    }
     if (body.name !== undefined || body.title !== undefined) {
       const name = resolveEntryName(body);
-      if (name === undefined) throw new BadRequestException("Budget entry name cannot be blank");
+      if (name === undefined) {
+        throw new BadRequestException("Budget entry name cannot be blank");
+      }
       entry.name = name;
     }
-    if (body.amount !== undefined) entry.amount = body.amount;
-    if (body.frequency !== undefined) entry.frequency = body.frequency;
-    if (body.isIncome !== undefined) entry.isIncome = body.isIncome;
-    if (body.isEssential !== undefined) entry.isEssential = body.isEssential;
-    if (body.notes !== undefined) entry.notes = body.notes ?? null;
+    if (body.amount !== undefined) {
+      entry.amount = body.amount;
+    }
+    if (body.frequency !== undefined) {
+      entry.frequency = body.frequency;
+    }
+    if (body.isIncome !== undefined) {
+      entry.isIncome = body.isIncome;
+    }
+    if (body.isEssential !== undefined) {
+      entry.isEssential = body.isEssential;
+    }
+    if (body.notes !== undefined) {
+      entry.notes = body.notes ?? null;
+    }
     if (body.linkKind !== undefined) {
       entry.linkKind = body.linkKind;
       // Unlinking, or linking to a profile fact, drops the account unless the body names one
@@ -279,7 +303,9 @@ export class BudgetService {
         entry.linkAccountId = null;
       }
     }
-    if (body.linkAccountId !== undefined) entry.linkAccountId = body.linkAccountId;
+    if (body.linkAccountId !== undefined) {
+      entry.linkAccountId = body.linkAccountId;
+    }
     // A savings or debt line whose account was deleted or changed type reads "Not set". Editing
     // its name, notes or essential flag leaves the link as it is, so the account is checked only
     // when the link, the category or the income flag changes.
@@ -339,7 +365,9 @@ async function assertLinkable(
       throw new BadRequestException("Only a savings or debt line can be linked to an account");
     }
     entry.linkAccountId = null;
-    if (!kind) return;
+    if (!kind) {
+      return;
+    }
     const fits =
       kind === "take_home"
         ? entry.isIncome
@@ -376,7 +404,9 @@ async function assertLinkable(
     where: { id: entry.linkAccountId, userId },
     select: { id: true, type: true },
   });
-  if (!account) throw new NotFoundException("Account not found");
+  if (!account) {
+    throw new NotFoundException("Account not found");
+  }
   if (!accountFitsBudgetLink(kind, account.type)) {
     throw new BadRequestException(
       kind === "savings"
@@ -398,7 +428,9 @@ const LINK_ACCOUNT_TAKEN_MESSAGE = "Another line already uses this account";
 
 /** The Postgres error code and constraint of a failed write, from TypeORM's wrapper or the driver. */
 function pgError(err: unknown): { code?: string; constraint?: string } {
-  if (!err || typeof err !== "object") return {};
+  if (!err || typeof err !== "object") {
+    return {};
+  }
   const e = err as {
     code?: string;
     constraint?: string;

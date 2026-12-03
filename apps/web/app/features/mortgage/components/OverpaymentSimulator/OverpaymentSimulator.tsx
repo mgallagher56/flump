@@ -15,7 +15,8 @@ import {
   useChartFigure,
   useTableSort,
 } from "@repo/ui";
-import { type FC, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import type { FC } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartTooltip } from "~/features/charts/components/ChartTooltip";
 import { chartCursorProps } from "~/features/charts/utils/chartProps";
@@ -35,7 +36,7 @@ import {
  * filter: it is a schedule.
  */
 const BalanceByYearTable: FC<{
-  rows: readonly ChartRow[];
+  rows: ReadonlyArray<ChartRow>;
   hasOverpayment: boolean;
   formatCurrency: (value: number) => string;
 }> = ({ rows, hasOverpayment, formatCurrency }) => {
@@ -115,8 +116,9 @@ export const overpayEmptyPrompt = (
     remainingTerm > 0 ? null : "years left",
   ].filter((x): x is string => x !== null);
   // Every figure is there but the engine still has no answer (for example no scheduled payment).
-  if (missing.length === 0)
+  if (missing.length === 0) {
     return "Check your starting figures to see what overpaying would change.";
+  }
   if (missing.length === 1 && missing[0] === "years left") {
     return "Add the years left under Starting figures to see what overpaying would change.";
   }
@@ -138,7 +140,7 @@ interface ChartRow {
 }
 
 interface PlotProps {
-  rows: readonly ChartRow[];
+  rows: ReadonlyArray<ChartRow>;
   showOverpay: boolean;
   standardName: string;
   overpayName: string;
@@ -256,7 +258,7 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
   mortgageType = "repayment",
 }) => {
   const { formatCurrency } = useFormatCurrency();
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(":", "");
   const gradientId = `overpay-standard-${uid}`;
   const ercNoteId = `overpayment-erc-note-${uid}`;
   const isInterestOnly = mortgageType === "interest-only";
@@ -265,7 +267,9 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
 
   // Run amortisation schedules via the finance engine
   const simulation = useMemo(() => {
-    if (!hasInputs) return null;
+    if (!hasInputs) {
+      return null;
+    }
 
     // The schedules, the payment with the extra and the yearly rows come from the engine, which
     // the mobile app reads too (E12 S11).
@@ -274,7 +278,9 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
       mortgageType,
       new Date(),
     );
-    if (!selected) return null;
+    if (!selected) {
+      return null;
+    }
 
     const {
       monthlyScheduled,
@@ -288,7 +294,7 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
     } = selected.result;
 
     // Built from a "YYYY-MM" key so the month never shifts with the time zone ("Sep", never "Sept").
-    const chartData: ChartRow[] = selected.rows.map((row) => ({
+    const chartData: Array<ChartRow> = selected.rows.map((row) => ({
       year: String(row.year),
       month: formatMonthTick(`${row.year}-${String(row.month).padStart(2, "0")}`),
       standard: row.standard,

@@ -1,5 +1,6 @@
 import { HomeLogo, ThemeToggle, TopBar } from "@repo/ui";
-import { type FC, type ReactElement, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import type { FC, ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import AvatarMenu from "~/components/navigation/AvatarMenu";

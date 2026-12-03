@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { LoanFromPaymentTool, type LoanFromPaymentToolProps } from "./LoanFromPaymentTool";
+import { LoanFromPaymentTool } from "./LoanFromPaymentTool";
+import type { LoanFromPaymentToolProps } from "./LoanFromPaymentTool";
 
 const Stateful = (initial: Partial<LoanFromPaymentToolProps>) => {
   const [monthlyPaymentGbp, setMonthlyPaymentGbp] = useState<number | null>(
@@ -55,7 +56,7 @@ export default meta;
 type Story = StoryObj<typeof LoanFromPaymentTool>;
 
 export const SingleRate: Story = {
-  render: () => <Stateful annualRatePct={4.5} depositGbp={30000} monthlyPaymentGbp={1000} />,
+  render: () => <Stateful annualRatePct={4.5} depositGbp={30_000} monthlyPaymentGbp={1000} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByTestId("loan-from-payment-result")).toHaveTextContent("~£180,000");
@@ -66,7 +67,7 @@ export const SingleRate: Story = {
 };
 
 export const LtvBandFromDeposit: Story = {
-  render: () => <Stateful annualRatePct={null} depositGbp={50000} monthlyPaymentGbp={1000} />,
+  render: () => <Stateful annualRatePct={null} depositGbp={50_000} monthlyPaymentGbp={1000} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
@@ -79,7 +80,7 @@ export const StaleLtvRates: Story = {
   render: () => (
     <Stateful
       annualRatePct={null}
-      depositGbp={50000}
+      depositGbp={50_000}
       monthlyPaymentGbp={1000}
       referenceDate={new Date("2027-07-01T00:00:00Z")}
     />

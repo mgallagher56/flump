@@ -81,16 +81,16 @@ describe("calculateIncomeTaxOnTaxable, England, Wales and Northern Ireland with 
     // Taxable 140,000: basic 47,700 x 20% = 9,540; higher 135,140 - 47,700 = 87,440 x 40% =
     // 34,976; additional 140,000 - 135,140 = 4,860 x 45% = 2,187. Total 46,703.
     const res = calculateIncomeTaxOnTaxable(
-      140000,
+      140_000,
       getUkTaxYearRules("2025/26"),
       "ENGLAND_NI_WALES",
       {
-        bandExtension: 10000,
+        bandExtension: 10_000,
       },
     );
-    expect(res.bands.map((b) => b.taxable)).toEqual([47700, 87440, 4860]);
-    expect(res.bands.map((b) => b.tax)).toEqual([9540, 34976, 2187]);
-    expect(res.total).toBe(46703);
+    expect(res.bands.map((b) => b.taxable)).toEqual([47_700, 87_440, 4860]);
+    expect(res.bands.map((b) => b.tax)).toEqual([9540, 34_976, 2187]);
+    expect(res.total).toBe(46_703);
   });
 });
 
@@ -106,13 +106,13 @@ describe("calculateIncomeTaxOnTaxable, Scottish bands with the 20% band first", 
       scotland: {
         ...base.scotland,
         bands: [
-          { name: "Basic", from: 0, to: 10000, rate: 0.2 },
-          { name: "Higher", from: 10000, to: null, rate: 0.4 },
+          { name: "Basic", from: 0, to: 10_000, rate: 0.2 },
+          { name: "Higher", from: 10_000, to: null, rate: 0.4 },
         ],
       },
     };
-    const res = calculateIncomeTaxOnTaxable(20000, rules, "SCOTLAND", { bandExtension: 5000 });
-    expect(res.bands.map((b) => b.taxable)).toEqual([15000, 5000]);
+    const res = calculateIncomeTaxOnTaxable(20_000, rules, "SCOTLAND", { bandExtension: 5000 });
+    expect(res.bands.map((b) => b.taxable)).toEqual([15_000, 5000]);
     expect(res.total).toBe(5000);
   });
 });
@@ -126,7 +126,7 @@ describe("calculatePensionQualifyingEarnings guards", () => {
 
 describe("calculateEmployerNiSaving guards", () => {
   it("is never negative when the sacrifice is negative", () => {
-    expect(calculateEmployerNiSaving(50000, -1000, getUkTaxYearRules("2025/26"))).toBe(0);
+    expect(calculateEmployerNiSaving(50_000, -1000, getUkTaxYearRules("2025/26"))).toBe(0);
   });
 });
 
@@ -134,7 +134,7 @@ describe("calculateStudentLoanRepayment for a plan the year lacks", () => {
   it("names the plan in the error's table", () => {
     // Plan 4 has no entry for 2020/21 in the engine's tables.
     const err = caught(() =>
-      calculateStudentLoanRepayment(30000, "plan4", getUkTaxYearRules("2020/21")),
+      calculateStudentLoanRepayment(30_000, "plan4", getUkTaxYearRules("2020/21")),
     );
     expect(err).toBeInstanceOf(UnsupportedUkTaxYearError);
     expect((err as UnsupportedUkTaxYearError).table).toBe("student loan plan4");

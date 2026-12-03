@@ -9,7 +9,7 @@ describe("EncryptTaxReceipts1795200000000", () => {
     const alreadyEncrypted = encryptReceiptData(plainData, "rec-already");
     const updates: Array<{ id: string; receiptData: string }> = [];
 
-    const query = vi.fn(async (sql: string, params?: unknown[]) => {
+    const query = vi.fn(async (sql: string, params?: Array<unknown>) => {
       if (
         sql.includes("takeMigrationLock") ||
         sql.includes("SET LOCAL") ||
@@ -42,7 +42,9 @@ describe("EncryptTaxReceipts1795200000000", () => {
 
   it("is a no-op when no unencrypted receipts exist", async () => {
     const query = vi.fn(async (sql: string) => {
-      if (sql.startsWith('SELECT "id", "receipt_data"')) return [];
+      if (sql.startsWith('SELECT "id", "receipt_data"')) {
+        return [];
+      }
       return [];
     });
 

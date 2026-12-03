@@ -11,17 +11,10 @@
  * Pure: no formatting. Percentages are numbers (46.22 means 46.22%), rounded to 2 decimal places.
  */
 
-import {
-  computeUkTakeHome,
-  type UkIncomeScenario,
-  type UkTakeHomeBreakdown,
-  type UkTakeHomeOptions,
-} from "./uk-take-home.js";
-import {
-  getUkIncomeThresholds,
-  scenarioAtGross,
-  type UkIncomeThreshold,
-} from "./uk-tax-thresholds.js";
+import { computeUkTakeHome } from "./uk-take-home.js";
+import type { UkIncomeScenario, UkTakeHomeBreakdown, UkTakeHomeOptions } from "./uk-take-home.js";
+import { getUkIncomeThresholds, scenarioAtGross } from "./uk-tax-thresholds.js";
+import type { UkIncomeThreshold } from "./uk-tax-thresholds.js";
 import { getUkTaxYearRules, roundPence } from "./uk-tax-year.js";
 
 /** Change in each deduction (positive means more is taken). They sum, with take-home, to the gross change. */
@@ -48,7 +41,7 @@ export interface UkWhatIfResult {
   effectiveMarginalRatePct: number;
 }
 
-const pct = (x: number) => Math.round(x * 10000) / 100;
+const pct = (x: number) => Math.round(x * 10_000) / 100;
 
 function diff(before: UkTakeHomeBreakdown, after: UkTakeHomeBreakdown): UkWhatIfResult {
   const deltaGross = roundPence(after.grossPay - before.grossPay);
@@ -131,9 +124,9 @@ export interface UkSteppedZone {
 }
 
 export interface UkMarginalRateCurve {
-  points: UkMarginalRatePoint[];
-  thresholds: UkIncomeThreshold[];
-  steppedZones: UkSteppedZone[];
+  points: Array<UkMarginalRatePoint>;
+  thresholds: Array<UkIncomeThreshold>;
+  steppedZones: Array<UkSteppedZone>;
   /** The scenario's own gross pay (salary plus bonus) and its point on the curve. */
   yourPay: { gross: number; next: UkWhatIfResult };
   window: number;
@@ -180,7 +173,7 @@ export function marginalRateCurve(
   const fixed: UkIncomeScenario = { ...s, taxYear: year.ratesYear };
   const at = (g: number) => computeUkTakeHome(scenarioAtGross(fixed, g));
 
-  const points: UkMarginalRatePoint[] = [];
+  const points: Array<UkMarginalRatePoint> = [];
   for (let g = from; g <= to + 1e-9; g += step) {
     const here = at(g);
     const one = at(g + 1);
@@ -217,11 +210,13 @@ export function marginalRateCurve(
   ];
   const assumptions = [...year.assumptions];
   for (const a of top.assumptions) {
-    if (!assumptions.some((b) => b.code === a.code)) assumptions.push(a);
+    if (!assumptions.some((b) => b.code === a.code)) {
+      assumptions.push(a);
+    }
   }
   const start = thresholds.find((t) => t.kind === "hicbcStart")?.grossAt;
   const end = thresholds.find((t) => t.kind === "hicbcEnd")?.grossAt;
-  const steppedZones: UkSteppedZone[] =
+  const steppedZones: Array<UkSteppedZone> =
     start != null && end != null ? [{ from: start, to: end, ruleKey: "hicbc" }] : [];
 
   return {

@@ -64,7 +64,9 @@ export class InMemoryStorageDriver implements SeedStorageDriver {
  */
 export class BrowserStorageDriver implements SeedStorageDriver {
   getItem(key: string): string | null {
-    if (typeof window === "undefined" || !window.localStorage) return null;
+    if (typeof window === "undefined" || !window.localStorage) {
+      return null;
+    }
     try {
       return window.localStorage.getItem(key);
     } catch {
@@ -73,7 +75,9 @@ export class BrowserStorageDriver implements SeedStorageDriver {
   }
 
   setItem(key: string, value: string): void {
-    if (typeof window === "undefined" || !window.localStorage) return;
+    if (typeof window === "undefined" || !window.localStorage) {
+      return;
+    }
     try {
       window.localStorage.setItem(key, value);
     } catch {
@@ -82,7 +86,9 @@ export class BrowserStorageDriver implements SeedStorageDriver {
   }
 
   removeItem(key: string): void {
-    if (typeof window === "undefined" || !window.localStorage) return;
+    if (typeof window === "undefined" || !window.localStorage) {
+      return;
+    }
     try {
       window.localStorage.removeItem(key);
     } catch {
@@ -91,7 +97,9 @@ export class BrowserStorageDriver implements SeedStorageDriver {
   }
 
   getCookie(name: string): string | null {
-    if (typeof document === "undefined") return null;
+    if (typeof document === "undefined") {
+      return null;
+    }
     try {
       return parseCookieValue(document.cookie, name);
     } catch {
@@ -101,7 +109,9 @@ export class BrowserStorageDriver implements SeedStorageDriver {
   }
 
   setCookie(name: string, value: string, maxAgeSeconds: number, domain?: string): void {
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined") {
+      return;
+    }
     try {
       const domainAttr = domain ? `; domain=${domain}` : "";
       document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${maxAgeSeconds}; SameSite=Lax${domainAttr}${secureAttr()}`;
@@ -111,7 +121,9 @@ export class BrowserStorageDriver implements SeedStorageDriver {
   }
 
   removeCookie(name: string, domain?: string): void {
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined") {
+      return;
+    }
     try {
       const domainAttr = domain ? `; domain=${domain}` : "";
       document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax${domainAttr}${secureAttr()}`;
@@ -136,7 +148,9 @@ export function setStorageDriver(driver: SeedStorageDriver | null = null): void 
  * Gets the current storage driver, automatically selecting BrowserStorageDriver when browser globals exist.
  */
 export function getStorageDriver(): SeedStorageDriver {
-  if (customStorageDriver) return customStorageDriver;
+  if (customStorageDriver) {
+    return customStorageDriver;
+  }
   if (typeof window !== "undefined" || typeof document !== "undefined") {
     return defaultBrowserDriver;
   }
@@ -150,7 +164,9 @@ export function parseCookieValue(
   rawCookie: string | null | undefined,
   name: string,
 ): string | null {
-  if (!rawCookie) return null;
+  if (!rawCookie) {
+    return null;
+  }
   const match = rawCookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
   const val = match?.[1];
   return val ? decodeURIComponent(val) : null;

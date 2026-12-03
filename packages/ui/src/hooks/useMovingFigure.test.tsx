@@ -18,7 +18,9 @@ function mockReducedMotion(initial: boolean) {
   Object.defineProperty(window, "matchMedia", { value: () => mql, configurable: true });
   return (value: boolean) => {
     matches = value;
-    for (const l of [...listeners]) l();
+    for (const l of [...listeners]) {
+      l();
+    }
   };
 }
 
@@ -39,7 +41,9 @@ function SampleFigure({ value, inView }: { value: number; inView: boolean }) {
 
 /** Advances the fake clock in frame-sized steps, flushing React after each. */
 function playFor(ms: number) {
-  for (let t = 0; t < ms; t += 16) act(() => vi.advanceTimersByTime(16));
+  for (let t = 0; t < ms; t += 16) {
+    act(() => vi.advanceTimersByTime(16));
+  }
 }
 
 beforeEach(() => {
@@ -85,24 +89,24 @@ describe("easing and figureAt", () => {
 describe("useCountUp", () => {
   it("renders the final value on the server, for both the spoken and the drawn figure", () => {
     mockReducedMotion(false);
-    const html = renderToString(<SampleFigure value={12400} inView={false} />);
+    const html = renderToString(<SampleFigure value={12_400} inView={false} />);
     expect(html).toContain("£12,400</span>");
     expect(html.match(/£12,400/g)).toHaveLength(2);
   });
 
   it("waits at zero until in view, counts once over 2,240 ms and settles on the exact value", () => {
     mockReducedMotion(false);
-    const { rerender } = render(<SampleFigure value={12400} inView={false} />);
+    const { rerender } = render(<SampleFigure value={12_400} inView={false} />);
     expect(screen.getByTestId("drawn").textContent).toBe("£0");
     // The spoken figure is final from the start, while the drawn one waits or moves.
     expect(screen.getByTestId("spoken").textContent).toBe("£12,400");
     expect(screen.getByTestId("drawn").getAttribute("aria-hidden")).toBe("true");
 
-    rerender(<SampleFigure value={12400} inView />);
+    rerender(<SampleFigure value={12_400} inView />);
     playFor(1000);
-    const midway = Number(screen.getByTestId("drawn").textContent?.replace(/[£,]/g, ""));
+    const midway = Number(screen.getByTestId("drawn").textContent?.replaceAll(/[£,]/g, ""));
     expect(midway).toBeGreaterThan(0);
-    expect(midway).toBeLessThan(12400);
+    expect(midway).toBeLessThan(12_400);
     expect(screen.getByTestId("spoken").textContent).toBe("£12,400");
 
     playFor(1300);
@@ -121,13 +125,13 @@ describe("useCountUp", () => {
 
   it("keeps counting when it leaves view mid-count", () => {
     mockReducedMotion(false);
-    const { rerender } = render(<SampleFigure value={12400} inView />);
+    const { rerender } = render(<SampleFigure value={12_400} inView />);
     playFor(1000);
-    rerender(<SampleFigure value={12400} inView={false} />);
+    rerender(<SampleFigure value={12_400} inView={false} />);
     act(() => vi.advanceTimersByTime(16));
-    const drawn = Number(screen.getByTestId("drawn").textContent?.replace(/[£,]/g, ""));
+    const drawn = Number(screen.getByTestId("drawn").textContent?.replaceAll(/[£,]/g, ""));
     expect(drawn).toBeGreaterThan(0);
-    expect(drawn).toBeLessThan(12400);
+    expect(drawn).toBeLessThan(12_400);
     playFor(1400);
     expect(screen.getByTestId("drawn").textContent).toBe("£12,400");
   });
@@ -140,7 +144,7 @@ describe("useCountUp", () => {
       </StrictMode>,
     );
     playFor(1000);
-    const drawn = Number(screen.getByTestId("drawn").textContent?.replace(/[£,]/g, ""));
+    const drawn = Number(screen.getByTestId("drawn").textContent?.replaceAll(/[£,]/g, ""));
     expect(drawn).toBeGreaterThan(0);
     expect(drawn).toBeLessThan(600);
     playFor(1400);

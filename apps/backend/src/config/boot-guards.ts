@@ -1,6 +1,7 @@
 import { hasBetaAdmins, isBetaOpen, isBetaRestricted } from "../auth/beta-access";
 import { isProductionLike } from "../auth/mcp-access";
-import { type BackendEnv, isProduction, parseBackendEnv } from "./env.schema";
+import { isProduction, parseBackendEnv } from "./env.schema";
+import type { BackendEnv } from "./env.schema";
 import {
   HOUSEHOLD_LAUNCH_CONDITIONS,
   HOUSEHOLD_LAUNCH_CONDITIONS_MET,
@@ -76,9 +77,13 @@ export function assertBootGuards(env: Raw, options: BootGuardOptions = {}): void
   if (isProductionLike(env) && !isBetaRestricted(env) && !hasBetaAdmins(env) && !isBetaOpen(env)) {
     throw new OpenBetaNotConfirmedError();
   }
-  if (!isProduction(env)) return;
+  if (!isProduction(env)) {
+    return;
+  }
   const mode = env.CONTRACT_MODE?.trim().toLowerCase();
-  if (mode && mode !== "enforce") throw new ContractModeNotEnforcedError();
+  if (mode && mode !== "enforce") {
+    throw new ContractModeNotEnforcedError();
+  }
 }
 
 /**

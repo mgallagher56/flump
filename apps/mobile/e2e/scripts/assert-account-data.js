@@ -3,7 +3,9 @@
 // of deletions that removed the login; ACCOUNT_WRITES the number of account writes saved, so a
 // what-if input that sent a request fails the flow. Any may be left out.
 const res = http.get("http://127.0.0.1:8787/__fixture/stats");
-if (res.status !== 200) throw new Error(`Fixture stats failed: ${res.status}`);
+if (res.status !== 200) {
+  throw new Error(`Fixture stats failed: ${res.status}`);
+}
 const stats = json(res.body);
 if (typeof EXPORTS !== "undefined" && String(stats.exports) !== EXPORTS) {
   throw new Error(`Expected ${EXPORTS} exports, got ${stats.exports}`);

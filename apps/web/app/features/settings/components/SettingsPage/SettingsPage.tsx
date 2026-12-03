@@ -1,18 +1,17 @@
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
 import { PageBody, PageHeader, Tabs } from "@repo/ui";
-import { type FC, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FC } from "react";
 import { useLocation } from "react-router";
 import { HouseholdTab } from "~/features/household/components/HouseholdTab";
 import type { HouseholdSettingsData } from "~/features/household/household";
 import { DataTab } from "~/features/settings/components/DataTab";
 import { ProfileTab } from "~/features/settings/components/ProfileTab";
 import { SecurityTab } from "~/features/settings/components/SecurityTab";
-import {
-  parseSettingsTab,
-  type SettingsTab,
-  settingsTabItems,
-} from "~/features/settings/settings-tabs";
-import { type UserProfile, useUserProfile } from "~/hooks/useUserProfile";
+import { parseSettingsTab, settingsTabItems } from "~/features/settings/settings-tabs";
+import type { SettingsTab } from "~/features/settings/settings-tabs";
+import { useUserProfile } from "~/hooks/useUserProfile";
+import type { UserProfile } from "~/hooks/useUserProfile";
 import { headerAndTabs } from "./SettingsPage.styles";
 
 export interface SettingsPageProps {
@@ -80,7 +79,9 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   }
   useEffect(() => {
     const tab = parseSettingsTab(search, { householdAvailable });
-    if (tab) setActiveTab(tab);
+    if (tab) {
+      setActiveTab(tab);
+    }
   }, [search, householdAvailable]);
 
   return (

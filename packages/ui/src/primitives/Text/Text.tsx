@@ -1,6 +1,7 @@
 import type { ElementType, FC, HTMLAttributes } from "react";
 import { cx } from "../../../styled-system/css";
-import { type TextColor, textRecipe } from "./Text.styles";
+import { textRecipe } from "./Text.styles";
+import type { TextColor } from "./Text.styles";
 
 export type TextStyleName =
   | "body.lg"

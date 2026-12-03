@@ -16,7 +16,9 @@ describe("projectAmortisedBalance (check-in calculated balances)", () => {
 
   it("compounds month by month, the same step the amortisation uses", () => {
     let balance = 8400;
-    for (let m = 0; m < 3; m++) balance = amortiseOneMonth(balance, 0.079 / 12, 265).balanceGbp;
+    for (let m = 0; m < 3; m++) {
+      balance = amortiseOneMonth(balance, 0.079 / 12, 265).balanceGbp;
+    }
     expect(
       projectAmortisedBalance({
         balanceGbp: 8400,

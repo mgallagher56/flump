@@ -36,7 +36,7 @@ export const action = async (args: ActionFunctionArgs): Promise<Response> => {
       schema: CreateMortgageWithPropertyResponse,
       body: body.payload,
       idempotencyKey:
-        typeof body.key === "string" && /^[\x20-\x7E]{1,200}$/.test(body.key)
+        typeof body.key === "string" && /^[\u0020-\u007E]{1,200}$/.test(body.key)
           ? `onboarding-pair:${body.key}`
           : undefined,
       signal: args.request.signal,

@@ -1,10 +1,6 @@
 import type { EntityManager } from "typeorm";
-import {
-  AUDIT_ACTIONS,
-  type AuditAction,
-  type AuditActorType,
-  AuditEvent,
-} from "../entities/audit-event.entity";
+import { AUDIT_ACTIONS, AuditEvent } from "../entities/audit-event.entity";
+import type { AuditAction, AuditActorType } from "../entities/audit-event.entity";
 import { currentRequestId, isSafeRequestId } from "../observability/request-context";
 
 /**
@@ -25,7 +21,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IDENT = /^[A-Za-z0-9:_.-]{1,64}$/;
 const MAX_LIST = 16;
 
-export type AuditMetadataValue = string | number | boolean | string[];
+export type AuditMetadataValue = string | number | boolean | Array<string>;
 
 export interface AuditEventInput {
   /** Null only for `user.deleted`. */
@@ -37,9 +33,15 @@ export interface AuditEventInput {
 }
 
 function safeValue(value: unknown): AuditMetadataValue | undefined {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
-  if (typeof value === "string") return IDENT.test(value) ? value : undefined;
+  if (typeof value === "boolean") {
+    return value;
+  }
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : undefined;
+  }
+  if (typeof value === "string") {
+    return IDENT.test(value) ? value : undefined;
+  }
   if (Array.isArray(value)) {
     const items = value.filter((v): v is string => typeof v === "string" && IDENT.test(v));
     return items.slice(0, MAX_LIST);
@@ -53,7 +55,9 @@ export function sanitiseAuditMetadata(
 ): Record<string, AuditMetadataValue> {
   const out: Record<string, AuditMetadataValue> = {};
   for (const [key, raw] of Object.entries(metadata ?? {})) {
-    if (!METADATA_KEYS.has(key)) continue;
+    if (!METADATA_KEYS.has(key)) {
+      continue;
+    }
     // Row counts per table (account deletion): identifier keys, integer values.
     if (raw && typeof raw === "object" && !Array.isArray(raw)) {
       const counts = Object.entries(raw as Record<string, unknown>)
@@ -63,7 +67,9 @@ export function sanitiseAuditMetadata(
       continue;
     }
     const value = safeValue(raw);
-    if (value !== undefined) out[key] = value;
+    if (value !== undefined) {
+      out[key] = value;
+    }
   }
   return out;
 }
@@ -78,7 +84,7 @@ export async function recordAuditEvent(
   manager: EntityManager,
   input: AuditEventInput,
 ): Promise<void> {
-  if (!(AUDIT_ACTIONS as readonly string[]).includes(input.action)) {
+  if (!(AUDIT_ACTIONS as ReadonlyArray<string>).includes(input.action)) {
     throw new Error(`Unknown audit action: ${String(input.action)}`);
   }
   if (input.userId === null && input.action !== "user.deleted") {

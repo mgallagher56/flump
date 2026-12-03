@@ -3,8 +3,8 @@ import {
   availableStudentLoanPlans,
   computeUkTakeHome,
   salarySacrificeCapExtraNi,
-  type UkIncomeScenario,
 } from "./uk-take-home.js";
+import type { UkIncomeScenario } from "./uk-take-home.js";
 import { getUkTaxYearRules, UnsupportedUkTaxYearError } from "./uk-tax-year.js";
 
 const base: UkIncomeScenario = { taxYear: "2026/27", region: "ENGLAND_NI_WALES", salary: 39_000 };
@@ -75,7 +75,7 @@ describe("computeUkTakeHome: the assumptions each result lists", () => {
     expect(assumptionsOf({ ...base, pension: { method: "net-pay", pct: 0 } })).toEqual([annual]);
     // An amount wins over a percentage, so the percentage is not used.
     expect(
-      assumptionsOf({ ...base, pension: { method: "net-pay", amount: 1_000, pct: 5 } }),
+      assumptionsOf({ ...base, pension: { method: "net-pay", amount: 1000, pct: 5 } }),
     ).toEqual([annual]);
   });
 
@@ -99,7 +99,7 @@ describe("computeUkTakeHome: the assumptions each result lists", () => {
     const capped: UkIncomeScenario = {
       ...base,
       salary: 40_000,
-      pension: { method: "salary-sacrifice", amount: 5_000 },
+      pension: { method: "salary-sacrifice", amount: 5000 },
       scheduledRules: ["ni.salarySacrificePensionCap2029"],
     };
     const illustration = { code: "scheduledRuleIllustration", unverified: true };
@@ -113,7 +113,7 @@ describe("computeUkTakeHome: the assumptions each result lists", () => {
       assumptionsOf({
         ...capped,
         studentLoans: ["plan2"],
-        pension: { method: "net-pay", amount: 5_000 },
+        pension: { method: "net-pay", amount: 5000 },
       }),
     ).toEqual([annual, illustration]);
   });
@@ -178,13 +178,13 @@ describe("computeUkTakeHome: pension caps and figures", () => {
     // basic-rate relief, 20% in 2026/27. Net 800 / (1 - 0.20) = 1,000 gross.
     const b = computeUkTakeHome({ ...base, pension: { method: "relief-at-source", amount: 800 } });
     expect(b.pensionEmployee).toBe(800);
-    expect(b.pensionGross).toBe(1_000);
+    expect(b.pensionGross).toBe(1000);
   });
 
   it("widens the bands by grossed-up Gift Aid", () => {
     // GOV.UK Gift Aid: a net donation is grossed up at the basic rate, 20% in 2026/27.
     // Net 800 x 1.25 = 1,000 gross, which extends the bands by 1,000.
-    expect(computeUkTakeHome({ ...base, giftAidNet: 800 }).bandExtension).toBe(1_000);
+    expect(computeUkTakeHome({ ...base, giftAidNet: 800 }).bandExtension).toBe(1000);
   });
 
   it("reads a bonus that is not a number as no bonus", () => {
@@ -200,7 +200,7 @@ describe("computeUkTakeHome: several student loan plans", () => {
     // threshold on Plan 2 ((40,000 - 29,385) x 9% = 955.35, Plan 1 223.65), while the engine
     // puts it all on Plan 1. Reported to the coordinator as a possible bug (E41 M2).
     const b = computeUkTakeHome({ ...base, salary: 40_000, studentLoans: ["plan2", "plan1"] });
-    expect(b.studentLoan).toBe(1_179);
+    expect(b.studentLoan).toBe(1179);
   });
 
   it("throws for any plan the year does not list, even when another plan is charged", () => {
@@ -268,7 +268,7 @@ describe("salarySacrificeCapExtraNi: employer NI near the secondary threshold", 
     // GOV.UK Rates and thresholds for employers 2026 to 2027: secondary threshold 5,000, 15%.
     // Employer: liable pay 5,000 + 3,000 = 8,000; above threshold 3,000; 3,000 x 15% = 450.
     // Employee: primary threshold 12,570 (same page); 8,000 and 5,000 are both under it, so 0.
-    expect(salarySacrificeCapExtraNi(10_000, 5_000, getUkTaxYearRules("2026/27"))).toEqual({
+    expect(salarySacrificeCapExtraNi(10_000, 5000, getUkTaxYearRules("2026/27"))).toEqual({
       employee: 0,
       employer: 450,
     });

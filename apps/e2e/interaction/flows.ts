@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { waitForHydration } from "../support/page";
 import { applyPersona, clearToNewUser } from "../support/personas";
 import type { Actor } from "./actor";
@@ -70,7 +71,7 @@ async function openFromNav(actor: Actor, group: string, link: string): Promise<v
   await actor.press(nav.getByRole("link", { name: new RegExp(`^${link}\\b`) }));
 }
 
-export const FLOWS: Flow[] = [
+export const FLOWS: Array<Flow> = [
   {
     id: "1-budget",
     title: "1. Create and edit a budget",
@@ -135,7 +136,9 @@ export const FLOWS: Flow[] = [
       const done = sheet.getByRole("button", { name: "Done", exact: true });
       for (let row = 0; row < 20; row++) {
         await expect(keep.first().or(done)).toBeVisible();
-        if (await done.isVisible()) break;
+        if (await done.isVisible()) {
+          break;
+        }
         const pressed = await keep.first().elementHandle();
         await actor.press(keep.first());
         await pressed?.waitForElementState("hidden");
@@ -219,7 +222,9 @@ export const FLOWS: Flow[] = [
       await page.goto("/app/self-assessment");
       await waitForHydration(page);
       const optIn = page.getByRole("button", { name: "Turn on Self Assessment" });
-      if ((await optIn.count()) === 0) return;
+      if ((await optIn.count()) === 0) {
+        return;
+      }
       await optIn.click();
       await expect(page.getByRole("combobox", { name: "Tax year" })).toBeVisible();
     },

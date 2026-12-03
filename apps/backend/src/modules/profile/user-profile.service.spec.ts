@@ -1,6 +1,7 @@
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "@flump/api-contract";
 import { BadRequestException, Logger, ServiceUnavailableException } from "@nestjs/common";
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { at } from "../../testing/must";
 import { DATA_LOCK_STATEMENT } from "../privacy/user-data-lock";
@@ -114,25 +115,63 @@ describe("UserProfileService (Deep Module)", () => {
         const fakeManager = {
           query: mockManagerQuery,
           getRepository: (entityClass: { name: string }): unknown => {
-            if (entityClass.name === "UserProfile") return mockUserProfileRepo;
-            if (entityClass.name === "Account") return mockAccountRepo;
-            if (entityClass.name === "Transaction") return mockTransactionRepo;
-            if (entityClass.name === "AccountDetail") return mockAccountDetailRepo;
-            if (entityClass.name === "AccountGoal") return mockAccountGoalRepo;
-            if (entityClass.name === "BankConnection") return mockBankConnectionRepo;
-            if (entityClass.name === "BudgetEntry") return mockBudgetEntryRepo;
-            if (entityClass.name === "TaxRecord") return mockTaxRecordRepo;
-            if (entityClass.name === "SnapshotCheckin") return mockCheckinRepo;
-            if (entityClass.name === "ImportBatch") return mockImportRepo;
-            if (entityClass.name === "McpToken") return mockMcpTokenRepo;
-            if (entityClass.name === "BankOAuthState") return mockBankOAuthStateRepo;
-            if (entityClass.name === "IdempotencyKey") return mockIdempotencyRepo;
-            if (entityClass.name === "RetirementPlan") return mockRetirementPlanRepo;
-            if (entityClass.name === "WorkLogEntry") return mockWorkLogEntryRepo;
-            if (entityClass.name === "Invoice") return mockInvoiceRepo;
-            if (entityClass.name === "InvoicingSettings") return mockInvoicingSettingsRepo;
-            if (entityClass.name === "AuditEvent") return { insert: mockAuditInsert };
-            if (entityClass.name === "Consent") return { update: mockConsentUpdate };
+            if (entityClass.name === "UserProfile") {
+              return mockUserProfileRepo;
+            }
+            if (entityClass.name === "Account") {
+              return mockAccountRepo;
+            }
+            if (entityClass.name === "Transaction") {
+              return mockTransactionRepo;
+            }
+            if (entityClass.name === "AccountDetail") {
+              return mockAccountDetailRepo;
+            }
+            if (entityClass.name === "AccountGoal") {
+              return mockAccountGoalRepo;
+            }
+            if (entityClass.name === "BankConnection") {
+              return mockBankConnectionRepo;
+            }
+            if (entityClass.name === "BudgetEntry") {
+              return mockBudgetEntryRepo;
+            }
+            if (entityClass.name === "TaxRecord") {
+              return mockTaxRecordRepo;
+            }
+            if (entityClass.name === "SnapshotCheckin") {
+              return mockCheckinRepo;
+            }
+            if (entityClass.name === "ImportBatch") {
+              return mockImportRepo;
+            }
+            if (entityClass.name === "McpToken") {
+              return mockMcpTokenRepo;
+            }
+            if (entityClass.name === "BankOAuthState") {
+              return mockBankOAuthStateRepo;
+            }
+            if (entityClass.name === "IdempotencyKey") {
+              return mockIdempotencyRepo;
+            }
+            if (entityClass.name === "RetirementPlan") {
+              return mockRetirementPlanRepo;
+            }
+            if (entityClass.name === "WorkLogEntry") {
+              return mockWorkLogEntryRepo;
+            }
+            if (entityClass.name === "Invoice") {
+              return mockInvoiceRepo;
+            }
+            if (entityClass.name === "InvoicingSettings") {
+              return mockInvoicingSettingsRepo;
+            }
+            if (entityClass.name === "AuditEvent") {
+              return { insert: mockAuditInsert };
+            }
+            if (entityClass.name === "Consent") {
+              return { update: mockConsentUpdate };
+            }
             return {};
           },
         };
@@ -146,7 +185,7 @@ describe("UserProfileService (Deep Module)", () => {
   it("resets all 6 financial entity tables inside a single atomic transaction", async () => {
     mockUserProfileRepo.findOne.mockResolvedValueOnce({
       userId: "user-123",
-      annualSalary: 95000,
+      annualSalary: 95_000,
     });
 
     const result = await service.resetFinancialData("user-123", "user@example.com");
@@ -324,7 +363,7 @@ describe("UserProfileService (Deep Module)", () => {
     it("never returns them from a read, an update or a checklist change", async () => {
       mockUserProfileRepo.findOne.mockResolvedValue({ id: "p1", userId: "user-123", ...STORED });
       const read = await service.getProfile("user-123");
-      const updated = await service.updateProfile("user-123", { annualSalary: 41000 });
+      const updated = await service.updateProfile("user-123", { annualSalary: 41_000 });
       const checklist = await service.updateChecklist("user-123", { dismissed: true });
       for (const result of [read, updated, checklist]) {
         expect(Object.keys(STORED).filter((key) => key in result)).toEqual([]);
@@ -333,10 +372,10 @@ describe("UserProfileService (Deep Module)", () => {
 
     it("an update leaves both stored columns untouched", async () => {
       mockUserProfileRepo.findOne.mockResolvedValue({ id: "p1", userId: "user-123", ...STORED });
-      await service.updateProfile("user-123", { secondIncomeMonthly: 400, annualSalary: 41000 });
+      await service.updateProfile("user-123", { secondIncomeMonthly: 400, annualSalary: 41_000 });
       const saved = at(mockUserProfileRepo.save.mock.calls, -1)[0];
       expect(saved).toMatchObject(STORED);
-      expect(saved).toMatchObject({ annualSalary: 41000, secondIncomeMonthly: 400 });
+      expect(saved).toMatchObject({ annualSalary: 41_000, secondIncomeMonthly: 400 });
     });
   });
 
@@ -468,15 +507,15 @@ describe("UserProfileService (Deep Module)", () => {
     const stored = () => ({
       id: "profile-1",
       userId: "user-123",
-      annualSalary: 40000,
+      annualSalary: 40_000,
       monthlyTakeHome: 2600,
     });
 
     it("clears the take-home when the salary is saved without one", async () => {
       mockUserProfileRepo.findOne.mockResolvedValue(stored());
-      const result = await service.updateProfile("user-123", { annualSalary: 52000 });
+      const result = await service.updateProfile("user-123", { annualSalary: 52_000 });
       expect(mockUserProfileRepo.save).toHaveBeenCalledWith(
-        expect.objectContaining({ annualSalary: 52000, monthlyTakeHome: null }),
+        expect.objectContaining({ annualSalary: 52_000, monthlyTakeHome: null }),
       );
       expect(result.monthlyTakeHome).toBeNull();
     });
@@ -580,7 +619,9 @@ describe("UserProfileService (Deep Module)", () => {
       });
       mockUserProfileRepo.save.mockImplementation(async (entity: Record<string, unknown>) => {
         await Promise.resolve();
-        if (stored) throw wrappedViolation();
+        if (stored) {
+          throw wrappedViolation();
+        }
         stored = { id: "profile-1", ...entity };
         return stored;
       });
@@ -697,7 +738,7 @@ describe("UserProfileService (Deep Module)", () => {
     type Row = Record<string, unknown>;
     /** A findOne over `table` that honours `where`, as the database would. */
     const findOneOver =
-      (table: Row[]) =>
+      (table: Array<Row>) =>
       async (options?: { where?: Row }): Promise<Row | null> =>
         table.find((row) =>
           Object.entries(options?.where ?? {}).every(([key, value]) => row[key] === value),
@@ -780,7 +821,9 @@ describe("UserProfileService (Deep Module)", () => {
       mockUserProfileRepo.findOne.mockResolvedValueOnce({ id: "profile-9", userId: "user-123" });
       // to_regclass answers null for a missing table, and a DELETE on it would fail in Postgres.
       mockUserProfileRepo.query.mockImplementation(async (sql: string) => {
-        if (sql.startsWith("SELECT")) return [{ t: null }];
+        if (sql.startsWith("SELECT")) {
+          return [{ t: null }];
+        }
         throw new Error("relation does not exist");
       });
 

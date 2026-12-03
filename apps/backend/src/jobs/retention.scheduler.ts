@@ -1,10 +1,6 @@
 import { randomInt } from "node:crypto";
-import {
-  Injectable,
-  Logger,
-  type OnApplicationBootstrap,
-  type OnModuleDestroy,
-} from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
+import type { OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import {
   COUNTER_POLICY_NAME,
@@ -59,13 +55,17 @@ export class RetentionScheduler implements OnApplicationBootstrap, OnModuleDestr
 
   async onModuleDestroy(): Promise<void> {
     this.stopped = true;
-    if (this.timer) clearTimeout(this.timer);
+    if (this.timer) {
+      clearTimeout(this.timer);
+    }
     // Let a run in progress finish its batch and release its lock and connection.
     await this.running;
   }
 
   private schedule(delayMs: number): void {
-    if (this.stopped) return;
+    if (this.stopped) {
+      return;
+    }
     this.timer = setTimeout(() => {
       this.running = this.check().finally(() => {
         this.running = undefined;
@@ -78,7 +78,9 @@ export class RetentionScheduler implements OnApplicationBootstrap, OnModuleDestr
 
   /** One check. Never throws. Public for tests. */
   async check(now: Date = new Date()): Promise<void> {
-    if (this.stopped || !retentionScheduleEnabled(process.env)) return;
+    if (this.stopped || !retentionScheduleEnabled(process.env)) {
+      return;
+    }
     const runner = this.dataSource.createQueryRunner();
     let leaked: Error | undefined;
     try {
@@ -96,10 +98,14 @@ export class RetentionScheduler implements OnApplicationBootstrap, OnModuleDestr
       });
       // Skips are the normal case between daily runs (or another instance is running): not logged.
       if (!report.skipped) {
-        for (const line of describeRetentionReport(report)) this.logger.log(line);
+        for (const line of describeRetentionReport(report)) {
+          this.logger.log(line);
+        }
       }
     } catch (error) {
-      if (error instanceof RetentionLockNotReleasedError) leaked = error;
+      if (error instanceof RetentionLockNotReleasedError) {
+        leaked = error;
+      }
       // The error name only: a database error can quote values from the statement.
       const name = error instanceof Error ? error.name : "error";
       this.logger.error(`retention run failed (${name}); retrying at the next check`);

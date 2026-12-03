@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { type IncomingHttpHeaders, request } from "node:http";
+import { request } from "node:http";
+import type { IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -27,16 +28,18 @@ import { createApp } from "./app";
  * a client talking straight to the container, which Railway does not expose.
  */
 const FORWARDED_HOST = "app.example.invalid";
-const seenUrls: string[] = [];
+const seenUrls: Array<string> = [];
 
-const tmpDirs: string[] = [];
+const tmpDirs: Array<string> = [];
 const makeTmpDir = () => {
   const dir = mkdtempSync(path.join(tmpdir(), "flump-app-test-"));
   tmpDirs.push(dir);
   return dir;
 };
 afterAll(() => {
-  for (const dir of tmpDirs) rmSync(dir, { recursive: true, force: true });
+  for (const dir of tmpDirs) {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 const build = {
@@ -198,7 +201,7 @@ const NON_DOCUMENT = "default-src 'none'; frame-ancestors 'none'; base-uri 'none
 function fetchRaw(
   port: number,
   init: { path: string; method?: string; headers?: Record<string, string>; body?: string },
-): Promise<{ status: number; headers: IncomingHttpHeaders; rawHeaders: string[] }> {
+): Promise<{ status: number; headers: IncomingHttpHeaders; rawHeaders: Array<string> }> {
   return new Promise((resolve, reject) => {
     const req = request(
       {
@@ -224,7 +227,7 @@ function fetchRaw(
   });
 }
 
-const countHeader = (rawHeaders: string[], name: string) =>
+const countHeader = (rawHeaders: Array<string>, name: string) =>
   rawHeaders.filter((h, i) => i % 2 === 0 && h.toLowerCase() === name).length;
 
 describe("createApp default CSP for non-document responses", () => {

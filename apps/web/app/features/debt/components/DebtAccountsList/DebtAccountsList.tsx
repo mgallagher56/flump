@@ -1,7 +1,8 @@
 import type { DebtItem } from "@flump/finance-engine";
 import { Button, CollapsibleDrawer, Icon, PageSection } from "@repo/ui";
 import { CreditCard, Pencil } from "lucide-react";
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { AddDebtDialog } from "../AddDebtDialog";
 import {
@@ -19,7 +20,7 @@ import {
 } from "./DebtAccountsList.styles";
 
 export interface DebtAccountsListProps {
-  debts: DebtItem[];
+  debts: Array<DebtItem>;
   /** Called from the edit dialog's "Delete debt" action; the page confirms before deleting. */
   onDeleteDebt: (id: string) => void;
   /** A returned promise keeps the edit dialog open until the save settles (see AddDebtDialog). */
@@ -51,7 +52,9 @@ const typeLabel = (type: DebtItem["type"] | undefined): string =>
 
 const formatPromoDate = (iso: string): string => {
   const parsed = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return iso;
+  if (Number.isNaN(parsed.getTime())) {
+    return iso;
+  }
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
@@ -85,7 +88,7 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
   };
   const editingDebt = debts.find((d) => d.id === editingId);
 
-  const renderRows = (rows: DebtItem[], label: string) => (
+  const renderRows = (rows: Array<DebtItem>, label: string) => (
     <ul aria-label={label} className={listReset}>
       {rows.map((debt) => (
         <li className={rowItem} data-list-row="" key={debt.id}>

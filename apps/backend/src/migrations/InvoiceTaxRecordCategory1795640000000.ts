@@ -80,7 +80,9 @@ export class InvoiceTaxRecordCategory1795640000000 implements MigrationInterface
     const [{ ran }] = await queryRunner.query("SELECT to_regclass($1) IS NOT NULL AS ran", [
       `public.${INVOICE_TAX_RECORD_CATEGORY_BACKFILL_TABLE}`,
     ]);
-    if (ran !== true) return;
+    if (ran !== true) {
+      return;
+    }
     await queryRunner.query(
       // Only the records up() changed, and only while they still hold what it wrote.
       `UPDATE "tax_records" r SET "category" = $1

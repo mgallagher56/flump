@@ -17,7 +17,7 @@ const loaderData = {
       id: "acc-2",
       name: "Cash ISA",
       type: "Saving",
-      balance: 12000,
+      balance: 12_000,
       interestRate: 4,
       monthlyContribution: 200,
     },

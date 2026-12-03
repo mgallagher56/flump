@@ -132,7 +132,7 @@ export const TOOLS_INDEX_DESCRIPTION =
   "Calculators for UK debt, mortgages, student loans and tax. No account needed.";
 
 /** Every tool in display order: the one source for both apps' indexes, tool pages and footers. */
-export const TOOL_CATALOGUE: readonly ToolCatalogueEntry[] = TOOL_SLUGS.map((slug) => ({
+export const TOOL_CATALOGUE: ReadonlyArray<ToolCatalogueEntry> = TOOL_SLUGS.map((slug) => ({
   slug,
   ...ENTRIES[slug],
 }));
@@ -153,12 +153,16 @@ export const TOOL_SLUG_ALIASES: Readonly<Record<string, ToolSlug>> = {
 };
 
 export const isCanonicalToolSlug = (slug: string | undefined): slug is ToolSlug =>
-  !!slug && (TOOL_SLUGS as readonly string[]).includes(slug);
+  !!slug && (TOOL_SLUGS as ReadonlyArray<string>).includes(slug);
 
 /** The canonical slug for a canonical slug or an alias; undefined for anything else. */
 export const resolveToolSlug = (slug: string | undefined): ToolSlug | undefined => {
-  if (!slug) return undefined;
-  if (isCanonicalToolSlug(slug)) return slug;
+  if (!slug) {
+    return undefined;
+  }
+  if (isCanonicalToolSlug(slug)) {
+    return slug;
+  }
   return Object.hasOwn(TOOL_SLUG_ALIASES, slug) ? TOOL_SLUG_ALIASES[slug] : undefined;
 };
 

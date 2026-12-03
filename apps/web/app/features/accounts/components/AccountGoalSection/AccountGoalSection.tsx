@@ -1,6 +1,7 @@
 import type { AccountGoalDto } from "@flump/api-contract";
 import { Button, CurrencyInput, controlProps, FormField, InlineAlert, TextInput } from "@repo/ui";
-import { type FC, type FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FC, FormEvent } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
 import {
   goalActionsRow,
@@ -53,7 +54,9 @@ const monthOnlyFormatter = new Intl.DateTimeFormat("en-GB", {
 
 export function formatGoalMonthYear(isoDate: string): string {
   const parsed = new Date(`${isoDate}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return isoDate;
+  if (Number.isNaN(parsed.getTime())) {
+    return isoDate;
+  }
   return monthYearFormatter.format(parsed);
 }
 
@@ -81,9 +84,13 @@ export function formatGoalProgressLine(
   earliestRecord: { value: number; month: number; year: number } | null | undefined,
   isLiability: boolean,
 ): string | null {
-  if (!earliestRecord) return null;
+  if (!earliestRecord) {
+    return null;
+  }
   const delta = Math.round(currentBalance - earliestRecord.value);
-  if (delta === 0) return null;
+  if (delta === 0) {
+    return null;
+  }
   const since = formatMonthOnly(earliestRecord.month, earliestRecord.year);
   if (isLiability && delta < 0) {
     return `${wholeGbp.format(Math.abs(delta))} paid off since ${since}.`;
@@ -98,7 +105,9 @@ export function isGoalReached(
   currentBalance: number,
   isLiability: boolean,
 ): boolean {
-  if (goal.targetAmount === null) return false;
+  if (goal.targetAmount === null) {
+    return false;
+  }
   return isLiability ? currentBalance <= goal.targetAmount : currentBalance >= goal.targetAmount;
 }
 

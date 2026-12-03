@@ -22,7 +22,8 @@ import {
   writeAsStringAsync,
 } from "expo-file-system/legacy";
 import type { SecureStoreLike } from "../auth/tokenStore";
-import { type CacheFile, type CacheStore, createCacheStore, type SealingBox } from "./cacheStore";
+import { createCacheStore } from "./cacheStore";
+import type { CacheFile, CacheStore, SealingBox } from "./cacheStore";
 
 /**
  * The folder under the app's cache directory: iOS's `Library/Caches` and Android's `cacheDir`, both
@@ -38,7 +39,9 @@ export const SEALED_LAYOUT = { ivLength: 12, tagLength: 16 } as const;
 
 /** Where the sealed file goes, under `cacheDirectory`; null when the platform gives none. */
 export function cacheFileUri(directory: string | null | undefined): string | null {
-  if (!directory) return null;
+  if (!directory) {
+    return null;
+  }
   const base = directory.endsWith("/") ? directory : `${directory}/`;
   return `${base}${CACHE_FOLDER}${CACHE_FILE}`;
 }
@@ -107,6 +110,8 @@ export function createDeviceCacheStore(
 ): CacheStore | null {
   const box = createAesBox();
   const uri = cacheFileUri(cacheDirectory);
-  if (!uri) return null;
+  if (!uri) {
+    return null;
+  }
   return createCacheStore({ box, file: createCacheFile(uri), store, accessible });
 }

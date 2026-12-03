@@ -8,8 +8,8 @@ import {
   profileFactsFromProfile,
   resolveEstimateTermMonths,
   selectHousingRoom,
-  type UkPropertyTaxJurisdiction,
 } from "@flump/finance-engine";
+import type { UkPropertyTaxJurisdiction } from "@flump/finance-engine";
 import {
   DELTA_PANEL_COPY,
   HeroFigure,
@@ -21,7 +21,8 @@ import {
   ScenarioZone,
   Tabs,
 } from "@repo/ui";
-import { type FC, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FC } from "react";
 import { useLoaderData, useNavigate } from "react-router";
 import { HousingRoomSummary } from "~/features/mortgage/components/HousingRoomSummary";
 import { IncomeMultipleTool } from "~/features/mortgage/components/IncomeMultipleTool";
@@ -30,10 +31,10 @@ import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool";
 import {
   estimateStampDuty,
   StampDutyEstimate,
-  type StampDutyFromEstimate,
   stampDutyFromEstimateFigures,
   stampDutyTaxAnswers,
 } from "~/features/mortgage/components/StampDutyEstimate";
+import type { StampDutyFromEstimate } from "~/features/mortgage/components/StampDutyEstimate";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
 import {
@@ -62,7 +63,9 @@ interface RawMortgageAccount {
 }
 
 const toNumber = (value: unknown): number | null => {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
   if (typeof value === "string" && value.trim() !== "") {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
@@ -78,9 +81,9 @@ const toNumber = (value: unknown): number | null => {
 const MortgageEstimatesContainer: FC = () => {
   const navigate = useNavigate();
   const loaderData = useLoaderData<{
-    accounts?: RawMortgageAccount[];
-    accountDetails?: unknown[];
-    budgetEntries?: unknown[];
+    accounts?: Array<RawMortgageAccount>;
+    accountDetails?: Array<unknown>;
+    budgetEntries?: Array<unknown>;
     userProfile?: Record<string, unknown> | null;
   }>();
 
@@ -105,7 +108,9 @@ const MortgageEstimatesContainer: FC = () => {
   const [activeTool, setActiveTool] = useState<EstimateTool>("from-payment");
 
   const activeHousingRoom = useMemo(() => {
-    if (!includeSavings && !includeOtherSpending) return picture.housingRoom;
+    if (!includeSavings && !includeOtherSpending) {
+      return picture.housingRoom;
+    }
     return selectHousingRoom(
       {
         takeHome: picture.takeHome,
@@ -221,13 +226,17 @@ const MortgageEstimatesContainer: FC = () => {
   // the section back to a typed price.
   const stampDutyFromEstimate = useMemo((): StampDutyFromEstimate | null => {
     if (activeTool === "from-payment") {
-      if (calculateBudgetLoanEstimate(budgetInput).lowPropertyPriceGbp === null) return null;
+      if (calculateBudgetLoanEstimate(budgetInput).lowPropertyPriceGbp === null) {
+        return null;
+      }
       return { low: budgetEstimate.lowPriceSolution, high: budgetEstimate.highPriceSolution };
     }
     if (activeTool === "from-income") {
       const plain = calculateIncomeMultipleRange(incomeInput);
       // The tool shows a price only with some income, so the section follows it.
-      if (plain.lowPropertyPriceGbp === null || !(plain.combinedAnnualIncomeGbp > 0)) return null;
+      if (plain.lowPropertyPriceGbp === null || !(plain.combinedAnnualIncomeGbp > 0)) {
+        return null;
+      }
       const taxed = calculateIncomeMultipleRange({ ...incomeInput, propertyTax });
       return { low: taxed.lowPriceSolution, high: taxed.highPriceSolution };
     }

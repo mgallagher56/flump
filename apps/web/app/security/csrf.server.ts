@@ -31,8 +31,12 @@ function isSafeMethod(method: string): boolean {
 
 /** True when the request may proceed. GET and HEAD always pass. */
 export function isSameOriginRequest(request: Request): boolean {
-  if (isSafeMethod(request.method)) return true;
-  if (request.headers.get("sec-fetch-site")?.toLowerCase() === "same-origin") return true;
+  if (isSafeMethod(request.method)) {
+    return true;
+  }
+  if (request.headers.get("sec-fetch-site")?.toLowerCase() === "same-origin") {
+    return true;
+  }
   const origin = request.headers.get("origin");
   return origin !== null && origin === expectedOrigin(request);
 }

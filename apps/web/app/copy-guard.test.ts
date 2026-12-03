@@ -41,7 +41,7 @@ const ADVICE_EXTRA_DIRS = [
 // names the guarded words, as the advice lexicon in `compliance` does. Skipped by exact path.
 const MCP_POLICY_DIR = join(appRoot, "..", "..", "packages", "mcp", "src", "policy");
 
-function files(dir: string): string[] {
+function files(dir: string): Array<string> {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
     // `compliance` holds the advice lexicon itself, whose rule text names the banned words.
@@ -55,7 +55,7 @@ function files(dir: string): string[] {
 }
 
 const repoRoot = resolve(appRoot, "..", "..");
-const read = (dirs: string[]) =>
+const read = (dirs: Array<string>) =>
   dirs.flatMap(files).map((f) => [f, readFileSync(f, "utf8")] as const);
 const sources = read(SCAN_DIRS);
 const adviceSources = read([...SCAN_DIRS, ...ADVICE_EXTRA_DIRS]);
@@ -82,8 +82,12 @@ describe("advice-language guard", () => {
   for (const [f, text] of adviceSources) {
     const rel = f.replace(`${repoRoot}/`, "");
     // Marketing keeps its own ratchet in claims.test.ts; the allow-list file quotes the wording.
-    if (rel.startsWith("apps/marketing/") || rel === "apps/web/app/advice-allowlist.ts") continue;
-    for (const hit of findAdviceHits(text)) found.add(`${rel}::${hit.id}`);
+    if (rel.startsWith("apps/marketing/") || rel === "apps/web/app/advice-allowlist.ts") {
+      continue;
+    }
+    for (const hit of findAdviceHits(text)) {
+      found.add(`${rel}::${hit.id}`);
+    }
   }
   const allowed = new Set(ADVICE_ALLOWLIST.map((e) => `${e.file}::${e.patternId}`));
 

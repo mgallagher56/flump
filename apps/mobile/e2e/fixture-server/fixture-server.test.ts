@@ -16,7 +16,8 @@ import {
 } from "@flump/api-contract";
 import { calculateCheckInBalance } from "@flump/finance-engine";
 import { buildCheckInStore, checkInStepsFor } from "./fixtures";
-import { EMULATOR_HOST, FIXTURE_PORT, type FixtureServer, startFixtureServer } from "./server";
+import { EMULATOR_HOST, FIXTURE_PORT, startFixtureServer } from "./server";
+import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
 
 /** One key for the file: a fresh RSA key per test cost seconds of CI time. */
@@ -141,7 +142,7 @@ describe("canned /v1", () => {
     const { access_token } = await signIn();
     clock += 59_000;
     expect((await getProfile(access_token)).status).toBe(200);
-    clock += 1_000;
+    clock += 1000;
     expect((await getProfile(access_token)).status).toBe(401);
   });
 
@@ -285,7 +286,7 @@ describe("WorkOS stand-in: code exchange", () => {
     clock += 599_000;
     const ok = { grant_type: "authorization_code", code: c1, code_verifier: first.verifier };
     expect((await authenticate(ok)).status).toBe(200);
-    clock += 1_000;
+    clock += 1000;
     const late = { grant_type: "authorization_code", code: c2, code_verifier: second.verifier };
     expect((await authenticate(late)).status).toBe(400);
   });
@@ -489,11 +490,11 @@ describe("check-in routes (S3)", () => {
     expect(res.status).toBe(200);
     const accounts = AccountListResponse.parse(await res.json());
     expect(accounts.map((a) => [a.name, a.type, a.balance])).toEqual([
-      ["Mortgage", "Mortgage", -185000],
-      ["Workplace pension", "Pension", 48000],
+      ["Mortgage", "Mortgage", -185_000],
+      ["Workplace pension", "Pension", 48_000],
       ["Credit card", "Credit Card", -650],
       ["Current account", "Current", 2400],
-      ["Stocks and shares ISA", "Investment", 15500],
+      ["Stocks and shares ISA", "Investment", 15_500],
       ["Easy access savings", "Saving", 8200],
     ]);
     expect(accounts.every((a) => a.connectionId === null && a.details.length === 0)).toBe(true);
@@ -510,7 +511,7 @@ describe("check-in routes (S3)", () => {
     // Last month's row is each account's balance, dated 31 October.
     expect(byMonth(10)).toEqual(accounts.map((a) => [a.name, a.balance, "2026-10-31"]));
     expect(byMonth(9)).toEqual([
-      ["Mortgage", -185400, "2026-09-30"],
+      ["Mortgage", -185_400, "2026-09-30"],
       ["Credit card", -820, "2026-09-30"],
       ["Current account", 2100, "2026-09-30"],
     ]);
@@ -664,7 +665,7 @@ describe("check-in routes (S3)", () => {
     const after = await readAll(api);
     const balance = (name: string) => after.accounts.find((a) => a.name === name)?.balance;
     expect([balance("Credit card"), balance("Current account"), balance("Mortgage")]).toEqual([
-      -700, -50.25, -185000,
+      -700, -50.25, -185_000,
     ]);
     // Nine seeded rows (ids 1 to 9), so the two new rows are 10 and 11.
     const november = after.details.filter((d) => d.month === 11);
@@ -684,7 +685,7 @@ describe("check-in routes (S3)", () => {
     const before = await readAll(api);
     const card = before.id("Credit card");
     const old = before.details.find((d) => d.accountId === card && d.month === 10);
-    clock += 1_000;
+    clock += 1000;
     const res = await put(api, "2026-10", { values: [{ accountId: card, value: -900 }] });
     expect(res.status).toBe(200);
     const after = await readAll(api);
@@ -792,16 +793,16 @@ describe("check-in steps for the fixture", () => {
       type: "Mortgage",
       interestRate: 4.5,
       monthlyPayment: 1100,
-      base: { value: -185000, month: "2026-10" },
+      base: { value: -185_000, month: "2026-10" },
       month: "2026-11",
-      savedBalance: -185000,
+      savedBalance: -185_000,
     });
     expect(expected).not.toBeNull();
     expect(mortgage?.calculated).toEqual(expected);
     // Sanity check by hand: 185,000 x 4.5% / 12 = 693.75 interest, less the 1,100 payment, is
     // 184,593.75 owed.
-    expect(mortgage?.calculated?.value).toBe(184593.75);
-    expect(mortgage?.lastValue).toBe(185000);
+    expect(mortgage?.calculated?.value).toBe(184_593.75);
+    expect(mortgage?.lastValue).toBe(185_000);
   });
 });
 

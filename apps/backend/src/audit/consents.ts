@@ -1,6 +1,7 @@
 import type { EntityManager } from "typeorm";
 import { IsNull } from "typeorm";
-import { Consent, type ConsentKind } from "../entities/consent.entity";
+import { Consent } from "../entities/consent.entity";
+import type { ConsentKind } from "../entities/consent.entity";
 
 const VERSION = /^[A-Za-z0-9 :_.,-]{1,128}$/;
 
@@ -40,7 +41,9 @@ export async function grantConsentOnce(
       withdrawnAt: IsNull(),
     },
   });
-  if (open > 0) return false;
+  if (open > 0) {
+    return false;
+  }
   await grantConsent(manager, grant);
   return true;
 }

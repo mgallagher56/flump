@@ -1,11 +1,10 @@
 import {
   compareAvalancheAndSnowball,
-  type DebtItem,
-  type DebtPageDebt,
   debtPageDebts,
   debtScenarioOutcome,
   selectDebtPage,
 } from "@flump/finance-engine";
+import type { DebtItem, DebtPageDebt } from "@flump/finance-engine";
 import {
   Button,
   CollapsibleDrawer,
@@ -17,9 +16,11 @@ import {
   ScenarioZone,
 } from "@repo/ui";
 import type { ToolSlug } from "@repo/ui/tools";
-import { type FC, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FC } from "react";
 import { Link, useFetcher, useLoaderData } from "react-router";
-import { AddDebtDialog, type DebtOwnership } from "~/features/debt/components/AddDebtDialog";
+import { AddDebtDialog } from "~/features/debt/components/AddDebtDialog";
+import type { DebtOwnership } from "~/features/debt/components/AddDebtDialog";
 import { DebtAccountsList } from "~/features/debt/components/DebtAccountsList";
 import { DebtSummary } from "~/features/debt/components/DebtSummary";
 import { PayExtraTool } from "~/features/debt/components/PayExtraTool";
@@ -84,7 +85,7 @@ export const DebtContainer: FC = () => {
   const accountDetails = loaderData?.accountDetails;
   // Each row's minimum is at the user's share. The edit form also gets the whole stored payment
   // and the ownership, so a joint debt is edited and saved whole (SD-7).
-  const debts = useMemo<DebtPageDebt[]>(
+  const debts = useMemo<Array<DebtPageDebt>>(
     () => debtPageDebts(accounts, accountDetails),
     [accounts, accountDetails],
   );
@@ -151,7 +152,9 @@ export const DebtContainer: FC = () => {
     },
   });
   useEffect(() => {
-    if (updateOutcome.error === null) return;
+    if (updateOutcome.error === null) {
+      return;
+    }
     settleUpdate.current?.(updateOutcome.error);
     settleUpdate.current = null;
   }, [updateOutcome.error]);
@@ -159,9 +162,13 @@ export const DebtContainer: FC = () => {
   // The confirm dialog opens from the edit dialog's "Delete debt", which is gone by then, so a
   // cancelled delete returns focus to that debt's Edit button instead of the page.
   useEffect(() => {
-    if (confirmDeleteId !== null) return;
+    if (confirmDeleteId !== null) {
+      return;
+    }
     const id = returnFocusToEdit.current;
-    if (!id) return;
+    if (!id) {
+      return;
+    }
     returnFocusToEdit.current = null;
     // After the dialog's own focus return, which runs on a zero timeout as it unmounts.
     const timer = setTimeout(() => {
@@ -217,11 +224,17 @@ export const DebtContainer: FC = () => {
     updates: Partial<DebtItem> & DebtOwnership,
   ): void | Promise<string | null> => {
     const current = debts.find((d) => d.id === id);
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     const payload = debtItemToAccountPayload({ ...current, ...updates });
     const fields: Record<string, string> = { intent: "updateDebt", accountId: id };
-    if ("name" in updates) fields.name = payload.name;
-    if ("balance" in updates) fields.balance = String(payload.balance);
+    if ("name" in updates) {
+      fields.name = payload.name;
+    }
+    if ("balance" in updates) {
+      fields.balance = String(payload.balance);
+    }
     if (updates.ownership !== undefined) {
       fields.ownership = updates.ownership;
       if (updates.ownership === "joint" && updates.sharePercent != null) {
@@ -241,7 +254,9 @@ export const DebtContainer: FC = () => {
     if ("promoAprExpiryDate" in updates) {
       fields.promoZeroPercentUntil = payload.promoZeroPercentUntil ?? "";
     }
-    if (Object.keys(fields).length === 2) return;
+    if (Object.keys(fields).length === 2) {
+      return;
+    }
     // The saved account's version, so a change made elsewhere is not overwritten.
     Object.assign(fields, versionField(accounts?.find((a) => String(a.id) === id)));
     updateOutcome.begin();
@@ -422,7 +437,9 @@ export const DebtContainer: FC = () => {
         title={`Delete ${debtToDelete?.name ?? "debt"}?`}
         tone="danger"
         onConfirm={() => {
-          if (confirmDeleteId) handleConfirmDelete(confirmDeleteId);
+          if (confirmDeleteId) {
+            handleConfirmDelete(confirmDeleteId);
+          }
         }}
         onOpenChange={(open) => {
           if (!open) {

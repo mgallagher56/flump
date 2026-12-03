@@ -1,13 +1,8 @@
-import { createServer, type Server } from "node:http";
+import { createServer } from "node:http";
+import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import {
-  BadRequestException,
-  Controller,
-  type INestApplication,
-  Logger,
-  type LoggerService,
-  Post,
-} from "@nestjs/common";
+import { BadRequestException, Controller, Logger, Post } from "@nestjs/common";
+import type { INestApplication, LoggerService } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import * as Sentry from "@sentry/node";
 import request from "supertest";
@@ -52,13 +47,13 @@ for (const name of ["boom", "provider", "bad"] as const) {
 
 /** Local envelope sink: collects every request body Sentry sends. */
 export async function startSink(): Promise<{
-  envelopes: string[];
+  envelopes: Array<string>;
   sink: Server;
   port: number;
 }> {
-  const envelopes: string[] = [];
+  const envelopes: Array<string> = [];
   const sink = createServer((req, res) => {
-    const chunks: Buffer[] = [];
+    const chunks: Array<Buffer> = [];
     req.on("data", (c: Buffer) => chunks.push(c));
     req.on("end", () => {
       envelopes.push(Buffer.concat(chunks).toString("utf8"));
@@ -75,7 +70,7 @@ export async function startSink(): Promise<{
  * sends host, device, runtime, module and source-context data. Run the same assertion over this
  * envelope and it must throw, proving the absent-key check discriminates.
  */
-export async function runUnhardenedEnvelope(): Promise<string[]> {
+export async function runUnhardenedEnvelope(): Promise<Array<string>> {
   const { envelopes, sink, port } = await startSink();
   try {
     Sentry.init({ dsn: `http://public@127.0.0.1:${port}/1` });
@@ -92,7 +87,7 @@ export type Route = "boom" | "provider" | "bad";
 
 export interface EnvelopeResult {
   status: number;
-  envelopes: string[];
+  envelopes: Array<string>;
 }
 
 /**
@@ -133,7 +128,9 @@ export async function runEnvelopeScenario(
     return { status: res.status, envelopes };
   } finally {
     await app?.close();
-    if (previousLogger) Logger.overrideLogger(previousLogger);
+    if (previousLogger) {
+      Logger.overrideLogger(previousLogger);
+    }
     await Sentry.close(2000);
     await new Promise<void>((resolve) => sink.close(() => resolve()));
   }
@@ -141,19 +138,31 @@ export async function runEnvelopeScenario(
 
 /** Throws a descriptive error if an envelope leaks anything it must not. */
 export function assertEnvelopeClean(result: EnvelopeResult, expectedMessage = WITHHELD): void {
-  if (result.status !== 500) throw new Error(`expected 500, got ${result.status}`);
+  if (result.status !== 500) {
+    throw new Error(`expected 500, got ${result.status}`);
+  }
   const all = result.envelopes.join("\n");
   const exceptionEnvelope = result.envelopes.find((e) => e.includes('"exception"'));
-  if (!exceptionEnvelope) throw new Error("no envelope with an exception reached the sink");
+  if (!exceptionEnvelope) {
+    throw new Error("no envelope with an exception reached the sink");
+  }
   for (const [name, value] of Object.entries(SENTINELS)) {
-    if (all.includes(value)) throw new Error(`envelope leaked sentinel: ${name}`);
+    if (all.includes(value)) {
+      throw new Error(`envelope leaked sentinel: ${name}`);
+    }
   }
   for (const leak of ["SENTINELBEARERTOKEN9", "John Smith", "Tesco"]) {
-    if (all.includes(leak)) throw new Error(`envelope leaked ${leak}`);
+    if (all.includes(leak)) {
+      throw new Error(`envelope leaked ${leak}`);
+    }
   }
   assertNoLeakedKeys(result.envelopes);
-  if (!all.includes(expectedMessage)) throw new Error(`envelope lacks ${expectedMessage}`);
-  if (!all.includes("req-envelope-1")) throw new Error("request id tag missing");
+  if (!all.includes(expectedMessage)) {
+    throw new Error(`envelope lacks ${expectedMessage}`);
+  }
+  if (!all.includes("req-envelope-1")) {
+    throw new Error("request id tag missing");
+  }
 }
 
 /**

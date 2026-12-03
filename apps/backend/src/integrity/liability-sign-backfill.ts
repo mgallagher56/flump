@@ -29,7 +29,7 @@ export interface LiabilitySignPlan {
 }
 
 interface SqlRunner {
-  query<T>(sql: string, params?: unknown[]): Promise<T>;
+  query<T>(sql: string, params?: Array<unknown>): Promise<T>;
 }
 
 /** Read-only: what the backfill would change. Shared by the migration log and the dry run. */

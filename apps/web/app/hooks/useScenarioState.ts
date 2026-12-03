@@ -23,7 +23,9 @@ const same = (a: unknown, b: unknown): boolean => Object.is(normalise(a), normal
 
 function shallowEqual(a: ScenarioSaved, b: ScenarioSaved): boolean {
   const aKeys = Object.keys(a);
-  if (aKeys.length !== Object.keys(b).length) return false;
+  if (aKeys.length !== Object.keys(b).length) {
+    return false;
+  }
   return aKeys.every((key) => key in b && same(a[key], b[key]));
 }
 
@@ -40,14 +42,18 @@ export function useScenarioState<T extends ScenarioSaved>(saved: T): ScenarioSta
 
   // Keep the previous object while the incoming one is structurally equal.
   const savedRef = useRef(saved);
-  if (!shallowEqual(savedRef.current, saved)) savedRef.current = saved;
+  if (!shallowEqual(savedRef.current, saved)) {
+    savedRef.current = saved;
+  }
   const stableSaved = savedRef.current;
 
   const set = useCallback(<K extends keyof T>(key: K, value: T[K]) => {
     const next = normalise(value);
     setEdits((prev) => {
       if (same(next, savedRef.current[key as string])) {
-        if (!(key in prev)) return prev;
+        if (!(key in prev)) {
+          return prev;
+        }
         const { [key]: _removed, ...rest } = prev;
         return rest as Partial<T>;
       }
@@ -61,8 +67,10 @@ export function useScenarioState<T extends ScenarioSaved>(saved: T): ScenarioSta
 
   const editedKeys = useMemo(() => {
     const keys = new Set<keyof T>();
-    for (const key of Object.keys(edits) as (keyof T)[]) {
-      if (!same(edits[key], stableSaved[key as string])) keys.add(key);
+    for (const key of Object.keys(edits) as Array<keyof T>) {
+      if (!same(edits[key], stableSaved[key as string])) {
+        keys.add(key);
+      }
     }
     return keys;
   }, [edits, stableSaved]);

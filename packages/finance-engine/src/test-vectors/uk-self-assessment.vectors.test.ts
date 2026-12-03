@@ -9,8 +9,10 @@ import { evaluateSignoff } from "./signoff.js";
 import {
   selectUkSelfAssessmentVectors,
   UK_SELF_ASSESSMENT_VECTORS,
-  type UkSelfAssessmentVector,
-  type UkSelfAssessmentVectorKind,
+} from "./uk-self-assessment.vectors.js";
+import type {
+  UkSelfAssessmentVector,
+  UkSelfAssessmentVectorKind,
 } from "./uk-self-assessment.vectors.js";
 import { UK_TAX_VECTOR_YEARS } from "./uk-tax.vectors.js";
 
@@ -21,7 +23,7 @@ import { UK_TAX_VECTOR_YEARS } from "./uk-tax.vectors.js";
  * uk-tax.vectors.test.ts). Signatures come from `bun run tax:signoff apply --signer <name>`.
  */
 const GOV_URL = /^https:\/\/www\.gov\.uk\//;
-const KINDS: UkSelfAssessmentVectorKind[] = [
+const KINDS: Array<UkSelfAssessmentVectorKind> = [
   "tradingAllowance",
   "propertyAllowance",
   "paymentsOnAccount",

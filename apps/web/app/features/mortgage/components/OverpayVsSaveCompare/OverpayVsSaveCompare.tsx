@@ -15,7 +15,8 @@ import {
   Th,
   useTableSort,
 } from "@repo/ui";
-import { type FC, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import type { FC } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartTooltip, chartBarCursorProps } from "~/features/charts";
 import { OVERPAYMENT_RANGE } from "~/features/mortgage/components/OverpaymentSimulator";
@@ -65,7 +66,7 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
 }) => {
   const { formatCurrency } = useFormatCurrency();
   const reducedMotion = usePrefersReducedMotion();
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(":", "");
   const savingsRateNoteId = `overpay-compare-rate-note-${uid}`;
   const horizonNoteId = `overpay-compare-years-note-${uid}`;
   const isInterestOnly = mortgageType === "interest-only";

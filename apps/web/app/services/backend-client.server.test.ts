@@ -35,11 +35,15 @@ describe("backend-client.server", () => {
       if (url.includes("/v1/accounts")) {
         return Promise.resolve(jsonResponse([accountWithDetailsFixture]));
       }
-      if (url.includes("/v1/user-profile")) return Promise.resolve(jsonResponse(profileFixture));
+      if (url.includes("/v1/user-profile")) {
+        return Promise.resolve(jsonResponse(profileFixture));
+      }
       if (url.includes("/v1/budget-entries")) {
         return Promise.resolve(jsonResponse([budgetEntryFixture]));
       }
-      if (url.includes("/v1/tax-records")) return Promise.resolve(jsonResponse([taxRecordFixture]));
+      if (url.includes("/v1/tax-records")) {
+        return Promise.resolve(jsonResponse([taxRecordFixture]));
+      }
       if (url.includes("/v1/bank-connections")) {
         return Promise.resolve(jsonResponse([bankConnectionFixture]));
       }
@@ -57,7 +61,7 @@ describe("backend-client.server", () => {
     expect(snapshot.user.id).toBe("user_test");
     expect(snapshot.accounts.length).toBe(1);
     expect(snapshot.accountDetails.length).toBe(1);
-    expect(snapshot.userProfile?.annualSalary).toBe(65000);
+    expect(snapshot.userProfile?.annualSalary).toBe(65_000);
     // Optional endpoints default to empty when not requested
     expect(snapshot.budgetEntries).toEqual([]);
     expect(snapshot.taxRecords).toEqual([]);
@@ -222,7 +226,9 @@ describe("backend-client.server", () => {
   it("follows X-Next-Cursor on list reads", async () => {
     const second = { ...accountWithDetailsFixture, id: "a2b3c4d5-e6f7-4a8b-9c0d-1e2f3a4b5c6d" };
     globalThis.fetch = vi.fn().mockImplementation((url: string) => {
-      if (url.includes("/v1/accounts?cursor=p2")) return Promise.resolve(jsonResponse([second]));
+      if (url.includes("/v1/accounts?cursor=p2")) {
+        return Promise.resolve(jsonResponse([second]));
+      }
       if (url.includes("/v1/accounts")) {
         return Promise.resolve(
           jsonResponse([accountWithDetailsFixture], 200, { "X-Next-Cursor": "p2" }),
@@ -421,8 +427,11 @@ describe("signed client IP on backend calls (BE-07, M9)", () => {
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
-    if (saved === undefined) delete process.env[CLIENT_IP_KEY_ENV];
-    else process.env[CLIENT_IP_KEY_ENV] = saved;
+    if (saved === undefined) {
+      delete process.env[CLIENT_IP_KEY_ENV];
+    } else {
+      process.env[CLIENT_IP_KEY_ENV] = saved;
+    }
   });
 
   const sentHeaders = (i: number) =>
@@ -451,6 +460,8 @@ describe("signed client IP on backend calls (BE-07, M9)", () => {
     const opts = { schema: null, allowEmpty: true, accessToken: "t" } as const;
     await backendFetch("/accounts", opts);
     await runWithRequestId("req-12345678", () => backendFetch("/accounts", opts));
-    for (const i of [0, 1]) expect(sentHeaders(i)[CLIENT_IP_HEADER]).toBeUndefined();
+    for (const i of [0, 1]) {
+      expect(sentHeaders(i)[CLIENT_IP_HEADER]).toBeUndefined();
+    }
   });
 });

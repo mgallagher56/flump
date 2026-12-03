@@ -12,9 +12,9 @@ import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/
 
 interface Rows {
   profile: Record<string, unknown> | null;
-  accounts: Record<string, unknown>[];
-  details: Record<string, unknown>[];
-  budgetEntries: Record<string, unknown>[];
+  accounts: Array<Record<string, unknown>>;
+  details: Array<Record<string, unknown>>;
+  budgetEntries: Array<Record<string, unknown>>;
 }
 
 afterEach(() => {
@@ -79,9 +79,9 @@ describe("phone equals web: the engine's persona fixtures", () => {
     expectSameFigures(
       {
         profile: persona.profile as unknown as Record<string, unknown>,
-        accounts: persona.accounts as Record<string, unknown>[],
-        details: persona.details as Record<string, unknown>[],
-        budgetEntries: persona.budget as unknown as Record<string, unknown>[],
+        accounts: persona.accounts as Array<Record<string, unknown>>,
+        details: persona.details as Array<Record<string, unknown>>,
+        budgetEntries: persona.budget as unknown as Array<Record<string, unknown>>,
       },
       "2026-11-27T12:00:00Z",
     );
@@ -92,7 +92,7 @@ describe("phone equals web: the engine's persona fixtures", () => {
 const RENTER: Rows = {
   profile: {
     employmentType: "employed",
-    annualSalary: 32000,
+    annualSalary: 32_000,
     monthlyTakeHome: 2085,
     taxRegion: "ENGLAND",
     studentLoanPlans: ["PLAN_2"],
@@ -118,7 +118,7 @@ const RENTER: Rows = {
       balance: 1800,
       monthlyContribution: 60,
     },
-    { id: "r-sl", name: "Student loan", type: "Student Loan", balance: 38500 },
+    { id: "r-sl", name: "Student loan", type: "Student Loan", balance: 38_500 },
   ],
   details: [],
   budgetEntries: [
@@ -140,7 +140,7 @@ const RENTER: Rows = {
 const HOMEOWNER: Rows = {
   profile: {
     employmentType: "employed",
-    annualSalary: 58000,
+    annualSalary: 58_000,
     monthlyTakeHome: 3450,
     taxRegion: "ENGLAND",
     studentLoanPlans: [],
@@ -159,16 +159,16 @@ const HOMEOWNER: Rows = {
       balance: 7600,
       monthlyContribution: 200,
     },
-    { id: "h-isa", name: "Cash ISA", type: "Saving", balance: 10000, monthlyContribution: 100 },
-    { id: "h-home", name: "Home", type: "Property", balance: 310000 },
+    { id: "h-isa", name: "Cash ISA", type: "Saving", balance: 10_000, monthlyContribution: 100 },
+    { id: "h-home", name: "Home", type: "Property", balance: 310_000 },
     {
       id: "h-mort",
       name: "Residential mortgage",
       type: "Mortgage",
-      balance: 186000,
+      balance: 186_000,
       monthlyContribution: 1250,
     },
-    { id: "h-pen", name: "Workplace pension", type: "Pension", balance: 96000 },
+    { id: "h-pen", name: "Workplace pension", type: "Pension", balance: 96_000 },
     { id: "h-car", name: "Car loan", type: "Loan", balance: 8400, monthlyContribution: 265 },
     {
       id: "h-card",
@@ -231,7 +231,7 @@ describe("phone equals web: the e2e households", () => {
 const SAMPLE: Rows = {
   profile: {
     employmentType: "employed",
-    annualSalary: 41000,
+    annualSalary: 41_000,
     taxRegion: "ENGLAND",
     studentLoanPlans: ["PLAN_2"],
     pensionPercent: 6,
@@ -243,7 +243,7 @@ const SAMPLE: Rows = {
   accounts: [
     { id: "s-cur", name: "Current", type: "Current", balance: 900 },
     { id: "s-sav", name: "Saver", type: "Saving", balance: 4200, monthlyContribution: 250 },
-    { id: "s-isa", name: "Stocks ISA", type: "Investment", balance: 12000 },
+    { id: "s-isa", name: "Stocks ISA", type: "Investment", balance: 12_000 },
     {
       id: "s-loan",
       name: "Joint car loan",

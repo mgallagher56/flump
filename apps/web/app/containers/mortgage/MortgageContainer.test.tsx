@@ -43,23 +43,23 @@ const account = (overrides: Record<string, unknown> = {}) => ({
   id: "m1",
   name: "HSBC Fixed Mortgage",
   type: "Mortgage",
-  balance: -135400,
+  balance: -135_400,
   ...overrides,
 });
 
 // Balance only: the partial state.
 const defaultLoaderData = () => ({
   accounts: [account()],
-  accountDetails: [{ accountId: "m1", month: 6, year: 2026, value: -135400 }],
+  accountDetails: [{ accountId: "m1", month: 6, year: 2026, value: -135_400 }],
 });
 
 // Balance, rate, term and a home value: the complete state.
 const loaded = (overrides: Record<string, unknown> = {}) => ({
   accounts: [
     account({ interestRate: 4.5, termMonths: 240, ...overrides }),
-    { id: "home", name: "Home", type: "Property", balance: 350000 },
+    { id: "home", name: "Home", type: "Property", balance: 350_000 },
   ],
-  accountDetails: [{ accountId: "m1", month: 6, year: 2026, value: -135400 }],
+  accountDetails: [{ accountId: "m1", month: 6, year: 2026, value: -135_400 }],
   userProfile: {},
 });
 
@@ -110,28 +110,28 @@ const savedText = (container: HTMLElement) =>
 /** Old buy-to-let profile figures: migrated into accounts, and never read for figures now. */
 const OLD_BTL_PROFILE = {
   hasBuyToLet: true,
-  buyToLetMortgageBalance: 999999,
+  buyToLetMortgageBalance: 999_999,
   buyToLetMortgageRate: 9,
   buyToLetMortgageType: "repayment",
-  buyToLetPropertyValue: 111111,
+  buyToLetPropertyValue: 111_111,
   buyToLetMonthlyRental: 1200,
   buyToLetCount: 4,
 };
 
 /** A buy-to-let mortgage linked to its rental property (system audit slice 4). */
-const btlAccounts = (): Record<string, unknown>[] => [
+const btlAccounts = (): Array<Record<string, unknown>> => [
   {
     id: "b1",
     name: "Flat 2 mortgage",
     type: "Mortgage",
     accountSubtype: "btl_mortgage",
-    balance: -150000,
+    balance: -150_000,
     interestRate: 5,
     repaymentType: "interest-only",
     linkedAccountId: "r1",
     updatedAt: "2026-11-01T09:00:00.000Z",
   },
-  { id: "r1", name: "Flat 2", type: "Property", accountSubtype: "rental", balance: 250000 },
+  { id: "r1", name: "Flat 2", type: "Property", accountSubtype: "rental", balance: 250_000 },
 ];
 
 describe("<MortgageContainer />", () => {
@@ -259,13 +259,13 @@ describe("<MortgageContainer />", () => {
       loaderData = {
         accounts: [
           account({
-            balance: -186000,
+            balance: -186_000,
             interestRate: 4.5,
             termMonths: 218,
             monthlyContribution: 1250,
             fixedRateEndDate: "2099-07-01",
           }),
-          { id: "home", name: "Home", type: "Property", balance: 310000 },
+          { id: "home", name: "Home", type: "Property", balance: 310_000 },
         ],
         accountDetails: [],
         userProfile: {},
@@ -300,7 +300,7 @@ describe("<MortgageContainer />", () => {
       loaderData = {
         accounts: [
           account({ interestRate: 4.5, termMonths: 218, monthlyContribution: 1250 }),
-          { id: "home", name: "Home", type: "Property", balance: 350000 },
+          { id: "home", name: "Home", type: "Property", balance: 350_000 },
         ],
         accountDetails: [],
         userProfile: {},
@@ -366,7 +366,10 @@ describe("<MortgageContainer />", () => {
     });
 
     test("no separate housing cost card: the payment is in the strip", () => {
-      loaderData = { ...loaded(), userProfile: { housingStatus: "mortgage", annualSalary: 50000 } };
+      loaderData = {
+        ...loaded(),
+        userProfile: { housingStatus: "mortgage", annualSalary: 50_000 },
+      };
       const { queryByTestId } = customRender(<MortgageContainer />);
       expect(queryByTestId("housing-cost-card")).toBeNull();
     });
@@ -525,7 +528,7 @@ describe("<MortgageContainer />", () => {
       loaderData = {
         accounts: [
           account({ interestRate: 4.5, termMonths: 218, monthlyContribution: 1250 }),
-          { id: "home", name: "Home", type: "Property", balance: 350000 },
+          { id: "home", name: "Home", type: "Property", balance: 350_000 },
         ],
         accountDetails: [],
         userProfile: {},
@@ -606,7 +609,7 @@ describe("<MortgageContainer />", () => {
 
     test("each rental property's gross yield reads the rent linked to it in Self Assessment (L22)", () => {
       const start = getCurrentUKTaxYear().slice(0, 4);
-      const accounts = btlAccounts().map((a) => (a.id === "r1" ? { ...a, balance: 230000 } : a));
+      const accounts = btlAccounts().map((a) => (a.id === "r1" ? { ...a, balance: 230_000 } : a));
       loaderData = {
         accounts,
         accountDetails: [],
@@ -656,7 +659,7 @@ describe("<MortgageContainer />", () => {
             name: "BTL mortgage",
             type: "Mortgage",
             accountSubtype: "btl_mortgage",
-            balance: -200000,
+            balance: -200_000,
             interestRate: 5,
             // 180 months saved on the account = 15 years.
             termMonths: 180,
@@ -665,7 +668,7 @@ describe("<MortgageContainer />", () => {
         accountDetails: [],
         userProfile: {
           hasBuyToLet: true,
-          buyToLetMortgageBalance: 200000,
+          buyToLetMortgageBalance: 200_000,
           buyToLetMortgageRate: 5,
           buyToLetMortgageType: "interest-only",
         },
@@ -673,7 +676,7 @@ describe("<MortgageContainer />", () => {
       customRender(<MortgageContainer />);
       openZone();
       fireEvent.click(screen.getByRole("button", { name: /Starting figures/ }));
-      const years = screen.getAllByLabelText(/^Years left to try/) as HTMLInputElement[];
+      const years = screen.getAllByLabelText(/^Years left to try/) as Array<HTMLInputElement>;
       expect(years.map((el) => el.value)).toContain("15");
       expect(patches(fetchSpy)).toHaveLength(0);
     });
@@ -711,9 +714,11 @@ describe("<MortgageContainer />", () => {
       save();
       await findByText(/Saved repayment type, balance, interest rate and property value/);
       const mortgagePatch = patches(fetchSpy).find(([url]) => String(url).endsWith("/accounts/b1"));
-      if (!mortgagePatch) throw new Error("expected a PATCH of the buy-to-let mortgage");
+      if (!mortgagePatch) {
+        throw new Error("expected a PATCH of the buy-to-let mortgage");
+      }
       expect(JSON.parse(String((mortgagePatch[1] as RequestInit).body))).toEqual({
-        balance: -140000,
+        balance: -140_000,
         interestRate: 4.8,
         repaymentType: "repayment",
       });
@@ -721,8 +726,12 @@ describe("<MortgageContainer />", () => {
         '"2026-11-01T09:00:00.000Z"',
       );
       const rentalPatch = patches(fetchSpy).find(([url]) => String(url).endsWith("/accounts/r1"));
-      if (!rentalPatch) throw new Error("expected a PATCH of the rental property");
-      expect(JSON.parse(String((rentalPatch[1] as RequestInit).body))).toEqual({ balance: 260000 });
+      if (!rentalPatch) {
+        throw new Error("expected a PATCH of the rental property");
+      }
+      expect(JSON.parse(String((rentalPatch[1] as RequestInit).body))).toEqual({
+        balance: 260_000,
+      });
       // Nothing about buy to let goes to the profile any more.
       expect(patches(fetchSpy).some(([url]) => String(url).endsWith("/user-profile"))).toBe(false);
     });
@@ -746,12 +755,14 @@ describe("<MortgageContainer />", () => {
         ([url, init]) =>
           String(url) === "/api/accounts" && (init as RequestInit)?.method === "POST",
       );
-      if (!post) throw new Error("expected a POST of the rental property");
+      if (!post) {
+        throw new Error("expected a POST of the rental property");
+      }
       expect(JSON.parse(String((post[1] as RequestInit).body))).toEqual({
         name: "Buy-to-let property",
         type: "Property",
         accountSubtype: "rental",
-        balance: 260000,
+        balance: 260_000,
         ownership: "sole",
       });
       const link = patches(fetchSpy).find(
@@ -759,7 +770,9 @@ describe("<MortgageContainer />", () => {
           String(url).endsWith("/accounts/b1") &&
           "linkedAccountId" in JSON.parse(String((init as RequestInit).body)),
       );
-      if (!link) throw new Error("expected the mortgage to be linked to the new rental");
+      if (!link) {
+        throw new Error("expected the mortgage to be linked to the new rental");
+      }
       expect(JSON.parse(String((link[1] as RequestInit).body))).toEqual({
         linkedAccountId: ACCOUNT_ID,
       });
@@ -791,7 +804,7 @@ describe("<MortgageContainer />", () => {
         ...loaded(),
         accounts: [
           ...loaded().accounts,
-          account({ id: "m2", name: "Second charge", balance: -20000 }),
+          account({ id: "m2", name: "Second charge", balance: -20_000 }),
         ],
       };
       const fetchSpy = okFetch();
@@ -825,7 +838,7 @@ describe("<MortgageContainer />", () => {
         ...loaded(),
         accounts: [
           ...loaded().accounts,
-          account({ id: "m2", name: "Second charge", balance: -20000 }),
+          account({ id: "m2", name: "Second charge", balance: -20_000 }),
         ],
       };
       const { getByLabelText, container } = customRender(<MortgageContainer />);
@@ -845,7 +858,7 @@ describe("<MortgageContainer />", () => {
         ...loaded({ fixedRateEndDate: "2099-10-01" }),
         accounts: [
           ...loaded({ fixedRateEndDate: "2099-10-01" }).accounts,
-          account({ id: "m2", name: "Second charge", balance: -20000 }),
+          account({ id: "m2", name: "Second charge", balance: -20_000 }),
         ],
       };
       const fetchSpy = okFetch();
@@ -864,7 +877,9 @@ describe("<MortgageContainer />", () => {
         .filter(([url]) => String(url).includes("/accounts/"))
         .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
       expect(bodies.length).toBeGreaterThan(0);
-      for (const body of bodies) expect(body).not.toHaveProperty("fixedRateEndDate");
+      for (const body of bodies) {
+        expect(body).not.toHaveProperty("fixedRateEndDate");
+      }
     });
 
     test("saving stores the rate on the mortgage account and never sends unsupported profile fields", async () => {
@@ -882,7 +897,9 @@ describe("<MortgageContainer />", () => {
 
       const calls = patches(fetchSpy);
       const accountPatch = calls.find(([url]) => String(url).endsWith("/accounts/m1"));
-      if (!accountPatch) throw new Error("expected an account PATCH");
+      if (!accountPatch) {
+        throw new Error("expected an account PATCH");
+      }
       // E20-N9: the browser calls the same-origin proxy and never sends a bearer token.
       expect(String(accountPatch[0])).toBe("/api/accounts/m1");
       expect(JSON.stringify(accountPatch[1])).not.toMatch(/authorization|bearer/i);
@@ -891,7 +908,9 @@ describe("<MortgageContainer />", () => {
         termMonths: 218,
       });
       const profilePatch = calls.find(([url]) => String(url).endsWith("/user-profile"));
-      if (!profilePatch) throw new Error("expected a profile PATCH");
+      if (!profilePatch) {
+        throw new Error("expected a profile PATCH");
+      }
       const profileBody = JSON.parse(String((profilePatch[1] as RequestInit).body));
       // The repayment type lives on the account only (system audit leftovers, item 3).
       for (const key of [
@@ -918,7 +937,9 @@ describe("<MortgageContainer />", () => {
       save();
       await findAllByText(/monthly payment/);
       const call = patches(fetchSpy).find(([url]) => String(url).endsWith("/accounts/m1"));
-      if (!call) throw new Error("expected an account PATCH");
+      if (!call) {
+        throw new Error("expected an account PATCH");
+      }
       expect(JSON.parse(String((call[1] as RequestInit).body))).toMatchObject({
         monthlyContribution: 1300,
       });
@@ -942,7 +963,9 @@ describe("<MortgageContainer />", () => {
       save();
       await findAllByText(/monthly payment/);
       const call = patches(fetchSpy).find(([url]) => String(url).endsWith("/accounts/m1"));
-      if (!call) throw new Error("expected an account PATCH");
+      if (!call) {
+        throw new Error("expected an account PATCH");
+      }
       expect(JSON.parse(String((call[1] as RequestInit).body))).toMatchObject({
         monthlyContribution: null,
       });
@@ -977,7 +1000,9 @@ describe("<MortgageContainer />", () => {
       save();
       await findByText(/^Saved /);
       const accountPatch = patches(fetchSpy).find(([url]) => String(url).endsWith("/accounts/m1"));
-      if (!accountPatch) throw new Error("expected an account PATCH");
+      if (!accountPatch) {
+        throw new Error("expected an account PATCH");
+      }
       // The rate is already saved and the repayment type was not changed, so only the term is sent.
       expect(JSON.parse(String((accountPatch[1] as RequestInit).body))).toEqual({
         termMonths: 600,
@@ -1011,7 +1036,9 @@ describe("<MortgageContainer />", () => {
       await findAllByText(/fixed rate end date/);
       const bodyOf = () => {
         const call = patches(fetchSpy).find(([url]) => String(url).endsWith("/accounts/m1"));
-        if (!call) throw new Error("expected an account PATCH");
+        if (!call) {
+          throw new Error("expected an account PATCH");
+        }
         return JSON.parse(String((call[1] as RequestInit).body));
       };
       expect(bodyOf()).toEqual({ fixedRateEndDate: "2099-12-31" });
@@ -1113,9 +1140,11 @@ describe("<MortgageContainer />", () => {
       save();
       await findAllByText(/Saved balance/);
       const accountPatch = patches(fetchSpy).find(([url]) => String(url).endsWith("/accounts/m1"));
-      if (!accountPatch) throw new Error("expected an account PATCH");
+      if (!accountPatch) {
+        throw new Error("expected an account PATCH");
+      }
       expect(JSON.parse(String((accountPatch[1] as RequestInit).body))).toEqual({
-        balance: -130000,
+        balance: -130_000,
       });
       expect(savedText(container)).toContain("£130,000");
     });
@@ -1152,7 +1181,9 @@ describe("<MortgageContainer />", () => {
       save();
       await findByText("Saved interest rate");
       const accountPatch = patches(fetchSpy).find(([url]) => String(url).endsWith("/accounts/m1"));
-      if (!accountPatch) throw new Error("expected an account PATCH");
+      if (!accountPatch) {
+        throw new Error("expected an account PATCH");
+      }
       expect(JSON.parse(String((accountPatch[1] as RequestInit).body))).toEqual({
         interestRate: 4.6,
       });
@@ -1182,8 +1213,8 @@ describe("<MortgageContainer />", () => {
       loaderData = {
         ...loaded(),
         accountDetails: [
-          { accountId: "m1", month: 2, year: 2026, value: -137000 },
-          { accountId: "m1", month: 3, year: 2026, value: -135400 },
+          { accountId: "m1", month: 2, year: 2026, value: -137_000 },
+          { accountId: "m1", month: 3, year: 2026, value: -135_400 },
         ],
         userProfile: { updatedAt: "2026-10-01T09:00:00.000Z" },
       };
@@ -1229,18 +1260,18 @@ describe("<MortgageContainer />", () => {
 
   describe("loan to value for the onboarded homeowner (E16 PR 3 regression)", () => {
     const homeownerAccounts = [
-      { id: "cash", name: "Cash and emergency savings", type: "Saving", balance: 21000 },
-      { id: "pot", name: "Workplace and personal pension", type: "Pension", balance: 96000 },
+      { id: "cash", name: "Cash and emergency savings", type: "Saving", balance: 21_000 },
+      { id: "pot", name: "Workplace and personal pension", type: "Pension", balance: 96_000 },
       {
         id: "m1",
         name: "Residential Mortgage",
         type: "Mortgage",
-        balance: 186000,
+        balance: 186_000,
         interestRate: 4.5,
         termMonths: 300,
       },
     ];
-    const home = { id: "home", name: "Home (your estimate)", type: "Property", balance: 310000 };
+    const home = { id: "home", name: "Home (your estimate)", type: "Property", balance: 310_000 };
     const ltvStrip = (container: HTMLElement) =>
       container.querySelector("#mortgage-saved")?.textContent ?? "";
 
@@ -1257,8 +1288,8 @@ describe("<MortgageContainer />", () => {
     test("leaves buy-to-let out: still 60% with a BTL flat and BTL mortgage listed first", () => {
       loaderData = {
         accounts: [
-          { id: "btl-m", name: "BTL interest-only mortgage", type: "Mortgage", balance: 150000 },
-          { id: "btl", name: "Buy-to-let flat", type: "Property", balance: 235000 },
+          { id: "btl-m", name: "BTL interest-only mortgage", type: "Mortgage", balance: 150_000 },
+          { id: "btl", name: "Buy-to-let flat", type: "Property", balance: 235_000 },
           ...homeownerAccounts,
           home,
         ],
@@ -1273,7 +1304,7 @@ describe("<MortgageContainer />", () => {
       loaderData = {
         accounts: [
           ...homeownerAccounts,
-          { id: "m2", name: "Second charge", type: "Mortgage", balance: 31000 },
+          { id: "m2", name: "Second charge", type: "Mortgage", balance: 31_000 },
           home,
         ],
         accountDetails: [],
@@ -1288,7 +1319,7 @@ describe("<MortgageContainer />", () => {
       loaderData = {
         accounts: homeownerAccounts,
         accountDetails: [],
-        userProfile: { housingStatus: "mortgage", homeValue: 310000 },
+        userProfile: { housingStatus: "mortgage", homeValue: 310_000 },
       };
       const { container } = customRender(<MortgageContainer />);
       expect(ltvStrip(container)).not.toContain("60%");
@@ -1298,12 +1329,12 @@ describe("<MortgageContainer />", () => {
     // E34: the page works on the whole loan and whole property, whatever share the user counts.
     const jointMortgage = {
       ...homeownerAccounts[2],
-      balance: -200000,
+      balance: -200_000,
       ownership: "joint",
       sharePercent: 50,
     };
-    const jointHome = { ...home, balance: 400000, ownership: "joint", sharePercent: 50 };
-    const soleHome = { ...home, balance: 400000 };
+    const jointHome = { ...home, balance: 400_000, ownership: "joint", sharePercent: 50 };
+    const soleHome = { ...home, balance: 400_000 };
 
     test("a joint mortgage on a joint property: whole loan, whole value, and the simulator starts from the whole loan", () => {
       loaderData = {
@@ -1352,7 +1383,7 @@ describe("<MortgageContainer />", () => {
         accounts: [
           ...homeownerAccounts,
           home,
-          { id: "rental", name: "Rental flat", type: "Property", balance: 200000 },
+          { id: "rental", name: "Rental flat", type: "Property", balance: 200_000 },
         ],
         accountDetails: [],
         userProfile: { housingStatus: "mortgage" },
@@ -1383,10 +1414,10 @@ describe("<MortgageContainer />", () => {
   describe("home value and equity", () => {
     const posts = (fetchSpy: ReturnType<typeof vi.spyOn>) =>
       fetchSpy.mock.calls.filter(([, init]) => (init as RequestInit)?.method === "POST");
-    const bodyOf = (call: unknown[]) => JSON.parse(String((call[1] as RequestInit).body));
+    const bodyOf = (call: Array<unknown>) => JSON.parse(String((call[1] as RequestInit).body));
     const noHome = (overrides: Record<string, unknown> = {}) => ({
       accounts: [account({ interestRate: 4.5, termMonths: 240, ...overrides })],
-      accountDetails: [{ accountId: "m1", month: 6, year: 2026, value: -135400 }],
+      accountDetails: [{ accountId: "m1", month: 6, year: 2026, value: -135_400 }],
       userProfile: {},
     });
 
@@ -1452,8 +1483,10 @@ describe("<MortgageContainer />", () => {
       save();
       await findByText(/home value/);
       const call = patches(fetchSpy).find(([url]) => String(url).endsWith("/accounts/home"));
-      if (!call) throw new Error("expected a PATCH of the home account");
-      expect(bodyOf(call)).toEqual({ balance: 360000 });
+      if (!call) {
+        throw new Error("expected a PATCH of the home account");
+      }
+      expect(bodyOf(call)).toEqual({ balance: 360_000 });
       expect(new Headers((call[1] as RequestInit).headers).get("If-Match")).toBeTruthy();
       expect(posts(fetchSpy).some(([url]) => String(url).endsWith("/accounts"))).toBe(false);
     });
@@ -1569,9 +1602,11 @@ describe("<MortgageContainer />", () => {
       save();
       await findByText(/home value/);
       const call = patches(fetchSpy).find(([url]) => String(url).endsWith("/accounts/home"));
-      if (!call) throw new Error("expected a PATCH of the home account");
+      if (!call) {
+        throw new Error("expected a PATCH of the home account");
+      }
       // 360,000.456 to 2 decimal places: the third decimal is 6, so .45 rounds up to 360,000.46.
-      expect(bodyOf(call)).toEqual({ balance: 360000.46 });
+      expect(bodyOf(call)).toEqual({ balance: 360_000.46 });
     });
 
     test("a home added since the page loaded is updated, not added a second time", async () => {
@@ -1589,7 +1624,7 @@ describe("<MortgageContainer />", () => {
                 id: OTHER_HOME_ID,
                 name: "Home (your estimate)",
                 type: "Property",
-                balance: 290000,
+                balance: 290_000,
               },
             ]),
             { status: 200, headers: { "Content-Type": "application/json" } },
@@ -1605,8 +1640,10 @@ describe("<MortgageContainer />", () => {
       const call = patches(fetchSpy).find(([url]) =>
         String(url).endsWith(`/accounts/${OTHER_HOME_ID}`),
       );
-      if (!call) throw new Error("expected a PATCH of the home added elsewhere");
-      expect(bodyOf(call)).toEqual({ balance: 300000 });
+      if (!call) {
+        throw new Error("expected a PATCH of the home added elsewhere");
+      }
+      expect(bodyOf(call)).toEqual({ balance: 300_000 });
       expect(posts(fetchSpy).some(([url]) => String(url) === "/api/accounts")).toBe(false);
     });
 
@@ -1626,8 +1663,8 @@ describe("<MortgageContainer />", () => {
         if (url.pathname === "/api/accounts" && (init?.method ?? "GET") === "GET") {
           return new Response(
             JSON.stringify([
-              property("7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c41", "Home (your estimate)", 290000),
-              property("7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c42", "Rental flat", 200000),
+              property("7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c41", "Home (your estimate)", 290_000),
+              property("7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c42", "Rental flat", 200_000),
             ]),
             { status: 200, headers: { "Content-Type": "application/json" } },
           );
@@ -1675,12 +1712,14 @@ describe("<MortgageContainer />", () => {
       save();
       await findByText(/home value/);
       const call = posts(fetchSpy).find(([url]) => String(url) === "/api/accounts");
-      if (!call) throw new Error("expected a POST of the home account");
+      if (!call) {
+        throw new Error("expected a POST of the home account");
+      }
       expect(bodyOf(call)).toEqual({
         name: "Home (your estimate)",
         type: "Property",
         accountSubtype: "home",
-        balance: 300000,
+        balance: 300_000,
         ownership: "joint",
         sharePercent: 40,
       });
@@ -1690,7 +1729,9 @@ describe("<MortgageContainer />", () => {
           String(url).endsWith("/accounts/m1") &&
           "linkedAccountId" in JSON.parse(String((init as RequestInit).body)),
       );
-      if (!link) throw new Error("expected the mortgage to be linked to the new home");
+      if (!link) {
+        throw new Error("expected the mortgage to be linked to the new home");
+      }
       expect(bodyOf(link)).toEqual({ linkedAccountId: ACCOUNT_ID });
       expect(posts(fetchSpy).some(([url]) => String(url).includes("mortgage-with-property"))).toBe(
         false,
@@ -1716,7 +1757,7 @@ describe("<MortgageContainer />", () => {
         ...loaded(),
         accounts: [
           ...loaded().accounts,
-          { id: "home2", name: "Holiday cottage", type: "Property", balance: 150000 },
+          { id: "home2", name: "Holiday cottage", type: "Property", balance: 150_000 },
         ],
       };
       const fetchSpy = okFetch();
@@ -1746,7 +1787,7 @@ describe("<MortgageContainer />", () => {
         ...loaded({ linkedAccountId: "home2" }),
         accounts: [
           ...loaded({ linkedAccountId: "home2" }).accounts,
-          { id: "home2", name: "Cottage", type: "Property", balance: 400000 },
+          { id: "home2", name: "Cottage", type: "Property", balance: 400_000 },
         ],
       };
       const { container } = customRender(<MortgageContainer />);
@@ -1762,8 +1803,8 @@ describe("<MortgageContainer />", () => {
     test("a rental property is never offered as the home value (HM-3)", () => {
       loaderData = noHome();
       loaderData.accounts = [
-        ...(loaderData.accounts as unknown[]),
-        { id: "r1", name: "Flat 2", type: "Property", accountSubtype: "rental", balance: 200000 },
+        ...(loaderData.accounts as Array<unknown>),
+        { id: "r1", name: "Flat 2", type: "Property", accountSubtype: "rental", balance: 200_000 },
       ];
       const { container } = customRender(<MortgageContainer />);
       expect(container.querySelector("[data-testid='mortgage-equity']")).toBeNull();
@@ -1822,7 +1863,9 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       // One reload from the profile save (useUserProfile) and one from the page.
       expect(mockRevalidate).toHaveBeenCalledTimes(2);
       const profilePatch = patches(fetchSpy).find(([url]) => String(url).endsWith("/user-profile"));
-      if (!profilePatch) throw new Error("expected a profile PATCH");
+      if (!profilePatch) {
+        throw new Error("expected a profile PATCH");
+      }
       expect(JSON.parse(String((profilePatch[1] as RequestInit).body))).toEqual({
         hasMortgage: true,
       });
@@ -1949,7 +1992,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
           account({
             id: "m2",
             name: "Second charge",
-            balance: -20000,
+            balance: -20_000,
             interestRate: 3,
             termMonths: 300,
             monthlyContribution: 400,
@@ -2019,7 +2062,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = {
         accounts: [account({ balance: 0, interestRate: 4.5, termMonths: 240 })],
         accountDetails: [],
-        userProfile: { mortgageBalance: 120000 },
+        userProfile: { mortgageBalance: 120_000 },
       };
       const { container } = customRender(<MortgageContainer />);
       expect(container.querySelector("[data-tone='hero']")?.textContent).toContain("£120,000");
@@ -2101,7 +2144,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
         accounts: [
           mortgage,
           { ...rental, name: "   " },
-          { id: "r2", type: "Property", accountSubtype: "rental", balance: 180000 },
+          { id: "r2", type: "Property", accountSubtype: "rental", balance: 180_000 },
         ],
         accountDetails: [],
         userProfile: {},
@@ -2155,10 +2198,10 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = {
         ...loaded(),
         accountDetails: [
-          { accountId: "m1", month: 3, year: 2026, value: -135400 },
-          { accountId: "m1", month: 12, year: 2025, value: -137000 },
-          { accountId: "m1", month: 1, year: 2026, value: -136200 },
-          { accountId: "home", month: 9, year: 2026, value: 350000 },
+          { accountId: "m1", month: 3, year: 2026, value: -135_400 },
+          { accountId: "m1", month: 12, year: 2025, value: -137_000 },
+          { accountId: "m1", month: 1, year: 2026, value: -136_200 },
+          { accountId: "home", month: 9, year: 2026, value: 350_000 },
         ],
       };
       const { container } = customRender(<MortgageContainer />);
@@ -2286,7 +2329,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       const withPayment = () => ({
         accounts: [
           account({ interestRate: 4.5, termMonths: 240, monthlyContribution: 1250 }),
-          { id: "home", name: "Home", type: "Property", balance: 350000 },
+          { id: "home", name: "Home", type: "Property", balance: 350_000 },
         ],
         accountDetails: [],
         userProfile: {},
@@ -2318,7 +2361,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
         account({
           id: "m2",
           name: "Second charge",
-          balance: -20000,
+          balance: -20_000,
           interestRate: 3,
           termMonths: 300,
         }),
@@ -2340,10 +2383,10 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
     });
 
     test("choosing an account missing one figure asks for it, never keeping the first account's", () => {
-      const cases: [Record<string, unknown>, string][] = [
+      const cases: Array<[Record<string, unknown>, string]> = [
         [{ balance: 0, interestRate: 3, termMonths: 300 }, "balance"],
-        [{ balance: -20000, termMonths: 300 }, "interest rate"],
-        [{ balance: -20000, interestRate: 3 }, "years left"],
+        [{ balance: -20_000, termMonths: 300 }, "interest rate"],
+        [{ balance: -20_000, interestRate: 3 }, "years left"],
       ];
       for (const [figures, missing] of cases) {
         loaderData = {
@@ -2515,7 +2558,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
                 name: "Home (your estimate)",
                 type: "Property",
                 accountSubtype: "home",
-                balance: 290000,
+                balance: 290_000,
               },
             ]),
             { status: 200, headers: { "Content-Type": "application/json" } },
@@ -2559,16 +2602,16 @@ describe("firstResidentialFigures (P61)", () => {
     // Balance -£135,400 is read as £135,400 owed; 240 months = 20 years; rate 4.5% as saved.
     expect(firstResidentialFigures(accounts as never, accountDetails as never, 0)).toEqual({
       accountId: "m1",
-      loanAmount: 135400,
+      loanAmount: 135_400,
       interestRate: 4.5,
       remainingTerm: 20,
     });
   });
 
   test("keeps the profile balance and leaves rate and term empty with no account", () => {
-    expect(firstResidentialFigures([] as never, [] as never, 90000)).toEqual({
+    expect(firstResidentialFigures([] as never, [] as never, 90_000)).toEqual({
       accountId: null,
-      loanAmount: 90000,
+      loanAmount: 90_000,
       interestRate: 0,
       remainingTerm: 0,
     });

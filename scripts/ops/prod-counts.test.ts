@@ -24,7 +24,7 @@ describe("prod-counts.sql (static)", () => {
 
   test("never selects token values or timestamps", () => {
     const code = SQL.split("\n")
-      .filter((line) => !line.trimStart().startsWith("--") && !line.startsWith("\\echo"))
+      .filter((line) => !line.trimStart().startsWith("--") && !line.startsWith(String.raw`\echo`))
       .join("\n");
     // Token columns appear only as `<column> IS NOT NULL` filters.
     const uses = [...code.matchAll(/\b(access_token|refresh_token|token_hash)\b(?! IS NOT NULL)/g)];
@@ -52,7 +52,9 @@ describe.skipIf(!DB_TESTS_ENABLED)("prod-counts.sql (real Postgres)", () => {
     expect(result.exitCode).toBe(0);
     const lines = result.stdout.split("\n");
     const actual = await withClient(tableCounts);
-    for (const [table, n] of Object.entries(actual)) expect(lines).toContain(`${table}|${n}`);
+    for (const [table, n] of Object.entries(actual)) {
+      expect(lines).toContain(`${table}|${n}`);
+    }
 
     // status|rows|with access_token|with refresh_token (owner rows plus one mock row)
     expect(lines).toContain("connected|2|2|1");
@@ -67,7 +69,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("prod-counts.sql (real Postgres)", () => {
 
   test("owner and mock sections count the right rows", () => {
     const out = run().stdout;
-    const section = (title: string): string[] => {
+    const section = (title: string): Array<string> => {
       const after = out.split(title)[1] ?? "";
       return after.split("\n==")[0].split("\n").filter(Boolean).slice(0);
     };

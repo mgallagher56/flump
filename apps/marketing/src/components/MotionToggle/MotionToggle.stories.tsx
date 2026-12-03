@@ -25,8 +25,11 @@ const play: Story["play"] = async ({ canvasElement }) => {
     await userEvent.keyboard("{Enter}");
     await expect(button).toHaveAttribute("aria-pressed", "false");
   } finally {
-    if (before === null) root.removeAttribute("data-motion");
-    else root.setAttribute("data-motion", before);
+    if (before === null) {
+      root.removeAttribute("data-motion");
+    } else {
+      root.setAttribute("data-motion", before);
+    }
     try {
       localStorage.removeItem("flump-motion");
     } catch {

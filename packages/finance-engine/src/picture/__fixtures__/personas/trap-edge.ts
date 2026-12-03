@@ -20,11 +20,11 @@ function employee(annualSalary: number): ProfileFacts {
  * reaches zero and the last pound inside the trap.
  */
 export const trapEdgeVariants = {
-  at100k: employee(100000),
-  at112570: employee(112570),
-  at125140: employee(125140),
+  at100k: employee(100_000),
+  at112570: employee(112_570),
+  at125140: employee(125_140),
   /** One pound above the trap: the additional rate begins. */
-  at125141: employee(125141),
+  at125141: employee(125_141),
 } satisfies Record<string, ProfileFacts>;
 
 export const trapEdge: PersonaFixture = {

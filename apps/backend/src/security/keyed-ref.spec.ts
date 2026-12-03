@@ -114,7 +114,7 @@ describe("deployed environment with no key (process-local root)", () => {
     vi.restoreAllMocks();
   });
 
-  const deployedEnvs: Record<string, string | undefined>[] = [
+  const deployedEnvs: Array<Record<string, string | undefined>> = [
     { NODE_ENV: "production" },
     { RAILWAY_ENVIRONMENT: "production" },
     { NODE_ENV: "development", RAILWAY_SERVICE_ID: "svc" },
@@ -129,7 +129,9 @@ describe("deployed environment with no key (process-local root)", () => {
       expect(mod.logUserRef(USER, env)).toMatch(/^[0-9a-f]{16}$/);
     }
     const [first, ...rest] = deployedEnvs.map((env) => mod.rateLimitStorageKey("x|1", env));
-    for (const key of rest) expect(key).toBe(first);
+    for (const key of rest) {
+      expect(key).toBe(first);
+    }
   });
 
   it("differs from the public dev root and from a configured key", async () => {

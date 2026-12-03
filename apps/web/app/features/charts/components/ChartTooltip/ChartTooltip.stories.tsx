@@ -24,7 +24,9 @@ import { ChartTooltip } from "./ChartTooltip";
 import { chartKitDemoFrame } from "./ChartTooltip.styles";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const ACTUAL = [21400, 23100, 24800, 27200, 29900, 31500, 34800, 38200, 41100, 44600, 46900, 48250];
+const ACTUAL = [
+  21_400, 23_100, 24_800, 27_200, 29_900, 31_500, 34_800, 38_200, 41_100, 44_600, 46_900, 48_250,
+];
 const PROJECTION_FROM = 9;
 
 const data = MONTHS.map((month, i) => ({

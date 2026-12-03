@@ -1,11 +1,13 @@
 import { CHECK_IN_DAYS } from "@flump/finance-engine/check-in";
 import {
-  type NetWorthChoicesAvailable,
   netWorthBasisFromProfile,
   netWorthChoicesAvailable,
 } from "@flump/finance-engine/net-worth";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Linking, type ScrollViewInstance, View } from "react-native";
+import type { NetWorthChoicesAvailable } from "@flump/finance-engine/net-worth";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { Linking, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { ErrorState } from "../../components/ErrorState";
@@ -24,10 +26,12 @@ import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { checkInDayLabel, PROFILE, SAVE } from "../../copy/settings";
 import { useAccounts } from "../../data/checkIn";
 import { classifyApiError } from "../../data/problems";
-import { type AppProfile, useProfile } from "../../data/profile";
+import { useProfile } from "../../data/profile";
+import type { AppProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useShownOnline } from "../../features/offline/useShownOnline";
-import { type ProfileSaves, useProfileSaves } from "../../features/settings/useProfileSaves";
+import { useProfileSaves } from "../../features/settings/useProfileSaves";
+import type { ProfileSaves } from "../../features/settings/useProfileSaves";
 import { isPageEnabled, withSelfAssessment } from "../../navigation/pageSwitches";
 import type { WebLink } from "../../navigation/shell";
 import { NotSetUp } from "../NotSetUp";
@@ -79,7 +83,9 @@ export function SettingsProfile({
   // Opened offline it says so; already open when the connection drops, the page stays with what was
   // typed, and nothing is sent until the connection is back (E12 S7 follow-up).
   const shownOnline = useShownOnline(offline);
-  if (offline && !shownOnline) return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
+  if (offline && !shownOnline) {
+    return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
+  }
   if (profile.isError && profile.data === undefined) {
     const problem = classifyApiError(profile.error);
     const retry = () => void profile.refetch();
@@ -179,7 +185,9 @@ function ProfileForm({
         choices={choices}
         saves={saves}
         onLayoutY={(y) => {
-          if (focus !== "netWorth" || scrolled.current) return;
+          if (focus !== "netWorth" || scrolled.current) {
+            return;
+          }
           scrolled.current = true;
           scroll.current?.scrollTo({ y, animated: false });
         }}
@@ -264,13 +272,19 @@ function NameField({
   const editing = useRef(false);
   // A save, a failure or a fresh read shows the saved name again, unless it is being typed.
   useEffect(() => {
-    if (!editing.current) setText(saved ?? "");
+    if (!editing.current) {
+      setText(saved ?? "");
+    }
   }, [saved]);
   // Submitting with the keyboard also leaves the field: one edit saves once, on whichever is first.
   const leave = async () => {
-    if (!editing.current) return;
+    if (!editing.current) {
+      return;
+    }
     // Offline: the typed name stays, still being edited, and is saved when the field is next left.
-    if (saves.offline) return;
+    if (saves.offline) {
+      return;
+    }
     editing.current = false;
     const value = text.trim() || null;
     if (value === saved) {
@@ -278,7 +292,9 @@ function NameField({
       return;
     }
     const ok = await saves.save("details", { [field]: value });
-    if (!ok) setText(saved ?? "");
+    if (!ok) {
+      setText(saved ?? "");
+    }
   };
   return (
     <FormField label={label}>
@@ -337,7 +353,9 @@ function NetWorthChoices({
   const basis = useMemo(() => netWorthBasisFromProfile(profile), [profile]);
   const showProperty = choices?.property ?? true;
   const showStudentLoan = choices?.studentLoan ?? true;
-  if (!showProperty && !showStudentLoan) return null;
+  if (!showProperty && !showStudentLoan) {
+    return null;
+  }
   const busy = saves.busy.has("netWorth");
   const property = saves.pending.netWorthCountsProperty ?? basis.countProperty;
   const studentLoan = saves.pending.netWorthCountsStudentLoan ?? basis.countStudentLoan;

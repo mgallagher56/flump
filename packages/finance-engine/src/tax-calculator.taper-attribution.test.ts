@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { calculateUKTax, type TaxRecordFields } from "./tax-calculator.js";
+import { calculateUKTax } from "./tax-calculator.js";
+import type { TaxRecordFields } from "./tax-calculator.js";
 
 /**
  * Which line carries the Personal Allowance that savings and dividends take away.
@@ -58,14 +59,14 @@ describe.each(YEARS)("allowance lost to savings and dividends, %s", (year) => {
     const r = calculateUKTax(
       year,
       [record(year, "savings", "savings_interest", "income", 2000)],
-      120000,
+      120_000,
       100,
     );
-    expect(r.payeTaxDue).toBe(39432);
+    expect(r.payeTaxDue).toBe(39_432);
     expect(r.seTaxDue).toBe(0);
     expect(r.allowanceTaperTaxDue).toBe(400);
     expect(r.savingsTaxDue).toBe(600);
-    expect(r.totalIncomeTaxDue).toBe(40432);
+    expect(r.totalIncomeTaxDue).toBe(40_432);
     expect(r.netAdditionalTaxToPay).toBe(1000);
   });
 
@@ -79,18 +80,18 @@ describe.each(YEARS)("allowance lost to savings and dividends, %s", (year) => {
     const r = calculateUKTax(
       year,
       [
-        record(year, "rental", "rental_income", "income", 11000),
+        record(year, "rental", "rental_income", "income", 11_000),
         record(year, "rental", "repairs_maintenance", "expense", 1000),
         record(year, "savings", "savings_interest", "income", 2000),
       ],
-      120000,
+      120_000,
       100,
     );
     expect(r.seTaxDue).toBe(0);
     expect(r.allowanceTaperTaxDue).toBe(400);
     expect(r.rentalPropertyTaxDueBeforeCredit).toBe(5171);
     expect(r.savingsTaxDue).toBe(600);
-    expect(r.totalIncomeTaxDue).toBe(45603);
+    expect(r.totalIncomeTaxDue).toBe(45_603);
   });
 
   it("dividends take the allowance: salary 110,000, dividends 10,000", () => {
@@ -103,14 +104,14 @@ describe.each(YEARS)("allowance lost to savings and dividends, %s", (year) => {
     //   35.75% in 2026/27; GOV.UK "Tax on dividends"): 3,206.25 or 3,396.25. Not changed here.
     const r = calculateUKTax(
       year,
-      [record(year, "savings", "dividend_income", "income", 10000)],
-      110000,
+      [record(year, "savings", "dividend_income", "income", 10_000)],
+      110_000,
       100,
     );
-    expect(r.payeTaxDue).toBe(33432);
+    expect(r.payeTaxDue).toBe(33_432);
     expect(r.seTaxDue).toBe(0);
     expect(r.allowanceTaperTaxDue).toBe(2000);
-    expect(r.totalIncomeTaxDue - r.dividendTaxDue).toBe(35432);
+    expect(r.totalIncomeTaxDue - r.dividendTaxDue).toBe(35_432);
     expect(r.dividendTaxDue).toBeCloseTo(year === "2025/26" ? 3206.25 : 3396.25, 2);
   });
 
@@ -129,25 +130,25 @@ describe.each(YEARS)("allowance lost to savings and dividends, %s", (year) => {
     const r = calculateUKTax(
       year,
       [
-        record(year, "self-employed", "self_employed_income", "income", 21000),
+        record(year, "self-employed", "self_employed_income", "income", 21_000),
         record(year, "self-employed", "office_costs", "expense", 1000),
         record(year, "savings", "savings_interest", "income", 5000),
       ],
-      90000,
+      90_000,
       100,
     );
-    expect(r.payeTaxDue).toBe(23432);
-    expect(r.seTaxDue).toBe(10000);
+    expect(r.payeTaxDue).toBe(23_432);
+    expect(r.seTaxDue).toBe(10_000);
     expect(r.allowanceTaperTaxDue).toBe(1000);
     expect(r.savingsTaxDue).toBe(1800);
-    expect(r.totalIncomeTaxDue).toBe(34432 + 1800);
+    expect(r.totalIncomeTaxDue).toBe(34_432 + 1800);
   });
 
   it("below the taper the line is 0: salary 50,000, savings 2,000", () => {
     const r = calculateUKTax(
       year,
       [record(year, "savings", "savings_interest", "income", 2000)],
-      50000,
+      50_000,
       100,
     );
     expect(r.allowanceTaperTaxDue).toBe(0);

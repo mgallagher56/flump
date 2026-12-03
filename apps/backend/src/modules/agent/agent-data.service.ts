@@ -1,34 +1,24 @@
 import {
   budgetEntryFromRow,
-  type NetWorthBasis,
   netWorthBasisFromProfile,
-  type ProfileFacts,
   profileFactsFromProfile,
-  type RawAccount,
   userProfileToSavedBaseline,
   workplacePensionFromProfile,
 } from "@flump/finance-engine";
-import {
-  type AccountCoverage,
-  type AccountSnapshotRow,
-  type McpFinancialData,
-  type McpTaxRecord,
-  type McpUserDataProvider,
-  type MonthRange,
-  monthLabel,
-  parseMonth,
+import type { NetWorthBasis, ProfileFacts, RawAccount } from "@flump/finance-engine";
+import { monthLabel, parseMonth } from "@flump/mcp";
+import type {
+  AccountCoverage,
+  AccountSnapshotRow,
+  McpFinancialData,
+  McpTaxRecord,
+  McpUserDataProvider,
+  MonthRange,
 } from "@flump/mcp";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import {
-  Between,
-  Brackets,
-  type FindOptionsSelect,
-  type FindOptionsWhere,
-  LessThanOrEqual,
-  MoreThanOrEqual,
-  Repository,
-} from "typeorm";
+import { Between, Brackets, LessThanOrEqual, MoreThanOrEqual, Repository } from "typeorm";
+import type { FindOptionsSelect, FindOptionsWhere } from "typeorm";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -95,7 +85,7 @@ interface RawCoverageRow {
   first: number | string;
   last: number | string;
   recorded: number | string;
-  sources: string[] | string;
+  sources: Array<string> | string;
 }
 
 interface RawGapRow {
@@ -105,13 +95,17 @@ interface RawGapRow {
 }
 
 /** node-postgres returns varchar[] as an array; accept the "{a,b}" text form too. */
-function parsePgArray(value: string[] | string | null | undefined): string[] {
-  if (Array.isArray(value)) return value.map(String);
-  if (typeof value !== "string") return [];
+function parsePgArray(value: Array<string> | string | null | undefined): Array<string> {
+  if (Array.isArray(value)) {
+    return value.map(String);
+  }
+  if (typeof value !== "string") {
+    return [];
+  }
   return value
-    .replace(/^\{|\}$/g, "")
+    .replaceAll(/^\{|\}$/g, "")
     .split(",")
-    .map((v) => v.replace(/^"|"$/g, ""))
+    .map((v) => v.replaceAll(/^"|"$/g, ""))
     .filter((v) => v.length > 0);
 }
 
@@ -150,7 +144,7 @@ export class AgentDataService implements McpUserDataProvider {
   // --- Ranged reads for the MCP query tools (E17 re-plan PR B) ---------------------------------
   // Each one filters by the caller's user id in SQL; none loads the whole history to filter here.
 
-  async getAccounts(userId: string): Promise<RawAccount[]> {
+  async getAccounts(userId: string): Promise<Array<RawAccount>> {
     const accounts = await this.accountRepository.find({
       where: { userId },
       select: ACCOUNT_COLUMNS,
@@ -187,25 +181,31 @@ export class AgentDataService implements McpUserDataProvider {
 
   async getAccountSnapshots(
     userId: string,
-    range: MonthRange & { accountIds?: readonly string[] },
-  ): Promise<AccountSnapshotRow[]> {
+    range: MonthRange & { accountIds?: ReadonlyArray<string> },
+  ): Promise<Array<AccountSnapshotRow>> {
     const from = parseMonth(range.from);
     const to = parseMonth(range.to);
-    if (from === null || to === null || from > to) return [];
-    if (range.accountIds && range.accountIds.length === 0) return [];
-    const params: unknown[] = [userId, from, to];
+    if (from === null || to === null || from > to) {
+      return [];
+    }
+    if (range.accountIds && range.accountIds.length === 0) {
+      return [];
+    }
+    const params: Array<unknown> = [userId, from, to];
     let accounts = "";
     if (range.accountIds) {
       const ids = [...new Set(range.accountIds.filter((id) => UUID_PATTERN.test(id)))].map((id) =>
         id.toLowerCase(),
       );
-      if (ids.length === 0) return [];
+      if (ids.length === 0) {
+        return [];
+      }
       params.push(ids);
       accounts = ' AND d."account_id" = ANY($4::uuid[])';
     }
     const columns = `d."account_id" AS "accountId", d."year", d."month", d."value", d."source"`;
     // In-range rows, plus each account's latest row before the range (the carry-forward seed).
-    const rows: RawSnapshotRow[] = await this.accountDetailRepository.query(
+    const rows: Array<RawSnapshotRow> = await this.accountDetailRepository.query(
       `SELECT ${columns} ${ownedDetails(`${accounts} AND ${MONTH_INDEX} BETWEEN $2 AND $3`)}
        UNION ALL
        SELECT * FROM (
@@ -224,16 +224,16 @@ export class AgentDataService implements McpUserDataProvider {
     }));
   }
 
-  async getDataCoverage(userId: string): Promise<AccountCoverage[]> {
+  async getDataCoverage(userId: string): Promise<Array<AccountCoverage>> {
     const owned = `SELECT d."account_id", ${MONTH_INDEX} AS idx, d."source" ${ownedDetails()}`;
-    const summary: RawCoverageRow[] = await this.accountDetailRepository.query(
+    const summary: Array<RawCoverageRow> = await this.accountDetailRepository.query(
       `SELECT r."account_id" AS "accountId", MIN(r.idx)::int AS "first", MAX(r.idx)::int AS "last",
               COUNT(*)::int AS "recorded", array_agg(DISTINCT r."source") AS "sources"
          FROM (${owned}) r
         GROUP BY r."account_id"`,
       [userId],
     );
-    const gaps: RawGapRow[] = await this.accountDetailRepository.query(
+    const gaps: Array<RawGapRow> = await this.accountDetailRepository.query(
       `SELECT g."account_id" AS "accountId", g."prev" + 1 AS "from", g.idx - 1 AS "to"
          FROM (
            SELECT t.*, ROW_NUMBER() OVER (PARTITION BY t."account_id" ORDER BY t.idx) AS rn
@@ -248,7 +248,7 @@ export class AgentDataService implements McpUserDataProvider {
         ORDER BY g."account_id", g.idx`,
       [userId],
     );
-    const gapsByAccount = new Map<string, MonthRange[]>();
+    const gapsByAccount = new Map<string, Array<MonthRange>>();
     for (const g of gaps) {
       const list = gapsByAccount.get(String(g.accountId)) ?? [];
       list.push({ from: monthLabel(Number(g.from)), to: monthLabel(Number(g.to)) });
@@ -267,8 +267,10 @@ export class AgentDataService implements McpUserDataProvider {
   async getTaxRecords(
     userId: string,
     range: { fromDate: string; toDate: string },
-  ): Promise<McpTaxRecord[]> {
-    if (!ISO_DATE.test(range.fromDate) || !ISO_DATE.test(range.toDate)) return [];
+  ): Promise<Array<McpTaxRecord>> {
+    if (!ISO_DATE.test(range.fromDate) || !ISO_DATE.test(range.toDate)) {
+      return [];
+    }
     const rows = await this.taxRecordRepository
       .createQueryBuilder("t")
       .select(MCP_TAX_RECORD_SELECT)
@@ -362,8 +364,12 @@ export class AgentDataService implements McpUserDataProvider {
     },
   ) {
     const where: FindOptionsWhere<Transaction> = { userId };
-    if (filters.accountId) where.accountId = filters.accountId;
-    if (filters.category) where.category = filters.category;
+    if (filters.accountId) {
+      where.accountId = filters.accountId;
+    }
+    if (filters.category) {
+      where.category = filters.category;
+    }
 
     if (filters.startDate && filters.endDate) {
       where.timestamp = Between(new Date(filters.startDate), new Date(filters.endDate));

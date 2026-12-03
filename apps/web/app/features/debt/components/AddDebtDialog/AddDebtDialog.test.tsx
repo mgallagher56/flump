@@ -357,7 +357,7 @@ describe("AddDebtDialog in edit mode", () => {
     it("starts from the whole stored payment and says it is the whole", () => {
       customRender(<AddDebtDialog debt={jointLoan} isOpen onAddDebt={vi.fn()} onClose={vi.fn()} />);
       const minimum = screen.getByLabelText(/^Minimum payment each month/) as HTMLInputElement;
-      expect(minimum.value.replace(/[^0-9.]/g, "")).toBe("300");
+      expect(minimum.value.replaceAll(/[^0-9.]/g, "")).toBe("300");
       expect(
         screen.getByText("This is the whole monthly payment. Your share is 50% of it."),
       ).toBeDefined();

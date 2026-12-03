@@ -3,27 +3,18 @@ import {
   durations,
   fontSizes,
   light,
-  type NativeTheme,
   radii,
   sizes,
   spacing,
   textStyles,
 } from "@flump/tokens/native";
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import { Appearance, AppState, type ColorSchemeName } from "react-native";
-import {
-  memoryThemePreferenceStore,
-  type ThemePreference,
-  type ThemePreferenceStore,
-} from "../../device/themePreference";
+import type { NativeTheme } from "@flump/tokens/native";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { Appearance, AppState } from "react-native";
+import type { ColorSchemeName } from "react-native";
+import { memoryThemePreferenceStore } from "../../device/themePreference";
+import type { ThemePreference, ThemePreferenceStore } from "../../device/themePreference";
 
 type ColorScheme = "light" | "dark";
 
@@ -103,7 +94,9 @@ function useSystemScheme(): [ColorSchemeName | null, () => void] {
   useEffect(() => {
     const appearance = Appearance.addChangeListener(({ colorScheme }) => setScheme(colorScheme));
     const appState = AppState.addEventListener("change", (state) => {
-      if (state === "active") setScheme(Appearance.getColorScheme());
+      if (state === "active") {
+        setScheme(Appearance.getColorScheme());
+      }
     });
     return () => {
       appearance.remove();
@@ -118,7 +111,9 @@ function useSystemScheme(): [ColorSchemeName | null, () => void] {
  * for System removes the override and follows the phone again.
  */
 function applyToPlatform(preference: ThemePreference) {
-  if (typeof Appearance.setColorScheme !== "function") return;
+  if (typeof Appearance.setColorScheme !== "function") {
+    return;
+  }
   Appearance.setColorScheme(preference === "system" ? "auto" : preference);
 }
 
@@ -136,10 +131,14 @@ export function ThemeProvider({ children, scheme, textScale = 1, store }: ThemeP
   const resolved: ColorScheme = scheme ?? followed;
   // Only the provider that follows the choice tells the platform; a forced preview does not.
   useEffect(() => {
-    if (scheme) return;
+    if (scheme) {
+      return;
+    }
     applyToPlatform(preference);
     // Back to System: React Native now reports the phone's own setting again.
-    if (preference === "system") rereadSystem();
+    if (preference === "system") {
+      rereadSystem();
+    }
   }, [preference, scheme, rereadSystem]);
   const setPreference = useCallback(
     (next: ThemePreference) => {
@@ -162,12 +161,16 @@ export function ThemeProvider({ children, scheme, textScale = 1, store }: ThemeP
 /** The colour theme choice: System, Light or Dark, and the way to change it. */
 export function useThemeChoice(): ThemeChoice {
   const choice = useContext(ThemeChoiceContext);
-  if (!choice) throw new Error("useThemeChoice must be used inside ThemeProvider");
+  if (!choice) {
+    throw new Error("useThemeChoice must be used inside ThemeProvider");
+  }
   return choice;
 }
 
 export function useTheme(): Theme {
   const theme = useContext(ThemeContext);
-  if (!theme) throw new Error("useTheme must be used inside ThemeProvider");
+  if (!theme) {
+    throw new Error("useTheme must be used inside ThemeProvider");
+  }
   return theme;
 }

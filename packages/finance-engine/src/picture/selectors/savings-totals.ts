@@ -44,9 +44,13 @@ export function selectSavingsTotals(snapshot: PortfolioSnapshot): SavingsTotals 
  * No balance, or any account with no saved rate, means no rate: never a substituted default.
  * Rounded to 2 decimal places, as PortfolioSnapshot.getWeightedSavingsRate rounds.
  */
-function weightedRateOf(accounts: readonly ResolvedAccount[], balance: number): number | null {
-  if (balance <= 0) return null;
-  if (accounts.some((a) => !a.interestRateKnown)) return null;
+function weightedRateOf(accounts: ReadonlyArray<ResolvedAccount>, balance: number): number | null {
+  if (balance <= 0) {
+    return null;
+  }
+  if (accounts.some((a) => !a.interestRateKnown)) {
+    return null;
+  }
   const weightedSum = accounts.reduce((sum, a) => sum + a.nominalBalance * a.interestRate, 0);
   return Math.round((weightedSum / balance) * 100) / 100;
 }

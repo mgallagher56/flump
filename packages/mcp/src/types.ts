@@ -39,9 +39,9 @@ export interface AccountCoverage {
   lastMonth: string;
   recordedMonths: number;
   /** Runs of months with no row between the first and last recorded month, inclusive bounds. */
-  gaps: MonthRange[];
+  gaps: Array<MonthRange>;
   /** Distinct sources of the account's rows, sorted. */
-  sources: string[];
+  sources: Array<string>;
 }
 
 /** Tax-record fields sent to MCP. Receipt columns are never read (E20-N15, E17-N7). */
@@ -68,7 +68,7 @@ export interface McpUserDataProvider {
     options?: { anonymizeInstitutions?: boolean },
   ): Promise<McpFinancialData>;
   /** The user's accounts in stored (creation) order, without history rows. */
-  getAccounts(userId: string): Promise<RawAccount[]>;
+  getAccounts(userId: string): Promise<Array<RawAccount>>;
   /** The user's saved profile facts (salary, employment type, region, ownership share). */
   getProfileFacts(userId: string): Promise<ProfileFacts>;
   /** What the user's net worth counts (their saved choices; the default when none are saved). */
@@ -80,10 +80,10 @@ export interface McpUserDataProvider {
    */
   getAccountSnapshots(
     userId: string,
-    range: MonthRange & { accountIds?: readonly string[] },
-  ): Promise<AccountSnapshotRow[]>;
+    range: MonthRange & { accountIds?: ReadonlyArray<string> },
+  ): Promise<Array<AccountSnapshotRow>>;
   /** Coverage of every account that has at least one row. */
-  getDataCoverage(userId: string): Promise<AccountCoverage[]>;
+  getDataCoverage(userId: string): Promise<Array<AccountCoverage>>;
   /**
    * Tax records that can contribute to a month between `fromDate` and `toDate` ("YYYY-MM-DD",
    * inclusive): one-off and annual records dated in the range, and monthly records that start on
@@ -92,7 +92,7 @@ export interface McpUserDataProvider {
   getTaxRecords(
     userId: string,
     range: { fromDate: string; toDate: string },
-  ): Promise<McpTaxRecord[]>;
+  ): Promise<Array<McpTaxRecord>>;
 }
 
 /** One account row of a staged import. `ref` is the caller's own id; `name` is never echoed back. */
@@ -119,8 +119,8 @@ export interface McpImportBalance {
 export interface McpStageImportInput {
   batchId?: string;
   idempotencyKey: string;
-  accounts: McpImportAccount[];
-  balances: McpImportBalance[];
+  accounts: Array<McpImportAccount>;
+  balances: Array<McpImportBalance>;
 }
 
 export const MCP_IMPORT_STATUSES = ["staged", "committed", "reverted", "expired"] as const;
@@ -186,7 +186,7 @@ export interface McpAuditEvent {
   /** UTF-8 bytes of the text sent back to the client. */
   responseBytes: number;
   /** The scopes the call needed that the token held. */
-  scopesUsed: string[];
+  scopesUsed: Array<string>;
   /** HMAC of the validated arguments, or absent when no fingerprint function or key is set. */
   argsFingerprint?: string;
 }

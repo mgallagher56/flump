@@ -1,10 +1,6 @@
 // @vitest-environment node
-import {
-  DEFAULT_NET_WORTH_BASIS,
-  type NetWorthBasis,
-  PortfolioSnapshot,
-  selectNetWorth,
-} from "@flump/finance-engine";
+import { DEFAULT_NET_WORTH_BASIS, PortfolioSnapshot, selectNetWorth } from "@flump/finance-engine";
+import type { NetWorthBasis } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import { buildSnapshotHistory } from "../snapshot/snapshotModel";
 import { netWorthDelta, priorNetWorth } from "./netWorthDelta";
@@ -23,9 +19,9 @@ const LOAN = "c0000000-0000-4000-8000-000000000004";
 
 const accountsWith = (currentBalance: number) => [
   { id: CURRENT, name: "Current account", type: "Current", balance: currentBalance },
-  { id: HOME, name: "Home", type: "Property", balance: 300000 },
-  { id: MORTGAGE, name: "Mortgage", type: "Mortgage", balance: -180000 },
-  { id: LOAN, name: "Student loan", type: "Student Loan", balance: -19800 },
+  { id: HOME, name: "Home", type: "Property", balance: 300_000 },
+  { id: MORTGAGE, name: "Mortgage", type: "Mortgage", balance: -180_000 },
+  { id: LOAN, name: "Student loan", type: "Student Loan", balance: -19_800 },
 ];
 
 const row = (accountId: string, year: number, month: number, value: number) => ({
@@ -37,25 +33,25 @@ const row = (accountId: string, year: number, month: number, value: number) => (
 
 const AUGUST = [
   row(CURRENT, 2026, 8, 1000),
-  row(HOME, 2026, 8, 300000),
-  row(MORTGAGE, 2026, 8, -181000),
-  row(LOAN, 2026, 8, -20000),
+  row(HOME, 2026, 8, 300_000),
+  row(MORTGAGE, 2026, 8, -181_000),
+  row(LOAN, 2026, 8, -20_000),
 ];
 const OCTOBER = [
   row(CURRENT, 2026, 10, 1200),
-  row(HOME, 2026, 10, 300000),
-  row(MORTGAGE, 2026, 10, -180500),
-  row(LOAN, 2026, 10, -19900),
+  row(HOME, 2026, 10, 300_000),
+  row(MORTGAGE, 2026, 10, -180_500),
+  row(LOAN, 2026, 10, -19_900),
 ];
 const NOVEMBER = [
   row(CURRENT, 2026, 11, 1500),
-  row(HOME, 2026, 11, 300000),
-  row(MORTGAGE, 2026, 11, -180000),
-  row(LOAN, 2026, 11, -19800),
+  row(HOME, 2026, 11, 300_000),
+  row(MORTGAGE, 2026, 11, -180_000),
+  row(LOAN, 2026, 11, -19_800),
 ];
 
 function heroChange(
-  details: ReturnType<typeof row>[],
+  details: Array<ReturnType<typeof row>>,
   {
     currentBalance = 1500,
     basis = DEFAULT_NET_WORTH_BASIS,

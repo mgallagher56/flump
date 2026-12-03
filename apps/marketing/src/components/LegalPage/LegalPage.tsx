@@ -2,14 +2,15 @@ import {
   BUSINESS_DETAILS,
   LEGAL_PAGES,
   LEGAL_REVIEW_NOTE,
-  type LegalPageKey,
   legalPage,
 } from "@flump/business-details";
+import type { LegalPageKey } from "@flump/business-details";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { mailto, SUPPORT_EMAIL } from "../../utils/site";
 import { Footer } from "../Footer";
-import { GlassOrb, type OrbTone } from "../GlassOrb";
+import { GlassOrb } from "../GlassOrb";
+import type { OrbTone } from "../GlassOrb";
 import { Header } from "../Header";
 import { PageMeta } from "../PageMeta";
 import {

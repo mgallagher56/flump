@@ -166,7 +166,9 @@ export class BackfillPropertyKindAndMortgageLink1795470100000 implements Migrati
       "SELECT to_regclass($1) AS t",
       [`public.${HOME_BACKFILL_TABLE}`],
     );
-    if (!exists[0]?.t) return;
+    if (!exists[0]?.t) {
+      return;
+    }
     // Oldest image first per account: an account changed by several steps keeps the value it had
     // before the first of them.
     await queryRunner.query(

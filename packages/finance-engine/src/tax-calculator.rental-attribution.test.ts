@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  calculateUKTax,
-  recordedTotalsForTaxYear,
-  type TaxRecordFields,
-} from "./tax-calculator.js";
+import { calculateUKTax, recordedTotalsForTaxYear } from "./tax-calculator.js";
+import type { TaxRecordFields } from "./tax-calculator.js";
 
 /**
  * How much of the bill the rent causes (Section 24 audit, owner-approved fix of three cases).
@@ -51,22 +48,22 @@ describe.each(YEARS)("rent-attributed tax in %s", (year) => {
     const r = calculateUKTax(
       year,
       [
-        rental(year, "rental_income", 20000),
+        rental(year, "rental_income", 20_000),
         rental(year, "mortgage_interest", 8000),
         rental(year, "repairs_maintenance", 2000),
       ],
-      95000,
+      95_000,
       100,
     );
     expect(r.personalAllowance).toBe(6070);
-    expect(r.payeTaxDue).toBe(25432);
+    expect(r.payeTaxDue).toBe(25_432);
     expect(r.rentalPropertyTaxDueBeforeCredit).toBe(9800);
     expect(r.rentalPropertyTaxCredit).toBe(1600);
     expect(r.rentalPropertyTaxDueAfterCredit).toBe(8200);
     // No self-employment, so no Income Tax on self-employed profit.
     expect(r.seTaxDue).toBe(0);
     // The bill itself is unchanged: 35,232 - 1,600 = 33,632, of which 8,200 is still to pay.
-    expect(r.totalIncomeTaxDue).toBe(33632);
+    expect(r.totalIncomeTaxDue).toBe(33_632);
     expect(r.netAdditionalTaxToPay).toBe(8200);
   });
 
@@ -76,11 +73,11 @@ describe.each(YEARS)("rent-attributed tax in %s", (year) => {
     const r = calculateUKTax(
       year,
       [
-        rental(year, "rental_income", 15000),
+        rental(year, "rental_income", 15_000),
         rental(year, "mortgage_interest", 6000),
         rental(year, "repairs_maintenance", 2000),
       ],
-      30000,
+      30_000,
       100,
     );
     expect(r.rentalPropertyTaxDueBeforeCredit).toBe(2600);
@@ -110,8 +107,8 @@ function savings(taxYear: string, category: string, amount: number): TaxRecordFi
 describe("rent with savings or dividends", () => {
   it.each([
     // [year, dividend line without rent, rent line, total bill]
-    ["2025/26", 4138.75, 4405.375, 14030.125],
-    ["2026/27", 4528.75, 4399.975, 14414.725],
+    ["2025/26", 4138.75, 4405.375, 14_030.125],
+    ["2026/27", 4528.75, 4399.975, 14_414.725],
   ] as const)("dividends pushed into the higher band, %s", (year, divWithout, rentLine, bill) => {
     // Salary 40,000; dividends 20,000; rent 11,000 less 1,000 of costs, profit 10,000 (no interest;
     // the property allowance gives the same profit, and costs are kept on a tie).
@@ -137,11 +134,11 @@ describe("rent with savings or dividends", () => {
     const r = calculateUKTax(
       year,
       [
-        rental(year, "rental_income", 11000),
+        rental(year, "rental_income", 11_000),
         rental(year, "repairs_maintenance", 1000),
-        savings(year, "dividend_income", 20000),
+        savings(year, "dividend_income", 20_000),
       ],
-      40000,
+      40_000,
       100,
     );
     expect(r.rentalPropertyTaxDueBeforeCredit).toBeCloseTo(rentLine, 2);
@@ -162,16 +159,16 @@ describe("rent with savings or dividends", () => {
     const r = calculateUKTax(
       year,
       [
-        rental(year, "rental_income", 11000),
+        rental(year, "rental_income", 11_000),
         rental(year, "repairs_maintenance", 1000),
         savings(year, "savings_interest", 2000),
       ],
-      45000,
+      45_000,
       100,
     );
     expect(r.rentalPropertyTaxDueBeforeCredit).toBe(3346);
     expect(r.savingsTaxDue).toBe(200);
-    expect(r.totalIncomeTaxDue).toBe(10032);
+    expect(r.totalIncomeTaxDue).toBe(10_032);
   });
 
   it.each(YEARS)("Personal Savings Allowance falls from 500 to 0 (additional rate), %s", (year) => {
@@ -185,16 +182,16 @@ describe("rent with savings or dividends", () => {
     const r = calculateUKTax(
       year,
       [
-        rental(year, "rental_income", 11000),
+        rental(year, "rental_income", 11_000),
         rental(year, "repairs_maintenance", 1000),
         savings(year, "savings_interest", 2000),
       ],
-      120000,
+      120_000,
       100,
     );
     expect(r.rentalPropertyTaxDueBeforeCredit).toBe(5171);
     expect(r.savingsTaxDue).toBe(600);
-    expect(r.totalIncomeTaxDue).toBe(45603);
+    expect(r.totalIncomeTaxDue).toBe(45_603);
   });
 
   it.each(YEARS)("starting rate for savings shrinks, %s", (year) => {
@@ -212,7 +209,7 @@ describe("rent with savings or dividends", () => {
         rental(year, "repairs_maintenance", 1500),
         savings(year, "savings_interest", 6000),
       ],
-      13000,
+      13_000,
       100,
     );
     expect(r.propertyAllowanceUsed).toBe(0);
@@ -230,11 +227,11 @@ describe("rent with savings or dividends", () => {
     const r = calculateUKTax(
       year,
       [
-        rental(year, "rental_income", 11000),
+        rental(year, "rental_income", 11_000),
         rental(year, "repairs_maintenance", 1000),
         savings(year, "savings_interest", 5000),
       ],
-      90000,
+      90_000,
       100,
     );
     expect(r.rentalPropertyTaxDueBeforeCredit).toBe(5000);
@@ -264,14 +261,14 @@ describe.each(YEARS)("finance costs carried forward, %s", (year) => {
   it("nothing carried: all interest used", () => {
     // Salary 30,000; rent 15,000; interest 6,000; costs 2,000. Limits: 6,000, 13,000, 30,430.
     // 6,000 used, 0 carries forward.
-    const r = ledger(30000, 15000, 6000, 2000);
+    const r = ledger(30_000, 15_000, 6000, 2000);
     expect(r.financeCostsCarriedForward).toBe(0);
   });
 
   it("nothing carried in, some carries out (limited by income above the allowance)", () => {
     // No salary; rent 18,000; interest 5,000; costs 2,000. Adjusted total income 3,430 is the
     // lowest limit: 3,430 used, 5,000 - 3,430 = 1,570 carries forward.
-    const r = ledger(0, 18000, 5000, 2000);
+    const r = ledger(0, 18_000, 5000, 2000);
     expect(r.rentalPropertyTaxCredit).toBe(686);
     expect(r.financeCostsCarriedForward).toBe(1570);
   });
@@ -280,7 +277,7 @@ describe.each(YEARS)("finance costs carried forward, %s", (year) => {
     // Salary 30,000; rent 15,000; interest 6,000; costs 2,000; 2,000 brought forward.
     // Relievable 8,000; profit 13,000; ATI 30,430. Credit 20% x 8,000 = 1,600.
     // Tax on rent 2,600 - 1,600 = 1,000. Nothing carries forward.
-    const r = ledger(30000, 15000, 6000, 2000, 2000);
+    const r = ledger(30_000, 15_000, 6000, 2000, 2000);
     expect(r.rentalPropertyTaxCredit).toBe(1600);
     expect(r.rentalPropertyTaxDueAfterCredit).toBe(1000);
     expect(r.financeCostsCarriedForward).toBe(0);
@@ -290,7 +287,7 @@ describe.each(YEARS)("finance costs carried forward, %s", (year) => {
     // Salary 50,000; rent 10,000; interest 6,000; costs 2,000; 4,000 brought forward.
     // Relievable 10,000; profit 8,000 is the lowest limit. Credit 1,600; tax on rent
     // 3,146 - 1,600 = 1,546; 10,000 - 8,000 = 2,000 carries forward.
-    const r = ledger(50000, 10000, 6000, 2000, 4000);
+    const r = ledger(50_000, 10_000, 6000, 2000, 4000);
     expect(r.rentalPropertyTaxCredit).toBe(1600);
     expect(r.rentalPropertyTaxDueAfterCredit).toBe(1546);
     expect(r.financeCostsCarriedForward).toBe(2000);
@@ -300,7 +297,7 @@ describe.each(YEARS)("finance costs carried forward, %s", (year) => {
     // No salary; rent 18,000; interest 5,000; costs 2,000; 1,570 brought forward.
     // Relievable 6,570; ATI 3,430 is the lowest limit. Credit 686; tax 0;
     // 6,570 - 3,430 = 3,140 carries forward.
-    const r = ledger(0, 18000, 5000, 2000, 1570);
+    const r = ledger(0, 18_000, 5000, 2000, 1570);
     expect(r.rentalPropertyTaxCredit).toBe(686);
     expect(r.rentalPropertyTaxDueAfterCredit).toBe(0);
     expect(r.financeCostsCarriedForward).toBe(3140);
@@ -325,7 +322,7 @@ describe.each(YEARS)("finance costs brought forward as a record, %s", (year) => 
   it("carried in and fully used: 2,000 joins 6,000 of interest", () => {
     // Salary 30,000; rent 15,000; interest 6,000; costs 2,000. Relievable 8,000 is below the
     // profit 13,000 and ATI 30,430: credit 1,600, tax on rent 2,600 - 1,600 = 1,000, none left.
-    const r = calculateUKTax(year, [...base(15000, 6000, 2000), bfRecord(2000)], 30000, 100);
+    const r = calculateUKTax(year, [...base(15_000, 6000, 2000), bfRecord(2000)], 30_000, 100);
     expect(r.rentalExpensesExclInterest).toBe(2000);
     expect(r.financeCostsBroughtForward).toBe(2000);
     expect(r.rentalPropertyTaxCredit).toBe(1600);
@@ -336,7 +333,7 @@ describe.each(YEARS)("finance costs brought forward as a record, %s", (year) => 
   it("carried in and partly used: profit is the limit", () => {
     // Salary 50,000; rent 10,000; interest 6,000; costs 2,000; 4,000 brought forward.
     // Relievable 10,000; profit 8,000: credit 1,600; 2,000 carries forward.
-    const r = calculateUKTax(year, [...base(10000, 6000, 2000), bfRecord(4000)], 50000, 100);
+    const r = calculateUKTax(year, [...base(10_000, 6000, 2000), bfRecord(4000)], 50_000, 100);
     expect(r.rentalPropertyTaxCredit).toBe(1600);
     expect(r.financeCostsCarriedForward).toBe(2000);
   });
@@ -344,7 +341,7 @@ describe.each(YEARS)("finance costs brought forward as a record, %s", (year) => 
   it("carried in and carried forward again: income above the allowance is the limit", () => {
     // No salary; rent 18,000; interest 5,000; costs 2,000; 1,570 brought forward.
     // Relievable 6,570; ATI 3,430: credit 686; 3,140 carries forward.
-    const r = calculateUKTax(year, [...base(18000, 5000, 2000), bfRecord(1570)], 0, 100);
+    const r = calculateUKTax(year, [...base(18_000, 5000, 2000), bfRecord(1570)], 0, 100);
     expect(r.rentalPropertyTaxCredit).toBe(686);
     expect(r.financeCostsCarriedForward).toBe(3140);
   });
@@ -354,7 +351,7 @@ describe.each(YEARS)("finance costs brought forward as a record, %s", (year) => 
     // Costs route: profit 800 x 20% = 160, credit 20% x 500 = 100, tax 60.
     // Allowance route: rent within the 1,000 allowance, tax 0 (s.783B(3)), no credit. The
     // allowance route wins, the 500 is not used, and it carries forward unchanged.
-    const r = calculateUKTax(year, [...base(900, 0, 100), bfRecord(500)], 30000, 100);
+    const r = calculateUKTax(year, [...base(900, 0, 100), bfRecord(500)], 30_000, 100);
     expect(r.propertyAllowanceUsed).toBe(900);
     expect(r.rentalPropertyTaxCredit).toBe(0);
     expect(r.rentalPropertyTaxDueAfterCredit).toBe(0);
@@ -364,7 +361,7 @@ describe.each(YEARS)("finance costs brought forward as a record, %s", (year) => 
   it("is not shared by ownership: a 50% owner uses all of their own 1,000", () => {
     // 50% of rent 30,000, costs 4,000, interest 6,000 = 15,000, 2,000, 3,000; salary 60,000.
     // Relievable 3,000 + 1,000 = 4,000; profit 13,000. Credit 800; tax 5,200 - 800 = 4,400.
-    const r = calculateUKTax(year, [...base(30000, 6000, 4000), bfRecord(1000)], 60000, 50);
+    const r = calculateUKTax(year, [...base(30_000, 6000, 4000), bfRecord(1000)], 60_000, 50);
     expect(r.rentalPropertyTaxCredit).toBe(800);
     expect(r.rentalPropertyTaxDueAfterCredit).toBe(4400);
   });
@@ -374,8 +371,8 @@ describe.each(YEARS)("finance costs brought forward as a record, %s", (year) => 
     const previous = `${Number(year.slice(0, 4)) - 1}/${year.slice(2, 4)}`;
     const r = calculateUKTax(
       year,
-      [...base(15000, 6000, 2000), bfRecord(2000, previous)],
-      30000,
+      [...base(15_000, 6000, 2000), bfRecord(2000, previous)],
+      30_000,
       100,
     );
     expect(r.financeCostsBroughtForward).toBe(0);
@@ -392,18 +389,18 @@ describe("finance costs brought forward: entered once", () => {
       frequency: "monthly" as const,
     };
     const base = [
-      rental("2026/27", "rental_income", 15000),
+      rental("2026/27", "rental_income", 15_000),
       rental("2026/27", "mortgage_interest", 6000),
       rental("2026/27", "repairs_maintenance", 2000),
     ];
-    const r = calculateUKTax("2026/27", [...base, monthly], 30000, 100);
+    const r = calculateUKTax("2026/27", [...base, monthly], 30_000, 100);
     expect(r.financeCostsBroughtForward).toBe(500);
     // A monthly record from June 2025 does not run on into 2026/27.
     const earlier = {
       ...rental("2025/26", "finance_costs_brought_forward", 500),
       frequency: "monthly" as const,
     };
-    const next = calculateUKTax("2026/27", [...base, earlier], 30000, 100);
+    const next = calculateUKTax("2026/27", [...base, earlier], 30_000, 100);
     expect(next.financeCostsBroughtForward).toBe(0);
   });
 
@@ -413,7 +410,7 @@ describe("finance costs brought forward: entered once", () => {
       ...rental("2026/27", "finance_costs_brought_forward", 500),
       type: "income" as const,
     };
-    const r = calculateUKTax("2026/27", [asIncome], 30000, 100);
+    const r = calculateUKTax("2026/27", [asIncome], 30_000, 100);
     expect(r.financeCostsBroughtForward).toBe(0);
     expect(r.rentalIncomeGross).toBe(0);
   });

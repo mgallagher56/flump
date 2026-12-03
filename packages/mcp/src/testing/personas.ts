@@ -24,7 +24,7 @@ export const renterWithUnknownAprCard: BuildContextPackInput = {
   baseline: {
     ...BASE,
     age: 29,
-    annualGrossSalary: 38000,
+    annualGrossSalary: 38_000,
     housingStatus: "RENTING",
     monthlyHousingCost: 950,
     monthlyOtherOutgoings: 800,
@@ -43,20 +43,20 @@ export const mortgageAndIsa: BuildContextPackInput = {
   baseline: {
     ...BASE,
     age: 41,
-    annualGrossSalary: 72000,
+    annualGrossSalary: 72_000,
     housingStatus: "MORTGAGE",
     monthlyHousingCost: 1400,
     monthlyOtherOutgoings: 1200,
-    propertyValue: 410000,
-    mortgageBalance: 255000,
-    totalCashSavings: 18000,
-    totalPensionPot: 90000,
+    propertyValue: 410_000,
+    mortgageBalance: 255_000,
+    totalCashSavings: 18_000,
+    totalPensionPot: 90_000,
     pensionContributionPct: 8,
     employerPensionMatchPct: 4,
     isSalarySacrifice: true,
   },
   accounts: [
-    { id: "isa_1", name: "Test Stocks ISA", type: "ISA", balance: 32000 },
+    { id: "isa_1", name: "Test Stocks ISA", type: "ISA", balance: 32_000 },
     { id: "cur_2", name: "Test Current Account", type: "Current", balance: 3100 },
   ],
   budgetEntries: [],
@@ -64,7 +64,7 @@ export const mortgageAndIsa: BuildContextPackInput = {
 
 /** A saver with named institutions, history, a known-APR loan, an unknown-APR card and a budget (E17-N9). */
 export const mixedAccountsWithHistory: BuildContextPackInput = {
-  baseline: { ...BASE, age: 34, annualGrossSalary: 52000, housingStatus: "RENTING" },
+  baseline: { ...BASE, age: 34, annualGrossSalary: 52_000, housingStatus: "RENTING" },
   accounts: [
     {
       id: "11111111-aaaa-4aaa-8aaa-000000000001",

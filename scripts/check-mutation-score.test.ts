@@ -8,13 +8,11 @@ import {
   formatSummary,
   formatSurvivors,
   listMutateFiles,
-  type Mutant,
-  type MutantStatus,
-  type MutationReport,
   readBaseline,
   readMutateGlobs,
   scoreReport,
 } from "./lib/mutation-score";
+import type { Mutant, MutantStatus, MutationReport } from "./lib/mutation-score";
 
 const root = join(import.meta.dir, "..");
 let nextId = 0;
@@ -29,7 +27,7 @@ function mutant(status: MutantStatus, line = 1, replacement = "a - b"): Mutant {
   };
 }
 
-function many(status: MutantStatus, n: number): Mutant[] {
+function many(status: MutantStatus, n: number): Array<Mutant> {
   return Array.from({ length: n }, () => mutant(status));
 }
 
@@ -260,8 +258,9 @@ describe("the committed files", () => {
     expect(Number.isInteger(floor?.floor)).toBe(true);
     expect(floor?.floor).toBeGreaterThan(0);
     expect(floor?.floor).toBeLessThan(100);
-    if (floor?.measured !== undefined)
+    if (floor?.measured !== undefined) {
       expect(floor.floor).toBeLessThanOrEqual(floorFor(floor.measured));
+    }
   });
 
   test("every package with a Stryker config has a floor, so a local run can pass or fail", () => {
@@ -270,7 +269,9 @@ describe("the committed files", () => {
     const configured = configuredPackages(root);
     expect(configured).toContain("packages/finance-engine");
     expect(configured).toContain("apps/backend");
-    for (const pkg of configured) expect(baseline.packages[pkg], pkg).toBeDefined();
+    for (const pkg of configured) {
+      expect(baseline.packages[pkg], pkg).toBeDefined();
+    }
     // And no floor is left for a package that no longer has a config.
     expect(Object.keys(baseline.packages).sort()).toEqual(configured);
   });
@@ -278,9 +279,10 @@ describe("the committed files", () => {
   test("no mutation workflow runs in CI (owner decision, 20 November 2026)", () => {
     // Mutation testing is a local check; a workflow running it again would be a new decision.
     const workflows = [...new Bun.Glob("*.yml").scanSync({ cwd: join(root, ".github/workflows") })];
-    for (const file of workflows)
+    for (const file of workflows) {
       expect(readFileSync(join(root, ".github/workflows", file), "utf8"), file).not.toMatch(
         /stryker|check-mutation-score|run-mutation/,
       );
+    }
   });
 });

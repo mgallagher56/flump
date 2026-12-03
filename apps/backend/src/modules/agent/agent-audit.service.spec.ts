@@ -1,11 +1,12 @@
 import { BadRequestException } from "@nestjs/common";
 import type { Repository } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { decodeCursor, encodeCursor, type KeyColumn } from "../../contract/pagination";
+import { decodeCursor, encodeCursor } from "../../contract/pagination";
+import type { KeyColumn } from "../../contract/pagination";
 import type { AgentAuditEvent } from "../../entities/agent-audit-event.entity";
 import { AgentAuditService } from "./agent-audit.service";
 
-const ACTIVITY_KEYS: KeyColumn[] = [
+const ACTIVITY_KEYS: Array<KeyColumn> = [
   { column: '"e"."created_at"', kind: "timestamp" },
   { column: '"e"."id"', kind: "uuid" },
 ];
@@ -145,10 +146,10 @@ describe("AgentAuditService.listForToken (E17 re-plan PR D)", () => {
 
   /** A chainable stand-in for TypeORM's query builder that records each call. */
   const builder = (rows: Array<ReturnType<typeof row>>) => {
-    const calls: Array<[string, unknown[]]> = [];
+    const calls: Array<[string, Array<unknown>]> = [];
     const qb: Record<string, unknown> = {};
     for (const m of ["where", "andWhere", "addSelect", "orderBy", "addOrderBy", "limit"]) {
-      qb[m] = (...args: unknown[]) => {
+      qb[m] = (...args: Array<unknown>) => {
         calls.push([m, args]);
         return qb;
       };

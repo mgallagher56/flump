@@ -28,10 +28,15 @@ const baseline = existsSync(baselinePath)
   : [];
 const added = offenders.filter((f) => !baseline.includes(f));
 const stale = baseline.filter((f) => !offenders.includes(f));
-for (const f of added) console.error(`FAIL ${f}: formats numbers without tabular-nums`);
-for (const f of stale)
+for (const f of added) {
+  console.error(`FAIL ${f}: formats numbers without tabular-nums`);
+}
+for (const f of stale) {
   console.error(
     `STALE ${f}: now compliant or gone (run: bun scripts/check-tabular-nums.ts --write-baseline)`,
   );
-if (added.length || stale.length) process.exit(1);
+}
+if (added.length || stale.length) {
+  process.exit(1);
+}
 console.log("check-tabular-nums: OK");

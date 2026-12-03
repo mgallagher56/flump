@@ -13,9 +13,8 @@ import {
   MAX_BODY_BYTES,
   matchAllowList,
   normaliseApiPath,
-  type ProxyDeps,
-  type ProxySession,
 } from "./api-proxy.server";
+import type { ProxyDeps, ProxySession } from "./api-proxy.server";
 import { CLIENT_IP_HEADER, CLIENT_IP_KEY_ENV, CLIENT_IP_SIG_HEADER } from "./client-ip.server";
 
 const UUID = "123e4567-e89b-42d3-a456-426614174000";
@@ -36,8 +35,11 @@ function req(
     ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
   });
   for (const [k, v] of Object.entries(opts.headers ?? {})) {
-    if (v === null) headers.delete(k);
-    else headers.set(k, v);
+    if (v === null) {
+      headers.delete(k);
+    } else {
+      headers.set(k, v);
+    }
   }
   return new Request(`${ORIGIN}${path}`, { method, headers, body: opts.body });
 }
@@ -170,7 +172,7 @@ describe("path normalisation", () => {
     "/api//accounts",
     "/api/accounts//",
     "/api/accounts%5cx",
-    "/api/accounts\\x",
+    String.raw`/api/accounts\x`,
     "/api/accounts/%2e",
   ])("rejects %s", (path) => {
     expect(normaliseApiPath(path)).toBeNull();
@@ -460,7 +462,7 @@ describe("rate limit (BE-07: the backend is authoritative)", () => {
       env: {},
     });
     await run(req("GET", "/api/accounts"), { fetchImpl: fetchImpl as never, env });
-    for (const call of fetchImpl.mock.calls as unknown as [string, RequestInit][]) {
+    for (const call of fetchImpl.mock.calls as unknown as Array<[string, RequestInit]>) {
       expect(Object.keys(call[1].headers as object)).toEqual(["Authorization"]);
     }
   });
@@ -736,13 +738,15 @@ describe("response headers", () => {
 });
 
 describe("body cap and forwarding", () => {
-  const streamed = (parts: string[]) =>
+  const streamed = (parts: Array<string>) =>
     new Request(`${ORIGIN}/api/accounts`, {
       method: "POST",
       headers: { "X-Flump-Request": "1", Origin: ORIGIN, "Content-Type": "application/json" },
       body: new ReadableStream({
         start(controller) {
-          for (const part of parts) controller.enqueue(new TextEncoder().encode(part));
+          for (const part of parts) {
+            controller.enqueue(new TextEncoder().encode(part));
+          }
           controller.close();
         },
       }),
@@ -897,7 +901,9 @@ describe("cancellation and clean-up", () => {
       (_url: string, init: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
           seen.signal = init.signal ?? undefined;
-          if (init.signal?.aborted) reject(init.signal.reason);
+          if (init.signal?.aborted) {
+            reject(init.signal.reason);
+          }
           init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
         }),
     );

@@ -24,7 +24,7 @@ vi.mock("~/hooks/useUserProfile", async () => {
 });
 
 const mcp = {
-  tokens: null as unknown[] | null,
+  tokens: null as Array<unknown> | null,
   create: vi.fn(),
   revoke: vi.fn(),
   contextPack: vi.fn(),

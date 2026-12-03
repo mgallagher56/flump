@@ -65,7 +65,9 @@ export async function buildSyntheticDatabase(client: Client): Promise<void> {
 
   // Accounts: the four seeded accounts for another user, one for the owner (overlap), one
   // mock-owned seed tuple (counted as accounts), one mock account holding details (mock).
-  for (const seed of SEEDED_ACCOUNTS) await account(client, OTHER, seed);
+  for (const seed of SEEDED_ACCOUNTS) {
+    await account(client, OTHER, seed);
+  }
   await account(client, OWNER, SEEDED_ACCOUNTS[0]);
   await account(client, "dev_user_123", SEEDED_ACCOUNTS[1]);
   const mockWithDetails = await account(client, "user_mock", {
@@ -121,7 +123,9 @@ export async function buildSyntheticDatabase(client: Client): Promise<void> {
   }
   const gym = SEEDED_BUDGET_ENTRIES.find((e) => e.name === "Gym");
   const netflix = SEEDED_BUDGET_ENTRIES.find((e) => e.name === "Netflix");
-  if (!gym || !netflix) throw new Error("fixture template rows missing");
+  if (!gym || !netflix) {
+    throw new Error("fixture template rows missing");
+  }
   for (const [entry, edited] of [
     [gym, false],
     [netflix, true],
@@ -156,7 +160,7 @@ export async function buildSyntheticDatabase(client: Client): Promise<void> {
   );
 }
 
-export async function seedLikeFingerprints(client: Client): Promise<string[]> {
+export async function seedLikeFingerprints(client: Client): Promise<Array<string>> {
   const result = await client.query(
     `SELECT ${TAX_FINGERPRINT_SQL} AS fp FROM tax_records WHERE "name" LIKE '${SEEDLIKE}-%' ORDER BY "name"`,
   );

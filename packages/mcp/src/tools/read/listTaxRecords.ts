@@ -105,7 +105,9 @@ export const listTaxRecords = defineFlumpTool({
       { source?: string; incomeGbp: number; expensesGbp: number }
     >();
     if (input.groupBy === "month") {
-      for (const m of months) groupTotals.set(m, { incomeGbp: 0, expensesGbp: 0 });
+      for (const m of months) {
+        groupTotals.set(m, { incomeGbp: 0, expensesGbp: 0 });
+      }
     }
     let income = 0;
     let expenses = 0;
@@ -114,34 +116,52 @@ export const listTaxRecords = defineFlumpTool({
 
     for (const r of records) {
       const category = safeCategory(r.category);
-      if (input.category && category !== input.category) continue;
+      if (input.category && category !== input.category) {
+        continue;
+      }
       const perMonth = monthlyValues(r, months);
       const inYear = perMonth.reduce((a, b) => a + b, 0);
-      if (inYear <= 0) continue;
+      if (inYear <= 0) {
+        continue;
+      }
       const source = safeSource(r.source);
       const isIncome = r.type === "income";
       // Finance costs brought forward are listed but are not a cost of the year.
       const notACost = !isIncome && isFinanceCostsBroughtForwardRecord(r);
-      if (isIncome) income += inYear;
-      else if (!notACost) expenses += inYear;
+      if (isIncome) {
+        income += inYear;
+      } else if (!notACost) {
+        expenses += inYear;
+      }
 
       const st = sourceTotals.get(source) ?? { incomeGbp: 0, expensesGbp: 0 };
-      if (isIncome) st.incomeGbp += inYear;
-      else if (!notACost) st.expensesGbp += inYear;
+      if (isIncome) {
+        st.incomeGbp += inYear;
+      } else if (!notACost) {
+        st.expensesGbp += inYear;
+      }
       sourceTotals.set(source, st);
 
       if (input.groupBy === "month") {
         perMonth.forEach((v, i) => {
           const g = groupTotals.get(months[i] as string);
-          if (!g || v <= 0) return;
-          if (isIncome) g.incomeGbp += v;
-          else if (!notACost) g.expensesGbp += v;
+          if (!g || v <= 0) {
+            return;
+          }
+          if (isIncome) {
+            g.incomeGbp += v;
+          } else if (!notACost) {
+            g.expensesGbp += v;
+          }
         });
       } else {
         const gk = `${source}|${category}`;
         const g = groupTotals.get(gk) ?? { source, incomeGbp: 0, expensesGbp: 0 };
-        if (isIncome) g.incomeGbp += inYear;
-        else if (!notACost) g.expensesGbp += inYear;
+        if (isIncome) {
+          g.incomeGbp += inYear;
+        } else if (!notACost) {
+          g.expensesGbp += inYear;
+        }
         groupTotals.set(gk, g);
       }
 
@@ -150,7 +170,7 @@ export const listTaxRecords = defineFlumpTool({
         source,
         type: isIncome ? "income" : "expense",
         category,
-        frequency: (FREQUENCIES as readonly string[]).includes(r.frequency)
+        frequency: (FREQUENCIES as ReadonlyArray<string>).includes(r.frequency)
           ? r.frequency
           : "one-off",
         date: r.date,

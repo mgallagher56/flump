@@ -9,12 +9,14 @@ import {
   isBuyToLetAccount,
   isRecordActiveInTaxYear,
   isSupportedUkTaxYear,
-  type MtdIncomeTaxPosition,
   ratesContextForYear,
-  type TaxCalculationResult,
-  type TaxEstimateMissingFact,
-  type TaxRecord,
-  type TaxSource,
+} from "@flump/finance-engine";
+import type {
+  MtdIncomeTaxPosition,
+  TaxCalculationResult,
+  TaxEstimateMissingFact,
+  TaxRecord,
+  TaxSource,
 } from "@flump/finance-engine";
 import {
   Button,
@@ -31,7 +33,8 @@ import {
   TaxRatesStatusBanner,
 } from "@repo/ui";
 import { MoreHorizontal } from "lucide-react";
-import { type FC, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import type { FC } from "react";
 import { Link, useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { ConfirmDialog } from "~/features/feedback/components/ConfirmDialog";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
@@ -51,8 +54,8 @@ import {
   calculatedInterestOffers,
   rentalShareLines,
   rentalShareNotice,
-  type TaxAccount,
 } from "~/features/tax/linkedAccounts";
+import type { TaxAccount } from "~/features/tax/linkedAccounts";
 import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
 import { SOURCE_PAGE_ORDER, taxYearFromParam } from "~/features/tax/source-pages";
 import {
@@ -92,7 +95,7 @@ const PAGE_TITLE = "Self Assessment";
  * as it is, an empty list included, since that is the user's choice. Only an absent list uses the
  * default the toggle sees, the normalised profile default.
  */
-const withTax = (list: string[] | null | undefined, absentDefault: readonly string[]) => [
+const withTax = (list: Array<string> | null | undefined, absentDefault: ReadonlyArray<string>) => [
   ...(list ?? absentDefault).filter((k) => k !== "tax"),
   "tax",
 ];
@@ -103,8 +106,8 @@ const withTax = (list: string[] | null | undefined, absentDefault: readonly stri
  * settings toggle (page, nav entry and dashboard widget), then reloads this page's data.
  */
 const SelfAssessmentOff: FC<{
-  enabledPages?: string[] | null;
-  dashboardWidgets?: string[] | null;
+  enabledPages?: Array<string> | null;
+  dashboardWidgets?: Array<string> | null;
   onEnabled: () => void;
 }> = ({ enabledPages, dashboardWidgets, onEnabled }) => {
   const { updateProfile } = useUserProfile();
@@ -167,7 +170,9 @@ export const EstimateNoticeLead: FC<{
   shareNotice: keyof typeof RENTAL_SHARE_NOTICE | null;
 }> = ({ scottish, shareNotice }) => {
   const share = shareNotice ? RENTAL_SHARE_NOTICE[shareNotice] : null;
-  if (!scottish && !share) return <>{TAX_UNVERIFIED_LEAD}</>;
+  if (!scottish && !share) {
+    return <>{TAX_UNVERIFIED_LEAD}</>;
+  }
   return (
     <>
       {TAX_UNVERIFIED_LEAD}
@@ -189,13 +194,13 @@ const TaxContainer: FC = () => {
   const revalidator = useRevalidator();
   const [justEnabled, setJustEnabled] = useState(false);
 
-  const enabledPages = (userProfile?.enabledPages ?? null) as string[] | null;
+  const enabledPages = (userProfile?.enabledPages ?? null) as Array<string> | null;
   const optedIn = justEnabled || isPageEnabled(enabledPages, "tax");
 
   if (!optedIn) {
     return (
       <SelfAssessmentOff
-        dashboardWidgets={userProfile?.dashboardWidgets as string[] | null | undefined}
+        dashboardWidgets={userProfile?.dashboardWidgets as Array<string> | null | undefined}
         enabledPages={enabledPages}
         onEnabled={() => {
           setJustEnabled(true);
@@ -218,7 +223,7 @@ const TaxContainer: FC = () => {
 type LoaderData = ReturnType<typeof useLoaderData<typeof loader>>;
 
 const SelfAssessmentPage: FC<{
-  records: TaxRecord[];
+  records: Array<TaxRecord>;
   userProfile: LoaderData["userProfile"];
   accounts?: LoaderData["accounts"];
   mtdPosition?: MtdIncomeTaxPosition;
@@ -232,7 +237,7 @@ const SelfAssessmentPage: FC<{
   // Saved figures only (audit slice 8): no browser baseline stands in for them.
   const profileSalary = salaryProfileFirst(userProfile);
   // The share of each rental property comes from its account (owner decision 6), never a field.
-  const taxAccounts = accounts as readonly TaxAccount[];
+  const taxAccounts = accounts as ReadonlyArray<TaxAccount>;
 
   // Null while the salary is not known: the panels show the "add your salary" prompt, and the
   // calculation counts it as none.
@@ -242,7 +247,9 @@ const SelfAssessmentPage: FC<{
   const [seededSalary, setSeededSalary] = useState(profileSalary);
   if (seededSalary !== profileSalary) {
     setSeededSalary(profileSalary);
-    if (payeSalary === seededSalary) setPayeSalary(profileSalary);
+    if (payeSalary === seededSalary) {
+      setPayeSalary(profileSalary);
+    }
   }
   const [isProfileSaving, setIsProfileSaving] = useState<boolean>(false);
 
@@ -278,13 +285,15 @@ const SelfAssessmentPage: FC<{
   const taxRegion = userProfile?.taxRegion ?? null;
   const { calculatedTaxYearsData, missingByYear, refusedByYear } = useMemo(() => {
     const results: Record<string, TaxCalculationResult> = {};
-    const missing: Record<string, TaxEstimateMissingFact[]> = {};
+    const missing: Record<string, Array<TaxEstimateMissingFact>> = {};
     // Years refused because the person's rates are not published (Scottish 2027/28): the notice
     // stands in for the figure, never a zero or a carried-forward estimate.
     const refused: Record<string, string> = {};
     for (const year of availableYears) {
       // calculateUKTax is strict and throws for unsupported years (E22).
-      if (!isSupportedUkTaxYear(year)) continue;
+      if (!isSupportedUkTaxYear(year)) {
+        continue;
+      }
       const inputs = estimateInputsFor(
         { employmentType, annualSalary: payeSalary, taxRegion, accounts: taxAccounts },
         initialRecords,

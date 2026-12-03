@@ -1,16 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
-  type AccountDetailInput,
   addCheckInMonths,
   answerValue,
   buildCheckInRows,
   buildCheckInSteps,
   buildCheckInSummary,
   buildSnapshotPayload,
-  type CalculatedBalanceInput,
-  type CheckInAccountInput,
-  type CheckInHistoryRow,
-  type CheckInStep,
   calculateCheckInBalance,
   checkInHistoryFor,
   checkInPayload,
@@ -22,6 +17,13 @@ import {
   statementPromptFor,
   stepFigure,
   toSnapshotRows,
+} from "./check-in.js";
+import type {
+  AccountDetailInput,
+  CalculatedBalanceInput,
+  CheckInAccountInput,
+  CheckInHistoryRow,
+  CheckInStep,
 } from "./check-in.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 
@@ -253,7 +255,7 @@ describe("buildCheckInSteps", () => {
       "Saving",
       "Current",
     ];
-    const accounts: CheckInAccountInput[] = types.map((type, i) => ({ id: `x${i}`, type }));
+    const accounts: Array<CheckInAccountInput> = types.map((type, i) => ({ id: `x${i}`, type }));
     expect(buildCheckInSteps(accounts, [], "2026-11").map((s) => s.type)).toEqual([
       "Current",
       "Saving",
@@ -271,7 +273,7 @@ describe("buildCheckInSteps", () => {
 
   it("puts a student loan before an account of an unknown type", () => {
     // Student Loan is the last known type; unknown types come after every known one.
-    const accounts: CheckInAccountInput[] = [
+    const accounts: Array<CheckInAccountInput> = [
       { id: "u", type: "Crypto wallet" },
       { id: "s", type: "Student Loan" },
     ];
@@ -279,7 +281,10 @@ describe("buildCheckInSteps", () => {
   });
 
   it("keeps accounts of the same type in saved order", () => {
-    const accounts: CheckInAccountInput[] = ["x", "y", "z"].map((id) => ({ id, type: "Current" }));
+    const accounts: Array<CheckInAccountInput> = ["x", "y", "z"].map((id) => ({
+      id,
+      type: "Current",
+    }));
     expect(buildCheckInSteps(accounts, [], "2026-11").map((s) => s.accountId)).toEqual([
       "x",
       "y",
@@ -482,8 +487,8 @@ describe("buildCheckInSummary: the changed list", () => {
 describe("buildCheckInSummary: net worth", () => {
   it("compares with the month before, keeping a recorded row nobody re-answered", () => {
     // October 1000, November already recorded as 1200, nothing answered now.
-    const accounts: CheckInAccountInput[] = [{ id: "A", type: "Current" }];
-    const details: AccountDetailInput[] = [
+    const accounts: Array<CheckInAccountInput> = [{ id: "A", type: "Current" }];
+    const details: Array<AccountDetailInput> = [
       { accountId: "A", year: 2026, month: 10, value: 1000, source: "manual" },
       { accountId: "A", year: 2026, month: 11, value: 1200, source: "manual" },
     ];
@@ -496,11 +501,11 @@ describe("buildCheckInSummary: net worth", () => {
   it("uses only this month's rows, so saved balances still fill the month", () => {
     // A: October 1000, answered 1500 now; it also has rows in December 2026 and November 2027,
     // which are not part of this check-in. B: October 500, saved balance 800, no November row.
-    const accounts: CheckInAccountInput[] = [
+    const accounts: Array<CheckInAccountInput> = [
       { id: "A", type: "Current" },
       { id: "B", type: "Saving", balance: 800 },
     ];
-    const details: AccountDetailInput[] = [
+    const details: Array<AccountDetailInput> = [
       { accountId: "A", year: 2026, month: 10, value: 1000 },
       { accountId: "A", year: 2026, month: 12, value: 3000 },
       { accountId: "A", year: 2027, month: 11, value: 3500 },
@@ -523,12 +528,12 @@ describe("buildCheckInSummary: net worth", () => {
     // A: October 1000, December 3000, answered 1500 now. B: October 500, saved balance 800.
     // C (not answered): October 200, December 2026 250, November 2027 260. Only rows for
     // November 2026 belong to this check-in, so B shows its saved balance and C carries 200.
-    const accounts: CheckInAccountInput[] = [
+    const accounts: Array<CheckInAccountInput> = [
       { id: "A", type: "Current" },
       { id: "B", type: "Saving", balance: 800 },
       { id: "C", type: "Current" },
     ];
-    const details: AccountDetailInput[] = [
+    const details: Array<AccountDetailInput> = [
       { accountId: "A", year: 2026, month: 10, value: 1000 },
       { accountId: "A", year: 2026, month: 12, value: 3000 },
       { accountId: "B", year: 2026, month: 10, value: 500 },
@@ -550,7 +555,7 @@ describe("buildCheckInSummary: net worth", () => {
   });
 
   it("gives no change when nothing was recorded before the month", () => {
-    const accounts: CheckInAccountInput[] = [{ id: "A", type: "Current", balance: 500 }];
+    const accounts: Array<CheckInAccountInput> = [{ id: "A", type: "Current", balance: 500 }];
     const steps = buildCheckInSteps(accounts, [], "2026-11");
     const result = buildCheckInSummary(
       steps,
@@ -575,13 +580,13 @@ describe("selectSavedNetWorthSeries", () => {
           type: "Saving",
           ownership: "joint",
           sharePercent: 50,
-          balance: 10000,
+          balance: 10_000,
         },
       ],
-      [{ accountId: "I", year: 2026, month: 10, value: 10000 }],
+      [{ accountId: "I", year: 2026, month: 10, value: 10_000 }],
       "2026-11",
       basis,
     );
-    expect(series.map((p) => p.netWorth)).toEqual([10000, 10000]);
+    expect(series.map((p) => p.netWorth)).toEqual([10_000, 10_000]);
   });
 });

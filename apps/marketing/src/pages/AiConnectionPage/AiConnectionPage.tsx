@@ -1,9 +1,11 @@
 import { CollapsibleDrawer, Illustration, StatusBadge } from "@repo/ui";
-import { type FC, useRef } from "react";
+import { useRef } from "react";
+import type { FC } from "react";
 import { Link } from "react-router-dom";
 import { AreaPills } from "../../components/AreaPills";
 import { Footer } from "../../components/Footer";
-import { GlassOrb, type OrbTone } from "../../components/GlassOrb";
+import { GlassOrb } from "../../components/GlassOrb";
+import type { OrbTone } from "../../components/GlassOrb";
 import { Header } from "../../components/Header";
 import { MarketingBand } from "../../components/MarketingBand";
 import { MarketingPageShell } from "../../components/MarketingPageShell";

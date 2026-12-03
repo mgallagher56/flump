@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
-import { data, type LoaderFunctionArgs, type MetaFunction, useLoaderData } from "react-router";
+import { data, useLoaderData } from "react-router";
+import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { ImportReviewPage } from "~/features/imports/components/ImportReviewPage";
 import { loadImportReview } from "~/features/imports/loadImportReview.server";
 import { useImportActions } from "~/features/imports/useImportActions";

@@ -62,14 +62,14 @@ const AccountDetails: FC = () => {
     () =>
       selectAccountBalanceSeries(
         { type: account?.type, balance: account?.balance },
-        accountDetails as never[],
+        accountDetails as Array<never>,
         londonMonth(),
       ),
     [accountDetails, account?.type, account?.balance],
   );
   const isInvestment = account?.type === "Investment";
   const returnBalances = useMemo(
-    () => (isInvestment ? recordedReturnBalances(accountDetails as never[]) : []),
+    () => (isInvestment ? recordedReturnBalances(accountDetails as Array<never>) : []),
     [accountDetails, isInvestment],
   );
 

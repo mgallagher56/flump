@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
 import { Button } from "../Button";
-import { Banner, InlineAlert, type InlineAlertTone } from "./InlineAlert";
+import { Banner, InlineAlert } from "./InlineAlert";
+import type { InlineAlertTone } from "./InlineAlert";
 
 const meta: Meta<typeof InlineAlert> = {
   title: "2. Primitives/InlineAlert",
@@ -23,7 +24,7 @@ export const Default: Story = {
   },
 };
 
-const TONES: InlineAlertTone[] = ["info", "positive", "warning", "danger", "neutral"];
+const TONES: Array<InlineAlertTone> = ["info", "positive", "warning", "danger", "neutral"];
 
 export const Tones: Story = {
   render: () => (

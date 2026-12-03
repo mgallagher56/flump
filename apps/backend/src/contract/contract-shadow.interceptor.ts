@@ -1,20 +1,9 @@
-import {
-  CONTRACT_GROUPS,
-  checkServerResponse,
-  findRoute,
-  parseAgainst,
-  type RouteDefinition,
-  type ValidationIssue,
-} from "@flump/api-contract";
-import {
-  BadRequestException,
-  type CallHandler,
-  type ExecutionContext,
-  Injectable,
-  Logger,
-  type NestInterceptor,
-} from "@nestjs/common";
-import { type Observable, tap } from "rxjs";
+import { CONTRACT_GROUPS, checkServerResponse, findRoute, parseAgainst } from "@flump/api-contract";
+import type { RouteDefinition, ValidationIssue } from "@flump/api-contract";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
+import { tap } from "rxjs";
+import type { Observable } from "rxjs";
 
 export type ContractMode = "off" | "shadow" | "enforce";
 
@@ -33,7 +22,7 @@ export const resolveContractMode = (env: NodeJS.ProcessEnv = process.env): Contr
  * MCP token card no longer offers "never expires" and the tax receipt, leap-day and decimal
  * mismatches are fixed on the web side. Add a group here to hold it back again.
  */
-const HELD_BACK_GROUPS: readonly string[] = [];
+const HELD_BACK_GROUPS: ReadonlyArray<string> = [];
 
 /**
  * Groups enforced when the mode is `enforce`: `CONTRACT_ENFORCE_GROUPS` is a comma-separated list
@@ -45,8 +34,12 @@ export const resolveEnforcedGroups = (
   env: NodeJS.ProcessEnv = process.env,
 ): Set<string> | "all" => {
   const raw = env.CONTRACT_ENFORCE_GROUPS?.trim().toLowerCase();
-  if (raw === "all") return "all";
-  if (!raw) return new Set(CONTRACT_GROUPS.filter((group) => !HELD_BACK_GROUPS.includes(group)));
+  if (raw === "all") {
+    return "all";
+  }
+  if (!raw) {
+    return new Set(CONTRACT_GROUPS.filter((group) => !HELD_BACK_GROUPS.includes(group)));
+  }
   const known = new Set<string>(CONTRACT_GROUPS);
   return new Set(
     raw
@@ -79,7 +72,7 @@ export interface ContractViolation {
   method: string;
   pathTemplate: string;
   part: "params" | "query" | "body" | "response";
-  issues: ValidationIssue[];
+  issues: Array<ValidationIssue>;
   /** Violations seen for this route since the process started. */
   count: number;
 }
@@ -97,7 +90,7 @@ type RequestPart = "params" | "query" | "body";
 interface CheckResult {
   group: string;
   route: RouteDefinition;
-  blocking: ValidationIssue[];
+  blocking: Array<ValidationIssue>;
   /** The zod-parsed value of each part the route has a schema for. */
   parsed: Partial<Record<RequestPart, unknown>>;
 }
@@ -134,7 +127,9 @@ export class ContractShadowInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const mode = resolveContractMode();
-    if (mode === "off" || context.getType() !== "http") return next.handle();
+    if (mode === "off" || context.getType() !== "http") {
+      return next.handle();
+    }
     const req = context.switchToHttp().getRequest<RequestLike>();
     let result: CheckResult | null = null;
     let enforced = false;
@@ -174,13 +169,15 @@ export class ContractShadowInterceptor implements NestInterceptor {
     }
     if (enforced && result) {
       // M-API3 / M6: the handler reads the parsed contract output, never the raw input.
-      for (const [part, value] of Object.entries(result.parsed) as [RequestPart, unknown][]) {
+      for (const [part, value] of Object.entries(result.parsed) as Array<[RequestPart, unknown]>) {
         replacePart(req, part, value);
       }
     }
     const matched = result?.route;
     const responseSchema = matched?.response;
-    if (!matched || !responseSchema) return next.handle();
+    if (!matched || !responseSchema) {
+      return next.handle();
+    }
     const route = matched;
     return next
       .handle()
@@ -194,10 +191,14 @@ export class ContractShadowInterceptor implements NestInterceptor {
    */
   private checkResponse(route: RouteDefinition, schema: RouteDefinition["params"], body: unknown) {
     try {
-      if (!schema || body === undefined) return;
+      if (!schema || body === undefined) {
+        return;
+      }
       const seen = (this.responsesSeen.get(route.id) ?? 0) + 1;
       this.responsesSeen.set(route.id, seen);
-      if (!shouldCheckResponse(seen)) return;
+      if (!shouldCheckResponse(seen)) {
+        return;
+      }
       // What the client receives: dates become ISO strings, class instances plain objects.
       const wire: unknown = JSON.parse(JSON.stringify(body));
       this.validate(route, "response", schema, wire);
@@ -210,20 +211,29 @@ export class ContractShadowInterceptor implements NestInterceptor {
 
   private check(req: RequestLike): CheckResult | null {
     const path = typeof req.route?.path === "string" ? req.route.path.replace(/^\//, "") : null;
-    if (path === null || !req.method) return null;
+    if (path === null || !req.method) {
+      return null;
+    }
     const route = findRoute(req.method.toUpperCase(), path);
-    if (!route) return null;
-    const blocking: ValidationIssue[] = [];
+    if (!route) {
+      return null;
+    }
+    const blocking: Array<ValidationIssue> = [];
     const parsed: CheckResult["parsed"] = {};
     for (const [part, schema, value] of [
       ["params", route.params, req.params],
       ["query", route.query, req.query],
       ["body", route.body, req.body ?? {}],
     ] as const) {
-      if (!schema) continue;
+      if (!schema) {
+        continue;
+      }
       const outcome = this.validate(route, part, schema, value);
-      if (outcome.ok) parsed[part] = outcome.data;
-      else blocking.push(...outcome.issues);
+      if (outcome.ok) {
+        parsed[part] = outcome.data;
+      } else {
+        blocking.push(...outcome.issues);
+      }
     }
     return { group: route.group, route, blocking, parsed };
   }
@@ -233,11 +243,13 @@ export class ContractShadowInterceptor implements NestInterceptor {
     part: ContractViolation["part"],
     schema: NonNullable<RouteDefinition["params"]>,
     value: unknown,
-  ): { ok: true; data: unknown } | { ok: false; issues: ValidationIssue[] } {
+  ): { ok: true; data: unknown } | { ok: false; issues: Array<ValidationIssue> } {
     // A response is also held to sending the fields the contract gives readers a default for.
     const result =
       part === "response" ? checkServerResponse(schema, value) : parseAgainst(schema, value);
-    if (result.ok) return { ok: true, data: "data" in result ? result.data : value };
+    if (result.ok) {
+      return { ok: true, data: "data" in result ? result.data : value };
+    }
     const issues = result.issues.map((issue) => ({
       path: `${part}${issue.path === "(root)" ? "" : `.${issue.path}`}`.slice(0, MAX_PATH_CHARS),
       code: issue.code,
@@ -246,7 +258,9 @@ export class ContractShadowInterceptor implements NestInterceptor {
     const key = part === "response" ? `${route.id}:response` : route.id;
     const count = (this.counts.get(key) ?? 0) + 1;
     this.counts.set(key, count);
-    if (!shouldLogOccurrence(count)) return { ok: false, issues };
+    if (!shouldLogOccurrence(count)) {
+      return { ok: false, issues };
+    }
     const violation: ContractViolation = {
       event: part === "response" ? "contract_response_violation" : "contract_violation",
       routeId: route.id,

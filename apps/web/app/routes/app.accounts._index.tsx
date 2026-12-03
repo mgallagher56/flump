@@ -17,9 +17,9 @@ import AccountsContainer from "~/containers/accounts/accountsContainer/AccountsC
 import {
   backendFetch,
   backendFetchAll,
-  type HttpMethod,
   loadWorkspacePicture,
 } from "~/services/backend-client.server";
+import type { HttpMethod } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse } from "~/services/route-error.server";
@@ -148,7 +148,9 @@ export const action = async (args: ActionFunctionArgs) => {
         });
       } catch (connectErr) {
         // OAuth connections may be completed through the provider redirect even if this call fails.
-        if (!isOAuth || !(connectErr instanceof BackendError)) throw connectErr;
+        if (!isOAuth || !(connectErr instanceof BackendError)) {
+          throw connectErr;
+        }
       }
 
       if (isOAuth) {

@@ -6,14 +6,14 @@ import {
   getPreviousTaxYear,
   getRecordAnnualTotalForTaxYear,
   isRecordActiveInTaxYear,
-  type TaxRecord,
 } from "@flump/finance-engine";
+import type { TaxRecord } from "@flump/finance-engine";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const mockRecords: TaxRecord[] = [
+const mockRecords: Array<TaxRecord> = [
   {
     id: "rec-1",
     userId: "user-1",
@@ -124,15 +124,15 @@ const mockRecords: TaxRecord[] = [
   },
 ];
 
-let mockLoaderRecords: TaxRecord[] = mockRecords;
-let mockProfileSalary: number | null = 60000;
+let mockLoaderRecords: Array<TaxRecord> = mockRecords;
+let mockProfileSalary: number | null = 60_000;
 let mockProfileId: string | undefined;
 let mockEmploymentType: string | null = "employed";
 let mockTaxRegion: string | null = "ENGLAND";
-let mockAccounts: Record<string, unknown>[] = [];
-let mockEnabledPages: string[] | null = ["accounts", "budget", "tax"];
-let mockDashboardWidgets: string[] | null = ["accounts"];
-let mockDashboardWidgetOrder: string[] | null = ["accounts"];
+let mockAccounts: Array<Record<string, unknown>> = [];
+let mockEnabledPages: Array<string> | null = ["accounts", "budget", "tax"];
+let mockDashboardWidgets: Array<string> | null = ["accounts"];
+let mockDashboardWidgetOrder: Array<string> | null = ["accounts"];
 let mockSearch = "";
 let mockNoProfile = false;
 let mockNoLists = false;
@@ -359,7 +359,7 @@ describe("TaxContainer, opted in", () => {
         { method: "POST" },
       );
     } finally {
-      mockProfileSalary = 60000;
+      mockProfileSalary = 60_000;
       mockProfileId = undefined;
     }
   });
@@ -606,7 +606,9 @@ describe("TaxContainer, opted in", () => {
       openEdit();
       fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
       const payload = lastPayload();
-      for (const value of Object.values(payload)) expect(value).not.toBe("undefined");
+      for (const value of Object.values(payload)) {
+        expect(value).not.toBe("undefined");
+      }
       expect("notes" in payload).toBe(false);
       mockLoaderRecords = mockRecords;
     });
@@ -807,7 +809,7 @@ describe("Tax helpers", () => {
 
     it("calculates annual total and activity in a tax year for recurring records", () => {
       const rentalRec = mockRecords[0]; // £1,150/mo for 12 months
-      expect(getRecordAnnualTotalForTaxYear(rentalRec, "2024/25")).toBe(13800);
+      expect(getRecordAnnualTotalForTaxYear(rentalRec, "2024/25")).toBe(13_800);
       expect(isRecordActiveInTaxYear(rentalRec, "2024/25")).toBe(true);
       expect(isRecordActiveInTaxYear(rentalRec, "2022/23")).toBe(false);
     });
@@ -825,9 +827,9 @@ describe("Tax helpers", () => {
     });
 
     it("calculates UK tax including Section 24 credit, Personal Savings Allowance and Dividend Allowance", () => {
-      const result = calculateUKTax("2024/25", mockRecords, 60000, 100);
+      const result = calculateUKTax("2024/25", mockRecords, 60_000, 100);
 
-      expect(result.rentalIncomeGross).toBe(13800);
+      expect(result.rentalIncomeGross).toBe(13_800);
       expect(result.rentalMortgageInterest).toBe(6540);
       expect(result.rentalPropertyTaxCredit).toBeGreaterThan(0); // Section 24 20% credit
       expect(result.savingsInterestGross).toBe(960);
@@ -847,7 +849,7 @@ describe("TaxContainer, employment type and region (SA-1, SA-3)", () => {
     ...mockRecords[3],
     id: "se-2026",
     name: "Trading income",
-    amount: 40000,
+    amount: 40_000,
     frequency: "annual",
     date: `${getCurrentUKTaxYear().slice(0, 4)}-05-01`,
     endDate: null,
@@ -859,7 +861,7 @@ describe("TaxContainer, employment type and region (SA-1, SA-3)", () => {
     // With the salary passed as PAYE pay the page showed £15,132.
     mockLoaderRecords = [trading];
     mockEmploymentType = "self-employed";
-    mockProfileSalary = 40000;
+    mockProfileSalary = 40_000;
     try {
       render(<TaxContainer />);
       const summary = screen.getByRole("region", { name: "Summary" });
@@ -868,7 +870,7 @@ describe("TaxContainer, employment type and region (SA-1, SA-3)", () => {
     } finally {
       mockLoaderRecords = mockRecords;
       mockEmploymentType = "employed";
-      mockProfileSalary = 60000;
+      mockProfileSalary = 60_000;
     }
   });
 
@@ -899,7 +901,7 @@ describe("TaxContainer, rental shares and calculated figures (slice 7)", () => {
     ...mockRecords[0],
     id: "rent-now",
     name: "Flat rent",
-    amount: 12000,
+    amount: 12_000,
     frequency: "annual",
     date: `${start}-04-06`,
     endDate: null,
@@ -911,11 +913,11 @@ describe("TaxContainer, rental shares and calculated figures (slice 7)", () => {
     accountSubtype: "rental",
     ownership: "joint",
     sharePercent: 50,
-    balance: 230000,
+    balance: 230_000,
   };
   const withState = (
-    records: TaxRecord[],
-    accounts: Record<string, unknown>[],
+    records: Array<TaxRecord>,
+    accounts: Array<Record<string, unknown>>,
     run: () => void,
   ) => {
     mockLoaderRecords = records;
@@ -972,7 +974,7 @@ describe("TaxContainer, rental shares and calculated figures (slice 7)", () => {
     const balances = Array.from({ length: 12 }, (_, i) => ({
       year: Number(start) + (i < 9 ? 0 : 1),
       month: ((i + 3) % 12) + 1,
-      value: -150000,
+      value: -150_000,
     }));
     const mortgage = {
       id: "m1",
@@ -980,7 +982,7 @@ describe("TaxContainer, rental shares and calculated figures (slice 7)", () => {
       type: "Mortgage",
       accountSubtype: "btl_mortgage",
       interestRate: 4.5,
-      balance: -150000,
+      balance: -150_000,
       details: balances,
     };
     withState([rent], [flat, mortgage], () => {
@@ -1014,7 +1016,7 @@ describe("TaxContainer, an estimate that cannot be worked out (PR 785 review)", 
     ...mockRecords[0],
     id: "rent-now",
     name: "Flat rent",
-    amount: 10000,
+    amount: 10_000,
     frequency: "annual",
     date: `${year.slice(0, 4)}-05-01`,
     endDate: null,
@@ -1025,7 +1027,7 @@ describe("TaxContainer, an estimate that cannot be worked out (PR 785 review)", 
     // the 12,570 allowance, so the hero showed a known £0. The Dashboard says unknown.
     mockLoaderRecords = [rent];
     mockEmploymentType = "self-employed";
-    mockProfileSalary = 40000;
+    mockProfileSalary = 40_000;
     try {
       const { container } = render(<TaxContainer />);
       const summary = screen.getByRole("region", { name: "Summary" });
@@ -1043,7 +1045,7 @@ describe("TaxContainer, an estimate that cannot be worked out (PR 785 review)", 
     } finally {
       mockLoaderRecords = mockRecords;
       mockEmploymentType = "employed";
-      mockProfileSalary = 60000;
+      mockProfileSalary = 60_000;
     }
   });
 
@@ -1065,7 +1067,7 @@ describe("TaxContainer, an estimate that cannot be worked out (PR 785 review)", 
       );
     } finally {
       mockLoaderRecords = mockRecords;
-      mockProfileSalary = 60000;
+      mockProfileSalary = 60_000;
     }
   });
 });
@@ -1082,7 +1084,7 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
   });
   const reset = () => {
     mockLoaderRecords = mockRecords;
-    mockProfileSalary = 60000;
+    mockProfileSalary = 60_000;
     mockProfileId = undefined;
     mockEmploymentType = "employed";
     mockTaxRegion = "ENGLAND";
@@ -1103,7 +1105,7 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
 
   const salaryField = () => screen.getByLabelText(/Yearly salary before tax/) as HTMLInputElement;
   /** The salary field's figure without its thousands separators. */
-  const salaryShown = () => salaryField().value.replace(/,/g, "");
+  const salaryShown = () => salaryField().value.replaceAll(",", "");
 
   describe("turning Self Assessment on", () => {
     it("does not add tax twice to a list that already holds it", async () => {
@@ -1175,15 +1177,15 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
       const view = render(<TaxContainer />);
       openDrawer(/How the estimate is worked out/);
       expect(salaryShown()).toBe("60000");
-      mockProfileSalary = 70000;
+      mockProfileSalary = 70_000;
       view.rerender(<TaxContainer />);
       expect(salaryShown()).toBe("70000");
       // A second saved change, with no edit in between, replaces it again.
-      mockProfileSalary = 72000;
+      mockProfileSalary = 72_000;
       view.rerender(<TaxContainer />);
       expect(salaryShown()).toBe("72000");
       fireEvent.change(salaryField(), { target: { value: "75000" } });
-      mockProfileSalary = 80000;
+      mockProfileSalary = 80_000;
       view.rerender(<TaxContainer />);
       expect(salaryShown()).toBe("75000");
     });
@@ -1217,7 +1219,7 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
           id: "se",
           source: "self-employed",
           category: "self_employed_income",
-          amount: 45000,
+          amount: 45_000,
           date: `${start}-05-01`,
         }),
       ];
@@ -1348,7 +1350,7 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
   });
 
   it("opens a self-employed income record from the unknown estimate's button", () => {
-    mockLoaderRecords = [record({ id: "rent", amount: 10000, date: `${start}-05-01` })];
+    mockLoaderRecords = [record({ id: "rent", amount: 10_000, date: `${start}-05-01` })];
     mockEmploymentType = "self-employed";
     render(<TaxContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Add self-employed income" }));
@@ -1419,14 +1421,14 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
           id: "se-now",
           source: "self-employed",
           category: "self_employed_income",
-          amount: 20000,
+          amount: 20_000,
           date: `${start}-05-01`,
         }),
         record({
           id: "se-prev",
           source: "self-employed",
           category: "self_employed_income",
-          amount: 20000,
+          amount: 20_000,
           date: `${previousYear.slice(0, 4)}-05-01`,
         }),
       ];

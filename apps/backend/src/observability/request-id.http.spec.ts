@@ -1,13 +1,5 @@
-import {
-  Body,
-  Controller,
-  Get,
-  type INestApplication,
-  Injectable,
-  Logger,
-  type LoggerService,
-  Post,
-} from "@nestjs/common";
+import { Body, Controller, Get, Injectable, Logger, Post } from "@nestjs/common";
+import type { INestApplication, LoggerService } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -43,7 +35,7 @@ class LedgerController {
 
   /** A JSON body goes through the body parser (applySecurity) after the context middleware. */
   @Post()
-  async post(@Body() body: { entries?: unknown[] }) {
+  async post(@Body() body: { entries?: Array<unknown> }) {
     await this.ledger.load();
     return { received: Array.isArray(body?.entries) ? body.entries.length : -1 };
   }
@@ -53,14 +45,16 @@ const INBOUND = "web-7f3c2a91-req.01";
 
 describe("request id over HTTP (M14)", () => {
   let app: INestApplication;
-  let lines: Record<string, unknown>[] = [];
+  let lines: Array<Record<string, unknown>> = [];
   const previousLogger = (Logger as unknown as { staticInstanceRef?: LoggerService })
     .staticInstanceRef;
 
   beforeAll(async () => {
     vi.spyOn(process.stdout, "write").mockImplementation((chunk: string | Uint8Array) => {
       for (const line of String(chunk).split("\n")) {
-        if (line.startsWith("{")) lines.push(JSON.parse(line) as Record<string, unknown>);
+        if (line.startsWith("{")) {
+          lines.push(JSON.parse(line) as Record<string, unknown>);
+        }
       }
       return true;
     });
@@ -80,7 +74,9 @@ describe("request id over HTTP (M14)", () => {
   afterAll(async () => {
     await app.close();
     vi.restoreAllMocks();
-    if (previousLogger) Logger.overrideLogger(previousLogger);
+    if (previousLogger) {
+      Logger.overrideLogger(previousLogger);
+    }
   });
 
   beforeEach(() => {
@@ -142,7 +138,7 @@ describe("request id over HTTP (M14)", () => {
 
 describe("ScrubbingConsoleLogger request id outside JSON mode", () => {
   it("prints [rid:<id>] after the context inside a request, nothing outside", () => {
-    const writes: string[] = [];
+    const writes: Array<string> = [];
     const spy = vi
       .spyOn(process.stdout, "write")
       .mockImplementation((chunk: string | Uint8Array) => {

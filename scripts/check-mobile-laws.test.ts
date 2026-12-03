@@ -15,9 +15,11 @@ import { countStyleLiterals } from "./lib/style-literals";
 import { needsTabular } from "./lib/tabular-nums";
 
 const repoRoot = resolve(import.meta.dir, "..");
-const temps: string[] = [];
+const temps: Array<string> = [];
 afterAll(() => {
-  for (const dir of temps) rmSync(dir, { recursive: true, force: true });
+  for (const dir of temps) {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 function fixtureTree(files: Record<string, string>): string {

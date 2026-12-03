@@ -5,13 +5,13 @@ import type { HeroFigureProps } from "./HeroFigure";
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const heroFigureStates = {
-  default: { label: "Net worth", value: 48250, caption: "Recorded in October" },
-  withoutCaption: { label: "Net worth", value: 48250 },
+  default: { label: "Net worth", value: 48_250, caption: "Recorded in October" },
+  withoutCaption: { label: "Net worth", value: 48_250 },
   notSet: { label: "Net worth", value: null, caption: null },
   debt: { label: "Net worth", value: -6400, caption: "Recorded in October" },
   changeUp: {
     label: "Net worth",
-    value: 52100,
+    value: 52_100,
     change: { direction: "up", text: "£320 since October", spoken: "up £320 since October" },
   },
   changeDown: {
@@ -25,12 +25,12 @@ export const heroFigureStates = {
   },
   sameAsLastMonth: {
     label: "Net worth",
-    value: 52100,
+    value: 52_100,
     change: { direction: "flat", text: "Same as October", spoken: "same as October" },
   },
   withBars: {
     label: "Net worth",
-    value: 52100,
+    value: 52_100,
     change: { direction: "up", text: "£320 since October", spoken: "up £320 since October" },
     children: createElement(NetWorthTrendBars, netWorthTrendBarsStates.sevenMonths),
   },

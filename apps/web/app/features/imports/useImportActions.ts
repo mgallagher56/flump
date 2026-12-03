@@ -8,7 +8,7 @@ export interface ImportActions {
   /** Dry run of the commit for this account map. Writes nothing. */
   preview: (accountMap: AccountMap, signal?: AbortSignal) => Promise<ImportPreview>;
   /** Commits under the web session, then reloads the route's data. */
-  commit: (accountMap: AccountMap, overwriteManual: string[]) => Promise<ImportBatch>;
+  commit: (accountMap: AccountMap, overwriteManual: Array<string>) => Promise<ImportBatch>;
   /** Batch-level undo, then reloads the route's data. */
   revert: () => Promise<ImportBatch>;
 }

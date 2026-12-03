@@ -11,9 +11,8 @@ import {
   isSupportedUkTaxYear,
   recordedTotalsForTaxYear,
   scottishRatesRefusal,
-  type TaxRecord,
-  type TaxSource,
 } from "@flump/finance-engine";
+import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 import {
   Button,
   CollapsibleDrawer,
@@ -28,7 +27,8 @@ import {
   ProjectionNotice,
 } from "@repo/ui";
 import { ArrowLeft, List, Plus } from "lucide-react";
-import { type FC, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router";
 import { AllowanceComparison } from "~/features/tax/components/AllowanceComparison";
 import { CalculatedFigures } from "~/features/tax/components/CalculatedFigures";
@@ -39,9 +39,9 @@ import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
 import {
   calculatedInterestOffers,
   rentalShareNotice,
-  type TaxAccount,
   uniformRentalShare,
 } from "~/features/tax/linkedAccounts";
+import type { TaxAccount } from "~/features/tax/linkedAccounts";
 import {
   selfAssessmentPath,
   sourcePagePath,
@@ -68,7 +68,7 @@ const DESCRIPTION: Record<TaxSource, string> = {
 };
 
 /** The year's income and expenses for one source, before any allowance (engine). */
-const sourceTotals = (records: TaxRecord[], source: TaxSource, taxYear: string) =>
+const sourceTotals = (records: Array<TaxRecord>, source: TaxSource, taxYear: string) =>
   recordedTotalsForTaxYear(records, taxYear, source);
 
 /**
@@ -79,7 +79,7 @@ const sourceTotals = (records: TaxRecord[], source: TaxSource, taxYear: string) 
  */
 const TaxSourceContainer: FC = () => {
   const { source, records = [], userProfile, accounts = [] } = useLoaderData<typeof loader>();
-  const taxAccounts = accounts as readonly TaxAccount[];
+  const taxAccounts = accounts as ReadonlyArray<TaxAccount>;
   const [searchParams, setSearchParams] = useSearchParams();
   const currentTaxYear = getCurrentUKTaxYear();
 
@@ -116,7 +116,9 @@ const TaxSourceContainer: FC = () => {
   // The source's gross income and expenses do not depend on the salary, so they are read from
   // the ledger either way. What the estimate used (the allowance, a tie) is read only when known.
   const result = useMemo(() => {
-    if (inputs.status === "known") return calculateEstimatedTax(inputs);
+    if (inputs.status === "known") {
+      return calculateEstimatedTax(inputs);
+    }
     const options = estimateOptionsFor({ taxRegion, accounts: taxAccounts });
     // Only the source's income and expense totals are read from this ledger, and they do not
     // depend on the region. A year with no Scottish rates would refuse the ledger, so the totals

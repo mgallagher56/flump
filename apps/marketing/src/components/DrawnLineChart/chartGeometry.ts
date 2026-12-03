@@ -6,7 +6,7 @@ export const shareFromTop = (value: number, max: number, min = 0) =>
   1 - (value - min) / (max - min || 1);
 
 /** An SVG path through the values, evenly spaced from left to right. */
-export function plotPath(values: readonly number[], max: number, min = 0): string {
+export function plotPath(values: ReadonlyArray<number>, max: number, min = 0): string {
   const step = PLOT.width / Math.max(1, values.length - 1);
   return values
     .map(
@@ -21,13 +21,15 @@ export function plotPath(values: readonly number[], max: number, min = 0): strin
  * and the nearest point's index, for the marker and its readout.
  */
 export function pointAt(
-  values: readonly number[],
+  values: ReadonlyArray<number>,
   p: number,
   max: number,
   min = 0,
 ): { x: number; y: number; index: number } {
   const last = values.length - 1;
-  if (last < 1) return { x: 1, y: shareFromTop(values[0] ?? min, max, min), index: 0 };
+  if (last < 1) {
+    return { x: 1, y: shareFromTop(values[0] ?? min, max, min), index: 0 };
+  }
   const f = Math.min(1, Math.max(0, p)) * last;
   const i = Math.min(last - 1, Math.floor(f));
   const t = f - i;

@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { type EntryContext, RouterContextProvider } from "react-router";
+import { RouterContextProvider } from "react-router";
+import type { EntryContext } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { nonceContext } from "./security/csp.server";
 
@@ -60,7 +61,7 @@ import handleRequest from "./entry.server";
 import App, { ErrorBoundary } from "./root";
 
 /** Every `<script ...>` opening tag in `html` that has no `nonce` attribute. */
-function scriptsWithoutNonce(html: string): string[] {
+function scriptsWithoutNonce(html: string): Array<string> {
   const tags = html.match(/<script\b[^>]*>/gi) ?? [];
   return tags.filter((tag) => !/\snonce=("[^"]*"|'[^']*')/i.test(tag));
 }
@@ -101,7 +102,9 @@ describe("SSR document nonce coverage (E20-N11)", () => {
     // window.ENV, theme init, ScrollRestoration (+ RR's own inline scripts).
     expect(scripts.length).toBeGreaterThanOrEqual(3);
     expect(scriptsWithoutNonce(html)).toEqual([]);
-    for (const tag of scripts) expect(tag).toContain('nonce="nonce-for-app"');
+    for (const tag of scripts) {
+      expect(tag).toContain('nonce="nonce-for-app"');
+    }
     expect(html).toContain("window.ENV");
     expect(html).toContain("flump-theme");
   });

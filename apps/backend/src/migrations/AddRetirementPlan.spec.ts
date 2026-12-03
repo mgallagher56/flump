@@ -4,8 +4,12 @@ import { AddRetirementPlan1795260000000 } from "./AddRetirementPlan1795260000000
 
 function runnerWith(state: { tableExists: boolean; hasRows: boolean }) {
   const query = vi.fn(async (sql: string) => {
-    if (sql.startsWith("SELECT to_regclass")) return [{ found: state.tableExists }];
-    if (sql.startsWith("SELECT EXISTS")) return [{ found: state.hasRows }];
+    if (sql.startsWith("SELECT to_regclass")) {
+      return [{ found: state.tableExists }];
+    }
+    if (sql.startsWith("SELECT EXISTS")) {
+      return [{ found: state.hasRows }];
+    }
     return [];
   });
   return { query, runner: { query } as unknown as QueryRunner };

@@ -1,4 +1,5 @@
-import { type NetWorthTrend, selectNetWorthTrend } from "@flump/finance-engine";
+import { selectNetWorthTrend } from "@flump/finance-engine";
+import type { NetWorthTrend } from "@flump/finance-engine";
 import { HeroFigure } from "@repo/ui";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
@@ -9,20 +10,22 @@ const carried = (month: string, netWorth: number) => ({ month, netWorth, allCarr
 
 const trendOf = (points: Parameters<typeof selectNetWorthTrend>[0]): NetWorthTrend => {
   const trend = selectNetWorthTrend(points);
-  if (!trend) throw new Error("story fixture must draw");
+  if (!trend) {
+    throw new Error("story fixture must draw");
+  }
   return trend;
 };
 
 /** Eight recorded months: the bars keep the last seven, May to November. */
 const SEVEN = trendOf([
-  rec("2026-04", 44100),
-  rec("2026-05", 45200),
-  rec("2026-06", 46900),
-  rec("2026-07", 46300),
-  rec("2026-08", 48000),
-  rec("2026-09", 48800),
-  rec("2026-10", 49680),
-  rec("2026-11", 52100),
+  rec("2026-04", 44_100),
+  rec("2026-05", 45_200),
+  rec("2026-06", 46_900),
+  rec("2026-07", 46_300),
+  rec("2026-08", 48_000),
+  rec("2026-09", 48_800),
+  rec("2026-10", 49_680),
+  rec("2026-11", 52_100),
 ]);
 
 /** A lower month is just a shorter bar: no colour, arrow or word for it. */
@@ -35,20 +38,20 @@ const MIXED = trendOf([
 ]);
 
 const NEGATIVE = trendOf([
-  rec("2026-08", -18200),
-  rec("2026-09", -17100),
-  rec("2026-10", -16300),
-  rec("2026-11", -15800),
+  rec("2026-08", -18_200),
+  rec("2026-09", -17_100),
+  rec("2026-10", -16_300),
+  rec("2026-11", -15_800),
 ]);
 
 const GAP = trendOf([
-  rec("2026-05", 30100),
-  rec("2026-06", 30900),
-  carried("2026-07", 30900),
-  carried("2026-08", 30900),
-  rec("2026-09", 32400),
-  rec("2026-10", 33000),
-  rec("2026-11", 33800),
+  rec("2026-05", 30_100),
+  rec("2026-06", 30_900),
+  carried("2026-07", 30_900),
+  carried("2026-08", 30_900),
+  rec("2026-09", 32_400),
+  rec("2026-10", 33_000),
+  rec("2026-11", 33_800),
 ]);
 
 const meta: Meta<typeof NetWorthTrendBars> = {
@@ -158,7 +161,7 @@ export const Phone: Story = {
  */
 export const ThreeCloseMonths: Story = {
   args: {
-    trend: trendOf([rec("2026-09", 230281), rec("2026-10", 231140), rec("2026-11", 232000)]),
+    trend: trendOf([rec("2026-09", 230_281), rec("2026-10", 231_140), rec("2026-11", 232_000)]),
   },
   parameters: { viewport: { defaultViewport: "mobile2" } },
   play: async ({ canvasElement }) => {

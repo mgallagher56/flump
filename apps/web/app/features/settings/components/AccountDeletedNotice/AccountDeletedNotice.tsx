@@ -1,5 +1,6 @@
 import { Button, ButtonLink, Card, PageBody } from "@repo/ui";
-import { type FC, useEffect } from "react";
+import { useEffect } from "react";
+import type { FC } from "react";
 import { FinishDeletionPanel } from "~/features/settings/components/FinishDeletionPanel";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
 import { clearUserStorage } from "~/utils/userStorage";

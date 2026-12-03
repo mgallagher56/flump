@@ -15,18 +15,10 @@
 
 import type { UkTaxRegion } from "./types.js";
 import type { UkRuleKey, UkRuleStatus } from "./uk-rule-sources.js";
-import {
-  computeUkTakeHome,
-  type UkIncomeScenario,
-  type UkTakeHomeBreakdown,
-} from "./uk-take-home.js";
-import {
-  isStudentLoanRepayable,
-  requireScottishRules,
-  roundPence,
-  type UkStudentLoanPlanKey,
-  type UkTaxYearRules,
-} from "./uk-tax-year.js";
+import { computeUkTakeHome } from "./uk-take-home.js";
+import type { UkIncomeScenario, UkTakeHomeBreakdown } from "./uk-take-home.js";
+import { isStudentLoanRepayable, requireScottishRules, roundPence } from "./uk-tax-year.js";
+import type { UkStudentLoanPlanKey, UkTaxYearRules } from "./uk-tax-year.js";
 
 export type UkThresholdKind =
   | "incomeTaxStarts"
@@ -102,14 +94,21 @@ function solveGross(
     const b = computeUkTakeHome(scenarioAtGross(s, g));
     return MEASURES[measure](b) - (extended ? bandExtensionOf(b) : 0);
   };
-  if (m(SEARCH_CAP) <= at) return null;
-  if (m(0) > at) return 0;
+  if (m(SEARCH_CAP) <= at) {
+    return null;
+  }
+  if (m(0) > at) {
+    return 0;
+  }
   let lo = 0;
   let hi = SEARCH_CAP;
   while (hi - lo > 0.005) {
     const mid = (lo + hi) / 2;
-    if (m(mid) > at) hi = mid;
-    else lo = mid;
+    if (m(mid) > at) {
+      hi = mid;
+    } else {
+      lo = mid;
+    }
   }
   // The boundary itself (the last pay still at or below the figure), floored to the penny.
   return Math.floor(lo * 100 + 1e-6) / 100;
@@ -118,7 +117,7 @@ function solveGross(
 export function getUkIncomeThresholds(
   rules: UkTaxYearRules,
   scenario: UkIncomeScenario,
-): UkIncomeThreshold[] {
+): Array<UkIncomeThreshold> {
   const s: UkIncomeScenario = { ...scenario, taxYear: rules.year };
   const region: UkTaxRegion = s.region ?? "ENGLAND_NI_WALES";
   const sources = rules.ruleSources;
@@ -128,7 +127,7 @@ export function getUkIncomeThresholds(
   > & {
     extended?: boolean;
   };
-  const out: Draft[] = [];
+  const out: Array<Draft> = [];
   out.push({
     kind: "incomeTaxStarts",
     measure: "taxableIncome",
@@ -139,7 +138,9 @@ export function getUkIncomeThresholds(
     const scottishBands = requireScottishRules(rules).bands;
     const basicIdx = scottishBands.findIndex((b) => b.rate === 0.2);
     for (const [i, band] of scottishBands.entries()) {
-      if (i === 0) continue;
+      if (i === 0) {
+        continue;
+      }
       out.push({
         kind: "scottishBand",
         measure: "taxableIncome",
@@ -211,7 +212,9 @@ export function getUkIncomeThresholds(
   ];
   for (const plan of chargedPlans) {
     const entry = rules.studentLoans.plans[plan];
-    if (!entry) continue;
+    if (!entry) {
+      continue;
+    }
     out.push({
       kind: "studentLoan",
       measure: "studentLoanPay",

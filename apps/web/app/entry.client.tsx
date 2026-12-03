@@ -16,17 +16,21 @@ let captureClientError: ((error: unknown) => void) | undefined;
 
 async function startSentry(): Promise<void> {
   const env = (window as unknown as { ENV?: ClientEnv }).ENV;
-  if (!env?.SENTRY_DSN) return;
+  if (!env?.SENTRY_DSN) {
+    return;
+  }
   try {
     const sentry = await import("./observability/sentry.client");
-    if (sentry.init(env)) captureClientError = sentry.captureClientError;
+    if (sentry.init(env)) {
+      captureClientError = sentry.captureClientError;
+    }
   } catch {
     // Error reporting must never stop the app from hydrating.
   }
 }
 
 async function hydrate(): Promise<void> {
-  if (!i18next.isInitialized)
+  if (!i18next.isInitialized) {
     await i18next
       .use(initReactI18next)
       .use(Backend)
@@ -35,6 +39,7 @@ async function hydrate(): Promise<void> {
         ns: i18n.ns,
         backend: { loadPath: "/locales/{{lng}}/{{ns}}.json" },
       });
+  }
 
   // Not awaited: error reporting must never delay hydration.
   void startSentry();

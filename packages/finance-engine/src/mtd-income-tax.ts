@@ -3,11 +3,11 @@ import {
   getNextTaxYear,
   getRecordBucketMonth,
   getRecordValueForMonth,
-  type RentalShares,
   rentalShareForRecord,
-  type TaxRecordFields,
 } from "./tax-calculator.js";
-import { MTD_INCOME_TAX_SOURCES, type UkRuleSource } from "./uk-rule-sources.js";
+import type { RentalShares, TaxRecordFields } from "./tax-calculator.js";
+import { MTD_INCOME_TAX_SOURCES } from "./uk-rule-sources.js";
+import type { UkRuleSource } from "./uk-rule-sources.js";
 import { getUkTaxYearForDate } from "./uk-tax-year.js";
 
 /**
@@ -62,9 +62,13 @@ const startYearOf = (taxYear: string): number => Number.parseInt(taxYear, 10);
  * tax year. Returns null for a year before 2024/25 or a malformed year.
  */
 export function mtdIncomeTaxThreshold(measuredTaxYear: string): MtdIncomeTaxThreshold | null {
-  if (!/^\d{4}\/\d{2}$/.test(measuredTaxYear)) return null;
+  if (!/^\d{4}\/\d{2}$/.test(measuredTaxYear)) {
+    return null;
+  }
   const startYear = startYearOf(measuredTaxYear);
-  if (startYear < startYearOf(MTD_FIRST_MEASURED_TAX_YEAR)) return null;
+  if (startYear < startYearOf(MTD_FIRST_MEASURED_TAX_YEAR)) {
+    return null;
+  }
   const thresholdGbp = startYear === 2024 ? 50_000 : startYear === 2025 ? 30_000 : 20_000;
   return {
     measuredTaxYear,
@@ -81,7 +85,7 @@ export function mtdIncomeTaxThreshold(measuredTaxYear: string): MtdIncomeTaxThre
  * (from `rentalShares`, as the estimate uses; 100% when left out).
  */
 export function mtdQualifyingIncomeForTaxYear(
-  records: readonly TaxRecordFields[],
+  records: ReadonlyArray<TaxRecordFields>,
   taxYear: string,
   rentalShares?: RentalShares,
   /** Last calendar month ("YYYY-MM") to count. Left out, the whole year counts. */
@@ -93,11 +97,19 @@ export function mtdQualifyingIncomeForTaxYear(
   let total = 0;
   let found = false;
   for (const record of records) {
-    if (record.type !== "income") continue;
-    if (record.source !== "self-employed" && record.source !== "rental") continue;
+    if (record.type !== "income") {
+      continue;
+    }
+    if (record.source !== "self-employed" && record.source !== "rental") {
+      continue;
+    }
     let yearly = 0;
-    for (const month of months) yearly += getRecordValueForMonth(record, month);
-    if (yearly <= 0) continue;
+    for (const month of months) {
+      yearly += getRecordValueForMonth(record, month);
+    }
+    if (yearly <= 0) {
+      continue;
+    }
     found = true;
     const share =
       record.source === "rental" ? rentalShareForRecord(record, rentalShares, 100) : 100;
@@ -123,13 +135,15 @@ export interface MtdQualifyingIncomeCheck {
  * Returns null for a year the rules do not measure.
  */
 export function checkMtdQualifyingIncome(
-  records: readonly TaxRecordFields[],
+  records: ReadonlyArray<TaxRecordFields>,
   measuredTaxYear: string,
   asOf: string,
   rentalShares?: RentalShares,
 ): MtdQualifyingIncomeCheck | null {
   const threshold = mtdIncomeTaxThreshold(measuredTaxYear);
-  if (!threshold) return null;
+  if (!threshold) {
+    return null;
+  }
   const yearEnded = startYearOf(getUkTaxYearForDate(asOf)) > startYearOf(measuredTaxYear);
   // In a year still running, only months up to today count: a monthly record's later months
   // have not happened, so they are not income the user has recorded yet.
@@ -151,7 +165,7 @@ export function checkMtdQualifyingIncome(
 }
 
 export interface MtdIncomeTaxPositionInput {
-  records: readonly TaxRecordFields[];
+  records: ReadonlyArray<TaxRecordFields>;
   employmentType?: "employed" | "self-employed" | "other" | null;
   /** Today, as an ISO date (YYYY-MM-DD). */
   asOf: string;
@@ -182,7 +196,9 @@ export function mtdIncomeTaxPosition(input: MtdIncomeTaxPositionInput): MtdIncom
     year = getNextTaxYear(year)
   ) {
     const check = checkMtdQualifyingIncome(records, year, asOf, rentalShares);
-    if (check?.status === "over") return { kind: "over", check };
+    if (check?.status === "over") {
+      return { kind: "over", check };
+    }
   }
   const inAudience =
     employmentType === "self-employed" ||

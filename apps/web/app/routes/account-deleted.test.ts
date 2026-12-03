@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 const getAuthSession = vi.fn();
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: unknown[]) => getAuthSession(...a),
+  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
 }));
 
 import { isFocusedShell } from "~/features/onboarding/focusedShell";

@@ -64,22 +64,32 @@ const daysIn = (year: number, month: number): number => {
  */
 export function isoFromParts(day: string, month: string, year: string): string | null {
   const [d, m, y] = [day.trim(), month.trim(), year.trim()];
-  if (!/^\d{1,2}$/.test(d) || !/^\d{1,2}$/.test(m) || !/^\d{4}$/.test(y)) return null;
+  if (!/^\d{1,2}$/.test(d) || !/^\d{1,2}$/.test(m) || !/^\d{4}$/.test(y)) {
+    return null;
+  }
   const [dn, mn, yn] = [Number(d), Number(m), Number(y)];
-  if (yn < EARLIEST_YEAR || yn > LATEST_YEAR) return null;
-  if (mn < 1 || mn > 12) return null;
-  if (dn < 1 || dn > daysIn(yn, mn)) return null;
+  if (yn < EARLIEST_YEAR || yn > LATEST_YEAR) {
+    return null;
+  }
+  if (mn < 1 || mn > 12) {
+    return null;
+  }
+  if (dn < 1 || dn > daysIn(yn, mn)) {
+    return null;
+  }
   return `${y}-${String(mn).padStart(2, "0")}-${String(dn).padStart(2, "0")}`;
 }
 
 function partsFrom(value: string): Parts {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return EMPTY;
+  if (!match) {
+    return EMPTY;
+  }
   const [, year = "", month = "", day = ""] = match;
   return { day: String(Number(day)), month: String(Number(month)), year };
 }
 
-const BOXES: readonly { key: PartKey; name: string; chars: number }[] = [
+const BOXES: ReadonlyArray<{ key: PartKey; name: string; chars: number }> = [
   { key: "day", name: DAY, chars: 2 },
   { key: "month", name: MONTH, chars: 2 },
   { key: "year", name: YEAR, chars: 4 },
@@ -113,7 +123,9 @@ export function DateField({
   const reported = useRef(value);
 
   useEffect(() => {
-    if (value === reported.current) return;
+    if (value === reported.current) {
+      return;
+    }
     reported.current = value;
     setParts(partsFrom(value));
   }, [value]);

@@ -1,11 +1,9 @@
 import { toStudentLoanPlanKey } from "@flump/finance-engine";
-import {
-  getMarginalRateExplorerDefaults,
-  MarginalRateExplorer,
-  type MarginalRateExplorerValues,
-} from "@repo/ui";
+import { getMarginalRateExplorerDefaults, MarginalRateExplorer } from "@repo/ui";
+import type { MarginalRateExplorerValues } from "@repo/ui";
 import type { FC } from "react";
-import { type ScenarioState, useScenarioState } from "~/hooks/useScenarioState";
+import { useScenarioState } from "~/hooks/useScenarioState";
+import type { ScenarioState } from "~/hooks/useScenarioState";
 import { nextPoundRoot } from "./NextPoundExplorer.styles";
 
 /** Saved details the explorer starts from. Read only: nothing here writes back. */
@@ -13,7 +11,7 @@ export interface NextPoundSaved {
   /** Saved gross salary; 0 when none is saved (the explorer then uses its £39,000 example). */
   salary: number;
   taxRegion?: string | null;
-  studentLoanPlans?: readonly string[] | null;
+  studentLoanPlans?: ReadonlyArray<string> | null;
   /** Older single-plan profile field, used when `studentLoanPlans` is not answered. */
   studentLoanPlan?: string | null;
   isSalarySacrifice: boolean;

@@ -42,8 +42,12 @@ function parsePx(val: string): number {
 }
 
 function parseMs(val: string): number {
-  if (val.endsWith("ms")) return Number.parseFloat(val);
-  if (val.endsWith("s")) return Number.parseFloat(val) * 1000;
+  if (val.endsWith("ms")) {
+    return Number.parseFloat(val);
+  }
+  if (val.endsWith("s")) {
+    return Number.parseFloat(val) * 1000;
+  }
   return 0;
 }
 

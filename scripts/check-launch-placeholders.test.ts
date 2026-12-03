@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BUSINESS_DETAILS, type BusinessDetails } from "../packages/business-details/src/index";
+import { BUSINESS_DETAILS } from "../packages/business-details/src/index";
+import type { BusinessDetails } from "../packages/business-details/src/index";
 import {
   businessDetailPatterns,
   isLaunchGuardActive,
@@ -17,13 +18,17 @@ let root: string;
 function dirWith(name: string, files: Record<string, string>): string {
   const dir = join(root, name);
   mkdirSync(dir, { recursive: true });
-  for (const [f, c] of Object.entries(files)) writeFileSync(join(dir, f), c);
+  for (const [f, c] of Object.entries(files)) {
+    writeFileSync(join(dir, f), c);
+  }
   return dir;
 }
-function run(args: string[], env: Record<string, string> = {}) {
+function run(args: Array<string>, env: Record<string, string> = {}) {
   const base: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) {
-    if (v !== undefined && k !== "FLUMP_LAUNCH" && k !== "ALLOW_INDEXING") base[k] = v;
+    if (v !== undefined && k !== "FLUMP_LAUNCH" && k !== "ALLOW_INDEXING") {
+      base[k] = v;
+    }
   }
   const r = Bun.spawnSync(["bun", script, ...args], { env: { ...base, ...env } });
   return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
@@ -40,7 +45,7 @@ describe("scanText", () => {
     ["example.invalid", "mailto:support@example.invalid"],
     ["£X/£Y price", "from £X per month"],
     ["£X/£Y price", "from £Y"],
-    ["\\u00a3X/\\u00a3Y price", 'a="\\u00a3X"'],
+    [String.raw`\u00a3X/\u00a3Y price`, String.raw`a="\u00a3X"`],
     ["unowned domain flump.app", "support@flump.app"],
     ["unowned domain flump.co.uk", "https://flump.co.uk/x"],
   ])("detects %s", (id, text) => {
@@ -137,8 +142,9 @@ describe("CLI", () => {
 
 const realDetails = (): BusinessDetails => {
   const clone = structuredClone(BUSINESS_DETAILS);
-  for (const key of Object.keys(clone) as (keyof BusinessDetails)[])
+  for (const key of Object.keys(clone) as Array<keyof BusinessDetails>) {
     clone[key].isPlaceholder = false;
+  }
   return clone;
 };
 

@@ -19,10 +19,14 @@ export function workerDatabaseName(baseName: string, poolId: string): string {
   if (!/^[A-Za-z0-9_-]+$/.test(baseName)) {
     throw new Error("TEST_DATABASE_URL database name must be letters, digits, _ or -");
   }
-  if (!/^\d+$/.test(poolId)) throw new Error("VITEST_POOL_ID must be a whole number");
+  if (!/^\d+$/.test(poolId)) {
+    throw new Error("VITEST_POOL_ID must be a whole number");
+  }
   const name = `${baseName}_w${poolId}`;
   // Postgres cuts names at 63 bytes; two cut names could be the same database.
-  if (Buffer.byteLength(name) > 63) throw new Error("TEST_DATABASE_URL database name is too long");
+  if (Buffer.byteLength(name) > 63) {
+    throw new Error("TEST_DATABASE_URL database name is too long");
+  }
   return name;
 }
 
@@ -48,9 +52,13 @@ async function ensureDatabase(baseUrl: string, name: string): Promise<void> {
       const code =
         (error as { code?: string; driverError?: { code?: string } }).driverError?.code ??
         (error as { code?: string }).code;
-      if (code === DUPLICATE_DATABASE) return;
+      if (code === DUPLICATE_DATABASE) {
+        return;
+      }
       // Two workers creating their databases at once can briefly find the template busy.
-      if (code !== TEMPLATE_IN_USE || attempt >= 5) throw error;
+      if (code !== TEMPLATE_IN_USE || attempt >= 5) {
+        throw error;
+      }
       await new Promise((resolve) => setTimeout(resolve, 200 * attempt));
     } finally {
       await runner.release();
@@ -67,10 +75,13 @@ export async function setUpWorkerDatabase(env: NodeJS.ProcessEnv = process.env):
   // The URL as first given, so a worker that runs several files never derives from a derived name.
   const base = env.TEST_DATABASE_URL_BEFORE_WORKER ?? env.TEST_DATABASE_URL;
   const poolId = env.VITEST_POOL_ID;
-  if (!base) return;
+  if (!base) {
+    return;
+  }
   // Without a worker id every worker would share the one database: refuse rather than race.
-  if (!poolId)
+  if (!poolId) {
     throw new Error("VITEST_POOL_ID is not set; cannot give this worker its own database");
+  }
   assertSafeTestDatabase(base, env);
   const derived = workerDatabaseUrl(base, poolId);
   // The worker's own database passes the same check before anything is created.

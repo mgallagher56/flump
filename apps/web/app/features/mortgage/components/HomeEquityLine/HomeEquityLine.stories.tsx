@@ -7,9 +7,9 @@ const meta: Meta<typeof HomeEquityLine> = {
   component: HomeEquityLine,
   parameters: { layout: "padded" },
   args: {
-    homeValue: 300000,
+    homeValue: 300_000,
     homeSharePercent: null,
-    mortgageBalance: 200000,
+    mortgageBalance: 200_000,
     mortgageSharePercent: null,
   },
 };
@@ -27,9 +27,9 @@ export const Sole: Story = {
 /** 350,000 × 40% − 125,000 × 40% = 140,000 − 50,000 = £90,000. */
 export const Joint: Story = {
   args: {
-    homeValue: 350000,
+    homeValue: 350_000,
     homeSharePercent: 40,
-    mortgageBalance: 125000,
+    mortgageBalance: 125_000,
     mortgageSharePercent: 40,
   },
   play: async ({ canvasElement }) => {
@@ -51,7 +51,7 @@ export const DifferentShares: Story = {
 
 /** Shown neutrally: a minus sign in the normal text colour. */
 export const Negative: Story = {
-  args: { homeValue: 180000, mortgageBalance: 195000 },
+  args: { homeValue: 180_000, mortgageBalance: 195_000 },
   play: async ({ canvasElement }) => {
     const value = within(canvasElement).getByText("-£15,000");
     await expect(value).toBeTruthy();
@@ -63,7 +63,7 @@ export const Negative: Story = {
 };
 
 export const NoMortgage: Story = {
-  args: { homeValue: 275000, mortgageBalance: null },
+  args: { homeValue: 275_000, mortgageBalance: null },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.textContent).toContain("£275,000");
   },
@@ -80,9 +80,9 @@ export const Dark: Story = {
 /** 180,000 × 50% − 195,000 × 50% = 90,000 − 97,500 = −£7,500. */
 export const DarkJointNegative: Story = {
   args: {
-    homeValue: 180000,
+    homeValue: 180_000,
     homeSharePercent: 50,
-    mortgageBalance: 195000,
+    mortgageBalance: 195_000,
     mortgageSharePercent: 50,
   },
   globals: { theme: "dark" },

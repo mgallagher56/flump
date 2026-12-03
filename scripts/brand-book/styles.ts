@@ -1,5 +1,6 @@
 import type { ColorKey, ShadowKey } from "../../packages/tokens/src/native.generated";
-import { type BrandTokens, colorVar, shadowVar, toCssIdent } from "./tokens";
+import { colorVar, shadowVar, toCssIdent } from "./tokens";
+import type { BrandTokens } from "./tokens";
 import { getUiSpecimensCss } from "./uiSpecimens";
 
 function renderThemeVars(
@@ -8,7 +9,7 @@ function renderThemeVars(
   shadows: Readonly<Record<ShadowKey, string>>,
   logoOpacity: { backing: number; core: number; mid: number; sheen: number; glint: number },
 ): string {
-  const lines: string[] = [];
+  const lines: Array<string> = [];
   for (const [key, value] of Object.entries(colors)) {
     lines.push(`  --color-${toCssIdent(key)}: ${value};`);
   }
@@ -42,7 +43,7 @@ function renderThemeVars(
 }
 
 function renderStaticVars(tokens: BrandTokens): string {
-  const lines: string[] = [];
+  const lines: Array<string> = [];
   const { native, authored } = tokens;
 
   for (const [key, value] of Object.entries(native.spacing)) {

@@ -23,9 +23,9 @@ export interface A11yBaseline {
 
 export interface Comparison {
   /** A rule that is new, or whose count rose above the baseline. These fail the run. */
-  regressions: string[];
+  regressions: Array<string>;
   /** A rule whose count fell, or that disappeared. These pass with a notice. */
-  improvements: string[];
+  improvements: Array<string>;
 }
 
 export const EMPTY_BASELINE: A11yBaseline = { generated: false, routes: {} };
@@ -35,7 +35,9 @@ export function pruneFindings(findings: CheckFindings): CheckFindings {
   const out: CheckFindings = {};
   for (const [check, rules] of Object.entries(findings)) {
     const kept = Object.entries(rules).filter(([, n]) => n > 0);
-    if (kept.length) out[check] = Object.fromEntries(kept);
+    if (kept.length) {
+      out[check] = Object.fromEntries(kept);
+    }
   }
   return out;
 }
@@ -46,23 +48,26 @@ export function compareFindings(
   current: CheckFindings,
   allowed: CheckFindings | undefined,
 ): Comparison {
-  const regressions: string[] = [];
-  const improvements: string[] = [];
+  const regressions: Array<string> = [];
+  const improvements: Array<string> = [];
   const now = pruneFindings(current);
   const was = pruneFindings(allowed ?? {});
   for (const check of Object.keys(now).sort()) {
     for (const rule of Object.keys(now[check] ?? {}).sort()) {
       const count = now[check]?.[rule] ?? 0;
       const limit = was[check]?.[rule] ?? 0;
-      if (count > limit)
+      if (count > limit) {
         regressions.push(`${label} ${check}: ${rule} ${count}, baseline allows ${limit}`);
+      }
     }
   }
   for (const check of Object.keys(was).sort()) {
     for (const rule of Object.keys(was[check] ?? {}).sort()) {
       const limit = was[check]?.[rule] ?? 0;
       const count = now[check]?.[rule] ?? 0;
-      if (count < limit) improvements.push(`${label} ${check}: ${rule} ${limit} -> ${count}`);
+      if (count < limit) {
+        improvements.push(`${label} ${check}: ${rule} ${limit} -> ${count}`);
+      }
     }
   }
   return { regressions, improvements };
@@ -82,26 +87,36 @@ export interface FindingsFragment {
  */
 export function mergeBaseline(
   previous: A11yBaseline,
-  fragments: readonly FindingsFragment[],
+  fragments: ReadonlyArray<FindingsFragment>,
   knownRoutes: ReadonlySet<string>,
 ): A11yBaseline {
   const routes: Record<string, ProjectFindings> = {};
   for (const [route, projects] of Object.entries(previous.routes)) {
-    if (knownRoutes.has(route)) routes[route] = { ...projects };
+    if (knownRoutes.has(route)) {
+      routes[route] = { ...projects };
+    }
   }
   for (const { route, project, findings } of fragments) {
     const projects = { ...(routes[route] ?? {}) };
     const pruned = pruneFindings(findings);
-    if (Object.keys(pruned).length) projects[project] = pruned;
-    else delete projects[project];
-    if (Object.keys(projects).length) routes[route] = projects;
-    else delete routes[route];
+    if (Object.keys(pruned).length) {
+      projects[project] = pruned;
+    } else {
+      delete projects[project];
+    }
+    if (Object.keys(projects).length) {
+      routes[route] = projects;
+    } else {
+      delete routes[route];
+    }
   }
   return { generated: true, routes };
 }
 
 function sortDeep(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortDeep);
+  if (Array.isArray(value)) {
+    return value.map(sortDeep);
+  }
   if (value && typeof value === "object") {
     return Object.fromEntries(
       Object.keys(value)
@@ -120,9 +135,14 @@ export function serializeBaseline(baseline: A11yBaseline): string {
 /** Sum of every count per check, for the summary line. */
 export function totalsByCheck(baseline: A11yBaseline): Record<string, number> {
   const totals: Record<string, number> = {};
-  for (const projects of Object.values(baseline.routes))
-    for (const checks of Object.values(projects))
-      for (const [check, rules] of Object.entries(checks))
-        for (const n of Object.values(rules)) totals[check] = (totals[check] ?? 0) + n;
+  for (const projects of Object.values(baseline.routes)) {
+    for (const checks of Object.values(projects)) {
+      for (const [check, rules] of Object.entries(checks)) {
+        for (const n of Object.values(rules)) {
+          totals[check] = (totals[check] ?? 0) + n;
+        }
+      }
+    }
+  }
   return sortDeep(totals) as Record<string, number>;
 }

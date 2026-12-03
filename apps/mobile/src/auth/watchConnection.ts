@@ -15,7 +15,10 @@ export function watchConnection(
     // A reconnect already running (the timed one) may have started before the network came back
     // and joining it would fail with it: try once more after it. The second does nothing once signed
     // in again.
-    if (online) void session.reconnect().then(() => session.reconnect());
-    else session.connectionLost();
+    if (online) {
+      void session.reconnect().then(() => session.reconnect());
+    } else {
+      session.connectionLost();
+    }
   });
 }

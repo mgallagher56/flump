@@ -44,7 +44,7 @@ const parts = (url: string, siteUrl: string | undefined) => {
 };
 const head = (url: string, siteUrl: string | undefined) => parts(url, siteUrl).head;
 
-const stripSvg = (s: string) => s.replace(/<svg[\s\S]*?<\/svg>/g, "");
+const stripSvg = (s: string) => s.replaceAll(/<svg[\s\S]*?<\/svg>/g, "");
 const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 
 describe("SSR social meta per page", () => {
@@ -54,7 +54,9 @@ describe("SSR social meta per page", () => {
       expect(count(out, "<title")).toBe(1);
       const { body } = parts(url, "https://flump.example");
       expect(stripSvg(body)).not.toMatch(/<(title|meta|link)\b/);
-      for (const key of SINGLE) expect(count(out, key)).toBe(1);
+      for (const key of SINGLE) {
+        expect(count(out, key)).toBe(1);
+      }
       expect(count(out, 'property="og:url"')).toBe(1);
       expect(count(out, 'rel="canonical"')).toBe(1);
       expect(out).toContain('content="en_GB"');
@@ -69,7 +71,9 @@ describe("SSR social meta per page", () => {
       const out = head(url, undefined);
       expect(out).not.toContain("og:url");
       expect(out).not.toContain("canonical");
-      for (const key of SINGLE) expect(count(out, key)).toBe(1);
+      for (const key of SINGLE) {
+        expect(count(out, key)).toBe(1);
+      }
     });
   }
 

@@ -1,12 +1,7 @@
 import { netWorthBasisFromProfile } from "@flump/finance-engine";
 import type { ReactElement } from "react";
-import {
-  data,
-  type LoaderFunctionArgs,
-  type MetaFunction,
-  useLoaderData,
-  useSearchParams,
-} from "react-router";
+import { data, useLoaderData, useSearchParams } from "react-router";
+import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { SnapshotHistoryPage } from "~/features/snapshot/components/SnapshotHistoryPage";
 import { londonDate, londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";

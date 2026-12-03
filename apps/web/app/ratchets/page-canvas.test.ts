@@ -17,13 +17,16 @@ describe("page canvas", () => {
   });
 
   it("no web source uses the undefined --colors-background variable", () => {
-    const hits: string[] = [];
+    const hits: Array<string> = [];
     const walk = (dir: string) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, e.name);
-        if (e.isDirectory()) walk(full);
-        else if (/\.(tsx?|css)$/.test(e.name) && e.name !== "page-canvas.test.ts") {
-          if (fs.readFileSync(full, "utf8").includes("--colors-background")) hits.push(full);
+        if (e.isDirectory()) {
+          walk(full);
+        } else if (/\.(tsx?|css)$/.test(e.name) && e.name !== "page-canvas.test.ts") {
+          if (fs.readFileSync(full, "utf8").includes("--colors-background")) {
+            hits.push(full);
+          }
         }
       }
     };

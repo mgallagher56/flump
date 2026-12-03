@@ -111,7 +111,9 @@ describe("ORB_COLOUR_ALLOW_LIST", () => {
 describe("runOrbColourCheck on a scratch repository", () => {
   let root = "";
   afterEach(() => {
-    if (root) rmSync(root, { recursive: true, force: true });
+    if (root) {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   const repo = (files: Record<string, string>) => {

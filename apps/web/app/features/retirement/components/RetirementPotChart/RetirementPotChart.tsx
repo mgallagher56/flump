@@ -15,7 +15,8 @@ import {
   useTableSort,
   xTickAnchor,
 } from "@repo/ui";
-import { type FC, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FC } from "react";
 import {
   Area,
   AreaChart,
@@ -70,9 +71,9 @@ export interface PotChartRow {
 
 /** One row per year for the chosen growth case: what was paid in and the growth on top. */
 export const potChartRows = (
-  points: readonly RetirementAccumulationPoint[],
+  points: ReadonlyArray<RetirementAccumulationPoint>,
   growthCase: RetirementGrowthCase,
-): PotChartRow[] =>
+): Array<PotChartRow> =>
   points.map((p) => {
     const pot = p.potGbp[growthCase];
     return {
@@ -88,14 +89,21 @@ export const potChartRows = (
  * Evenly spaced ticks (every 1, 2, 5, 10 or more) that end on the last value (the retirement age),
  * at most `maxTicks` of them (P10.4).
  */
-export const evenTicks = (values: readonly number[], maxTicks: number = MAX_TICKS): number[] => {
+export const evenTicks = (
+  values: ReadonlyArray<number>,
+  maxTicks: number = MAX_TICKS,
+): Array<number> => {
   const first = values[0];
   const last = values[values.length - 1];
-  if (first === undefined || last === undefined) return [];
+  if (first === undefined || last === undefined) {
+    return [];
+  }
   const span = last - first;
   const step = [1, 2, 5, 10, 15, 20, 25].find((s) => Math.floor(span / s) + 1 <= maxTicks) ?? 50;
-  const ticks: number[] = [];
-  for (let value = last; value >= first; value -= step) ticks.unshift(value);
+  const ticks: Array<number> = [];
+  for (let value = last; value >= first; value -= step) {
+    ticks.unshift(value);
+  }
   return ticks;
 };
 
@@ -103,13 +111,17 @@ export const evenTicks = (values: readonly number[], maxTicks: number = MAX_TICK
  * A y axis from £0: the chart stacks two filled areas, and an axis starting near the data would
  * make the growth look larger than it is.
  */
-export const zeroBasedAxis = (max: number): { domain: [number, number]; ticks: number[] } => {
+export const zeroBasedAxis = (max: number): { domain: [number, number]; ticks: Array<number> } => {
   const top = Number.isFinite(max) && max > 0 ? max : 1;
   let step = niceStep(top / 4);
-  while (Math.ceil(top / step) + 1 > MAX_Y_TICKS) step = niceStep(step * 1.5);
+  while (Math.ceil(top / step) + 1 > MAX_Y_TICKS) {
+    step = niceStep(step * 1.5);
+  }
   const end = Math.ceil(top / step) * step;
-  const ticks: number[] = [];
-  for (let v = 0; v <= end + step / 1e6; v += step) ticks.push(Math.round(v));
+  const ticks: Array<number> = [];
+  for (let v = 0; v <= end + step / 1e6; v += step) {
+    ticks.push(Math.round(v));
+  }
   return { domain: [0, end], ticks };
 };
 
@@ -120,7 +132,7 @@ const yearFigure = (n: number, yearIndex: number) =>
 
 export interface RetirementPotChartProps {
   /** The engine's year-by-year counted pots, from today to the retirement age. */
-  points: readonly RetirementAccumulationPoint[];
+  points: ReadonlyArray<RetirementAccumulationPoint>;
   growthCase: RetirementGrowthCase;
 }
 

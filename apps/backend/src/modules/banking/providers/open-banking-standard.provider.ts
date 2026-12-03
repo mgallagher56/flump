@@ -5,10 +5,10 @@ import {
   asRecord,
   BankMalformedResponseError,
   optionalString,
-  type ProviderCallContext,
   pathSegment,
   providerFetchJson,
 } from "@flump/banking/server";
+import type { ProviderCallContext } from "@flump/banking/server";
 import { Injectable } from "@nestjs/common";
 import { authorizationCodeForm, refreshTokenForm, requestOAuthToken } from "./oauth-token";
 import type {
@@ -101,18 +101,32 @@ function signedAmount(
   field: string,
   callCtx: ProviderCallContext,
 ): number {
-  if (indicator === undefined || indicator === null) return amount;
+  if (indicator === undefined || indicator === null) {
+    return amount;
+  }
   const upper = typeof indicator === "string" ? indicator.toUpperCase() : "";
-  if (upper === "DEBIT") return -Math.abs(amount);
-  if (upper === "CREDIT") return Math.abs(amount);
+  if (upper === "DEBIT") {
+    return -Math.abs(amount);
+  }
+  if (upper === "CREDIT") {
+    return Math.abs(amount);
+  }
   throw new BankMalformedResponseError({ ...callCtx, field });
 }
 
 function accountType(subType: string): ProviderAccount["type"] {
-  if (subType.includes("saving") || subType.includes("isa")) return "Saving";
-  if (subType.includes("mortgage")) return "Mortgage";
-  if (subType.includes("credit")) return "Credit Card";
-  if (subType.includes("investment") || subType.includes("wealth")) return "Investment";
+  if (subType.includes("saving") || subType.includes("isa")) {
+    return "Saving";
+  }
+  if (subType.includes("mortgage")) {
+    return "Mortgage";
+  }
+  if (subType.includes("credit")) {
+    return "Credit Card";
+  }
+  if (subType.includes("investment") || subType.includes("wealth")) {
+    return "Investment";
+  }
   return "Current";
 }
 
@@ -134,7 +148,7 @@ export class OpenBankingStandardProvider implements BankProvider {
       redirect_uri: redirectUri,
       response_type: "code",
       scope: "openid accounts",
-      state: state,
+      state,
     });
     return `${this.config.authBaseUrl}?${params.toString()}`;
   }
@@ -176,7 +190,7 @@ export class OpenBankingStandardProvider implements BankProvider {
   async fetchAccounts(
     accessToken: string,
     options?: ProviderCallOptions,
-  ): Promise<ProviderAccount[]> {
+  ): Promise<Array<ProviderAccount>> {
     const headers = { Authorization: this.bearer(accessToken), Accept: "application/json" };
     const accountsCtx = this.ctx("fetch accounts", options?.signal);
     const body = await providerFetchJson(
@@ -195,7 +209,7 @@ export class OpenBankingStandardProvider implements BankProvider {
           return asArray(nested ?? data.accounts, "Data.Account", accountsCtx);
         })();
 
-    const providerAccounts: ProviderAccount[] = [];
+    const providerAccounts: Array<ProviderAccount> = [];
     for (const raw of rawAccounts) {
       const acc = asRecord(raw, "Data.Account[]", accountsCtx);
       const accountIdRaw = acc.AccountId ?? acc.id ?? acc.account_id;
@@ -263,7 +277,9 @@ export class OpenBankingStandardProvider implements BankProvider {
     const balObj =
       BALANCE_TYPE_PREFERENCE.map((type) => balances.find((b) => b.Type === type)).find(Boolean) ??
       balances[0];
-    if (!balObj) throw new BankMalformedResponseError({ ...balanceCtx, field: "Data.Balance" });
+    if (!balObj) {
+      throw new BankMalformedResponseError({ ...balanceCtx, field: "Data.Balance" });
+    }
     const amountObj =
       balObj.Amount && typeof balObj.Amount === "object"
         ? (balObj.Amount as Record<string, unknown>)
@@ -288,7 +304,7 @@ export class OpenBankingStandardProvider implements BankProvider {
     accessToken: string,
     externalAccountId: string,
     options?: ProviderCallOptions,
-  ): Promise<ProviderTransaction[]> {
+  ): Promise<Array<ProviderTransaction>> {
     const txCtx = this.ctx("fetch transactions", options?.signal);
     const prefix = `${this.config.institutionId}-`;
     const internalId = externalAccountId.startsWith(prefix)
@@ -308,7 +324,7 @@ export class OpenBankingStandardProvider implements BankProvider {
         ? (body.Data as Record<string, unknown>).Transaction
         : body.transactions;
 
-    const transactions: ProviderTransaction[] = [];
+    const transactions: Array<ProviderTransaction> = [];
     for (const raw of asArray(list, "Data.Transaction", txCtx)) {
       const tx = asRecord(raw, "Data.Transaction[]", txCtx);
       const amountObj =

@@ -51,7 +51,7 @@ describe("downloadAccountExport", () => {
     const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
     URL.createObjectURL = createObjectURL;
     URL.revokeObjectURL = vi.fn();
-    const clicked: HTMLAnchorElement[] = [];
+    const clicked: Array<HTMLAnchorElement> = [];
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
       this: HTMLAnchorElement,
     ) {

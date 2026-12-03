@@ -53,7 +53,9 @@ describe("user-data registry coverage", () => {
       expect(ENTITIES).toContain(t.entity);
       expect(columnsOf(t.entity).some(isUserIdColumn), t.entity.name).toBe(true);
     }
-    for (const t of USER_LINKED_TABLES) expect(ENTITIES).toContain(t.entity);
+    for (const t of USER_LINKED_TABLES) {
+      expect(ENTITIES).toContain(t.entity);
+    }
   });
 
   it("an entity with any user-like column or relation is in the registry or the explicit allow-list", () => {
@@ -102,7 +104,9 @@ describe("user-data registry coverage", () => {
       for (const reason of Object.values(t.export.excluded)) {
         expect(String(reason).length).toBeGreaterThan(10);
       }
-      for (const c of t.export.orderBy) expect(exported).toContain(c);
+      for (const c of t.export.orderBy) {
+        expect(exported).toContain(c);
+      }
       expect(t.export.batchSize).toBeGreaterThan(0);
     },
   );
@@ -150,8 +154,9 @@ describe("user-data registry coverage", () => {
       const notFacts = Object.keys(tie.notFacts);
       expect([...facts, ...notFacts].sort()).toEqual(all);
       expect(facts.filter((c) => notFacts.includes(c))).toEqual([]);
-      for (const id of Object.values(tie.facts))
+      for (const id of Object.values(tie.facts)) {
         expect(String(id)).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      }
       for (const reason of Object.values(tie.notFacts)) {
         expect(String(reason).length).toBeGreaterThan(10);
       }
@@ -176,7 +181,9 @@ describe("user-data registry coverage", () => {
         expect(userLike, t.entity.name).toEqual([t.userColumn]);
         expect(relationsOf(t.entity), t.entity.name).toEqual([]);
         // A user_id column is only ever deleted with the user, never blanked.
-        if (t.userColumn === "userId") expect(t.erasure).toBe("delete-rows");
+        if (t.userColumn === "userId") {
+          expect(t.erasure).toBe("delete-rows");
+        }
       },
     );
 

@@ -1,4 +1,5 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
@@ -42,7 +43,9 @@ export function InfoTip({
   const toggle = () => {
     const next = !open;
     setOpen(next);
-    if (next) AccessibilityInfo.announceForAccessibility(body);
+    if (next) {
+      AccessibilityInfo.announceForAccessibility(body);
+    }
   };
 
   const trigger = (

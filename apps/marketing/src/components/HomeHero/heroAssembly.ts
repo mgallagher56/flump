@@ -10,7 +10,7 @@ import { DASH_START_WIDE, remPx, SCATTER, startPlace, WIDE_QUERY } from "./heroS
  * another, and the dashboard's three figures arrive as the pieces they come from land: breathing
  * room with the savings, left over with the budget, net worth last.
  */
-const FLIGHTS: readonly (readonly [PieceKey, number])[] = [
+const FLIGHTS: ReadonlyArray<readonly [PieceKey, number]> = [
   ["card", 0.8],
   ["pension", 1.6],
   ["payslip", 2.4],
@@ -57,7 +57,9 @@ const one = (root: HTMLElement, attr: string, key: string) =>
 export function armHeroAssembly(kit: GsapKit, root: HTMLElement): () => void {
   const { gsap } = kit;
   const stage = root.querySelector<HTMLElement>("[data-hero-stage]");
-  if (!stage || typeof IntersectionObserver === "undefined") return () => undefined;
+  if (!stage || typeof IntersectionObserver === "undefined") {
+    return () => undefined;
+  }
 
   let ctx: gsap.Context | null = null;
   let tl: gsap.core.Timeline | null = null;
@@ -66,7 +68,9 @@ export function armHeroAssembly(kit: GsapKit, root: HTMLElement): () => void {
   const startWidth = window.innerWidth;
 
   const finish = () => {
-    if (done) return;
+    if (done) {
+      return;
+    }
     done = true;
     observer?.disconnect();
     window.removeEventListener("resize", onResize);
@@ -80,7 +84,9 @@ export function armHeroAssembly(kit: GsapKit, root: HTMLElement): () => void {
 
   function onResize() {
     // Every landing was measured at the old width: show the finished picture instead.
-    if (window.innerWidth !== startWidth) finish();
+    if (window.innerWidth !== startWidth) {
+      finish();
+    }
   }
 
   /** Measures once, then sets the start state and builds the paused timeline. */
@@ -100,7 +106,9 @@ export function armHeroAssembly(kit: GsapKit, root: HTMLElement): () => void {
       const piece = one(root, "data-hero-piece", k);
       const glyph = one(root, "data-hero-glyph", k);
       const row = one(root, "data-hero-row", k);
-      if (!piece || !glyph || !row) return null;
+      if (!piece || !glyph || !row) {
+        return null;
+      }
       const pr = piece.getBoundingClientRect();
       const gr = glyph.getBoundingClientRect();
       // A piece's top-left sits on the stage's centre until GSAP centres it with xPercent and
@@ -123,7 +131,11 @@ export function armHeroAssembly(kit: GsapKit, root: HTMLElement): () => void {
     const t = gsap.timeline({ paused: true, defaults: { ease: "calm" }, onComplete: finish });
     ctx = gsap.context(() => {
       root.dataset.heroLive = "true";
-      for (const m of measured) if (m) gsap.set(m.piece, startPlace(m.k, s, wide, rem));
+      for (const m of measured) {
+        if (m) {
+          gsap.set(m.piece, startPlace(m.k, s, wide, rem));
+        }
+      }
       gsap.set(all(root, "data-hero-row"), { opacity: 0 });
       gsap.set(all(root, "data-hero-bar"), { scaleY: 0 });
       gsap.set(all(root, "data-hero-value"), { opacity: 0, y: 10 });
@@ -137,7 +149,9 @@ export function armHeroAssembly(kit: GsapKit, root: HTMLElement): () => void {
       // Flights: travel, a gentle lift towards the viewer and back, then settle into the row.
       for (const [index, [, start]] of FLIGHTS.entries()) {
         const m = measured[index];
-        if (!m) continue;
+        if (!m) {
+          continue;
+        }
         const peak = wide ? SCATTER[m.k].z + 50 : 40;
         const at = start * unit;
         const flight = FLIGHT * unit;
@@ -158,14 +172,18 @@ export function armHeroAssembly(kit: GsapKit, root: HTMLElement): () => void {
           .to(m.piece, { z: 0, duration: flight * 0.64, ease: "calmInOut" }, at + flight * 0.36)
           .to(m.piece, { opacity: 0, duration: 0.3 * unit }, at + flight - 0.22 * unit)
           .to(m.row, { opacity: 1, duration: 0.4 * unit }, at + flight - 0.32 * unit);
-        if (m.bar) t.to(m.bar, { scaleY: 1, duration: 0.5 * unit }, at + flight - 0.2 * unit);
+        if (m.bar) {
+          t.to(m.bar, { scaleY: 1, duration: 0.5 * unit }, at + flight - 0.2 * unit);
+        }
       }
 
       // Figures: each slot line gives way to its figure, rising a little into place.
       for (const [key, start] of Object.entries(FIGURE_AT)) {
         const value = one(root, "data-hero-value", key);
         const slot = one(root, "data-hero-slot", key);
-        if (slot) t.to(slot, { opacity: 0, duration: 0.3 * unit }, start * unit);
+        if (slot) {
+          t.to(slot, { opacity: 0, duration: 0.3 * unit }, start * unit);
+        }
         if (value) {
           t.fromTo(
             value,
@@ -183,7 +201,9 @@ export function armHeroAssembly(kit: GsapKit, root: HTMLElement): () => void {
 
   observer = new IntersectionObserver(
     ([entry]) => {
-      if (!entry || done) return;
+      if (!entry || done) {
+        return;
+      }
       let run = tl;
       if (!run) {
         const top = entry.rootBounds?.top ?? 0;

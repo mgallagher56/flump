@@ -6,7 +6,7 @@ import type { PersonaFixture } from "../types.js";
 export const sam: PersonaFixture = {
   netWorthBasis: DEFAULT_NET_WORTH_BASIS,
   profile: {
-    annualSalary: 38000,
+    annualSalary: 38_000,
     employmentType: "employed",
     taxRegion: "ENGLAND",
     studentLoanPlans: ["PLAN_2"],
@@ -16,7 +16,7 @@ export const sam: PersonaFixture = {
   accounts: [
     { id: "sam-current", name: "Monzo current", type: "Current", balance: 1850 },
     { id: "sam-cash-isa", name: "Cash ISA", type: "Saving", balance: 4200, interestRate: 4.1 },
-    { id: "sam-student-loan", name: "Student loan", type: "Student Loan", balance: 41500 },
+    { id: "sam-student-loan", name: "Student loan", type: "Student Loan", balance: 41_500 },
   ],
   details: [],
   budget: [

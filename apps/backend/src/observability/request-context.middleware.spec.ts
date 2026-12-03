@@ -1,12 +1,6 @@
 import { EventEmitter } from "node:events";
-import {
-  Controller,
-  Get,
-  type INestApplication,
-  Logger,
-  type LoggerService,
-  Param,
-} from "@nestjs/common";
+import { Controller, Get, Logger, Param } from "@nestjs/common";
+import type { INestApplication, LoggerService } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -26,7 +20,7 @@ class AccountsController {
 
 describe("requestContextMiddleware", () => {
   let app: INestApplication;
-  let lines: Record<string, unknown>[] = [];
+  let lines: Array<Record<string, unknown>> = [];
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -114,7 +108,7 @@ describe("requestContextMiddleware", () => {
 });
 
 describe("requestContextMiddleware lifecycle (fake req/res)", () => {
-  function run(route: unknown, events: ("finish" | "close")[], statusCode = 200) {
+  function run(route: unknown, events: Array<"finish" | "close">, statusCode = 200) {
     const spy = vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
     const res = Object.assign(new EventEmitter(), {
       statusCode,
@@ -126,7 +120,9 @@ describe("requestContextMiddleware lifecycle (fake req/res)", () => {
       route: route === undefined ? undefined : { path: route as string },
     };
     requestContextMiddleware(req, res, () => undefined);
-    for (const e of events) res.emit(e);
+    for (const e of events) {
+      res.emit(e);
+    }
     const calls = spy.mock.calls.map((c) => c[0] as Record<string, unknown>);
     spy.mockRestore();
     return calls;

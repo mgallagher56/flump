@@ -3,28 +3,27 @@
  * prints a reproducible scenario.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { SUPPORTED_UK_TAX_YEARS, type UkTaxRegion, type UkTaxYear } from "./types.js";
-import { computeUkTakeHome, type UkIncomeScenario, type UkPensionMethod } from "./uk-take-home.js";
+import { SUPPORTED_UK_TAX_YEARS } from "./types.js";
+import type { UkTaxRegion, UkTaxYear } from "./types.js";
+import { computeUkTakeHome } from "./uk-take-home.js";
+import type { UkIncomeScenario, UkPensionMethod } from "./uk-take-home.js";
 import { scenarioAtGross } from "./uk-tax-thresholds.js";
-import {
-  getUkTaxYearRules,
-  type UkStudentLoanPlanKey,
-  UnsupportedUkTaxYearError,
-} from "./uk-tax-year.js";
+import { getUkTaxYearRules, UnsupportedUkTaxYearError } from "./uk-tax-year.js";
+import type { UkStudentLoanPlanKey } from "./uk-tax-year.js";
 import { marginalRateCurve, whatIfGrossChange, whatIfSacrificeChange } from "./uk-what-if.js";
 
 function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
+    a = (a + 0x6d_2b_79_f5) >>> 0;
     let t = a;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
 }
 
-const METHODS: (UkPensionMethod | null)[] = [
+const METHODS: Array<UkPensionMethod | null> = [
   null,
   "salary-sacrifice",
   "net-pay",
@@ -41,7 +40,7 @@ const isRefusedYearRegion = (taxYear: string, region: UkTaxRegion): boolean =>
   taxYear === "2027/28" && region === "SCOTLAND";
 
 function genScenario(r: () => number, opts: { children?: boolean } = {}): UkIncomeScenario {
-  const pick = <T>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)] as T;
+  const pick = <T>(xs: ReadonlyArray<T>) => xs[Math.floor(r() * xs.length)] as T;
   let taxYear: UkTaxYear;
   let region: UkTaxRegion;
   do {
@@ -53,9 +52,13 @@ function genScenario(r: () => number, opts: { children?: boolean } = {}): UkInco
   const available = (["plan1", "plan2", "plan4", "plan5"] as const).filter(
     (p) => rules.studentLoans.plans[p],
   );
-  const loans: UkStudentLoanPlanKey[] = [];
-  if (r() < 0.4) loans.push(pick(available));
-  if (r() < 0.2) loans.push("postgrad");
+  const loans: Array<UkStudentLoanPlanKey> = [];
+  if (r() < 0.4) {
+    loans.push(pick(available));
+  }
+  if (r() < 0.2) {
+    loans.push("postgrad");
+  }
   return {
     taxYear,
     region,
@@ -91,7 +94,7 @@ describe("what-if properties", () => {
     const r = rng(2);
     for (let i = 0; i < RUNS; i++) {
       const s = genScenario(r);
-      const d = 1 + Math.round(r() * 5_000);
+      const d = 1 + Math.round(r() * 5000);
       expect(
         whatIfGrossChange(s, d).deltaTakeHome,
         JSON.stringify({ s, d }),
@@ -104,7 +107,7 @@ describe("what-if properties", () => {
     for (let i = 0; i < RUNS; i++) {
       const s = genScenario(r, { children: true });
       const step = getUkTaxYearRules(s.taxYear as UkTaxYear).hicbc.hicbcStepWidth;
-      const d = step + Math.round(r() * 5_000);
+      const d = step + Math.round(r() * 5000);
       expect(
         whatIfGrossChange(s, d).deltaTakeHome,
         JSON.stringify({ s, d }),
@@ -127,7 +130,9 @@ describe("what-if properties", () => {
       const rules = getUkTaxYearRules(taxYear);
       const mid = (rules.ewni.personalAllowanceTaperStart + rules.taperEnd) / 2;
       for (const region of ["ENGLAND_NI_WALES", "SCOTLAND"] as const) {
-        if (isRefusedYearRegion(taxYear, region)) continue;
+        if (isRefusedYearRegion(taxYear, region)) {
+          continue;
+        }
         const before = computeUkTakeHome({ taxYear, region, salary: mid });
         const band =
           region === "SCOTLAND"
@@ -142,8 +147,12 @@ describe("what-if properties", () => {
           (band ?? 0) * 1.5 * 1000,
           0,
         );
-        if (band === 0.4) expect(w.components.incomeTax).toBeCloseTo(600, 0);
-        if (band === 0.45) expect(w.components.incomeTax).toBeCloseTo(675, 0);
+        if (band === 0.4) {
+          expect(w.components.incomeTax).toBeCloseTo(600, 0);
+        }
+        if (band === 0.45) {
+          expect(w.components.incomeTax).toBeCloseTo(675, 0);
+        }
       }
     }
   });
@@ -186,7 +195,7 @@ describe("what-if properties", () => {
 });
 
 describe("marginalRateCurve", () => {
-  const s: UkIncomeScenario = { taxYear: "2026/27", region: "ENGLAND_NI_WALES", salary: 39000 };
+  const s: UkIncomeScenario = { taxYear: "2026/27", region: "ENGLAND_NI_WALES", salary: 39_000 };
 
   // The curve's own work is three take-home calculations per point (at g, g + 1 and g + 1,000) for
   // 601 points: 1,803 calls of computeUkTakeHome, plus the what-if at your pay. Its cost is checked
@@ -242,7 +251,7 @@ describe("marginalRateCurve", () => {
 
   it("reads the default median example: 39,000 keeps 72% of the next 1,000", () => {
     const c = marginalRateCurve(s);
-    expect(c.yourPay.gross).toBe(39000);
+    expect(c.yourPay.gross).toBe(39_000);
     expect(c.yourPay.next.deltaTakeHome).toBeCloseTo(720, 2);
     expect(c.yourPay.next.components).toEqual({
       incomeTax: 200,
@@ -260,9 +269,9 @@ describe("marginalRateCurve", () => {
     const c = marginalRateCurve({ ...s, childBenefit: { children: 1 } });
     const inTaper = c.points.find((p) => p.gross === 110_000);
     expect(inTaper?.smoothedRatePct).toBeCloseTo(62, 2);
-    expect(c.steppedZones).toEqual([{ from: 60000, to: 80000, ruleKey: "hicbc" }]);
+    expect(c.steppedZones).toEqual([{ from: 60_000, to: 80_000, ruleKey: "hicbc" }]);
     // Point rate spikes on a GBP200 step edge; the smoothed rate stays sensible.
-    for (const p of c.points.filter((p) => p.gross > 60000 && p.gross < 80000)) {
+    for (const p of c.points.filter((p) => p.gross > 60_000 && p.gross < 80_000)) {
       expect(p.smoothedRatePct).toBeLessThan(60);
     }
   });
@@ -273,7 +282,7 @@ describe("marginalRateCurve", () => {
 
   it("labels the whole range, not only your own pay: the taper is flagged for a 30,000 earner in 2021/22", () => {
     // 2021/22's taper rate is UNVERIFIED in the registry; 30,000 never reaches it, the curve does.
-    const c = marginalRateCurve({ taxYear: "2021/22", region: "ENGLAND_NI_WALES", salary: 30000 });
+    const c = marginalRateCurve({ taxYear: "2021/22", region: "ENGLAND_NI_WALES", salary: 30_000 });
     expect(c.unverifiedRuleKeys).toContain("personalAllowanceTaper");
   });
 });

@@ -32,7 +32,7 @@ const income = entry({
 });
 
 const profile = {
-  annualSalary: 38000,
+  annualSalary: 38_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -127,7 +127,9 @@ describe("<BudgetOverview />", () => {
 
   it("shows the monthly figure after essentials as the hero's sub-line, from the picture", () => {
     const picture = buildWorkspacePicture({ userProfile: profile, budgetEntries: entries });
-    if (picture.safeToSpend.status !== "known") throw new Error("expected known");
+    if (picture.safeToSpend.status !== "known") {
+      throw new Error("expected known");
+    }
     const { container } = customRender(<BudgetOverview entries={entries} picture={picture} />);
     const hero = container.querySelector('[data-tone="hero"]');
     const monthly = hero?.querySelector('[data-figure="safeToSpend.monthly"]');

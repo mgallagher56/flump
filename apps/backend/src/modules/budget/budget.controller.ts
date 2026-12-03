@@ -38,7 +38,7 @@ export class BudgetController {
     @Req() req: AuthenticatedRequest,
     @Query() query?: unknown,
     @Res({ passthrough: true }) res?: Response,
-  ): Promise<BudgetEntry[]> {
+  ): Promise<Array<BudgetEntry>> {
     // Keyset-paginated (BE-09): `?limit=&cursor=`, next cursor in X-Next-Cursor.
     return sendPage(res, await this.budget.listEntries(req.user.id, resolvePage(query, "budget")));
   }
@@ -48,7 +48,7 @@ export class BudgetController {
   async addCustomCategory(
     @Req() req: AuthenticatedRequest,
     @Body() body: AddBudgetCategoryRequest,
-  ): Promise<{ success: boolean; categories: string[] }> {
+  ): Promise<{ success: boolean; categories: Array<string> }> {
     return this.budget.addCustomCategory(req.user.id, body);
   }
 

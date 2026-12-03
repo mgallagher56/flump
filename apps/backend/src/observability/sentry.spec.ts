@@ -67,7 +67,7 @@ describe("initSentry", () => {
     initSentry({ SENTRY_DSN: DSN });
     const opts = vi.mocked(Sentry.init).mock.calls[0]?.[0] as unknown as {
       defaultIntegrations: unknown;
-      integrations: { name: string }[];
+      integrations: Array<{ name: string }>;
     };
     const names = opts.integrations.map((i) => i.name);
     expect(opts.defaultIntegrations).toBe(false);
@@ -140,8 +140,8 @@ describe("message withholding", () => {
       },
     });
     expect(serialise(out)).not.toMatch(/John Smith|Tesco|12\.5/);
-    const value = (out as unknown as { exception: { values: Record<string, unknown>[] } }).exception
-      .values[0];
+    const value = (out as unknown as { exception: { values: Array<Record<string, unknown>> } })
+      .exception.values[0];
     expect(value).toMatchObject({ type: "Error", value: WITHHELD });
     expect(value?.stacktrace).toEqual({ frames: [expect.objectContaining({ function: "run" })] });
   });
@@ -161,7 +161,7 @@ describe("message withholding", () => {
         ],
       },
     });
-    const values = (out as unknown as { exception: { values: Record<string, unknown>[] } })
+    const values = (out as unknown as { exception: { values: Array<Record<string, unknown>> } })
       .exception.values;
     expect(values.map((v) => v.type)).toEqual(["error", "QueryFailedError"]);
     expect(values.every((v) => v.value === WITHHELD)).toBe(true);

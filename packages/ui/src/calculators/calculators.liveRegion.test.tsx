@@ -11,13 +11,13 @@ import {
   ZeroPercentCliffCalculator,
 } from "./index";
 
-const CASES: {
+const CASES: Array<{
   name: string;
   element: ReactElement;
   control: () => HTMLElement;
   value: string;
   expected: RegExp;
-}[] = [
+}> = [
   {
     name: "DebtSnowballCalculator",
     element: <DebtSnowballCalculator />,

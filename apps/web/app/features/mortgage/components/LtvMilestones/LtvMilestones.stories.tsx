@@ -8,15 +8,15 @@ const meta: Meta<typeof LtvMilestones> = {
   parameters: { layout: "padded" },
   args: {
     currentLtv: 80,
-    loanAmount: 160000,
-    propertyValue: 200000,
+    loanAmount: 160_000,
+    propertyValue: 200_000,
     ownershipSharePct: 100,
     milestones: [
       { targetLtvPct: 90, isAchieved: true, lumpSumNeededGbp: 0 },
       {
         targetLtvPct: 75,
         isAchieved: false,
-        lumpSumNeededGbp: 15000,
+        lumpSumNeededGbp: 15_000,
         requiredMonthlyOverpaymentBeforeFixGbp: 250,
       },
     ],
@@ -30,7 +30,9 @@ type Story = StoryObj<typeof LtvMilestones>;
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const button = within(canvasElement).getAllByRole("button", { name: /^Model/ })[0];
-    if (!button) throw new Error("Apply button missing");
+    if (!button) {
+      throw new Error("Apply button missing");
+    }
     await userEvent.click(button);
     await expect(args.onModelOverpayment).toHaveBeenCalledWith(250);
   },
@@ -40,8 +42,8 @@ export const Default: Story = {
 export const AllWithin: Story = {
   args: {
     currentLtv: 38.7,
-    loanAmount: 135400,
-    propertyValue: 350000,
+    loanAmount: 135_400,
+    propertyValue: 350_000,
     milestones: [90, 85, 75, 60].map((targetLtvPct) => ({
       targetLtvPct,
       isAchieved: true,

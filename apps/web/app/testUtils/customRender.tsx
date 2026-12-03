@@ -1,5 +1,7 @@
-import { type RenderOptions, type RenderResult, render as rtlRender } from "@testing-library/react";
-import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { render as rtlRender } from "@testing-library/react";
+import type { RenderOptions, RenderResult } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { UserEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 
 const user = userEvent.setup();

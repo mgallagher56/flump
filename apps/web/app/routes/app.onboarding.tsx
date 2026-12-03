@@ -1,13 +1,6 @@
 import { UpdateProfileResponse, UserProfileResponse } from "@flump/api-contract";
-import {
-  type ActionFunctionArgs,
-  data,
-  type LoaderFunctionArgs,
-  type MetaFunction,
-  redirect,
-  useActionData,
-  useLoaderData,
-} from "react-router";
+import { data, redirect, useActionData, useLoaderData } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { OnboardingFlow } from "~/features/onboarding/components/OnboardingFlow";
 import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 import type { UserProfile } from "~/hooks/useUserProfile";
@@ -16,12 +9,8 @@ import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, PROFILE_VERSION_FIELD } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
-import {
-  type AppPageKey,
-  type DashboardWidgetKey,
-  DEFAULT_ENABLED_PAGES,
-  stripRetiredKeys,
-} from "~/utils/pageConfig";
+import { DEFAULT_ENABLED_PAGES, stripRetiredKeys } from "~/utils/pageConfig";
+import type { AppPageKey, DashboardWidgetKey } from "~/utils/pageConfig";
 
 /** Setup is a focused flow: no app navigation (UX N9). The app shell reads this. */
 export const handle = FOCUSED_SHELL_HANDLE;
@@ -30,7 +19,9 @@ export const meta: MetaFunction = () => [{ title: "Set up | Flump" }];
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const { user, accessToken } = await getAuthSession(args, { ensureSignedIn: true });
-  if (!accessToken) throwRouteError(new BackendError("unauthorised", "/user-profile"));
+  if (!accessToken) {
+    throwRouteError(new BackendError("unauthorised", "/user-profile"));
+  }
   let userProfile: UserProfile;
   try {
     userProfile = await backendFetch("/user-profile", {
@@ -43,7 +34,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
   }
   // Setup is done once. Someone who has finished it (an old tab, a bookmark, the back button)
   // goes to their dashboard rather than a blank setup that would save over their details.
-  if (userProfile.onboardingCompleted) return redirect("/");
+  if (userProfile.onboardingCompleted) {
+    return redirect("/");
+  }
   // The access token stays on the server: browser calls go through the same-origin /api proxy.
   return data({ userProfile, user });
 };
@@ -53,11 +46,11 @@ export const action = async (args: ActionFunctionArgs) => {
   const token = requireAccessToken({ accessToken });
   const formData = await args.request.formData();
   const rawEnabledPages = formData.get("enabledPages");
-  const enabledPages: AppPageKey[] = rawEnabledPages
+  const enabledPages: Array<AppPageKey> = rawEnabledPages
     ? stripRetiredKeys<AppPageKey>(JSON.parse(rawEnabledPages as string))
     : DEFAULT_ENABLED_PAGES;
 
-  const dashboardWidgets: DashboardWidgetKey[] = [...enabledPages];
+  const dashboardWidgets: Array<DashboardWidgetKey> = [...enabledPages];
   // No dashboardWidgetOrder: the section order is the user's own, set on the dashboard.
 
   try {

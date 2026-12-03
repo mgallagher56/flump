@@ -31,7 +31,7 @@ describe("navConfig", () => {
 
   it("lists Retirement in the navigation wherever Pension is on (owner, 20 Nov 2026)", () => {
     expect(keys(AUTH_NAV_ROUTES)).toContain("retirement");
-    const routesFor = (pages: string[]) =>
+    const routesFor = (pages: Array<string>) =>
       filterNavRoutes(AUTH_NAV_ROUTES, pages, isPageEnabled).flatMap((r) =>
         r.children ? r.children.map((c) => c.route) : [r.route],
       );

@@ -12,7 +12,7 @@ export type DeltaComponentKey =
   | "pension";
 
 /** Breakdown table row labels, in order. */
-export const DELTA_TABLE_ROWS: readonly { key: DeltaComponentKey; label: string }[] = [
+export const DELTA_TABLE_ROWS: ReadonlyArray<{ key: DeltaComponentKey; label: string }> = [
   { key: "incomeTax", label: "Income Tax" },
   { key: "nationalInsurance", label: "National Insurance" },
   { key: "studentLoan", label: "Student loan" },
@@ -190,12 +190,16 @@ export const liveTakeHomeMessage = (takeHome: string): string =>
   `Take-home from the next £1,000: an estimated ${takeHome}`;
 
 /** Every string above, flattened, for the copy guard test. */
-export function allCopyStrings(): string[] {
-  const out: string[] = [];
+export function allCopyStrings(): Array<string> {
+  const out: Array<string> = [];
   const walk = (v: unknown) => {
-    if (typeof v === "string") out.push(v);
-    else if (Array.isArray(v)) v.forEach(walk);
-    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    if (typeof v === "string") {
+      out.push(v);
+    } else if (Array.isArray(v)) {
+      v.forEach(walk);
+    } else if (v && typeof v === "object") {
+      Object.values(v).forEach(walk);
+    }
   };
   walk([
     DELTA_TABLE_ROWS,

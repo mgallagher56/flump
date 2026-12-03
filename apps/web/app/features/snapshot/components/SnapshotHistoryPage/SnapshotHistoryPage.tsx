@@ -1,9 +1,8 @@
-import {
-  type NetWorthBasis,
-  type NetWorthLeftOut,
-  type RecordedMonthComparison,
-  resolveNetWorthScope,
-  selectRecordedMonthComparison,
+import { resolveNetWorthScope, selectRecordedMonthComparison } from "@flump/finance-engine";
+import type {
+  NetWorthBasis,
+  NetWorthLeftOut,
+  RecordedMonthComparison,
 } from "@flump/finance-engine";
 import {
   Button,
@@ -15,7 +14,8 @@ import {
   PageSection,
 } from "@repo/ui";
 import { ChartLine } from "lucide-react";
-import { type FC, type MouseEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FC, MouseEvent } from "react";
 import { Link } from "react-router";
 import {
   HOME_VALUE_MISSING_TEXT,
@@ -23,18 +23,17 @@ import {
 } from "~/features/accounts/components/NetWorthBasisLine";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import {
-  type AccountDetailInput,
   buildSnapshotHistory,
   changeSinceSentence,
   formatMonth,
   londonDateIn,
-  type MonthKey,
   nextCheckInDate,
-  type SnapshotAccountInput,
   toChartPoints,
 } from "../../snapshotModel";
+import type { AccountDetailInput, MonthKey, SnapshotAccountInput } from "../../snapshotModel";
 import type { SaveSnapshot } from "../../useSaveSnapshot";
-import { type CheckInMode, CheckInSheet, firstShownElement } from "../CheckInSheet";
+import { CheckInSheet, firstShownElement } from "../CheckInSheet";
+import type { CheckInMode } from "../CheckInSheet";
 import { MonthlyChangeTable } from "../MonthlyChangeTable";
 import { CHECK_IN_ROUTE } from "../MonthlyCheckInCard";
 import { MIN_CHART_MONTHS, NetWorthHistoryChart } from "../NetWorthHistoryChart";
@@ -50,8 +49,8 @@ const RETURN_FOCUS_TO = firstShownElement(["snapshot-open-check-in"]);
 const BACKFILL_RETURN_FOCUS_TO = firstShownElement(["snapshot-open-backfill"]);
 
 export interface SnapshotHistoryPageProps {
-  accounts: readonly SnapshotAccountInput[];
-  accountDetails: readonly AccountDetailInput[];
+  accounts: ReadonlyArray<SnapshotAccountInput>;
+  accountDetails: ReadonlyArray<AccountDetailInput>;
   /** The current Europe/London month. */
   currentMonth: MonthKey;
   onSave: SaveSnapshot;
@@ -126,14 +125,14 @@ export const notRecordedPrompt = (currentMonthName: string): string =>
  * hero and the chart: NetWorthBasisLine's wording without its link ("Change what counts" stays on
  * the Accounts page). A missing home value takes the place of the leave-out sentence, as there.
  */
-export const basisSentence = (leftOut: readonly NetWorthLeftOut[]): string =>
+export const basisSentence = (leftOut: ReadonlyArray<NetWorthLeftOut>): string =>
   leftOut.includes("homeValueMissing") ? HOME_VALUE_MISSING_TEXT : leftOutSentence(leftOut);
 
 /**
  * Joins sentences with one space, skipping empty ones. A part followed by another gets a full stop
  * when it has none ("Up £100 since July 2026" then "Months with no check-in show as a dashed line.").
  */
-export const sentences = (...parts: readonly string[]): string => {
+export const sentences = (...parts: ReadonlyArray<string>): string => {
   const kept = parts.filter(Boolean);
   return kept
     .map((p, i) => (i < kept.length - 1 && !(p.endsWith(".") || p.endsWith("?")) ? `${p}.` : p))
@@ -147,7 +146,7 @@ export const sentences = (...parts: readonly string[]): string => {
  * are named once. The end figure is the chart's direct label.
  */
 export const chartSummary = (
-  series: readonly { month: MonthKey; netWorth: number; allCarried: boolean }[],
+  series: ReadonlyArray<{ month: MonthKey; netWorth: number; allCarried: boolean }>,
   currentMonth: MonthKey,
   format: (value: number) => string,
 ): string => {
@@ -215,7 +214,9 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   // hydrated it opens the sheet in place, as "Start monthly check-in" does.
   const openCheckIn = (e: MouseEvent) => {
     // A modified click (new tab or window) follows the link as usual.
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
     e.preventDefault();
     setSheet("checkIn");
   };
@@ -390,7 +391,9 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
           key={sheet}
           mode={sheet}
           onOpenChange={(open) => {
-            if (!open) setSheet(null);
+            if (!open) {
+              setSheet(null);
+            }
           }}
           onSave={onSave}
           open

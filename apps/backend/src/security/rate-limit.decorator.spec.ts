@@ -31,9 +31,11 @@ describe("credential policy (E20 section 6: 3 per 15 minutes, 10 per day)", () =
     const policy = RATE_LIMIT_POLICIES.credential;
     // Three attempts at 0, 15, 30 and 45 minutes would be 12; the day window stops at 10:
     // 3 + 3 + 3 + 1 = 10 allowed, and the eleventh (at 45 minutes) is refused by the day window.
-    const allowed: boolean[] = [];
+    const allowed: Array<boolean> = [];
     for (const minute of [0, 15, 30, 45]) {
-      for (let i = 0; i < 3; i++) allowed.push(store.hit("k", policy, minute * MIN + i).allowed);
+      for (let i = 0; i < 3; i++) {
+        allowed.push(store.hit("k", policy, minute * MIN + i).allowed);
+      }
     }
     expect(allowed.filter(Boolean)).toHaveLength(10);
     const refused = store.hit("k", policy, 46 * MIN);

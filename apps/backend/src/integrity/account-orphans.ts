@@ -41,12 +41,12 @@ export interface AccountOrphanCounts {
 }
 
 interface SqlRunner {
-  query(sql: string, params?: unknown[]): Promise<unknown>;
+  query(sql: string, params?: Array<unknown>): Promise<unknown>;
 }
 
 /** Read-only: orphan counts per table. Shared by the migration log and the report script. */
-export async function countAccountOrphans(runner: SqlRunner): Promise<AccountOrphanCounts[]> {
-  const result: AccountOrphanCounts[] = [];
+export async function countAccountOrphans(runner: SqlRunner): Promise<Array<AccountOrphanCounts>> {
+  const result: Array<AccountOrphanCounts> = [];
   for (const { table } of ACCOUNT_CHILD_TABLES) {
     const [row] = (await runner.query(
       `SELECT
@@ -69,11 +69,11 @@ export async function countAccountOrphans(runner: SqlRunner): Promise<AccountOrp
   return result;
 }
 
-export const totalOrphans = (counts: AccountOrphanCounts[]): number =>
+export const totalOrphans = (counts: Array<AccountOrphanCounts>): number =>
   counts.reduce((sum, c) => sum + c.notUuid + c.missingAccount + c.otherUsersAccount, 0);
 
 /** One line per table, for logs and the report script. */
-export function describeAccountOrphans(counts: AccountOrphanCounts[]): string {
+export function describeAccountOrphans(counts: Array<AccountOrphanCounts>): string {
   return counts
     .map(
       (c) =>

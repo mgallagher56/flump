@@ -14,13 +14,8 @@ import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { withClientIpHeaders } from "~/services/client-ip.server";
 import { actionErrorResponse } from "~/services/route-error.server";
-import {
-  ALREADY_IN_HOUSEHOLD_MESSAGE,
-  HOUSEHOLD_INTENT,
-  type HouseholdActionData,
-  type HouseholdIntent,
-  type HouseholdSettingsData,
-} from "./household";
+import { ALREADY_IN_HOUSEHOLD_MESSAGE, HOUSEHOLD_INTENT } from "./household";
+import type { HouseholdActionData, HouseholdIntent, HouseholdSettingsData } from "./household";
 
 export const isBackendStatus = (error: unknown, status: number, code?: string): boolean =>
   error instanceof BackendError &&
@@ -74,7 +69,9 @@ export async function loadHouseholdSettings(
   } catch {
     return null;
   }
-  if (!state.household) return { state, jointSummary: null };
+  if (!state.household) {
+    return { state, jointSummary: null };
+  }
   const jointSummary = await backendFetch("/household/joint-summary", {
     accessToken,
     signal,

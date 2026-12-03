@@ -1,11 +1,7 @@
 import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
-import {
-  type AppNavChild,
-  type AppNavItem,
-  type AppNavRenderLink,
-  defaultRenderLink,
-} from "../AppShell/AppNav.types";
+import { defaultRenderLink } from "../AppShell/AppNav.types";
+import type { AppNavChild, AppNavItem, AppNavRenderLink } from "../AppShell/AppNav.types";
 import {
   sideNavBadge,
   sideNavDescription,
@@ -17,7 +13,7 @@ import {
 } from "./SideNav.styles";
 
 export interface SideNavProps {
-  items: AppNavItem[];
+  items: Array<AppNavItem>;
   activeKey?: string;
   renderLink?: AppNavRenderLink;
   /** Accessible name of the navigation landmark. Must differ from the other nav landmarks. */

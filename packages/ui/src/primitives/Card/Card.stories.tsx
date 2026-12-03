@@ -278,8 +278,11 @@ export const GrainForcedColours: Story = {
     const forced = window.matchMedia("(forced-colors: active)").matches;
     for (const card of within(canvasElement).getAllByRole("article")) {
       const image = getComputedStyle(card).backgroundImage;
-      if (forced) await expect(image).toBe("none");
-      else await expect(image).toContain("grain-");
+      if (forced) {
+        await expect(image).toBe("none");
+      } else {
+        await expect(image).toContain("grain-");
+      }
     }
   },
 };

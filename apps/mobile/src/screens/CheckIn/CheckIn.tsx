@@ -1,9 +1,9 @@
 import {
-  type CheckInStep,
   categorizeAccountType,
   countsTowardNetWorth,
   doneKind,
 } from "@flump/finance-engine/check-in";
+import type { CheckInStep } from "@flump/finance-engine/check-in";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Linking, View } from "react-native";
 import { Button } from "../../components/Button";
@@ -32,8 +32,10 @@ import {
   typeLabel,
 } from "../../copy/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
-import { type CheckInFlow, useCheckInFlow } from "../../features/check-in/checkInFlow";
-import { type CheckInInputs, useCheckInData } from "../../features/check-in/useCheckInData";
+import { useCheckInFlow } from "../../features/check-in/checkInFlow";
+import type { CheckInFlow } from "../../features/check-in/checkInFlow";
+import { useCheckInData } from "../../features/check-in/useCheckInData";
+import type { CheckInInputs } from "../../features/check-in/useCheckInData";
 import { useSaveCheckIn } from "../../features/check-in/useSaveCheckIn";
 import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -69,7 +71,9 @@ export function CheckIn({ offline = false, marketingOrigin, setUp, onClose, now 
   const [inputs, setInputs] = useState<CheckInInputs | null>(null);
   const settled = data.status === "ready" && !data.fetching ? data.inputs : null;
   useEffect(() => {
-    if (settled) setInputs((held) => held ?? settled);
+    if (settled) {
+      setInputs((held) => held ?? settled);
+    }
   }, [settled]);
   const held = inputs ?? settled;
   const skeleton = useDelayedLoading(!held && data.status === "loading");
@@ -263,7 +267,9 @@ function StepCard({
   const fieldLabel = step.isLiability ? CHECK_IN.owedNow : CHECK_IN.newBalance;
   const type = typeLabel(step.type, step.name);
   const update = () => {
-    if (draft !== null) void flow.answer(step, { kind: "update", value: draft });
+    if (draft !== null) {
+      void flow.answer(step, { kind: "update", value: draft });
+    }
   };
 
   return (

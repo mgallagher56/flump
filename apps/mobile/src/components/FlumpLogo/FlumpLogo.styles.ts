@@ -24,14 +24,14 @@ export const LOGO_ART = {
   floor: { cx: 99, cy: 177, rx: 53 },
 } as const satisfies {
   viewBox: string;
-  orbs: readonly {
+  orbs: ReadonlyArray<{
     cx: number;
     cy: number;
     r: number;
     tone: LogoTone;
     light: LogoTone;
     glint: boolean;
-  }[];
+  }>;
   floor: { cx: number; cy: number; rx: number };
 };
 

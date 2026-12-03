@@ -15,7 +15,8 @@ import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { AllowWithoutTerms } from "../../auth/terms-acceptance";
 import { safeErrorSummary } from "../../common/log-safe";
-import { USER_IDENTITY_ADAPTER, type UserIdentityAdapter } from "../../identity/identity.adapter";
+import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
+import type { UserIdentityAdapter } from "../../identity/identity.adapter";
 import { RateLimit } from "../../security/rate-limit.decorator";
 
 /** 503 in the standard error envelope when the session could not be ended or recorded. */
@@ -55,7 +56,9 @@ export class SessionController {
   )
   async signOut(@Req() req: AuthenticatedRequest): Promise<void> {
     const sessionId = req.user.sessionId;
-    if (!sessionId) return;
+    if (!sessionId) {
+      return;
+    }
     try {
       await this.identity.revokeSession(sessionId);
     } catch (err: unknown) {

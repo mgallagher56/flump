@@ -11,7 +11,7 @@ import { Account } from "./account.entity";
  * A new account type needs a migration that widens the check, and this test says so.
  */
 describe("CHK_accounts_type", () => {
-  const typesIn = (expression: string): string[] =>
+  const typesIn = (expression: string): Array<string> =>
     [...expression.matchAll(/'([^']+)'/g)].map((m) => m[1] as string);
 
   it("the entity's check lists exactly the contract's account types", () => {

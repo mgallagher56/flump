@@ -1,14 +1,11 @@
 import { Icon, isReducedMotion, marketingMs, StatusBadge, usePrefersReducedMotion } from "@repo/ui";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { type FC, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { FC } from "react";
 import { useStillMotion } from "../../context/StillMotionContext";
 import { GROUP_TONES } from "../../utils/areaOrbTones";
-import {
-  FEATURE_GROUPS,
-  FEATURE_TAG_LABELS,
-  type FeatureGroup,
-  type FeatureLine,
-} from "../../utils/featureIndex";
+import { FEATURE_GROUPS, FEATURE_TAG_LABELS } from "../../utils/featureIndex";
+import type { FeatureGroup, FeatureLine } from "../../utils/featureIndex";
 import { GlassOrb } from "../GlassOrb";
 import { SoftCard } from "../SoftCard";
 import {
@@ -31,7 +28,7 @@ import {
 
 export interface FeatureIndexProps {
   /** The groups to show. Defaults to every group. */
-  groups?: readonly FeatureGroup[];
+  groups?: ReadonlyArray<FeatureGroup>;
   /** Where each group's heading links, by group key. Groups without one get a plain heading. */
   groupHrefs?: Readonly<Partial<Record<FeatureGroup["key"], string>>>;
   /** The tone of the band the index sits on (the cards' fill follows it). */
@@ -40,9 +37,13 @@ export interface FeatureIndexProps {
 
 /** Opens the line with this id, scrolls to it and focuses its summary. Ignores any other id. */
 export const openFeatureLine = (id: string) => {
-  if (!id) return;
+  if (!id) {
+    return;
+  }
   const target = document.getElementById(id);
-  if (!(target instanceof HTMLDetailsElement)) return;
+  if (!(target instanceof HTMLDetailsElement)) {
+    return;
+  }
   target.open = true;
   const reduceMotion = isReducedMotion();
   target.scrollIntoView?.({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
@@ -71,9 +72,13 @@ const easing = () =>
  */
 export function toggleLine(details: HTMLDetailsElement): boolean {
   const content = details.querySelector<HTMLElement>("[data-line-panel]");
-  if (!content || typeof content.animate !== "function") return false;
+  if (!content || typeof content.animate !== "function") {
+    return false;
+  }
   const options = { duration: marketingMs("disclosure"), easing: easing() };
-  for (const running of content.getAnimations()) running.cancel();
+  for (const running of content.getAnimations()) {
+    running.cancel();
+  }
   // Open, or opening: close. Closed, or closing (a cancelled closing never finishes): open.
   if (!details.open || details.dataset.state === "closed") {
     details.dataset.state = "open";
@@ -113,9 +118,13 @@ const Line: FC<{ line: FeatureLine }> = ({ line }) => {
   useEffect(() => {
     const details = ref.current;
     const summaryEl = details?.querySelector("summary");
-    if (reduced || !details || !summaryEl) return;
+    if (reduced || !details || !summaryEl) {
+      return;
+    }
     const onClick = (event: Event) => {
-      if (toggleLine(details)) event.preventDefault();
+      if (toggleLine(details)) {
+        event.preventDefault();
+      }
     };
     summaryEl.addEventListener("click", onClick);
     return () => summaryEl.removeEventListener("click", onClick);

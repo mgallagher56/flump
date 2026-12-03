@@ -1,4 +1,5 @@
-import { devices, type PlaywrightTestOptions } from "@playwright/test";
+import { devices } from "@playwright/test";
+import type { PlaywrightTestOptions } from "@playwright/test";
 
 export type A11yCheck = "axe" | "focus" | "reflow" | "lang" | "render";
 
@@ -6,7 +7,7 @@ export interface A11yProject {
   name: string;
   use: Partial<PlaywrightTestOptions> & { viewport: { width: number; height: number } };
   /** Which checks run in this project; each route gets one test per project. */
-  checks: readonly A11yCheck[];
+  checks: ReadonlyArray<A11yCheck>;
 }
 
 const MOBILE = { width: 375, height: 812 };
@@ -26,7 +27,7 @@ const shared = {
  * The language tag is the same in every project, so it is checked once (1280 light) rather
  * than six times. Reflow has its own 320 px project; forced colours its own 1280 project.
  */
-export const A11Y_PROJECTS: readonly A11yProject[] = [
+export const A11Y_PROJECTS: ReadonlyArray<A11yProject> = [
   {
     name: "375-light",
     use: { ...shared, viewport: MOBILE, colorScheme: "light" },

@@ -1,6 +1,7 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { Dimensions, StyleSheet, type ViewStyle } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Skeleton } from "./Skeleton";
 import { skeletonStates } from "./Skeleton.states";
@@ -50,8 +51,9 @@ describe("Skeleton", () => {
         <Skeleton label="Loading" lines={2} />
       </ThemeProvider>,
     );
-    for (const line of linesOf())
+    for (const line of linesOf()) {
       expect(line.backgroundColor).toBe(tokens.colors["surface.sunken"]);
+    }
   });
 
   it("each block is one body line high at the phone's text size", async () => {
@@ -75,7 +77,9 @@ describe("Skeleton", () => {
           <Skeleton {...props} />
         </ThemeProvider>,
       );
-      for (const line of linesOf()) expect(line.height).toBe(textStyles["body.md"].lineHeight * 2);
+      for (const line of linesOf()) {
+        expect(line.height).toBe(textStyles["body.md"].lineHeight * 2);
+      }
     },
   );
 });

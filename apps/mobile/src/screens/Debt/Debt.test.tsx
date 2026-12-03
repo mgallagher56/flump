@@ -7,7 +7,8 @@ import { household, NOW, routes } from "../../features/check-in/checkInTestData"
 import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import { ShellContext } from "../../navigation/shell";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { Debt, type DebtWebLinks } from "./Debt";
+import { Debt } from "./Debt";
+import type { DebtWebLinks } from "./Debt";
 
 /** The website's pages (placeholder addresses). */
 const LINKS: DebtWebLinks = {
@@ -56,9 +57,13 @@ const OWNER_HERO = "Total you owe, £9,600, Across 2 debts";
 function treeText(): string {
   const seen = new WeakSet<object>();
   return JSON.stringify(screen.toJSON(), (key, value: unknown) => {
-    if (key === "refreshControl" || key === "_owner") return undefined;
+    if (key === "refreshControl" || key === "_owner") {
+      return undefined;
+    }
     if (value && typeof value === "object") {
-      if (seen.has(value)) return undefined;
+      if (seen.has(value)) {
+        return undefined;
+      }
       seen.add(value);
     }
     return value;
@@ -66,16 +71,24 @@ function treeText(): string {
 }
 
 /** Every test id on screen, in the order a screen reader meets them. */
-function testIdsInOrder(): string[] {
-  const ids: string[] = [];
+function testIdsInOrder(): Array<string> {
+  const ids: Array<string> = [];
   const walk = (node: unknown) => {
-    if (!node || typeof node !== "object") return;
-    const n = node as { props?: { testID?: string }; children?: unknown[] };
-    if (n.props?.testID) ids.push(n.props.testID);
-    for (const child of n.children ?? []) walk(child);
+    if (!node || typeof node !== "object") {
+      return;
+    }
+    const n = node as { props?: { testID?: string }; children?: Array<unknown> };
+    if (n.props?.testID) {
+      ids.push(n.props.testID);
+    }
+    for (const child of n.children ?? []) {
+      walk(child);
+    }
   };
   const json = screen.toJSON();
-  for (const root of Array.isArray(json) ? json : [json]) walk(root);
+  for (const root of Array.isArray(json) ? json : [json]) {
+    walk(root);
+  }
   return ids;
 }
 
@@ -87,7 +100,7 @@ beforeAll(async () => {
 }, 30_000);
 
 /** A hex colour as react-native-svg's ARGB brush integer. */
-const argb = (hex: string) => (0xff000000 | Number.parseInt(hex.slice(1), 16)) >>> 0;
+const argb = (hex: string) => (0xff_00_00_00 | Number.parseInt(hex.slice(1), 16)) >>> 0;
 
 describe("Debt", () => {
   beforeEach(() => {
@@ -274,7 +287,9 @@ describe("Debt", () => {
       expect(scrollTo).toHaveBeenCalledWith({ y: 640, animated: false });
       // One focus move to the "Your debts" heading, by node or by event.
       expect(focus.mock.calls.length + focusEvent.mock.calls.length).toBe(1);
-      if (focusEvent.mock.calls.length) expect(focusEvent.mock.calls[0]?.[1]).toBe("focus");
+      if (focusEvent.mock.calls.length) {
+        expect(focusEvent.mock.calls[0]?.[1]).toBe("focus");
+      }
     });
 
     it("offline with a rate missing: the prompt without its button", async () => {

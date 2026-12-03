@@ -1,4 +1,5 @@
-import { createContext, type ReactElement, type ReactNode, useContext } from "react";
+import { createContext, useContext } from "react";
+import type { ReactElement, ReactNode } from "react";
 // "react-router-real" is aliased in main.ts to the real package entry, because "react-router" itself is aliased to this mock.
 import { UNSAFE_DataRouterContext, useRevalidator as useRealRevalidator } from "react-router-real";
 

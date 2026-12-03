@@ -1,8 +1,5 @@
-import {
-  type BuildContextPackInput,
-  MCP_NOTICE,
-  profileFactsFromProfile,
-} from "@flump/finance-engine";
+import { MCP_NOTICE, profileFactsFromProfile } from "@flump/finance-engine";
+import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import { createFakeProvider } from "../../testing/fake-provider.js";
@@ -17,7 +14,7 @@ type Env = {
       totalCountedGbp: number;
       changeFromPreviousGbp: number | null;
     }>;
-    notes: string[];
+    notes: Array<string>;
   };
   missing: Array<{ field: string; why: string; askUser: string }>;
   assumptions: Array<{ field: string; value?: unknown; source: string; reason?: string }>;
@@ -168,13 +165,13 @@ describe("get_retirement_picture: monthly series", () => {
       accountDetails: [2, 1, 0].map((back, i) => ({
         accountId: "pen",
         ...monthsAgo(back),
-        value: 11_000 + 1_000 * i,
+        value: 11_000 + 1000 * i,
       })),
     });
     const s = e.result.monthlySeries;
     // Three months recorded: 11,000, 12,000, 13,000. The first has nothing before it.
     expect(s.map((p) => p.totalCountedGbp)).toEqual([11_000, 12_000, 13_000]);
-    expect(s.map((p) => p.changeFromPreviousGbp)).toEqual([null, 1_000, 1_000]);
+    expect(s.map((p) => p.changeFromPreviousGbp)).toEqual([null, 1000, 1000]);
   });
 
   it("keeps only the latest 12 months", async () => {
@@ -184,13 +181,13 @@ describe("get_retirement_picture: monthly series", () => {
       accountDetails: Array.from({ length: 15 }, (_, i) => ({
         accountId: "pen",
         ...monthsAgo(14 - i),
-        value: 1_000 * (i + 1),
+        value: 1000 * (i + 1),
       })),
     });
     const s = e.result.monthlySeries;
     // 15 months of 1,000 to 15,000; the last 12 are 4,000 to 15,000.
     expect(s).toHaveLength(12);
-    expect(s[0]?.totalCountedGbp).toBe(4_000);
+    expect(s[0]?.totalCountedGbp).toBe(4000);
     expect(s[11]?.totalCountedGbp).toBe(15_000);
   });
 });

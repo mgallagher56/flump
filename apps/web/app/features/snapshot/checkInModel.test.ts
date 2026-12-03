@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { buildCheckInSteps, type CheckInAccountInput } from "@flump/finance-engine";
+import { buildCheckInSteps } from "@flump/finance-engine";
+import type { CheckInAccountInput } from "@flump/finance-engine";
 import { describe, expect, test } from "vite-plus/test";
 import { CHECK_IN_SENDS_SOURCE, calculatedExplain, statementPromptText } from "./checkInModel";
 
@@ -12,7 +13,7 @@ const mortgage: CheckInAccountInput = {
   id: "M",
   name: "Residential mortgage",
   type: "Mortgage",
-  balance: -186000,
+  balance: -186_000,
   interestRate: 4.5,
   monthlyContribution: 1250,
 };
@@ -27,7 +28,7 @@ const row = (month: number, value: number, source = "manual") => ({
 
 describe("check-in wording", () => {
   test("explains a calculated figure from the rate, the payment and the base month", () => {
-    const [m] = buildCheckInSteps([{ ...mortgage, balance: -186550 }], [row(10, -186550)], MONTH);
+    const [m] = buildCheckInSteps([{ ...mortgage, balance: -186_550 }], [row(10, -186_550)], MONTH);
     expect(calculatedExplain(m!.calculated!)).toBe(
       "From your interest rate of 4.5% and monthly payment of £1,250 since October 2026.",
     );

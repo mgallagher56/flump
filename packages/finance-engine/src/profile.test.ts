@@ -39,7 +39,7 @@ describe("profile domain module", () => {
       expect(normalizeHousingStatus("mortgage")).toBe("MORTGAGE");
       expect(normalizeHousingStatus("own_outright")).toBe("OWN_OUTRIGHT");
       expect(normalizeHousingStatus("renting")).toBe("RENTING");
-      expect(normalizeHousingStatus(undefined, 200000)).toBe("MORTGAGE");
+      expect(normalizeHousingStatus(undefined, 200_000)).toBe("MORTGAGE");
       expect(normalizeHousingStatus("living_with_family")).toBe("LIVING_WITH_FAMILY");
       // Not answered stays not answered: never presumed to be renting.
       expect(normalizeHousingStatus(undefined, 0)).toBeUndefined();
@@ -71,7 +71,7 @@ describe("profile domain module", () => {
       const baseline = userProfileToFinancialBaseline({
         userId: "user_123",
         housingStatus: "mortgage",
-        mortgageBalance: 200000,
+        mortgageBalance: 200_000,
       } as never);
       expect(baseline.propertyValue).toBe(0);
     });
@@ -79,14 +79,14 @@ describe("profile domain module", () => {
     it("maps user profile fields to baseline with STAGE_2_BUFFER_BUILD default", () => {
       const baseline = userProfileToFinancialBaseline({
         userId: "user_123",
-        annualSalary: 55000,
+        annualSalary: 55_000,
         age: 35,
         employmentType: "employed",
         housingStatus: "mortgage",
-        mortgageBalance: 180000,
+        mortgageBalance: 180_000,
         monthlyHousingCost: 950,
-        totalCashSavings: 12000,
-        totalPensionPot: 30000,
+        totalCashSavings: 12_000,
+        totalPensionPot: 30_000,
         pensionPercent: 6,
         pensionEmployerPercent: 4,
         isSalarySacrifice: true,
@@ -94,11 +94,11 @@ describe("profile domain module", () => {
       });
 
       expect(baseline.userId).toBe("user_123");
-      expect(baseline.annualGrossSalary).toBe(55000);
+      expect(baseline.annualGrossSalary).toBe(55_000);
       expect(baseline.age).toBe(35);
       expect(baseline.employmentStatus).toBe("PAYE");
       expect(baseline.housingStatus).toBe("MORTGAGE");
-      expect(baseline.mortgageBalance).toBe(180000);
+      expect(baseline.mortgageBalance).toBe(180_000);
       expect(baseline.monthlyHousingCost).toBe(950);
       expect(baseline.studentLoanPlan).toBe("PLAN_2");
       expect(baseline.financialStage).toBe("STAGE_2_BUFFER_BUILD");
@@ -106,7 +106,7 @@ describe("profile domain module", () => {
 
     it("assigns STAGE_1_DEBT_RECOVERY when totalUnsecuredDebt > 0", () => {
       const baseline = userProfileToFinancialBaseline({
-        annualSalary: 40000,
+        annualSalary: 40_000,
         totalUnsecuredDebt: 4500,
       });
       expect(baseline.financialStage).toBe("STAGE_1_DEBT_RECOVERY");
@@ -114,7 +114,7 @@ describe("profile domain module", () => {
 
     it("assigns STAGE_3_WEALTH_OPTIMIZE when annualSalary >= 100k and no unsecured debt", () => {
       const baseline = userProfileToFinancialBaseline({
-        annualSalary: 125000,
+        annualSalary: 125_000,
         totalUnsecuredDebt: 0,
       });
       expect(baseline.financialStage).toBe("STAGE_3_WEALTH_OPTIMIZE");
@@ -136,21 +136,21 @@ describe("profile domain module", () => {
       const baseline: FinancialBaseline = {
         ...DEFAULT_FINANCIAL_BASELINE,
         userId: "u1",
-        annualGrossSalary: 72000,
+        annualGrossSalary: 72_000,
         employmentStatus: "SELF_EMPLOYED",
         housingStatus: "MORTGAGE",
-        mortgageBalance: 240000,
-        totalCashSavings: 15000,
+        mortgageBalance: 240_000,
+        totalCashSavings: 15_000,
         pensionContributionPct: 7,
       };
 
       const update = financialBaselineToUserProfileUpdate(baseline);
-      expect(update.annualSalary).toBe(72000);
+      expect(update.annualSalary).toBe(72_000);
       expect(update.employmentType).toBe("self-employed");
       expect(update.housingStatus).toBe("mortgage");
-      expect(update.mortgageBalance).toBe(240000);
+      expect(update.mortgageBalance).toBe(240_000);
       expect(update.hasMortgage).toBe(true);
-      expect(update.totalCashSavings).toBe(15000);
+      expect(update.totalCashSavings).toBe(15_000);
       expect(update.pensionPercent).toBe(7);
     });
   });
@@ -159,7 +159,7 @@ describe("profile domain module", () => {
     it("hydrates debt recovery seed accurately", () => {
       const seed: OnboardingSeedPayload = {
         mode: "DEBT",
-        annualIncome: 34000,
+        annualIncome: 34_000,
         totalUnsecuredDebt: 6500,
         inferredModules: ["debt", "budget"],
         timestamp: Date.now(),
@@ -167,7 +167,7 @@ describe("profile domain module", () => {
 
       const baseline = hydrateBaselineFromSeed(seed, "debt_user");
       expect(baseline.userId).toBe("debt_user");
-      expect(baseline.annualGrossSalary).toBe(34000);
+      expect(baseline.annualGrossSalary).toBe(34_000);
       expect(baseline.totalUnsecuredDebt).toBe(6500);
       expect(baseline.financialStage).toBe("STAGE_1_DEBT_RECOVERY");
       expect(baseline.enabledModules).toEqual(["debt", "budget"]);
@@ -176,13 +176,13 @@ describe("profile domain module", () => {
     it("hydrates wealth optimize seed accurately", () => {
       const seed: OnboardingSeedPayload = {
         mode: "WEALTH",
-        annualGrossSalary: 110000,
+        annualGrossSalary: 110_000,
         inferredModules: ["forecast", "pension", "tax"],
         timestamp: Date.now(),
       };
 
       const baseline = hydrateBaselineFromSeed(seed, "wealth_user");
-      expect(baseline.annualGrossSalary).toBe(110000);
+      expect(baseline.annualGrossSalary).toBe(110_000);
       expect(baseline.financialStage).toBe("STAGE_3_WEALTH_OPTIMIZE");
       expect(baseline.enabledModules).toEqual(["forecast", "pension", "tax"]);
     });
@@ -191,10 +191,10 @@ describe("profile domain module", () => {
   describe("seed payload codec", () => {
     const payload: OnboardingSeedPayload = {
       mode: "WEALTH",
-      annualGrossSalary: 85000,
-      totalCashSavings: 20000,
+      annualGrossSalary: 85_000,
+      totalCashSavings: 20_000,
       inferredModules: ["budget", "forecast"],
-      timestamp: 1710000000000,
+      timestamp: 1_710_000_000_000,
     };
 
     it("encodes and decodes URL-safe base64 correctly", () => {
@@ -241,15 +241,15 @@ describe("profile domain module", () => {
       expect(adapter.getSeed()).toBeNull();
 
       adapter.saveBaseline(DEFAULT_FINANCIAL_BASELINE);
-      expect(adapter.getBaseline()?.annualGrossSalary).toBe(45000);
+      expect(adapter.getBaseline()?.annualGrossSalary).toBe(45_000);
 
       const seed: OnboardingSeedPayload = {
-        annualGrossSalary: 60000,
+        annualGrossSalary: 60_000,
         inferredModules: ["accounts"],
         timestamp: 1000,
       };
       adapter.saveSeed(seed);
-      expect(adapter.getSeed()?.annualGrossSalary).toBe(60000);
+      expect(adapter.getSeed()?.annualGrossSalary).toBe(60_000);
 
       adapter.clearSeed();
       expect(adapter.getSeed()).toBeNull();
@@ -334,24 +334,24 @@ describe("userProfileToSavedBaseline (SA-2, AI-1, AI-2)", () => {
   it("keeps every saved figure, a saved 0 included", () => {
     const year = new Date().getFullYear();
     const baseline = userProfileToSavedBaseline({
-      annualSalary: 52000,
+      annualSalary: 52_000,
       birthYear: year - 40,
       pensionPercent: 0,
       pensionEmployerPercent: 4,
       isSalarySacrifice: false,
       totalCashSavings: 0,
-      totalPensionPot: 22000,
+      totalPensionPot: 22_000,
       monthlyOtherOutgoings: 600,
       housingStatus: "renting",
       monthlyHousingCost: 1200,
     });
     expect(baseline).toMatchObject({
-      annualGrossSalary: 52000,
+      annualGrossSalary: 52_000,
       age: 40,
       pensionContributionPct: 0,
       employerPensionMatchPct: 4,
       totalCashSavings: 0,
-      totalPensionPot: 22000,
+      totalPensionPot: 22_000,
       monthlyHousingCost: 1200,
     });
     expect(baseline).not.toHaveProperty("notSet");

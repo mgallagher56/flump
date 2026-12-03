@@ -1,4 +1,5 @@
-import { ICON_TILE_DOMAIN_TONE, type IconTileDomain, type IconTileTone } from "@repo/ui";
+import { ICON_TILE_DOMAIN_TONE } from "@repo/ui";
+import type { IconTileDomain, IconTileTone } from "@repo/ui";
 import type { DashboardWidgetKey } from "~/utils/pageConfig";
 
 /**
@@ -37,7 +38,7 @@ const toColour = (tone: IconTileTone): SectionColour =>
   tone === "accent" ? "damson" : (tone as SectionColour);
 
 export const SECTION_COLOURS = Object.fromEntries(
-  (Object.keys(SECTION_DOMAIN) as DashboardWidgetKey[]).map((key) => [
+  (Object.keys(SECTION_DOMAIN) as Array<DashboardWidgetKey>).map((key) => [
     key,
     toColour(ICON_TILE_DOMAIN_TONE[SECTION_DOMAIN[key]]),
   ]),

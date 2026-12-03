@@ -106,7 +106,9 @@ describe("<Header />", () => {
     customRender(<Header />);
     const props = vi.mocked(renderHomeLogoLink).mock.calls.map(([p]) => p);
     expect(props.length).toBeGreaterThan(0);
-    for (const p of props) expect(p).not.toHaveProperty("aria-current");
+    for (const p of props) {
+      expect(p).not.toHaveProperty("aria-current");
+    }
   });
 
   test("renders signed out when the root loader data is missing (root error boundary)", () => {

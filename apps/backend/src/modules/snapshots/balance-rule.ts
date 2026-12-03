@@ -23,10 +23,12 @@ import type { EntityManager } from "typeorm";
 export async function syncBalancesToNewestRecord(
   manager: Pick<EntityManager, "query">,
   userId: string,
-  accountIds: readonly string[],
+  accountIds: ReadonlyArray<string>,
 ): Promise<void> {
   const ids = [...new Set(accountIds)];
-  if (ids.length === 0) return;
+  if (ids.length === 0) {
+    return;
+  }
   await manager.query(
     `SELECT "id" FROM "accounts" WHERE "user_id" = $1 AND "id" = ANY($2::uuid[]) ORDER BY "id" FOR UPDATE`,
     [userId, ids],

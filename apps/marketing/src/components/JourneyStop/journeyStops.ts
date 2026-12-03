@@ -1,4 +1,5 @@
-import { MONEY_AREAS, type MoneyAreaKey } from "../../utils/featureAreas";
+import { MONEY_AREAS } from "../../utils/featureAreas";
+import type { MoneyAreaKey } from "../../utils/featureAreas";
 import type { OrbTone } from "../GlassOrb/GlassOrb";
 
 /** A stop on the journey: one of the five areas, then the finished Home page ("the picture"). */
@@ -71,7 +72,7 @@ const DOT: Record<JourneyStopKey, OrbTone> = {
  * The six stops in reading order, their copy from `featureAreas.ts` so the journey and the feature
  * pages cannot drift apart. The last stop ends on the page's call to action, the interactive preview.
  */
-export const JOURNEY_STOPS: readonly JourneyStopCopy[] = [
+export const JOURNEY_STOPS: ReadonlyArray<JourneyStopCopy> = [
   ...MONEY_AREAS.map((area) => ({
     key: area.key,
     short: SHORT[area.key],

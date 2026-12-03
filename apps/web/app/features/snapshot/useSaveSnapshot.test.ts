@@ -10,7 +10,10 @@ const revalidate = vi.fn();
 /** The `ETag` the next successful save answers with (the version of the rows it wrote). */
 let nextEtag: string | null = null;
 vi.mock("~/services/api-client", () => ({
-  apiFetchVersioned: async (...a: unknown[]) => ({ data: await apiFetch(...a), etag: nextEtag }),
+  apiFetchVersioned: async (...a: Array<unknown>) => ({
+    data: await apiFetch(...a),
+    etag: nextEtag,
+  }),
 }));
 vi.mock("@repo/ui", () => ({ useOptionalToast: () => ({ toast }) }));
 vi.mock("react-router", () => ({ useRevalidator: () => ({ revalidate }) }));

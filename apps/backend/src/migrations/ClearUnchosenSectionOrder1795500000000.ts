@@ -33,7 +33,7 @@ export class ClearUnchosenSectionOrder1795500000000 implements MigrationInterfac
     const tableName = queryRunner.connection.options.migrationsTableName ?? "migrations";
     if (await queryRunner.hasTable(tableName)) {
       const escaped = queryRunner.connection.driver.escape(tableName);
-      const recorded: unknown[] = await queryRunner.query(
+      const recorded: Array<unknown> = await queryRunner.query(
         `SELECT 1 FROM ${escaped} WHERE "name" = $1`,
         [this.name],
       );

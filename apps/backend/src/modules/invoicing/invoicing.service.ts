@@ -25,9 +25,11 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { In, type Repository } from "typeorm";
+import { In } from "typeorm";
+import type { Repository } from "typeorm";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
-import { keysetPage, type Page, type PageRequest } from "../../contract/pagination";
+import { keysetPage } from "../../contract/pagination";
+import type { Page, PageRequest } from "../../contract/pagination";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
@@ -100,9 +102,11 @@ function findInvoiceForUpdate(
 function lockWorkLogEntries(
   workLogRepo: Repository<WorkLogEntry>,
   userId: string,
-  ids: string[],
-): Promise<WorkLogEntry[]> {
-  if (ids.length === 0) return Promise.resolve([]);
+  ids: Array<string>,
+): Promise<Array<WorkLogEntry>> {
+  if (ids.length === 0) {
+    return Promise.resolve([]);
+  }
   return workLogRepo.find({
     where: { userId, id: In(ids) },
     order: { id: "ASC" },
@@ -164,7 +168,7 @@ function toWorkLogEntryDto(row: WorkLogEntry): WorkLogEntryDto {
   };
 }
 
-function toInvoiceDto(row: Invoice, entries: WorkLogEntry[]): InvoiceDto {
+function toInvoiceDto(row: Invoice, entries: Array<WorkLogEntry>): InvoiceDto {
   const sortedEntries = [...entries].sort((a, b) =>
     a.date === b.date ? a.id.localeCompare(b.id) : a.date.localeCompare(b.date),
   );
@@ -234,9 +238,13 @@ export class InvoicingService {
       const existing = await repo.findOne({ where: { userId } });
 
       if (expected) {
-        if (!existing) throw preconditionFailed();
+        if (!existing) {
+          throw preconditionFailed();
+        }
         const claim = await claimVersion(repo, { id: existing.id, userId }, expected);
-        if (claim !== "updated") throw preconditionFailed();
+        if (claim !== "updated") {
+          throw preconditionFailed();
+        }
       }
 
       const target =
@@ -333,12 +341,24 @@ export class InvoicingService {
     const rows = await this.workLogRepository.find({ where: { userId } });
     const filtered = rows
       .filter((row) => {
-        if (query.fromDate && row.date < query.fromDate) return false;
-        if (query.toDate && row.date > query.toDate) return false;
-        if (query.billed === "true" && row.invoiceId === null) return false;
-        if (query.billed === "false" && row.invoiceId !== null) return false;
-        if (query.invoiceId && row.invoiceId !== query.invoiceId) return false;
-        if (query.incomeSource && row.incomeSource !== query.incomeSource) return false;
+        if (query.fromDate && row.date < query.fromDate) {
+          return false;
+        }
+        if (query.toDate && row.date > query.toDate) {
+          return false;
+        }
+        if (query.billed === "true" && row.invoiceId === null) {
+          return false;
+        }
+        if (query.billed === "false" && row.invoiceId !== null) {
+          return false;
+        }
+        if (query.invoiceId && row.invoiceId !== query.invoiceId) {
+          return false;
+        }
+        if (query.incomeSource && row.incomeSource !== query.incomeSource) {
+          return false;
+        }
         return true;
       })
       .sort((a, b) => (a.date === b.date ? b.id.localeCompare(a.id) : b.date.localeCompare(a.date)))
@@ -383,8 +403,12 @@ export class InvoicingService {
 
       if (expected) {
         const claim = await claimVersion(workLogRepo, { id, userId }, expected);
-        if (claim === "missing") throw workLogNotFound();
-        if (claim === "stale") throw preconditionFailed();
+        if (claim === "missing") {
+          throw workLogNotFound();
+        }
+        if (claim === "stale") {
+          throw preconditionFailed();
+        }
       }
 
       // Locked, so an invoice cannot claim it between the check below and the write.
@@ -392,7 +416,9 @@ export class InvoicingService {
         where: { id, userId },
         lock: { mode: "pessimistic_write" },
       });
-      if (!existing) throw workLogNotFound();
+      if (!existing) {
+        throw workLogNotFound();
+      }
 
       if (existing.invoiceId !== null) {
         const linkedInvoice = await invoiceRepo.findOne({
@@ -405,13 +431,27 @@ export class InvoicingService {
         }
       }
 
-      if (input.date !== undefined) existing.date = input.date;
-      if (input.description !== undefined) existing.description = input.description.trim();
-      if (input.hoursWorked !== undefined) existing.hoursWorked = input.hoursWorked;
-      if (input.hourlyRate !== undefined) existing.hourlyRate = input.hourlyRate;
-      if (input.clientName !== undefined) existing.clientName = input.clientName?.trim() || null;
-      if (input.incomeSource !== undefined) existing.incomeSource = input.incomeSource;
-      if (input.notes !== undefined) existing.notes = input.notes?.trim() || null;
+      if (input.date !== undefined) {
+        existing.date = input.date;
+      }
+      if (input.description !== undefined) {
+        existing.description = input.description.trim();
+      }
+      if (input.hoursWorked !== undefined) {
+        existing.hoursWorked = input.hoursWorked;
+      }
+      if (input.hourlyRate !== undefined) {
+        existing.hourlyRate = input.hourlyRate;
+      }
+      if (input.clientName !== undefined) {
+        existing.clientName = input.clientName?.trim() || null;
+      }
+      if (input.incomeSource !== undefined) {
+        existing.incomeSource = input.incomeSource;
+      }
+      if (input.notes !== undefined) {
+        existing.notes = input.notes?.trim() || null;
+      }
 
       existing.amount = calculateWorkLogAmount(
         Number(existing.hoursWorked),
@@ -436,7 +476,9 @@ export class InvoicingService {
         where: { id, userId },
         lock: { mode: "pessimistic_write" },
       });
-      if (!existing) throw workLogNotFound();
+      if (!existing) {
+        throw workLogNotFound();
+      }
 
       if (existing.invoiceId !== null) {
         const linkedInvoice = await invoiceRepo.findOne({
@@ -460,7 +502,7 @@ export class InvoicingService {
     page: PageRequest,
   ): Promise<Page<InvoiceDto>> {
     const query = (rawQuery ?? {}) as Partial<InvoiceListQuery>;
-    let invoices: Invoice[];
+    let invoices: Array<Invoice>;
     let nextCursor: string | null = null;
 
     if (typeof this.invoiceRepository.createQueryBuilder === "function") {
@@ -493,9 +535,15 @@ export class InvoicingService {
       const all = await this.invoiceRepository.find({ where: { userId } });
       invoices = all
         .filter((inv) => {
-          if (query.status && inv.status !== query.status) return false;
-          if (query.fromDate && inv.issueDate < query.fromDate) return false;
-          if (query.toDate && inv.issueDate > query.toDate) return false;
+          if (query.status && inv.status !== query.status) {
+            return false;
+          }
+          if (query.fromDate && inv.issueDate < query.fromDate) {
+            return false;
+          }
+          if (query.toDate && inv.issueDate > query.toDate) {
+            return false;
+          }
           return true;
         })
         .sort((a, b) =>
@@ -514,9 +562,11 @@ export class InvoicingService {
     const entries = await this.workLogRepository.find({
       where: { userId, invoiceId: In(invoiceIds) },
     });
-    const entriesByInvoiceId = new Map<string, WorkLogEntry[]>();
+    const entriesByInvoiceId = new Map<string, Array<WorkLogEntry>>();
     for (const entry of entries) {
-      if (!entry.invoiceId) continue;
+      if (!entry.invoiceId) {
+        continue;
+      }
       const list = entriesByInvoiceId.get(entry.invoiceId) ?? [];
       list.push(entry);
       entriesByInvoiceId.set(entry.invoiceId, list);
@@ -530,7 +580,9 @@ export class InvoicingService {
 
   async getInvoice(userId: string, id: string): Promise<InvoiceView> {
     const invoice = await this.invoiceRepository.findOne({ where: { id, userId } });
-    if (!invoice) throw invoiceNotFound();
+    if (!invoice) {
+      throw invoiceNotFound();
+    }
     const entries = await this.workLogRepository.find({
       where: { userId, invoiceId: invoice.id },
     });
@@ -578,7 +630,9 @@ export class InvoicingService {
         where: { userId },
         lock: { mode: "pessimistic_write" },
       });
-      if (!settings) throw new Error("invoicing settings row missing after insert");
+      if (!settings) {
+        throw new Error("invoicing settings row missing after insert");
+      }
 
       const entries = await lockWorkLogEntries(workLogRepo, userId, uniqueEntryIds);
       if (entries.length !== uniqueEntryIds.length) {
@@ -633,7 +687,7 @@ export class InvoicingService {
         }),
       );
 
-      const updatedEntries: WorkLogEntry[] = [];
+      const updatedEntries: Array<WorkLogEntry> = [];
       for (const entry of entries) {
         entry.invoiceId = createdInvoice.id;
         updatedEntries.push(await workLogRepo.save(entry));
@@ -658,12 +712,18 @@ export class InvoicingService {
 
       if (expected) {
         const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
-        if (claim === "missing") throw invoiceNotFound();
-        if (claim === "stale") throw preconditionFailed();
+        if (claim === "missing") {
+          throw invoiceNotFound();
+        }
+        if (claim === "stale") {
+          throw preconditionFailed();
+        }
       }
 
       const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
-      if (!invoice) throw invoiceNotFound();
+      if (!invoice) {
+        throw invoiceNotFound();
+      }
 
       if (invoice.status !== "draft") {
         throw invoiceStateConflict("Only draft invoices can be edited.");
@@ -709,7 +769,7 @@ export class InvoicingService {
             await workLogRepo.save(oldEntry);
           }
         }
-        const nextEntries: WorkLogEntry[] = [];
+        const nextEntries: Array<WorkLogEntry> = [];
         for (const reqEntry of requestedEntries) {
           if (reqEntry.invoiceId !== invoice.id) {
             reqEntry.invoiceId = invoice.id;
@@ -721,17 +781,27 @@ export class InvoicingService {
         entries = nextEntries;
       }
 
-      if (input.clientName !== undefined) invoice.clientName = input.clientName.trim();
+      if (input.clientName !== undefined) {
+        invoice.clientName = input.clientName.trim();
+      }
       if (input.clientEmail !== undefined) {
         invoice.clientEmail = input.clientEmail?.trim() || null;
       }
       if (input.clientAddress !== undefined) {
         invoice.clientAddress = input.clientAddress?.trim() || null;
       }
-      if (input.issueDate !== undefined) invoice.issueDate = input.issueDate;
-      if (input.dueDate !== undefined) invoice.dueDate = input.dueDate;
-      if (input.vatRatePct !== undefined) invoice.vatRatePct = input.vatRatePct;
-      if (input.notes !== undefined) invoice.notes = input.notes?.trim() || null;
+      if (input.issueDate !== undefined) {
+        invoice.issueDate = input.issueDate;
+      }
+      if (input.dueDate !== undefined) {
+        invoice.dueDate = input.dueDate;
+      }
+      if (input.vatRatePct !== undefined) {
+        invoice.vatRatePct = input.vatRatePct;
+      }
+      if (input.notes !== undefined) {
+        invoice.notes = input.notes?.trim() || null;
+      }
 
       const totals = calculateInvoiceTotals(
         entries.map((entry) => ({
@@ -760,7 +830,9 @@ export class InvoicingService {
       const invoiceRepo = em.getRepository(Invoice);
 
       const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
-      if (!invoice) throw invoiceNotFound();
+      if (!invoice) {
+        throw invoiceNotFound();
+      }
 
       if (invoice.status !== "draft") {
         throw invoiceStateConflict(
@@ -791,12 +863,18 @@ export class InvoicingService {
 
       if (expected) {
         const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
-        if (claim === "missing") throw invoiceNotFound();
-        if (claim === "stale") throw preconditionFailed();
+        if (claim === "missing") {
+          throw invoiceNotFound();
+        }
+        if (claim === "stale") {
+          throw preconditionFailed();
+        }
       }
 
       const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
-      if (!invoice) throw invoiceNotFound();
+      if (!invoice) {
+        throw invoiceNotFound();
+      }
 
       if (invoice.status !== "draft") {
         throw invoiceStateConflict("Only draft invoices can be issued.");
@@ -841,12 +919,18 @@ export class InvoicingService {
 
       if (expected) {
         const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
-        if (claim === "missing") throw invoiceNotFound();
-        if (claim === "stale") throw preconditionFailed();
+        if (claim === "missing") {
+          throw invoiceNotFound();
+        }
+        if (claim === "stale") {
+          throw preconditionFailed();
+        }
       }
 
       const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
-      if (!invoice) throw invoiceNotFound();
+      if (!invoice) {
+        throw invoiceNotFound();
+      }
 
       if (invoice.status !== "issued") {
         throw invoiceStateConflict("Only issued invoices can be marked as paid.");
@@ -871,12 +955,18 @@ export class InvoicingService {
 
       if (expected) {
         const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
-        if (claim === "missing") throw invoiceNotFound();
-        if (claim === "stale") throw preconditionFailed();
+        if (claim === "missing") {
+          throw invoiceNotFound();
+        }
+        if (claim === "stale") {
+          throw preconditionFailed();
+        }
       }
 
       const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
-      if (!invoice) throw invoiceNotFound();
+      if (!invoice) {
+        throw invoiceNotFound();
+      }
 
       if (invoice.status !== "draft" && invoice.status !== "issued") {
         throw invoiceStateConflict("Only draft or issued invoices can be voided.");
@@ -910,12 +1000,18 @@ export class InvoicingService {
 
       if (expected) {
         const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
-        if (claim === "missing") throw invoiceNotFound();
-        if (claim === "stale") throw preconditionFailed();
+        if (claim === "missing") {
+          throw invoiceNotFound();
+        }
+        if (claim === "stale") {
+          throw preconditionFailed();
+        }
       }
 
       const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
-      if (!invoice) throw invoiceNotFound();
+      if (!invoice) {
+        throw invoiceNotFound();
+      }
 
       if (invoice.status !== "paid") {
         throw invoiceStateConflict("Only paid invoices can be synced to Self Assessment.");

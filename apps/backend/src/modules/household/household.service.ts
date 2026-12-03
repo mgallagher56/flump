@@ -1,14 +1,13 @@
-import {
-  type AcceptHouseholdInvitationResponse,
-  type CreateHouseholdInvitationResponse,
-  HOUSEHOLD_INVITATION_TTL_HOURS,
-  type HouseholdDoneResponse,
-  type HouseholdInvitationPreviewResponse,
-  HouseholdInvitationToken,
-  type HouseholdJointSummaryItem,
-  type HouseholdJointSummaryResponse,
-  type HouseholdResponse,
-  type UpdateHouseholdSharingResponse,
+import { HOUSEHOLD_INVITATION_TTL_HOURS, HouseholdInvitationToken } from "@flump/api-contract";
+import type {
+  AcceptHouseholdInvitationResponse,
+  CreateHouseholdInvitationResponse,
+  HouseholdDoneResponse,
+  HouseholdInvitationPreviewResponse,
+  HouseholdJointSummaryItem,
+  HouseholdJointSummaryResponse,
+  HouseholdResponse,
+  UpdateHouseholdSharingResponse,
 } from "@flump/api-contract";
 import { selectJointSummaryItems } from "@flump/finance-engine";
 import {
@@ -18,7 +17,8 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
-import { DataSource, type EntityManager } from "typeorm";
+import { DataSource } from "typeorm";
+import type { EntityManager } from "typeorm";
 import { hashInviteToken, newInviteToken } from "../../beta/invite-token";
 import { isHouseholdEnabled } from "../../config/household-gate";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
@@ -30,7 +30,7 @@ import { jointSummarySourceUserIds } from "./household-visibility";
  * First key of the two-key advisory lock taken per person while their household state changes
  * ("HOUS" in ASCII): creating a link, accepting one (both people, in sorted order) and leaving.
  */
-const HOUSEHOLD_LOCK_NAMESPACE = 0x484f5553;
+const HOUSEHOLD_LOCK_NAMESPACE = 0x48_4f_55_53;
 
 /** One 410 for every unusable link, saying nothing of why (G8). */
 const householdInviteUnusable = () =>
@@ -67,8 +67,10 @@ class AcceptRefused extends Error {
 }
 
 /** `query()` gives rows for SELECT and INSERT, and `[rows, count]` for UPDATE and DELETE. */
-const rowsOf = <T>(result: unknown): T[] =>
-  Array.isArray(result) && Array.isArray(result[0]) ? (result[0] as T[]) : (result as T[]);
+const rowsOf = <T>(result: unknown): Array<T> =>
+  Array.isArray(result) && Array.isArray(result[0])
+    ? (result[0] as Array<T>)
+    : (result as Array<T>);
 
 const iso = (value: Date | string): string => new Date(value).toISOString();
 
@@ -98,11 +100,13 @@ export class HouseholdService {
   ) {}
 
   private assertEnabled(): void {
-    if (!isHouseholdEnabled(process.env)) throw switchedOff();
+    if (!isHouseholdEnabled(process.env)) {
+      throw switchedOff();
+    }
   }
 
   /** The two-key advisory lock on each person's household state, in sorted order. */
-  private async lockHouseholdState(m: EntityManager, userIds: string[]): Promise<void> {
+  private async lockHouseholdState(m: EntityManager, userIds: Array<string>): Promise<void> {
     for (const id of [...new Set(userIds)].sort()) {
       await m.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [
         HOUSEHOLD_LOCK_NAMESPACE,
@@ -112,7 +116,7 @@ export class HouseholdService {
   }
 
   private async isMember(m: EntityManager | DataSource, userId: string): Promise<boolean> {
-    const rows: unknown[] = await m.query(
+    const rows: Array<unknown> = await m.query(
       `SELECT 1 FROM "household_members" WHERE "user_id" = $1`,
       [userId],
     );
@@ -170,7 +174,9 @@ export class HouseholdService {
     const expiresAt = await this.dataSource.transaction(async (m) => {
       await lockUserDataShared(m, userId);
       await this.lockHouseholdState(m, [userId]);
-      if (await this.isMember(m, userId)) throw alreadyInHousehold();
+      if (await this.isMember(m, userId)) {
+        throw alreadyInHousehold();
+      }
       const rows = rowsOf<{ expires_at: Date }>(
         await m.query(
           `INSERT INTO "household_invitations" ("token_hash", "inviter_user_id", "expires_at")
@@ -183,7 +189,9 @@ export class HouseholdService {
         ),
       );
       const row = rows[0];
-      if (!row) throw new Error("household invitation insert returned no row");
+      if (!row) {
+        throw new Error("household invitation insert returned no row");
+      }
       return row.expires_at;
     });
     this.logger.log("household_invitation_created");
@@ -216,9 +224,15 @@ export class HouseholdService {
       [tokenHash, callerId],
     );
     const inviter = rows[0]?.inviter_user_id;
-    if (!inviter) return null;
-    if (await this.deletion.isErasedForWrite(inviter, m)) return null;
-    if (await this.isMember(m, inviter)) return null;
+    if (!inviter) {
+      return null;
+    }
+    if (await this.deletion.isErasedForWrite(inviter, m)) {
+      return null;
+    }
+    if (await this.isMember(m, inviter)) {
+      return null;
+    }
     return inviter;
   }
 
@@ -231,7 +245,9 @@ export class HouseholdService {
     token: unknown,
   ): Promise<HouseholdInvitationPreviewResponse> {
     this.assertEnabled();
-    if (await this.isMember(this.dataSource, userId)) throw alreadyInHousehold();
+    if (await this.isMember(this.dataSource, userId)) {
+      throw alreadyInHousehold();
+    }
     if (!HouseholdInvitationToken.safeParse(token).success) {
       this.logger.warn("household_invitation_preview_refused reason=unusable");
       throw householdInviteUnusable();
@@ -261,7 +277,9 @@ export class HouseholdService {
     token: unknown,
   ): Promise<AcceptHouseholdInvitationResponse> {
     this.assertEnabled();
-    if (await this.isMember(this.dataSource, userId)) throw alreadyInHousehold();
+    if (await this.isMember(this.dataSource, userId)) {
+      throw alreadyInHousehold();
+    }
     if (!HouseholdInvitationToken.safeParse(token).success) {
       this.logger.warn("household_invitation_accept_refused reason=unusable");
       throw householdInviteUnusable();
@@ -274,10 +292,16 @@ export class HouseholdService {
           [tokenHash],
         );
         const inviter = found[0]?.inviter_user_id;
-        if (!inviter || inviter === userId) throw new AcceptRefused("unusable");
-        for (const id of [inviter, userId].sort()) await lockUserDataShared(m, id);
+        if (!inviter || inviter === userId) {
+          throw new AcceptRefused("unusable");
+        }
+        for (const id of [inviter, userId].sort()) {
+          await lockUserDataShared(m, id);
+        }
         await this.lockHouseholdState(m, [inviter, userId]);
-        if (await this.isMember(m, userId)) throw new AcceptRefused("already-in-household");
+        if (await this.isMember(m, userId)) {
+          throw new AcceptRefused("already-in-household");
+        }
         const claimed: Array<{ inviter_user_id: string }> = rowsOf(
           await m.query(
             `DELETE FROM "household_invitations"
@@ -286,14 +310,22 @@ export class HouseholdService {
             [tokenHash, userId],
           ),
         );
-        if (claimed[0]?.inviter_user_id !== inviter) throw new AcceptRefused("unusable");
-        if (await this.deletion.isErasedForWrite(inviter, m)) throw new AcceptRefused("unusable");
-        if (await this.isMember(m, inviter)) throw new AcceptRefused("unusable");
+        if (claimed[0]?.inviter_user_id !== inviter) {
+          throw new AcceptRefused("unusable");
+        }
+        if (await this.deletion.isErasedForWrite(inviter, m)) {
+          throw new AcceptRefused("unusable");
+        }
+        if (await this.isMember(m, inviter)) {
+          throw new AcceptRefused("unusable");
+        }
         const households = rowsOf<{ id: string }>(
           await m.query(`INSERT INTO "households" DEFAULT VALUES RETURNING "id"`),
         );
         const householdId = households[0]?.id;
-        if (!householdId) throw new Error("household insert returned no row");
+        if (!householdId) {
+          throw new Error("household insert returned no row");
+        }
         await m.query(
           `INSERT INTO "household_members" ("household_id", "user_id", "slot", "shares_joint_summary")
            VALUES ($1, $2, 1, false), ($1, $3, 2, false)`,
@@ -310,7 +342,9 @@ export class HouseholdService {
       }
       if (isUniqueViolation(err)) {
         this.logger.warn("household_invitation_accept_refused reason=conflict");
-        if (await this.isMember(this.dataSource, userId)) throw alreadyInHousehold();
+        if (await this.isMember(this.dataSource, userId)) {
+          throw alreadyInHousehold();
+        }
         throw householdInviteUnusable();
       }
       throw err;
@@ -336,7 +370,9 @@ export class HouseholdService {
       );
     });
     const row = rows[0];
-    if (!row) throw householdNotFound();
+    if (!row) {
+      throw householdNotFound();
+    }
     return { sharesJointSummary: row.shares_joint_summary === true };
   }
 
@@ -363,7 +399,9 @@ export class HouseholdService {
   async jointSummary(userId: string): Promise<HouseholdJointSummaryResponse> {
     this.assertEnabled();
     const visible = await jointSummarySourceUserIds(this.dataSource.manager, userId);
-    if (!visible) throw householdNotFound();
+    if (!visible) {
+      throw householdNotFound();
+    }
     const ids = visible.members.map((m) => m.userId);
     const accounts: Array<{
       user_id: string;

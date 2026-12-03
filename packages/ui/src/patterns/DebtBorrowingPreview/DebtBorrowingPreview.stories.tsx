@@ -3,7 +3,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
 import { useState } from "react";
 import { PreviewFrame } from "../PreviewFrame/PreviewFrame";
-import { DebtBorrowingPreview, type DebtBorrowingPreviewProps } from "./DebtBorrowingPreview";
+import { DebtBorrowingPreview } from "./DebtBorrowingPreview";
+import type { DebtBorrowingPreviewProps } from "./DebtBorrowingPreview";
 
 /** The preview inside its frame, with the household switcher the marketing pages use. */
 const SwitchingPreview = ({

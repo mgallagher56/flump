@@ -2,18 +2,15 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  type Problem,
   parseValueMap,
-  type RepoView,
   RULES,
   renderViews,
   staleViews,
   tableRefs,
-  type ValueMap,
   validateMap,
 } from "./lib/value-map";
+import type { Problem, RepoView, ValueMap } from "./lib/value-map";
 import {
-  type Baseline,
   checkCoverage,
   compareProblems,
   compareWarnings,
@@ -21,6 +18,7 @@ import {
   lowerBaseline,
   validateBaseline,
 } from "./lib/value-map-check";
+import type { Baseline } from "./lib/value-map-check";
 import {
   blankComments,
   findSecondFormulas,
@@ -57,7 +55,7 @@ const freshMap = (): ValueMap => parseValueMap(fixture("value-map.yaml"));
 function problemsOf(
   map: ValueMap,
   options: { registry?: string; files?: Record<string, string> } = {},
-): Problem[] {
+): Array<Problem> {
   const files = options.files ?? FILES;
   const foundKeys = Object.entries(files).flatMap(([file, text]) => findStorageKeys(file, text));
   return [
@@ -70,7 +68,7 @@ function problemsOf(
     }),
   ];
 }
-const rulesOf = (problems: Problem[]) => problems.map((p) => p.rule);
+const rulesOf = (problems: Array<Problem>) => problems.map((p) => p.rule);
 
 describe("one home per value: the fixture map", () => {
   test("passes every rule", () => {

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { isUpcoming, longDate, safeNext, type TermsStatus, termsAsk, termsHeading } from "./terms";
+import { isUpcoming, longDate, safeNext, termsAsk, termsHeading } from "./terms";
+import type { TermsStatus } from "./terms";
 
 const page = (version: string, changed = false) => ({
   version,
@@ -53,7 +54,7 @@ describe("terms acceptance helpers", () => {
     for (const bad of [
       "https://evil.example/",
       "//evil.example",
-      "/\\evil.example",
+      String.raw`/\evil.example`,
       "javascript:alert(1)",
       "",
       null,

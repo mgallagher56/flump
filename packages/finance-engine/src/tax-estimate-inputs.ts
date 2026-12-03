@@ -2,18 +2,16 @@ import { isSelfEmployedType, payeSalaryForTax } from "./paye-salary-for-tax.js";
 import {
   calculateUKTax,
   isRecordActiveInTaxYear,
-  type RentalShareAccount,
   rentalSharesFromAccounts,
-  type TaxCalculationResult,
-  type TaxRecordFields,
-  type UkTaxCalculationOptions,
 } from "./tax-calculator.js";
-import {
-  getUkTaxYearRules,
-  isSupportedUkTaxYear,
-  scottishRatesRefusal,
-  type UkRefusal,
-} from "./uk-tax-year.js";
+import type {
+  RentalShareAccount,
+  TaxCalculationResult,
+  TaxRecordFields,
+  UkTaxCalculationOptions,
+} from "./tax-calculator.js";
+import { getUkTaxYearRules, isSupportedUkTaxYear, scottishRatesRefusal } from "./uk-tax-year.js";
+import type { UkRefusal } from "./uk-tax-year.js";
 
 /**
  * The fact a Self Assessment estimate can be missing:
@@ -45,7 +43,7 @@ export interface TaxEstimateFacts {
    * The person's accounts, for the share of each rental property and buy-to-let mortgage (owner
    * decision 6). The profile's single `property_ownership_share` is no longer read for tax.
    */
-  accounts?: readonly RentalShareAccount[] | null;
+  accounts?: ReadonlyArray<RentalShareAccount> | null;
 }
 
 export type TaxEstimateInputs<R extends TaxRecordFields = TaxRecordFields> =
@@ -53,13 +51,13 @@ export type TaxEstimateInputs<R extends TaxRecordFields = TaxRecordFields> =
       status: "known";
       taxYear: string;
       /** The records active in the tax year. */
-      records: R[];
+      records: Array<R>;
       /** The PAYE pay to pass to calculateUKTax (payeSalaryForTax). */
       payeSalary: number;
       /** The region and the per-property shares to pass to calculateUKTax. */
       options: Required<Pick<UkTaxCalculationOptions, "region" | "rentalShares">>;
     }
-  | { status: "unknown"; missing: TaxEstimateMissingFact[] }
+  | { status: "unknown"; missing: Array<TaxEstimateMissingFact> }
   /** The year's rates for this person are not published (Scottish 2027/28): no estimate. */
   | { status: "refused"; refusal: UkRefusal };
 
@@ -73,8 +71,12 @@ export function isLegacySalaryRecord(record: Pick<TaxRecordFields, "source" | "c
 
 /** Records that carry income no employer has already taxed. ISA interest is tax-free. */
 export function isUntaxedIncomeRecord(record: TaxRecordFields): boolean {
-  if (record.type !== "income") return false;
-  if (record.source === "rental" || record.source === "self-employed") return true;
+  if (record.type !== "income") {
+    return false;
+  }
+  if (record.source === "rental" || record.source === "self-employed") {
+    return true;
+  }
   return (
     record.source === "savings" &&
     (record.category === "savings_interest" || record.category === "dividend_income")
@@ -112,7 +114,7 @@ function salaryDecidesEstimate(employmentType: string | null | undefined): boole
  */
 export function estimateInputsFor<R extends TaxRecordFields>(
   facts: TaxEstimateFacts,
-  records: readonly R[] | null | undefined,
+  records: ReadonlyArray<R> | null | undefined,
   taxYear: string,
 ): TaxEstimateInputs<R> {
   // A legacy PAYE salary record never stands in for the saved salary (slice 6): the profile
@@ -143,7 +145,9 @@ export function estimateInputsFor<R extends TaxRecordFields>(
   const options = estimateOptionsFor(facts);
   if (isSupportedUkTaxYear(taxYear)) {
     const refusal = scottishRatesRefusal(getUkTaxYearRules(taxYear), options.region);
-    if (refusal) return { status: "refused", refusal };
+    if (refusal) {
+      return { status: "refused", refusal };
+    }
   }
 
   return {

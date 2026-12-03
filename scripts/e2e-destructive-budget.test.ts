@@ -20,10 +20,12 @@ const COUNTED_HELPER_FILES = new Set([
   "support/rate-limit-retry.ts",
   "tests/links/budget-links.helpers.ts",
 ]);
-const sourceFiles = (dir: string): string[] =>
+const sourceFiles = (dir: string): Array<string> =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (name === "node_modules") return [];
+    if (name === "node_modules") {
+      return [];
+    }
     return statSync(path).isDirectory() ? sourceFiles(path) : path.endsWith(".ts") ? [path] : [];
   });
 // A reset or a delete, however it is written: the method in any quote style (also as an options
@@ -52,23 +54,29 @@ test("a reset or a delete is destructive; other calls are not", () => {
 });
 
 test("every reset or delete in the e2e specs and support goes through a counted helper", () => {
-  const offenders: string[] = [];
+  const offenders: Array<string> = [];
   for (const dir of scanDirs) {
     for (const file of sourceFiles(dir)) {
       const rel = relative(e2eDir, file);
-      if (COUNTED_HELPER_FILES.has(rel)) continue;
+      if (COUNTED_HELPER_FILES.has(rel)) {
+        continue;
+      }
       const source = readFileSync(file, "utf8");
       // A file with a helper of its own named `api` (in any form) makes its api() calls uncounted.
       const definesOwnApi = ["const api =", "let api =", "function api("].some((text) =>
         source.includes(text),
       );
       source.split("\n").forEach((line, i) => {
-        if (!looksDestructive(line) || isComment(line)) return;
+        if (!looksDestructive(line) || isComment(line)) {
+          return;
+        }
         const counted =
           line.includes("backendCall(") ||
           line.includes("pageApi(") ||
           (line.includes("api(") && !definesOwnApi);
-        if (!counted) offenders.push(`${rel}:${i + 1}`);
+        if (!counted) {
+          offenders.push(`${rel}:${i + 1}`);
+        }
       });
     }
   }

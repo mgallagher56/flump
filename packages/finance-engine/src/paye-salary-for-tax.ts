@@ -25,7 +25,9 @@ export function isSelfEmployedType(employmentType: string | null | undefined): b
 }
 
 export function payeSalaryForTax({ employmentType, annualSalary }: PayeSalaryForTaxInput): number {
-  if (isSelfEmployedType(employmentType)) return 0;
+  if (isSelfEmployedType(employmentType)) {
+    return 0;
+  }
   const salary = Number(annualSalary);
   return annualSalary !== null &&
     annualSalary !== undefined &&

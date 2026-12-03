@@ -1,6 +1,7 @@
 import { Button, Icon, marketingMs } from "@repo/ui";
 import { Check } from "lucide-react";
-import { type FC, useRef } from "react";
+import { useRef } from "react";
+import type { FC } from "react";
 import { Footer } from "../../components/Footer";
 import { Header } from "../../components/Header";
 import { HeroBand } from "../../components/HeroBand";
@@ -9,7 +10,8 @@ import { MarketingBand } from "../../components/MarketingBand";
 import { MarketingPageShell } from "../../components/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta";
 import { SoftCard } from "../../components/SoftCard";
-import { type HeroOrbTones, StillHeroOrbs } from "../../components/StillHeroOrbs";
+import { StillHeroOrbs } from "../../components/StillHeroOrbs";
+import type { HeroOrbTones } from "../../components/StillHeroOrbs";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { PRICING } from "../../utils/pricing";
@@ -51,7 +53,9 @@ const PRICING_HERO_TONES: HeroOrbTones = ["sky", "violet", "teal", "rose"];
 function planMoment({ gsap }: GsapKit, root: HTMLElement): undefined {
   const stagger = marketingMs("stagger") / 1000;
   const card = root.querySelector("[data-plan='beta']");
-  if (!card) return;
+  if (!card) {
+    return;
+  }
   gsap
     .timeline({
       scrollTrigger: { trigger: card, start: "top 88%", once: true },

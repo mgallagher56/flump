@@ -33,11 +33,11 @@ describe("parseCurrencyInput", () => {
 
   it.each([
     // Two thousands groups: 1 million, 234 thousand and 567.
-    ["1,234,567", 1234567],
+    ["1,234,567", 1_234_567],
     // Pence with no pounds, two digits: 55p.
     [".55", 0.55],
     // The largest whole number a double holds exactly (2^53 - 1) is still a number.
-    ["9,007,199,254,740,991", 9007199254740991],
+    ["9,007,199,254,740,991", 9_007_199_254_740_991],
   ])("parses %j as %j", (raw, expected) => {
     expect(parseCurrencyInput(raw)).toBe(expected);
   });
@@ -237,7 +237,7 @@ describe("grouping while typing (R2-5)", () => {
     expect(onValueChange).toHaveBeenLastCalledWith(1234);
     fireEvent.change(input, { target: { value: "1,2345" } });
     expect(input.value).toBe("12,345");
-    expect(onValueChange).toHaveBeenLastCalledWith(12345);
+    expect(onValueChange).toHaveBeenLastCalledWith(12_345);
   });
 
   it("keeps a trailing point and the pence typed so far", () => {
@@ -352,7 +352,7 @@ describe("the caret while typing", () => {
   };
 
   it("stays after the digit just typed when regrouping adds a comma before it", () => {
-    const input = focused(123456);
+    const input = focused(123_456);
     expect(input.value).toBe("123,456");
     // "|123,456" + "9" gives "9|123,456", which regroups to "9|,123,456": still 1 from the start.
     fireEvent.change(input, { target: { value: "9123,456", selectionStart: 1, selectionEnd: 1 } });
@@ -422,11 +422,11 @@ describe("editing around a thousands comma (R2-5)", () => {
   });
 
   it("a digit typed just before a comma is kept", () => {
-    const { input, onValueChange } = setup(12345);
+    const { input, onValueChange } = setup(12_345);
     // "1|2,345" + "9" gives "19|2,345" -> 192,345.
     fireEvent.change(input, { target: { value: "192,345", selectionStart: 2, selectionEnd: 2 } });
     expect(input.value).toBe("192,345");
-    expect(onValueChange).toHaveBeenLastCalledWith(192345);
+    expect(onValueChange).toHaveBeenLastCalledWith(192_345);
   });
 
   it("typing over a digit and its comma keeps the new digit", () => {
@@ -502,7 +502,7 @@ describe("whitespace only", () => {
 
 describe("with no callbacks supplied", () => {
   it("handles typing, invalid text, rounding and blur without an error", () => {
-    const errors: unknown[] = [];
+    const errors: Array<unknown> = [];
     const onError = (event: ErrorEvent) => {
       errors.push(event.error);
       event.preventDefault();

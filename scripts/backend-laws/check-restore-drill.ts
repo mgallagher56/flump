@@ -33,10 +33,12 @@ export interface DrillEntry {
 const HEADING = /^###\s+(\d{4}-\d{2}-\d{2})\s+\d{2}:\d{2}\s+UTC\s+-\s+(.+?)\s*$/;
 const RESULT = /^Result \(pass\/fail\):\s*(\S*)/i;
 
-export function parseDrillLog(markdown: string): DrillEntry[] {
+export function parseDrillLog(markdown: string): Array<DrillEntry> {
   const start = markdown.search(/^## Entries\s*$/m);
-  if (start === -1) throw new Error("drill-log.md has no '## Entries' section");
-  const entries: DrillEntry[] = [];
+  if (start === -1) {
+    throw new Error("drill-log.md has no '## Entries' section");
+  }
+  const entries: Array<DrillEntry> = [];
   let current: DrillEntry | undefined;
   for (const line of markdown.slice(start).split("\n")) {
     const heading = line.match(HEADING);
@@ -65,7 +67,7 @@ export interface FreshnessVerdict {
 const DAY_MS = 86_400_000;
 
 export function checkFreshness(
-  entries: DrillEntry[],
+  entries: Array<DrillEntry>,
   now: Date,
   maxAgeDays = MAX_AGE_DAYS,
   firstDue = FIRST_DRILL_DUE,
@@ -128,11 +130,14 @@ if (import.meta.main) {
   // "Wait for CI" deploy (which may be the fix) is never blocked by the calendar.
   const onPush = process.env.GITHUB_EVENT_NAME === "push";
   const warnOnly = !ENFORCED || onPush;
-  if (verdict.ok) console.log(verdict.message);
-  else if (!ENFORCED) console.error(`WARNING (advisory, not failing): ${verdict.message}`);
-  else
+  if (verdict.ok) {
+    console.log(verdict.message);
+  } else if (!ENFORCED) {
+    console.error(`WARNING (advisory, not failing): ${verdict.message}`);
+  } else {
     console.error(
       onPush ? `WARNING (push to main, not failing): ${verdict.message}` : verdict.message,
     );
+  }
   process.exit(verdict.ok || warnOnly ? 0 : 1);
 }

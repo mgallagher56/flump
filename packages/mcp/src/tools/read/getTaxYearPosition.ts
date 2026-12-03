@@ -12,14 +12,17 @@ import {
   payeSalaryForTax,
   propertyRatesFor,
   scottishRatesRefusal,
-  type TaxEstimateMissingFact,
-  type UkIncomeRates,
-  type UkTaxRegion,
-  type UkTaxYearRules,
+} from "@flump/finance-engine";
+import type {
+  TaxEstimateMissingFact,
+  UkIncomeRates,
+  UkTaxRegion,
+  UkTaxYearRules,
 } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
-import { type Missing, refusalMissing, round2 } from "./common.js";
+import { refusalMissing, round2 } from "./common.js";
+import type { Missing } from "./common.js";
 import { loadTaxYearRecords, resolveTaxYear, taxYearInput } from "./tax-common.js";
 
 const result = z.object({
@@ -200,8 +203,8 @@ export const getTaxYearPosition = defineFlumpTool({
 
     const { hicbcThresholdStart, hicbcStepWidth } = rules.hicbc;
 
-    const missing: Missing[] = refusal ? [refusalMissing("taxRates", refusal.notice)] : [];
-    const estimateMissing: TaxEstimateMissingFact[] =
+    const missing: Array<Missing> = refusal ? [refusalMissing("taxRates", refusal.notice)] : [];
+    const estimateMissing: Array<TaxEstimateMissingFact> =
       inputs.status === "unknown" ? inputs.missing : [];
     if (salary === 0 && records.length === 0 && !selfEmployed) {
       missing.push({

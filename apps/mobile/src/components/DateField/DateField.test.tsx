@@ -1,9 +1,11 @@
 import { dark, light, sizes } from "@flump/tokens/native";
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { DateField, type DateFieldProps, isoFromParts } from "./DateField";
+import { DateField, isoFromParts } from "./DateField";
+import type { DateFieldProps } from "./DateField";
 import { dateFieldStates } from "./DateField.states";
 
 const LABEL = "Fixed rate ends";

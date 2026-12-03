@@ -1,5 +1,6 @@
 import type { FC, HTMLAttributes } from "react";
-import { cx, type RecipeVariantProps } from "../../../styled-system/css";
+import { cx } from "../../../styled-system/css";
+import type { RecipeVariantProps } from "../../../styled-system/css";
 import { exampleTagRecipe } from "./ExampleTag.styles";
 
 export type ExampleTagVariants = RecipeVariantProps<typeof exampleTagRecipe>;

@@ -33,7 +33,9 @@ const drawn = (id: string) => screen.getByTestId(`${id}-drawn`).textContent;
 
 /** Advances the fake clock in frame-sized steps, flushing React after each. */
 function playFor(ms: number) {
-  for (let t = 0; t < ms; t += 16) act(() => vi.advanceTimersByTime(16));
+  for (let t = 0; t < ms; t += 16) {
+    act(() => vi.advanceTimersByTime(16));
+  }
 }
 
 beforeEach(() => {
@@ -118,8 +120,8 @@ describe("HomePayRise: the result glides on input only (MK13, MK10)", () => {
     expect(spoken("pay-rise-kept")).toBe("£720 a year");
     expect(drawn("pay-rise-kept")).toBe("£1,440 a year");
     playFor(300);
-    const midway = Number(drawn("pay-rise-kept")?.replace(/[£, a-z]/g, ""));
-    expect(midway).toBeLessThan(1_440);
+    const midway = Number(drawn("pay-rise-kept")?.replaceAll(/[£, a-z]/g, ""));
+    expect(midway).toBeLessThan(1440);
     expect(midway).toBeGreaterThan(720);
     expect(screen.getByTestId("pay-rise-kept").getAttribute("data-moving")).toBe("true");
     // durations.marketing.glide is 588 ms: settled exactly on the new value after it.
@@ -149,7 +151,7 @@ describe("HomePayRise: the result glides on input only (MK13, MK10)", () => {
 describe("HomePayRise: the split bar and the stop (prototype 11)", () => {
   it("splits the rise into what is kept, Income Tax and National Insurance", () => {
     // A £2,000 rise keeping £1,440, with £400 tax and £160 NI: 72%, 20% and 8%.
-    expect(splitShares(2_000, 1_440, 400, 160)).toEqual({ kept: 0.72, tax: 0.2, ni: 0.08 });
+    expect(splitShares(2000, 1440, 400, 160)).toEqual({ kept: 0.72, tax: 0.2, ni: 0.08 });
     // No rise: nothing to split, and no part below zero.
     expect(splitShares(0, 0, -5, 0)).toEqual({ kept: 0, tax: 0, ni: 0 });
   });

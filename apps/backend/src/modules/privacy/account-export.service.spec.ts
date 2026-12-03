@@ -10,13 +10,15 @@ import {
 } from "./account-export.service";
 
 function createMockDataSource(options: {
-  rowsByEntity?: Record<string, Record<string, unknown>[]>;
+  rowsByEntity?: Record<string, Array<Record<string, unknown>>>;
   auditInsertImpl?: () => Promise<unknown>;
 }) {
-  const events: string[] = [];
+  const events: Array<string> = [];
   const auditInsert = vi.fn(async () => {
     events.push("audit:user.exported");
-    if (options.auditInsertImpl) return options.auditInsertImpl();
+    if (options.auditInsertImpl) {
+      return options.auditInsertImpl();
+    }
     return { identifiers: [{ id: "audit-1" }] };
   });
   const manager = {
@@ -41,7 +43,9 @@ function createMockDataSource(options: {
         cb?: (m: typeof manager) => Promise<void>,
       ) => {
         // The audit row's own transaction (no isolation level) is not the export's.
-        if (typeof isolationOrCb === "function") return isolationOrCb(manager);
+        if (typeof isolationOrCb === "function") {
+          return isolationOrCb(manager);
+        }
         events.push("tx:start");
         await cb?.(manager);
         events.push("tx:end");
@@ -76,7 +80,7 @@ describe("AccountExportService CSV export (E19 portability)", () => {
       },
     });
     const service = new AccountExportService(dataSource as never);
-    const chunks: string[] = [];
+    const chunks: Array<string> = [];
 
     await service.writeCsvExport(
       "user-1",
@@ -125,7 +129,7 @@ describe("AccountExportService CSV export (E19 portability)", () => {
       },
     });
     const service = new AccountExportService(dataSource as never);
-    const chunks: string[] = [];
+    const chunks: Array<string> = [];
 
     await service.writeCsvExport("user-1", async (chunk) => {
       chunks.push(chunk);
@@ -185,7 +189,7 @@ describe("AccountExportService receipts (SEC-D, L4)", () => {
   it("writes the decrypted receipt into the CSV, never the ciphertext envelope", async () => {
     const { dataSource } = createMockDataSource({ rowsByEntity: { TaxRecord: [taxRow()] } });
     const service = new AccountExportService(dataSource as never);
-    const chunks: string[] = [];
+    const chunks: Array<string> = [];
 
     await service.writeCsvExport(
       "user-1",
@@ -204,7 +208,7 @@ describe("AccountExportService receipts (SEC-D, L4)", () => {
   it("shapes JSON and CSV rows the same way", async () => {
     const { dataSource } = createMockDataSource({ rowsByEntity: { TaxRecord: [taxRow()] } });
     const service = new AccountExportService(dataSource as never);
-    const json: string[] = [];
+    const json: Array<string> = [];
     await service.writeExport("user-1", async (chunk) => {
       json.push(chunk);
     });
@@ -217,7 +221,7 @@ describe("AccountExportService JSON envelope", () => {
   it("opens with the schema version, the time, the user and plain-English notes", async () => {
     const { dataSource } = createMockDataSource({});
     const service = new AccountExportService(dataSource as never);
-    const json: string[] = [];
+    const json: Array<string> = [];
     const now = new Date("2026-11-20T09:30:00.000Z");
     await service.writeExport(
       "user-1",
@@ -229,14 +233,16 @@ describe("AccountExportService JSON envelope", () => {
     const doc = JSON.parse(json.join("")) as {
       exportedAt: string;
       userId: string;
-      notes: unknown[];
+      notes: Array<unknown>;
     };
     expect(doc.exportedAt).toBe("2026-11-20T09:30:00.000Z");
     expect(doc.userId).toBe("user-1");
     // The notes tell the person what the file holds and what is left out (secrets, the login held
     // by WorkOS), so there is at least one, and none of them is blank.
     expect(doc.notes.length).toBeGreaterThan(0);
-    for (const note of doc.notes) expect(note).toMatch(/\w+ \w+/);
+    for (const note of doc.notes) {
+      expect(note).toMatch(/\w+ \w+/);
+    }
   });
 
   it("notes the person's beta membership and each invite link they used, with dates", async () => {
@@ -259,7 +265,7 @@ describe("AccountExportService JSON envelope", () => {
       return [];
     }) as never);
     const service = new AccountExportService(dataSource as never);
-    const json: string[] = [];
+    const json: Array<string> = [];
     await service.writeExport(
       "user-1",
       async (chunk) => {
@@ -267,7 +273,7 @@ describe("AccountExportService JSON envelope", () => {
       },
       new Date("2026-11-20T09:30:00.000Z"),
     );
-    const { notes } = JSON.parse(json.join("")) as { notes: string[] };
+    const { notes } = JSON.parse(json.join("")) as { notes: Array<string> };
     // Dates are the UTC calendar day of each stored time, written YYYY-MM-DD.
     expect(notes).toContain(
       "Beta access: you joined the beta on 2026-10-01 and your access was removed on 2026-11-10.",
@@ -301,7 +307,7 @@ describe("AccountExportService linked budget lines", () => {
       },
     });
     const service = new AccountExportService(dataSource as never);
-    const json: string[] = [];
+    const json: Array<string> = [];
     await service.writeExport("user-1", async (chunk) => {
       json.push(chunk);
     });
@@ -309,7 +315,7 @@ describe("AccountExportService linked budget lines", () => {
     expect(doc.budgetEntries[0]).toMatchObject({ amount: null, linkKind: "take_home" });
     expect(doc.budgetEntries[1]).toMatchObject({ amount: 120, linkKind: null });
 
-    const csv: string[] = [];
+    const csv: Array<string> = [];
     await service.writeCsvExport(
       "user-1",
       async (chunk) => {

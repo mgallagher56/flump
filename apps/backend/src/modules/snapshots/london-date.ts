@@ -34,7 +34,9 @@ const MONTH_KEY = /^(\d{4})-(0[1-9]|1[0-2])$/;
 /** Parses "YYYY-MM"; null when malformed. */
 export function parseMonthKey(key: string): YearMonth | null {
   const match = MONTH_KEY.exec(key);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   return { year: Number(match[1]), month: Number(match[2]) };
 }
 
@@ -51,7 +53,9 @@ export function lastDayOfMonth({ year, month }: YearMonth): string {
 /** True when `date` (YYYY-MM-DD) is a real calendar date. */
 export function isRealDate(date: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!match) return false;
+  if (!match) {
+    return false;
+  }
   const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const parsed = new Date(Date.UTC(y, m - 1, d));
   return (

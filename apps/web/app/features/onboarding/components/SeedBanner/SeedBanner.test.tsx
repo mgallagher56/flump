@@ -14,7 +14,7 @@ const base = {
 describe("<SeedBanner />", () => {
   it("names the carried salary in en-GB and launches", () => {
     const onLaunch = vi.fn();
-    render(<SeedBanner {...base} onLaunch={onLaunch} salary={75000} />);
+    render(<SeedBanner {...base} onLaunch={onLaunch} salary={75_000} />);
     expect(screen.getByTestId("seed-salary").textContent).toBe("£75,000");
     expect(screen.getByTestId("seed-banner").textContent).toContain(
       "We have filled in your £75,000 salary and your savings from the calculator.",

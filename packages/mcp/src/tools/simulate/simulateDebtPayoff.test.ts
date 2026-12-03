@@ -1,6 +1,7 @@
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { connectTestClient, type TestHarness } from "../../testing/client.js";
+import { connectTestClient } from "../../testing/client.js";
+import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 
 type Row = {
@@ -22,12 +23,12 @@ type Env = {
   result: {
     simulated: boolean;
     debtsIncluded: number;
-    debtsExcludedUnknownApr: string[];
+    debtsExcludedUnknownApr: Array<string>;
     startingDebtGbp: number;
-    strategies: Strategy[];
-    schedule?: Row[];
+    strategies: Array<Strategy>;
+    schedule?: Array<Row>;
     scheduleTruncated?: boolean;
-    notes: string[];
+    notes: Array<string>;
   };
   provenance: Record<string, string>;
   assumptions: Array<{ field: string; value?: unknown; source: string; reason: string }>;
@@ -47,7 +48,7 @@ type DebtSpec = {
 };
 
 function userWith(
-  debts: DebtSpec[],
+  debts: Array<DebtSpec>,
   other: NonNullable<BuildContextPackInput["accounts"]> = [],
 ): BuildContextPackInput {
   return {

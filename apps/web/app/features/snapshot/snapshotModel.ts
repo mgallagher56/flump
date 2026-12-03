@@ -1,17 +1,19 @@
 import {
-  type AccountDetailInput,
   addCheckInMonths,
-  type CheckInScheduleInput,
   compareCheckInMonths,
-  type NetWorthBasis,
-  type NetWorthPoint,
   nextCheckInDate as nextCheckInDay,
-  type SnapshotAccountInput,
   selectAccountChangeEffect,
   selectAccountDeltas,
   selectSavedNetWorthSeries,
   selectSeriesChange,
   toSnapshotRows,
+} from "@flump/finance-engine";
+import type {
+  AccountDetailInput,
+  CheckInScheduleInput,
+  NetWorthBasis,
+  NetWorthPoint,
+  SnapshotAccountInput,
 } from "@flump/finance-engine";
 import { formatMonthTick } from "@repo/ui";
 
@@ -43,7 +45,9 @@ export const compareMonths: (a: MonthKey, b: MonthKey) => number = compareCheckI
 /** "November 2026". */
 export function formatMonth(month: MonthKey): string {
   const m = MONTH_RE.exec(month);
-  if (!m) return month;
+  if (!m) {
+    return month;
+  }
   return new Intl.DateTimeFormat("en-GB", {
     month: "long",
     year: "numeric",
@@ -53,7 +57,9 @@ export function formatMonth(month: MonthKey): string {
 
 /** "Nov 26" and "Sep 26" (never "Sept"), for chart axes (copy audit 4.3). */
 function formatMonthShort(month: MonthKey): string {
-  if (!MONTH_RE.test(month)) return month;
+  if (!MONTH_RE.test(month)) {
+    return month;
+  }
   return formatMonthTick(month, "2-digit");
 }
 
@@ -118,14 +124,18 @@ export interface AccountChange {
 export function historySourceLabel(
   source: AccountChange["currentSource"],
 ): "Calculated" | "Confirmed" | undefined {
-  if (source === "calculated") return "Calculated";
-  if (source === "confirmed") return "Confirmed";
+  if (source === "calculated") {
+    return "Calculated";
+  }
+  if (source === "confirmed") {
+    return "Confirmed";
+  }
   return undefined;
 }
 
 export interface SnapshotHistory {
   stage: HistoryStage;
-  series: NetWorthPoint[];
+  series: Array<NetWorthPoint>;
   /** Months that have at least one recorded (not carried) value. */
   recordedMonths: number;
   latest: NetWorthPoint | null;
@@ -134,7 +144,7 @@ export interface SnapshotHistory {
   /** The recorded month before `latestRecorded`, compared against it. */
   previousRecorded: NetWorthPoint | null;
   /** Per-account change between the last two recorded months, empty with fewer than two. */
-  accountChanges: AccountChange[];
+  accountChanges: Array<AccountChange>;
   firstMonth: MonthKey | null;
 }
 
@@ -145,8 +155,8 @@ export interface SnapshotHistory {
  * worth on every other page; the month still counts as not recorded.
  */
 export function buildSnapshotHistory(
-  accounts: readonly SnapshotAccountInput[],
-  details: readonly AccountDetailInput[],
+  accounts: ReadonlyArray<SnapshotAccountInput>,
+  details: ReadonlyArray<AccountDetailInput>,
   current: MonthKey,
   basis: NetWorthBasis,
 ): SnapshotHistory {
@@ -179,7 +189,7 @@ export function buildSnapshotHistory(
     );
     return row?.source === "calculated" || row?.source === "confirmed" ? row.source : null;
   };
-  const accountChanges: AccountChange[] =
+  const accountChanges: Array<AccountChange> =
     latestRecorded && previousRecorded
       ? selectAccountDeltas(previousRecorded, latestRecorded)
           .map((d) => {
@@ -238,7 +248,7 @@ export interface LinePointInput {
 }
 
 /** Line chart points for any monthly series, net worth or one account's balance. */
-export function toLinePoints(rows: readonly LinePointInput[]): HistoryChartPoint[] {
+export function toLinePoints(rows: ReadonlyArray<LinePointInput>): Array<HistoryChartPoint> {
   return rows.map((p, i) => {
     const prevCarried = i > 0 && rows[i - 1]?.carried === true;
     const nextCarried = i < rows.length - 1 && rows[i + 1]?.carried === true;
@@ -252,7 +262,7 @@ export function toLinePoints(rows: readonly LinePointInput[]): HistoryChartPoint
   });
 }
 
-export function toChartPoints(series: readonly NetWorthPoint[]): HistoryChartPoint[] {
+export function toChartPoints(series: ReadonlyArray<NetWorthPoint>): Array<HistoryChartPoint> {
   return toLinePoints(
     series.map((p) => ({ month: p.month, value: p.netWorth, carried: p.allCarried })),
   );
@@ -263,15 +273,19 @@ export function toChartPoints(series: readonly NetWorthPoint[]): HistoryChartPoi
  * 2026.", "Down £1,200 since May 2026." or "No change since May 2026." Empty without two points.
  */
 export function changeSinceSentence(
-  points: readonly { month: MonthKey; value: number }[],
+  points: ReadonlyArray<{ month: MonthKey; value: number }>,
   format: (value: number) => string,
 ): string {
   const first = points[0];
   // Whole pounds, so a few pence never reads as "Up £0" (the engine's one change figure, E12 S6).
   const diff = selectSeriesChange(points);
-  if (!first || diff === null) return "";
+  if (!first || diff === null) {
+    return "";
+  }
   const since = `since ${formatMonth(first.month)}.`;
-  if (diff === 0) return `No change ${since}`;
+  if (diff === 0) {
+    return `No change ${since}`;
+  }
   return `${diff > 0 ? "Up" : "Down"} ${format(Math.abs(diff))} ${since}`;
 }
 
@@ -284,7 +298,9 @@ export function projectFromSnapshot(
   monthlySurplus: number | null,
   months = 6,
 ): Array<{ month: MonthKey; label: string; projected: number }> {
-  if (monthlySurplus === null || !Number.isFinite(monthlySurplus)) return [];
+  if (monthlySurplus === null || !Number.isFinite(monthlySurplus)) {
+    return [];
+  }
   return Array.from({ length: months + 1 }, (_, i) => {
     const month = addMonths(start.month, i);
     return {
@@ -301,29 +317,37 @@ export function historyCountLabel(recordedMonths: number): string {
 }
 
 /** The latest month with a recorded value, or null. */
-export function latestRecordedMonth(details: readonly AccountDetailInput[]): MonthKey | null {
+export function latestRecordedMonth(details: ReadonlyArray<AccountDetailInput>): MonthKey | null {
   let best: MonthKey | null = null;
   for (const r of toSnapshotRows(details)) {
     const year = Number(r.year);
     const month = Number(r.month);
-    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) continue;
+    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+      continue;
+    }
     const key = `${year}-${String(month).padStart(2, "0")}`;
-    if (best === null || compareMonths(key, best) > 0) best = key;
+    if (best === null || compareMonths(key, best) > 0) {
+      best = key;
+    }
   }
   return best;
 }
 
 /** Every month ("YYYY-MM") with a recorded value for one of `accountIds` (ids in any case). */
 export function recordedMonthSet(
-  details: readonly AccountDetailInput[],
+  details: ReadonlyArray<AccountDetailInput>,
   accountIds: Iterable<string>,
 ): Set<MonthKey> {
   const ids = new Set([...accountIds].map((id) => id.toLowerCase()));
   const months = new Set<MonthKey>();
   for (const r of toSnapshotRows(details)) {
-    if (!ids.has(r.accountId) || r.value === "" || r.value === null) continue;
+    if (!ids.has(r.accountId) || r.value === "" || r.value === null) {
+      continue;
+    }
     const key = `${r.year}-${String(r.month).padStart(2, "0")}`;
-    if (MONTH_RE.test(key)) months.add(key);
+    if (MONTH_RE.test(key)) {
+      months.add(key);
+    }
   }
   return months;
 }
@@ -339,7 +363,9 @@ export function latestUnrecordedMonth(
   earliest: MonthKey,
 ): MonthKey {
   for (let m = from; compareMonths(m, earliest) >= 0; m = addMonths(m, -1)) {
-    if (!recorded.has(m)) return m;
+    if (!recorded.has(m)) {
+      return m;
+    }
   }
   return from;
 }

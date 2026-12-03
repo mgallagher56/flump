@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
-import { DepositTimeline, type DepositTimelineValues } from "./DepositTimeline";
+import { DepositTimeline } from "./DepositTimeline";
+import type { DepositTimelineValues } from "./DepositTimeline";
 
 const Stateful = ({ initial }: { initial: DepositTimelineValues }) => {
   const [values, setValues] = useState(initial);
@@ -34,7 +35,9 @@ export const Default: Story = {
     const before = canvas.getAllByText("3 months").length;
     await expect(before).toBeGreaterThan(0);
     const slider = canvas.getAllByRole("slider", { name: "Target amount" })[0];
-    if (!slider) throw new Error("Target amount slider missing");
+    if (!slider) {
+      throw new Error("Target amount slider missing");
+    }
     slider.focus();
     await userEvent.keyboard("{End}");
     await expect(canvas.queryAllByText("3 months").length).toBeLessThan(before);
@@ -42,7 +45,7 @@ export const Default: Story = {
 };
 
 export const WithTarget: Story = {
-  args: { initial: { targetDeposit: 25000, monthlySaving: 600, startingAmount: 8000 } },
+  args: { initial: { targetDeposit: 25_000, monthlySaving: 600, startingAmount: 8000 } },
 };
 
 export const AlreadyReached: Story = {
@@ -50,7 +53,7 @@ export const AlreadyReached: Story = {
 };
 
 export const NoMonthlySaving: Story = {
-  args: { initial: { targetDeposit: 25000, monthlySaving: null, startingAmount: 5000 } },
+  args: { initial: { targetDeposit: 25_000, monthlySaving: null, startingAmount: 5000 } },
 };
 
 export const Dark: Story = { ...WithTarget, globals: { theme: "dark" } };

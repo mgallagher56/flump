@@ -7,15 +7,11 @@ import type { ServerSignOutResult } from "../data/serverSignOut";
 import type { TokenResult, WorkosClient } from "../data/workos";
 import { DEVICE_LOCK_KEY } from "../device/storageKeys";
 import { readQuery } from "./authorizeUrl";
-import { type AppLockPhase, createAppLock } from "./deviceLock";
+import { createAppLock } from "./deviceLock";
+import type { AppLockPhase } from "./deviceLock";
 import type { PkceCrypto } from "./pkce";
-import {
-  type AccountCheck,
-  type BrowserResult,
-  createSession,
-  type Session,
-  type SessionDeps,
-} from "./session";
+import { createSession } from "./session";
+import type { AccountCheck, BrowserResult, Session, SessionDeps } from "./session";
 import type { TokenStore } from "./tokenStore";
 
 const config = {
@@ -44,8 +40,8 @@ const ok = (tokens: { accessToken: string; refreshToken: string }): TokenResult 
 
 function memoryTokens() {
   let value: string | null = null;
-  const log: string[] = [];
-  const store: TokenStore & { peek(): string | null; log: string[] } = {
+  const log: Array<string> = [];
+  const store: TokenStore & { peek(): string | null; log: Array<string> } = {
     read: jest.fn(async () => value),
     save: jest.fn(async (token: string) => {
       log.push(`save:${token}`);
@@ -69,7 +65,7 @@ const successBrowser = async (url: string): Promise<BrowserResult> => {
 
 function harness(over: { account?: () => Promise<AccountCheck> } = {}) {
   const tokens = memoryTokens();
-  const exchanges: TokenResult[] = [];
+  const exchanges: Array<TokenResult> = [];
   const workos = {
     exchangeCode: jest.fn(async () => exchanges.shift() ?? ok(tokensFor("user_a"))),
     refresh: jest.fn(async () => ok(tokensFor("user_a"))),
@@ -185,7 +181,7 @@ describe("the shell never shows between a lock clear and the session's end", () 
       const session = await signedIn(h);
       const { lock, values, screenCapture } = await lockedLock(h);
       // What the gate would mount at each lock change: the shell needs signedIn and the lock not hiding it.
-      const seen: [AppLockPhase, string][] = [];
+      const seen: Array<[AppLockPhase, string]> = [];
       lock.subscribe((phase) => seen.push([phase, session.getState().status]));
       await run(h, session);
       expect(seen).toEqual([["off", end]]);

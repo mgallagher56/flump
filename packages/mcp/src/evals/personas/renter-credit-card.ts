@@ -5,10 +5,10 @@ export const renterCreditCard: Persona = {
   id: "renter-credit-card",
   label: "Renter with a credit card of unknown APR",
   profile: {
-    annualSalaryGbp: 36000,
+    annualSalaryGbp: 36_000,
     region: "england",
     studentLoanPlan: "plan2",
-    studentLoanBalanceGbp: 31000,
+    studentLoanBalanceGbp: 31_000,
   },
   accounts: [
     { id: "acc_1", name: "Current account", category: "cash", balanceGbp: 1850 },

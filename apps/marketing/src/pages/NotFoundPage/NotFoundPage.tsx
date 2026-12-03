@@ -1,5 +1,6 @@
 import { Button, Illustration } from "@repo/ui";
-import { type FC, useRef } from "react";
+import { useRef } from "react";
+import type { FC } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { Footer } from "../../components/Footer";

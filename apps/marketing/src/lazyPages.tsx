@@ -1,4 +1,5 @@
-import { type ComponentType, use } from "react";
+import { use } from "react";
+import type { ComponentType } from "react";
 import type { PageName, PageSet } from "./pageSet";
 import type { MoneyArea } from "./utils/featureAreas";
 

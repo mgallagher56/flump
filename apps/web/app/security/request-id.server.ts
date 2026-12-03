@@ -14,7 +14,7 @@ export const REQUEST_ID_HEADER = "x-request-id";
 /** What an inbound or forwarded id may look like: short, URL-safe, no whitespace or separators. */
 export const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{8,128}$/;
 
-type HeaderValue = string | string[] | undefined;
+type HeaderValue = string | Array<string> | undefined;
 type HeaderBag = Record<string, HeaderValue>;
 
 /**
@@ -25,7 +25,9 @@ type HeaderBag = Record<string, HeaderValue>;
 export function resolveRequestId(headers: HeaderBag): string {
   for (const name of [REQUEST_ID_HEADER, "x-railway-request-id"]) {
     const value = headers[name];
-    if (typeof value === "string" && REQUEST_ID_PATTERN.test(value)) return value;
+    if (typeof value === "string" && REQUEST_ID_PATTERN.test(value)) {
+      return value;
+    }
   }
   return randomUUID();
 }

@@ -35,7 +35,7 @@ const load = async () =>
 
 /** A web source file with its whitespace collapsed, so a string split over lines still matches. */
 const source = (path: string) =>
-  readFileSync(new URL(path, import.meta.url), "utf8").replace(/\s+/g, " ");
+  readFileSync(new URL(path, import.meta.url), "utf8").replaceAll(/\s+/g, " ");
 
 const DIALOG = source("../../components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx");
 const JOINT = source("./components/JointOwnershipFields/JointOwnershipFields.tsx");
@@ -110,7 +110,7 @@ describe("the mobile account forms say what web's say", () => {
     "rate-limited",
     "client",
     "unauthorised",
-  ] satisfies BackendErrorKind[])(
+  ] satisfies Array<BackendErrorKind>)(
     "a failed save (%s) says what web's action says",
     async (kind) => {
       const { saveFailedMessage } = await load();

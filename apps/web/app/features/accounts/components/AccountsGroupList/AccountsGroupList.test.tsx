@@ -40,8 +40,9 @@ describe("<AccountsGroupList />", () => {
     while (
       hero?.parentElement &&
       !hero.parentElement.contains(getByTestId("accounts-view-history"))
-    )
+    ) {
       hero = hero.parentElement;
+    }
     const block = hero?.parentElement as HTMLElement;
     expect(block.className).toContain("gap_page.section");
     const after = hero?.nextElementSibling as HTMLElement;
@@ -55,14 +56,14 @@ describe("<AccountsGroupList />", () => {
     const { getByRole, getByText, getByTestId, queryByRole, queryByText } = customRender(
       <AccountsGroupList
         leftOut={[]}
-        netWorth={12000}
+        netWorth={12_000}
         rows={[
           row({ id: "a1", name: "Monzo current", type: "Current", balance: 2000 }),
-          row({ id: "h1", name: "Home (your estimate)", type: "Property", balance: 250000 }),
-          row({ id: "m1", name: "Nationwide", type: "Mortgage", balance: 240000 }),
+          row({ id: "h1", name: "Home (your estimate)", type: "Property", balance: 250_000 }),
+          row({ id: "m1", name: "Nationwide", type: "Mortgage", balance: 240_000 }),
         ]}
-        totalOwe={240000}
-        totalOwn={252000}
+        totalOwe={240_000}
+        totalOwn={252_000}
       />,
     );
     const own = getByRole("list", { name: "What you own" });
@@ -156,8 +157,8 @@ describe("<AccountsGroupList />", () => {
         leftOut={["property", "mortgage"]}
         rows={[
           row({ id: "a1", name: "Monzo current", type: "Current" }),
-          row({ id: "h1", name: "Home", type: "Property", balance: 250000 }),
-          row({ id: "m1", name: "Nationwide", type: "Mortgage", balance: 240000 }),
+          row({ id: "h1", name: "Home", type: "Property", balance: 250_000 }),
+          row({ id: "m1", name: "Nationwide", type: "Mortgage", balance: 240_000 }),
         ]}
       />,
     );
@@ -320,8 +321,8 @@ describe("<AccountsGroupList />", () => {
         {...props}
         leftOut={["homeValueMissing"]}
         rows={[
-          row({ id: "h1", name: "Home", type: "Property", balance: 240000 }),
-          row({ id: "m1", name: "BTL mortgage", type: "Mortgage", balance: 150000 }),
+          row({ id: "h1", name: "Home", type: "Property", balance: 240_000 }),
+          row({ id: "m1", name: "BTL mortgage", type: "Mortgage", balance: 150_000 }),
         ]}
       />,
     );
@@ -333,8 +334,8 @@ describe("<AccountsGroupList />", () => {
       <AccountsGroupList
         {...props}
         leftOut={["homeValueMissing"]}
-        profileHomeValue={240000}
-        rows={[row({ id: "m1", name: "Nationwide", type: "Mortgage", balance: 150000 })]}
+        profileHomeValue={240_000}
+        rows={[row({ id: "m1", name: "Nationwide", type: "Mortgage", balance: 150_000 })]}
       />,
     );
     expect(queryByText(/home's value is not counted/)).toBeNull();
@@ -345,7 +346,7 @@ describe("<AccountsGroupList />", () => {
       <AccountsGroupList
         {...props}
         leftOut={["homeValueMissing"]}
-        rows={[row({ id: "m1", name: "Nationwide", type: "Mortgage", balance: 150000 })]}
+        rows={[row({ id: "m1", name: "Nationwide", type: "Mortgage", balance: 150_000 })]}
       />,
     );
     expect(getByText(/home's value is not counted/)).toBeDefined();
@@ -355,7 +356,7 @@ describe("<AccountsGroupList />", () => {
     const { getByRole } = customRender(
       <AccountsGroupList
         {...props}
-        rows={[row({ id: "h1", name: "Home", type: "Property", balance: 240000 })]}
+        rows={[row({ id: "h1", name: "Home", type: "Property", balance: 240_000 })]}
       />,
     );
     const history = getByRole("link", { name: "See how it has changed" });

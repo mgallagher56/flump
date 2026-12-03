@@ -19,10 +19,10 @@ describe("<AccountDetailChart />", () => {
     const { getByRole, getByText, user } = customRender(
       <AccountDetailChart
         accountDetails={[
-          { month: 5, year: 2026, value: 12000 },
-          { month: 6, year: 2026, value: 12345, source: "calculated" },
-          { month: 7, year: 2026, value: 12345, source: "confirmed" },
-          { month: 8, year: 2026, value: 13000, carried: true },
+          { month: 5, year: 2026, value: 12_000 },
+          { month: 6, year: 2026, value: 12_345, source: "calculated" },
+          { month: 7, year: 2026, value: 12_345, source: "confirmed" },
+          { month: 8, year: 2026, value: 13_000, carried: true },
         ]}
         title="Everyday account balance history"
       />,
@@ -45,7 +45,7 @@ describe("<AccountDetailChart />", () => {
 
   test("shows a prompt instead of a line with one month", () => {
     const { getByText } = customRender(
-      <AccountDetailChart accountDetails={[{ month: 5, year: 2026, value: 12000 }]} />,
+      <AccountDetailChart accountDetails={[{ month: 5, year: 2026, value: 12_000 }]} />,
     );
     expect(
       getByText("The chart appears once this account has more monthly balances."),

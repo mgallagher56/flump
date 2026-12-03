@@ -1,8 +1,10 @@
-import { compareAvalancheAndSnowball, type DebtItem } from "@flump/finance-engine";
+import { compareAvalancheAndSnowball } from "@flump/finance-engine";
+import type { DebtItem } from "@flump/finance-engine";
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
-import { monthLabel, PayExtraTool, type PayExtraToolProps } from "./PayExtraTool";
+import { monthLabel, PayExtraTool } from "./PayExtraTool";
+import type { PayExtraToolProps } from "./PayExtraTool";
 
 vi.mock("react-router", () => ({
   Link: ({ children, to, className }: any) => (
@@ -12,7 +14,7 @@ vi.mock("react-router", () => ({
   ),
 }));
 
-const debts: DebtItem[] = [
+const debts: Array<DebtItem> = [
   { id: "cc", name: "Card", balance: 3000, apr: 22.9, minimumPayment: 90, type: "credit_card" },
   { id: "loan", name: "Loan", balance: 4500, apr: 7.9, minimumPayment: 150, type: "loan" },
 ];
@@ -35,7 +37,7 @@ const renderTool = (over: Partial<PayExtraToolProps> = {}) => {
 describe("PayExtraTool", () => {
   it("has one slider and one payoff-order Tabs control with parallel options (R1)", () => {
     // The two orders differ here: the smallest balance (the loan) is not the highest rate.
-    const differ: DebtItem[] = [
+    const differ: Array<DebtItem> = [
       { id: "cc", name: "Card", balance: 3000, apr: 22.9, minimumPayment: 90, type: "credit_card" },
       { id: "loan", name: "Loan", balance: 2000, apr: 7.9, minimumPayment: 60, type: "loan" },
     ];
@@ -102,7 +104,7 @@ describe("PayExtraTool", () => {
     const changed = screen.getByTestId("interest-this-year").textContent ?? "";
     // One figure only; it is lower than at the minimum payments.
     expect(changed).toMatch(/^Interest over the next 12 months, with the extra payment£[\d,]+$/);
-    const pounds = (text: string | undefined) => Number((text ?? "").replace(/[^\d]/g, ""));
+    const pounds = (text: string | undefined) => Number((text ?? "").replaceAll(/[^\d]/g, ""));
     expect(pounds(/£[\d,]+/.exec(changed)?.[0])).toBeLessThan(pounds(minimum));
     expect(changed).not.toMatch(/\.\d{2}/);
   });
@@ -150,7 +152,7 @@ describe("PayExtraTool", () => {
   });
 
   it("says once when both orders give the same result", () => {
-    const one: DebtItem[] = [
+    const one: Array<DebtItem> = [
       { id: "cc", name: "Card", balance: 3000, apr: 22.9, minimumPayment: 90, type: "credit_card" },
     ];
     renderTool({ comparison: compareAvalancheAndSnowball(one, 0), startBalance: 3000 });

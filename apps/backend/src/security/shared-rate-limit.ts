@@ -1,7 +1,9 @@
-import { Logger, type Provider } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
+import type { Provider } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { PgRateLimitStore } from "./pg-rate-limit.store";
-import { MemorySharedRateLimitStore, type SharedRateLimitStore } from "./rate-limit.store";
+import { MemorySharedRateLimitStore } from "./rate-limit.store";
+import type { SharedRateLimitStore } from "./rate-limit.store";
 
 /**
  * Injection token for the shared rate-limit store (BE-07, M10). Exported by SecurityModule; the
@@ -16,7 +18,9 @@ export const SHARED_RATE_LIMIT_STORE = Symbol("SHARED_RATE_LIMIT_STORE");
 export const sharedRateLimitStoreProvider: Provider = {
   provide: SHARED_RATE_LIMIT_STORE,
   useFactory: (dataSource?: DataSource): SharedRateLimitStore => {
-    if (dataSource) return new PgRateLimitStore(dataSource);
+    if (dataSource) {
+      return new PgRateLimitStore(dataSource);
+    }
     if (process.env.NODE_ENV === "production") {
       new Logger("RateLimit").warn(
         "No DataSource: shared rate limits are in process memory and reset on deploy.",

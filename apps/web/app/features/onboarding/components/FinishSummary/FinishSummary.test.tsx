@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { REGION_ASSUMPTION_LABEL } from "~/utils/taxTrapCopy";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
 import { inferModules } from "../../inferModules";
-import { INITIAL_VALUES, type OnboardingValues, type StepId } from "../../types";
+import { INITIAL_VALUES } from "../../types";
+import type { OnboardingValues, StepId } from "../../types";
 import type { FinishSaveState } from "../../useFinishOnboarding";
 import type { StepOutcome } from "../../useOnboardingForm";
 import { FinishSummary, SAVED_NOTES } from "./FinishSummary";
@@ -69,7 +70,7 @@ describe("<FinishSummary />", () => {
   });
 
   it("enables Finish when income and region are present", () => {
-    const { onFinish } = setup({ grossSalary: 45000, taxRegion: "ENGLAND" });
+    const { onFinish } = setup({ grossSalary: 45_000, taxRegion: "ENGLAND" });
     const finish = screen.getByRole("button", {
       name: /finish and open dashboard/i,
     }) as HTMLButtonElement;
@@ -80,7 +81,7 @@ describe("<FinishSummary />", () => {
   });
 
   it("offers the same save then the budget wizard, as a secondary button", () => {
-    const { onFinish } = setup({ grossSalary: 45000, taxRegion: "ENGLAND" });
+    const { onFinish } = setup({ grossSalary: 45_000, taxRegion: "ENGLAND" });
     const toBudget = screen.getByRole("button", {
       name: "Finish and add common budget items",
     }) as HTMLButtonElement;
@@ -91,7 +92,7 @@ describe("<FinishSummary />", () => {
   });
 
   it("disables the budget wizard button while saving", () => {
-    setup({ grossSalary: 45000, taxRegion: "ENGLAND" }, { isSubmitting: true });
+    setup({ grossSalary: 45_000, taxRegion: "ENGLAND" }, { isSubmitting: true });
     expect(
       (
         screen.getByRole("button", {
@@ -125,7 +126,7 @@ describe("<FinishSummary />", () => {
   });
 
   it("lists only what was entered: no Not set or Not applicable rows", () => {
-    setup({ grossSalary: 45000, taxRegion: "ENGLAND" });
+    setup({ grossSalary: 45_000, taxRegion: "ENGLAND" });
     expect(document.body.textContent).not.toMatch(/Not set|Not applicable/);
     expect(screen.queryByText("Age", { selector: "dt" })).toBeNull();
     expect(screen.queryByText("Housing", { selector: "dt" })).toBeNull();
@@ -134,7 +135,7 @@ describe("<FinishSummary />", () => {
 
   it("says Skipped, never Complete, for a skipped step with nothing entered", () => {
     setup(
-      { grossSalary: 45000, taxRegion: "ENGLAND", cashSavings: 5000 },
+      { grossSalary: 45_000, taxRegion: "ENGLAND", cashSavings: 5000 },
       { stepStates: { housing: "skipped", savings: "skipped" } },
     );
     expect(screen.getAllByText("Skipped")).toHaveLength(1);
@@ -153,7 +154,7 @@ describe("<FinishSummary />", () => {
   });
 
   it("calls the modules list Sections we have set up for you", () => {
-    setup({ grossSalary: 45000, taxRegion: "ENGLAND" });
+    setup({ grossSalary: 45_000, taxRegion: "ENGLAND" });
     expect(screen.getByRole("list", { name: "Sections we have set up for you" })).toBeDefined();
     expect(screen.queryByText(/modules switched on/i)).toBeNull();
   });
@@ -173,7 +174,7 @@ describe("<FinishSummary />", () => {
   });
 
   it("says some details are saved after a partial save", () => {
-    setup({ grossSalary: 45000, taxRegion: "ENGLAND" }, { saveState: "partial" });
+    setup({ grossSalary: 45_000, taxRegion: "ENGLAND" }, { saveState: "partial" });
     const note = screen.getByTestId("onboarding-saved-note").textContent ?? "";
     expect(note).toBe(
       'Some of your details are saved. Select "Finish and open dashboard" again to save the rest.',
@@ -182,7 +183,7 @@ describe("<FinishSummary />", () => {
   });
 
   it("does not claim nothing is saved after an unconfirmed attempt", () => {
-    setup({ grossSalary: 45000, taxRegion: "ENGLAND" }, { saveState: "unconfirmed" });
+    setup({ grossSalary: 45_000, taxRegion: "ENGLAND" }, { saveState: "unconfirmed" });
     expect(screen.getByTestId("onboarding-saved-note").textContent).not.toMatch(
       /nothing is saved/i,
     );
@@ -190,7 +191,7 @@ describe("<FinishSummary />", () => {
 
   it("repeats the finish error beside the Finish button", () => {
     setup(
-      { grossSalary: 45000, taxRegion: "ENGLAND" },
+      { grossSalary: 45_000, taxRegion: "ENGLAND" },
       { error: "Could not save", saveState: "unconfirmed" },
     );
     const alert = screen.getByRole("alert");
@@ -203,7 +204,7 @@ describe("<FinishSummary />", () => {
 
   it("keeps Finish focusable while saving and ignores clicks", () => {
     const { onFinish } = setup(
-      { grossSalary: 45000, taxRegion: "ENGLAND" },
+      { grossSalary: 45_000, taxRegion: "ENGLAND" },
       { isSubmitting: true },
     );
     const finish = screen.getByRole("button", { name: /^saving/i }) as HTMLButtonElement;
@@ -222,7 +223,7 @@ describe("<FinishSummary />", () => {
   });
 
   it("lists the answers given and leaves out the empty ones", () => {
-    setup({ grossSalary: 45000, taxRegion: "ENGLAND", housingStatus: "mortgage" });
+    setup({ grossSalary: 45_000, taxRegion: "ENGLAND", housingStatus: "mortgage" });
     expect(rowValue("How you earn")).toBe("Employed");
     expect(rowValue("Student loan plan")).toBe("None");
     expect(rowValue("Housing")).toBe("Paying a mortgage");
@@ -233,7 +234,7 @@ describe("<FinishSummary />", () => {
 
   it("labels each housing answer's amount and shows no rent row for other answers", () => {
     setup({
-      grossSalary: 45000,
+      grossSalary: 45_000,
       taxRegion: "ENGLAND",
       housingStatus: "living_with_family",
       monthlyHousingCost: 0,
@@ -247,7 +248,7 @@ describe("<FinishSummary />", () => {
 
   it("shows no housing cost row when owning with no mortgage", () => {
     setup({
-      grossSalary: 45000,
+      grossSalary: 45_000,
       taxRegion: "ENGLAND",
       housingStatus: "own_outright",
       monthlyHousingCost: 900,
@@ -258,11 +259,11 @@ describe("<FinishSummary />", () => {
 
   it("formats the pension contribution and housing figures", () => {
     setup({
-      grossSalary: 45000,
+      grossSalary: 45_000,
       taxRegion: "ENGLAND",
       housingStatus: "mortgage",
-      propertyValue: 300000,
-      mortgageBalance: 200000,
+      propertyValue: 300_000,
+      mortgageBalance: 200_000,
       pensionPercent: 5,
       studentLoanPlan: "PLAN_2",
       employmentType: "self-employed",
@@ -275,7 +276,7 @@ describe("<FinishSummary />", () => {
   });
 
   it("leaves out an age that cannot be saved", () => {
-    setup({ grossSalary: 45000, taxRegion: "ENGLAND", age: 12 });
+    setup({ grossSalary: 45_000, taxRegion: "ENGLAND", age: 12 });
     expect(screen.queryByText("Age", { selector: "dt" })).toBeNull();
   });
 
@@ -287,8 +288,8 @@ describe("<FinishSummary />", () => {
         onBack={vi.fn()}
         onEdit={vi.fn()}
         onFinish={vi.fn()}
-        summary={deriveOnboardingSummary({ ...INITIAL_VALUES, grossSalary: 45000 })}
-        values={{ ...INITIAL_VALUES, grossSalary: 45000 }}
+        summary={deriveOnboardingSummary({ ...INITIAL_VALUES, grossSalary: 45_000 })}
+        values={{ ...INITIAL_VALUES, grossSalary: 45_000 }}
       />,
     );
     expect(container.textContent).toContain(REGION_ASSUMPTION_LABEL);

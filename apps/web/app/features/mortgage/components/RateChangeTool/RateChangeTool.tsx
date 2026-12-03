@@ -1,6 +1,7 @@
 import { fixedRateEnd, roundRateChange, selectRateChange } from "@flump/finance-engine";
 import { ResultBlock, SimulatorSplitLayout, SliderField } from "@repo/ui";
-import { type FC, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import {
   basisText,
@@ -31,9 +32,13 @@ const rateFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
 function formatMonthYear(isoDate: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  if (!Number.isFinite(date.getTime())) return null;
+  if (!Number.isFinite(date.getTime())) {
+    return null;
+  }
   return date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
@@ -71,7 +76,9 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
   }, [annualRatePct]);
 
   useEffect(() => {
-    if (controlledDeltaPct !== undefined) setLocalDelta(controlledDeltaPct);
+    if (controlledDeltaPct !== undefined) {
+      setLocalDelta(controlledDeltaPct);
+    }
   }, [controlledDeltaPct]);
 
   const effectiveLoan = onLoanChange ? loanGbp : localLoan;
@@ -127,7 +134,7 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
   ]);
   const hasValidInputs = calculation !== null;
 
-  const loanSliderMax = Math.max(500000, Math.ceil((effectiveLoan ?? 200000) / 50000) * 100000);
+  const loanSliderMax = Math.max(500_000, Math.ceil((effectiveLoan ?? 200_000) / 50_000) * 100_000);
   const deltaUnit = effectiveDelta === 1 ? "point" : "points";
 
   const controls = (

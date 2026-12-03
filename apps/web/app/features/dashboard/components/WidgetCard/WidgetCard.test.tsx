@@ -5,7 +5,8 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
 import { SECTION_PRIORITY } from "../../sectionOrder";
-import { WidgetCard, type WidgetCardProps } from "./WidgetCard";
+import { WidgetCard } from "./WidgetCard";
+import type { WidgetCardProps } from "./WidgetCard";
 
 // The global test setup stubs Link to its children; these tests need real anchors.
 vi.mock("react-router", async () => await vi.importActual("react-router"));

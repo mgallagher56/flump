@@ -5,9 +5,11 @@ const DEFAULT_PORT = 3000;
 
 /** PORT unset or empty gives 3000. An explicit value must be an integer from 1 to 65535. */
 export function resolvePort(raw: string | undefined): number {
-  if (raw === undefined || raw === "") return DEFAULT_PORT;
+  if (raw === undefined || raw === "") {
+    return DEFAULT_PORT;
+  }
   const port = /^\d{1,5}$/.test(raw) ? Number(raw) : Number.NaN;
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
     throw new Error(`Invalid PORT "${raw}": expected an integer from 1 to 65535.`);
   }
   return port;
@@ -33,13 +35,17 @@ export function listen(
 ): Server {
   let failed = false;
   const fail = (error: Error) => {
-    if (failed) return;
+    if (failed) {
+      return;
+    }
     failed = true;
     logError(`[web] cannot listen on ${host ?? "0.0.0.0"}:${port}: ${error.message}`);
     exit(1);
   };
   const onListen = (error?: Error) => {
-    if (error) return fail(error);
+    if (error) {
+      return fail(error);
+    }
     log(`[web] http://localhost:${port}${host ? ` (host ${host})` : ""}`);
   };
   const server = host ? app.listen(port, host, onListen) : app.listen(port, onListen);

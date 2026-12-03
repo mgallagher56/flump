@@ -17,7 +17,7 @@ import type { BubbleSpot } from "../BubbleField";
  */
 
 /** Prototype 11's two bubbles, kept clear of the dashboard: the large one sized by the gutter. */
-const TODAY: readonly BubbleSpot[] = [
+const TODAY: ReadonlyArray<BubbleSpot> = [
   {
     set: "skyTeal",
     show: "wide",
@@ -55,7 +55,7 @@ const TODAY: readonly BubbleSpot[] = [
 ];
 
 /** About three more: above the heading, in the left gutter and low in the right gutter. */
-const LIGHT: readonly BubbleSpot[] = [
+const LIGHT: ReadonlyArray<BubbleSpot> = [
   {
     set: "skyTeal",
     show: "wide",
@@ -112,7 +112,7 @@ const LIGHT: readonly BubbleSpot[] = [
 ];
 
 /** Two more from 64rem, and one each side of the calls to action when stacked. */
-const MEDIUM: readonly BubbleSpot[] = [
+const MEDIUM: ReadonlyArray<BubbleSpot> = [
   {
     set: "skyTeal",
     show: "wide",
@@ -157,7 +157,7 @@ const MEDIUM: readonly BubbleSpot[] = [
 ];
 
 /** Three more small ones from 64rem: above the dashboard, between the columns and under it. */
-const FULLER: readonly BubbleSpot[] = [
+const FULLER: ReadonlyArray<BubbleSpot> = [
   {
     set: "violetRose",
     show: "wide",
@@ -196,7 +196,7 @@ const FULLER: readonly BubbleSpot[] = [
 export type HeroBubbleDensity = "light" | "medium" | "fuller";
 
 /** The three options the owner compared (captures in the lane's notes); each adds to the last. */
-export const HERO_BUBBLES: Record<HeroBubbleDensity, readonly BubbleSpot[]> = {
+export const HERO_BUBBLES: Record<HeroBubbleDensity, ReadonlyArray<BubbleSpot>> = {
   light: [...TODAY, ...LIGHT],
   medium: [...TODAY, ...LIGHT, ...MEDIUM],
   fuller: [...TODAY, ...LIGHT, ...MEDIUM, ...FULLER],

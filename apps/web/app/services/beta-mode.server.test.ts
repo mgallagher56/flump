@@ -39,7 +39,7 @@ describe("isInviteOnly", () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error("down")) as unknown as typeof fetch;
     expect(await isInviteOnly(0)).toBe(true);
     globalThis.fetch = answer({ inviteOnly: false });
-    expect(await isInviteOnly(9_999)).toBe(true);
+    expect(await isInviteOnly(9999)).toBe(true);
     expect(globalThis.fetch).not.toHaveBeenCalled();
     expect(await isInviteOnly(10_000)).toBe(false);
   });

@@ -1,13 +1,7 @@
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import {
-  type DocumentPalette,
-  type DocumentPiece,
-  type DocumentShape,
-  documentEffects,
-  EXAMPLE_TAG,
-  tornEdgePath,
-} from "./Illustration.documents";
+import { documentEffects, EXAMPLE_TAG, tornEdgePath } from "./Illustration.documents";
+import type { DocumentPalette, DocumentPiece, DocumentShape } from "./Illustration.documents";
 import { documentClasses as c, documentOrbClasses as orb } from "./Illustration.styles";
 
 const dash = (dashed?: boolean) => (dashed ? c.dashed : undefined);
@@ -185,7 +179,7 @@ function renderShape(shape: DocumentShape, key: string, palette: DocumentPalette
  * is the marketing home page's opt-in look (STYLE-GUIDE 8.3); the default draws the apps' look.
  */
 export const DocumentShapeList: FC<{
-  shapes: readonly DocumentShape[];
+  shapes: ReadonlyArray<DocumentShape>;
   palette?: DocumentPalette;
 }> = ({ shapes, palette = "app" }) => (
   <>{shapes.map((shape, i) => renderShape(shape, String(i), palette))}</>

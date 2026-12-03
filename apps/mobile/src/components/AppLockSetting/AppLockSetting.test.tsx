@@ -4,7 +4,8 @@ import { Platform, StyleSheet } from "react-native";
 import { APP_LOCK } from "../../copy/accountData";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { AppLockSetting, type AppLockSettingProps } from "./AppLockSetting";
+import { AppLockSetting } from "./AppLockSetting";
+import type { AppLockSettingProps } from "./AppLockSetting";
 import { appLockSettingStates } from "./AppLockSetting.states";
 
 async function show(props: Partial<AppLockSettingProps> = {}) {

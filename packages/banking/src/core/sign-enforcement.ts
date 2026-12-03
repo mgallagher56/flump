@@ -59,8 +59,12 @@ export function normalizeStoredBalance(
   accountType: string | null | undefined,
   value: number,
 ): number {
-  if (value === 0) return 0;
-  if (!isStoredNegativeAccountType(accountType)) return value;
+  if (value === 0) {
+    return 0;
+  }
+  if (!isStoredNegativeAccountType(accountType)) {
+    return value;
+  }
   return -Math.abs(value);
 }
 

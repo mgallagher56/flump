@@ -1,7 +1,9 @@
 import type { RawAccountDetail } from "@flump/finance-engine";
-import { type MortgageLike, propertyPrefillFor } from "@flump/finance-engine";
+import { propertyPrefillFor } from "@flump/finance-engine";
+import type { MortgageLike } from "@flump/finance-engine";
 import { Button, EmptyState, PageBody, PageHeader } from "@repo/ui";
-import { type FC, type MouseEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FC, MouseEvent } from "react";
 import { useLoaderData, useSearchParams } from "react-router";
 import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
 import { buildAccountRows } from "~/features/accounts/accountRows";
@@ -74,12 +76,15 @@ const AccountsContainer: FC = () => {
   // loader requires sign-in, so net worth is there whenever accounts are.
 
   const rows = useMemo(
-    () => buildAccountRows(accounts as never[], accountDetails as never[]),
+    () => buildAccountRows(accounts as Array<never>, accountDetails as Array<never>),
     [accounts, accountDetails],
   );
 
   const hasAccounts = accounts.length > 0;
-  const propertyPrefill = useMemo(() => propertyPrefillFor(accounts as MortgageLike[]), [accounts]);
+  const propertyPrefill = useMemo(
+    () => propertyPrefillFor(accounts as Array<MortgageLike>),
+    [accounts],
+  );
   const addDialogProps = addPropertyMode
     ? {
         initialName: propertyPrefill.name,
@@ -154,7 +159,7 @@ const AccountsContainer: FC = () => {
             totalOwn={netWorth.totalAssets}
           />
           <CheckInSheet
-            accountDetails={accountDetails as RawAccountDetail[]}
+            accountDetails={accountDetails as Array<RawAccountDetail>}
             accounts={accounts}
             basis={netWorth.basis}
             checkedIn={!!latestCheckInMonth && latestCheckInMonth >= londonMonth()}

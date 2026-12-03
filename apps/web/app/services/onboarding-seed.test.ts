@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { buildOnboardingSeedJobs, type OnboardingSeedInput } from "./onboarding-seed";
+import { buildOnboardingSeedJobs } from "./onboarding-seed";
+import type { OnboardingSeedInput } from "./onboarding-seed";
 
 const input: OnboardingSeedInput = {
   cash: 4000,
-  pensionPot: 25000,
-  mortgageBalance: 180000,
+  pensionPot: 25_000,
+  mortgageBalance: 180_000,
   unsecuredDebt: 2500,
   monthlyTakeHome: 3200,
   housingStatus: "mortgage",
@@ -68,21 +69,21 @@ describe("buildOnboardingSeedJobs", () => {
       ...input,
       housingStatus: "own_outright",
       mortgageBalance: 0,
-      propertyValue: 310000,
+      propertyValue: 310_000,
     });
     const home = outright.find((j) => j.key === "account:Home (your estimate)");
     expect(home?.payload).toEqual({
       name: "Home (your estimate)",
       type: "Property",
       accountSubtype: "home",
-      balance: 310000,
+      balance: 310_000,
       isCurrent: true,
     });
     expect(home?.enabled).toBe(true);
     const renter = buildOnboardingSeedJobs({
       ...input,
       housingStatus: "renting",
-      propertyValue: 310000,
+      propertyValue: 310_000,
     });
     expect(renter.some((j) => j.key === "account:Home (your estimate)")).toBe(false);
     expect(renter.some((j) => j.endpoint === "/accounts/mortgage-with-property")).toBe(false);
@@ -92,7 +93,7 @@ describe("buildOnboardingSeedJobs", () => {
   });
 
   it("seeds a mortgage and a home as one linked pair, keyed by the mortgage (slice 4)", () => {
-    const jobs = buildOnboardingSeedJobs({ ...input, propertyValue: 310000 });
+    const jobs = buildOnboardingSeedJobs({ ...input, propertyValue: 310_000 });
     const pairs = jobs.filter((j) => j.endpoint === "/accounts/mortgage-with-property");
     expect(pairs).toHaveLength(1);
     expect(pairs[0]).toEqual({
@@ -102,10 +103,10 @@ describe("buildOnboardingSeedJobs", () => {
         mortgage: {
           name: "Residential Mortgage",
           accountSubtype: "residential_mortgage",
-          balance: 180000,
+          balance: 180_000,
           isCurrent: true,
         },
-        property: { name: "Home (your estimate)", balance: 310000 },
+        property: { name: "Home (your estimate)", balance: 310_000 },
       },
       enabled: true,
     });
@@ -123,7 +124,7 @@ describe("buildOnboardingSeedJobs", () => {
     const family = buildOnboardingSeedJobs({
       ...input,
       housingStatus: "living_with_family",
-      propertyValue: 250000,
+      propertyValue: 250_000,
       mortgageBalance: 0,
     });
     expect(family.some((j) => j.key === "entry:Household contribution")).toBe(true);

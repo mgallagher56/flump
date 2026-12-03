@@ -14,7 +14,7 @@ export const OPTIONAL_STORAGE_KEY = "flump-optional-storage";
 const OFF = "off";
 
 /** Every optional sessionStorage key or key prefix. A new optional key is added here. */
-export const OPTIONAL_SESSION_KEY_PREFIXES: readonly string[] = [
+export const OPTIONAL_SESSION_KEY_PREFIXES: ReadonlyArray<string> = [
   "flump.scene-settled.",
   "flump.setup-step-count",
   "flump-marketing-scroll",
@@ -24,7 +24,9 @@ const EVENT = "flump:optional-storage";
 
 /** True when the person has switched optional storage off in this browser, for this site. */
 export function isOptionalStorageOff(): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined") {
+    return false;
+  }
   try {
     return window.localStorage.getItem(OPTIONAL_STORAGE_KEY) === OFF;
   } catch {
@@ -35,14 +37,16 @@ export function isOptionalStorageOff(): boolean {
 function clearOptionalKeys(): void {
   try {
     const storage = window.sessionStorage;
-    const doomed: string[] = [];
+    const doomed: Array<string> = [];
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
       if (key && OPTIONAL_SESSION_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
         doomed.push(key);
       }
     }
-    for (const key of doomed) storage.removeItem(key);
+    for (const key of doomed) {
+      storage.removeItem(key);
+    }
   } catch {
     // Storage blocked: there is nothing to clear.
   }
@@ -53,14 +57,21 @@ function clearOptionalKeys(): void {
  * removes the objection, so nothing is stored about a person who never objected.
  */
 export function setOptionalStorageOff(off: boolean): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
   try {
-    if (off) window.localStorage.setItem(OPTIONAL_STORAGE_KEY, OFF);
-    else window.localStorage.removeItem(OPTIONAL_STORAGE_KEY);
+    if (off) {
+      window.localStorage.setItem(OPTIONAL_STORAGE_KEY, OFF);
+    } else {
+      window.localStorage.removeItem(OPTIONAL_STORAGE_KEY);
+    }
   } catch {
     // Storage blocked: optional keys cannot be written either, so the objection already holds.
   }
-  if (off) clearOptionalKeys();
+  if (off) {
+    clearOptionalKeys();
+  }
   window.dispatchEvent(new Event(EVENT));
 }
 
@@ -72,18 +83,26 @@ let watchingOtherTabs = false;
  * storage is used, so tabs that never show the switch clear too.
  */
 function watchOtherTabs(): void {
-  if (watchingOtherTabs || typeof window === "undefined") return;
+  if (watchingOtherTabs || typeof window === "undefined") {
+    return;
+  }
   watchingOtherTabs = true;
   window.addEventListener("storage", (event) => {
-    if (event.key === OPTIONAL_STORAGE_KEY && event.newValue === OFF) clearOptionalKeys();
+    if (event.key === OPTIONAL_STORAGE_KEY && event.newValue === OFF) {
+      clearOptionalKeys();
+    }
   });
 }
 
 /** Calls `listener` when the choice changes in this tab or another one. Returns the unsubscribe. */
 export function subscribeOptionalStorage(listener: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") {
+    return () => {};
+  }
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === OPTIONAL_STORAGE_KEY) listener();
+    if (event.key === null || event.key === OPTIONAL_STORAGE_KEY) {
+      listener();
+    }
   };
   watchOtherTabs();
   window.addEventListener(EVENT, listener);
@@ -99,9 +118,13 @@ export function subscribeOptionalStorage(listener: () => void): () => void {
  * Callers already cope with null (server rendering and private modes).
  */
 export function optionalSessionStorage(): Storage | null {
-  if (typeof window === "undefined" || typeof window.sessionStorage === "undefined") return null;
+  if (typeof window === "undefined" || typeof window.sessionStorage === "undefined") {
+    return null;
+  }
   watchOtherTabs();
-  if (isOptionalStorageOff()) return null;
+  if (isOptionalStorageOff()) {
+    return null;
+  }
   try {
     return window.sessionStorage;
   } catch {

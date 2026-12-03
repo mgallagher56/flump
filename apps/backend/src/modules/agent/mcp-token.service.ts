@@ -1,24 +1,18 @@
 import { randomBytes } from "node:crypto";
-import {
-  AuthenticationError,
-  hashPatToken,
-  type McpTokenRecord,
-  type McpTokenStoreAdapter,
-  WRITE_STAGE_SCOPE,
-} from "@flump/mcp";
+import { AuthenticationError, hashPatToken, WRITE_STAGE_SCOPE } from "@flump/mcp";
+import type { McpTokenRecord, McpTokenStoreAdapter } from "@flump/mcp";
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { IsNull, Repository } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { grantConsent, withdrawConsent } from "../../audit/consents";
-import {
-  BETA_MEMBERSHIP_CHECK,
-  type BetaMembershipCheck,
-  isBetaUserIdAllowed,
-} from "../../auth/beta-access";
+import { BETA_MEMBERSHIP_CHECK, isBetaUserIdAllowed } from "../../auth/beta-access";
+import type { BetaMembershipCheck } from "../../auth/beta-access";
 import { isMcpUserAllowed, readMcpAccessConfig } from "../../auth/mcp-access";
-import { TERMS_ACCEPTANCE_CHECK, type TermsAcceptanceCheck } from "../../auth/terms-acceptance";
-import { type KeysetOrder, keysetPage, type PageRequest } from "../../contract/pagination";
+import { TERMS_ACCEPTANCE_CHECK } from "../../auth/terms-acceptance";
+import type { TermsAcceptanceCheck } from "../../auth/terms-acceptance";
+import { keysetPage } from "../../contract/pagination";
+import type { KeysetOrder, PageRequest } from "../../contract/pagination";
 import { McpToken } from "../../entities/mcp-token.entity";
 
 const PAT_EXPIRY_DAYS = [7, 30, 90, 365] as const;
@@ -40,12 +34,16 @@ export class McpTokenService implements McpTokenStoreAdapter {
 
   async findTokenByHash(tokenHash: string): Promise<McpTokenRecord | null> {
     const found = await this.mcpTokenRepository.findOne({ where: { tokenHash } });
-    if (!found) return null;
+    if (!found) {
+      return null;
+    }
     // E29-T8: a token is unusable while the kill switch is on, or when its owner is not on the MCP
     // allowlist and MCP is not open. Listing and revoking tokens is not gated by the MCP
     // allowlist so users can revoke during an outage (those routes sit behind AuthGuard).
     const access = readMcpAccessConfig(process.env);
-    if (!access.enabled) return null;
+    if (!access.enabled) {
+      return null;
+    }
     if (!isMcpUserAllowed(access, found.userId)) {
       this.logger.warn(`mcp_token_denied tokenId=${found.id} reason=mcp_allowlist`);
       return null;
@@ -141,7 +139,7 @@ export class McpTokenService implements McpTokenStoreAdapter {
       options.expiryDays === undefined ? DEFAULT_PAT_EXPIRY_DAYS : options.expiryDays;
     if (
       typeof expiryDays !== "number" ||
-      !(PAT_EXPIRY_DAYS as readonly number[]).includes(expiryDays)
+      !(PAT_EXPIRY_DAYS as ReadonlyArray<number>).includes(expiryDays)
     ) {
       throw new BadRequestException(
         `Token expiry must be one of ${PAT_EXPIRY_DAYS.join(", ")} days. Tokens that never expire are not allowed.`,
@@ -173,8 +171,10 @@ export class McpTokenService implements McpTokenStoreAdapter {
 
     // Read and simulate always; staging only when the user opted in at mint (default off).
     const scopes = ["mcp:read:anonymized", "mcp:simulate"];
-    if (options.allowStaging === true) scopes.push(WRITE_STAGE_SCOPE);
-    const expiresAt = new Date(Date.now() + expiryDays * 86400 * 1000);
+    if (options.allowStaging === true) {
+      scopes.push(WRITE_STAGE_SCOPE);
+    }
+    const expiresAt = new Date(Date.now() + expiryDays * 86_400 * 1000);
 
     const token = this.mcpTokenRepository.create({
       userId,
@@ -248,14 +248,18 @@ export class McpTokenService implements McpTokenStoreAdapter {
     }
 
     // Revoking twice keeps the first revocation time and records nothing new.
-    if (token.revokedAt) return { success: true };
+    if (token.revokedAt) {
+      return { success: true };
+    }
     const now = new Date();
     await this.mcpTokenRepository.manager.transaction(async (m) => {
       // Only the request that actually sets revoked_at records it (two concurrent revokes).
       const result = await m
         .getRepository(McpToken)
         .update({ id: token.id, userId, revokedAt: IsNull() }, { revokedAt: now });
-      if ((result.affected ?? 0) !== 1) return;
+      if ((result.affected ?? 0) !== 1) {
+        return;
+      }
       await recordAuditEvent(m, { userId, action: "mcp_token.revoked", targetId: token.id });
       await withdrawConsent(m, { userId, kind: "ai_access", targetId: token.id }, now);
     });

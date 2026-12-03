@@ -2,12 +2,8 @@ import { DEFAULT_FINANCIAL_BASELINE } from "@flump/finance-engine";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { LimitStore } from "./auth/limit-store.js";
 import { McpRateLimiter } from "./auth/rate-limiter.js";
-import {
-  hashPatToken,
-  type McpTokenRecord,
-  type McpTokenStoreAdapter,
-  TokenVerifier,
-} from "./auth/token-verifier.js";
+import { hashPatToken, TokenVerifier } from "./auth/token-verifier.js";
+import type { McpTokenRecord, McpTokenStoreAdapter } from "./auth/token-verifier.js";
 import { inMemoryQueries, withFinancialPicture } from "./provider/in-memory.js";
 import { createFlumpMcpServer } from "./server.js";
 import type { McpUserDataProvider } from "./types.js";
@@ -37,14 +33,16 @@ describe("McpRateLimiter", () => {
 
   it("names the hourly limit when that is the one reached", async () => {
     const limiter = new McpRateLimiter(1000, 3);
-    for (let i = 0; i < 3; i++) expect((await limiter.checkLimit("k", i)).allowed).toBe(true);
+    for (let i = 0; i < 3; i++) {
+      expect((await limiter.checkLimit("k", i)).allowed).toBe(true);
+    }
     const blocked = await limiter.checkLimit("k", 10);
     expect(blocked.message).toContain("The limit is 3 an hour");
     expect(blocked.resetSeconds).toBe(3600);
   });
 
   it("counts in the injected store, shared by every limiter on it", async () => {
-    const hits: string[] = [];
+    const hits: Array<string> = [];
     let count = 0;
     const store: LimitStore = {
       hit: async (key, windows) => {
@@ -103,7 +101,7 @@ describe("TokenVerifier", () => {
       tokenHash: hashed,
       scopes: ["mcp:read:anonymized", "mcp:simulate"],
       anonymizeInstitutions: true,
-      expiresAt: new Date(Date.now() + 86400000), // tomorrow
+      expiresAt: new Date(Date.now() + 86_400_000), // tomorrow
       revokedAt: null,
     };
 
@@ -167,7 +165,7 @@ describe("Flump McpServer Tools & Resources", () => {
     baseline: {
       ...DEFAULT_FINANCIAL_BASELINE,
       userId,
-      annualGrossSalary: 110000,
+      annualGrossSalary: 110_000,
       pensionContributionPct: 5,
       isSalarySacrifice: true,
     },

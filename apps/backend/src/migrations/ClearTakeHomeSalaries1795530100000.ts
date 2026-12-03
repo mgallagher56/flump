@@ -118,7 +118,9 @@ export class ClearTakeHomeSalaries1795530100000 implements MigrationInterface {
     const [{ ran }] = await queryRunner.query("SELECT to_regclass($1) IS NOT NULL AS ran", [
       `public.${TAKE_HOME_SALARY_BACKFILL_TABLE}`,
     ]);
-    if (ran !== true) return;
+    if (ran !== true) {
+      return;
+    }
     await queryRunner.query(
       `UPDATE "user_profiles" p SET "annual_salary" = b."old_annual_salary"
        FROM "${TAKE_HOME_SALARY_BACKFILL_TABLE}" b

@@ -1,10 +1,13 @@
-import { ArrowDown, ArrowUp, type LucideIcon, Minus } from "lucide-react";
-import { type FC, isValidElement, type ReactNode, useId } from "react";
+import { ArrowDown, ArrowUp, Minus } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { isValidElement, useId } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../../primitives/Icon/Icon";
 import { InfoTip } from "../../primitives/InfoTip/InfoTip";
 import type { KpiDelta, KpiDeltaDirection } from "../../primitives/KpiCard/KpiCard";
-import { formatMoney, type MoneyProps } from "../../primitives/Money/Money";
+import { formatMoney } from "../../primitives/Money/Money";
+import type { MoneyProps } from "../../primitives/Money/Money";
 import { VisuallyHidden } from "../../primitives/VisuallyHidden/VisuallyHidden";
 import { heroFigure } from "./HeroFigure.styles";
 
@@ -87,7 +90,9 @@ const renderValue = (
   value: number | ReactNode,
   valueFormat: HeroFigureBaseProps["valueFormat"],
 ): ReactNode => {
-  if (typeof value !== "number") return value;
+  if (typeof value !== "number") {
+    return value;
+  }
   const formatted = formatMoney(value, valueFormat);
   return formatted.spoken ? (
     <>

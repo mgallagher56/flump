@@ -1,4 +1,5 @@
-import { figureKnown, figureUnknown, type HousingRoom } from "@flump/finance-engine";
+import { figureKnown, figureUnknown } from "@flump/finance-engine";
+import type { HousingRoom } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { HousingRoomSummary } from "./HousingRoomSummary";

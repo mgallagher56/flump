@@ -58,7 +58,9 @@ export type IconTileSize = (typeof ICON_TILE_SIZES)[number];
  * which the stamp draws at 0.84 scale.
  */
 export const stampGlyphPx = (size: IconTileSize): number => {
-  if (size === 40) return 20;
+  if (size === 40) {
+    return 20;
+  }
   return Math.round(size * (size <= 20 ? 0.78 : 0.58));
 };
 

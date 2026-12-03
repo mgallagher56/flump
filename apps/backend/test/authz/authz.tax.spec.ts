@@ -5,7 +5,6 @@ import { TaxRecord } from "../../src/entities/tax-record.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { ROUTE_MATRIX } from "./matrix";
 import {
-  type AuthzHarness,
   bootAuthzHarness,
   expectProbeRejected,
   MISSING_ID,
@@ -15,6 +14,7 @@ import {
   USER_A,
   USER_B,
 } from "./support";
+import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
@@ -335,7 +335,7 @@ describe.skipIf(dbMode === "skip")("authz: tax controller (real Postgres)", () =
         name: "Let flat",
         type: "Property",
         accountSubtype: "rental",
-        balance: 250000,
+        balance: 250_000,
       });
       expect(res.status).toBe(201);
       return res.body.id as string;

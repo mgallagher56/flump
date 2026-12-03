@@ -25,7 +25,9 @@ describe("PRICING (E16 D10 b)", () => {
   });
 
   it("never exposes the placeholder price figures to the page today", () => {
-    if (!BUSINESS_DETAILS.price.isPlaceholder) return;
+    if (!BUSINESS_DETAILS.price.isPlaceholder) {
+      return;
+    }
     expect(PRICING.display).toBe(PRICE_NOT_SET);
     expect(JSON.stringify(PRICING)).not.toContain(String(BUSINESS_DETAILS.price.value.monthly));
   });

@@ -1,11 +1,7 @@
 import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
-import {
-  type AppNavItem,
-  type AppNavRenderLink,
-  defaultRenderLink,
-  isActiveItem,
-} from "../AppShell/AppNav.types";
+import { defaultRenderLink, isActiveItem } from "../AppShell/AppNav.types";
+import type { AppNavItem, AppNavRenderLink } from "../AppShell/AppNav.types";
 import {
   mobileBottomBarIcon,
   mobileBottomBarLabel,
@@ -19,7 +15,7 @@ export const MOBILE_BOTTOM_BAR_SLOTS = 5;
 
 export interface MobileBottomBarProps {
   /** Up to five items, Home first. A group item links to its own `href`. */
-  items: AppNavItem[];
+  items: Array<AppNavItem>;
   activeKey?: string;
   renderLink?: AppNavRenderLink;
   label?: string;

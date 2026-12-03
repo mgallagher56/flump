@@ -36,7 +36,7 @@ interface DirectLabelProps {
   /** The figure's label offset, mirrored to sit above left of the dot (recharts owns `offset`). */
   shift: { dx: number; dy: number };
   /** The drawn line's points (x label and value), oldest first, ending at the labelled dot. */
-  line?: readonly { x: string; y: number }[];
+  line?: ReadonlyArray<{ x: string; y: number }>;
   /** Supplied by recharts: the box around the annotated dot. */
   viewBox?: { x?: number; y?: number; width?: number; height?: number };
 }
@@ -55,7 +55,7 @@ const LABEL_LINE_GAP = 8;
  */
 export const endLabelDy = (
   dot: { x: number; y: number },
-  linePoints: readonly { x: number; y: number }[],
+  linePoints: ReadonlyArray<{ x: number; y: number }>,
   span: number,
   minDy: number,
 ): number => {
@@ -64,10 +64,15 @@ export const endLabelDy = (
   for (let i = linePoints.length - 1; i > 0; i--) {
     const b = linePoints[i] as { x: number; y: number };
     const a = linePoints[i - 1] as { x: number; y: number };
-    if (b.x <= left) break;
+    if (b.x <= left) {
+      break;
+    }
     top = Math.min(top, b.y);
-    if (a.x >= left) top = Math.min(top, a.y);
-    else if (b.x > a.x) top = Math.min(top, a.y + ((b.y - a.y) * (left - a.x)) / (b.x - a.x));
+    if (a.x >= left) {
+      top = Math.min(top, a.y);
+    } else if (b.x > a.x) {
+      top = Math.min(top, a.y + ((b.y - a.y) * (left - a.x)) / (b.x - a.x));
+    }
   }
   return Math.min(minDy, top - dot.y - LABEL_LINE_GAP);
 };
@@ -118,12 +123,16 @@ const DirectLabel: FC<DirectLabelProps> = ({ text, shift, line = [], viewBox }) 
  * Evenly spaced x ticks, counted back from the last month so the latest month always has a tick:
  * every month up to `maxTicks`, then every second (or third) month, never an uneven gap.
  */
-export const monthTicks = <T,>(values: readonly T[], maxTicks: number): T[] => {
+export const monthTicks = <T,>(values: ReadonlyArray<T>, maxTicks: number): Array<T> => {
   const limit = Math.max(2, Math.trunc(maxTicks));
-  if (values.length <= limit) return [...values];
+  if (values.length <= limit) {
+    return [...values];
+  }
   const step = Math.ceil((values.length - 1) / (limit - 1));
-  const picked: T[] = [];
-  for (let i = values.length - 1; i >= 0; i -= step) picked.unshift(values[i] as T);
+  const picked: Array<T> = [];
+  for (let i = values.length - 1; i >= 0; i -= step) {
+    picked.unshift(values[i] as T);
+  }
   return picked;
 };
 
@@ -131,10 +140,12 @@ export const monthTicks = <T,>(values: readonly T[], maxTicks: number): T[] => {
  * Y ticks on round steps inside the domain (for example £210k, £220k, £230k), so the axis never
  * reads £216.5k, £223k, £229.5k. The step is a round one for about four intervals.
  */
-export const yTicks = ([lo, hi]: readonly [number, number], intervals = 4): number[] => {
-  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) return [lo];
+export const yTicks = ([lo, hi]: readonly [number, number], intervals = 4): Array<number> => {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) {
+    return [lo];
+  }
   const step = niceStep((hi - lo) / intervals);
-  const ticks: number[] = [];
+  const ticks: Array<number> = [];
   for (let k = Math.ceil(lo / step); k * step <= hi + step * 1e-9; k++) {
     const v = k * step;
     // Normalise -0 so the axis never reads "-£0".
@@ -161,7 +172,7 @@ const MonthTick: FC<MonthTickProps> = ({ x, y, index = 0, payload, textFor, coun
 );
 
 /** The drawn line's points (recorded or carried), oldest first, up to the labelled month. */
-const linePoints = (points: readonly HistoryChartPoint[], endLabel: string | number) => {
+const linePoints = (points: ReadonlyArray<HistoryChartPoint>, endLabel: string | number) => {
   const end = points.findIndex((p) => p.label === String(endLabel));
   return points.slice(0, end === -1 ? points.length : end + 1).flatMap((p) => {
     const v = p.recorded ?? p.carried;
@@ -170,7 +181,7 @@ const linePoints = (points: readonly HistoryChartPoint[], endLabel: string | num
 };
 
 export interface MonthLinePlotProps {
-  points: readonly HistoryChartPoint[];
+  points: ReadonlyArray<HistoryChartPoint>;
   /** The line's name in the tooltip ("Net worth", "Balance"). */
   valueName?: string;
   /** Id and test id of the drawing. */

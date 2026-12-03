@@ -6,7 +6,7 @@ const meta: Meta<typeof MortgageWidget> = {
   title: "3. Patterns/Dashboard/MortgageWidget",
   component: MortgageWidget,
   parameters: { layout: "padded" },
-  args: { data: { mortgageBalance: 186000, hasMortgageAccount: true } },
+  args: { data: { mortgageBalance: 186_000, hasMortgageAccount: true } },
 };
 
 export default meta;

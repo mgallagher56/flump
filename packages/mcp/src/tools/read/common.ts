@@ -1,19 +1,21 @@
 import {
-  type AccountCategory,
   anonymiseDescription,
-  type BudgetEntryItem,
-  type BudgetLinkOffer,
   createBudgetCategoryAnonymiser,
   DEFAULT_NET_WORTH_BASIS,
-  type FinancialPicture,
   genericAccountLabel,
   listedBudgetEntries,
-  type NetWorthBasis,
-  type NetWorthLeftOut,
   PortfolioSnapshot,
-  type ResolvedAccount,
   resolveSnapshotNetWorthScope,
   workplaceSalaryNotSet,
+} from "@flump/finance-engine";
+import type {
+  AccountCategory,
+  BudgetEntryItem,
+  BudgetLinkOffer,
+  FinancialPicture,
+  NetWorthBasis,
+  NetWorthLeftOut,
+  ResolvedAccount,
 } from "@flump/finance-engine";
 import { effectiveAnonymize } from "../../auth/scopes.js";
 import type { ToolOutput } from "../../envelope.js";
@@ -40,12 +42,12 @@ function isUnsafe(code: number): boolean {
   return (
     code <= 0x1f ||
     (code >= 0x7f && code <= 0x9f) ||
-    code === 0x2028 ||
-    code === 0x2029 ||
-    (code >= 0x200b && code <= 0x200f) ||
-    (code >= 0x202a && code <= 0x202e) ||
-    (code >= 0x2066 && code <= 0x2069) ||
-    code === 0xfeff
+    code === 0x20_28 ||
+    code === 0x20_29 ||
+    (code >= 0x20_0b && code <= 0x20_0f) ||
+    (code >= 0x20_2a && code <= 0x20_2e) ||
+    (code >= 0x20_66 && code <= 0x20_69) ||
+    code === 0xfe_ff
   );
 }
 
@@ -58,7 +60,7 @@ function isUnsafe(code: number): boolean {
 export function sanitiseText(text: string, max: number = MAX_TEXT): string {
   const clean = Array.from(text, (ch) => (isUnsafe(ch.charCodeAt(0)) ? " " : ch))
     .join("")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
 }
@@ -66,7 +68,7 @@ export function sanitiseText(text: string, max: number = MAX_TEXT): string {
 export const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 export interface AccountIndex {
-  accounts: ResolvedAccount[];
+  accounts: Array<ResolvedAccount>;
   anonymise: boolean;
   /** Short id for a record, per kind, keyed on the token. */
   idOf(kind: "acc" | "debt", uuid: string): string;
@@ -92,19 +94,19 @@ export interface ReadModel extends AccountIndex {
   /** What net worth counts for this user; every net worth figure uses it. */
   basis: NetWorthBasis;
   /** What net worth leaves out under the basis, in display order. */
-  netWorthLeavesOut: NetWorthLeftOut[];
+  netWorthLeavesOut: Array<NetWorthLeftOut>;
   /**
    * The budget as the engine resolves it for the web page and the context pack
    * (`listedBudgetEntries`): linked rows at the take-home pay or housing payment a month, or a
    * `notSet` line, lines the engine adds or fills on its own included, shadowed rows left out.
    * Budget tools read these, never `raw.budgetEntries`, so their totals match the web.
    */
-  budgetEntries: BudgetEntryItem[];
+  budgetEntries: Array<BudgetEntryItem>;
   /**
    * Saved facts (take-home pay, the housing payment) not in the budget: the budget has rows of that
    * kind of its own and the user has not added the fact or picked a row to replace. Counted nowhere.
    */
-  budgetLinkOffers: BudgetLinkOffer[];
+  budgetLinkOffers: Array<BudgetLinkOffer>;
 }
 
 /** The engine's closed account category for a stored account type (never the free-text type). */
@@ -118,13 +120,16 @@ export const ACCOUNT_CATEGORIES = [
   "property",
   "studentLoans",
   "other",
-] as const satisfies readonly AccountCategory[];
+] as const satisfies ReadonlyArray<AccountCategory>;
 
 /**
  * Labels and short ids over the user's accounts in stored order. Every read tool goes through this,
  * so a label ("Saving #2") and an id mean the same account in every tool.
  */
-export function indexAccounts(ctx: McpServerContext, accounts: ResolvedAccount[]): AccountIndex {
+export function indexAccounts(
+  ctx: McpServerContext,
+  accounts: Array<ResolvedAccount>,
+): AccountIndex {
   const anonymise = effectiveAnonymize(ctx.token.anonymizeInstitutions, ctx.token.scopes);
   const key = shortIdKey(ctx.token);
   // Per-category ordinals over all accounts in stored order, so a label is stable across tools.
@@ -187,14 +192,14 @@ export const NET_WORTH_LEFT_OUT_VALUES = [
   "mortgage",
   "studentLoan",
   "homeValueMissing",
-] as const satisfies readonly NetWorthLeftOut[];
+] as const satisfies ReadonlyArray<NetWorthLeftOut>;
 
 /**
  * Neutral notes saying what net worth counts under the user's choices. They state the choice and
  * never suggest one is better.
  */
-export function netWorthBasisNotes(basis: NetWorthBasis, leftOut: readonly NetWorthLeftOut[]) {
-  const notes: string[] = [];
+export function netWorthBasisNotes(basis: NetWorthBasis, leftOut: ReadonlyArray<NetWorthLeftOut>) {
+  const notes: Array<string> = [];
   notes.push(
     basis.countStudentLoan
       ? "Student loans count as a debt in net worth and liabilitiesGbp under the user's choices. They are never in debt totals."
@@ -217,10 +222,12 @@ const MAX_MISSING = 5;
 
 /** Keeps at most `MAX_MISSING` entries; past that, folds them into one aggregate entry. */
 export function capMissing(
-  list: Missing[],
+  list: Array<Missing>,
   aggregate: Omit<Missing, "field"> & { field: string },
-): Missing[] {
-  if (list.length <= MAX_MISSING) return list;
+): Array<Missing> {
+  if (list.length <= MAX_MISSING) {
+    return list;
+  }
   return [
     ...list.slice(0, MAX_MISSING - 1),
     {
@@ -309,11 +316,15 @@ export function refusalMissing(field: string, notice: string): Missing {
  * `takeHome`) gives the engine's notice, not "no salary is saved".
  */
 export function missingLinkedLines(
-  budgetRows: readonly BudgetEntryItem[],
+  budgetRows: ReadonlyArray<BudgetEntryItem>,
   takeHome?: FinancialPicture["takeHome"],
-): Missing[] {
+): Array<Missing> {
   const notSet = new Set<NonNullable<BudgetEntryItem["linked"]>>();
-  for (const row of budgetRows) if (row.notSet && row.linked) notSet.add(row.linked);
+  for (const row of budgetRows) {
+    if (row.notSet && row.linked) {
+      notSet.add(row.linked);
+    }
+  }
   const refusal =
     takeHome && takeHome.status === "unknown" && takeHome.reason === "rates-not-published"
       ? (takeHome.notice ?? null)
@@ -332,7 +343,9 @@ export function missingLinkedLines(
 export function budgetLeavesOutAssumptions(
   budget: FinancialPicture["budget"],
 ): Array<{ field: string; source: "derived"; reason: string }> {
-  if (budget.status !== "known") return [];
+  if (budget.status !== "known") {
+    return [];
+  }
   return (budget.assumptions ?? []).map((reason) => ({
     field: "monthlyIncomeGbp",
     source: "derived" as const,
@@ -359,7 +372,9 @@ function safeText(text: string, anonymise: boolean): string {
  * own (`createBudgetCategoryAnonymiser`), shared with the context pack and the backend input.
  */
 export function budgetCategoryLabeller(anonymise: boolean): (category: string) => string {
-  if (!anonymise) return (category) => safeText(category, false);
+  if (!anonymise) {
+    return (category) => safeText(category, false);
+  }
   const label = createBudgetCategoryAnonymiser();
   return (category) => sanitiseText(label(category.trim()));
 }

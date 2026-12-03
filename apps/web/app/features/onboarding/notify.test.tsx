@@ -2,7 +2,8 @@ import { ToastProvider } from "@repo/ui";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import type { FC } from "react";
 import { describe, expect, it } from "vite-plus/test";
-import { type OnboardingNotify, useOnboardingNotify } from "./notify";
+import { useOnboardingNotify } from "./notify";
+import type { OnboardingNotify } from "./notify";
 
 const Probe: FC<{ onNotify: (notify: OnboardingNotify) => void }> = ({ onNotify }) => {
   onNotify(useOnboardingNotify());

@@ -2,7 +2,8 @@ import { VisuallyHidden } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import type { FC } from "react";
 import { figure } from "./CountUpFigure.styles";
-import { FIGURE_FORMATS, type FigureFormat } from "./figureFormats";
+import { FIGURE_FORMATS } from "./figureFormats";
+import type { FigureFormat } from "./figureFormats";
 
 export interface CountUpFigureProps {
   /** The fixed sample value. Only a figure beside an "Example" tag may count (MK13). */

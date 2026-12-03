@@ -14,7 +14,7 @@ import { USER_DATA_REGISTRY, USER_LINKED_TABLES } from "./user-data-registry";
 
 /** A DataSource stand-in: every delete reports one row; one tombstone row is kept in memory. */
 function fakeDataSource() {
-  const deletes: string[] = [];
+  const deletes: Array<string> = [];
   const updates: Array<{ entity: string; where: unknown; patch: unknown }> = [];
   let tombstone: { id: string; deletedAt: Date; identityDeletedAt: Date | null } | null = null;
   const auditInsert = vi.fn(async () => undefined);
@@ -31,7 +31,9 @@ function fakeDataSource() {
         returning: () => qb,
         execute: async () => {
           // ON CONFLICT DO NOTHING: a retry keeps the first deletion time and returns no row.
-          if (tombstone) return { raw: [] };
+          if (tombstone) {
+            return { raw: [] };
+          }
           tombstone = {
             id: "11111111-1111-4111-8111-111111111111",
             deletedAt: pending as Date,
@@ -46,11 +48,15 @@ function fakeDataSource() {
     findOneByOrFail: async () => ({ ...tombstone }),
     exists: vi.fn(async () => tombstone !== null),
     update: vi.fn(async (_where: unknown, patch: { identityDeletedAt: Date }) => {
-      if (tombstone) tombstone.identityDeletedAt = patch.identityDeletedAt;
+      if (tombstone) {
+        tombstone.identityDeletedAt = patch.identityDeletedAt;
+      }
     }),
   };
   const repoFor = (entity: { name: string }) => {
-    if (entity.name === "AccountDeletionTombstone") return tombstoneRepo;
+    if (entity.name === "AccountDeletionTombstone") {
+      return tombstoneRepo;
+    }
     return {
       delete: async () => {
         deletes.push(entity.name);
@@ -68,7 +74,7 @@ function fakeDataSource() {
     };
   };
   // SEC-F: the sweep declares its audit-delete reason on the transaction's manager first.
-  const managerQuery = vi.fn(async (_sql: string, _params?: unknown[]) => []);
+  const managerQuery = vi.fn(async (_sql: string, _params?: Array<unknown>) => []);
   const ds = {
     transaction: vi.fn(async (cb: (m: unknown) => unknown) =>
       cb({ getRepository: repoFor, query: managerQuery }),
@@ -90,7 +96,7 @@ describe("AccountDeletionService", () => {
   const saved = process.env[TOMBSTONE_KEY_ENV_VAR];
   const savedNodeEnv = process.env.NODE_ENV;
   let identity: InMemoryIdentityAdapter;
-  let log: { mock: { calls: unknown[][] } };
+  let log: { mock: { calls: Array<Array<unknown>> } };
 
   beforeEach(() => {
     process.env.NODE_ENV = "test";
@@ -102,8 +108,11 @@ describe("AccountDeletionService", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     process.env.NODE_ENV = savedNodeEnv;
-    if (saved === undefined) delete process.env[TOMBSTONE_KEY_ENV_VAR];
-    else process.env[TOMBSTONE_KEY_ENV_VAR] = saved;
+    if (saved === undefined) {
+      delete process.env[TOMBSTONE_KEY_ENV_VAR];
+    } else {
+      process.env[TOMBSTONE_KEY_ENV_VAR] = saved;
+    }
   });
 
   it("deletes every registry table in order, then the login, and logs counts only", async () => {
@@ -157,7 +166,7 @@ describe("AccountDeletionService", () => {
         targetId: "11111111-1111-4111-8111-111111111111",
       }),
     );
-    const events = log.mock.calls.map((call: unknown[]) => call[0] as Record<string, unknown>);
+    const events = log.mock.calls.map((call: Array<unknown>) => call[0] as Record<string, unknown>);
     const deleted = events.filter((e: Record<string, unknown>) => e?.event === "account_deleted");
     expect(deleted).toHaveLength(1);
     expect(Object.keys(at(deleted, 0)).sort()).toEqual(["event", "removed", "tombstoneId"]);
@@ -178,7 +187,9 @@ describe("AccountDeletionService", () => {
     const f = fakeDataSource();
     // Log the lock into the same statement list as the deletes, to see which ran first.
     f.managerQuery.mockImplementation(async (sql: string) => {
-      if (sql === DATA_LOCK_STATEMENT) f.deletes.push("LOCK");
+      if (sql === DATA_LOCK_STATEMENT) {
+        f.deletes.push("LOCK");
+      }
       return [];
     });
     const service = new AccountDeletionService(
@@ -288,7 +299,9 @@ describe("AccountDeletionService", () => {
 
     // 10,000 distinct ids: the cache holds 0, 1, ... 9,999 before each add, never 10,000, so it
     // is never cleared and ends up holding all 10,000.
-    for (let i = 0; i < 10_000; i += 1) await service.isErased(`user_${i}`);
+    for (let i = 0; i < 10_000; i += 1) {
+      await service.isErased(`user_${i}`);
+    }
     expect(exists).toHaveBeenCalledTimes(10_000);
 
     // user_0 is still cached: no database read.
@@ -354,11 +367,17 @@ describe("WorkOSIdentityAdapter.deleteUser", () => {
       status: 404,
       name: "NotFoundException",
     });
-    await expect(adapterWith(async () => Promise.reject(notFound)).deleteUser("u")).resolves.toBe(
-      undefined,
-    );
+    await expect(
+      adapterWith(async () => {
+        throw notFound;
+      }).deleteUser("u"),
+    ).resolves.toBe(undefined);
     const boom = Object.assign(new Error("Server error"), { status: 500 });
-    await expect(adapterWith(async () => Promise.reject(boom)).deleteUser("u")).rejects.toBe(boom);
+    await expect(
+      adapterWith(async () => {
+        throw boom;
+      }).deleteUser("u"),
+    ).rejects.toBe(boom);
   });
 
   it("throws when WorkOS is not configured, so the deletion stays pending", async () => {

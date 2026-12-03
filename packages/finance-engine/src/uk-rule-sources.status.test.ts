@@ -5,8 +5,8 @@ import {
   UK_RULE_SOURCES,
   UK_STATE_PENSION_RULE_SOURCES,
   UK_STATE_PENSION_SOURCES,
-  type UkRuleKey,
 } from "./uk-rule-sources.js";
+import type { UkRuleKey } from "./uk-rule-sources.js";
 import { SUPPORTED_UK_TAX_YEARS } from "./uk-tax-year.js";
 
 /**
@@ -19,7 +19,7 @@ import { SUPPORTED_UK_TAX_YEARS } from "./uk-tax-year.js";
  * missing from the 2023/24 to 2025/26 employer pages; current-guidance-only allowances confirmed
  * for 2026/27 only.
  */
-const ALWAYS_UNVERIFIED_BEFORE_2026: readonly UkRuleKey[] = [
+const ALWAYS_UNVERIFIED_BEFORE_2026: ReadonlyArray<UkRuleKey> = [
   "savingsAllowance",
   "isaAllowance",
   "tradingAllowance",
@@ -27,7 +27,7 @@ const ALWAYS_UNVERIFIED_BEFORE_2026: readonly UkRuleKey[] = [
   "paymentsOnAccount",
 ];
 
-const UNVERIFIED_BY_YEAR: Record<string, readonly UkRuleKey[]> = {
+const UNVERIFIED_BY_YEAR: Record<string, ReadonlyArray<UkRuleKey>> = {
   "2020/21": [
     "personalAllowanceTaper",
     "niClass4",
@@ -63,7 +63,7 @@ const UNVERIFIED_BY_YEAR: Record<string, readonly UkRuleKey[]> = {
  * Figure groups whose page is an announcement (Budget 2026 or the DfE threshold notice) rather
  * than enacted law. Only the provisional year 2027/28 has any; every earlier year has none.
  */
-const ANNOUNCED_BY_YEAR: Record<string, readonly UkRuleKey[]> = {
+const ANNOUNCED_BY_YEAR: Record<string, ReadonlyArray<UkRuleKey>> = {
   "2027/28": ["incomeTaxEwni", "niClass1", "niClass4", "employerNi", "studentLoan", "childBenefit"],
 };
 

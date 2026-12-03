@@ -4,7 +4,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 import { requirementFor } from "./auth/scopes.js";
-import { defineFlumpTool, type FlumpToolDefinition } from "./define-tool.js";
+import { defineFlumpTool } from "./define-tool.js";
+import type { FlumpToolDefinition } from "./define-tool.js";
 import { FlumpToolError } from "./errors.js";
 import { FLUMP_TOOLS } from "./server.js";
 import { connectTestClient } from "./testing/client.js";
@@ -31,7 +32,7 @@ function def(overrides: Partial<Def> = {}): Def {
 
 async function connect(
   definition: Def,
-  opts: { scopes?: string[]; ctx?: Partial<McpServerContext> } = {},
+  opts: { scopes?: Array<string>; ctx?: Partial<McpServerContext> } = {},
 ) {
   const server = new McpServer({ name: "t", version: "0" });
   const scopes = opts.scopes ?? ["mcp:read:anonymized"];
@@ -79,7 +80,7 @@ describe("defineFlumpTool envelope", () => {
   });
 
   it("passes responseFormat to the handler, defaulting to concise", async () => {
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     const { call } = await connect(
       def({
         handler: (_i, _c, o) => {
@@ -124,7 +125,7 @@ describe("defineFlumpTool size budget", () => {
     const sc = res.structuredContent as {
       truncated: boolean;
       notice: string;
-      result: { items: string[] };
+      result: { items: Array<string> };
     };
     expect(sc.truncated).toBe(true);
     expect(sc.notice).toContain("shortened");
@@ -371,11 +372,13 @@ describe("defineFlumpTool scopes and hooks", () => {
   });
 
   it("audits ok calls and errors raised inside run(), without arguments or results", async () => {
-    const events: McpAuditEvent[] = [];
+    const events: Array<McpAuditEvent> = [];
     const { call } = await connect(
       def({
         handler: ({ n }) => {
-          if (n === 99) throw new FlumpToolError("NOT_FOUND", "secret-detail");
+          if (n === 99) {
+            throw new FlumpToolError("NOT_FOUND", "secret-detail");
+          }
           return { result: { items: [] } };
         },
       }),
@@ -398,7 +401,7 @@ describe("defineFlumpTool scopes and hooks", () => {
   });
 
   it("audits an SDK-level schema rejection once, as INVALID_ARGUMENT with no fingerprint (H12)", async () => {
-    const events: McpAuditEvent[] = [];
+    const events: Array<McpAuditEvent> = [];
     const fingerprintArgs = vi.fn(() => "fp");
     const { call } = await connect(def(), {
       ctx: { audit: (e) => void events.push(e), fingerprintArgs },
@@ -538,7 +541,7 @@ describe("defineFlumpTool error and audit details", () => {
   });
 
   it("puts the args fingerprint on the audit row of an ok call", async () => {
-    const events: McpAuditEvent[] = [];
+    const events: Array<McpAuditEvent> = [];
     const { call } = await connect(def(), {
       ctx: { audit: (e) => void events.push(e), fingerprintArgs: () => "fp-1" },
     });
@@ -548,7 +551,7 @@ describe("defineFlumpTool error and audit details", () => {
   });
 
   it("counts the bytes of the error text on the audit row of a failed call", async () => {
-    const events: McpAuditEvent[] = [];
+    const events: Array<McpAuditEvent> = [];
     const { call } = await connect(
       def({
         handler: () => {
@@ -565,7 +568,7 @@ describe("defineFlumpTool error and audit details", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
     try {
-      const events: McpAuditEvent[] = [];
+      const events: Array<McpAuditEvent> = [];
       const { call } = await connect(def(), { ctx: { audit: (e) => void events.push(e) } });
       await call({ n: 1 });
       await call({ n: -1 });

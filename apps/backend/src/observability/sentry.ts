@@ -63,7 +63,9 @@ export function resolveTracesSampleRate(env: Env): number {
   const raw = env.SENTRY_TRACES_SAMPLE_RATE?.trim();
   if (raw) {
     const rate = Number(raw);
-    if (Number.isFinite(rate) && rate >= 0 && rate <= 1) return rate;
+    if (Number.isFinite(rate) && rate >= 0 && rate <= 1) {
+      return rate;
+    }
   }
   return env.NODE_ENV?.trim() === "production" ? PRODUCTION_TRACES_SAMPLE_RATE : 0;
 }
@@ -83,11 +85,13 @@ const TRANSACTION_KEYS = [
   "sdk",
 ] as const;
 
-function pick(source: Json, keys: readonly string[]): Json {
+function pick(source: Json, keys: ReadonlyArray<string>): Json {
   const out: Json = {};
   for (const key of keys) {
     const value = source[key];
-    if (value !== undefined && (typeof value !== "object" || key === "sdk")) out[key] = value;
+    if (value !== undefined && (typeof value !== "object" || key === "sdk")) {
+      out[key] = value;
+    }
   }
   return out;
 }
@@ -99,7 +103,9 @@ function pick(source: Json, keys: readonly string[]): Json {
  * `extra`, breadcrumbs, measurements and child spans (which could carry SQL or URLs).
  */
 export function scrubTransaction(event: Json): Json | null {
-  if (event.type !== "transaction") return null;
+  if (event.type !== "transaction") {
+    return null;
+  }
   const contexts = isObject(event.contexts) ? event.contexts : {};
   const trace = isObject(contexts.trace) ? contexts.trace : {};
   const traceData = isObject(trace.data) ? trace.data : {};
@@ -125,7 +131,9 @@ export function scrubTransaction(event: Json): Json | null {
 /** Initialises Sentry. Returns false (and does nothing) without a DSN. */
 export function initSentry(env: Env): boolean {
   const dsn = env.SENTRY_DSN?.trim();
-  if (!dsn) return false;
+  if (!dsn) {
+    return false;
+  }
 
   Sentry.init({
     dsn,
@@ -185,6 +193,8 @@ export function initSentry(env: Env): boolean {
       }),
   });
 
-  if (env.SENTRY_SELFTEST_ON_BOOT === "1") Sentry.captureMessage(SELFTEST_MESSAGE);
+  if (env.SENTRY_SELFTEST_ON_BOOT === "1") {
+    Sentry.captureMessage(SELFTEST_MESSAGE);
+  }
   return true;
 }

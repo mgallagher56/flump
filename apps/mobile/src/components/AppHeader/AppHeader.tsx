@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { type LayoutChangeEvent, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
+import type { LayoutChangeEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BACK, OPEN_MENU } from "../../copy/navigation";
 import { setScrollingTitle } from "../../navigation/scrollingTitle";
@@ -7,7 +8,8 @@ import { useTheme, useThemeChoice } from "../../theme/ThemeProvider";
 import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
 import { Icon } from "../Icon";
 import { OrbGroup } from "../OrbGroup";
-import { type OrbArea, orbsFit, showsOrbs } from "../OrbGroup/OrbGroup.styles";
+import { orbsFit, showsOrbs } from "../OrbGroup/OrbGroup.styles";
+import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { ThemeCycleButton } from "../ThemeCycleButton";
@@ -57,18 +59,26 @@ export function AppHeader({ title, onOpenMenu, onBack, orbArea, routeKey }: AppH
     title !== "" &&
     (textScale >= LARGE_TEXT_SCALE || tooTallFor === fitKey);
   useEffect(() => {
-    if (routeKey === undefined) return;
+    if (routeKey === undefined) {
+      return;
+    }
     setScrollingTitle(routeKey, titleScrolls ? title : null);
   }, [routeKey, title, titleScrolls]);
   useEffect(
     () => () => {
-      if (routeKey !== undefined) setScrollingTitle(routeKey, null);
+      if (routeKey !== undefined) {
+        setScrollingTitle(routeKey, null);
+      }
     },
     [routeKey],
   );
   const onLayout = (event: LayoutChangeEvent) => {
-    if (titleScrolls || routeKey === undefined) return;
-    if (event.nativeEvent.layout.height > height * HEADER_MAX_SHARE) setTooTallFor(fitKey);
+    if (titleScrolls || routeKey === undefined) {
+      return;
+    }
+    if (event.nativeEvent.layout.height > height * HEADER_MAX_SHARE) {
+      setTooTallFor(fitKey);
+    }
   };
   const titleWidth = width - 2 * theme.spacing["page.gutter.sm"];
   const orbs =

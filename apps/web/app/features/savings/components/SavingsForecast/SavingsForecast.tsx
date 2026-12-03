@@ -22,7 +22,8 @@ import {
   useTableSort,
   xTickAnchor,
 } from "@repo/ui";
-import { type FC, type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC, ReactNode } from "react";
 import {
   Line,
   LineChart,
@@ -123,12 +124,14 @@ export function forecastOutcomeText(
   payRiseMonthly = 0,
 ): string {
   const result = runProjection(values, startingBalance, payRiseMonthly);
-  if (result.flat) return FORECAST_PROMPT;
+  if (result.flat) {
+    return FORECAST_PROMPT;
+  }
   return `${formatEstimate(result.final)} in ${formatYears(values.years)}`;
 }
 
 /** The year-by-year balances, in year order until a header sorts them. A schedule: no filter. */
-const BalanceByYearTable: FC<{ rows: readonly { label: string; balance: number }[] }> = ({
+const BalanceByYearTable: FC<{ rows: ReadonlyArray<{ label: string; balance: number }> }> = ({
   rows,
 }) => {
   const { sortedRows, getSortProps } = useTableSort({

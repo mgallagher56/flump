@@ -11,9 +11,11 @@ function engineSources(): Map<string, string> {
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir)) {
       const path = join(dir, entry);
-      if (statSync(path).isDirectory()) walk(path);
-      else if (/\.tsx?$/.test(entry))
+      if (statSync(path).isDirectory()) {
+        walk(path);
+      } else if (/\.tsx?$/.test(entry)) {
         out.set(relative(engineRoot, path), readFileSync(path, "utf8"));
+      }
     }
   };
   walk(engineRoot);

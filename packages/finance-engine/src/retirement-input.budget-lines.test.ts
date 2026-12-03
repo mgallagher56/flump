@@ -46,7 +46,7 @@ describe("retirementBudgetLines", () => {
   });
 
   it("leaves out a line linked to a savings account, even when filed under another category", () => {
-    const accounts: RawAccount[] = [
+    const accounts: Array<RawAccount> = [
       { id: "isa", name: "Stocks ISA", type: "ISA", balance: 5000, monthlyContribution: 250 },
     ];
     const lines = retirementBudgetLines(
@@ -58,7 +58,7 @@ describe("retirementBudgetLines", () => {
 
   it("keeps a linked debt line as a spending line at the loan's payment", () => {
     // A sole loan: the £360 payment in full, keyed by the stored row's id.
-    const accounts: RawAccount[] = [
+    const accounts: Array<RawAccount> = [
       { id: "car", name: "Car loan", type: "Loan", balance: -6000, monthlyContribution: 360 },
     ];
     const lines = retirementBudgetLines(
@@ -103,10 +103,13 @@ describe("buildRetirementPlanInput: target from budget lines", () => {
       accounts: [],
       budgetEntries: [food],
     });
-    if (!result.ok) throw new Error("expected a built input");
+    if (!result.ok) {
+      throw new Error("expected a built input");
+    }
     const target = result.input.target;
-    if (typeof target !== "object" || target?.kind !== "budget")
+    if (typeof target !== "object" || target?.kind !== "budget") {
       throw new Error("expected a budget target");
+    }
     expect(target.lines.map((l) => [l.id, l.status])).toEqual([["food", "continues"]]);
   });
 
@@ -121,10 +124,13 @@ describe("buildRetirementPlanInput: target from budget lines", () => {
         entry({ id: "food", category: "food", amount: 520, ownership: "joint", sharePercent: 50 }),
       ],
     });
-    if (!result.ok) throw new Error("expected a built input");
+    if (!result.ok) {
+      throw new Error("expected a built input");
+    }
     const target = result.input.target;
-    if (typeof target !== "object" || target?.kind !== "budget")
+    if (typeof target !== "object" || target?.kind !== "budget") {
       throw new Error("expected a budget target");
+    }
     const totals = calculateTargetFromBudgetLines(target.lines);
     expect(totals.monthlyAmount).toBe(260);
     expect(totals.yearlyAmount).toBe(3120);
@@ -138,7 +144,9 @@ describe("buildRetirementPlanInput: target from budget lines", () => {
       accounts: [],
       budgetEntries: [entry({ id: "sav", category: "savings", amount: 200 })],
     });
-    if (!result.ok) throw new Error("expected a built input");
+    if (!result.ok) {
+      throw new Error("expected a built input");
+    }
     expect(result.input.target).toBeNull();
   });
 });

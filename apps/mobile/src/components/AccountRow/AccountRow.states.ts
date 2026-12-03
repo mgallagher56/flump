@@ -9,7 +9,7 @@ export const accountRowStates = {
   jointDebt: {
     name: "Residential mortgage",
     typeLine: "Mortgage · Joint, 50%",
-    balance: 93000,
+    balance: 93_000,
     onPress: noop,
   },
   overdrawn: { name: "Current account", typeLine: null, balance: 350, onPress: noop },
@@ -32,7 +32,7 @@ export const accountRowStates = {
   longName: {
     name: "Stocks and shares ISA with a much longer name than most",
     typeLine: "Stocks and shares ISA",
-    balance: 15500,
+    balance: 15_500,
     onPress: noop,
   },
 } satisfies Record<string, AccountRowProps>;

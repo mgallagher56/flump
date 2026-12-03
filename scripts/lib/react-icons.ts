@@ -8,7 +8,7 @@ const DYNAMIC_IMPORT = /\b(?:import|require)\(\s*["']react-icons(?:\/[\w-]+)?["'
 
 export function countReactIconsImports(source: string): number {
   // Strip comments so a mention in prose does not count.
-  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  const code = source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/(^|[^:])\/\/.*$/gm, "$1");
   return (
     (code.match(IMPORT_FROM)?.length ?? 0) +
     (code.match(BARE_IMPORT)?.length ?? 0) +

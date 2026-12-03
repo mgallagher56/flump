@@ -5,7 +5,8 @@
  * of `formatMoney` / `formatNumber` as the same string. If `Money` changes its output, this fails
  * and the shared fixture (and so every platform) changes with it.
  */
-import { FORMAT_FIXTURES, type FormatCase } from "@flump/format/fixtures";
+import { FORMAT_FIXTURES } from "@flump/format/fixtures";
+import type { FormatCase } from "@flump/format/fixtures";
 import { describe, expect, it } from "vite-plus/test";
 import { formatMoney, formatNumber, isKnownNumber } from "./primitives/Money/Money";
 
@@ -20,7 +21,9 @@ function viaMoney(c: Pinned): string {
   const [value] = c.args;
   const placeholder =
     (c.fn === "formatPercent" ? c.args[1]?.placeholder : c.args[2]?.placeholder) ?? NOT_SET;
-  if (!isKnownNumber(value)) return placeholder;
+  if (!isKnownNumber(value)) {
+    return placeholder;
+  }
   switch (c.fn) {
     case "formatCurrency":
       return formatMoney(value, {

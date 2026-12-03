@@ -3,9 +3,8 @@ import {
   getMonthsForTaxYear,
   getRecordValueForMonth,
   SUPPORTED_UK_TAX_YEARS,
-  type TaxRecord,
-  type UkTaxYear,
 } from "@flump/finance-engine";
+import type { TaxRecord, UkTaxYear } from "@flump/finance-engine";
 import { z } from "zod";
 import { defaultTaxYear } from "../../assumptions.js";
 import type { ToolOutput } from "../../envelope.js";
@@ -27,9 +26,11 @@ type Assumption = NonNullable<ToolOutput<unknown>["assumptions"]>[number];
 /** The requested year, or the current one, plus an assumption when the engine lags the calendar. */
 export function resolveTaxYear(requested: UkTaxYear | undefined): {
   taxYear: UkTaxYear;
-  assumptions: Assumption[];
+  assumptions: Array<Assumption>;
 } {
-  if (requested) return { taxYear: requested, assumptions: [] };
+  if (requested) {
+    return { taxYear: requested, assumptions: [] };
+  }
   const fallback = defaultTaxYear();
   return {
     taxYear: fallback.taxYear,
@@ -39,7 +40,7 @@ export function resolveTaxYear(requested: UkTaxYear | undefined): {
 
 /** The tax year's months ("YYYY-MM", April to March) and its first and last day. */
 export function taxYearMonths(taxYear: string): {
-  months: string[];
+  months: Array<string>;
   fromDate: string;
   toDate: string;
 } {
@@ -51,7 +52,7 @@ export function taxYearMonths(taxYear: string): {
 export async function loadTaxYearRecords(
   ctx: McpServerContext,
   taxYear: string,
-): Promise<{ months: string[]; records: TaxRecord[] }> {
+): Promise<{ months: Array<string>; records: Array<TaxRecord> }> {
   const { months, fromDate, toDate } = taxYearMonths(taxYear);
   const rows = await ctx.dataProvider.getTaxRecords(ctx.token.userId, { fromDate, toDate });
   return { months, records: rows.map(asEngineRecord) };
@@ -71,12 +72,14 @@ function asEngineRecord(r: McpTaxRecord): TaxRecord {
 }
 
 /** A record's value in each month of the year, by the engine's own month rule. */
-export function monthlyValues(record: TaxRecord, months: readonly string[]): number[] {
+export function monthlyValues(record: TaxRecord, months: ReadonlyArray<string>): Array<number> {
   return months.map((m) => getRecordValueForMonth(record, m));
 }
 
 export function safeSource(source: string): TaxSourceId | "other" {
-  return (TAX_SOURCES as readonly string[]).includes(source) ? (source as TaxSourceId) : "other";
+  return (TAX_SOURCES as ReadonlyArray<string>).includes(source)
+    ? (source as TaxSourceId)
+    : "other";
 }
 
 export function safeCategory(category: string): string {

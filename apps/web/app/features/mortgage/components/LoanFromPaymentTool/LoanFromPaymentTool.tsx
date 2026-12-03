@@ -2,8 +2,8 @@ import {
   calculateBudgetLoanEstimate,
   isMortgageRateTableStale,
   MORTGAGE_RATE_TABLE_AS_OF,
-  type PropertyPriceTaxAnswers,
 } from "@flump/finance-engine";
+import type { PropertyPriceTaxAnswers } from "@flump/finance-engine";
 import {
   Button,
   CurrencyInput,
@@ -15,7 +15,8 @@ import {
   SliderField,
 } from "@repo/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { type FC, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { formatEstimate } from "~/utils/roundEstimate";
 import {

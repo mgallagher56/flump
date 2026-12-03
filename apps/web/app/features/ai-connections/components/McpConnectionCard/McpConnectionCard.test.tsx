@@ -1,12 +1,8 @@
 import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import {
-  HOW_TO_CONNECT_STEPS,
-  HOW_TO_CONNECT_TITLE,
-  McpConnectionCard,
-  type McpTokenItem,
-} from "./McpConnectionCard";
+import { HOW_TO_CONNECT_STEPS, HOW_TO_CONNECT_TITLE, McpConnectionCard } from "./McpConnectionCard";
+import type { McpTokenItem } from "./McpConnectionCard";
 
 // Sample values only, built at runtime with no entropy: never a real token.
 const SAMPLE_TOKEN = `flump_pat_${"x".repeat(32)}`;

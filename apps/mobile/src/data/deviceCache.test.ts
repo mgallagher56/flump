@@ -4,7 +4,7 @@
  * seals and opens correctly is checked on a device (the coordinator's emulator check); the cipher
  * behaviour in `cacheStore.test.ts` runs on a Node stand-in.
  */
-const mockCalls: string[] = [];
+const mockCalls: Array<string> = [];
 const mockFiles = new Map<string, string>();
 
 jest.mock("expo-file-system/legacy", () => ({
@@ -19,7 +19,9 @@ jest.mock("expo-file-system/legacy", () => ({
   }),
   readAsStringAsync: jest.fn(async (uri: string) => {
     const text = mockFiles.get(uri);
-    if (text === undefined) throw new Error("missing");
+    if (text === undefined) {
+      throw new Error("missing");
+    }
     return text;
   }),
   deleteAsync: jest.fn(async (uri: string) => {
@@ -29,8 +31,12 @@ jest.mock("expo-file-system/legacy", () => ({
   moveAsync: jest.fn(async ({ from, to }: { from: string; to: string }) => {
     mockCalls.push(`move ${from} -> ${to}`);
     const text = mockFiles.get(from);
-    if (text === undefined) throw new Error("missing");
-    if (mockFiles.has(to)) throw new Error("exists");
+    if (text === undefined) {
+      throw new Error("missing");
+    }
+    if (mockFiles.has(to)) {
+      throw new Error("exists");
+    }
     mockFiles.set(to, text);
     mockFiles.delete(from);
   }),

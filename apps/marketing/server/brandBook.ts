@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import express, { type Router } from "express";
+import express from "express";
+import type { Router } from "express";
 
 /**
  * The brand book (docs/brand/BRAND-BOOK.html and docs/brand/assets) served at an unlisted address
@@ -39,7 +40,7 @@ interface BrandBookOptions {
  */
 export function brandBookRouter({ dir, cacheHtml }: BrandBookOptions): Router {
   const file = path.join(dir, BRAND_BOOK_FILE);
-  const cached = cacheHtml ? fs.readFileSync(file, "utf-8") : undefined;
+  const cached = cacheHtml ? fs.readFileSync(file, "utf8") : undefined;
   const router = express.Router({ strict: true });
 
   router.use(BRAND_BOOK_PATH, (_req, res, next) => {
@@ -59,7 +60,7 @@ export function brandBookRouter({ dir, cacheHtml }: BrandBookOptions): Router {
         next();
         return;
       }
-      html = fs.readFileSync(file, "utf-8");
+      html = fs.readFileSync(file, "utf8");
     }
     const nonceAttr = res.locals.nonce ? ` nonce="${res.locals.nonce}"` : "";
     res

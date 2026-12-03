@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { calculateUKTax, type TaxRecordFields } from "./tax-calculator.js";
+import { calculateUKTax } from "./tax-calculator.js";
+import type { TaxRecordFields } from "./tax-calculator.js";
 
 /**
  * Scottish taxpayers in the Self Assessment estimate (owner decision 7, audit slice 7).
@@ -59,7 +60,7 @@ describe("Scottish bands on non-savings income", () => {
     // Credit: 20% x the lowest of interest 3,000, profit 10,000 and income above the allowance
     //   37,430 = 600. Bill: 3,430.98 - 600 = 2,830.98. Total Income Tax 8,382.05.
     // England bands gave: 10,000 x 20% = 2,000, less 600 = 1,400.
-    const r = calculateUKTax("2026/27", rent("2026/27", 11000, 1000, 3000), 40000, 100, {
+    const r = calculateUKTax("2026/27", rent("2026/27", 11_000, 1000, 3000), 40_000, 100, {
       region: "SCOTLAND",
     });
     expect(r.payeTaxDue).toBeCloseTo(5551.07, 2);
@@ -75,7 +76,7 @@ describe("Scottish bands on non-savings income", () => {
     // With the rent: intermediate 16,171 x 21% = 3,395.91; higher 6,338 x 42% = 2,661.96.
     //   Total 537.13 + 2,418.80 + 3,395.91 + 2,661.96 = 9,013.80.
     // Rent before credit 3,430.98 (3,662 x 21% + 6,338 x 42%); credit 600; bill 2,830.98.
-    const r = calculateUKTax("2025/26", rent("2025/26", 11000, 1000, 3000), 40000, 100, {
+    const r = calculateUKTax("2025/26", rent("2025/26", 11_000, 1000, 3000), 40_000, 100, {
       region: "SCOTLAND",
     });
     expect(r.payeTaxDue).toBeCloseTo(5582.82, 2);
@@ -92,7 +93,7 @@ describe("Scottish bands on non-savings income", () => {
     const r = calculateUKTax(
       "2026/27",
       [record("2026/27", "savings", "savings_interest", "income", 2000)],
-      40000,
+      40_000,
       100,
       { region: "SCOTLAND" },
     );
@@ -114,7 +115,7 @@ describe("Scottish bands on non-savings income", () => {
     const r = calculateUKTax(
       "2026/27",
       [
-        ...rent("2026/27", 16570, 1000, 3000),
+        ...rent("2026/27", 16_570, 1000, 3000),
         record("2026/27", "savings", "savings_interest", "income", 6000),
       ],
       0,
@@ -131,7 +132,7 @@ describe("Scottish bands on non-savings income", () => {
     const r = calculateUKTax(
       "2025/26",
       [
-        ...rent("2025/26", 16570, 1000, 3000),
+        ...rent("2025/26", 16_570, 1000, 3000),
         record("2025/26", "savings", "savings_interest", "income", 6000),
       ],
       0,
@@ -143,9 +144,9 @@ describe("Scottish bands on non-savings income", () => {
 
   it("leaves England, Wales and Northern Ireland as before when no region is given", () => {
     // Salary 40,000, rent profit 10,000 at 20% = 2,000, credit 600: bill 1,400.
-    const r = calculateUKTax("2026/27", rent("2026/27", 11000, 1000, 3000), 40000, 100);
+    const r = calculateUKTax("2026/27", rent("2026/27", 11_000, 1000, 3000), 40_000, 100);
     expect(r.netAdditionalTaxToPay).toBe(1400);
-    const ewni = calculateUKTax("2026/27", rent("2026/27", 11000, 1000, 3000), 40000, 100, {
+    const ewni = calculateUKTax("2026/27", rent("2026/27", 11_000, 1000, 3000), 40_000, 100, {
       region: "ENGLAND_NI_WALES",
     });
     expect(ewni.netAdditionalTaxToPay).toBe(1400);
@@ -162,7 +163,7 @@ describe("a credit larger than all the tax left after PAYE", () => {
     //   s.26(1)(a), s.29(2)): 651.70 - 600 = 51.70.
     // PAYE took 81.70, so 30 was overpaid: an estimated repayment of 30, and nothing to pay.
     // The property allowance route (profit 2,000, no credit) costs 81.70 + 380 = 461.70.
-    const r = calculateUKTax("2026/27", rent("2026/27", 3000, 0, 3000), 13000, 100, {
+    const r = calculateUKTax("2026/27", rent("2026/27", 3000, 0, 3000), 13_000, 100, {
       region: "SCOTLAND",
     });
     expect(r.payeTaxDue).toBeCloseTo(81.7, 2);
@@ -174,7 +175,7 @@ describe("a credit larger than all the tax left after PAYE", () => {
   });
 
   it("is 0 when the bill is positive", () => {
-    const r = calculateUKTax("2026/27", rent("2026/27", 11000, 1000, 3000), 40000, 100, {
+    const r = calculateUKTax("2026/27", rent("2026/27", 11_000, 1000, 3000), 40_000, 100, {
       region: "SCOTLAND",
     });
     expect(r.estimatedRepayment).toBe(0);

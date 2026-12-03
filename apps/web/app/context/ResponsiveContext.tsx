@@ -1,12 +1,5 @@
-import {
-  createContext,
-  type FC,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import type { FC, ReactNode } from "react";
 import useIsMobile from "~/hooks/useIsMobile";
 
 export interface ResponsiveContextValue {

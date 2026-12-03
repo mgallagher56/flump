@@ -43,7 +43,9 @@ if (malformed.length > 0) {
 
 const views = renderViews(map);
 mkdirSync(outDir, { recursive: true });
-for (const [name, text] of Object.entries(views)) writeFileSync(join(outDir, name), text);
+for (const [name, text] of Object.entries(views)) {
+  writeFileSync(join(outDir, name), text);
+}
 // Biome formats every Markdown file in the repo; the check formats the same way before comparing.
 const format = spawnSync("bunx", ["biome", "format", "--write", outDir], { cwd: root });
 if (format.status !== 0) {

@@ -228,7 +228,7 @@ describe("E34 Slice 1: joint account & mortgage share helpers", () => {
     it("counts none of the balance, payment or interest rather than half", () => {
       const joint0 = { type: "Saving", ownership: "joint", sharePercent: 0 } as const;
       expect(applyAccountShare(280_000, { ...joint0, type: "Mortgage" })).toBe(0);
-      expect(applyAccountShare(-1_200, { ...joint0, type: "Current" })).toBe(0);
+      expect(applyAccountShare(-1200, { ...joint0, type: "Current" })).toBe(0);
       expect(splitJointSavingsInterest(400, joint0)).toBe(0);
       expect(resolveAccountSharePercent({ ...joint0, sharePercent: "0" })).toBe(0);
     });
@@ -238,7 +238,7 @@ describe("E34 Slice 1: joint account & mortgage share helpers", () => {
     it("scales balances and monthly payments for joint accounts", () => {
       expect(applyAccountShare(280_000, { type: "Mortgage", ownership: "joint" })).toBe(140_000);
       expect(
-        applyAccountShare(1_450, { type: "Mortgage", ownership: "joint", sharePercent: 60 }),
+        applyAccountShare(1450, { type: "Mortgage", ownership: "joint", sharePercent: 60 }),
       ).toBe(870);
       expect(
         applyAccountShare(100, { type: "Saving", ownership: "joint", sharePercent: 33.33 }),
@@ -284,13 +284,13 @@ describe("E34 Slice 1: joint account & mortgage share helpers", () => {
 
   describe("splitJointSavingsInterest", () => {
     it("splits joint savings interest 50/50 by default for Personal Savings Allowance", () => {
-      expect(splitJointSavingsInterest(1_200, { type: "Saving", ownership: "joint" })).toBe(600);
-      expect(splitJointSavingsInterest(1_200, { ownership: "joint" })).toBe(600);
+      expect(splitJointSavingsInterest(1200, { type: "Saving", ownership: "joint" })).toBe(600);
+      expect(splitJointSavingsInterest(1200, { ownership: "joint" })).toBe(600);
     });
 
     it("allows overriding the joint savings interest split", () => {
       expect(
-        splitJointSavingsInterest(1_200, {
+        splitJointSavingsInterest(1200, {
           type: "Savings",
           ownership: "joint",
           sharePercent: 75,
@@ -299,23 +299,23 @@ describe("E34 Slice 1: joint account & mortgage share helpers", () => {
     });
 
     it("counts 100% of sole savings interest", () => {
-      expect(splitJointSavingsInterest(1_200, { type: "Saving", ownership: "sole" })).toBe(1_200);
-      expect(splitJointSavingsInterest(1_200)).toBe(1_200);
+      expect(splitJointSavingsInterest(1200, { type: "Saving", ownership: "sole" })).toBe(1200);
+      expect(splitJointSavingsInterest(1200)).toBe(1200);
     });
 
     it("returns 0 taxable interest for ISAs (by type or name) and pensions", () => {
-      expect(splitJointSavingsInterest(1_200, { type: "Cash ISA", ownership: "sole" })).toBe(0);
+      expect(splitJointSavingsInterest(1200, { type: "Cash ISA", ownership: "sole" })).toBe(0);
       expect(
-        splitJointSavingsInterest(1_200, {
+        splitJointSavingsInterest(1200, {
           name: "Cash ISA",
           type: "Saving",
           ownership: "joint",
         }),
       ).toBe(0);
       expect(
-        splitJointSavingsInterest(1_200, { type: "Saving", isIsa: true, ownership: "joint" }),
+        splitJointSavingsInterest(1200, { type: "Saving", isIsa: true, ownership: "joint" }),
       ).toBe(0);
-      expect(splitJointSavingsInterest(1_200, { type: "SIPP", ownership: "sole" })).toBe(0);
+      expect(splitJointSavingsInterest(1200, { type: "SIPP", ownership: "sole" })).toBe(0);
     });
 
     it("returns 0 for zero, negative or non-finite interest amounts", () => {
@@ -385,7 +385,7 @@ describe("E34 Slice 1: joint account & mortgage share helpers", () => {
           balance: -280_000,
           ownership: "joint",
           sharePercent: 50,
-          monthlyContribution: 1_500,
+          monthlyContribution: 1500,
         },
         {
           id: "isa",

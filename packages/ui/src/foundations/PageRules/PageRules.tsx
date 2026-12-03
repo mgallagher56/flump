@@ -26,7 +26,7 @@ export interface PageRule {
 }
 
 /** P1 to P13 from the E16 polish plan, section 3, each with one good and one bad example. */
-export const PAGE_RULES: readonly PageRule[] = [
+export const PAGE_RULES: ReadonlyArray<PageRule> = [
   {
     id: "P1",
     title: "Number budget",

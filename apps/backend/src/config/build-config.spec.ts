@@ -7,7 +7,7 @@ const backendRoot = resolve(__dirname, "../..");
 /** tsconfig files are JSONC: drop whole-line comments before JSON.parse. */
 function readJsonc<T>(file: string): T {
   const text = readFileSync(resolve(backendRoot, file), "utf8");
-  return JSON.parse(text.replace(/^\s*\/\/.*$/gm, "")) as T;
+  return JSON.parse(text.replaceAll(/^\s*\/\/.*$/gm, "")) as T;
 }
 
 // Static guard: after `bun run build` in apps/backend, `find dist -path '*testing*'` must be empty.
@@ -18,14 +18,14 @@ describe("production build config", () => {
   });
 
   it("excludes test-support code and specs from the emit", () => {
-    const config = readJsonc<{ extends: string; exclude: string[] }>("tsconfig.build.json");
+    const config = readJsonc<{ extends: string; exclude: Array<string> }>("tsconfig.build.json");
     expect(config.extends).toBe("./tsconfig.json");
     expect(config.exclude).toContain("src/**/testing/**");
     expect(config.exclude).toContain("src/**/*.spec.ts");
   });
 
   it("keeps type-checking configs broad enough to cover the testing helpers", () => {
-    const base = readJsonc<{ exclude?: string[] }>("tsconfig.json");
+    const base = readJsonc<{ exclude?: Array<string> }>("tsconfig.json");
     expect(base.exclude ?? []).not.toContain("src/**/testing/**");
   });
 });

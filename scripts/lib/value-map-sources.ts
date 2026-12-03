@@ -23,7 +23,7 @@ interface EntityColumn {
 export interface EntityInfo {
   className: string;
   table: string;
-  columns: EntityColumn[];
+  columns: Array<EntityColumn>;
 }
 
 const COLUMN_DECORATOR =
@@ -32,12 +32,17 @@ const COLUMN_DECORATOR =
 const parse = (file: string, source: string) =>
   ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 
-const decoratorCall = (node: ts.Node): { name: string; args: readonly ts.Expression[] }[] =>
+const decoratorCall = (
+  node: ts.Node,
+): Array<{ name: string; args: ReadonlyArray<ts.Expression> }> =>
   (ts.canHaveDecorators(node) ? (ts.getDecorators(node) ?? []) : []).flatMap((d) => {
     const e = d.expression;
-    if (ts.isCallExpression(e) && ts.isIdentifier(e.expression))
+    if (ts.isCallExpression(e) && ts.isIdentifier(e.expression)) {
       return [{ name: e.expression.text, args: e.arguments }];
-    if (ts.isIdentifier(e)) return [{ name: e.text, args: [] }];
+    }
+    if (ts.isIdentifier(e)) {
+      return [{ name: e.text, args: [] }];
+    }
     return [];
   });
 
@@ -47,8 +52,9 @@ const stringProp = (obj: ts.ObjectLiteralExpression, key: string): string | unde
       ts.isPropertyAssignment(p) &&
       propName(p.name) === key &&
       ts.isStringLiteralLike(p.initializer)
-    )
+    ) {
       return p.initializer.text;
+    }
   }
   return undefined;
 };
@@ -57,23 +63,30 @@ const propName = (name: ts.PropertyName): string | undefined =>
   ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : undefined;
 
 /** Reads every `@Entity("table")` class in one entity file. */
-export function readEntities(file: string, source: string): EntityInfo[] {
-  const out: EntityInfo[] = [];
+export function readEntities(file: string, source: string): Array<EntityInfo> {
+  const out: Array<EntityInfo> = [];
   const visit = (node: ts.Node) => {
     if (ts.isClassDeclaration(node) && node.name) {
       const entity = decoratorCall(node).find((d) => d.name === "Entity");
       if (entity) {
         const first = entity.args[0];
         const table = first && ts.isStringLiteralLike(first) ? first.text : node.name.text;
-        const columns: EntityColumn[] = [];
+        const columns: Array<EntityColumn> = [];
         for (const member of node.members) {
-          if (!ts.isPropertyDeclaration(member)) continue;
+          if (!ts.isPropertyDeclaration(member)) {
+            continue;
+          }
           const property = propName(member.name);
           const col = decoratorCall(member).find((d) => COLUMN_DECORATOR.test(d.name));
-          if (!property || !col) continue;
+          if (!property || !col) {
+            continue;
+          }
           let column = property;
-          for (const arg of col.args)
-            if (ts.isObjectLiteralExpression(arg)) column = stringProp(arg, "name") ?? column;
+          for (const arg of col.args) {
+            if (ts.isObjectLiteralExpression(arg)) {
+              column = stringProp(arg, "name") ?? column;
+            }
+          }
           columns.push({ property, column });
         }
         out.push({ className: node.name.text, table, columns });
@@ -113,29 +126,37 @@ export interface RegistryValueMap {
  * user-data-registry.ts. A spread (`...TECHNICAL_COLUMNS`) of a top-level object constant in the
  * same file is followed.
  */
-export function readRegistry(file: string, source: string): RegistryValueMap[] {
+export function readRegistry(file: string, source: string): Array<RegistryValueMap> {
   const sf = parse(file, source);
   const constants = new Map<string, ts.ObjectLiteralExpression>();
   for (const stmt of sf.statements) {
-    if (!ts.isVariableStatement(stmt)) continue;
+    if (!ts.isVariableStatement(stmt)) {
+      continue;
+    }
     for (const decl of stmt.declarationList.declarations) {
       let init = decl.initializer;
-      while (init && (ts.isAsExpression(init) || ts.isSatisfiesExpression(init)))
+      while (init && (ts.isAsExpression(init) || ts.isSatisfiesExpression(init))) {
         init = init.expression;
-      if (ts.isIdentifier(decl.name) && init && ts.isObjectLiteralExpression(init))
+      }
+      if (ts.isIdentifier(decl.name) && init && ts.isObjectLiteralExpression(init)) {
         constants.set(decl.name.text, init);
+      }
     }
   }
   const strings = new Map<string, string>();
   for (const stmt of sf.statements) {
-    if (!ts.isVariableStatement(stmt)) continue;
-    for (const decl of stmt.declarationList.declarations)
+    if (!ts.isVariableStatement(stmt)) {
+      continue;
+    }
+    for (const decl of stmt.declarationList.declarations) {
       if (
         ts.isIdentifier(decl.name) &&
         decl.initializer &&
         ts.isStringLiteralLike(decl.initializer)
-      )
+      ) {
         strings.set(decl.name.text, decl.initializer.text);
+      }
+    }
   }
   const stringValue = (e: ts.Expression): string | undefined =>
     ts.isStringLiteralLike(e) ? e.text : ts.isIdentifier(e) ? strings.get(e.text) : undefined;
@@ -143,17 +164,21 @@ export function readRegistry(file: string, source: string): RegistryValueMap[] {
     for (const p of obj.properties) {
       if (ts.isSpreadAssignment(p) && ts.isIdentifier(p.expression)) {
         const target = constants.get(p.expression.text);
-        if (target) keysOf(target, into);
+        if (target) {
+          keysOf(target, into);
+        }
       } else if (ts.isPropertyAssignment(p)) {
         const key = propName(p.name);
-        if (key) into.set(key, stringValue(p.initializer));
+        if (key) {
+          into.set(key, stringValue(p.initializer));
+        }
       } else if (ts.isShorthandPropertyAssignment(p)) {
         into.set(p.name.text, undefined);
       }
     }
   };
 
-  const out: RegistryValueMap[] = [];
+  const out: Array<RegistryValueMap> = [];
   const visit = (node: ts.Node) => {
     if (
       ts.isCallExpression(node) &&
@@ -166,11 +191,16 @@ export function readRegistry(file: string, source: string): RegistryValueMap[] {
       let entity: string | undefined;
       let valueMap: ts.ObjectLiteralExpression | undefined;
       for (const p of obj.properties) {
-        if (!ts.isPropertyAssignment(p)) continue;
+        if (!ts.isPropertyAssignment(p)) {
+          continue;
+        }
         const key = propName(p.name);
-        if (key === "entity" && ts.isIdentifier(p.initializer)) entity = p.initializer.text;
-        if (key === "valueMap" && ts.isObjectLiteralExpression(p.initializer))
+        if (key === "entity" && ts.isIdentifier(p.initializer)) {
+          entity = p.initializer.text;
+        }
+        if (key === "valueMap" && ts.isObjectLiteralExpression(p.initializer)) {
           valueMap = p.initializer;
+        }
       }
       if (entity) {
         const entry: RegistryValueMap = {
@@ -180,14 +210,18 @@ export function readRegistry(file: string, source: string): RegistryValueMap[] {
           present: valueMap !== undefined,
           listsColumns: true,
         };
-        let columns: string[] | undefined;
+        let columns: Array<string> | undefined;
         for (const p of valueMap?.properties ?? []) {
-          if (!ts.isPropertyAssignment(p)) continue;
+          if (!ts.isPropertyAssignment(p)) {
+            continue;
+          }
           const key = propName(p.name);
-          if (key === "noUserFacts" && ts.isStringLiteralLike(p.initializer))
+          if (key === "noUserFacts" && ts.isStringLiteralLike(p.initializer)) {
             entry.noUserFacts = p.initializer.text;
-          if (key === "columns" && ts.isArrayLiteralExpression(p.initializer))
+          }
+          if (key === "columns" && ts.isArrayLiteralExpression(p.initializer)) {
             columns = p.initializer.elements.filter(ts.isStringLiteralLike).map((e) => e.text);
+          }
           if (
             (key === "facts" || key === "notFacts") &&
             ts.isObjectLiteralExpression(p.initializer)
@@ -195,14 +229,19 @@ export function readRegistry(file: string, source: string): RegistryValueMap[] {
             const keys = new Map<string, string | undefined>();
             keysOf(p.initializer, keys);
             for (const [prop, value] of keys) {
-              if (key === "notFacts") entry.notFacts.set(prop, value);
-              else entry.facts.set(prop, value ?? "");
+              if (key === "notFacts") {
+                entry.notFacts.set(prop, value);
+              } else {
+                entry.facts.set(prop, value ?? "");
+              }
             }
           }
         }
         if (entry.noUserFacts !== undefined) {
           entry.listsColumns = columns !== undefined;
-          for (const column of columns ?? []) entry.notFacts.set(column, entry.noUserFacts);
+          for (const column of columns ?? []) {
+            entry.notFacts.set(column, entry.noUserFacts);
+          }
         }
         out.push(entry);
       }
@@ -228,18 +267,29 @@ export function blankComments(file: string, source: string): string {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
   const ranges = new Map<number, number>();
   const collect = (pos: number) => {
-    for (const r of ts.getLeadingCommentRanges(source, pos) ?? []) ranges.set(r.pos, r.end);
-    for (const r of ts.getTrailingCommentRanges(source, pos) ?? []) ranges.set(r.pos, r.end);
+    for (const r of ts.getLeadingCommentRanges(source, pos) ?? []) {
+      ranges.set(r.pos, r.end);
+    }
+    for (const r of ts.getTrailingCommentRanges(source, pos) ?? []) {
+      ranges.set(r.pos, r.end);
+    }
   };
   const visit = (node: ts.Node) => {
     collect(node.getFullStart());
     collect(node.getEnd());
-    for (const child of node.getChildren(sf)) visit(child);
+    for (const child of node.getChildren(sf)) {
+      visit(child);
+    }
   };
   visit(sf);
   const chars = source.split("");
-  for (const [from, to] of ranges)
-    for (let i = from; i < to; i++) if (chars[i] !== "\n") chars[i] = " ";
+  for (const [from, to] of ranges) {
+    for (let i = from; i < to; i++) {
+      if (chars[i] !== "\n") {
+        chars[i] = " ";
+      }
+    }
+  }
   return chars.join("");
 }
 
@@ -255,11 +305,18 @@ export function declaredNames(file: string, source: string): Set<string> {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
   const names = new Set<string>();
   const addName = (name: ts.Node | undefined) => {
-    if (!name) return;
-    if (ts.isIdentifier(name) || ts.isStringLiteralLike(name) || ts.isPrivateIdentifier(name))
+    if (!name) {
+      return;
+    }
+    if (ts.isIdentifier(name) || ts.isStringLiteralLike(name) || ts.isPrivateIdentifier(name)) {
       names.add(name.text);
-    else if (ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name))
-      for (const el of name.elements) if (ts.isBindingElement(el)) addName(el.name);
+    } else if (ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name)) {
+      for (const el of name.elements) {
+        if (ts.isBindingElement(el)) {
+          addName(el.name);
+        }
+      }
+    }
   };
   const visit = (node: ts.Node) => {
     if (
@@ -277,16 +334,22 @@ export function declaredNames(file: string, source: string): Set<string> {
       ts.isSetAccessorDeclaration(node) ||
       ts.isPropertySignature(node) ||
       ts.isMethodSignature(node)
-    )
+    ) {
       addName(node.name);
+    }
     if (
       ts.isExportDeclaration(node) &&
       node.moduleSpecifier &&
       node.exportClause &&
       ts.isNamedExports(node.exportClause)
-    )
-      for (const el of node.exportClause.elements) addName(el.name);
-    if (ts.isStringLiteralLike(node)) names.add(node.text);
+    ) {
+      for (const el of node.exportClause.elements) {
+        addName(el.name);
+      }
+    }
+    if (ts.isStringLiteralLike(node)) {
+      names.add(node.text);
+    }
     ts.forEachChild(node, visit);
   };
   visit(sf);
@@ -316,12 +379,13 @@ export interface FoundKey {
 }
 
 /** `const NAME = "literal"` (exported or not) in one file: the names a storage call may use. */
-export function stringConstants(source: string): Map<string, string[]> {
-  const out = new Map<string, string[]>();
+export function stringConstants(source: string): Map<string, Array<string>> {
+  const out = new Map<string, Array<string>>();
   for (const m of source.matchAll(
     /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::\s*string\s*)?=\s*(["'`])([^"'`$\\\n]*)\2/g,
-  ))
+  )) {
     out.set(m[1], [...(out.get(m[1]) ?? []), m[3]]);
+  }
   return out;
 }
 
@@ -343,16 +407,24 @@ function importedValues(
   file: string,
   code: string,
   name: string,
-  shared: ReadonlyMap<string, SharedConstant[]>,
-): string[] {
+  shared: ReadonlyMap<string, Array<SharedConstant>>,
+): Array<string> {
   const candidates = shared.get(name) ?? [];
   let spec: string | undefined;
-  for (const m of code.matchAll(IMPORT_NAMED))
-    if (m[1].split(",").some((part) => part.trim().replace(/^type\s+/, "") === name)) spec = m[2];
+  for (const m of code.matchAll(IMPORT_NAMED)) {
+    if (m[1].split(",").some((part) => part.trim().replace(/^type\s+/, "") === name)) {
+      spec = m[2];
+    }
+  }
   let target: string | undefined;
-  if (spec?.startsWith(".")) target = posix.normalize(posix.join(posix.dirname(file), spec));
-  else if (spec?.startsWith("~/")) target = `apps/web/app/${spec.slice(2)}`;
-  if (!target) return candidates.map((c) => c.value);
+  if (spec?.startsWith(".")) {
+    target = posix.normalize(posix.join(posix.dirname(file), spec));
+  } else if (spec?.startsWith("~/")) {
+    target = `apps/web/app/${spec.slice(2)}`;
+  }
+  if (!target) {
+    return candidates.map((c) => c.value);
+  }
   const stem = (path: string) => path.replace(/\.tsx?$/, "").replace(/\/index$/, "");
   return candidates.filter((c) => stem(c.file) === stem(target)).map((c) => c.value);
 }
@@ -379,27 +451,40 @@ const STORAGE_CALL =
 export function findStorageKeys(
   file: string,
   source: string,
-  shared: ReadonlyMap<string, SharedConstant[]> = new Map(),
-): FoundKey[] {
-  if (!STORAGE_API.test(source)) return [];
+  shared: ReadonlyMap<string, Array<SharedConstant>> = new Map(),
+): Array<FoundKey> {
+  if (!STORAGE_API.test(source)) {
+    return [];
+  }
   const code = blankComments(file, source);
-  if (!STORAGE_API.test(code)) return [];
+  if (!STORAGE_API.test(code)) {
+    return [];
+  }
   const local = stringConstants(code);
   const found = new Map<string, FoundKey>();
   const add = (key: string, offset: number) => {
-    if (!key || key === "*") return;
+    if (!key || key === "*") {
+      return;
+    }
     const line = lineAt(code, offset);
     found.set(`${key}\u0000${line}`, { key, file, line });
   };
-  for (const m of code.matchAll(KEY_LITERAL)) add(m[2], m.index ?? 0);
+  for (const m of code.matchAll(KEY_LITERAL)) {
+    add(m[2], m.index ?? 0);
+  }
   for (const m of code.matchAll(STORAGE_CALL)) {
     const at = m.index ?? 0;
-    if (m[2] !== undefined) add(m[4] ? `${m[3]}*` : m[3], at);
+    if (m[2] !== undefined) {
+      add(m[4] ? `${m[3]}*` : m[3], at);
+    }
     const name = m[1] ?? m[5];
-    if (!name) continue;
+    if (!name) {
+      continue;
+    }
     const prefix = m[1] !== undefined || m[6] !== undefined;
-    for (const value of local.get(name) ?? importedValues(file, code, name, shared))
+    for (const value of local.get(name) ?? importedValues(file, code, name, shared)) {
       add(prefix ? `${value}*` : value, at);
+    }
   }
   return [...found.values()];
 }
@@ -407,7 +492,9 @@ export function findStorageKeys(
 /** True when a key listed in the map (a trailing `*` is a prefix) covers a key found in code. */
 export const keyCovers = (listed: string, found: string): boolean => {
   const bare = (key: string) => (key.endsWith("*") ? key.slice(0, -1) : key);
-  if (listed.endsWith("*")) return bare(found).startsWith(bare(listed));
+  if (listed.endsWith("*")) {
+    return bare(found).startsWith(bare(listed));
+  }
   return listed === found;
 };
 
@@ -453,11 +540,13 @@ export interface SecondFormulaHit {
 }
 
 /** Every second-formula pattern in one file, with line numbers. */
-export function findSecondFormulas(file: string, source: string): SecondFormulaHit[] {
+export function findSecondFormulas(file: string, source: string): Array<SecondFormulaHit> {
   // Most files match nothing: test the raw text first and parse only the files that might.
-  if (!SECOND_FORMULA_RULES.some((rule) => source.search(rule.pattern) !== -1)) return [];
+  if (!SECOND_FORMULA_RULES.some((rule) => source.search(rule.pattern) !== -1)) {
+    return [];
+  }
   const code = blankComments(file, source);
-  const hits: SecondFormulaHit[] = [];
+  const hits: Array<SecondFormulaHit> = [];
   for (const rule of SECOND_FORMULA_RULES) {
     for (const m of code.matchAll(rule.pattern)) {
       const offset = m.index ?? 0;
@@ -465,7 +554,7 @@ export function findSecondFormulas(file: string, source: string): SecondFormulaH
         file,
         line: lineAt(code, offset),
         rule: rule.id,
-        text: m[0].replace(/\s+/g, " ").slice(0, 80),
+        text: m[0].replaceAll(/\s+/g, " ").slice(0, 80),
       });
     }
   }

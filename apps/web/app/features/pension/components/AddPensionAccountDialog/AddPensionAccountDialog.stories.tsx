@@ -26,7 +26,7 @@ export const EditPastPot: Story = {
       id: "p2",
       name: "Old Employer Pension",
       type: "Pension",
-      balance: 12000,
+      balance: 12_000,
       interestRate: 4.5,
       isCurrent: false,
     } as never,

@@ -170,7 +170,7 @@ describe("<EditAccountDialogBtn", () => {
       id: "sl1",
       name: "Student loan",
       type: "Student Loan",
-      balance: -38500,
+      balance: -38_500,
       studentLoanPlan: "PLAN_2",
     };
     const lastSubmit = () =>

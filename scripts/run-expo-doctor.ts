@@ -55,9 +55,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface DoctorVerdict {
   readonly ok: boolean;
-  readonly reasons: readonly string[];
+  readonly reasons: ReadonlyArray<string>;
   /** Set only when a tolerated finding should still be read, such as a release that is due. */
-  readonly warnings?: readonly string[];
+  readonly warnings?: ReadonlyArray<string>;
 }
 
 /** One row of the version table: the version the SDK recommends and the one installed. */
@@ -74,7 +74,7 @@ export const releaseKey = (m: Pick<Mismatch, "name" | "recommended">) =>
   `${m.name}@${m.recommended}`;
 
 /** Names of the checks expo-doctor marked as failed (lines that start with the cross mark). */
-export function failedChecks(output: string): string[] {
+export function failedChecks(output: string): Array<string> {
   return output
     .split("\n")
     .map((line) => line.match(/^\s*✖\s+(.+?)\s*$/)?.[1])
@@ -82,8 +82,8 @@ export function failedChecks(output: string): string[] {
 }
 
 /** Each "Found duplicates for <name>:" block with the versions listed under it. */
-export function duplicateVersions(output: string): Map<string, string[]> {
-  const result = new Map<string, string[]>();
+export function duplicateVersions(output: string): Map<string, Array<string>> {
+  const result = new Map<string, Array<string>>();
   let current: string | undefined;
   for (const line of output.split("\n")) {
     const header = line.match(/^Found duplicates for (\S+):/);
@@ -95,7 +95,9 @@ export function duplicateVersions(output: string): Map<string, string[]> {
     // Every "├─ name@" or "└─ name@" line in a block is an entry; one that does not end in "(at: …)"
     // is recorded as unreadable, so it can never hide a version split.
     const listed = line.match(/^\s*[├└]─\s+(\S+?)@(\S*)(.*)$/);
-    if (!current || listed?.[1] !== current) continue;
+    if (!current || listed?.[1] !== current) {
+      continue;
+    }
     const version = listed[2];
     result.get(current)?.push(version && /^\s+\(at:/.test(listed[3] ?? "") ? version : UNREADABLE);
   }
@@ -105,7 +107,9 @@ export function duplicateVersions(output: string): Map<string, string[]> {
 /** The "<passed>/<total> checks passed. <failed> checks failed." summary, or undefined when absent. */
 export function failedCount(output: string): number | undefined {
   const m = output.match(/^(\d+)\/(\d+) checks passed\. (\d+) checks? failed\./m);
-  if (!m) return undefined;
+  if (!m) {
+    return undefined;
+  }
   const [passed, total, failed] = [Number(m[1]), Number(m[2]), Number(m[3])];
   return passed + failed === total ? failed : undefined;
 }
@@ -113,7 +117,11 @@ export function failedCount(output: string): number | undefined {
 const semver = (v: string) => v.split(".").map(Number) as [number, number, number];
 const compare = (a: string, b: string) => {
   const [x, y] = [semver(a), semver(b)];
-  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return (x[i] ?? 0) - (y[i] ?? 0);
+  for (let i = 0; i < 3; i++) {
+    if (x[i] !== y[i]) {
+      return (x[i] ?? 0) - (y[i] ?? 0);
+    }
+  }
   return 0;
 };
 
@@ -125,19 +133,23 @@ const compare = (a: string, b: string) => {
  */
 export function sdkMismatches(
   output: string,
-): { readonly mismatches: Mismatch[] } | { readonly reason: string } {
+): { readonly mismatches: Array<Mismatch> } | { readonly reason: string } {
   // biome-ignore lint/suspicious/noControlCharactersInRegex: strips colour codes, should any appear
-  const lines = output.replace(/\u001b\[[0-9;]*m/g, "").split("\n");
+  const lines = output.replaceAll(/\u001b\[[0-9;]*m/g, "").split("\n");
   const start = lines.findIndex((line) => line.trim() === `✖ ${SDK_VERSION_CHECK}`);
-  if (start < 0) return { reason: "the SDK version check's report could not be found" };
-  const mismatches: Mismatch[] = [];
+  if (start < 0) {
+    return { reason: "the SDK version check's report could not be found" };
+  }
+  const mismatches: Array<Mismatch> = [];
   let section: "minor" | "patch" | undefined;
   let changelogs = false;
   for (const raw of lines.slice(start + 1)) {
     const line = raw.trim();
     const total = line.match(/^(\d+) packages? out of date\.$/);
     if (total) {
-      if (mismatches.length === 0) return { reason: "the SDK version check listed no package" };
+      if (mismatches.length === 0) {
+        return { reason: "the SDK version check listed no package" };
+      }
       if (Number(total[1]) !== mismatches.length) {
         return { reason: "the SDK version check's rows do not add up to its total" };
       }
@@ -148,7 +160,9 @@ export function sdkMismatches(
       continue;
     }
     if (changelogs) {
-      if (!line.startsWith("- ")) return { reason: `unexpected line in the changelogs: ${line}` };
+      if (!line.startsWith("- ")) {
+        return { reason: `unexpected line in the changelogs: ${line}` };
+      }
       continue;
     }
     if (line === "Changelogs:") {
@@ -165,9 +179,13 @@ export function sdkMismatches(
       section = header[1] === "Minor" ? "minor" : "patch";
       continue;
     }
-    if (section && /^package\s+expected\s+found$/.test(line)) continue;
+    if (section && /^package\s+expected\s+found$/.test(line)) {
+      continue;
+    }
     const row = line.match(/^(\S+)\s+~?(\d+\.\d+\.\d+)\s+(\d+\.\d+\.\d+)$/);
-    if (!section || !row) return { reason: `unexpected line in the SDK version check: ${line}` };
+    if (!section || !row) {
+      return { reason: `unexpected line in the SDK version check: ${line}` };
+    }
     const [, name = "", recommended = "", installed = ""] = row;
     if (compare(installed, recommended) >= 0) {
       return { reason: `${name} ${installed} is newer than the SDK recommends (${recommended})` };
@@ -189,9 +207,11 @@ export function judgeSdkVersions(
   now: Date,
 ): DoctorVerdict {
   const table = sdkMismatches(output);
-  if ("reason" in table) return { ok: false, reasons: [table.reason] };
-  const reasons: string[] = [];
-  const warnings: string[] = [];
+  if ("reason" in table) {
+    return { ok: false, reasons: [table.reason] };
+  }
+  const reasons: Array<string> = [];
+  const warnings: Array<string> = [];
   for (const m of table.mismatches) {
     const at = published.get(releaseKey(m));
     if (!at || Number.isNaN(at.getTime())) {
@@ -215,7 +235,9 @@ export function judgeSdkVersions(
       );
     }
   }
-  if (reasons.length > 0) return { ok: false, reasons };
+  if (reasons.length > 0) {
+    return { ok: false, reasons };
+  }
   return { ok: true, reasons: [], warnings };
 }
 
@@ -225,14 +247,16 @@ function judgeDuplicates(output: string): DoctorVerdict {
     .split("\n")
     .filter((line) => line.startsWith("Found duplicates for ")).length;
   const duplicates = duplicateVersions(output);
-  if (duplicates.size === 0) return fail("duplicate check failed but listed no package");
+  if (duplicates.size === 0) {
+    return fail("duplicate check failed but listed no package");
+  }
   if (
     duplicates.size !== headers ||
     [...duplicates.values()].some((v) => v.length < 2 || v.includes(UNREADABLE))
   ) {
     return fail("a duplicate entry could not be read");
   }
-  const reasons: string[] = [];
+  const reasons: Array<string> = [];
   for (const [name, versions] of duplicates) {
     if (new Set(versions).size !== 1) {
       reasons.push(`${name} is installed at more than one version: ${versions.join(", ")}`);
@@ -250,19 +274,24 @@ export function judge(
   exitCode: number,
   sdk?: { readonly published: PublishTimes; readonly now: Date },
 ): DoctorVerdict {
-  if (exitCode === 0) return { ok: true, reasons: [] };
+  if (exitCode === 0) {
+    return { ok: true, reasons: [] };
+  }
   const fail = (reason: string): DoctorVerdict => ({ ok: false, reasons: [reason] });
 
   const count = failedCount(output);
-  if (count === undefined)
+  if (count === undefined) {
     return fail(`expo-doctor exited with ${exitCode}; its summary could not be read`);
+  }
   const failed = failedChecks(output);
   if (failed.length !== count) {
     return fail(`the summary says ${count} check(s) failed but ${failed.length} could be read`);
   }
   const tolerated = new Set([DUPLICATE_CHECK, ...(sdk ? [SDK_VERSION_CHECK] : [])]);
   const others = failed.filter((check) => !tolerated.has(check));
-  if (others.length > 0) return { ok: false, reasons: others.map((c) => `failed check: ${c}`) };
+  if (others.length > 0) {
+    return { ok: false, reasons: others.map((c) => `failed check: ${c}`) };
+  }
 
   const verdicts = [
     ...(failed.includes(DUPLICATE_CHECK) ? [judgeDuplicates(output)] : []),
@@ -290,13 +319,13 @@ export const EXPO_ROUTER_WITHOUT_MASKED_VIEW = "58.0.33";
 export function directoryExcludeProblems(
   pkg: unknown,
   env: Readonly<Record<string, string | undefined>> = {},
-): string[] {
+): Array<string> {
   const p = (pkg ?? {}) as {
     dependencies?: Record<string, string>;
     expo?: { doctor?: { reactNativeDirectoryCheck?: unknown } };
   };
   const raw = p.expo?.doctor?.reactNativeDirectoryCheck;
-  const problems: string[] = [];
+  const problems: Array<string> = [];
   if (env.EXPO_DOCTOR_ENABLE_DIRECTORY_CHECK !== undefined) {
     problems.push("EXPO_DOCTOR_ENABLE_DIRECTORY_CHECK must not be set: it overrides the check");
   }
@@ -309,7 +338,7 @@ export function directoryExcludeProblems(
   }
   const exclude = check?.exclude ?? [];
   const listed = Array.isArray(exclude) ? exclude : [exclude];
-  const extra = listed.filter((e) => !(DIRECTORY_EXCLUDES as readonly unknown[]).includes(e));
+  const extra = listed.filter((e) => !(DIRECTORY_EXCLUDES as ReadonlyArray<unknown>).includes(e));
   if (extra.length > 0) {
     problems.push(`the directory check skips packages with no sign-off: ${extra.join(", ")}`);
   }
@@ -329,14 +358,16 @@ export function directoryExcludeProblems(
 }
 
 /** When npm published each recommended version; null for any it does not answer for. */
-async function publishTimes(mismatches: readonly Mismatch[]): Promise<PublishTimes> {
+async function publishTimes(mismatches: ReadonlyArray<Mismatch>): Promise<PublishTimes> {
   const entries = await Promise.all(
     mismatches.map(async (m): Promise<[string, Date | null]> => {
       try {
         const res = await fetch(`https://registry.npmjs.org/${m.name.replace("/", "%2f")}`, {
           signal: AbortSignal.timeout(20_000),
         });
-        if (!res.ok) return [releaseKey(m), null];
+        if (!res.ok) {
+          return [releaseKey(m), null];
+        }
         const time = ((await res.json()) as { time?: Record<string, string> }).time?.[
           m.recommended
         ];
@@ -354,8 +385,12 @@ if (import.meta.main) {
     readFileSync(resolve(import.meta.dir, "../apps/mobile/package.json"), "utf8"),
   ) as unknown;
   const excludeProblems = directoryExcludeProblems(mobilePackage, process.env);
-  for (const problem of excludeProblems) console.error(`FAIL ${problem}`);
-  if (excludeProblems.length > 0) process.exit(1);
+  for (const problem of excludeProblems) {
+    console.error(`FAIL ${problem}`);
+  }
+  if (excludeProblems.length > 0) {
+    process.exit(1);
+  }
   const run = spawnSync("bun", ["run", "doctor:raw"], {
     cwd: resolve(import.meta.dir, "../apps/mobile"),
     encoding: "utf8",
@@ -367,9 +402,15 @@ if (import.meta.main) {
   const published =
     table && "mismatches" in table ? await publishTimes(table.mismatches) : new Map();
   const verdict = judge(output, run.status ?? 1, { published, now: new Date() });
-  for (const warning of verdict.warnings ?? []) console.warn(`WARN ${warning}`);
-  for (const reason of verdict.reasons) console.error(`FAIL ${reason}`);
-  if (!verdict.ok) process.exit(1);
+  for (const warning of verdict.warnings ?? []) {
+    console.warn(`WARN ${warning}`);
+  }
+  for (const reason of verdict.reasons) {
+    console.error(`FAIL ${reason}`);
+  }
+  if (!verdict.ok) {
+    process.exit(1);
+  }
   console.log(
     "run-expo-doctor: OK (any duplicate is a same-version copy from the isolated linker; any SDK version mismatch is a release under 7 days old)",
   );

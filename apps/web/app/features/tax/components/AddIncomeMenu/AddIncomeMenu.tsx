@@ -1,5 +1,6 @@
 import type { TaxSource } from "@flump/finance-engine";
-import { Button, Icon, Menu, type MenuEntry } from "@repo/ui";
+import { Button, Icon, Menu } from "@repo/ui";
+import type { MenuEntry } from "@repo/ui";
 import { ChevronDown, Plus } from "lucide-react";
 import type { FC } from "react";
 import { trigger } from "./AddIncomeMenu.styles";
@@ -24,7 +25,7 @@ export const AddIncomeMenu: FC<AddIncomeMenuProps> = ({
   onCopyFromLastYear,
   variant = "primary",
 }) => {
-  const items: MenuEntry[] = [
+  const items: Array<MenuEntry> = [
     {
       id: "add-self-employed",
       label: "Self-employed income",

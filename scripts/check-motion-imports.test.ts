@@ -70,7 +70,9 @@ describe("findMotionDependencies", () => {
 describe("runMotionImportCheck on a repository", () => {
   let dir = "";
   afterEach(() => {
-    if (dir) rmSync(dir, { recursive: true, force: true });
+    if (dir) {
+      rmSync(dir, { recursive: true, force: true });
+    }
     dir = "";
   });
 

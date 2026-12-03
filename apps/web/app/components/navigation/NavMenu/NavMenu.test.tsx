@@ -1,7 +1,8 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
-import NavMenu, { type NavRouteItem } from "./NavMenu";
+import NavMenu from "./NavMenu";
+import type { NavRouteItem } from "./NavMenu";
 
 const mocks = vi.hoisted(() => ({
   pathname: "/app/pension",
@@ -27,7 +28,7 @@ vi.mock("react-router", async () => {
 });
 
 describe("<NavMenu />", () => {
-  const groupedRoutes: NavRouteItem[] = [
+  const groupedRoutes: Array<NavRouteItem> = [
     { key: "budget", route: "/app/budget" },
     {
       key: "wealth",

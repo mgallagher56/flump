@@ -42,12 +42,11 @@ const MONTH =
 
 /** Order matters: earlier kinds claim their text first, so "3 years 4 months" is one duration. */
 const PATTERNS: ReadonlyArray<{ kind: Exclude<FigureKind, "marked">; source: string }> = [
-  { kind: "money", source: "[-−]?£ ?\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?(?:bn|[km])?(?!\\w)" },
-  { kind: "percent", source: "[-−]?\\d+(?:\\.\\d+)? ?%" },
+  { kind: "money", source: String.raw`[-−]?£ ?\d(?:[\d,]*\d)?(?:\.\d+)?(?:bn|[km])?(?!\w)` },
+  { kind: "percent", source: String.raw`[-−]?\d+(?:\.\d+)? ?%` },
   {
     kind: "duration",
-    source:
-      "\\b\\d+ (?:years?|yrs?)(?: (?:and )?\\d+ months?)?\\b|\\b\\d+ (?:months?|weeks?|days?)\\b",
+    source: String.raw`\b\d+ (?:years?|yrs?)(?: (?:and )?\d+ months?)?\b|\b\d+ (?:months?|weeks?|days?)\b`,
   },
   {
     kind: "date",
@@ -59,8 +58,8 @@ const COMBINED = new RegExp(PATTERNS.map((p) => `(${p.source})`).join("|"), "g")
 
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "SVG"]);
 
-let hiddenClasses: string[] | undefined;
-const visuallyHiddenClasses = (): string[] => {
+let hiddenClasses: Array<string> | undefined;
+const visuallyHiddenClasses = (): Array<string> => {
   hiddenClasses ??= visuallyHiddenRecipe({ focusable: false }).split(/\s+/).filter(Boolean);
   return hiddenClasses;
 };
@@ -90,8 +89,12 @@ const PRIMARY_SELECTOR = 'button[data-variant="primary"], a[data-variant="primar
 /** True when `el` or an ancestor up to `root` is hidden from everyone (not just visually). */
 const isInSkipped = (el: Element, root: Element): boolean => {
   for (let node: Element | null = el; node; node = node.parentElement) {
-    if (node.hasAttribute("hidden") || node.getAttribute("aria-hidden") === "true") return true;
-    if (node === root) break;
+    if (node.hasAttribute("hidden") || node.getAttribute("aria-hidden") === "true") {
+      return true;
+    }
+    if (node === root) {
+      break;
+    }
   }
   return false;
 };
@@ -102,44 +105,54 @@ type Run = { kind: "text" | "marked"; text: string };
  * The shown text under `root`, as runs that never cross an element boundary. A `data-figure` element
  * is one `marked` run; skipped elements (see the module comment) contribute nothing.
  */
-function readRuns(root: Element): Run[] {
-  const runs: Run[] = [];
+function readRuns(root: Element): Array<Run> {
+  const runs: Array<Run> = [];
   let run = "";
 
   const flush = (): void => {
-    if (run.trim()) runs.push({ kind: "text", text: run });
+    if (run.trim()) {
+      runs.push({ kind: "text", text: run });
+    }
     run = "";
   };
 
   const visit = (node: Node): void => {
     if (node.nodeType === 3) {
       // Normalise non-breaking and other spaces so "£1,000 a month" and "3&nbsp;years" match.
-      run += (node.nodeValue ?? "").replace(/\s+/g, " ");
+      run += (node.nodeValue ?? "").replaceAll(/\s+/g, " ");
       return;
     }
-    if (node.nodeType !== 1) return;
+    if (node.nodeType !== 1) {
+      return;
+    }
     const el = node as Element;
-    if (isSkipped(el)) return;
+    if (isSkipped(el)) {
+      return;
+    }
     if (el.hasAttribute("data-figure")) {
       flush();
-      runs.push({ kind: "marked", text: (el.textContent ?? "").replace(/\s+/g, " ").trim() });
+      runs.push({ kind: "marked", text: (el.textContent ?? "").replaceAll(/\s+/g, " ").trim() });
       return;
     }
     // Every element starts and ends a run, so text from two elements is never joined.
     flush();
-    for (const child of Array.from(el.childNodes)) visit(child);
+    for (const child of Array.from(el.childNodes)) {
+      visit(child);
+    }
     flush();
   };
 
-  if (isSkipped(root)) return runs;
+  if (isSkipped(root)) {
+    return runs;
+  }
   visit(root);
   flush();
   return runs;
 }
 
 /** List every figure under `root` (see the module comment for the rules). */
-export function findFigures(root: Element): FoundFigure[] {
-  const found: FoundFigure[] = [];
+export function findFigures(root: Element): Array<FoundFigure> {
+  const found: Array<FoundFigure> = [];
   for (const run of readRuns(root)) {
     if (run.kind === "marked") {
       found.push({ kind: "marked", text: run.text });
@@ -148,7 +161,9 @@ export function findFigures(root: Element): FoundFigure[] {
     for (const match of run.text.matchAll(COMBINED)) {
       const index = match.slice(1).findIndex((group) => group !== undefined);
       const pattern = PATTERNS[index];
-      if (pattern) found.push({ kind: pattern.kind, text: match[0] });
+      if (pattern) {
+        found.push({ kind: pattern.kind, text: match[0] });
+      }
     }
   }
   return found;
@@ -188,7 +203,7 @@ export interface PageRulesOptions {
  * - no projection notice before the page's h1 in document order (P4.1, "never above the h1").
  */
 export function expectPageRules(root: Element, options: PageRulesOptions = {}): void {
-  const problems: string[] = [];
+  const problems: Array<string> = [];
 
   if (options.maxFigures !== undefined) {
     const figures = findFigures(root);
@@ -208,7 +223,9 @@ export function expectPageRules(root: Element, options: PageRulesOptions = {}): 
   }
 
   const heroes = root.querySelectorAll('[data-tone="hero"]').length;
-  if (heroes > 1) problems.push(`Has ${heroes} hero blocks; at most one is allowed`);
+  if (heroes > 1) {
+    problems.push(`Has ${heroes} hero blocks; at most one is allowed`);
+  }
 
   const primaries = Array.from(root.querySelectorAll(PRIMARY_SELECTOR)).filter(
     (el) => !isInSkipped(el, root),

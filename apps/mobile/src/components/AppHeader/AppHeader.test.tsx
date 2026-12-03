@@ -1,12 +1,7 @@
 import { dark, light, spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import {
-  AccessibilityInfo,
-  Dimensions,
-  StyleSheet,
-  type TextStyle,
-  type ViewStyle,
-} from "react-native";
+import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
@@ -98,7 +93,7 @@ describe("AppHeader", () => {
         <AppHeader title="Home" onOpenMenu={jest.fn()} />
       </ThemeProvider>,
     );
-    const labels: string[] = [];
+    const labels: Array<string> = [];
     for (let i = 0; i < 4; i += 1) {
       const button = screen.getByTestId("header-theme");
       labels.push(button.props.accessibilityLabel);

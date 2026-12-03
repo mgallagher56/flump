@@ -15,7 +15,9 @@
 export const DEV_SESSION_COOKIE = "flump_dev_session";
 
 export function isDevSessionEnabled(env: Record<string, string | undefined>): boolean {
-  if (env.E2E_DEV_SESSION !== "true") return false;
+  if (env.E2E_DEV_SESSION !== "true") {
+    return false;
+  }
   if (env.NODE_ENV !== "development") {
     throw new Error("E2E_DEV_SESSION is only permitted when NODE_ENV is development");
   }

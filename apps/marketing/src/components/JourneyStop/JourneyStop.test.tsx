@@ -6,7 +6,8 @@ import type { GsapKit } from "../../motion/loadGsapKit";
 import type { useGsapMoment } from "../../motion/useGsapMoment";
 import { STOP_ARRIVE_EVENT } from "../HomeStopControl";
 import { JourneyStop } from "./JourneyStop";
-import { JOURNEY_STOPS, type JourneyStopCopy } from "./journeyStops";
+import { JOURNEY_STOPS } from "./journeyStops";
+import type { JourneyStopCopy } from "./journeyStops";
 
 type Setup = Parameters<typeof useGsapMoment>[1];
 const moment = vi.hoisted(() => ({ setup: undefined as unknown, deps: undefined as unknown }));
@@ -27,7 +28,7 @@ const tree = (index: number, live = false) => (
 
 /** A GSAP stand-in that records what the stop asks for. */
 const fakeKit = () => {
-  const triggers: Record<string, unknown>[] = [];
+  const triggers: Array<Record<string, unknown>> = [];
   const timeline = () => {
     const tl = {
       fromTo: vi.fn(() => tl),
@@ -38,16 +39,16 @@ const fakeKit = () => {
       eventCallback: vi.fn(() => tl),
       play: vi.fn(() => tl),
       reverse: vi.fn(() => tl),
-      progress: vi.fn((..._args: unknown[]): unknown => tl),
+      progress: vi.fn((..._args: Array<unknown>): unknown => tl),
       pause: vi.fn(() => tl),
     };
     return tl;
   };
-  const timelines: ReturnType<typeof timeline>[] = [];
+  const timelines: Array<ReturnType<typeof timeline>> = [];
   const leave = {
     play: vi.fn(),
     reverse: vi.fn(),
-    progress: vi.fn((..._args: unknown[]): unknown => 0),
+    progress: vi.fn((..._args: Array<unknown>): unknown => 0),
     pause: vi.fn(),
   };
   const kit = {
@@ -356,7 +357,7 @@ describe("JourneyStop with ?stops=scroll", () => {
     expect(kit.gsap.timeline).toHaveBeenCalledWith({ paused: true, defaults: { ease: "calm" } });
     expect(kit.gsap.fromTo).not.toHaveBeenCalled();
     expect(triggers).toHaveLength(1);
-    const [trigger] = triggers as { start: string; once: boolean; onEnter: () => void }[];
+    const [trigger] = triggers as Array<{ start: string; once: boolean; onEnter: () => void }>;
     expect(trigger).toMatchObject({ start: "top bottom", once: true });
     expect((trigger as Record<string, unknown>).scrub).toBeUndefined();
     trigger?.onEnter();

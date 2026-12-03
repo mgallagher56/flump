@@ -113,7 +113,7 @@ function job(
   name: string,
   start: string,
   end: string,
-  steps: [string, string, string, string?][] = [],
+  steps: Array<[string, string, string, string?]> = [],
 ) {
   return {
     name,

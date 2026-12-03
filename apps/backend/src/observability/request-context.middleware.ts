@@ -9,7 +9,7 @@ const logger = new Logger("HttpAccess");
 interface Req {
   method: string;
   route?: { path?: string };
-  headers: Record<string, string | string[] | undefined>;
+  headers: Record<string, string | Array<string> | undefined>;
   requestId?: string;
 }
 interface Res {
@@ -45,14 +45,20 @@ function handle(
   const start = process.hrtime.bigint();
   let logged = false;
   const emit = (aborted: boolean) => {
-    if (logged) return;
+    if (logged) {
+      return;
+    }
     logged = true;
     const path = req.route?.path;
     const route = typeof path === "string" ? path : "unmatched";
     // Probes hit /health* constantly: no trace, and only failed or aborted probes are worth a line.
     const probe = route.startsWith("/health");
-    if (!probe) finishScope(`${req.method} ${route}`, res.statusCode);
-    if (probe && res.statusCode < 400 && !aborted) return;
+    if (!probe) {
+      finishScope(`${req.method} ${route}`, res.statusCode);
+    }
+    if (probe && res.statusCode < 400 && !aborted) {
+      return;
+    }
     logger.log({
       requestId,
       method: req.method,

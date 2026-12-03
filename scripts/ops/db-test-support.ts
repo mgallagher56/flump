@@ -19,7 +19,9 @@ export const TEST_DATABASE_URL = env.TEST_DATABASE_URL;
 export const DB_TESTS_ENABLED = resolveDbTestMode(env) === "run";
 
 export function guardTestDatabase(): string {
-  if (!TEST_DATABASE_URL) throw new Error("TEST_DATABASE_URL is not set");
+  if (!TEST_DATABASE_URL) {
+    throw new Error("TEST_DATABASE_URL is not set");
+  }
   // Local host only and a database name containing "test"; throws otherwise.
   assertSafeTestDatabase(TEST_DATABASE_URL, process.env);
   return TEST_DATABASE_URL;
@@ -47,8 +49,8 @@ function pgQueryRunner(client: Client) {
       options: { migrationsTableName: "migrations" },
       driver: { escape: (name: string) => `"${name}"` },
     },
-    async query(sql: string, params?: unknown[]) {
-      return (await client.query(sql, params as unknown[])).rows;
+    async query(sql: string, params?: Array<unknown>) {
+      return (await client.query(sql, params as Array<unknown>)).rows;
     },
     async hasTable(name: string) {
       const result = await client.query(
@@ -97,7 +99,7 @@ export function runPsql(sql: string, vars: Record<string, string> = {}): PsqlRes
   const varArgs = Object.entries(vars).flatMap(([key, value]) => ["-v", `${key}=${value}`]);
   const tail = ["-X", ...varArgs, "-f", "-"];
 
-  let command: string[];
+  let command: Array<string>;
   if (env.PSQL) {
     command = [...env.PSQL.split(/\s+/).filter(Boolean), url, ...tail];
   } else if (Bun.which("psql")) {

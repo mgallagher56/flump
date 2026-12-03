@@ -18,8 +18,11 @@ export function afterFirstPaint(): Promise<void> {
         window.setTimeout(resolve, 200);
       }
     };
-    if (document.readyState === "complete") idle();
-    else window.addEventListener("load", idle, { once: true });
+    if (document.readyState === "complete") {
+      idle();
+    } else {
+      window.addEventListener("load", idle, { once: true });
+    }
   });
   return painted;
 }
@@ -33,7 +36,9 @@ export function afterFirstPaint(): Promise<void> {
  */
 export function importAfterFirstPaint<T>(load: () => Promise<T>, forget: () => void): Promise<T> {
   return afterFirstPaint().then(() => {
-    if (!isReducedMotion()) return load();
+    if (!isReducedMotion()) {
+      return load();
+    }
     forget();
     return new Promise<never>(() => {});
   });

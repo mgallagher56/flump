@@ -6,7 +6,9 @@ import * as entry from "./net-worth-entry.js";
 
 /** Every module a file reaches through value imports and re-exports (type-only ones are erased). */
 function reach(file: string, seen = new Set<string>()): Set<string> {
-  if (seen.has(file)) return seen;
+  if (seen.has(file)) {
+    return seen;
+  }
   seen.add(file);
   const source = readFileSync(file, "utf8");
   for (const m of source.matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+"(\.[^"]+)"/gms)) {

@@ -1,5 +1,6 @@
 import { redactDeep, redactString } from "@flump/observability";
-import { ConsoleLogger, type LogLevel } from "@nestjs/common";
+import { ConsoleLogger } from "@nestjs/common";
+import type { LogLevel } from "@nestjs/common";
 import { currentRequestId, isSafeRequestId } from "./request-context";
 
 const METHOD = /^[A-Z]{3,10}$/;
@@ -63,7 +64,7 @@ function isAccessLogField(key: string, value: unknown): boolean {
 function isAccessLogEntry(value: Record<string, unknown>): boolean {
   const keys = Object.keys(value);
   const allowed = keys.every(
-    (k) => k === "aborted" || (ACCESS_LOG_REQUIRED as readonly string[]).includes(k),
+    (k) => k === "aborted" || (ACCESS_LOG_REQUIRED as ReadonlyArray<string>).includes(k),
   );
   return (
     allowed &&
@@ -93,18 +94,28 @@ const MAX_AUDIT_COUNTS = 16;
  * Anything else, including one extra key, falls through to the generic scrubber.
  */
 function isAuditEventEntry(value: Record<string, unknown>): boolean {
-  if (typeof value.event !== "string" || !Object.hasOwn(AUDIT_EVENTS, value.event)) return false;
+  if (typeof value.event !== "string" || !Object.hasOwn(AUDIT_EVENTS, value.event)) {
+    return false;
+  }
   const idKey = AUDIT_EVENTS[value.event];
-  if (idKey === undefined) return false;
+  if (idKey === undefined) {
+    return false;
+  }
   const keys = Object.keys(value).sort();
   const expectedKeys = idKey === null ? ["event", "removed"] : ["event", "removed", idKey].sort();
-  if (keys.join(",") !== expectedKeys.join(",")) return false;
+  if (keys.join(",") !== expectedKeys.join(",")) {
+    return false;
+  }
   if (idKey !== null) {
     const id = value[idKey];
-    if (typeof id !== "string" || !TOMBSTONE_ID.test(id)) return false;
+    if (typeof id !== "string" || !TOMBSTONE_ID.test(id)) {
+      return false;
+    }
   }
   const removed = value.removed;
-  if (!isPlainObject(removed)) return false;
+  if (!isPlainObject(removed)) {
+    return false;
+  }
   const entries = Object.entries(removed);
   return (
     entries.length <= MAX_AUDIT_COUNTS &&
@@ -117,7 +128,9 @@ function isAuditEventEntry(value: Record<string, unknown>): boolean {
 
 /** Own error fields that are safe to print as-is: SQLSTATEs, errno names, HTTP statuses. */
 function isSafeErrorField(key: string, value: unknown): boolean {
-  if (key === "code") return typeof value === "string" && ERROR_CODE.test(value);
+  if (key === "code") {
+    return typeof value === "string" && ERROR_CODE.test(value);
+  }
   if (key === "statusCode" || key === "status" || key === "errno") {
     return Number.isInteger(value) && Math.abs(value as number) < 10_000;
   }
@@ -125,15 +138,19 @@ function isSafeErrorField(key: string, value: unknown): boolean {
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null) return false;
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
 }
 
 /** Escapes line breaks and control characters (log forging, terminal escapes) as visible text. */
 export function escapeControl(text: string): string {
-  return text.replace(/\n/g, "\\n").replace(CONTROL, (c) => {
-    if (c === "\r") return "\\r";
+  return text.replaceAll("\n", String.raw`\n`).replaceAll(CONTROL, (c) => {
+    if (c === "\r") {
+      return String.raw`\r`;
+    }
     const code = c.charCodeAt(0);
     return code > 0xff
       ? `\\u${code.toString(16).padStart(4, "0")}`
@@ -147,10 +164,14 @@ function isClean(text: string): boolean {
 }
 
 function isTrustedLocation(location: string): boolean {
-  if (SPECIAL_LOCATION.test(location)) return true;
+  if (SPECIAL_LOCATION.test(location)) {
+    return true;
+  }
   const match = LOCATION.exec(location);
   const path = match?.[1];
-  if (path === undefined || !LOCATION_ROOT.test(path)) return false;
+  if (path === undefined || !LOCATION_ROOT.test(path)) {
+    return false;
+  }
   return path.split(/[\\/]/).every(isClean);
 }
 
@@ -160,8 +181,10 @@ function isTrustedLocation(location: string): boolean {
  * leaves untouched.
  */
 function trustedFrame(line: string): string | null {
-  if (line.length > MAX_FRAME_LENGTH) return null;
-  const clean = line.replace(FRAME_QUERY, "").replace(HOME_DIR, "~");
+  if (line.length > MAX_FRAME_LENGTH) {
+    return null;
+  }
+  const clean = line.replace(FRAME_QUERY, "").replaceAll(HOME_DIR, "~");
   const named = FRAME_NAMED.exec(clean);
   if (named) {
     const [, name, alias, location] = named;
@@ -183,8 +206,8 @@ function trustedFrame(line: string): string | null {
  */
 export function sanitizeStack(stack: string): string {
   const capped = stack.length > MAX_STACK_LENGTH ? stack.slice(0, MAX_STACK_LENGTH) : stack;
-  const message: string[] = [];
-  const frames: string[] = [];
+  const message: Array<string> = [];
+  const frames: Array<string> = [];
   for (const line of capped.split("\n", MAX_STACK_LINES)) {
     if (AT_LINE.test(line)) {
       frames.push(escapeControl(trustedFrame(line) ?? "    at [redacted]"));
@@ -192,7 +215,7 @@ export function sanitizeStack(stack: string): string {
       message.push(escapeControl(redactString(line)));
     }
   }
-  return [message.join("\\n"), ...frames].join("\n");
+  return [message.join(String.raw`\n`), ...frames].join("\n");
 }
 
 function isError(value: unknown): value is Error {
@@ -214,7 +237,9 @@ function sanitizeError(error: Error, depth = 0): Error {
   const fields: Record<string, unknown> = {};
   const safe: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(error)) {
-    if (["cause", "errors", "name", "message", "stack"].includes(key)) continue;
+    if (["cause", "errors", "name", "message", "stack"].includes(key)) {
+      continue;
+    }
     if (isSafeErrorField(key, value)) {
       safe[key] = value;
     } else if (value === null || (typeof value !== "object" && typeof value !== "function")) {
@@ -252,7 +277,9 @@ function sanitizeError(error: Error, depth = 0): Error {
 }
 
 function sanitizeObject(value: Record<string, unknown>): Record<string, unknown> {
-  if (isAccessLogEntry(value)) return { ...value };
+  if (isAccessLogEntry(value)) {
+    return { ...value };
+  }
   if (isAuditEventEntry(value)) {
     return { ...value, removed: { ...(value.removed as Record<string, unknown>) } };
   }
@@ -267,9 +294,15 @@ function sanitizeObject(value: Record<string, unknown>): Record<string, unknown>
  */
 export function sanitizeLogValue(value: unknown): unknown {
   try {
-    if (typeof value === "string") return redactString(value);
-    if (isError(value)) return sanitizeError(value);
-    if (isPlainObject(value)) return sanitizeObject(value);
+    if (typeof value === "string") {
+      return redactString(value);
+    }
+    if (isError(value)) {
+      return sanitizeError(value);
+    }
+    if (isPlainObject(value)) {
+      return sanitizeObject(value);
+    }
     return redactDeep(value);
   } catch {
     return SCRUB_FAILED;
@@ -318,7 +351,7 @@ function printableRequestId(): string | undefined {
 export class ScrubbingConsoleLogger extends ConsoleLogger {
   // Nest parses the arguments (merging plain-object params, which runs getters) before it reaches
   // printMessages, so the public methods are guarded too: a logger must never throw into its caller.
-  override log(message: unknown, ...optionalParams: unknown[]): void {
+  override log(message: unknown, ...optionalParams: Array<unknown>): void {
     try {
       super.log(message, ...optionalParams);
     } catch {
@@ -326,7 +359,7 @@ export class ScrubbingConsoleLogger extends ConsoleLogger {
     }
   }
 
-  override error(message: unknown, ...optionalParams: unknown[]): void {
+  override error(message: unknown, ...optionalParams: Array<unknown>): void {
     try {
       super.error(message, ...optionalParams);
     } catch {
@@ -334,7 +367,7 @@ export class ScrubbingConsoleLogger extends ConsoleLogger {
     }
   }
 
-  override warn(message: unknown, ...optionalParams: unknown[]): void {
+  override warn(message: unknown, ...optionalParams: Array<unknown>): void {
     try {
       super.warn(message, ...optionalParams);
     } catch {
@@ -342,7 +375,7 @@ export class ScrubbingConsoleLogger extends ConsoleLogger {
     }
   }
 
-  override debug(message: unknown, ...optionalParams: unknown[]): void {
+  override debug(message: unknown, ...optionalParams: Array<unknown>): void {
     try {
       super.debug(message, ...optionalParams);
     } catch {
@@ -350,7 +383,7 @@ export class ScrubbingConsoleLogger extends ConsoleLogger {
     }
   }
 
-  override verbose(message: unknown, ...optionalParams: unknown[]): void {
+  override verbose(message: unknown, ...optionalParams: Array<unknown>): void {
     try {
       super.verbose(message, ...optionalParams);
     } catch {
@@ -358,7 +391,7 @@ export class ScrubbingConsoleLogger extends ConsoleLogger {
     }
   }
 
-  override fatal(message: unknown, ...optionalParams: unknown[]): void {
+  override fatal(message: unknown, ...optionalParams: Array<unknown>): void {
     try {
       super.fatal(message, ...optionalParams);
     } catch {
@@ -367,7 +400,7 @@ export class ScrubbingConsoleLogger extends ConsoleLogger {
   }
 
   protected override printMessages(
-    messages: unknown[],
+    messages: Array<unknown>,
     context = "",
     logLevel: LogLevel = "log",
     writeStreamType?: "stdout" | "stderr",
@@ -420,7 +453,9 @@ export class ScrubbingConsoleLogger extends ConsoleLogger {
 
   protected override printStackTrace(stack: string): void {
     // Like the stock logger: nothing to print without a stack (and never a literal "undefined").
-    if (typeof stack !== "string" || !stack) return;
+    if (typeof stack !== "string" || !stack) {
+      return;
+    }
     try {
       super.printStackTrace(sanitizeStack(stack));
     } catch {

@@ -11,7 +11,7 @@ export interface McpToolEntry {
   description: string;
 }
 
-export const MCP_TOOLS: readonly McpToolEntry[] = [
+export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
   {
     name: "get_financial_snapshot",
     kind: "read",

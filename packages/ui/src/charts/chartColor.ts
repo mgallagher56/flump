@@ -30,9 +30,9 @@ export const SERIES_ROLES = [
   "series6",
   "series7",
   "series8",
-] as const satisfies readonly ChartColorRole[];
+] as const satisfies ReadonlyArray<ChartColorRole>;
 
-const kebab = (role: string) => role.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+const kebab = (role: string) => role.replaceAll(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
 
 /**
  * CSS variable reference for a `chart.*` semantic token, for SVG attributes and chart libraries

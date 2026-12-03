@@ -23,7 +23,9 @@ type Story = StoryObj<typeof GlassOrb>;
 const assertOrbs: Story["play"] = async ({ canvasElement }) => {
   const orbs = canvasElement.querySelectorAll("[data-glass-orb]");
   await expect(orbs).toHaveLength(4);
-  for (const orb of Array.from(orbs)) await expect(orb.getAttribute("aria-hidden")).toBe("true");
+  for (const orb of Array.from(orbs)) {
+    await expect(orb.getAttribute("aria-hidden")).toBe("true");
+  }
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertOrbs };

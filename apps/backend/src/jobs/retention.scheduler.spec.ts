@@ -12,13 +12,21 @@ import {
 function fakeDataSource(error?: Error) {
   const runner = {
     connect: vi.fn(async () => {
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     }),
     release: vi.fn(async () => undefined),
     query: vi.fn(async (sql: string): Promise<unknown> => {
-      if (sql.includes("pg_try_advisory_lock")) return [{ locked: true }];
-      if (sql.includes("to_regclass")) return [{ t: null }];
-      if (sql.includes("count(*)")) return [{ n: 0 }];
+      if (sql.includes("pg_try_advisory_lock")) {
+        return [{ locked: true }];
+      }
+      if (sql.includes("to_regclass")) {
+        return [{ t: null }];
+      }
+      if (sql.includes("count(*)")) {
+        return [{ n: 0 }];
+      }
       return [];
     }),
   };
@@ -31,8 +39,11 @@ describe("RetentionScheduler (D5 revised)", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
-    if (saved === undefined) delete process.env.RETENTION_SCHEDULE_ENABLED;
-    else process.env.RETENTION_SCHEDULE_ENABLED = saved;
+    if (saved === undefined) {
+      delete process.env.RETENTION_SCHEDULE_ENABLED;
+    } else {
+      process.env.RETENTION_SCHEDULE_ENABLED = saved;
+    }
   });
 
   it.each([
@@ -46,7 +57,7 @@ describe("RetentionScheduler (D5 revised)", () => {
   });
 
   it("a failed check logs the error name only, never throws, and releases its connection", async () => {
-    const errors: string[] = [];
+    const errors: Array<string> = [];
     vi.spyOn(Logger.prototype, "error").mockImplementation((m: unknown) => {
       errors.push(String(m));
     });
@@ -61,7 +72,7 @@ describe("RetentionScheduler (D5 revised)", () => {
   });
 
   it("a failed counter sweep warns and still runs the daily purge", async () => {
-    const warnings: string[] = [];
+    const warnings: Array<string> = [];
     vi.spyOn(Logger.prototype, "warn").mockImplementation((m: unknown) => {
       warnings.push(String(m));
     });

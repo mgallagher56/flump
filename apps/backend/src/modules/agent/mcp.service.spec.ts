@@ -1,11 +1,12 @@
-import { type BuildContextPackInput, DEFAULT_FINANCIAL_BASELINE } from "@flump/finance-engine";
+import { DEFAULT_FINANCIAL_BASELINE } from "@flump/finance-engine";
+import type { BuildContextPackInput } from "@flump/finance-engine";
 import type { HttpTransportOptions } from "@flump/mcp";
 import { Logger } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { fakeBetaMembership } from "../../testing/fake-beta-membership";
 import { fakeTermsAcceptance } from "../../testing/fake-terms-acceptance";
 
-const handlerOptions: HttpTransportOptions[] = [];
+const handlerOptions: Array<HttpTransportOptions> = [];
 
 vi.mock("@flump/mcp", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@flump/mcp")>();
@@ -313,7 +314,7 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
     );
     return { service, agentData };
   };
-  const caller = (anonymizeInstitutions: boolean, scopes: string[]) => ({
+  const caller = (anonymizeInstitutions: boolean, scopes: Array<string>) => ({
     token: { userId: "user_real", tokenId: "tok-1", scopes, anonymizeInstitutions, type: "pat" },
   });
 
@@ -321,7 +322,9 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
     const { service, agentData } = make();
     const body = await service.getInput(caller(false, ["mcp:read:anonymized"]) as never);
     const text = JSON.stringify(body);
-    for (const hidden of ["Jane", "4471", "user_real"]) expect(text, hidden).not.toContain(hidden);
+    for (const hidden of ["Jane", "4471", "user_real"]) {
+      expect(text, hidden).not.toContain(hidden);
+    }
     expect(body.token.anonymizeInstitutions).toBe(true);
     expect(body.input.accounts[0]).toMatchObject({ name: "Other Account #1", type: "Other" });
     expect(agentData.getUserFinancialData).toHaveBeenCalledWith("user_real");
@@ -393,7 +396,7 @@ describe("McpService.getContextPack anonymises by default", () => {
 
 /** In-memory repository stand-in that records every write attempt. */
 function memoryRepo() {
-  const rows: Record<string, unknown>[] = [];
+  const rows: Array<Record<string, unknown>> = [];
   const writes = {
     save: vi.fn(),
     insert: vi.fn(),
@@ -491,7 +494,9 @@ describe("McpService.getContextPack for a brand-new user", () => {
       mcpTokens,
       retirementPlans,
     ]) {
-      for (const fn of Object.values(repo.writes)) expect(fn).not.toHaveBeenCalled();
+      for (const fn of Object.values(repo.writes)) {
+        expect(fn).not.toHaveBeenCalled();
+      }
       expect(repo.rows).toHaveLength(0);
     }
     // The only permitted write: the lazily created, empty-defaults profile row.

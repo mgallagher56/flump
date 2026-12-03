@@ -14,7 +14,7 @@ const renderWidget = (data: Parameters<typeof SavingsWidget>[0]["data"]) =>
 
 describe("SavingsWidget", () => {
   it("shows the saved balance and no forecast", () => {
-    renderWidget({ totalSavingsBalance: 12000, accountsCount: 2 });
+    renderWidget({ totalSavingsBalance: 12_000, accountsCount: 2 });
     expect(screen.getByText("£12,000")).toBeTruthy();
     expect(screen.queryByText(/forecast|estimate/i)).toBeNull();
     expect(screen.getAllByRole("link")).toHaveLength(1);

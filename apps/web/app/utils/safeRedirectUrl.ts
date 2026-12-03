@@ -4,7 +4,9 @@
  * plain http: targets.
  */
 export function isSafeRedirectUrl(value: unknown): value is string {
-  if (typeof value !== "string" || value === "") return false;
+  if (typeof value !== "string" || value === "") {
+    return false;
+  }
   try {
     return new URL(value).protocol === "https:";
   } catch {

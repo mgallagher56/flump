@@ -1,16 +1,19 @@
 import { Illustration } from "@repo/ui";
-import { type FC, type ReactNode, useRef } from "react";
+import { useRef } from "react";
+import type { FC, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { DisclosurePolicySection } from "../../components/DisclosurePolicySection";
 import { Footer } from "../../components/Footer";
-import { GlassOrb, type OrbTone } from "../../components/GlassOrb";
+import { GlassOrb } from "../../components/GlassOrb";
+import type { OrbTone } from "../../components/GlassOrb";
 import { Header } from "../../components/Header";
 import { HeroBand } from "../../components/HeroBand";
 import { MarketingBand } from "../../components/MarketingBand";
 import { MarketingPageShell } from "../../components/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta";
 import { SoftCard } from "../../components/SoftCard";
-import { type HeroOrbTones, StillHeroOrbs } from "../../components/StillHeroOrbs";
+import { StillHeroOrbs } from "../../components/StillHeroOrbs";
+import type { HeroOrbTones } from "../../components/StillHeroOrbs";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { AI_STAGING_SENTENCE } from "../../utils/aiConnection";
@@ -35,7 +38,7 @@ interface SecurityFact {
 }
 
 /** Facts that are true today, each said once (E16 PR 12). No promise of a future feature. */
-const SECURITY_FACTS: SecurityFact[] = [
+const SECURITY_FACTS: Array<SecurityFact> = [
   {
     id: "own-figures",
     tone: "sky",

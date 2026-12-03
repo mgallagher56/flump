@@ -26,9 +26,11 @@ import { roundTo2dp } from "~/utils/roundTo2dp";
  */
 const BULK_TAX_RECORDS_CHUNK = 500;
 
-const chunk = <T>(items: T[], size: number): T[][] => {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+const chunk = <T>(items: Array<T>, size: number): Array<Array<T>> => {
+  const out: Array<Array<T>> = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size));
+  }
   return out;
 };
 
@@ -38,7 +40,9 @@ const chunk = <T>(items: T[], size: number): T[][] => {
  */
 const accountIdFrom = (formData: FormData): string | null | undefined => {
   const accountId = formData.get("accountId");
-  if (accountId === null) return undefined;
+  if (accountId === null) {
+    return undefined;
+  }
   return typeof accountId === "string" && accountId !== "" ? accountId : null;
 };
 
@@ -146,7 +150,9 @@ export const taxAction = async (args: ActionFunctionArgs) => {
       const recordIdsJson = formData.get("recordIds") as string | null;
       if (recordIdsJson) {
         const recordIds: unknown = JSON.parse(recordIdsJson);
-        if (!Array.isArray(recordIds)) throw new SyntaxError("recordIds must be an array");
+        if (!Array.isArray(recordIds)) {
+          throw new SyntaxError("recordIds must be an array");
+        }
         await Promise.all(
           recordIds.map((id) =>
             backendFetch(`/tax-records/${encodeURIComponent(String(id ?? ""))}`, {
@@ -171,11 +177,11 @@ export const taxAction = async (args: ActionFunctionArgs) => {
       // as one request. Otherwise every record chunk is created first (empty cap list) and the
       // cap-only chunks follow, so a mid-copy failure never leaves previous records capped with
       // no successor.
-      type BulkBody = { records: unknown[]; capPreviousRecordIds: unknown[] };
+      type BulkBody = { records: Array<unknown>; capPreviousRecordIds: Array<unknown> };
       const fits =
         records.length <= BULK_TAX_RECORDS_CHUNK &&
         capPreviousRecordIds.length <= BULK_TAX_RECORDS_CHUNK;
-      const bodies: BulkBody[] = fits
+      const bodies: Array<BulkBody> = fits
         ? [{ records, capPreviousRecordIds }]
         : [
             ...chunk(records, BULK_TAX_RECORDS_CHUNK).map((r) => ({
@@ -197,7 +203,9 @@ export const taxAction = async (args: ActionFunctionArgs) => {
             body,
           });
         } catch (error) {
-          if (created === 0 || !(error instanceof BackendError)) throw error;
+          if (created === 0 || !(error instanceof BackendError)) {
+            throw error;
+          }
           return data(
             {
               success: false as const,

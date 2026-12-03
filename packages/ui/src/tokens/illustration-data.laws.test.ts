@@ -22,7 +22,7 @@ const ALLOWED_SPECIFIER = "@repo/ui/illustration-data";
 
 /** Drops comments, keeping string contents, so a word in a comment is never read as code. */
 function stripComments(source: string): string {
-  return source.replace(
+  return source.replaceAll(
     /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
     (match, quoted) => quoted ?? "",
   );
@@ -34,9 +34,9 @@ function stripComments(source: string): string {
  * `type` load nothing and are let through. (TypeScript 7 has no JavaScript compiler API to parse
  * with, so this reads the statements; the first test pins each form.)
  */
-function runtimeImports(source: string): string[] {
+function runtimeImports(source: string): Array<string> {
   const code = stripComments(source);
-  const found: { at: number; specifier: string }[] = [];
+  const found: Array<{ at: number; specifier: string }> = [];
   const statements = /(^|[;\n])\s*(import|export)\s+([^;]*?)\s*from\s*["']([^"']+)["']/g;
   for (const match of code.matchAll(statements)) {
     const clause = (match[3] ?? "").trim();
@@ -50,7 +50,9 @@ function runtimeImports(source: string): string[] {
           .map((name) => name.trim())
           .filter(Boolean)
           .every((name) => name.startsWith("type ")));
-    if (!typeOnly) found.push({ at: match.index ?? 0, specifier: match[4] ?? "" });
+    if (!typeOnly) {
+      found.push({ at: match.index ?? 0, specifier: match[4] ?? "" });
+    }
   }
   for (const match of code.matchAll(/(^|[;\n])\s*import\s*["']([^"']+)["']/g)) {
     found.push({ at: match.index ?? 0, specifier: match[2] ?? "" });
@@ -62,17 +64,21 @@ function runtimeImports(source: string): string[] {
 }
 
 /** Every quoted `@repo/ui...` specifier in a file's text. */
-function repoUiSpecifiers(text: string): string[] {
+function repoUiSpecifiers(text: string): Array<string> {
   return [...text.matchAll(/["'`](@repo\/ui(?:\/[^"'`]*)?)["'`]/g)].map((match) => match[1] ?? "");
 }
 
 const SKIP = new Set(["node_modules", "dist", ".expo", "android", "ios", "coverage"]);
 
-function mobileFiles(dir: string): string[] {
+function mobileFiles(dir: string): Array<string> {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    if (SKIP.has(entry.name)) return [];
+    if (SKIP.has(entry.name)) {
+      return [];
+    }
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return mobileFiles(full);
+    if (entry.isDirectory()) {
+      return mobileFiles(full);
+    }
     return /\.(ts|tsx|js|jsx|mjs|cjs|json)$/.test(entry.name) ? [full] : [];
   });
 }

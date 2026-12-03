@@ -5,7 +5,6 @@ import { WorkLogEntry } from "../../src/entities/work-log-entry.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { ROUTE_MATRIX } from "./matrix";
 import {
-  type AuthzHarness,
   bootAuthzHarness,
   expectProbeRejected,
   MISSING_ID,
@@ -14,6 +13,7 @@ import {
   truncateAll,
   USER_A,
 } from "./support";
+import type { AuthzHarness } from "./support";
 
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
   (await import("./support.js")).withMigrations(await importOriginal()),

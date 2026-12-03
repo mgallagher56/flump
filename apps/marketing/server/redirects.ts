@@ -1,4 +1,5 @@
-import { resolveToolSlug, TOOL_SLUG_ALIASES, TOOL_SLUGS, type ToolSlug } from "@repo/ui/tools";
+import { resolveToolSlug, TOOL_SLUG_ALIASES, TOOL_SLUGS } from "@repo/ui/tools";
+import type { ToolSlug } from "@repo/ui/tools";
 import type { RequestHandler } from "express";
 import { AI_CONNECTION, FEATURES_INDEX, MONEY_AREAS } from "../src/utils/featureAreas";
 
@@ -33,7 +34,7 @@ const TOOL_REDIRECTS = [...TOOL_SLUGS, ...Object.keys(TOOL_SLUG_ALIASES)].flatMa
  * never anything read from the request, so the redirect cannot be pointed at another site. Any
  * other `/tools/...` path still answers 404.
  */
-const REDIRECTS: readonly (readonly [string, string])[] = [
+const REDIRECTS: ReadonlyArray<readonly [string, string]> = [
   ["/mcp", AI_CONNECTION.path],
   ["/tools", FEATURES_INDEX.path],
   ...TOOL_REDIRECTS,
@@ -51,7 +52,7 @@ function normalisePath(requestUrl: string): string | undefined {
   } catch {
     return undefined;
   }
-  const lower = raw.toLowerCase().replace(/\/{2,}/g, "/");
+  const lower = raw.toLowerCase().replaceAll(/\/{2,}/g, "/");
   return lower.length > 1 ? lower.replace(/\/+$/, "") || "/" : lower;
 }
 
@@ -69,10 +70,14 @@ export function redirectTarget(requestUrl: string): string | undefined {
  */
 export function redirectMiddleware(): RequestHandler {
   return (req, res, next) => {
-    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      return next();
+    }
     const path = normalisePath(req.originalUrl);
     for (const [from, to] of REDIRECTS) {
-      if (from === path) return res.redirect(301, to);
+      if (from === path) {
+        return res.redirect(301, to);
+      }
     }
     return next();
   };

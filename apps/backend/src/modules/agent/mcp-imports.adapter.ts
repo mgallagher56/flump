@@ -1,11 +1,10 @@
 import { StageImportRequest } from "@flump/api-contract";
-import {
-  FlumpToolError,
-  type McpImportBatch,
-  type McpImportProvider,
-  type McpStageImportInput,
-  type VerifiedToken,
-  WRITE_STAGE_SCOPE,
+import { FlumpToolError, WRITE_STAGE_SCOPE } from "@flump/mcp";
+import type {
+  McpImportBatch,
+  McpImportProvider,
+  McpStageImportInput,
+  VerifiedToken,
 } from "@flump/mcp";
 import {
   BadRequestException,
@@ -20,7 +19,8 @@ import { isMcpUserAllowed, readMcpAccessConfig } from "../../auth/mcp-access";
 import type { StagedAccount } from "../../entities/import-batch.entity";
 import { RATE_LIMIT_POLICIES } from "../../security/rate-limit.decorator";
 import { RateLimitStore } from "../../security/rate-limit.store";
-import { type ImportBatchView, ImportsService } from "../imports/imports.service";
+import { ImportsService } from "../imports/imports.service";
+import type { ImportBatchView } from "../imports/imports.service";
 import { importReviewUrl } from "../imports/review-url";
 import { runAsUserRequest } from "../privacy/user-data-lock";
 
@@ -83,7 +83,7 @@ export class McpImportsAdapter implements McpImportProvider {
       this.imports.stage(token.userId, {
         ...(body.batchId ? { batchId: body.batchId } : {}),
         idempotencyKey: body.idempotencyKey,
-        accounts: body.accounts as StagedAccount[],
+        accounts: body.accounts as Array<StagedAccount>,
         balances: body.balances,
       }),
     );
@@ -92,7 +92,9 @@ export class McpImportsAdapter implements McpImportProvider {
 
   async getImportStatus(token: VerifiedToken, batchId: string): Promise<McpImportBatch> {
     this.authorize(token);
-    if (!UUID.test(batchId)) throw notFound();
+    if (!UUID.test(batchId)) {
+      throw notFound();
+    }
     return toMcpBatch(await this.run(() => this.imports.get(token.userId, batchId)));
   }
 
@@ -107,7 +109,9 @@ export class McpImportsAdapter implements McpImportProvider {
         },
       );
     }
-    if (!isMcpUserAllowed(readMcpAccessConfig(process.env), token.userId)) throw notFound();
+    if (!isMcpUserAllowed(readMcpAccessConfig(process.env), token.userId)) {
+      throw notFound();
+    }
   }
 
   /** Maps ImportsService's HTTP exceptions to tool errors. Their messages are fixed strings. */
@@ -115,7 +119,9 @@ export class McpImportsAdapter implements McpImportProvider {
     try {
       return await fn();
     } catch (err) {
-      if (err instanceof NotFoundException) throw notFound();
+      if (err instanceof NotFoundException) {
+        throw notFound();
+      }
       // The write fence: the user's reset or erasure is running (503), or the account is erased.
       if (err instanceof ServiceUnavailableException) {
         throw new FlumpToolError("UNAVAILABLE", "Flump is busy with this account.", {

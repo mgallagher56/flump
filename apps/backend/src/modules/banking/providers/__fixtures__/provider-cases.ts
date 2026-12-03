@@ -12,20 +12,25 @@ import {
 import type { BankProvider, ProviderAccount, ProviderTransaction } from "../provider.interface";
 import { StarlingProvider } from "../starling.provider";
 import { Trading212Provider } from "../trading212.provider";
-import { type FakeRoute, json } from "./fake-bank";
+import { json } from "./fake-bank";
+import type { FakeRoute } from "./fake-bank";
 
 export interface ProviderCase {
   name: string;
   make(): BankProvider;
-  routes: FakeRoute[];
+  routes: Array<FakeRoute>;
   /** Every route `fetchAccounts` calls. A failure on any of them must fail the fetch. */
-  accountRouteKeys: string[];
+  accountRouteKeys: Array<string>;
   /** The balance route of the first account. */
   balanceRouteKey: string;
   /** A 2xx balance answer that lacks the balance. */
   balanceMissingBody: unknown;
-  expectedAccounts: ProviderAccount[];
-  transactions: { externalAccountId: string; routeKey: string; expected: ProviderTransaction[] };
+  expectedAccounts: Array<ProviderAccount>;
+  transactions: {
+    externalAccountId: string;
+    routeKey: string;
+    expected: Array<ProviderTransaction>;
+  };
   tokenRouteKey: string;
   revoke: { supported: true; routeKey: string } | { supported: false };
 }
@@ -50,14 +55,14 @@ export const monzoCase: ProviderCase = {
     {
       key: "balance",
       path: /\/balance\?account_id=acc_1$/,
-      respond: json({ balance: 125050, currency: "GBP" }),
+      respond: json({ balance: 125_050, currency: "GBP" }),
     },
     {
       key: "pots",
       path: /\/pots\?current_account_id=acc_1$/,
       respond: json({
         pots: [
-          { id: "pot_1", name: "Holiday", balance: 50000, currency: "GBP", deleted: false },
+          { id: "pot_1", name: "Holiday", balance: 50_000, currency: "GBP", deleted: false },
           { id: "pot_gone", name: "Old", balance: 100, currency: "GBP", deleted: true },
         ],
       }),
@@ -84,7 +89,7 @@ export const monzoCase: ProviderCase = {
             created: "2026-11-01T10:00:00.000Z",
           },
           {
-            amount: 250000,
+            amount: 250_000,
             description: "ACME LTD",
             category: "salary",
             created: "2026-11-02T09:00:00.000Z",
@@ -170,7 +175,7 @@ export const starlingCase: ProviderCase = {
     {
       key: "balance",
       path: /\/api\/v2\/accounts\/a-1\/balance$/,
-      respond: json({ effectiveBalance: { minorUnits: 98765, currency: "GBP" } }),
+      respond: json({ effectiveBalance: { minorUnits: 98_765, currency: "GBP" } }),
     },
     {
       key: "spaces",
@@ -180,7 +185,7 @@ export const starlingCase: ProviderCase = {
           {
             savingsGoalUid: "g-1",
             name: "Rainy day",
-            totalSaved: { minorUnits: 30000, currency: "GBP" },
+            totalSaved: { minorUnits: 30_000, currency: "GBP" },
           },
         ],
       }),
@@ -199,7 +204,7 @@ export const starlingCase: ProviderCase = {
           },
           {
             direction: "IN",
-            amount: { minorUnits: 100000 },
+            amount: { minorUnits: 100_000 },
             reference: "Pay",
             spendingCategory: "INCOME",
             transactionTime: "2026-11-03T08:00:00.000Z",
@@ -376,12 +381,12 @@ export const trading212Case: ProviderCase = {
     {
       key: "cash",
       path: /\/api\/v0\/equity\/account\/cash$/,
-      respond: json({ total: 10234.56, free: 100 }),
+      respond: json({ total: 10_234.56, free: 100 }),
     },
     {
       key: "info",
       path: /\/api\/v0\/equity\/account\/info$/,
-      respond: json({ id: 12345, currencyCode: "GBP" }),
+      respond: json({ id: 12_345, currencyCode: "GBP" }),
     },
     {
       key: "transactions",
@@ -433,7 +438,7 @@ export const trading212Case: ProviderCase = {
       externalAccountId: "t212-12345",
       name: "Trading 212 Portfolio",
       type: "Investment",
-      balance: 10234.56,
+      balance: 10_234.56,
       currency: "GBP",
     },
   ],
@@ -459,7 +464,7 @@ export const trading212Case: ProviderCase = {
   revoke: { supported: false },
 };
 
-export const PROVIDER_CASES: ProviderCase[] = [
+export const PROVIDER_CASES: Array<ProviderCase> = [
   monzoCase,
   starlingCase,
   openBankingCase,

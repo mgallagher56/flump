@@ -1,4 +1,5 @@
-import { type CopyString, extractCopyStrings, extractJsonStrings } from "./copy-strings";
+import { extractCopyStrings, extractJsonStrings } from "./copy-strings";
+import type { CopyString } from "./copy-strings";
 
 /**
  * The mechanical rules of docs/copy/COPY-GUIDE.md. Each rule cites the guide section it enforces.
@@ -84,7 +85,9 @@ const ALLOWED_PHRASES: Array<{ phrase: RegExp; reason: string }> = [
 
 function withoutAllowed(text: string): string {
   let t = text;
-  for (const { phrase } of ALLOWED_PHRASES) t = t.replace(phrase, "x");
+  for (const { phrase } of ALLOWED_PHRASES) {
+    t = t.replace(phrase, "x");
+  }
   return t;
 }
 
@@ -104,9 +107,13 @@ export function isTitleCase(text: string): boolean {
         .trim()
         .split(/\s+/)
         .filter((w) => /^[A-Za-z][A-Za-z'’-]*[,;]?$/.test(w));
-      if (words.length < 3) return false;
+      if (words.length < 3) {
+        return false;
+      }
       const rest = words.slice(1).filter((w) => !SMALL_WORDS.has(w.toLowerCase()) && w.length > 2);
-      if (rest.length < 2) return false;
+      if (rest.length < 2) {
+        return false;
+      }
       // "ISA", "HMRC" are acronyms, not title case.
       const capitalised = rest.filter((w) => /^[A-Z][a-z]/.test(w));
       return capitalised.length >= 2 && capitalised.length / rest.length >= 0.6;
@@ -118,7 +125,7 @@ export function isAllCaps(text: string): boolean {
   return /\b[A-Z]{4,}\s+(?:[A-Z]{1,3}\s+)?[A-Z]{4,}\b/.test(text);
 }
 
-export const COPY_RULES: CopyRule[] = [
+export const COPY_RULES: Array<CopyRule> = [
   {
     id: "exclamation",
     guide: "5.4",
@@ -178,7 +185,7 @@ export const COPY_RULES: CopyRule[] = [
     "amorti[sz](?:e|ed|ation|ing)",
     "repayment schedule; 'how the balance falls'",
   ),
-  banned("net-of", "6.2", "net of|gross of|per annum|p\\.a\\.", "after, before, a year"),
+  banned("net-of", "6.2", String.raw`net of|gross of|per annum|p\.a\.`, "after, before, a year"),
   banned(
     "tax-trap",
     "6.3",
@@ -214,7 +221,7 @@ export const COPY_RULES: CopyRule[] = [
   banned(
     "no-shaming",
     "2.5",
-    "streaks?|leaderboards?|(?:financial(?: health)?|money|wealth|savings|budget|health) scores?|profile strength|people like you|(?:ahead of|behind|compared (?:to|with)) (?:your )?peers|top \\d+% of (?:savers|users|households)|(?:missed|overdue) check[- ]in",
+    String.raw`streaks?|leaderboards?|(?:financial(?: health)?|money|wealth|savings|budget|health) scores?|profile strength|people like you|(?:ahead of|behind|compared (?:to|with)) (?:your )?peers|top \d+% of (?:savers|users|households)|(?:missed|overdue) check[- ]in`,
     "acknowledge the action or state the user's own figure; no streaks, scores, leaderboards or peer comparisons (E35 N1 to N3)",
   ),
   banned(
@@ -250,13 +257,13 @@ export const COPY_RULES: CopyRule[] = [
   banned(
     "us-spelling",
     "3.4",
-    "optimiz\\w+|categoriz\\w+|analyz\\w+|visualiz\\w+|personaliz\\w+|summariz\\w+|prioritiz\\w+|maximiz\\w+|minimiz\\w+|amortiz\\w+|modeling|modeled|enroll(?:ment|ed)?|favorites?|behaviors?|canceled|canceling|labeled|totaled|checking account|401\\(?k\\)?|APY|zip code",
+    String.raw`optimiz\w+|categoriz\w+|analyz\w+|visualiz\w+|personaliz\w+|summariz\w+|prioritiz\w+|maximiz\w+|minimiz\w+|amortiz\w+|modeling|modeled|enroll(?:ment|ed)?|favorites?|behaviors?|canceled|canceling|labeled|totaled|checking account|401\(?k\)?|APY|zip code`,
     "en-GB spelling and UK terms",
   ),
 ];
 
-function hitsFor(strings: CopyString[]): CopyHit[] {
-  const hits: CopyHit[] = [];
+function hitsFor(strings: Array<CopyString>): Array<CopyHit> {
+  const hits: Array<CopyHit> = [];
   for (const s of strings) {
     const text = withoutAllowed(s.text);
     for (const rule of COPY_RULES) {
@@ -270,7 +277,7 @@ function hitsFor(strings: CopyString[]): CopyHit[] {
 }
 
 /** Every copy-rule hit in a source file (TS, TSX or a locale JSON file). */
-export function findCopyHits(source: string, fileName: string): CopyHit[] {
+export function findCopyHits(source: string, fileName: string): Array<CopyHit> {
   return hitsFor(
     fileName.endsWith(".json") ? extractJsonStrings(source) : extractCopyStrings(source, fileName),
   );

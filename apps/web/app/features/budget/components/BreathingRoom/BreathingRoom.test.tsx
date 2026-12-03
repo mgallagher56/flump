@@ -1,4 +1,5 @@
-import { figureKnown, figureUnknown, type MonthsOfCover } from "@flump/finance-engine";
+import { figureKnown, figureUnknown } from "@flump/finance-engine";
+import type { MonthsOfCover } from "@flump/finance-engine";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { BreathingRoom } from "./BreathingRoom";
@@ -57,7 +58,7 @@ describe("BreathingRoom", () => {
   });
 
   it("says more than ten years rather than a large month count", () => {
-    render(<BreathingRoom figure={known(130, 364000)} />);
+    render(<BreathingRoom figure={known(130, 364_000)} />);
     expect(screen.getByRole("group").textContent).toContain("More than 10 years");
   });
 

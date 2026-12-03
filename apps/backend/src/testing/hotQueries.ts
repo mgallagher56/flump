@@ -1,4 +1,5 @@
-import { type DataSource, type FindManyOptions, In, type ObjectLiteral } from "typeorm";
+import { In } from "typeorm";
+import type { DataSource, FindManyOptions, ObjectLiteral } from "typeorm";
 import { AccountDetail } from "../entities/account-detail.entity";
 import { Account } from "../entities/account.entity";
 import { BankConnection } from "../entities/bank-connection.entity";
@@ -74,15 +75,15 @@ export interface HotQuery {
   /** The index the plan is expected to use on that table. */
   index: string;
   /** Other indexes that serve the query as well (the planner may pick either). */
-  alsoAccepted?: string[];
-  build: (ds: DataSource, userId: string, accountId: string) => [string, unknown[]];
+  alsoAccepted?: Array<string>;
+  build: (ds: DataSource, userId: string, accountId: string) => [string, Array<unknown>];
 }
 
 function fromFind<T extends ObjectLiteral>(
   ds: DataSource,
   entity: new () => T,
   options: FindManyOptions<T>,
-): [string, unknown[]] {
+): [string, Array<unknown>] {
   return ds
     .getRepository(entity)
     .createQueryBuilder()
@@ -90,7 +91,7 @@ function fromFind<T extends ObjectLiteral>(
     .getQueryAndParameters();
 }
 
-export const HOT_QUERIES: HotQuery[] = [
+export const HOT_QUERIES: Array<HotQuery> = [
   {
     name: "Transactions by user, newest first",
     table: "transactions",
@@ -184,11 +185,11 @@ export interface PlanNode {
   "Node Type": string;
   "Relation Name"?: string;
   "Index Name"?: string;
-  Plans?: PlanNode[];
+  Plans?: Array<PlanNode>;
 }
 
 /** Every node of an EXPLAIN (FORMAT JSON) plan, depth first. */
-export function planNodes(node: PlanNode): PlanNode[] {
+export function planNodes(node: PlanNode): Array<PlanNode> {
   return [node, ...(node.Plans ?? []).flatMap(planNodes)];
 }
 

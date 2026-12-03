@@ -1,9 +1,11 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet, type ViewStyle } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
-import { ScenarioZone, type ScenarioZoneProps } from "./ScenarioZone";
+import { ScenarioZone } from "./ScenarioZone";
+import type { ScenarioZoneProps } from "./ScenarioZone";
 import { scenarioZoneStates } from "./ScenarioZone.states";
 
 const draw = (props: ScenarioZoneProps, scheme: "light" | "dark" = "light") =>
@@ -60,7 +62,7 @@ describe("ScenarioZone", () => {
       </ThemeProvider>,
     );
     const content = screen.getByTestId("scenario-zone-content");
-    const order = (content.props.children as { props?: { testID?: string } }[])
+    const order = (content.props.children as Array<{ props?: { testID?: string } }>)
       .flat()
       .map((child) => child?.props?.testID ?? null)
       .filter(Boolean);

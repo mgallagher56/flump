@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
-import { PortfolioSnapshot, type RawAccount } from "../../portfolio.js";
+import { PortfolioSnapshot } from "../../portfolio.js";
+import type { RawAccount } from "../../portfolio.js";
 import { figureKnown, figureUnknown } from "../figure.js";
 import {
   accountFitsBudgetLink,
@@ -31,11 +32,11 @@ const saver: RawAccount = {
   id: "saver",
   name: "Easy access saver",
   type: "Saving",
-  balance: 10000,
+  balance: 10_000,
   monthlyContribution: 500,
 };
 
-const resolve = (budget: BudgetEntryItem[], accounts: RawAccount[] = []) =>
+const resolve = (budget: Array<BudgetEntryItem>, accounts: Array<RawAccount> = []) =>
   withLinkedBudgetRows(budget, {
     takeHome: noTakeHome,
     housing: null,

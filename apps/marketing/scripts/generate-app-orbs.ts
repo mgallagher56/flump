@@ -53,7 +53,7 @@ const ORB_TONE_TOKENS = {
   rose: ["violetRose", "shade"],
 } as const;
 export type AppOrbTone = keyof typeof ORB_TONE_TOKENS;
-export const APP_ORB_TONES = Object.keys(ORB_TONE_TOKENS) as AppOrbTone[];
+export const APP_ORB_TONES = Object.keys(ORB_TONE_TOKENS) as Array<AppOrbTone>;
 
 export const orbFileName = (tone: AppOrbTone, theme: OrbTheme) => `${tone}-${theme}.webp`;
 
@@ -66,9 +66,13 @@ function resolveColour(token: TokenValue, theme: OrbTheme): string {
       ? token.value
       : token.value[theme === "dark" ? "_dark" : "base"];
   const ref = colourReference(raw);
-  if (!ref) return raw.toLowerCase();
+  if (!ref) {
+    return raw.toLowerCase();
+  }
   let node: unknown = colors;
-  for (const key of ref.split(".")) node = (node as Record<string, unknown>)?.[key];
+  for (const key of ref.split(".")) {
+    node = (node as Record<string, unknown>)?.[key];
+  }
   if (!node || typeof node !== "object" || !("value" in node)) {
     throw new Error(`Unknown colour reference ${raw}`);
   }
@@ -92,7 +96,9 @@ export function orbInputs(): OrbInputs {
   for (const tone of APP_ORB_TONES) {
     const [set, part] = ORB_TONE_TOKENS[tone];
     const token = orb[set]?.[part];
-    if (!token) throw new Error(`No orb token orb.${set}.${part}`);
+    if (!token) {
+      throw new Error(`No orb token orb.${set}.${part}`);
+    }
     tones[tone] = both(token);
   }
   return {
@@ -115,7 +121,9 @@ export interface WebpInfo {
 export function readWebpInfo(bytes: Uint8Array): WebpInfo | null {
   const ascii = (from: number, length: number) =>
     String.fromCharCode(...bytes.subarray(from, from + length));
-  if (bytes.length < 30 || ascii(0, 4) !== "RIFF" || ascii(8, 4) !== "WEBP") return null;
+  if (bytes.length < 30 || ascii(0, 4) !== "RIFF" || ascii(8, 4) !== "WEBP") {
+    return null;
+  }
   const u24 = (at: number) =>
     (bytes[at] ?? 0) | ((bytes[at + 1] ?? 0) << 8) | ((bytes[at + 2] ?? 0) << 16);
   const chunk = ascii(12, 4);
@@ -130,13 +138,13 @@ export function readWebpInfo(bytes: Uint8Array): WebpInfo | null {
       ((bytes[23] ?? 0) << 16) |
       ((bytes[24] ?? 0) << 24);
     return {
-      width: (bits & 0x3fff) + 1,
-      height: ((bits >>> 14) & 0x3fff) + 1,
+      width: (bits & 0x3f_ff) + 1,
+      height: ((bits >>> 14) & 0x3f_ff) + 1,
       alpha: ((bits >>> 28) & 1) === 1,
     };
   }
   if (chunk === "VP8 ") {
-    const u16 = (at: number) => ((bytes[at] ?? 0) | ((bytes[at + 1] ?? 0) << 8)) & 0x3fff;
+    const u16 = (at: number) => ((bytes[at] ?? 0) | ((bytes[at + 1] ?? 0) << 8)) & 0x3f_ff;
     return { width: u16(26), height: u16(28), alpha: false };
   }
   return null;
@@ -337,7 +345,9 @@ function findCwebp(): string {
   const found =
     Bun.which("cwebp") ??
     (existsSync("/opt/homebrew/bin/cwebp") ? "/opt/homebrew/bin/cwebp" : null);
-  if (!found) throw new Error("cwebp not found: install libwebp (brew install webp) and run again");
+  if (!found) {
+    throw new Error("cwebp not found: install libwebp (brew install webp) and run again");
+  }
   return found;
 }
 
@@ -364,7 +374,7 @@ async function generate() {
   const webRequire = createRequire(join(ROOT, "apps/web/package.json"));
   const marketingRequire = createRequire(join(ROOT, "apps/marketing/package.json"));
   const { chromium } = webRequire("playwright") as {
-    chromium: { launch(options: { args: string[] }): Promise<OrbBrowser> };
+    chromium: { launch(options: { args: Array<string> }): Promise<OrbBrowser> };
   };
   const threeDir = dirname(marketingRequire.resolve("three/package.json"));
   const threeVersion = (
@@ -382,10 +392,12 @@ async function generate() {
   });
   try {
     const page = await browser.newPage();
-    const errors: string[] = [];
+    const errors: Array<string> = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {
-      if (m.type() === "error") errors.push(m.text());
+      if (m.type() === "error") {
+        errors.push(m.text());
+      }
     });
     await page.route("http://orbs.local/**", async (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -398,7 +410,9 @@ async function generate() {
         await route.fulfill({ contentType: "text/javascript", body: PAGE_SCRIPT });
       } else if (path.startsWith("/three/")) {
         const file = resolve(threeDir, path.slice("/three/".length));
-        if (!file.startsWith(threeDir) || !existsSync(file)) return route.fulfill({ status: 404 });
+        if (!file.startsWith(threeDir) || !existsSync(file)) {
+          return route.fulfill({ status: 404 });
+        }
         await route.fulfill({ contentType: "text/javascript", body: readFileSync(file, "utf8") });
       } else {
         await route.fulfill({ status: 404 });
@@ -433,7 +447,9 @@ async function generate() {
         files[name] = bytes.length;
       }
     }
-    if (errors.length) throw new Error(`The orb page reported errors: ${errors.join("; ")}`);
+    if (errors.length) {
+      throw new Error(`The orb page reported errors: ${errors.join("; ")}`);
+    }
 
     const total = Object.values(files).reduce((sum, n) => sum + n, 0);
     const manifest = {

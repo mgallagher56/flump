@@ -5,7 +5,6 @@ import { UserProfile } from "../../src/entities/user-profile.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { ROUTE_MATRIX } from "./matrix";
 import {
-  type AuthzHarness,
   bootAuthzHarness,
   expectProbeRejected,
   MISSING_ID,
@@ -15,6 +14,7 @@ import {
   USER_A,
   USER_B,
 } from "./support";
+import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>

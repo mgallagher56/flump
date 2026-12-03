@@ -1,27 +1,17 @@
 import "reflect-metadata";
 import {
   BadRequestException,
-  type CanActivate,
   ConflictException,
-  type ExecutionContext,
   ForbiddenException,
-  type INestApplication,
   Injectable,
   Logger,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import type { CanActivate, ExecutionContext, INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  type Mock,
-  vi,
-} from "vite-plus/test";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import {
@@ -31,7 +21,7 @@ import {
   RATE_LIMIT_POLICIES,
   SHARED_RATE_LIMIT_CLASSES,
 } from "../../security/rate-limit.decorator";
-import { type SharedRateLimitStore } from "../../security/rate-limit.store";
+import type { SharedRateLimitStore } from "../../security/rate-limit.store";
 import { SecurityModule } from "../../security/security.module";
 import { SHARED_RATE_LIMIT_STORE } from "../../security/shared-rate-limit";
 import { at } from "../../testing/must";
@@ -152,7 +142,7 @@ describe("UserProfileController", () => {
       expect(result.firstName).toBe("Jane");
       expect(result.lastName).toBe("Doe");
       expect(result.email).toBe("jane@example.com");
-      expect(result.annualSalary).toBe(50000);
+      expect(result.annualSalary).toBe(50_000);
       expect(result.hasResetFinancialData).toBe(false);
     });
   });
@@ -243,7 +233,7 @@ describe("UserProfileController", () => {
     it("deletes all financial entities and resets profile financial settings", async () => {
       mockUserProfileRepo.findOne.mockResolvedValueOnce({
         userId: "user-123",
-        annualSalary: 80000,
+        annualSalary: 80_000,
         monthlyTakeHome: 4500,
         hasMortgage: true,
         hasResetFinancialData: false,
@@ -309,7 +299,7 @@ describe("UserProfileController", () => {
     it("logs one financial_data_reset event with row counts only, no user id", async () => {
       mockUserProfileRepo.findOne.mockResolvedValueOnce({
         userId: "user-123",
-        annualSalary: 80000,
+        annualSalary: 80_000,
         displayName: "Jane Smith",
       });
       const log = vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
@@ -366,7 +356,7 @@ describe("UserProfileController", () => {
           currency: "GBP",
           country: "GB",
           employmentType: "employed",
-          annualSalary: 60000,
+          annualSalary: 60_000,
           monthlyTakeHome: 3500,
           secondIncomeMonthly: 500,
           hasRentalIncome: true,
@@ -385,7 +375,7 @@ describe("UserProfileController", () => {
           onboardingCompleted: true,
         },
       );
-      expect(updated.annualSalary).toBe(60000);
+      expect(updated.annualSalary).toBe(60_000);
       expect(updated.onboardingCompleted).toBe(true);
     });
 
@@ -483,7 +473,7 @@ describe("UserProfileController account deletion and export (BE-04)", () => {
   });
 
   const fakeRes = () => {
-    const chunks: string[] = [];
+    const chunks: Array<string> = [];
     const headers: Record<string, string> = {};
     const res = {
       statusCode: 0,
@@ -663,7 +653,9 @@ class FakeEmailRateLimitAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest();
     const id = req.headers["x-test-user"];
-    if (typeof id === "string") req.user = { id };
+    if (typeof id === "string") {
+      req.user = { id };
+    }
     return true;
   }
 }

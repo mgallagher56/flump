@@ -45,8 +45,12 @@ const CALLS = /\bwithoutWriteFence\s*(?:<[^>()]*>)?\s*\(/g;
 
 /** Production source only: no tests, specs, fixtures or test helpers. */
 export function isCoveredFile(path: string): boolean {
-  if (!/\.ts$/.test(path)) return false;
-  if (/\.(test|spec)\.ts$/.test(path)) return false;
+  if (!/\.ts$/.test(path)) {
+    return false;
+  }
+  if (/\.(test|spec)\.ts$/.test(path)) {
+    return false;
+  }
   return !/(^|\/)(__fixtures__|testing)\//.test(path);
 }
 
@@ -58,7 +62,9 @@ function codeOf(line: string, inBlock: boolean): { code: string; inBlock: boolea
   while (i < line.length) {
     if (block) {
       const end = line.indexOf("*/", i);
-      if (end === -1) return { code, inBlock: true };
+      if (end === -1) {
+        return { code, inBlock: true };
+      }
       block = false;
       i = end + 2;
     } else if (line.startsWith("/*", i)) {
@@ -71,7 +77,9 @@ function codeOf(line: string, inBlock: boolean): { code: string; inBlock: boolea
       // inside it (a URL) does not start a comment.
       const quote = line[i];
       let j = i + 1;
-      while (j < line.length && line[j] !== quote) j += line[j] === "\\" ? 2 : 1;
+      while (j < line.length && line[j] !== quote) {
+        j += line[j] === "\\" ? 2 : 1;
+      }
       code += `${quote}${quote}`;
       i = j + 1;
     } else {
@@ -99,26 +107,32 @@ const DEFINITION = /^export function withoutWriteFence<T>\(fn: \(\) => T\): T \{
 export function findFenceExemptionViolations(
   file: string,
   source: string,
-): FenceExemptionViolation[] {
+): Array<FenceExemptionViolation> {
   const allowed = ALLOWED_CALLERS[file];
-  const violations: FenceExemptionViolation[] = [];
+  const violations: Array<FenceExemptionViolation> = [];
   let mentions = 0;
   let inBlock = false;
   source.split("\n").forEach((raw, index) => {
     const stripped = codeOf(raw, inBlock);
     inBlock = stripped.inBlock;
     const uses = stripped.code.match(NAME)?.length ?? 0;
-    if (uses === 0) return;
+    if (uses === 0) {
+      return;
+    }
     const record = () => violations.push({ file, line: index + 1, text: raw.trim() });
     if (file === DEFINING_FILE) {
-      if (!(uses === 1 && DEFINITION.test(stripped.code.trimEnd()))) record();
+      if (!(uses === 1 && DEFINITION.test(stripped.code.trimEnd()))) {
+        record();
+      }
       return;
     }
     if (!allowed) {
       record();
       return;
     }
-    if (uses === 1 && PLAIN_IMPORT.test(stripped.code)) return;
+    if (uses === 1 && PLAIN_IMPORT.test(stripped.code)) {
+      return;
+    }
     const calls = stripped.code.match(CALLS)?.length ?? 0;
     // An alias or a reference that is not a call would let calls through under another name.
     if (calls < uses) {
@@ -126,27 +140,35 @@ export function findFenceExemptionViolations(
       return;
     }
     mentions += calls;
-    if (mentions > allowed.calls) record();
+    if (mentions > allowed.calls) {
+      record();
+    }
   });
   return violations;
 }
 
-function walk(dir: string): string[] {
-  const out: string[] = [];
+function walk(dir: string): Array<string> {
+  const out: Array<string> = [];
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
-      if (entry !== "node_modules") out.push(...walk(full));
-    } else out.push(full);
+      if (entry !== "node_modules") {
+        out.push(...walk(full));
+      }
+    } else {
+      out.push(full);
+    }
   }
   return out;
 }
 
-export function scanFenceExemptions(root: string = repoRoot): FenceExemptionViolation[] {
-  const violations: FenceExemptionViolation[] = [];
+export function scanFenceExemptions(root: string = repoRoot): Array<FenceExemptionViolation> {
+  const violations: Array<FenceExemptionViolation> = [];
   for (const full of walk(resolve(root, BACKEND_SOURCE_ROOT))) {
     const file = relative(root, full);
-    if (!isCoveredFile(file)) continue;
+    if (!isCoveredFile(file)) {
+      continue;
+    }
     violations.push(...findFenceExemptionViolations(file, readFileSync(full, "utf8")));
   }
   return violations;
@@ -156,7 +178,9 @@ if (import.meta.main) {
   const violations = scanFenceExemptions();
   if (violations.length) {
     console.error(`check-write-fence-exemptions: ${violations.length} violation(s)`);
-    for (const v of violations) console.error(`  ${v.file}:${v.line} ${v.text}`);
+    for (const v of violations) {
+      console.error(`  ${v.file}:${v.line} ${v.text}`);
+    }
     console.error(
       "withoutWriteFence is only for code that takes the exclusive lockUserData and checks the tombstone, or cannot write. A new caller goes in ALLOWED_CALLERS in scripts/backend-laws/check-write-fence-exemptions.ts, with its reason, and needs sign-off (AGENTS.md section 15).",
     );

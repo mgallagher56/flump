@@ -21,7 +21,9 @@ export const Renting: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const edit = canvas.getAllByRole("button", { name: "Edit your rent" })[0];
-    if (!edit) throw new Error("Edit button missing");
+    if (!edit) {
+      throw new Error("Edit button missing");
+    }
     await userEvent.click(edit);
     await expect(
       within(canvasElement.ownerDocument.body).getAllByLabelText("Rent each month")[0],
@@ -34,7 +36,9 @@ export const LivingWithFamily: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const edit = canvas.getAllByRole("button", { name: "Edit what you pay" })[0];
-    if (!edit) throw new Error("Edit button missing");
+    if (!edit) {
+      throw new Error("Edit button missing");
+    }
     await userEvent.click(edit);
     await expect(
       within(canvasElement.ownerDocument.body).getAllByLabelText("What you pay each month")[0],

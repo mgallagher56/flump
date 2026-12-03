@@ -30,17 +30,17 @@ describe("scenarioMonthlyPayment", () => {
 describe("selectOverpayment", () => {
   it("gives the payment with the extra, the rounded saving and a row a year", () => {
     const out = selectOverpayment(
-      { loanAmount: 100_000, interestRate: 6, remainingTerm: 2, overpayment: 1_000 },
+      { loanAmount: 100_000, interestRate: 6, remainingTerm: 2, overpayment: 1000 },
       "interest-only",
       NOV_2026,
     );
     // Interest-only at 6%: 500 a month scheduled, 1,500 with the extra 1,000.
-    expect(out?.paymentWithExtra).toBe(1_500);
+    expect(out?.paymentWithExtra).toBe(1500);
     // Without the extra the whole loan stays owed: 24 x 500 = 12,000 interest. With it the balance
     // falls 1,000 a month, so interest is 0.5% of 100,000 + 99,000 + ... + 77,000 =
     // 0.005 x (24 x 100,000 - 1,000 x 276) = 10,620. Saved 1,380, which rounds to itself.
-    expect(out?.result.interestSaved).toBeCloseTo(1_380, 6);
-    expect(out?.interestSavedEstimate).toBe(1_380);
+    expect(out?.result.interestSaved).toBeCloseTo(1380, 6);
+    expect(out?.interestSavedEstimate).toBe(1380);
     // Rows at 0, 12 and 24 months: November 2026, 2027 and 2028; 24 is a whole year, so no end row.
     expect(out?.rows).toEqual([
       { monthIndex: 0, year: 2026, month: 11, standard: 100_000, overpay: 100_000 },
@@ -51,7 +51,7 @@ describe("selectOverpayment", () => {
 
   it("adds the end of the term as a row when it falls in a later year", () => {
     const out = selectOverpayment(
-      { loanAmount: 100_000, interestRate: 6, remainingTerm: 2.5, overpayment: 1_000 },
+      { loanAmount: 100_000, interestRate: 6, remainingTerm: 2.5, overpayment: 1000 },
       "interest-only",
       NOV_2026,
     );
@@ -66,7 +66,7 @@ describe("selectOverpayment", () => {
 
   it("puts the end of the term in place of the last row when it is the same year", () => {
     const out = selectOverpayment(
-      { loanAmount: 100_000, interestRate: 6, remainingTerm: 2.5, overpayment: 1_000 },
+      { loanAmount: 100_000, interestRate: 6, remainingTerm: 2.5, overpayment: 1000 },
       "interest-only",
       JAN_2026,
     );

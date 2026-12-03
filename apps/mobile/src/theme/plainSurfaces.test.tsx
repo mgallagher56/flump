@@ -3,8 +3,8 @@ import { AccessibilityInfo, View } from "react-native";
 import { usePlainSurfaces } from "./plainSurfaces";
 
 type Listener = (on: boolean) => void;
-let listeners: Record<string, Listener[]>;
-let removes: jest.Mock[];
+let listeners: Record<string, Array<Listener>>;
+let removes: Array<jest.Mock>;
 
 beforeEach(() => {
   // React Native's own Jest mocks are jest.fn()s already, so spying returns them: clear their calls.
@@ -66,7 +66,9 @@ describe("usePlainSurfaces", () => {
     await render(many(3));
     await act(async () => {});
     await act(async () => {
-      for (const listener of listeners.darkerSystemColorsChanged ?? []) listener(true);
+      for (const listener of listeners.darkerSystemColorsChanged ?? []) {
+        listener(true);
+      }
     });
     expect(labels(3)).toEqual(["plain", "plain", "plain"]);
   });
@@ -74,9 +76,13 @@ describe("usePlainSurfaces", () => {
   it("the last surface to go removes the listeners; the next to come reads again", async () => {
     const view = await render(many(4));
     await act(async () => {});
-    for (const remove of removes) expect(remove).not.toHaveBeenCalled();
+    for (const remove of removes) {
+      expect(remove).not.toHaveBeenCalled();
+    }
     await view.unmount();
-    for (const remove of removes) expect(remove).toHaveBeenCalledTimes(1);
+    for (const remove of removes) {
+      expect(remove).toHaveBeenCalledTimes(1);
+    }
     await render(many(1));
     await act(async () => {});
     expect(AccessibilityInfo.isReduceTransparencyEnabled).toHaveBeenCalledTimes(2);

@@ -1,12 +1,10 @@
 import {
   getUkTaxYearContext,
   incomeScenarioFromFacts,
-  type ProfileFacts,
   scenarioWithPublishedRates,
-  type UkTakeHomeOptions,
-  type UkWhatIfResult,
   whatIfSacrificeChange,
 } from "@flump/finance-engine";
+import type { ProfileFacts, UkTakeHomeOptions, UkWhatIfResult } from "@flump/finance-engine";
 import {
   asAtTaxYear,
   CollapsibleDrawer,
@@ -24,7 +22,8 @@ import {
   Tr,
   useTableSort,
 } from "@repo/ui";
-import { type FC, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC } from "react";
 import { Link } from "react-router";
 import {
   effectLink,
@@ -55,7 +54,7 @@ export const PENSION_TAKE_HOME_COPY = {
 
 export interface PensionTakeHomeEffectData {
   /** Saved facts still missing before the engine can work out take-home pay. */
-  missing: readonly string[];
+  missing: ReadonlyArray<string>;
   /** `null` when facts are missing or the change is zero. */
   result: UkWhatIfResult | null;
   /** True when the saved facts carry no pension method, so salary sacrifice is assumed. */
@@ -66,7 +65,7 @@ export interface PensionTakeHomeEffectData {
    */
   refusalNotice: string | null;
   /** What the result leaves out (a student loan plan with no published threshold). */
-  notes: readonly string[];
+  notes: ReadonlyArray<string>;
 }
 
 /**

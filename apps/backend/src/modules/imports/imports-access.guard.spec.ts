@@ -1,4 +1,5 @@
-import { type ExecutionContext, NotFoundException } from "@nestjs/common";
+import { NotFoundException } from "@nestjs/common";
+import type { ExecutionContext } from "@nestjs/common";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { ImportsAccessGuard } from "./imports-access.guard";
 

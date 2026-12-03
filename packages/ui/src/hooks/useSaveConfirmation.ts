@@ -37,7 +37,9 @@ export function useSaveConfirmation(
   };
 
   const triggerSaved = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+    }
     setIsSaved(true);
     timerRef.current = setTimeout(() => {
       setIsSaved(false);
@@ -47,7 +49,9 @@ export function useSaveConfirmation(
 
   useEffect(() => {
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
     };
   }, []);
 

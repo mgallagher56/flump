@@ -26,13 +26,19 @@ try {
   const page = await browser.newPage({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto(pathToFileURL(SOURCE).href, { waitUntil: "load" });
   await page.evaluate(async () => {
-    for (const img of document.querySelectorAll("img")) img.loading = "eager";
-    for (const details of document.querySelectorAll("details")) details.open = true;
+    for (const img of document.querySelectorAll("img")) {
+      img.loading = "eager";
+    }
+    for (const details of document.querySelectorAll("details")) {
+      details.open = true;
+    }
     await document.fonts.ready;
     // decode() waits for the file and settles on failure too, which the missing-file check catches.
     await Promise.all([...document.images].map((img) => img.decode().catch(() => undefined)));
     const missing = [...document.images].filter((img) => img.naturalWidth === 0).map((i) => i.src);
-    if (missing.length > 0) throw new Error(`Images did not load: ${missing.join(", ")}`);
+    if (missing.length > 0) {
+      throw new Error(`Images did not load: ${missing.join(", ")}`);
+    }
   });
   await page.emulateMedia({ media: "print" });
   await page.pdf({

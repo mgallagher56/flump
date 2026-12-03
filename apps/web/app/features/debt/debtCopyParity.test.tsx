@@ -25,7 +25,7 @@ interface MobileDebt {
   ZONE: Words;
   PAY_EXTRA: Words;
   DEBT_LINKS: Words;
-  ORDERS: readonly { value: string; label: string; hint: string }[];
+  ORDERS: ReadonlyArray<{ value: string; label: string; hint: string }>;
   PROMO_REVERT_ASSUMED_LINE: string;
   overdrawnCurrentSentence(count: number, amount: number): string;
   acrossDebts(count: number): string;

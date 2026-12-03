@@ -35,7 +35,9 @@ describe("RateLimitStore", () => {
       { limit: 3, windowMs: 15 * MIN },
       { limit: 4, windowMs: 24 * 60 * MIN },
     ];
-    for (let i = 0; i < 3; i++) store.hit("k", windows, 0);
+    for (let i = 0; i < 3; i++) {
+      store.hit("k", windows, 0);
+    }
     expect(store.hit("k", windows, 1).allowed).toBe(false);
     // After the short window resets, the fourth is allowed, the fifth hits the daily cap.
     expect(store.hit("k", windows, 15 * MIN).allowed).toBe(true);
@@ -58,7 +60,9 @@ describe("RateLimitStore", () => {
   it("never grows past the cap, evicting the oldest buckets first", () => {
     const store = new RateLimitStore(3);
     const windows = [{ limit: 1, windowMs: MIN }];
-    for (let i = 0; i < 10; i++) store.hit(`k${i}`, windows, i);
+    for (let i = 0; i < 10; i++) {
+      store.hit(`k${i}`, windows, i);
+    }
     expect(store.size()).toBe(3);
     // k9 is still counted; k0 was evicted.
     expect(store.hit("k9", windows, 20).allowed).toBe(false);
@@ -101,7 +105,9 @@ describe("RateLimitStore", () => {
   it("keeps other buckets when a key already counted is hit again at the cap", () => {
     const store = new RateLimitStore(3);
     const windows = [{ limit: 2, windowMs: MIN }];
-    for (const key of ["a", "b", "c"]) store.hit(key, windows, 0);
+    for (const key of ["a", "b", "c"]) {
+      store.hit(key, windows, 0);
+    }
     store.hit("c", windows, 1); // c is already stored, so nothing needs evicting
     expect(store.size()).toBe(3);
     // a still holds its first hit: one more is allowed (2 of 2), the next is refused.
@@ -123,10 +129,14 @@ describe("RateLimitStore", () => {
   it("sweeps expired buckets on its own every 500 hits", () => {
     const store = new RateLimitStore();
     const windows = [{ limit: 1000, windowMs: MIN }];
-    for (let i = 0; i < 50; i++) store.hit(`k${i}`, windows, 0);
+    for (let i = 0; i < 50; i++) {
+      store.hit(`k${i}`, windows, 0);
+    }
     // Hits 51 to 500 land after the first 50 buckets expired at MIN; the 500th hit sweeps them,
     // leaving only the live bucket "x".
-    for (let i = 0; i < 450; i++) store.hit("x", windows, MIN + 1);
+    for (let i = 0; i < 450; i++) {
+      store.hit("x", windows, MIN + 1);
+    }
     expect(store.size()).toBe(1);
   });
 
@@ -141,7 +151,9 @@ describe("RateLimitStore", () => {
   it("drops expired buckets so memory stays bounded", () => {
     const store = new RateLimitStore();
     const windows = [{ limit: 1, windowMs: MIN }];
-    for (let i = 0; i < 50; i++) store.hit(`k${i}`, windows, 0);
+    for (let i = 0; i < 50; i++) {
+      store.hit(`k${i}`, windows, 0);
+    }
     expect(store.size()).toBe(50);
     store.sweep(MIN + 1);
     expect(store.size()).toBe(0);

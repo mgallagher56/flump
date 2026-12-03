@@ -4,8 +4,8 @@ import {
   getMonthsForTaxYear,
   getRecordValueForMonth,
   getTaxYearForDate,
-  type TaxRecord,
 } from "./tax-calculator.js";
+import type { TaxRecord } from "./tax-calculator.js";
 import { getCurrentUKTaxYear, UK_NATIONAL_INSURANCE } from "./tax-rules.js";
 import { UK_TAX_VECTORS } from "./test-vectors/uk-tax.vectors.js";
 import { SUPPORTED_UK_TAX_YEARS } from "./types.js";
@@ -22,9 +22,9 @@ import {
   resolveUkTaxYear,
   roundPence,
   toMoney,
-  type UkStudentLoanPlanKey,
   UnsupportedUkTaxYearError,
 } from "./uk-tax-year.js";
+import type { UkStudentLoanPlanKey } from "./uk-tax-year.js";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -105,7 +105,9 @@ describe("resolveUkTaxYear / UnsupportedUkTaxYearError", () => {
   });
 
   it("returns supported years unchanged and resolves undefined to the current year", () => {
-    for (const y of SUPPORTED_UK_TAX_YEARS) expect(resolveUkTaxYear(y)).toBe(y);
+    for (const y of SUPPORTED_UK_TAX_YEARS) {
+      expect(resolveUkTaxYear(y)).toBe(y);
+    }
     expect(resolveUkTaxYear(undefined, new Date("2025-07-01T12:00:00Z"))).toBe("2025/26");
   });
 
@@ -171,15 +173,20 @@ describe("getUkTaxYearRules", () => {
       expect(r.year).toBe(year);
       expect(r.ewni.personalAllowance, year).toBeGreaterThan(0);
       // 2027/28 has no published Scottish table (owner decision): scotland is null.
-      if (year === "2027/28") expect(r.scotland, year).toBeNull();
-      else expect(r.scotland?.bands.length, year).toBeGreaterThan(0);
+      if (year === "2027/28") {
+        expect(r.scotland, year).toBeNull();
+      } else {
+        expect(r.scotland?.bands.length, year).toBeGreaterThan(0);
+      }
       expect(r.ni.class1.primaryThreshold, year).toBeGreaterThan(0);
       expect(r.employerNi.rate, year).toBeGreaterThan(0);
       // 2027/28 has no published Plan 1 or Plan 4 threshold, so those plans are absent.
       if (year === "2027/28") {
         expect(r.studentLoans.plans.plan1, year).toBeUndefined();
         expect(r.studentLoans.plans.plan4, year).toBeUndefined();
-      } else expect(r.studentLoans.plans.plan1?.threshold, year).toBeGreaterThan(0);
+      } else {
+        expect(r.studentLoans.plans.plan1?.threshold, year).toBeGreaterThan(0);
+      }
       expect(r.studentLoans.plans.plan2.threshold, year).toBeGreaterThan(0);
       expect(r.studentLoans.plans.postgrad.threshold, year).toBeGreaterThan(0);
       expect(r.savings.psaBasic, year).toBe(1000);
@@ -189,8 +196,9 @@ describe("getUkTaxYearRules", () => {
       expect(r.dividends.additionalRate, year).toBeGreaterThan(0);
       expect(r.giftAidGrossUp).toBe(1.25);
       expect(r.sources.length, year).toBeGreaterThan(0);
-      for (const s of r.sources)
+      for (const s of r.sources) {
         expect(s, year).toMatch(/^https:\/\/www\.(gov\.uk|legislation\.gov\.uk)\//);
+      }
     }
   });
 
@@ -232,8 +240,12 @@ describe("getUkTaxYearRules", () => {
       const r = getUkTaxYearRules(year);
       expect(r.verified, year).toBe(r.unverified.length === 0);
       // PSA is only verified as current guidance, never per year, before 2026/27.
-      if (year !== "2026/27") expect(r.verified, year).toBe(false);
-      for (const note of r.unverified) expect(note, year).toMatch(/^UNVERIFIED: /);
+      if (year !== "2026/27") {
+        expect(r.verified, year).toBe(false);
+      }
+      for (const note of r.unverified) {
+        expect(note, year).toMatch(/^UNVERIFIED: /);
+      }
     }
     // Pre-2023 dividends are verified from ITA 2007 s.8 / s.13A, so no dividend note remains.
     for (const year of ["2020/21", "2021/22", "2022/23"] as const) {
@@ -244,15 +256,15 @@ describe("getUkTaxYearRules", () => {
   it("adds student loan tables for 2020/21 to 2022/23 from GOV.UK employer pages", () => {
     const p = (y: (typeof SUPPORTED_UK_TAX_YEARS)[number]) =>
       getUkTaxYearRules(y).studentLoans.plans;
-    expect(p("2020/21").plan1.threshold).toBe(19390);
-    expect(p("2020/21").plan2.threshold).toBe(26575);
-    expect(p("2020/21").postgrad.threshold).toBe(21000);
-    expect(p("2021/22").plan1.threshold).toBe(19895);
-    expect(p("2021/22").plan2.threshold).toBe(27295);
-    expect(p("2021/22").plan4?.threshold).toBe(25000);
-    expect(p("2022/23").plan1.threshold).toBe(20195);
-    expect(p("2022/23").plan2.threshold).toBe(27295);
-    expect(p("2022/23").plan4?.threshold).toBe(25375);
+    expect(p("2020/21").plan1.threshold).toBe(19_390);
+    expect(p("2020/21").plan2.threshold).toBe(26_575);
+    expect(p("2020/21").postgrad.threshold).toBe(21_000);
+    expect(p("2021/22").plan1.threshold).toBe(19_895);
+    expect(p("2021/22").plan2.threshold).toBe(27_295);
+    expect(p("2021/22").plan4?.threshold).toBe(25_000);
+    expect(p("2022/23").plan1.threshold).toBe(20_195);
+    expect(p("2022/23").plan2.threshold).toBe(27_295);
+    expect(p("2022/23").plan4?.threshold).toBe(25_375);
     // Not on the page / did not exist: absent, never invented.
     expect(p("2020/21").plan4).toBeUndefined();
     expect(p("2020/21").plan5).toBeUndefined();
@@ -280,20 +292,20 @@ describe("roundPence / toMoney", () => {
 describe("calculatePersonalAllowanceForYear", () => {
   const r = getUkTaxYearRules("2025/26");
   it("is the full allowance at or below 100,000", () => {
-    expect(calculatePersonalAllowanceForYear(60000, r)).toBe(12570);
-    expect(calculatePersonalAllowanceForYear(100000, r)).toBe(12570);
+    expect(calculatePersonalAllowanceForYear(60_000, r)).toBe(12_570);
+    expect(calculatePersonalAllowanceForYear(100_000, r)).toBe(12_570);
   });
   it("tapers GBP1 per GBP2 above 100,000 and floors the taper", () => {
     // 105,000: excess 5,000, taper 2,500, 12,570 - 2,500 = 10,070
-    expect(calculatePersonalAllowanceForYear(105000, r)).toBe(10070);
+    expect(calculatePersonalAllowanceForYear(105_000, r)).toBe(10_070);
     // 100,001: excess 1, floor(0.5) = 0, allowance unchanged
-    expect(calculatePersonalAllowanceForYear(100001, r)).toBe(12570);
+    expect(calculatePersonalAllowanceForYear(100_001, r)).toBe(12_570);
     // 125,140: excess 25,140, taper 12,570, allowance 0
-    expect(calculatePersonalAllowanceForYear(125140, r)).toBe(0);
-    expect(calculatePersonalAllowanceForYear(200000, r)).toBe(0);
+    expect(calculatePersonalAllowanceForYear(125_140, r)).toBe(0);
+    expect(calculatePersonalAllowanceForYear(200_000, r)).toBe(0);
   });
   it("uses the 2020/21 allowance of 12,500", () => {
-    expect(calculatePersonalAllowanceForYear(50000, getUkTaxYearRules("2020/21"))).toBe(12500);
+    expect(calculatePersonalAllowanceForYear(50_000, getUkTaxYearRules("2020/21"))).toBe(12_500);
   });
 });
 
@@ -307,20 +319,20 @@ describe("calculateIncomeTaxOnTaxable", () => {
     // 125,140: 7,540 + 87,440*.4 = 34,976 => 42,516
     // 150,000: 42,516 + 24,860*.45 = 11,187 => 53,703
     const tax = (t: number) => calculateIncomeTaxOnTaxable(t, r, "ENGLAND_NI_WALES").total;
-    expect(tax(87430)).toBeCloseTo(27432, 2);
-    expect(tax(102430)).toBeCloseTo(33432, 2);
-    expect(tax(125140)).toBeCloseTo(42516, 2);
-    expect(tax(150000)).toBeCloseTo(53703, 2);
+    expect(tax(87_430)).toBeCloseTo(27_432, 2);
+    expect(tax(102_430)).toBeCloseTo(33_432, 2);
+    expect(tax(125_140)).toBeCloseTo(42_516, 2);
+    expect(tax(150_000)).toBeCloseTo(53_703, 2);
   });
 
   it("returns a per-band breakdown summing to the total", () => {
     for (const region of ["ENGLAND_NI_WALES", "SCOTLAND"] as const) {
-      const res = calculateIncomeTaxOnTaxable(150000, r, region);
+      const res = calculateIncomeTaxOnTaxable(150_000, r, region);
       expect(res.bands.length).toBeGreaterThan(2);
       const sum = res.bands.reduce((s, b) => s + b.tax, 0);
       expect(res.total).toBeCloseTo(sum, 2);
       const taxed = res.bands.reduce((s, b) => s + b.taxable, 0);
-      expect(taxed).toBeCloseTo(150000, 2);
+      expect(taxed).toBeCloseTo(150_000, 2);
     }
   });
 
@@ -333,15 +345,15 @@ describe("calculateIncomeTaxOnTaxable", () => {
     // 60,000 taxable-equivalent case from vector ewni.giftAid 2025/26 60000 net 1000:
     // taxable = 60,000 - 12,570 = 47,430; gross gift 1,250 extends the basic band to 38,950.
     // 38,950*.2 = 7,790 + (47,430 - 38,950)*.4 = 3,392 => 11,182
-    const res = calculateIncomeTaxOnTaxable(47430, r, "ENGLAND_NI_WALES", { bandExtension: 1250 });
-    expect(res.total).toBeCloseTo(11182, 2);
+    const res = calculateIncomeTaxOnTaxable(47_430, r, "ENGLAND_NI_WALES", { bandExtension: 1250 });
+    expect(res.total).toBeCloseTo(11_182, 2);
   });
 
   it("uses the 150,000 additional threshold for 2020/21 to 2022/23", () => {
     // 2021/22: 37,700*.2 = 7,540 + (150,000-37,700)*.4 = 44,920 => 52,460 (vector ewni.incomeTax.2021-22.150000)
     const r21 = getUkTaxYearRules("2021/22");
-    expect(calculateIncomeTaxOnTaxable(150000, r21, "ENGLAND_NI_WALES").total).toBeCloseTo(
-      52460,
+    expect(calculateIncomeTaxOnTaxable(150_000, r21, "ENGLAND_NI_WALES").total).toBeCloseTo(
+      52_460,
       2,
     );
   });
@@ -351,7 +363,7 @@ describe("calculateIncomeTaxOnTaxable", () => {
     // 3,967*.19 = 753.73; (16,956-3,967)*.2 = 2,597.80; (31,092-16,956)*.21 = 2,968.56;
     // (37,430-31,092)*.42 = 2,661.96; total 8,982.05 (vector scotland.incomeTax.2026-27.50000)
     const r27 = getUkTaxYearRules("2026/27");
-    expect(calculateIncomeTaxOnTaxable(37430, r27, "SCOTLAND").total).toBeCloseTo(8982.05, 2);
+    expect(calculateIncomeTaxOnTaxable(37_430, r27, "SCOTLAND").total).toBeCloseTo(8982.05, 2);
   });
 
   it("Scotland bandExtension widens Basic and every band above it, not Starter (s.414(2)(b))", () => {
@@ -359,11 +371,11 @@ describe("calculateIncomeTaxOnTaxable", () => {
     // limits 3967 / 16956 / 31092 / 62430 become 3967 / 21956 / 36092 / 67430 with ext 5000.
     // 753.73 + (21956 - 3967)*.2 (3597.8) + (36092 - 21956)*.21 (2968.56)
     //   + (37430 - 36092)*.42 (561.96) = 7882.05
-    const res = calculateIncomeTaxOnTaxable(37430, r27, "SCOTLAND", { bandExtension: 5000 });
+    const res = calculateIncomeTaxOnTaxable(37_430, r27, "SCOTLAND", { bandExtension: 5000 });
     expect(res.total).toBeCloseTo(7882.05, 2);
     expect(res.bands[0]?.taxable).toBe(3967);
-    expect(res.bands[1]?.taxable).toBe(17989);
-    expect(res.bands[2]?.taxable).toBe(14136);
+    expect(res.bands[1]?.taxable).toBe(17_989);
+    expect(res.bands[2]?.taxable).toBe(14_136);
     expect(res.bands[3]?.taxable).toBe(1338);
   });
 });
@@ -379,7 +391,7 @@ describe("calculateIncomeTaxOnTaxable Scottish band lookup", () => {
       },
     };
     // Same expected value as the s.414(2)(b) test above (ext 5000 => 7,882.05).
-    const res = calculateIncomeTaxOnTaxable(37430, renamed, "SCOTLAND", { bandExtension: 5000 });
+    const res = calculateIncomeTaxOnTaxable(37_430, renamed, "SCOTLAND", { bandExtension: 5000 });
     expect(res.total).toBeCloseTo(7882.05, 2);
   });
 
@@ -392,7 +404,7 @@ describe("calculateIncomeTaxOnTaxable Scottish band lookup", () => {
         bands: r27.scotland.bands.map((b) => ({ ...b, rate: b.rate === 0.2 ? 0.25 : b.rate })),
       },
     };
-    expect(() => calculateIncomeTaxOnTaxable(37430, broken, "SCOTLAND")).toThrow(/20%/);
+    expect(() => calculateIncomeTaxOnTaxable(37_430, broken, "SCOTLAND")).toThrow(/20%/);
   });
 });
 
@@ -401,20 +413,20 @@ describe("NI, Class 4, employer NI and student loan calculators", () => {
 
   it("calculateEmployeeNi matches vector employeeNi 2025/26 60000", () => {
     // (50,270-12,570)*.08 = 3,016 + (60,000-50,270)*.02 = 194.60 => 3,210.60
-    expect(calculateEmployeeNi(60000, r)).toBeCloseTo(3210.6, 2);
-    expect(calculateEmployeeNi(12570, r)).toBe(0);
+    expect(calculateEmployeeNi(60_000, r)).toBeCloseTo(3210.6, 2);
+    expect(calculateEmployeeNi(12_570, r)).toBe(0);
     expect(calculateEmployeeNi(0, r)).toBe(0);
   });
 
   it("calculateClass4Ni uses the class 4 limits and rates", () => {
     // 2025/26: (50,270-12,570)*.06 = 2,262 + (60,000-50,270)*.02 = 194.60 => 2,456.60
-    expect(calculateClass4Ni(60000, r)).toBeCloseTo(2456.6, 2);
-    expect(calculateClass4Ni(10000, r)).toBe(0);
+    expect(calculateClass4Ni(60_000, r)).toBeCloseTo(2456.6, 2);
+    expect(calculateClass4Ni(10_000, r)).toBe(0);
   });
 
   it("calculateEmployerNiSaving reads the year's rate and secondary threshold", () => {
     // vector employerNiSaving 2025/26 60000/3000: 3,000*.15 = 450
-    expect(calculateEmployerNiSaving(60000, 3000, r)).toBeCloseTo(450, 2);
+    expect(calculateEmployerNiSaving(60_000, 3000, r)).toBeCloseTo(450, 2);
     // sacrifice above earnings over the secondary threshold is capped: (5,500-5,000)*.15 = 75
     expect(calculateEmployerNiSaving(5500, 3000, r)).toBeCloseTo(75, 2);
     expect(calculateEmployerNiSaving(0, 3000, r)).toBe(0);
@@ -423,30 +435,32 @@ describe("NI, Class 4, employer NI and student loan calculators", () => {
   it("calculateStudentLoanRepayment is 9% / 6% above the plan threshold", () => {
     // 2026/27 plan 2 threshold 29,385: (35,000-29,385)*.09 = 505.35 (vector studentLoan.2026-27.plan2.35000)
     const r27 = getUkTaxYearRules("2026/27");
-    expect(calculateStudentLoanRepayment(35000, "plan2", r27)).toBeCloseTo(505.35, 2);
-    expect(calculateStudentLoanRepayment(20000, "plan2", r27)).toBe(0);
+    expect(calculateStudentLoanRepayment(35_000, "plan2", r27)).toBeCloseTo(505.35, 2);
+    expect(calculateStudentLoanRepayment(20_000, "plan2", r27)).toBe(0);
     // postgrad 21,000 at 6%: (35,000-21,000)*.06 = 840
-    expect(calculateStudentLoanRepayment(35000, "postgrad", r27)).toBeCloseTo(840, 2);
+    expect(calculateStudentLoanRepayment(35_000, "postgrad", r27)).toBeCloseTo(840, 2);
   });
 
   it("2025/26 and 2026/27 thresholds match GOV.UK employer pages (T3a)", () => {
     // Sources: https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026
     // and ...-2026-to-2027. 2025/26 previously held the 2026/27 figures.
     const p25 = getUkTaxYearRules("2025/26").studentLoans.plans;
-    expect(p25.plan1.threshold).toBe(26065);
-    expect(p25.plan2.threshold).toBe(28470);
-    expect(p25.plan4?.threshold).toBe(32745);
-    expect(p25.postgrad.threshold).toBe(21000);
+    expect(p25.plan1.threshold).toBe(26_065);
+    expect(p25.plan2.threshold).toBe(28_470);
+    expect(p25.plan4?.threshold).toBe(32_745);
+    expect(p25.postgrad.threshold).toBe(21_000);
     const p26 = getUkTaxYearRules("2026/27").studentLoans.plans;
-    expect(p26.plan1.threshold).toBe(26900);
-    expect(p26.plan2.threshold).toBe(29385);
-    expect(p26.plan4?.threshold).toBe(33795);
-    expect(p26.plan5?.threshold).toBe(25000);
+    expect(p26.plan1.threshold).toBe(26_900);
+    expect(p26.plan2.threshold).toBe(29_385);
+    expect(p26.plan4?.threshold).toBe(33_795);
+    expect(p26.plan5?.threshold).toBe(25_000);
   });
 
   it("calculateStudentLoanRepayment matches every VERIFIED studentLoan vector", () => {
     for (const v of UK_TAX_VECTORS) {
-      if (v.kind !== "studentLoan" || v.status !== "VERIFIED") continue;
+      if (v.kind !== "studentLoan" || v.status !== "VERIFIED") {
+        continue;
+      }
       const input = v.input as { grossIncome: number; plan: UkStudentLoanPlanKey };
       const actual = calculateStudentLoanRepayment(
         input.grossIncome,
@@ -465,7 +479,7 @@ describe("NI, Class 4, employer NI and student loan calculators", () => {
 
   it("throws for a plan that has no verified entry for the year", () => {
     expect(() =>
-      calculateStudentLoanRepayment(35000, "plan5", getUkTaxYearRules("2022/23")),
+      calculateStudentLoanRepayment(35_000, "plan5", getUkTaxYearRules("2022/23")),
     ).toThrow(UnsupportedUkTaxYearError);
   });
 });
@@ -491,10 +505,10 @@ describe("T3b NI table data: mid-year changes use the documented annual approach
   it("2022/23 class1 uses the E2022 annual-method figures (PT 11,908, 12.73% / 2.73%)", () => {
     // https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2022-to-2023 (directors, whole year).
     const c = getUkTaxYearRules("2022/23").ni.class1;
-    expect(c.primaryThreshold).toBe(11908);
+    expect(c.primaryThreshold).toBe(11_908);
     expect(c.mainRate).toBeCloseTo(0.1273, 10);
     expect(c.upperRate).toBeCloseTo(0.0273, 10);
-    expect(c.upperEarningsLimit).toBe(50270);
+    expect(c.upperEarningsLimit).toBe(50_270);
   });
 
   it("blended years are labelled as approximations and never verified", () => {
@@ -509,7 +523,9 @@ describe("T3b NI table data: mid-year changes use the documented annual approach
   it("calculateEmployeeNi matches every employeeNi vector for every year", () => {
     let checked = 0;
     for (const v of UK_TAX_VECTORS) {
-      if (v.kind !== "employeeNi") continue;
+      if (v.kind !== "employeeNi") {
+        continue;
+      }
       const input = v.input as { grossEarnings: number };
       const actual = calculateEmployeeNi(input.grossEarnings, getUkTaxYearRules(v.taxYear));
       expect(actual, v.id).toBeCloseTo(v.expected, 2);
@@ -544,7 +560,7 @@ describe("calculateUKTax dividend rates come from the per-year table", () => {
     source: "savings",
     category: "dividend_income",
     name: "Dividends",
-    amount: 10000,
+    amount: 10_000,
     frequency: "annual",
     date: "2025-06-01",
     endDate: null,
@@ -558,15 +574,15 @@ describe("calculateUKTax dividend rates come from the per-year table", () => {
 
   it("2025/26 uses 8.75% and 2026/27 uses 10.75% on basic-band dividends", () => {
     // salary 30,000 -> taxable 17,430; dividends 10,000 - 500 allowance = 9,500, all in the basic band.
-    const r25 = calculateUKTax("2025/26", [{ ...dividendRecord, date: "2025-06-01" }], 30000, 100);
+    const r25 = calculateUKTax("2025/26", [{ ...dividendRecord, date: "2025-06-01" }], 30_000, 100);
     expect(r25.dividendAllowance).toBe(500);
     expect(r25.dividendTaxDue).toBeCloseTo(9500 * 0.0875, 2); // 831.25
-    const r26 = calculateUKTax("2026/27", [{ ...dividendRecord, date: "2026-06-01" }], 30000, 100);
+    const r26 = calculateUKTax("2026/27", [{ ...dividendRecord, date: "2026-06-01" }], 30_000, 100);
     expect(r26.dividendTaxDue).toBeCloseTo(9500 * 0.1075, 2); // 1,021.25
   });
 
   it("dividend allowance by year: 2023/24 is 1,000", () => {
-    const r23 = calculateUKTax("2023/24", [{ ...dividendRecord, date: "2023-06-01" }], 30000, 100);
+    const r23 = calculateUKTax("2023/24", [{ ...dividendRecord, date: "2023-06-01" }], 30_000, 100);
     expect(r23.dividendAllowance).toBe(1000);
   });
 });

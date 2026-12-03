@@ -1,7 +1,8 @@
 import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Profiler } from "react";
-import { Dimensions, ScrollView, StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import { Dimensions, ScrollView, StyleSheet } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
 import { TABS } from "../../navigation/navItems";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -28,7 +29,9 @@ const phone = (fontScale = 1, width = 320) =>
 async function measureLabels(widthsByKey: Readonly<Record<string, number>>) {
   for (const item of TABS) {
     const w = widthsByKey[item.key];
-    if (w === undefined) continue;
+    if (w === undefined) {
+      continue;
+    }
     await fireEvent(
       screen.getByTestId(`tab-measure-${item.key}`, { includeHiddenElements: true }),
       "layout",
@@ -48,24 +51,32 @@ const rows = () =>
 interface HostNode {
   type: string;
   props: Record<string, unknown>;
-  children: HostNode[] | null;
+  children: Array<HostNode> | null;
 }
 /** The host nodes of a type under the node with this test id, in the rendered tree. */
-function hostsUnder(testID: string, type: string): HostNode[] {
-  const found: HostNode[] = [];
+function hostsUnder(testID: string, type: string): Array<HostNode> {
+  const found: Array<HostNode> = [];
   const walk = (node: HostNode, inside: boolean) => {
     const here = inside || node.props?.testID === testID;
-    if (here && node.type === type) found.push(node);
-    for (const child of node.children ?? []) if (typeof child === "object") walk(child, here);
+    if (here && node.type === type) {
+      found.push(node);
+    }
+    for (const child of node.children ?? []) {
+      if (typeof child === "object") {
+        walk(child, here);
+      }
+    }
   };
-  const root = screen.toJSON() as unknown as HostNode | HostNode[];
-  for (const node of Array.isArray(root) ? root : [root]) walk(node, false);
+  const root = screen.toJSON() as unknown as HostNode | Array<HostNode>;
+  for (const node of Array.isArray(root) ? root : [root]) {
+    walk(node, false);
+  }
   return found;
 }
 /** react-native-svg hands a solid colour to native as an unsigned ARGB integer. */
 const brush = (hex: string) => ({
   type: 0,
-  payload: (0xff000000 | Number.parseInt(hex.slice(1), 16)) >>> 0,
+  payload: (0xff_00_00_00 | Number.parseInt(hex.slice(1), 16)) >>> 0,
 });
 
 // The first render of both icon and scroll variants loads React Native's Svg and ScrollView
@@ -583,19 +594,27 @@ describe("TabBar", () => {
     interface JsonNode {
       type: string;
       props: Record<string, unknown>;
-      children: (JsonNode | string)[] | null;
+      children: Array<JsonNode | string> | null;
     }
-    const findNodes = (root: unknown, predicate: (node: JsonNode) => boolean): JsonNode[] => {
-      const found: JsonNode[] = [];
+    const findNodes = (root: unknown, predicate: (node: JsonNode) => boolean): Array<JsonNode> => {
+      const found: Array<JsonNode> = [];
       const walk = (node: unknown) => {
-        if (!node || typeof node !== "object") return;
+        if (!node || typeof node !== "object") {
+          return;
+        }
         if (Array.isArray(node)) {
-          for (const item of node) walk(item);
+          for (const item of node) {
+            walk(item);
+          }
           return;
         }
         const candidate = node as JsonNode;
-        if (predicate(candidate)) found.push(candidate);
-        for (const child of candidate.children ?? []) walk(child);
+        if (predicate(candidate)) {
+          found.push(candidate);
+        }
+        for (const child of candidate.children ?? []) {
+          walk(child);
+        }
       };
       walk(root);
       return found;
@@ -646,19 +665,27 @@ describe("TabBar", () => {
     interface JsonNode {
       type: string;
       props: Record<string, unknown>;
-      children: (JsonNode | string)[] | null;
+      children: Array<JsonNode | string> | null;
     }
-    const findNodes = (root: unknown, predicate: (node: JsonNode) => boolean): JsonNode[] => {
-      const found: JsonNode[] = [];
+    const findNodes = (root: unknown, predicate: (node: JsonNode) => boolean): Array<JsonNode> => {
+      const found: Array<JsonNode> = [];
       const walk = (node: unknown) => {
-        if (!node || typeof node !== "object") return;
+        if (!node || typeof node !== "object") {
+          return;
+        }
         if (Array.isArray(node)) {
-          for (const item of node) walk(item);
+          for (const item of node) {
+            walk(item);
+          }
           return;
         }
         const candidate = node as JsonNode;
-        if (predicate(candidate)) found.push(candidate);
-        for (const child of candidate.children ?? []) walk(child);
+        if (predicate(candidate)) {
+          found.push(candidate);
+        }
+        for (const child of candidate.children ?? []) {
+          walk(child);
+        }
       };
       walk(root);
       return found;
@@ -850,8 +877,11 @@ describe("tabLayout", () => {
   const labels = TABS.map((item) => item.label);
   const at = (width: number, textScale: number) =>
     tabLayout({ labels, width, fontSize: 12 * textScale, textScale });
-  const atMeasured = (width: number, textScale: number, measuredLabelWidths: readonly number[]) =>
-    tabLayout({ labels, width, fontSize: 12 * textScale, textScale, measuredLabelWidths });
+  const atMeasured = (
+    width: number,
+    textScale: number,
+    measuredLabelWidths: ReadonlyArray<number>,
+  ) => tabLayout({ labels, width, fontSize: 12 * textScale, textScale, measuredLabelWidths });
 
   it("before measurement, uses equal when longest fits and scroll when anywhere near the proportional limit", () => {
     // 1x (fontSize 12): max(48, (len * 12 * 0.58 + 8) * 1.1) -> [48, 70.048, 54.736, 48, 48].
@@ -988,7 +1018,9 @@ describe("tabLayout", () => {
       const measured = baseWidths.map((w) => Number((w * scale).toFixed(2)));
       const res = atMeasured(barWidth, scale, measured);
       expect(res.mode).toBe(expectedMode);
-      if (expectedMode === "scroll") return;
+      if (expectedMode === "scroll") {
+        return;
+      }
 
       const cellWidths =
         expectedMode === "equal"

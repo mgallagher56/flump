@@ -1,6 +1,7 @@
 import { rmSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
-import { chromium, type FullConfig } from "@playwright/test";
+import { chromium } from "@playwright/test";
+import type { FullConfig } from "@playwright/test";
 import { AUTH_STATE } from "./auth";
 import { applyPersona } from "./personas";
 import { SPEC_MARKS } from "./read-budget";
@@ -15,7 +16,9 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   // stamp-log.ts when the server starts).
   rmSync(SPEC_MARKS, { force: true });
   const baseURL = config.projects[0]?.use.baseURL;
-  if (!baseURL) throw new Error("baseURL is required");
+  if (!baseURL) {
+    throw new Error("baseURL is required");
+  }
 
   const browser = await chromium.launch();
   try {

@@ -26,13 +26,13 @@ export interface LtvMilestonesProps {
   loanAmount: number;
   propertyValue: number;
   ownershipSharePct: number;
-  milestones: LtvMilestone[];
+  milestones: Array<LtvMilestone>;
   onModelOverpayment: (monthlyAmount: number) => void;
 }
 
 const ltvFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 
-const formatBandList = (pcts: number[]): string => {
+const formatBandList = (pcts: Array<number>): string => {
   const items = pcts.map((p) => `${p}%`);
   return items.length <= 1
     ? items.join("")

@@ -85,8 +85,8 @@ export const grainFileName = (strength: GrainStrength, theme: GrainTheme) =>
   `grain-${strength}-${theme}.webp`;
 
 /** The mobile tiles that are missing or differ from the generated ones; empty when in step. */
-export function mobileGrainDrift(): string[] {
-  const drift: string[] = [];
+export function mobileGrainDrift(): Array<string> {
+  const drift: Array<string> = [];
   for (const strength of GRAIN_STRENGTHS) {
     for (const theme of GRAIN_THEMES) {
       const name = grainFileName(strength, theme);
@@ -97,14 +97,16 @@ export function mobileGrainDrift(): string[] {
       } catch {
         // Missing: reported below.
       }
-      if (!copy || !copy.equals(source)) drift.push(name);
+      if (!copy || !copy.equals(source)) {
+        drift.push(name);
+      }
     }
   }
   return drift;
 }
 
 /** Writes the mobile copies of every tile; returns the names it had to change. */
-function syncMobileGrainTiles(): string[] {
+function syncMobileGrainTiles(): Array<string> {
   const changed = mobileGrainDrift();
   for (const name of changed) {
     writeFileSync(join(MOBILE_GRAIN_DIR, name), readFileSync(join(GRAIN_DIR, name)));
@@ -115,9 +117,13 @@ function syncMobileGrainTiles(): string[] {
 /** Resolves a token reference such as `{colors.mint.950}` to its stored colour. */
 const resolveColour = (value: string): string => {
   const ref = colourReference(value);
-  if (!ref) return value;
+  if (!ref) {
+    return value;
+  }
   let node: unknown = colors;
-  for (const part of ref.split(".")) node = (node as Record<string, unknown>)[part];
+  for (const part of ref.split(".")) {
+    node = (node as Record<string, unknown>)[part];
+  }
   return resolveColour((node as { value: string }).value);
 };
 const channelsOf = (value: string) => {
@@ -170,7 +176,9 @@ async function main() {
           c.width = size;
           c.height = size;
           const ctx = c.getContext("2d");
-          if (!ctx) throw new Error("no canvas");
+          if (!ctx) {
+            throw new Error("no canvas");
+          }
           ctx.drawImage(img, 0, 0);
           const src = ctx.getImageData(0, 0, size, size);
           const out = ctx.createImageData(size, size);
@@ -224,8 +232,9 @@ async function main() {
       2,
     )}\n`,
   );
-  for (const name of syncMobileGrainTiles())
+  for (const name of syncMobileGrainTiles()) {
     console.log(`apps/mobile/assets/grain/${name}: written`);
+  }
   for (const strength of GRAIN_STRENGTHS) {
     for (const theme of GRAIN_THEMES) {
       const bytes = readFileSync(join(GRAIN_DIR, grainFileName(strength, theme))).length;
@@ -234,4 +243,6 @@ async function main() {
   }
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  await main();
+}

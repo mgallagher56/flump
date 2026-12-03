@@ -7,10 +7,10 @@ const ROOT = resolve(import.meta.dir, "../..");
 const read = (p: string) => readFileSync(resolve(ROOT, p), "utf8");
 
 type RailwayConfig = {
-  build?: { dockerfilePath?: string; watchPatterns?: string[] };
+  build?: { dockerfilePath?: string; watchPatterns?: Array<string> };
   deploy?: { healthcheckPath?: string; drainingSeconds?: number };
   variables?: unknown;
-  environments?: Record<string, { build?: { watchPatterns?: string[] } }>;
+  environments?: Record<string, { build?: { watchPatterns?: Array<string> } }>;
 };
 
 const SERVICES = ["backend", "web", "marketing"] as const;
@@ -56,7 +56,9 @@ describe.each(SERVICES)("railway.json (%s)", (service) => {
   test("has no variables and nothing secret-like", () => {
     expect(cfg.variables).toBeUndefined();
     const raw = read(`apps/${service}/railway.json`);
-    for (const re of SECRET_LIKE) expect(raw).not.toMatch(re);
+    for (const re of SECRET_LIKE) {
+      expect(raw).not.toMatch(re);
+    }
   });
 });
 

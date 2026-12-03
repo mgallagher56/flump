@@ -1,15 +1,16 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import { draftFromValues, valuesFromProfile } from "./draft";
-import { INITIAL_VALUES, type OnboardingValues } from "./types";
+import { INITIAL_VALUES } from "./types";
+import type { OnboardingValues } from "./types";
 
 const v = (patch: Partial<OnboardingValues>): OnboardingValues => ({ ...INITIAL_VALUES, ...patch });
 
 describe("draftFromValues", () => {
   it("keeps only the answers given and never marks setup finished", () => {
-    const draft = draftFromValues(v({ grossSalary: 45000, taxRegion: "SCOTLAND" }));
+    const draft = draftFromValues(v({ grossSalary: 45_000, taxRegion: "SCOTLAND" }));
     expect(draft).toEqual({
-      annualSalary: 45000,
+      annualSalary: 45_000,
       taxRegion: "SCOTLAND",
     });
     expect(draft).not.toHaveProperty("onboardingCompleted");
@@ -39,7 +40,7 @@ describe("draftFromValues", () => {
 describe("valuesFromProfile", () => {
   it("starts empty with no profile, and for someone who has finished setup", () => {
     expect(valuesFromProfile(null)).toEqual(INITIAL_VALUES);
-    expect(valuesFromProfile({ onboardingCompleted: true, annualSalary: 50000 })).toEqual(
+    expect(valuesFromProfile({ onboardingCompleted: true, annualSalary: 50_000 })).toEqual(
       INITIAL_VALUES,
     );
   });
@@ -47,11 +48,11 @@ describe("valuesFromProfile", () => {
   it("picks up saved answers and leaves housing unanswered when none is saved", () => {
     const values = valuesFromProfile({
       onboardingCompleted: false,
-      annualSalary: 52000,
+      annualSalary: 52_000,
       taxRegion: "WALES",
       housingStatus: null,
     });
-    expect(values.grossSalary).toBe(52000);
+    expect(values.grossSalary).toBe(52_000);
     expect(values.taxRegion).toBe("WALES");
     expect(values.housingStatus).toBeNull();
   });

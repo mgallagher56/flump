@@ -32,8 +32,8 @@ const roundPence = (value: number) => Math.round(value * 100) / 100;
  */
 function balancesForTaxYear(
   taxYear: string,
-  balances: readonly MonthlyBalance[],
-): (number | null)[] {
+  balances: ReadonlyArray<MonthlyBalance>,
+): Array<number | null> {
   const recorded = balances
     .map((b) => ({ key: monthKey(b.year, b.month), value: Math.abs(Number(b.value)) }))
     .filter((b) => Number.isFinite(b.value))
@@ -42,16 +42,23 @@ function balancesForTaxYear(
     const key = monthKey(Number(yyyymm.slice(0, 4)), Number(yyyymm.slice(5, 7)));
     let latest: number | null = null;
     for (const b of recorded) {
-      if (b.key > key) break;
+      if (b.key > key) {
+        break;
+      }
       latest = b.value;
     }
     return latest;
   });
 }
 
-function sumInterest(monthly: (number | null)[], monthlyRate: number): CalculatedTaxFigure | null {
+function sumInterest(
+  monthly: Array<number | null>,
+  monthlyRate: number,
+): CalculatedTaxFigure | null {
   const held = monthly.filter((b): b is number => b !== null);
-  if (held.length === 0) return null;
+  if (held.length === 0) {
+    return null;
+  }
   const amount = held.reduce((total, balance) => total + balance * monthlyRate, 0);
   return { amount: roundPence(amount), monthsCounted: held.length };
 }
@@ -69,7 +76,7 @@ function sumInterest(monthly: (number | null)[], monthlyRate: number): Calculate
 export function calculatedMortgageInterest(input: {
   taxYear: string;
   ratePct: number | string | null | undefined;
-  balances: readonly MonthlyBalance[];
+  balances: ReadonlyArray<MonthlyBalance>;
 }): CalculatedTaxFigure | null {
   const rate = Number(input.ratePct);
   if (input.ratePct === null || input.ratePct === undefined || !Number.isFinite(rate) || rate < 0) {
@@ -88,7 +95,7 @@ export function calculatedMortgageInterest(input: {
 export function calculatedSavingsInterest(input: {
   taxYear: string;
   aerPct: number | string | null | undefined;
-  balances: readonly MonthlyBalance[];
+  balances: ReadonlyArray<MonthlyBalance>;
   /** The person's share of the account, 0 to 100. */
   sharePercent: number;
 }): CalculatedTaxFigure | null {
@@ -112,6 +119,8 @@ export function grossRentalYieldPct(input: {
   propertyValue: number;
 }): number | null {
   const value = Math.abs(input.propertyValue);
-  if (!(input.rentForYear > 0) || !(value > 0)) return null;
+  if (!(input.rentForYear > 0) || !(value > 0)) {
+    return null;
+  }
   return (input.rentForYear / value) * 100;
 }

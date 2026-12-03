@@ -4,7 +4,8 @@ import {
   UserEmailResponse,
   UserProfileResponse,
 } from "@flump/api-contract";
-import { type NetWorthChoicesAvailable, netWorthChoicesAvailable } from "@flump/finance-engine";
+import { netWorthChoicesAvailable } from "@flump/finance-engine";
+import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type {
   ActionFunctionArgs,
@@ -31,7 +32,9 @@ export const meta: MetaFunction = () => [{ title: "Settings | Flump" }];
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const { user, accessToken } = await getAuthSession(args, { ensureSignedIn: true });
-  if (!accessToken) throwRouteError(new BackendError("unauthorised", "/user-profile"));
+  if (!accessToken) {
+    throwRouteError(new BackendError("unauthorised", "/user-profile"));
+  }
   const hasSessionEmail = typeof user?.email === "string" && user.email.trim().length > 0;
   try {
     // The accounts only decide which net worth choices are offered. If they cannot be read the
@@ -100,10 +103,14 @@ export const loader = async (args: LoaderFunctionArgs) => {
 export const action = async (args: ActionFunctionArgs) => {
   const formData = await args.request.formData();
   const intent = formData.get("intent");
-  if (intent === DELETE_ACCOUNT_INTENT) return deleteAccountAction(args, formData);
+  if (intent === DELETE_ACCOUNT_INTENT) {
+    return deleteAccountAction(args, formData);
+  }
   if (isHouseholdIntent(intent)) {
     const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
-    if (!accessToken) throwRouteError(new BackendError("unauthorised", "/household"));
+    if (!accessToken) {
+      throwRouteError(new BackendError("unauthorised", "/household"));
+    }
     return householdAction(args.request, accessToken, intent, formData);
   }
   return data({ outcome: "failed" as const }, { status: 400 });

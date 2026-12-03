@@ -101,7 +101,9 @@ export class ClearResetPensionZeros1795530200000 implements MigrationInterface {
     const [{ ran }] = await queryRunner.query("SELECT to_regclass($1) IS NOT NULL AS ran", [
       `public.${RESET_PENSION_ZEROS_BACKFILL_TABLE}`,
     ]);
-    if (ran !== true) return;
+    if (ran !== true) {
+      return;
+    }
     await queryRunner.query(
       `UPDATE "user_profiles" p
        SET "pension_percent" = b."old_pension_percent",

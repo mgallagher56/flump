@@ -12,8 +12,8 @@ const ACCOUNT = "00000000-0000-4000-8000-0000000000a1";
 
 function build() {
   const manager = {
-    find: vi.fn(async (): Promise<unknown[]> => []),
-    query: vi.fn(async (): Promise<unknown[]> => []),
+    find: vi.fn(async (): Promise<Array<unknown>> => []),
+    query: vi.fn(async (): Promise<Array<unknown>> => []),
   };
   const dataSource = {
     transaction: vi.fn(async (work: (m: typeof manager) => Promise<unknown>) => work(manager)),
@@ -21,7 +21,7 @@ function build() {
   return { service: new SnapshotsService(dataSource as never), dataSource, manager };
 }
 
-async function refusal(values: unknown[]): Promise<{ error: unknown; started: boolean }> {
+async function refusal(values: Array<unknown>): Promise<{ error: unknown; started: boolean }> {
   const { service, dataSource } = build();
   const error = await service
     .upsertMonth("user-1", "2026-11", { values } as never, NOW)

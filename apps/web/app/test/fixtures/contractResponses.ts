@@ -55,7 +55,7 @@ export const profileFixture = {
   currency: "GBP",
   country: "GB",
   employmentType: "employed",
-  annualSalary: 65000,
+  annualSalary: 65_000,
   monthlyTakeHome: 2750.5,
   secondIncomeMonthly: null,
   hasRentalIncome: false,
@@ -299,11 +299,17 @@ export function contractBody(method: string, path: string): unknown {
   const p = path.replace(/^\/(v1|api)(?=\/)/, "");
   const m = method.toUpperCase();
   if (m === "DELETE") {
-    if (/^\/work-logs\/[^/]+$/.test(p)) return { id: workLogEntryFixture.id };
-    if (/^\/invoices\/[^/]+$/.test(p)) return { id: invoiceFixture.id };
+    if (/^\/work-logs\/[^/]+$/.test(p)) {
+      return { id: workLogEntryFixture.id };
+    }
+    if (/^\/invoices\/[^/]+$/.test(p)) {
+      return { id: invoiceFixture.id };
+    }
     return /^\/bank-connections\//.test(p) ? { success: true, consentRevoked: false } : success;
   }
-  if (p === "/accounts") return m === "GET" ? [accountWithDetailsFixture] : accountFixture;
+  if (p === "/accounts") {
+    return m === "GET" ? [accountWithDetailsFixture] : accountFixture;
+  }
   if (p === "/accounts/mortgage-with-property") {
     return {
       mortgage: { ...accountFixture, name: "Residential Mortgage", type: "Mortgage" },
@@ -315,56 +321,98 @@ export function contractBody(method: string, path: string): unknown {
       },
     };
   }
-  if (p === "/account-details") return [accountDetailFixture];
-  if (/^\/accounts\/[^/]+$/.test(p))
+  if (p === "/account-details") {
+    return [accountDetailFixture];
+  }
+  if (/^\/accounts\/[^/]+$/.test(p)) {
     return m === "GET" ? accountWithDetailsFixture : accountFixture;
-  if (p === "/user-profile" || p === "/user-profile/checklist") return profileFixture;
+  }
+  if (p === "/user-profile" || p === "/user-profile/checklist") {
+    return profileFixture;
+  }
   if (p === "/user-profile/terms-acceptance") {
     return m === "GET" ? termsStatusFixture : { ...termsPairFixture, recorded: true };
   }
   if (p === "/user-profile/reset-financial-data") {
     return { success: true, message: "Financial data reset", profile: profileFixture };
   }
-  if (p === "/budget-entries") return m === "GET" ? [budgetEntryFixture] : budgetEntryFixture;
-  if (/^\/budget-entries\/categories$/.test(p)) return { success: true, categories: ["living"] };
-  if (/^\/budget-entries\/[^/]+$/.test(p)) return budgetEntryFixture;
+  if (p === "/budget-entries") {
+    return m === "GET" ? [budgetEntryFixture] : budgetEntryFixture;
+  }
+  if (/^\/budget-entries\/categories$/.test(p)) {
+    return { success: true, categories: ["living"] };
+  }
+  if (/^\/budget-entries\/[^/]+$/.test(p)) {
+    return budgetEntryFixture;
+  }
   if (p === "/tax-records" || p === "/tax-records/bulk") {
     return m === "GET" || p.endsWith("bulk") ? [taxRecordFixture] : taxRecordFixture;
   }
-  if (/^\/tax-records\/[^/]+$/.test(p)) return taxRecordFixture;
+  if (/^\/tax-records\/[^/]+$/.test(p)) {
+    return taxRecordFixture;
+  }
   if (p === "/bank-connections") {
     return m === "GET"
       ? [bankConnectionFixture]
       : { success: true, connection: bankConnectionFixture, message: "Connected" };
   }
-  if (p === "/bank-connections/capability") return { enabled: false };
+  if (p === "/bank-connections/capability") {
+    return { enabled: false };
+  }
   if (/^\/bank-connections\/[^/]+\/(refresh|sync)$/.test(p)) {
     return { success: true, connection: bankConnectionFixture, message: "Synced" };
   }
-  if (p === "/imports") return [importBatchFixture];
-  if (/^\/imports\/[^/]+\/preview$/.test(p)) return importPreviewFixture;
-  if (/^\/imports\/[^/]+(\/commit|\/revert)?$/.test(p)) return importBatchFixture;
-  if (p === "/mcp-tokens") return [mcpTokenFixture];
-  if (p === "/beta/admin") return { admin: true };
-  if (p === "/beta/admin/invites" && m === "GET") return { invites: [] };
-  if (p === "/beta/admin/members") return { members: [] };
-  if (p === "/beta/invites/redeem") return { status: "joined" };
-  if (p === "/household" && m === "GET") return { household: null, invitation: null };
-  if (p === "/retirement-plan") return { plan: retirementPlanFixture };
-  if (p === "/invoicing/settings") return { settings: invoicingSettingsFixture };
+  if (p === "/imports") {
+    return [importBatchFixture];
+  }
+  if (/^\/imports\/[^/]+\/preview$/.test(p)) {
+    return importPreviewFixture;
+  }
+  if (/^\/imports\/[^/]+(\/commit|\/revert)?$/.test(p)) {
+    return importBatchFixture;
+  }
+  if (p === "/mcp-tokens") {
+    return [mcpTokenFixture];
+  }
+  if (p === "/beta/admin") {
+    return { admin: true };
+  }
+  if (p === "/beta/admin/invites" && m === "GET") {
+    return { invites: [] };
+  }
+  if (p === "/beta/admin/members") {
+    return { members: [] };
+  }
+  if (p === "/beta/invites/redeem") {
+    return { status: "joined" };
+  }
+  if (p === "/household" && m === "GET") {
+    return { household: null, invitation: null };
+  }
+  if (p === "/retirement-plan") {
+    return { plan: retirementPlanFixture };
+  }
+  if (p === "/invoicing/settings") {
+    return { settings: invoicingSettingsFixture };
+  }
   if (p === "/work-logs") {
     return m === "GET" ? { entries: [], nextCursor: null } : { entry: workLogEntryFixture };
   }
-  if (/^\/work-logs\/[^/]+$/.test(p)) return { entry: workLogEntryFixture };
+  if (/^\/work-logs\/[^/]+$/.test(p)) {
+    return { entry: workLogEntryFixture };
+  }
   if (p === "/invoices") {
     return m === "GET" ? { invoices: [], nextCursor: null } : { invoice: invoiceFixture };
   }
   if (/^\/invoices\/[^/]+(\/issue|\/mark-paid|\/void|\/sync-to-tax)?$/.test(p)) {
     return { invoice: invoiceFixture };
   }
-  if (p === "/snapshots/check-ins")
+  if (p === "/snapshots/check-ins") {
     return { latestCompletedMonth: "2026-10", latestStartedMonth: "2026-10" };
-  if (/^\/snapshots\/[^/]+$/.test(p)) return snapshotResponseFixture;
+  }
+  if (/^\/snapshots\/[^/]+$/.test(p)) {
+    return snapshotResponseFixture;
+  }
   return success;
 }
 

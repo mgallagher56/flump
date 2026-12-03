@@ -3,10 +3,12 @@
  * 20 Nov 2026 vectors are signed on a Fable decider decision (DECISIONS); older ones by the owner.
  * E25-T8 appends `getTaxFeatureVerification(year, feature)` to this file.
  */
-import { type SignableVector, yearVerification } from "./test-vectors/signoff.js";
+import { yearVerification } from "./test-vectors/signoff.js";
+import type { SignableVector } from "./test-vectors/signoff.js";
 import { UK_SELF_ASSESSMENT_VECTORS } from "./test-vectors/uk-self-assessment.vectors.js";
 import { UK_TAX_VECTORS } from "./test-vectors/uk-tax.vectors.js";
-import { selectUkWhatIfVectors, type UkTaxFeature } from "./test-vectors/uk-whatif.vectors.js";
+import { selectUkWhatIfVectors } from "./test-vectors/uk-whatif.vectors.js";
+import type { UkTaxFeature } from "./test-vectors/uk-whatif.vectors.js";
 import { PROVISIONAL_UK_TAX_YEARS } from "./types.js";
 
 export type { UkTaxFeature };
@@ -22,22 +24,22 @@ export type TaxVerification = { status: "verified" | "unverified"; detail: strin
  */
 function signoffStatus(
   year: string,
-  vectors: readonly SignableVector[],
-  provisionalYears: readonly string[],
+  vectors: ReadonlyArray<SignableVector>,
+  provisionalYears: ReadonlyArray<string>,
 ): TaxVerification["status"] {
   return provisionalYears.includes(year) ? "unverified" : yearVerification(year, vectors);
 }
 
 /** The catalogues a year's status and wording are read from. Tests pass fixtures. */
 export interface TaxYearCatalogues {
-  core: readonly SignableVector[];
-  selfAssessment: readonly SignableVector[];
-  whatIf: readonly SignableVector[];
+  core: ReadonlyArray<SignableVector>;
+  selfAssessment: ReadonlyArray<SignableVector>;
+  whatIf: ReadonlyArray<SignableVector>;
 }
 
 export function getTaxYearVerification(
   year: string,
-  provisionalYears: readonly string[] = PROVISIONAL_UK_TAX_YEARS,
+  provisionalYears: ReadonlyArray<string> = PROVISIONAL_UK_TAX_YEARS,
   catalogues: TaxYearCatalogues = {
     core: UK_TAX_VECTORS,
     selfAssessment: UK_SELF_ASSESSMENT_VECTORS,
@@ -77,7 +79,7 @@ export function getTaxYearVerification(
 function vectorsForFeature(
   feature: UkTaxFeature,
   catalogues: TaxVectorCatalogues,
-): readonly SignableVector[] {
+): ReadonlyArray<SignableVector> {
   return feature === "core"
     ? catalogues.core
     : selectUkWhatIfVectors({ feature }, catalogues.whatIf);
@@ -85,7 +87,7 @@ function vectorsForFeature(
 
 /** The vector catalogues a status is read from. Tests pass fixtures; callers use the defaults. */
 export interface TaxVectorCatalogues {
-  core: readonly SignableVector[];
+  core: ReadonlyArray<SignableVector>;
   whatIf: Parameters<typeof selectUkWhatIfVectors>[1];
 }
 
@@ -100,7 +102,7 @@ export function getTaxFeatureVerification(
   year: string,
   feature: UkTaxFeature,
   catalogues: TaxVectorCatalogues = DEFAULT_CATALOGUES,
-  provisionalYears: readonly string[] = PROVISIONAL_UK_TAX_YEARS,
+  provisionalYears: ReadonlyArray<string> = PROVISIONAL_UK_TAX_YEARS,
 ): TaxVerification["status"] {
   return signoffStatus(year, vectorsForFeature(feature, catalogues), provisionalYears);
 }

@@ -1,7 +1,8 @@
 import { ExampleTag } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import type { FC } from "react";
-import { HERO_FIGURES as FIG, type PieceKey } from "../HomeHero/heroData";
+import { HERO_FIGURES as FIG } from "../HomeHero/heroData";
+import type { PieceKey } from "../HomeHero/heroData";
 import {
   card,
   cardChip,
@@ -55,7 +56,7 @@ const CardPiece: FC<{
 
 type Row = readonly [label: string, figure: string];
 
-const PieceRows: FC<{ rows: readonly Row[]; total: number; from?: "left" }> = ({
+const PieceRows: FC<{ rows: ReadonlyArray<Row>; total: number; from?: "left" }> = ({
   rows,
   total,
   from,
@@ -71,7 +72,7 @@ const PieceRows: FC<{ rows: readonly Row[]; total: number; from?: "left" }> = ({
   </dl>
 );
 
-const PaperPiece: FC<{ kind: "payslip" | "receipt"; title: string; rows: readonly Row[] }> = ({
+const PaperPiece: FC<{ kind: "payslip" | "receipt"; title: string; rows: ReadonlyArray<Row> }> = ({
   kind,
   title,
   rows,
@@ -85,7 +86,7 @@ const PaperPiece: FC<{ kind: "payslip" | "receipt"; title: string; rows: readonl
   </div>
 );
 
-const StatementPiece: FC<{ title: string; rows: readonly Row[] }> = ({ title, rows }) => (
+const StatementPiece: FC<{ title: string; rows: ReadonlyArray<Row> }> = ({ title, rows }) => (
   <div className={paper({ kind: "statement" })}>
     <div className={letterhead}>
       <span className={letterheadMark} />

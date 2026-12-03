@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { type BankingKeyring, encryptBankingToken, safeDecryptBankingToken } from "./crypto.js";
+import { encryptBankingToken, safeDecryptBankingToken } from "./crypto.js";
+import type { BankingKeyring } from "./crypto.js";
 
 export const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 export const MAX_OAUTH_STATE_LENGTH = 128;
@@ -87,7 +88,9 @@ export interface VerifyOAuthStateInput {
 }
 
 function hashesMatch(aHex: string, bHex: string): boolean {
-  if (aHex.length !== bHex.length) return false;
+  if (aHex.length !== bHex.length) {
+    return false;
+  }
   return timingSafeEqual(Buffer.from(aHex, "utf8"), Buffer.from(bHex, "utf8"));
 }
 
@@ -107,23 +110,33 @@ export function verifyOAuthStateRecord(
   ) {
     return null;
   }
-  if (!record) return null;
+  if (!record) {
+    return null;
+  }
 
   const expectedHash = hashOAuthState(input.state);
-  if (!hashesMatch(expectedHash, record.stateHash)) return null;
+  if (!hashesMatch(expectedHash, record.stateHash)) {
+    return null;
+  }
 
   const now = input.now ?? new Date();
   const expiresMs = new Date(record.expiresAt).getTime();
-  if (!Number.isFinite(expiresMs) || expiresMs <= now.getTime()) return null;
+  if (!Number.isFinite(expiresMs) || expiresMs <= now.getTime()) {
+    return null;
+  }
 
-  if (record.institutionId !== input.institutionId.toLowerCase()) return null;
+  if (record.institutionId !== input.institutionId.toLowerCase()) {
+    return null;
+  }
 
   try {
     const codeVerifier = safeDecryptBankingToken(record.encryptedCodeVerifier, {
       aad: record.stateHash,
       keyring: input.keyring,
     });
-    if (!codeVerifier) return null;
+    if (!codeVerifier) {
+      return null;
+    }
     return {
       userId: record.userId,
       institutionId: record.institutionId,

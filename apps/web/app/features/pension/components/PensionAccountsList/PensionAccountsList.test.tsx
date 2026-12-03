@@ -41,7 +41,7 @@ describe("PensionAccountsList", () => {
         id: "p2",
         name: "Old employer pot",
         type: "Pension",
-        balance: 27000,
+        balance: 27_000,
         interestRate: 6.0,
         isCurrent: false,
       },
@@ -61,7 +61,9 @@ describe("PensionAccountsList", () => {
   it("leaves the balance off a single pot (the hero shows it), with one edit button and no delete", () => {
     const { container } = render(
       <PensionAccountsList
-        accounts={[{ id: "p1", name: "Workplace pension", type: "Pension", balance: 96000 }] as any}
+        accounts={
+          [{ id: "p1", name: "Workplace pension", type: "Pension", balance: 96_000 }] as any
+        }
       />,
     );
     expect(container.querySelector("[data-list-row]")?.textContent).not.toContain("£96,000");

@@ -20,8 +20,8 @@ const V3 = "2026-11-19T09:10:00.000Z";
 /** A stand-in backend: the root loader reads `saved`; each PATCH replaces it. */
 function backend(initial: Record<string, unknown>) {
   const state = { saved: { ...profileFixture, ...initial } as Record<string, unknown> };
-  const bodies: unknown[] = [];
-  const ifMatch: (string | undefined)[] = [];
+  const bodies: Array<unknown> = [];
+  const ifMatch: Array<string | undefined> = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     bodies.push(body);
@@ -29,7 +29,7 @@ function backend(initial: Record<string, unknown>) {
     const versions = [V1, V2, V3];
     const next = versions[Math.min(versions.indexOf(String(state.saved.updatedAt)) + 1, 2)];
     if (String(url).endsWith("/user-profile/checklist")) {
-      const steps = state.saved.setupChecklistCompletedSteps as string[];
+      const steps = state.saved.setupChecklistCompletedSteps as Array<string>;
       state.saved = {
         ...state.saved,
         ...(body.dismissed !== undefined

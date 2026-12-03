@@ -33,14 +33,14 @@ const Page = () => (
 );
 
 /** Puts each stop's top at the given viewport position. */
-const placeStops = (tops: readonly number[]) => {
+const placeStops = (tops: ReadonlyArray<number>) => {
   document.querySelectorAll<HTMLElement>("[data-home-section]").forEach((stop, i) => {
     stop.getBoundingClientRect = () => ({ top: tops[i] ?? 0 }) as DOMRect;
   });
 };
 
 /** Renders the page, then places the stops and lets the control measure them (a resize). */
-const renderPage = (tops: readonly number[] = [0, 500, 1400]) => {
+const renderPage = (tops: ReadonlyArray<number> = [0, 500, 1400]) => {
   const result = render(<Page />);
   placeStops(tops);
   act(() => {
@@ -147,7 +147,9 @@ describe("HomeStopControl", () => {
     heading.style.visibility = "hidden";
     const realFocus = HTMLElement.prototype.focus;
     vi.spyOn(heading, "focus").mockImplementation(function (this: HTMLElement, options) {
-      if (this.style.visibility !== "hidden") realFocus.call(this, options);
+      if (this.style.visibility !== "hidden") {
+        realFocus.call(this, options);
+      }
     });
     const arrived = vi.fn(() => {
       heading.style.visibility = "";
@@ -160,7 +162,7 @@ describe("HomeStopControl", () => {
 
   describe("holding a smooth move in place", () => {
     /** Makes the page scroll: each stop's top moves up as `scrollY` grows from `base`. */
-    const scrollable = (base: number[]) => {
+    const scrollable = (base: Array<number>) => {
       let y = 0;
       vi.spyOn(window, "scrollY", "get").mockImplementation(() => y);
       document.querySelectorAll<HTMLElement>("[data-home-section]").forEach((stop, i) => {
@@ -205,7 +207,9 @@ describe("HomeStopControl", () => {
       const arrived = vi.fn();
       // The page renders inside `moveToSecond`, so listen on the document for the second stop.
       const onArrive = (event: Event) => {
-        if ((event.target as HTMLElement).id === "section-1") arrived();
+        if ((event.target as HTMLElement).id === "section-1") {
+          arrived();
+        }
       };
       document.addEventListener(STOP_ARRIVE_EVENT, onArrive, true);
       moveToSecond();

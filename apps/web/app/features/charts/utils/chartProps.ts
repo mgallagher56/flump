@@ -14,10 +14,10 @@ import {
   CHART_BAR_CURSOR,
   CHART_INK,
   CHART_LINE_CURSOR,
-  type ChartColorRole,
   chartColor,
   formatAxisCurrency,
 } from "@repo/ui";
+import type { ChartColorRole } from "@repo/ui";
 
 const AXIS_TICK = { fill: CHART_INK.axisText, fontSize: 12 } as const;
 

@@ -1,5 +1,6 @@
 import { Icon, IconTile } from "@repo/ui";
-import { ArrowRight, Lock, type LucideIcon } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { useSampleMode } from "~/context/SampleModeContext";

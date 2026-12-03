@@ -22,7 +22,7 @@ const repoRoot = resolve(import.meta.dir, "../..");
 export const BACKEND_SRC = "apps/backend/src";
 
 /** Each domain module and the domain modules it may import. Keep it a DAG. */
-export const MODULE_DEPENDENCIES: Readonly<Record<string, readonly string[]>> = {
+export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>> = {
   snapshots: [],
   budget: [],
   tax: [],
@@ -57,17 +57,27 @@ export interface BoundaryViolation {
 
 /** Layer of a path relative to `apps/backend/src`. */
 export function layerOf(srcRelative: string): Layer {
-  if (COMPOSITION_ROOT.has(srcRelative)) return { kind: "root" };
+  if (COMPOSITION_ROOT.has(srcRelative)) {
+    return { kind: "root" };
+  }
   const parts = srcRelative.split("/");
-  if (parts[0] === "modules" && parts.length > 2) return { kind: "module", name: parts[1] };
+  if (parts[0] === "modules" && parts.length > 2) {
+    return { kind: "module", name: parts[1] };
+  }
   return { kind: "platform", area: parts.length > 1 ? parts[0] : "" };
 }
 
 /** Production source only: no specs, tests, `testing/` helpers or fixtures. */
 export function isCoveredFile(srcRelative: string): boolean {
-  if (!srcRelative.endsWith(".ts") || srcRelative.endsWith(".d.ts")) return false;
-  if (/\.(spec|test)\.ts$/.test(srcRelative)) return false;
-  if (/(^|\/)(testing|__fixtures__)\//.test(srcRelative)) return false;
+  if (!srcRelative.endsWith(".ts") || srcRelative.endsWith(".d.ts")) {
+    return false;
+  }
+  if (/\.(spec|test)\.ts$/.test(srcRelative)) {
+    return false;
+  }
+  if (/(^|\/)(testing|__fixtures__)\//.test(srcRelative)) {
+    return false;
+  }
   return true;
 }
 
@@ -86,12 +96,14 @@ const IMPORT_SPEC = new RegExp(
 );
 
 /** Relative import specifiers in `source`, with their line numbers. */
-export function relativeImports(source: string): { spec: string; line: number }[] {
-  const out: { spec: string; line: number }[] = [];
+export function relativeImports(source: string): Array<{ spec: string; line: number }> {
+  const out: Array<{ spec: string; line: number }> = [];
   IMPORT_SPEC.lastIndex = 0;
   for (let m = IMPORT_SPEC.exec(source); m !== null; m = IMPORT_SPEC.exec(source)) {
     const spec = m[1] ?? m[2] ?? m[3];
-    if (!spec?.startsWith(".")) continue;
+    if (!spec?.startsWith(".")) {
+      continue;
+    }
     const at = m.index + m[0].indexOf(spec);
     out.push({ spec, line: source.slice(0, at).split("\n").length });
   }
@@ -102,9 +114,13 @@ export function relativeImports(source: string): { spec: string; line: number }[
 export function checkEdge(from: string, to: string): BoundaryViolation["rule"] | null {
   const a = layerOf(from);
   const b = layerOf(to);
-  if (a.kind === "root") return null;
+  if (a.kind === "root") {
+    return null;
+  }
   if (a.kind === "platform") {
-    if (b.kind === "module") return "platform-imports-module";
+    if (b.kind === "module") {
+      return "platform-imports-module";
+    }
     if (a.area === "entities" && !(b.kind === "platform" && b.area === "entities")) {
       return "entities-import";
     }
@@ -113,60 +129,78 @@ export function checkEdge(from: string, to: string): BoundaryViolation["rule"] |
   if (b.kind === "module" && b.name !== a.name) {
     return (MODULE_DEPENDENCIES[a.name] ?? []).includes(b.name) ? null : "undeclared-module-edge";
   }
-  if (b.kind === "root") return "undeclared-module-edge";
+  if (b.kind === "root") {
+    return "undeclared-module-edge";
+  }
   return null;
 }
 
 /** Problems with the declared graph itself: unknown names, missing folders, cycles. */
-export function checkGraph(moduleDirs: readonly string[]): string[] {
-  const problems: string[] = [];
+export function checkGraph(moduleDirs: ReadonlyArray<string>): Array<string> {
+  const problems: Array<string> = [];
   const declared = new Set(Object.keys(MODULE_DEPENDENCIES));
   for (const dir of moduleDirs) {
-    if (!declared.has(dir)) problems.push(`src/modules/${dir} is not in MODULE_DEPENDENCIES`);
+    if (!declared.has(dir)) {
+      problems.push(`src/modules/${dir} is not in MODULE_DEPENDENCIES`);
+    }
   }
   for (const [name, deps] of Object.entries(MODULE_DEPENDENCIES)) {
-    if (!moduleDirs.includes(name))
+    if (!moduleDirs.includes(name)) {
       problems.push(`MODULE_DEPENDENCIES names ${name}, which has no folder`);
+    }
     for (const dep of deps) {
-      if (!declared.has(dep)) problems.push(`${name} depends on unknown module ${dep}`);
+      if (!declared.has(dep)) {
+        problems.push(`${name} depends on unknown module ${dep}`);
+      }
     }
   }
   const state = new Map<string, "visiting" | "done">();
-  const visit = (name: string, path: string[]): void => {
-    if (state.get(name) === "done") return;
+  const visit = (name: string, path: Array<string>): void => {
+    if (state.get(name) === "done") {
+      return;
+    }
     if (state.get(name) === "visiting") {
       problems.push(`cycle: ${[...path.slice(path.indexOf(name)), name].join(" -> ")}`);
       return;
     }
     state.set(name, "visiting");
-    for (const dep of MODULE_DEPENDENCIES[name] ?? []) visit(dep, [...path, name]);
+    for (const dep of MODULE_DEPENDENCIES[name] ?? []) {
+      visit(dep, [...path, name]);
+    }
     state.set(name, "done");
   };
-  for (const name of declared) visit(name, []);
+  for (const name of declared) {
+    visit(name, []);
+  }
   return problems;
 }
 
 function resolveImport(fromAbs: string, spec: string): string | null {
   const base = resolve(dirname(fromAbs), spec.replace(/\.js$/, ""));
   for (const candidate of [`${base}.ts`, join(base, "index.ts"), base]) {
-    if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+    if (existsSync(candidate) && statSync(candidate).isFile()) {
+      return candidate;
+    }
   }
   return null;
 }
 
-function walk(dir: string): string[] {
-  const out: string[] = [];
+function walk(dir: string): Array<string> {
+  const out: Array<string> = [];
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
-    if (statSync(full).isDirectory()) out.push(...walk(full));
-    else out.push(full);
+    if (statSync(full).isDirectory()) {
+      out.push(...walk(full));
+    } else {
+      out.push(full);
+    }
   }
   return out;
 }
 
-export function scanBackend(root: string = repoRoot): BoundaryViolation[] {
+export function scanBackend(root: string = repoRoot): Array<BoundaryViolation> {
   const srcAbs = resolve(root, BACKEND_SRC);
-  const violations: BoundaryViolation[] = [];
+  const violations: Array<BoundaryViolation> = [];
   const modulesAbs = join(srcAbs, "modules");
   const moduleDirs = existsSync(modulesAbs)
     ? readdirSync(modulesAbs).filter((d) => statSync(join(modulesAbs, d)).isDirectory())
@@ -181,13 +215,19 @@ export function scanBackend(root: string = repoRoot): BoundaryViolation[] {
   }
   for (const full of walk(srcAbs)) {
     const from = relative(srcAbs, full);
-    if (!isCoveredFile(from)) continue;
+    if (!isCoveredFile(from)) {
+      continue;
+    }
     const source = readFileSync(full, "utf8");
     for (const { spec, line } of relativeImports(source)) {
       const target = resolveImport(full, spec);
-      if (!target || !target.startsWith(srcAbs)) continue;
+      if (!target || !target.startsWith(srcAbs)) {
+        continue;
+      }
       const rule = checkEdge(from, relative(srcAbs, target));
-      if (rule) violations.push({ file: `${BACKEND_SRC}/${from}`, line, rule, text: spec });
+      if (rule) {
+        violations.push({ file: `${BACKEND_SRC}/${from}`, line, rule, text: spec });
+      }
     }
   }
   return violations;
@@ -197,7 +237,9 @@ if (import.meta.main) {
   const violations = scanBackend();
   if (violations.length) {
     console.error(`check-module-boundaries: ${violations.length} violation(s)`);
-    for (const v of violations) console.error(`  ${v.file}:${v.line} [${v.rule}] ${v.text}`);
+    for (const v of violations) {
+      console.error(`  ${v.file}:${v.line} [${v.rule}] ${v.text}`);
+    }
     console.error(
       "Platform code never imports src/modules; a domain module imports only the modules MODULE_DEPENDENCIES lists for it.",
     );

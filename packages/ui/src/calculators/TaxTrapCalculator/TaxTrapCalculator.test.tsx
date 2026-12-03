@@ -239,7 +239,7 @@ describe("TaxTrapCalculator", () => {
     const onSave = vi.fn();
     render(<TaxTrapCalculator ctaText="Continue" persistSeed={false} onSaveAndContinue={onSave} />);
     fireEvent.click(screen.getByRole("button", { name: /Continue/ }));
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ annualIncome: 115000 }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ annualIncome: 115_000 }));
     const payload = onSave.mock.calls[0]?.[0] as Record<string, unknown>;
     expect(payload).not.toHaveProperty("mortgageBalance");
     expect(payload).not.toHaveProperty("initialCashSavings");
@@ -265,7 +265,9 @@ describe("TaxTrapCalculator", () => {
       /\b(escape|reclaim|save tax|saved|optimal|should|recommend|best|guarantee[ds]?|trap)\b/i;
     for (const s of allTaxTrapCopyStrings()) {
       expect(s, s).not.toMatch(banned);
-      for (const p of ADVICE_PATTERNS) expect(s, `${p.id}: ${s}`).not.toMatch(p.pattern);
+      for (const p of ADVICE_PATTERNS) {
+        expect(s, `${p.id}: ${s}`).not.toMatch(p.pattern);
+      }
     }
   });
 });
@@ -292,7 +294,7 @@ describe("TaxTrapCalculator inputs and figures", () => {
   });
 
   it("caps the contribution at the pay entered", () => {
-    render(<TaxTrapCalculator initialContribution={10_000} initialGrossIncome={6_000} />);
+    render(<TaxTrapCalculator initialContribution={10_000} initialGrossIncome={6000} />);
     const contribution = slider(TAX_TRAP_COPY.contribution);
     expect(contribution.max).toBe("6000");
     expect(contribution.value).toBe("6000");

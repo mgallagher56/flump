@@ -16,7 +16,7 @@ const ALLOWED_INTEGRATIONS = new Set([
   "Dedupe",
 ]);
 
-export const DENY_URLS: RegExp[] = [
+export const DENY_URLS: Array<RegExp> = [
   /^chrome:\/\//i,
   /^chrome-extension:\/\//i,
   /^moz-extension:\/\//i,
@@ -33,7 +33,9 @@ export interface ClientSentryEnv {
 /** Initialises Sentry in the browser. Returns false (and does nothing) without a DSN. */
 export function init(env: ClientSentryEnv | undefined): boolean {
   const dsn = env?.SENTRY_DSN?.trim();
-  if (!dsn) return false;
+  if (!dsn) {
+    return false;
+  }
 
   Sentry.init({
     dsn,

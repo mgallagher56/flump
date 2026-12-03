@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
-import { createStyles, type InlineAlertTone } from "./InlineAlert.styles";
+import { createStyles } from "./InlineAlert.styles";
+import type { InlineAlertTone } from "./InlineAlert.styles";
 
 export interface InlineAlertProps {
   /** What happened and what to do next, in one or two plain sentences. */

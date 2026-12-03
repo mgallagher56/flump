@@ -35,7 +35,9 @@ describe("McpRateLimiter store failures", () => {
     const { store, hit } = failingStore("42P01");
     const logger = { warn: vi.fn(), error: vi.fn() };
     const limiter = new McpRateLimiter(2, 300, store, logger);
-    for (let i = 0; i < 3; i++) await limiter.checkLimit("k", 0);
+    for (let i = 0; i < 3; i++) {
+      await limiter.checkLimit("k", 0);
+    }
     expect(hit).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(logger.error).not.toHaveBeenCalled();

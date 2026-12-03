@@ -19,7 +19,7 @@ const result = evaluateTaxYearCalendar(
   // it starts (the default), so the guard warns from 15 March and fails from then on.
   SUPPORTED_UK_TAX_YEARS.map((year) => ({
     year,
-    status: (PROVISIONAL_UK_TAX_YEARS as readonly string[]).includes(year)
+    status: (PROVISIONAL_UK_TAX_YEARS as ReadonlyArray<string>).includes(year)
       ? ("provisional" as const)
       : ("confirmed" as const),
   })),

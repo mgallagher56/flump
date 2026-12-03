@@ -32,7 +32,7 @@ export interface UserProfile {
   checkInDay?: number | null;
   taxRegion?: TaxRegion | null;
   /** [] means "no student loan"; null means not answered. */
-  studentLoanPlans?: string[] | null;
+  studentLoanPlans?: Array<string> | null;
   employmentType?: "employed" | "self-employed" | "other" | null;
   annualSalary?: number | null;
   monthlyTakeHome?: number | null;
@@ -57,13 +57,13 @@ export interface UserProfile {
   pensionEmployerPercent?: number | null;
   isSalarySacrifice?: boolean | null;
   isSalarySacrificeEmployerNi: boolean;
-  setupChecklistCompletedSteps: string[];
+  setupChecklistCompletedSteps: Array<string>;
   /** The person closed the setup checklist (decision 13); a reset clears it. */
   setupChecklistDismissed?: boolean;
-  enabledPages: string[];
-  dashboardWidgets: string[];
-  dashboardWidgetOrder: string[];
-  customBudgetCategories?: string[];
+  enabledPages: Array<string>;
+  dashboardWidgets: Array<string>;
+  dashboardWidgetOrder: Array<string>;
+  customBudgetCategories?: Array<string>;
   /** Net worth choices: property with its mortgage (default on), student loan (default off). */
   netWorthCountsProperty?: boolean;
   netWorthCountsStudentLoan?: boolean;
@@ -205,7 +205,9 @@ export const normalizeProfile = (p: Partial<UserProfile>): UserProfile => ({
 
 function messageFrom(err: unknown, fallback: string): Error {
   // Only server-supplied detail or the fixed fallback reaches the UI, never a raw "Failed to fetch".
-  if (err instanceof BackendError) return new Error(err.detail ?? fallback);
+  if (err instanceof BackendError) {
+    return new Error(err.detail ?? fallback);
+  }
   return new Error(fallback);
 }
 
@@ -243,11 +245,11 @@ const inOrder = <T>(write: () => Promise<T>): Promise<T> => {
  * follows each save; until then the next save in the queue sends this, not the older loaded one.
  * Browser only: writes never run on the server, where module state is shared between requests.
  */
-let writtenVersion: { id: string; updatedAt: string; steps: string[] } | null = null;
+let writtenVersion: { id: string; updatedAt: string; steps: Array<string> } | null = null;
 
 const rememberWritten = (
   saved:
-    | { id?: string; updatedAt?: string; setupChecklistCompletedSteps?: string[] }
+    | { id?: string; updatedAt?: string; setupChecklistCompletedSteps?: Array<string> }
     | null
     | undefined,
 ) => {
@@ -276,7 +278,7 @@ const versionToSend = (loaded: UserProfile): string =>
   writtenIsNewer(loaded) && writtenVersion ? writtenVersion.updatedAt : loaded.updatedAt;
 
 /** The completed setup steps as last known: this tab's newer write, else the loaded profile. */
-const completedStepsNow = (loaded: UserProfile): string[] =>
+const completedStepsNow = (loaded: UserProfile): Array<string> =>
   writtenIsNewer(loaded) && writtenVersion
     ? writtenVersion.steps
     : loaded.setupChecklistCompletedSteps;
@@ -345,7 +347,9 @@ export function useUserProfile() {
           }
           throw err;
         }
-        if (options.reload !== false) await reloadSavedData();
+        if (options.reload !== false) {
+          await reloadSavedData();
+        }
       }),
     [reloadSavedData, toast],
   );
@@ -360,7 +364,9 @@ export function useUserProfile() {
         // Checked when its turn in the queue comes, against the latest known steps, so a step
         // undone and redone before the reload lands still sends both.
         const done = completedStepsNow(profileRef.current).includes(step);
-        if (done === completed) return;
+        if (done === completed) {
+          return;
+        }
         // Unconditional by contract (UNCONDITIONAL_UPDATE_ROUTES): it sets one named step. It
         // still moves the profile's version, so it shares the queue and remembers the answer.
         const updated = await apiFetch("/user-profile/checklist", {
@@ -414,7 +420,9 @@ export function useUserProfile() {
         body: { confirmation: RESET_FINANCIAL_DATA_CONFIRMATION },
       });
     } catch (err) {
-      if (err instanceof BackendError && err.status === 403) throw new RecentLoginRequiredError();
+      if (err instanceof BackendError && err.status === 403) {
+        throw new RecentLoginRequiredError();
+      }
       throw messageFrom(err, "We could not reset your financial data. Try again.");
     }
     rememberWritten(result?.profile);

@@ -5,14 +5,16 @@ import fc from "fast-check";
 import { describe, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { DEFAULT_NET_WORTH_BASIS } from "../../net-worth-basis.js";
-import { PortfolioSnapshot, type RawAccount } from "../../portfolio.js";
+import { PortfolioSnapshot } from "../../portfolio.js";
+import type { RawAccount } from "../../portfolio.js";
 import { buildFinancialPicture } from "../build.js";
-import { type Figure, figureKnown, figureUnknown } from "../figure.js";
+import { figureKnown, figureUnknown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { ProfileFacts } from "../input.js";
 import { fixedRateEnd, selectHousingCost } from "./housing-cost.js";
 import type { TakeHome } from "./take-home.js";
 
-const PARAMS = { seed: 20261114, numRuns: 200 } as const;
+const PARAMS = { seed: 20_261_114, numRuns: 200 } as const;
 
 const takeHome = (monthly: number): Figure<TakeHome> =>
   figureKnown<TakeHome>({
@@ -27,7 +29,7 @@ const takeHome = (monthly: number): Figure<TakeHome> =>
   });
 
 const base: ProfileFacts = {
-  annualSalary: 40000,
+  annualSalary: 40_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -63,7 +65,7 @@ const budgetRow = fc.record({
   isEssential: fc.boolean(),
 }) as fc.Arbitrary<BudgetEntryItem>;
 
-const run = (p: ProfileFacts, th: Figure<TakeHome>, accs: RawAccount[]) =>
+const run = (p: ProfileFacts, th: Figure<TakeHome>, accs: Array<RawAccount>) =>
   selectHousingCost(p, th, new PortfolioSnapshot(accs, []), accs);
 
 describe("selectHousingCost properties", () => {
@@ -71,7 +73,9 @@ describe("selectHousingCost properties", () => {
     fc.assert(
       fc.property(status, cost, takeHomeFig, accounts, (s, c, th, accs) => {
         const fig = run({ ...base, housingStatus: s, monthlyHousingCost: c }, th, accs);
-        if (fig.status !== "known") return true;
+        if (fig.status !== "known") {
+          return true;
+        }
         const v = fig.value;
         return (
           v.monthly > 0 &&
@@ -142,7 +146,9 @@ describe("fixedRateEnd properties", () => {
       fc.property(iso, instant, fc.integer({ min: 0, max: 400 }), (date, asOf, later) => {
         const a = fixedRateEnd(date, asOf);
         const b = fixedRateEnd(date, new Date(asOf.getTime() + later * day));
-        if (!a || !b) return false;
+        if (!a || !b) {
+          return false;
+        }
         return a.monthsRemaining >= 0 && b.monthsRemaining <= a.monthsRemaining;
       }),
       PARAMS,

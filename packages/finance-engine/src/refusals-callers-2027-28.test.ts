@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
-  type BuildContextPackInput,
   buildFlumpAiContextPack,
   formatAiContextPackMarkdown,
   isPackFigureNotAvailable,
   isUkTaxCalculated,
 } from "./ai-context-pack.js";
+import type { BuildContextPackInput } from "./ai-context-pack.js";
 import {
   evaluateUkStudentLoanOrRefusal,
   studentLoanEstimateNotPublishedNotice,
@@ -52,7 +52,9 @@ describe("evaluateUkStudentLoanOrRefusal", () => {
     // 2026/27 Plan 1: 9% above £26,900. (£40,000 - £26,900) x 9% = £1,179 a year.
     const outcome = evaluateUkStudentLoanOrRefusal("plan1", 40_000, 20_000, "2026/27");
     expect(outcome.status).toBe("known");
-    if (outcome.status === "known") expect(outcome.evaluation.annualRepayment).toBe(1179);
+    if (outcome.status === "known") {
+      expect(outcome.evaluation.annualRepayment).toBe(1179);
+    }
   });
 });
 

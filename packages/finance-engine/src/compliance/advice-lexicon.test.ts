@@ -7,7 +7,9 @@ describe("ADVICE_PATTERNS", () => {
   it("has unique ids and a rule reference on every pattern", () => {
     const ids = ADVICE_PATTERNS.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const p of ADVICE_PATTERNS) expect(p.rule).toMatch(/^R\d/);
+    for (const p of ADVICE_PATTERNS) {
+      expect(p.rule).toMatch(/^R\d/);
+    }
   });
 
   it.each([

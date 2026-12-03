@@ -1,14 +1,11 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import {
-  USER_IDENTITY_ADAPTER,
-  type UserContact,
-  type UserIdentityAdapter,
-} from "../identity/identity.adapter";
+import { USER_IDENTITY_ADAPTER } from "../identity/identity.adapter";
+import type { UserContact, UserIdentityAdapter } from "../identity/identity.adapter";
 
 /** At most this many provider reads at once, so a long list cannot burst the provider's limit. */
 const CONCURRENCY = 5;
 /** One slow read leaves that person blank rather than holding the whole list. */
-const LOOKUP_TIMEOUT_MS = 3_000;
+const LOOKUP_TIMEOUT_MS = 3000;
 
 const timeout = (ms: number) =>
   new Promise<never>((_, reject) => {
@@ -32,7 +29,7 @@ export class BetaPeopleService {
   constructor(@Inject(USER_IDENTITY_ADAPTER) private readonly identity: UserIdentityAdapter) {}
 
   /** Contacts by user id; ids the provider does not know, or could not answer for, are absent. */
-  async contactsFor(userIds: readonly string[]): Promise<Map<string, UserContact>> {
+  async contactsFor(userIds: ReadonlyArray<string>): Promise<Map<string, UserContact>> {
     const queue = [...new Set(userIds.filter(Boolean))];
     const contacts = new Map<string, UserContact>();
     let failed = 0;
@@ -43,14 +40,18 @@ export class BetaPeopleService {
             this.identity.getUserContact(id),
             timeout(this.timeoutMs),
           ]);
-          if (contact) contacts.set(id, contact);
+          if (contact) {
+            contacts.set(id, contact);
+          }
         } catch {
           failed += 1;
         }
       }
     };
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
-    if (failed > 0) this.logger.warn(`beta_people_lookup_failed count=${failed}`);
+    if (failed > 0) {
+      this.logger.warn(`beta_people_lookup_failed count=${failed}`);
+    }
     return contacts;
   }
 }

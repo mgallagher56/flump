@@ -1,5 +1,6 @@
 import { AlertCircle, Check } from "lucide-react";
-import { type FC, type ReactNode, useId, useState } from "react";
+import { useId, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon/Icon";
 import { radioCardGroupRecipe } from "./RadioCardGroup.styles";
@@ -18,7 +19,7 @@ export interface RadioCardOption {
 export interface RadioCardGroupProps {
   /** Group label, rendered as the fieldset `<legend>`. */
   legend: string;
-  options: readonly RadioCardOption[];
+  options: ReadonlyArray<RadioCardOption>;
   /** Controlled value. */
   value?: string;
   /** Uncontrolled initial value. */
@@ -53,7 +54,7 @@ export const RadioCardGroup: FC<RadioCardGroupProps> = ({
   id,
   className,
 }) => {
-  const generatedId = useId().replace(/:/g, "");
+  const generatedId = useId().replaceAll(":", "");
   const baseId = id ?? generatedId;
   const groupName = name ?? baseId;
   const hintId = hint ? `${baseId}-hint` : undefined;
@@ -64,7 +65,9 @@ export const RadioCardGroup: FC<RadioCardGroupProps> = ({
   const classes = radioCardGroupRecipe({ invalid: Boolean(error) });
 
   const select = (next: string) => {
-    if (value === undefined) setInternal(next);
+    if (value === undefined) {
+      setInternal(next);
+    }
     onValueChange?.(next);
   };
 

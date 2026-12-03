@@ -24,7 +24,9 @@ const ALLOWED_TOP_LEVEL = new Set([
 describe("redactDeep graph safety", () => {
   it("terminates on a densely self-referencing graph", () => {
     const node: Record<string, unknown> = {};
-    for (let i = 0; i < 8; i++) node[`k${i}`] = node;
+    for (let i = 0; i < 8; i++) {
+      node[`k${i}`] = node;
+    }
     const start = Date.now();
     const out = redactDeep({ contexts: node }) as { contexts: Record<string, unknown> };
     expect(Date.now() - start).toBeLessThan(1000);
@@ -38,7 +40,7 @@ describe("redactDeep graph safety", () => {
 
   it("caps the total node count", () => {
     const wide = Array.from({ length: 6000 }, () => ({}));
-    const out = redactDeep(wide) as unknown[];
+    const out = redactDeep(wide) as Array<unknown>;
     expect(out[0]).toEqual({});
     expect(out[5999]).toBe("[redacted]");
   });
@@ -85,7 +87,7 @@ describe("redactDeep value types", () => {
 });
 
 describe("redactString performance", () => {
-  const hostile: [string, string][] = [
+  const hostile: Array<[string, string]> = [
     ["long letters", "a".repeat(200_000)],
     ["digits then x", `${"1".repeat(100_000)}x`],
     ["email-like", "a@".repeat(100_000)],
@@ -155,7 +157,9 @@ describe("scrubEvent allow-list", () => {
 
   it("emits only permitted top-level keys", () => {
     const out = scrubEvent(structuredClone(dirty));
-    for (const key of Object.keys(out ?? {})) expect(ALLOWED_TOP_LEVEL.has(key)).toBe(true);
+    for (const key of Object.keys(out ?? {})) {
+      expect(ALLOWED_TOP_LEVEL.has(key)).toBe(true);
+    }
     for (const gone of ["spans", "threads", "fingerprint", "modules", "debug_meta", "user"]) {
       expect(out).not.toHaveProperty(gone);
     }
@@ -172,7 +176,7 @@ describe("scrubEvent allow-list", () => {
     const out = scrubEvent(structuredClone(dirty));
     expect(out?.request?.url).toBe("https://x.test/users/[redacted]/acct/[redacted]");
     expect(out?.transaction).toBe("GET /users/[redacted]");
-    const [first, second] = (out?.exception?.values ?? []) as Record<string, unknown>[];
+    const [first, second] = (out?.exception?.values ?? []) as Array<Record<string, unknown>>;
     expect(first).toEqual({
       type: "Error",
       value: "v",
@@ -345,19 +349,21 @@ describe("scrubEvent contexts and tags", () => {
     const frames = [
       { abs_path: "/Users/bob/work/flump/apps/backend/dist/main.js" },
       { filename: "/home/runner/app/dist/x.js" },
-      { filename: "C:\\Users\\bob\\proj\\dist\\y.js" },
+      { filename: String.raw`C:\Users\bob\proj\dist\y.js` },
       { filename: "/app/node_modules/.bun/pkg@1/node_modules/pkg/index.js" },
       { filename: "file:///Users/bob/a/b.js" },
       { filename: "dist/main.js", module: "m", in_app: true },
     ];
     const out = scrubEvent({ exception: { values: [{ stacktrace: { frames } }] } });
     const got = (
-      (out?.exception?.values ?? []) as { stacktrace: { frames: { filename: string }[] } }[]
+      (out?.exception?.values ?? []) as Array<{
+        stacktrace: { frames: Array<{ filename: string }> };
+      }>
     )[0]?.stacktrace.frames;
     expect(got?.map((f) => f.filename)).toEqual([
       "work/flump/apps/backend/dist/main.js",
       "app/dist/x.js",
-      "proj\\dist\\y.js",
+      String.raw`proj\dist\y.js`,
       "node_modules/pkg/index.js",
       "a/b.js",
       "dist/main.js",

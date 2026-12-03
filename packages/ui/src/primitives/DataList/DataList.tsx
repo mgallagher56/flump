@@ -1,7 +1,9 @@
-import { type FC, type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Button } from "../Button";
-import { Money, type MoneyProps } from "../Money";
+import { Money } from "../Money";
+import type { MoneyProps } from "../Money";
 import {
   dataListCount,
   dataListFooter,
@@ -32,7 +34,7 @@ export interface DataListItem {
 }
 
 export interface DataListProps {
-  items: DataListItem[];
+  items: Array<DataListItem>;
   /** Rows shown before "Show all". Defaults to 8 (the long-list cap, I-16). */
   limit?: number;
   /** Singular and plural noun for the button and announcement. Defaults to item and items. */

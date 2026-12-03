@@ -5,12 +5,8 @@
  * so each payload knows what was saved before it, as on web. A failure resolves false: the caller
  * keeps the answer on screen and offers to try again; nothing is retried behind the person's back.
  */
-import {
-  type CheckInStep,
-  type CheckInValue,
-  checkInPayload,
-  type SnapshotPayload,
-} from "@flump/finance-engine/check-in";
+import { checkInPayload } from "@flump/finance-engine/check-in";
+import type { CheckInStep, CheckInValue, SnapshotPayload } from "@flump/finance-engine/check-in";
 import { useCallback, useRef } from "react";
 import { useApi } from "../../data/ApiProvider";
 import { putSnapshot } from "../../data/checkIn";
@@ -18,8 +14,8 @@ import { putSnapshot } from "../../data/checkIn";
 export interface SaveCheckIn {
   /** Saves some answers. `answered` reads the accounts saved in this check-in when the save runs. */
   save(
-    steps: readonly CheckInStep[],
-    values: readonly CheckInValue[],
+    steps: ReadonlyArray<CheckInStep>,
+    values: ReadonlyArray<CheckInValue>,
     answered: () => ReadonlySet<string>,
   ): Promise<boolean>;
   /** Marks the month done when every account already had a figure (web's "Finish check-in"). */

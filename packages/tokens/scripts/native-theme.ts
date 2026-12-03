@@ -48,13 +48,16 @@ const isToken = (node: unknown): node is { value: unknown } =>
   typeof node === "object" && node !== null && "value" in node;
 
 /** Flatten a token tree to Panda paths (`surface.canvas`; a `DEFAULT` leaf takes its group's path). */
-export function flatten(tree: Node, trail: string[] = []): Map<string, unknown> {
+export function flatten(tree: Node, trail: Array<string> = []): Map<string, unknown> {
   const out = new Map<string, unknown>();
   for (const [key, child] of Object.entries(tree)) {
     const path = key === "DEFAULT" ? trail : [...trail, key];
-    if (isToken(child)) out.set(path.join("."), child.value);
-    else if (typeof child === "object" && child !== null) {
-      for (const [p, v] of flatten(child as Node, path)) out.set(p, v);
+    if (isToken(child)) {
+      out.set(path.join("."), child.value);
+    } else if (typeof child === "object" && child !== null) {
+      for (const [p, v] of flatten(child as Node, path)) {
+        out.set(p, v);
+      }
     }
   }
   return out;
@@ -67,18 +70,26 @@ export function compareKeys(a: string, b: string): number {
   for (let i = 0; i < Math.max(as.length, bs.length); i++) {
     const x = as[i];
     const y = bs[i];
-    if (x === y) continue;
-    if (x === undefined) return -1;
-    if (y === undefined) return 1;
+    if (x === y) {
+      continue;
+    }
+    if (x === undefined) {
+      return -1;
+    }
+    if (y === undefined) {
+      return 1;
+    }
     const nx = Number(x);
     const ny = Number(y);
-    if (x !== "" && y !== "" && Number.isInteger(nx) && Number.isInteger(ny)) return nx - ny;
+    if (x !== "" && y !== "" && Number.isInteger(nx) && Number.isInteger(ny)) {
+      return nx - ny;
+    }
     return x < y ? -1 : 1;
   }
   return 0;
 }
 
-const sorted = <T>(entries: Iterable<[string, T]>): [string, T][] =>
+const sorted = <T>(entries: Iterable<[string, T]>): Array<[string, T]> =>
   [...entries].sort(([a], [b]) => compareKeys(a, b));
 
 /** Pick the comfortable value for a theme. `_compact` is never generated (comfortable only). */
@@ -99,25 +110,34 @@ for (const [category, tree] of Object.entries({
   sizes,
   spacing,
 })) {
-  for (const [path, value] of flatten(tree as Node)) primitive.set(`${category}.${path}`, value);
+  for (const [path, value] of flatten(tree as Node)) {
+    primitive.set(`${category}.${path}`, value);
+  }
 }
 
 const semantic = new Map<string, unknown>();
 for (const [category, tree] of Object.entries(semanticTokens)) {
-  for (const [path, value] of flatten(tree as Node)) semantic.set(`${category}.${path}`, value);
+  for (const [path, value] of flatten(tree as Node)) {
+    semantic.set(`${category}.${path}`, value);
+  }
 }
 
 const REF = /\{([^}]+)\}/g;
 
 /** Replace every `{category.path}` reference with its concrete value for the theme. */
-export function resolve(value: unknown, theme: Theme, trail: string[] = []): string {
+export function resolve(value: unknown, theme: Theme, trail: Array<string> = []): string {
   const raw = pick(value, theme);
-  if (typeof raw !== "string")
+  if (typeof raw !== "string") {
     throw new Error(`Cannot resolve token value: ${JSON.stringify(raw)}`);
-  return raw.replace(REF, (_, ref: string) => {
-    if (trail.includes(ref)) throw new Error(`Circular token reference: ${ref}`);
+  }
+  return raw.replaceAll(REF, (_, ref: string) => {
+    if (trail.includes(ref)) {
+      throw new Error(`Circular token reference: ${ref}`);
+    }
     const target = semantic.has(ref) ? semantic.get(ref) : primitive.get(ref);
-    if (target === undefined) throw new Error(`Unresolved token reference: {${ref}}`);
+    if (target === undefined) {
+      throw new Error(`Unresolved token reference: {${ref}}`);
+    }
     return resolve(target, theme, [...trail, ref]);
   });
 }
@@ -125,7 +145,9 @@ export function resolve(value: unknown, theme: Theme, trail: string[] = []): str
 /** "16px" -> 16, "1.5rem" -> 24. Any other unit is an error, so a new unit cannot slip through. */
 export function toNumber(value: string): number {
   const m = /^(-?[\d.]+)(px|rem)$/.exec(value.trim());
-  if (!m?.[1]) throw new Error(`Expected a px or rem length: ${value}`);
+  if (!m?.[1]) {
+    throw new Error(`Expected a px or rem length: ${value}`);
+  }
   const n = Number(m[1]);
   return m[2] === "rem" ? n * REM : n;
 }
@@ -138,7 +160,9 @@ type Size = number | Fluid;
 /** A fixed rem size, or a fluid `clamp(min, preferred, max)` as its two ends. */
 export function toSize(value: string): Size {
   const clamp = /^clamp\(\s*([^,]+),[^,]+,\s*([^)]+)\)$/.exec(value);
-  if (clamp?.[1] && clamp[2]) return { min: toNumber(clamp[1]), max: toNumber(clamp[2]) };
+  if (clamp?.[1] && clamp[2]) {
+    return { min: toNumber(clamp[1]), max: toNumber(clamp[2]) };
+  }
   return toNumber(value);
 }
 
@@ -151,11 +175,13 @@ const scale = (size: Size, factor: number): Size =>
 export function toBezier(value: string): [number, number, number, number] {
   const m = /^cubic-bezier\(([^)]+)\)$/.exec(value);
   const parts = m?.[1]?.split(",").map((p) => Number(p.trim())) ?? [];
-  if (parts.length !== 4 || parts.some(Number.isNaN)) throw new Error(`Not a bezier: ${value}`);
+  if (parts.length !== 4 || parts.some(Number.isNaN)) {
+    throw new Error(`Not a bezier: ${value}`);
+  }
   return parts as [number, number, number, number];
 }
 
-const FAMILY_ROLES = Object.entries(fontFamilies) as [keyof typeof fontFamilies, string][];
+const FAMILY_ROLES = Object.entries(fontFamilies) as Array<[keyof typeof fontFamilies, string]>;
 
 interface TextStyleValue {
   fontFamily: string;
@@ -168,15 +194,19 @@ interface TextStyleValue {
 
 function nativeTextStyle(style: TextStyleValue) {
   const role = FAMILY_ROLES.find(([, stack]) => stack === style.fontFamily)?.[0];
-  if (!role) throw new Error(`Unknown font family: ${style.fontFamily}`);
+  if (!role) {
+    throw new Error(`Unknown font family: ${style.fontFamily}`);
+  }
   const fontSize = toSize(style.fontSize);
   const spacing = style.letterSpacing ?? "0em";
-  if (!/^-?\d*\.?\d+em$/.test(spacing))
+  if (!/^-?\d*\.?\d+em$/.test(spacing)) {
     throw new Error(`letterSpacing must be in em, got "${spacing}"`);
+  }
   const em = Number.parseFloat(spacing);
   const ratio = Number(style.lineHeight);
-  if (!Number.isFinite(ratio))
+  if (!Number.isFinite(ratio)) {
     throw new Error(`lineHeight must be a unitless ratio, got "${style.lineHeight}"`);
+  }
   return {
     fontFamily: role,
     fontSize,
@@ -197,7 +227,7 @@ const TRANSPARENT_MIX = /^color-mix\(in \w+, #([0-9a-f]{6}) ([\d.]+)%, transpare
  * cannot slip through. The web output keeps the color-mix as authored.
  */
 export function toNativeColour(value: string): string {
-  return value.replace(COLOR_MIX, (mix) => {
+  return value.replaceAll(COLOR_MIX, (mix) => {
     const [, hex, percent] = TRANSPARENT_MIX.exec(mix) ?? [];
     if (!hex || !percent) {
       throw new Error(`Cannot write ${mix} for native: only a mix with transparent`);
@@ -251,10 +281,10 @@ interface NativeGradientStop {
   color: string;
 }
 export type NativeGradient =
-  | { type: "linear"; angle: number; stops: NativeGradientStop[] }
-  | { type: "radial"; cx: number; cy: number; r: number; stops: NativeGradientStop[] };
+  | { type: "linear"; angle: number; stops: Array<NativeGradientStop> }
+  | { type: "radial"; cx: number; cy: number; r: number; stops: Array<NativeGradientStop> };
 
-const round4 = (n: number): number => Math.round(n * 10000) / 10000;
+const round4 = (n: number): number => Math.round(n * 10_000) / 10_000;
 
 /** "#rrggbb" or "rgba(r, g, b, a)" as its channels; anything else is an error. */
 function channels(colour: string): [number, number, number] {
@@ -268,20 +298,24 @@ function channels(colour: string): [number, number, number] {
     ];
   }
   const rgba = /^rgba\((\d+), (\d+), (\d+), [\d.]+\)$/.exec(colour);
-  if (rgba) return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3])];
+  if (rgba) {
+    return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3])];
+  }
   throw new Error(`Not a hex or rgba colour: ${colour}`);
 }
 
 /** Split on top-level commas (not those inside rgba(...)). */
-function splitTop(value: string): string[] {
-  const parts: string[] = [];
+function splitTop(value: string): Array<string> {
+  const parts: Array<string> = [];
   let depth = 0;
   let start = 0;
   for (let i = 0; i < value.length; i++) {
     const c = value[i];
-    if (c === "(") depth++;
-    else if (c === ")") depth--;
-    else if (c === "," && depth === 0) {
+    if (c === "(") {
+      depth++;
+    } else if (c === ")") {
+      depth--;
+    } else if (c === "," && depth === 0) {
       parts.push(value.slice(start, i).trim());
       start = i + 1;
     }
@@ -295,20 +329,28 @@ function splitTop(value: string): string[] {
  * where it sits. `transparent` takes its neighbour's colour at alpha 0, as CSS interpolates (in
  * premultiplied alpha, so a fade to transparent never greys); SVG would fade through black.
  */
-function toStops(parts: string[]): NativeGradientStop[] {
+function toStops(parts: Array<string>): Array<NativeGradientStop> {
   const raw = parts.map((part, i) => {
     const m = /^(#[0-9a-f]{6}|rgba\([^)]*\)|transparent)(?: ([\d.]+)%)?$/i.exec(part);
-    if (!m?.[1]) throw new Error(`Cannot write the stop "${part}" for native`);
+    if (!m?.[1]) {
+      throw new Error(`Cannot write the stop "${part}" for native`);
+    }
     const at = m[2] ?? (i === 0 ? "0" : i === parts.length - 1 ? "100" : undefined);
-    if (at === undefined) throw new Error(`The stop "${part}" needs a position for native`);
+    if (at === undefined) {
+      throw new Error(`The stop "${part}" needs a position for native`);
+    }
     return { offset: round4(Number(at) / 100), color: m[1] };
   });
   return raw.map((stop, i) => {
-    if (stop.color !== "transparent") return stop;
+    if (stop.color !== "transparent") {
+      return stop;
+    }
     const near = [...raw.slice(i + 1), ...raw.slice(0, i).reverse()].find(
       (s) => s.color !== "transparent",
     );
-    if (!near) throw new Error("A gradient needs a colour that is not transparent");
+    if (!near) {
+      throw new Error("A gradient needs a colour that is not transparent");
+    }
     return { offset: stop.offset, color: `rgba(${channels(near.color).join(", ")}, 0)` };
   });
 }
@@ -321,18 +363,24 @@ function toStops(parts: string[]): NativeGradientStop[] {
  */
 export function toNativeGradient(value: string): NativeGradient {
   const m = /^(linear|radial)-gradient\((.*)\)$/.exec(value.trim());
-  if (!m?.[2]) throw new Error(`Cannot write ${value} for native: one gradient layer only`);
+  if (!m?.[2]) {
+    throw new Error(`Cannot write ${value} for native: one gradient layer only`);
+  }
   const [shape = "", ...rest] = splitTop(m[2]);
   if (rest.some((p) => /gradient\(/.test(p))) {
     throw new Error(`Cannot write ${value} for native: one gradient layer only`);
   }
   if (m[1] === "linear") {
     const angle = /^(-?[\d.]+)deg$/.exec(shape);
-    if (!angle?.[1]) throw new Error(`Cannot write the linear gradient angle "${shape}"`);
+    if (!angle?.[1]) {
+      throw new Error(`Cannot write the linear gradient angle "${shape}"`);
+    }
     return { type: "linear", angle: Number(angle[1]), stops: toStops(rest) };
   }
   const at = /^circle at ([\d.]+)% ([\d.]+)%$/.exec(shape);
-  if (!at?.[1] || !at[2]) throw new Error(`Cannot write the radial gradient shape "${shape}"`);
+  if (!at?.[1] || !at[2]) {
+    throw new Error(`Cannot write the radial gradient shape "${shape}"`);
+  }
   const cx = Number(at[1]) / 100;
   const cy = Number(at[2]) / 100;
   const r = Math.hypot(Math.max(cx, 1 - cx), Math.max(cy, 1 - cy));
@@ -354,10 +402,14 @@ function lengths(category: "spacing" | "radii" | "sizes"): Record<string, number
   const prefix = `${category}.`;
   for (const source of [primitive, semantic]) {
     for (const [path, value] of source) {
-      if (!path.startsWith(prefix)) continue;
+      if (!path.startsWith(prefix)) {
+        continue;
+      }
       const key = path.slice(prefix.length);
       // Compact control heights are density-only primitives: mobile is comfortable density.
-      if (key.split(".").includes("compact")) continue;
+      if (key.split(".").includes("compact")) {
+        continue;
+      }
       merged.set(key, toNumber(resolve(value, "light")));
     }
   }
@@ -395,7 +447,9 @@ function buildTheme() {
     ),
     durations: numbers(durations, (v) => {
       const m = /^(\d+)ms$/.exec(v);
-      if (!m) throw new Error(`Expected a duration in ms: ${v}`);
+      if (!m) {
+        throw new Error(`Expected a duration in ms: ${v}`);
+      }
       return Number(m[1]);
     }),
     easings: Object.fromEntries(sorted(flatten(easings)).map(([k, v]) => [k, toBezier(String(v))])),
@@ -425,14 +479,20 @@ function inlineObject(value: Node): string {
 }
 
 function literal(value: unknown, indent: string): string {
-  if (typeof value === "string") return JSON.stringify(value);
-  if (typeof value === "number") return String(value);
+  if (typeof value === "string") {
+    return JSON.stringify(value);
+  }
+  if (typeof value === "number") {
+    return String(value);
+  }
   const inner = `${indent}  `;
   // An array of objects breaks one element a line, each object on one line, as Biome prints it.
   if (Array.isArray(value) && value.length > 0 && value.every(isPlainObject)) {
     return `[\n${value.map((v) => `${inner}${inlineObject(v)},`).join("\n")}\n${indent}]`;
   }
-  if (Array.isArray(value)) return `[${value.map((v) => literal(v, indent)).join(", ")}]`;
+  if (Array.isArray(value)) {
+    return `[${value.map((v) => literal(v, indent)).join(", ")}]`;
+  }
   const lines = Object.entries(value as Node).map(([k, v]) => {
     const key = IDENT.test(k) ? k : JSON.stringify(k);
     const line = `${inner}${key}: ${literal(v, inner)},`;
@@ -445,9 +505,11 @@ function literal(value: unknown, indent: string): string {
   return `{\n${lines.join("\n")}\n${indent}}`;
 }
 
-function union(name: string, keys: string[]): string {
+function union(name: string, keys: Array<string>): string {
   const oneLine = `export type ${name} = ${keys.map((k) => JSON.stringify(k)).join(" | ")};`;
-  if (oneLine.length <= LINE_WIDTH) return oneLine;
+  if (oneLine.length <= LINE_WIDTH) {
+    return oneLine;
+  }
   return `export type ${name} =${keys.map((k) => `\n  | ${JSON.stringify(k)}`).join("")};`;
 }
 

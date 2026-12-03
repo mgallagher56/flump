@@ -83,7 +83,7 @@ describe("genericServerError", () => {
 });
 
 describe("injectThemeNonce", () => {
-  const index = readFileSync(fileURLToPath(new URL("../index.html", import.meta.url)), "utf-8");
+  const index = readFileSync(fileURLToPath(new URL("../index.html", import.meta.url)), "utf8");
 
   it("index.html contains the theme script marker exactly once", () => {
     expect(index.split(THEME_MARKER)).toHaveLength(2);

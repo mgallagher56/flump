@@ -5,7 +5,8 @@
  * data and functions, so web's `mobileNavParity.test.tsx` runs both over every combination of
  * switchable pages and fails when they drift.
  */
-import { MORE_GROUPS, type MorePage, TABS } from "./navItems";
+import { MORE_GROUPS, TABS } from "./navItems";
+import type { MorePage } from "./navItems";
 
 /** Web's `AppPageKey`: the pages a person can switch on and off. */
 export type PageKey =
@@ -26,7 +27,7 @@ const FOLLOWING_PAGE_KEYS: Readonly<Partial<Record<PageKey, PageKey>>> = {
   retirement: "pension",
 };
 
-const PAGE_KEYS: readonly PageKey[] = [
+const PAGE_KEYS: ReadonlyArray<PageKey> = [
   "accounts",
   "budget",
   "debt",
@@ -38,25 +39,28 @@ const PAGE_KEYS: readonly PageKey[] = [
 ];
 
 /** Off until switched on in Profile (web's `OPT_IN_PAGE_KEYS`): Self Assessment. */
-const OPT_IN_PAGE_KEYS: readonly PageKey[] = ["tax"];
+const OPT_IN_PAGE_KEYS: ReadonlyArray<PageKey> = ["tax"];
 
 /** What a person with nothing stored has on (web's `DEFAULT_ENABLED_PAGES`). */
-const DEFAULT_ENABLED_PAGES: readonly PageKey[] = PAGE_KEYS.filter(
+const DEFAULT_ENABLED_PAGES: ReadonlyArray<PageKey> = PAGE_KEYS.filter(
   (key) => !(key in FOLLOWING_PAGE_KEYS) && !OPT_IN_PAGE_KEYS.includes(key),
 );
 
-const isPageKey = (key: string): key is PageKey => (PAGE_KEYS as readonly string[]).includes(key);
+const isPageKey = (key: string): key is PageKey =>
+  (PAGE_KEYS as ReadonlyArray<string>).includes(key);
 
 /**
  * Web's `isPageEnabled`. Nothing stored (missing, not a list, or empty) is the default set, without
  * the opt-in pages.
  */
 export function isPageEnabled(
-  enabledPages: readonly string[] | null | undefined,
+  enabledPages: ReadonlyArray<string> | null | undefined,
   key: PageKey,
 ): boolean {
   const followed = FOLLOWING_PAGE_KEYS[key];
-  if (followed) return isPageEnabled(enabledPages, followed);
+  if (followed) {
+    return isPageEnabled(enabledPages, followed);
+  }
   if (!enabledPages || !Array.isArray(enabledPages) || enabledPages.length === 0) {
     return DEFAULT_ENABLED_PAGES.includes(key);
   }
@@ -65,7 +69,7 @@ export function isPageEnabled(
 
 /** One entry of More above its footer: a group with its heading, or a group left with one page. */
 export type MoreEntry =
-  | { readonly kind: "group"; readonly key: string; readonly label: string; pages: MorePage[] }
+  | { readonly kind: "group"; readonly key: string; readonly label: string; pages: Array<MorePage> }
   | {
       readonly kind: "row";
       /** Web's key for the row: the group's when it collapses under the group's name. */
@@ -85,14 +89,18 @@ const BAR_KEYS: ReadonlySet<string> = new Set([...TABS.map((tab) => tab.key), "t
  * pages dropped, a group left with no page dropped, a group left with one page turned into a row
  * for it, then whatever the tab bar already reaches dropped. With no profile read, the default set.
  */
-export function moreEntries(enabledPages: readonly string[] | null | undefined): MoreEntry[] {
-  const entries: MoreEntry[] = [];
+export function moreEntries(
+  enabledPages: ReadonlyArray<string> | null | undefined,
+): Array<MoreEntry> {
+  const entries: Array<MoreEntry> = [];
   for (const group of MORE_GROUPS) {
-    const pages: MorePage[] = group.pages.filter(
+    const pages: Array<MorePage> = group.pages.filter(
       (page: MorePage) =>
         page.alwaysOn === true || (isPageKey(page.key) && isPageEnabled(enabledPages, page.key)),
     );
-    if (pages.length === 0) continue;
+    if (pages.length === 0) {
+      continue;
+    }
     const [only] = pages;
     if (pages.length === 1 && only) {
       // Web's collapse. Under the group's name, the row keeps the group's key and icon.
@@ -114,7 +122,9 @@ export function moreEntries(enabledPages: readonly string[] | null | undefined):
               webRoute: only.webRoute,
               pageKey: only.key,
             };
-      if (!BAR_KEYS.has(row.key)) entries.push(row);
+      if (!BAR_KEYS.has(row.key)) {
+        entries.push(row);
+      }
       continue;
     }
     const shown = pages.filter((page) => !BAR_KEYS.has(page.key));
@@ -131,9 +141,9 @@ export function moreEntries(enabledPages: readonly string[] | null | undefined):
  * switches the default pages off (an empty list means "the defaults", not "none").
  */
 export function withSelfAssessment(
-  list: readonly string[] | null | undefined,
+  list: ReadonlyArray<string> | null | undefined,
   on: boolean,
-): string[] {
+): Array<string> {
   const base = (list && list.length > 0 ? list : DEFAULT_ENABLED_PAGES).filter((k) => k !== "tax");
   return on ? [...base, "tax"] : [...base];
 }

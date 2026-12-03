@@ -110,7 +110,7 @@ describe("WholeNumberInput", () => {
   });
 
   it("rejects above max and reports below min without an error when no callbacks are given", () => {
-    const errors: unknown[] = [];
+    const errors: Array<unknown> = [];
     const onError = (event: ErrorEvent) => {
       errors.push(event.error);
       event.preventDefault();

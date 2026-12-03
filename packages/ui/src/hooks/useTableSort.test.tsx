@@ -9,7 +9,7 @@ interface Row {
   date: string;
 }
 
-const ROWS: Row[] = [
+const ROWS: Array<Row> = [
   { name: "item 10", amount: 300, date: "2026-05-01" },
   { name: "Item 2", amount: null, date: "2026-04-06" },
   { name: "apple", amount: 1200, date: "2027-01-31" },
@@ -22,7 +22,7 @@ const columns = {
   date: { value: (r: Row) => new Date(r.date), firstDirection: "desc" as const },
 };
 
-const names = (rows: Row[]) => rows.map((r) => r.name);
+const names = (rows: Array<Row>) => rows.map((r) => r.name);
 
 describe("useTableSort", () => {
   it("sorts again when the set of columns changes", () => {

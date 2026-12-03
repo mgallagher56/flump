@@ -83,7 +83,9 @@ describe("free-text credential redaction", () => {
     ["jwt after dot", `a.eyJ${"a".repeat(12)}.${"b".repeat(10)}.wxyz`, ["bbbbbbbbbb"]],
   ])("handles %s", (_label, input, secrets) => {
     const out = redactString(input);
-    for (const secret of secrets) expect(out).not.toContain(secret);
+    for (const secret of secrets) {
+      expect(out).not.toContain(secret);
+    }
   });
 
   it.each([
@@ -110,7 +112,9 @@ describe("free-text credential redaction", () => {
     ],
   ])("handles %s", (_label, input, secrets) => {
     const out = redactString(input);
-    for (const secret of secrets) expect(out).not.toContain(secret);
+    for (const secret of secrets) {
+      expect(out).not.toContain(secret);
+    }
   });
 
   it("leaves author and tokenizer alone", () => {

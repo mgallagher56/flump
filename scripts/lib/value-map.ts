@@ -38,7 +38,7 @@ interface Link {
   statement: string;
   verdict: Verdict;
   checked?: string;
-  findings?: string[];
+  findings?: Array<string>;
 }
 interface Use {
   surface: string;
@@ -56,12 +56,12 @@ interface Fact {
   name: string;
   area: string;
   source_of_truth: Store;
-  other_stores?: Store[];
-  writers?: Use[];
-  readers?: Use[];
-  links?: string[];
+  other_stores?: Array<Store>;
+  writers?: Array<Use>;
+  readers?: Array<Use>;
+  links?: Array<string>;
   verdict: Verdict;
-  findings?: string[];
+  findings?: Array<string>;
   note?: string;
 }
 interface CodePath {
@@ -75,12 +75,12 @@ interface Figure {
   name: string;
   area: string;
   computed_by: CodePath;
-  other_paths?: CodePath[];
-  inputs?: string[];
-  shown_on?: Use[];
-  links?: string[];
+  other_paths?: Array<CodePath>;
+  inputs?: Array<string>;
+  shown_on?: Array<Use>;
+  links?: Array<string>;
   verdict: Verdict;
-  findings?: string[];
+  findings?: Array<string>;
   note?: string;
 }
 /** A browser storage or cookie key. Every key the code writes is listed, user data or not. */
@@ -97,11 +97,11 @@ interface BrowserKey {
 }
 export interface ValueMap {
   version: number;
-  surfaces: Surface[];
-  links: Link[];
-  facts: Fact[];
-  figures: Figure[];
-  browser_storage: BrowserKey[];
+  surfaces: Array<Surface>;
+  links: Array<Link>;
+  facts: Array<Fact>;
+  figures: Array<Figure>;
+  browser_storage: Array<BrowserKey>;
 }
 
 /** Parses the YAML text of a value map. Missing lists become empty lists. */
@@ -169,8 +169,8 @@ const FIX_PATH =
  * names a real column (dead-column), and each fact and figure has one home (no-source-of-truth,
  * figure-outside-engine).
  */
-export function validateMap(map: ValueMap, repo: RepoView): Problem[] {
-  const problems: Problem[] = [];
+export function validateMap(map: ValueMap, repo: RepoView): Array<Problem> {
+  const problems: Array<Problem> = [];
   const add = (rule: Rule, subject: string, message: string) =>
     problems.push({ rule, subject, message });
   // The whole message is the subject, so a baselined problem on one entry cannot hide a different
@@ -185,73 +185,85 @@ export function validateMap(map: ValueMap, repo: RepoView): Problem[] {
       return;
     }
     const key = `${kind === "figure" ? "fact" : kind}:${id}`;
-    if (seen.has(key))
+    if (seen.has(key)) {
       malformed(
         `${kind} ${id}`,
         `duplicate id "${id}". Ids are unique across facts and figures and never reused: rename one`,
       );
+    }
     seen.add(key);
   };
   const pathExists = (owner: string, path: string | undefined) => {
-    if (!path) malformed(owner, "missing path. Add the repo-relative file that holds it");
-    else if (path.includes(".."))
+    if (!path) {
+      malformed(owner, "missing path. Add the repo-relative file that holds it");
+    } else if (path.includes("..")) {
       malformed(owner, `path must not leave the repository: ${path}. Use a repo-relative path`);
-    else if (!repo.exists(fileOf(path)))
+    } else if (!repo.exists(fileOf(path))) {
       add(
         RULES.deadPath,
         `${owner} -> ${fileOf(path)}`,
         `${owner}: no such file ${path}. ${FIX_PATH}`,
       );
+    }
   };
   const symbolExists = (owner: string, fn: string | undefined, path: string | undefined) => {
-    if (!fn || !path || !isSymbol(fn) || !repo.exists(fileOf(path))) return;
+    if (!fn || !path || !isSymbol(fn) || !repo.exists(fileOf(path))) {
+      return;
+    }
     const last = fn.split(".").at(-1) as string;
     const file = fileOf(path);
-    if (!declaredNames(file, repo.read(file) ?? "").has(last))
+    if (!declaredNames(file, repo.read(file) ?? "").has(last)) {
       add(
         RULES.deadSymbol,
         `${owner} -> ${fn}`,
         `${owner}: ${fn} is not in ${fileOf(path)}. Point the entry at the file that defines it now, or rename it to match the code`,
       );
+    }
   };
   const surfaceIds = new Set(map.surfaces.map((s) => s.id));
   const linkIds = new Set(map.links.map((l) => l.id));
   const factIds = new Set(map.facts.map((f) => f.id));
   const verdictOk = (owner: string, verdict: string | undefined) => {
-    if (!VERDICTS.includes(verdict as Verdict))
+    if (!VERDICTS.includes(verdict as Verdict)) {
       malformed(owner, `unknown verdict "${verdict}". Use one of: ${VERDICTS.join(", ")}`);
+    }
   };
-  const statusOk = (owner: string, status: string | undefined, allowed: readonly string[]) => {
-    if (status !== undefined && !allowed.includes(status))
+  const statusOk = (owner: string, status: string | undefined, allowed: ReadonlyArray<string>) => {
+    if (status !== undefined && !allowed.includes(status)) {
       malformed(owner, `unknown status "${status}". Use one of: ${allowed.join(", ")}`);
+    }
   };
-  const usesOk = (owner: string, uses: Use[] | undefined) => {
+  const usesOk = (owner: string, uses: Array<Use> | undefined) => {
     for (const use of uses ?? []) {
-      if (!surfaceIds.has(use.surface))
+      if (!surfaceIds.has(use.surface)) {
         malformed(owner, `unknown surface "${use.surface}". Add it under surfaces: or fix the id`);
+      }
       pathExists(`${owner} (${use.surface})`, use.path);
     }
   };
-  const linksOk = (owner: string, ids: string[] | undefined) => {
-    for (const id of ids ?? [])
-      if (!linkIds.has(id))
+  const linksOk = (owner: string, ids: Array<string> | undefined) => {
+    for (const id of ids ?? []) {
+      if (!linkIds.has(id)) {
         malformed(owner, `unknown link "${id}". Add it under links: or fix the id`);
+      }
+    }
   };
   const refOk = (owner: string, ref: string | undefined) => {
     for (const { table, column } of tableRefs(ref ?? "", repo.tables)) {
       const columns = repo.tables.get(table);
-      if (!columns)
+      if (!columns) {
         add(
           RULES.deadColumn,
           `${owner} -> ${table}`,
           `${owner}: table ${table} does not exist. Fix the ref to the table's name in its @Entity(), or remove the store`,
         );
-      else if (column && !columns.has(column))
+      } else if (column && !columns.has(column)) {
         add(
           RULES.deadColumn,
           `${owner} -> ${table}.${column}`,
           `${owner}: column ${table}.${column} does not exist. Fix the ref to the column's database name, or remove the store`,
         );
+      }
     }
   };
 
@@ -267,8 +279,12 @@ export function validateMap(map: ValueMap, repo: RepoView): Problem[] {
     const owner = `fact ${fact.id}`;
     unique("fact", fact.id);
     verdictOk(owner, fact.verdict);
-    if (!fact.name) malformed(owner, "missing name. Add a short plain name");
-    if (!fact.area) malformed(owner, "missing area. Add the area it belongs to (pay, accounts...)");
+    if (!fact.name) {
+      malformed(owner, "missing name. Add a short plain name");
+    }
+    if (!fact.area) {
+      malformed(owner, "missing area. Add the area it belongs to (pay, accounts...)");
+    }
     const truth = fact.source_of_truth;
     if (!truth?.ref) {
       add(
@@ -277,12 +293,13 @@ export function validateMap(map: ValueMap, repo: RepoView): Problem[] {
         `${owner}: no source of truth. Name the one table and column that holds this fact under source_of_truth`,
       );
     } else {
-      if (/^not stored\b/i.test(truth.ref))
+      if (/^not stored\b/i.test(truth.ref)) {
         add(
           RULES.noSourceOfTruth,
           fact.id,
           `${owner}: the fact is not stored anywhere ("${truth.ref}"). Store it in one column and name that column as its source_of_truth`,
         );
+      }
       pathExists(`${owner} source of truth`, truth.path);
       refOk(`${owner} source of truth`, truth.ref);
     }
@@ -305,47 +322,57 @@ export function validateMap(map: ValueMap, repo: RepoView): Problem[] {
     } else {
       pathExists(`${owner} computed_by`, by.path);
       symbolExists(`${owner} computed_by`, by.function, by.path);
-      if (!isSymbol(by.function) || !fileOf(by.path).startsWith(ENGINE_ROOT))
+      if (!isSymbol(by.function) || !fileOf(by.path).startsWith(ENGINE_ROOT)) {
         add(
           RULES.figureOutsideEngine,
           figure.id,
           `${owner}: computed by "${by.function}" in ${fileOf(by.path)}, not by one function in ${ENGINE_ROOT}. Move the arithmetic into an engine function (a picture selector) and name it under computed_by`,
         );
+      }
     }
     for (const other of figure.other_paths ?? []) {
       statusOk(`${owner} other path ${other.function}`, other.status, CODE_PATH_STATUSES);
       pathExists(`${owner} other path`, other.path);
       symbolExists(`${owner} other path`, other.function, other.path);
     }
-    for (const input of figure.inputs ?? [])
-      if (!factIds.has(input))
+    for (const input of figure.inputs ?? []) {
+      if (!factIds.has(input)) {
         malformed(owner, `unknown input fact "${input}". Use a fact id from facts:`);
+      }
+    }
     usesOk(`${owner} shown_on`, figure.shown_on);
     linksOk(owner, figure.links);
   }
   const keys = new Set<string>();
   for (const entry of map.browser_storage) {
     const owner = `browser key ${entry.key}`;
-    if (!entry.key)
+    if (!entry.key) {
       malformed("browser key (no key)", "every entry needs the key as the code spells it");
-    else if (keys.has(`${entry.storage}:${entry.key}`))
+    } else if (keys.has(`${entry.storage}:${entry.key}`)) {
       malformed(owner, `listed twice for ${entry.storage}. Keep one entry`);
+    }
     keys.add(`${entry.storage}:${entry.key}`);
-    if (!BROWSER_STORAGES.includes(entry.storage))
+    if (!BROWSER_STORAGES.includes(entry.storage)) {
       malformed(
         owner,
         `unknown storage "${entry.storage}". Use one of: ${BROWSER_STORAGES.join(", ")}`,
       );
-    if (typeof entry.user_data !== "boolean")
+    }
+    if (typeof entry.user_data !== "boolean") {
       malformed(owner, "user_data must be true or false: does the key hold a fact about the user?");
-    if (entry.user_data && !entry.fact)
+    }
+    if (entry.user_data && !entry.fact) {
       malformed(
         owner,
         "holds user data but names no fact. Add fact: with the id of the fact it copies",
       );
-    if (entry.fact && !factIds.has(entry.fact))
+    }
+    if (entry.fact && !factIds.has(entry.fact)) {
       malformed(owner, `unknown fact "${entry.fact}". Use a fact id from facts:`);
-    if (!entry.note) malformed(owner, "missing note. Say in a few words what the key holds");
+    }
+    if (!entry.note) {
+      malformed(owner, "missing note. Say in a few words what the key holds");
+    }
     pathExists(owner, entry.path);
   }
   return problems;
@@ -364,19 +391,26 @@ export function validateMap(map: ValueMap, repo: RepoView): Problem[] {
 export function tableRefs(
   ref: string,
   tables: ReadonlyMap<string, ReadonlySet<string>>,
-): { table: string; column?: string }[] {
+): Array<{ table: string; column?: string }> {
   const head = /^([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?(?=$|[\s,])/.exec(ref);
-  if (!head) return [];
+  if (!head) {
+    return [];
+  }
   const [, table, column] = head;
   if (!column) {
     return tables.has(table) || table.includes("_") ? [{ table }] : [];
   }
-  const refs: { table: string; column?: string }[] = [{ table, column }];
+  const refs: Array<{ table: string; column?: string }> = [{ table, column }];
   for (const part of ref.slice(head[0].length).split(",").slice(1)) {
     const word = /^\s*([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?(?=$|[\s,])/.exec(part);
-    if (!word) continue;
-    if (word[2]) refs.push({ table: word[1], column: word[2] });
-    else refs.push({ table, column: word[1] });
+    if (!word) {
+      continue;
+    }
+    if (word[2]) {
+      refs.push({ table: word[1], column: word[2] });
+    } else {
+      refs.push({ table, column: word[1] });
+    }
   }
   return refs;
 }
@@ -397,11 +431,14 @@ const VIEW_HEADER =
   "<!-- Generated by scripts/generate-value-map.ts from docs/system/value-map.yaml. Do not edit by hand. -->\n\n";
 
 const code = (text: string) => `\`${text}\``;
-const cell = (text: string | undefined) => (text ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
-const list = (items: string[] | undefined) => (items?.length ? items.join(", ") : "none");
+const cell = (text: string | undefined) =>
+  (text ?? "").replaceAll("|", String.raw`\|`).replaceAll("\n", " ");
+const list = (items: Array<string> | undefined) => (items?.length ? items.join(", ") : "none");
 
-function useLines(map: ValueMap, uses: Use[] | undefined): string {
-  if (!uses?.length) return "- none\n";
+function useLines(map: ValueMap, uses: Array<Use> | undefined): string {
+  if (!uses?.length) {
+    return "- none\n";
+  }
   const name = (id: string) => map.surfaces.find((s) => s.id === id)?.name ?? id;
   return uses
     .map((u) => `- ${name(u.surface)}: ${code(u.path)}${u.note ? ` (${u.note})` : ""}\n`)
@@ -414,10 +451,12 @@ function byFact(map: ValueMap): string {
     "Where each value is stored, entered and used. One entry per stored fact, then one per derived figure.\n\n";
   const areas = [...new Set([...map.facts, ...map.figures].map((v) => v.area))];
   out += "## Contents\n\n| Value | Kind | Area | Verdict |\n|---|---|---|---|\n";
-  for (const fact of map.facts)
+  for (const fact of map.facts) {
     out += `| [${cell(fact.name)}](#${fact.id}) | fact | ${fact.area} | ${VERDICT_LABEL[fact.verdict]} |\n`;
-  for (const figure of map.figures)
+  }
+  for (const figure of map.figures) {
     out += `| [${cell(figure.name)}](#${figure.id}) | figure | ${figure.area} | ${VERDICT_LABEL[figure.verdict]} |\n`;
+  }
   for (const area of areas) {
     out += `\n## Area: ${area}\n`;
     for (const fact of map.facts.filter((f) => f.area === area)) {
@@ -426,7 +465,9 @@ function byFact(map: ValueMap): string {
       out += `- Verdict: ${VERDICT_LABEL[fact.verdict]}. Findings: ${list(fact.findings)}. Links: ${list(fact.links)}.\n`;
       const truth = fact.source_of_truth;
       out += `- Source of truth: ${code(truth.ref)} in ${code(truth.path)}${truth.note ? ` (${truth.note})` : ""}\n`;
-      if (fact.note) out += `- Note: ${fact.note}\n`;
+      if (fact.note) {
+        out += `- Note: ${fact.note}\n`;
+      }
       out += "\nOther stores:\n\n";
       out += fact.other_stores?.length
         ? fact.other_stores
@@ -445,7 +486,9 @@ function byFact(map: ValueMap): string {
       out += `- Verdict: ${VERDICT_LABEL[figure.verdict]}. Findings: ${list(figure.findings)}. Links: ${list(figure.links)}.\n`;
       out += `- Computed by: ${code(figure.computed_by.function)} in ${code(figure.computed_by.path)}\n`;
       out += `- Built from: ${list(figure.inputs?.map(code))}\n`;
-      if (figure.note) out += `- Note: ${figure.note}\n`;
+      if (figure.note) {
+        out += `- Note: ${figure.note}\n`;
+      }
       out += "\nOther code paths that compute it:\n\n";
       out += figure.other_paths?.length
         ? figure.other_paths
@@ -463,8 +506,9 @@ function byFact(map: ValueMap): string {
     out +=
       "Every key the browser code writes. A key that holds user data names the fact it copies; the fact's home is still the database.\n\n";
     out += "| Key | Storage | User data | Copies | Code | Note |\n|---|---|---|---|---|---|\n";
-    for (const entry of map.browser_storage)
+    for (const entry of map.browser_storage) {
       out += `| ${code(entry.key)} | ${entry.storage} | ${entry.user_data ? "yes" : "no"} | ${entry.fact ? `[${entry.fact}](#${entry.fact})` : "none"} | ${code(entry.path)} | ${cell(entry.note)} |\n`;
+    }
   }
   return out;
 }
@@ -502,14 +546,18 @@ function linksView(map: ValueMap): string {
   out +=
     "Each line is a statement a user would expect to be true, with the verdict from the last audit.\n\n";
   const counts = new Map<Verdict, number>();
-  for (const link of map.links) counts.set(link.verdict, (counts.get(link.verdict) ?? 0) + 1);
+  for (const link of map.links) {
+    counts.set(link.verdict, (counts.get(link.verdict) ?? 0) + 1);
+  }
   out += "| Verdict | Count |\n|---|---|\n";
-  for (const verdict of VERDICTS)
+  for (const verdict of VERDICTS) {
     out += `| ${VERDICT_LABEL[verdict]} | ${counts.get(verdict) ?? 0} |\n`;
+  }
   for (const group of [...new Set(map.links.map((l) => l.group))]) {
     out += `\n## ${group}\n\n| Id | Statement | Verdict | Checked in | Findings |\n|---|---|---|---|---|\n`;
-    for (const link of map.links.filter((l) => l.group === group))
+    for (const link of map.links.filter((l) => l.group === group)) {
       out += `| ${link.id} | ${cell(link.statement)} | ${VERDICT_LABEL[link.verdict]} | ${link.checked ?? "code"} | ${list(link.findings)} |\n`;
+    }
   }
   return out;
 }
@@ -518,8 +566,8 @@ function connections(map: ValueMap): string {
   let out = `${VIEW_HEADER}# Value map: connections\n\n`;
   out +=
     "One diagram per area. A solid arrow means the page or tool writes the value. A dotted arrow means it reads the value or shows the figure. A thick arrow means a figure is built from a fact.\n";
-  const node = (id: string) => id.replace(/[^a-zA-Z0-9]/g, "_");
-  const label = (text: string) => text.replace(/"/g, "'");
+  const node = (id: string) => id.replaceAll(/[^a-zA-Z0-9]/g, "_");
+  const label = (text: string) => text.replaceAll('"', "'");
   for (const area of [...new Set([...map.facts, ...map.figures].map((v) => v.area))]) {
     const facts = map.facts.filter((f) => f.area === area);
     const figures = map.figures.filter((f) => f.area === area);
@@ -540,7 +588,9 @@ function connections(map: ValueMap): string {
       lines.add(`  g_${node(figure.id)}{{"${label(figure.name)}"}}`);
       for (const input of figure.inputs ?? []) {
         const fact = map.facts.find((f) => f.id === input);
-        if (fact && fact.area !== area) lines.add(`  f_${node(fact.id)}(["${label(fact.name)}"])`);
+        if (fact && fact.area !== area) {
+          lines.add(`  f_${node(fact.id)}(["${label(fact.name)}"])`);
+        }
         lines.add(`  f_${node(input)} ==> g_${node(figure.id)}`);
       }
       for (const s of figure.shown_on ?? []) {
@@ -574,7 +624,7 @@ export function staleViews(
   map: ValueMap,
   committed: (name: string) => string | null,
   format: (name: string, text: string) => string,
-): string[] {
+): Array<string> {
   return Object.entries(renderViews(map))
     .filter(([name, text]) => format(name, text) !== committed(name))
     .map(([name]) => name);

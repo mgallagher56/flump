@@ -10,12 +10,16 @@ const QUERY = "(prefers-reduced-motion: reduce)";
 export const REDUCE_MOTION_ATTRIBUTE = "data-motion";
 
 function getMediaQueryList(): MediaQueryList | undefined {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return undefined;
+  }
   return window.matchMedia(QUERY);
 }
 
 function chosenOnPage(): boolean {
-  if (typeof document === "undefined") return false;
+  if (typeof document === "undefined") {
+    return false;
+  }
   return document.documentElement.getAttribute(REDUCE_MOTION_ATTRIBUTE) === "reduce";
 }
 

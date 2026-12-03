@@ -1,6 +1,8 @@
-import { type FC, type ReactNode, useId } from "react";
+import { useId } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { SectionHeader, type SectionHeaderProps } from "../SectionHeader/SectionHeader";
+import { SectionHeader } from "../SectionHeader/SectionHeader";
+import type { SectionHeaderProps } from "../SectionHeader/SectionHeader";
 import { pageSection } from "./PageSection.styles";
 
 export interface PageSectionProps extends Pick<

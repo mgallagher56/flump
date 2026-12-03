@@ -1,13 +1,5 @@
-import {
-  createContext,
-  type FC,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-} from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { CHART_AXIS_DEFAULTS } from "../../charts/axisDefaults";
 import { CHART_RULES } from "../../charts/chartRules";
@@ -33,12 +25,16 @@ const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tab
 const useRemoveFromTabOrder = (ref: React.RefObject<HTMLElement | null>, active: boolean): void => {
   useEffect(() => {
     const root = ref.current;
-    if (!active || !root) return;
+    if (!active || !root) {
+      return;
+    }
     const sweep = (): void => {
       // Only write when the value changes: setAttribute with an unchanged value still queues a
       // mutation record, which would re-trigger this observer in an endless loop.
       for (const el of root.querySelectorAll(FOCUSABLE)) {
-        if (el.getAttribute("tabindex") !== "-1") el.setAttribute("tabindex", "-1");
+        if (el.getAttribute("tabindex") !== "-1") {
+          el.setAttribute("tabindex", "-1");
+        }
       }
     };
     sweep();
@@ -115,8 +111,12 @@ export const resolveDirectLabels = ({
   hasLegend: boolean;
   seriesCount?: number;
 }): boolean => {
-  if (directLabels !== undefined) return directLabels;
-  if (hasLegend) return false;
+  if (directLabels !== undefined) {
+    return directLabels;
+  }
+  if (hasLegend) {
+    return false;
+  }
   return seriesCount === undefined || seriesCount <= CHART_FIGURE_DEFAULTS.directLabelMaxSeries;
 };
 
@@ -125,13 +125,15 @@ export const resolveDirectLabels = ({
  * of the input when it already fits.
  */
 export function pickTicks<T>(
-  values: readonly T[],
+  values: ReadonlyArray<T>,
   maxTicks: number = CHART_FIGURE_DEFAULTS.maxTicks,
-): T[] {
+): Array<T> {
   const limit = Math.max(2, Number.isFinite(maxTicks) ? Math.trunc(maxTicks) : 6);
-  if (values.length <= limit) return [...values];
+  if (values.length <= limit) {
+    return [...values];
+  }
   const step = (values.length - 1) / (limit - 1);
-  const picked: T[] = [];
+  const picked: Array<T> = [];
   for (let i = 0; i < limit; i += 1) {
     picked.push(values[Math.round(i * step)] as T);
   }

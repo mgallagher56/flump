@@ -1,6 +1,7 @@
 import { Icon } from "@repo/ui";
 import { Lock } from "lucide-react";
-import { type FC, type ReactNode, useId } from "react";
+import { useId } from "react";
+import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { hint, item } from "./DisabledNavItem.styles";
 

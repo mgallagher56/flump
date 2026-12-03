@@ -19,7 +19,7 @@ const ONBOARDING_PAGES = ["accounts", "budget", "savings", "debt", "pension", "m
 /** PATCH /user-profile sent first by onboarding handleFinish (after JSON serialisation). */
 export const ONBOARDING_PROFILE = {
   birthYear: new Date().getFullYear() - 32,
-  annualSalary: 45000,
+  annualSalary: 45_000,
   // Salary mode: the take-home is worked out from the salary, so none is typed (slice 6).
   monthlyTakeHome: null,
   employmentType: "employed",
@@ -38,16 +38,16 @@ export const ONBOARDING_PROFILE = {
 /** POST /accounts, one per seeded baseline account. */
 export const ONBOARDING_ACCOUNTS = [
   { name: "Cash and emergency savings", type: "Saving", balance: 5000, isCurrent: true },
-  { name: "Workplace and personal pension", type: "Pension", balance: 15000, isCurrent: true },
+  { name: "Workplace and personal pension", type: "Pension", balance: 15_000, isCurrent: true },
   // E16 D3: the owner's home estimate, so net worth and loan to value count it.
   {
     name: "Home (your estimate)",
     type: "Property",
     accountSubtype: "home",
-    balance: 300000,
+    balance: 300_000,
     isCurrent: true,
   },
-  { name: "Residential Mortgage", type: "Mortgage", balance: 200000, isCurrent: true },
+  { name: "Residential Mortgage", type: "Mortgage", balance: 200_000, isCurrent: true },
   { name: "Cards and loans", type: "Credit Card", balance: 2000, isCurrent: true },
 ];
 
@@ -95,7 +95,7 @@ export const ACCOUNT_CREATE_PAYLOADS = {
   pensionPage: {
     name: "Workplace Pension",
     type: "Pension",
-    balance: 32000,
+    balance: 32_000,
     interestRate: 5,
     monthlyContribution: 450,
     isCurrent: true,
@@ -108,12 +108,12 @@ export const ACCOUNT_CREATE_PAYLOADS = {
     monthlyContribution: 75,
   },
   /** E23 D19: the accounts dialog's Property type. */
-  propertyAccount: { name: "Family Home", type: "Property", balance: 260000 },
+  propertyAccount: { name: "Family Home", type: "Property", balance: 260_000 },
   /** E23 D18: the accounts dialog's Student Loan type, with its repayment plan. */
   studentLoanAccount: {
     name: "Student Loan",
     type: "Student Loan",
-    balance: 45000,
+    balance: 45_000,
     studentLoanPlan: "PLAN_2",
   },
 } as const;
@@ -129,7 +129,7 @@ export const ACCOUNT_UPDATE_PAYLOADS = {
   },
   pensionPage: {
     name: "Workplace Pension (closed)",
-    balance: 33000,
+    balance: 33_000,
     interestRate: 4.75,
     isCurrent: false,
     monthlyContribution: null,
@@ -141,11 +141,11 @@ export const ACCOUNT_UPDATE_PAYLOADS = {
     interestRate: 21.5,
     monthlyContribution: 100,
   },
-  propertyAccount: { name: "Family Home", type: "Property", balance: 270000 },
+  propertyAccount: { name: "Family Home", type: "Property", balance: 270_000 },
   studentLoanAccount: {
     name: "Student Loan",
     type: "Student Loan",
-    balance: 44000,
+    balance: 44_000,
     studentLoanPlan: "POSTGRAD",
   },
   /** MortgageContainer sends only the interest rate. */
@@ -184,10 +184,10 @@ export const ONBOARDING_MORTGAGE_WITH_PROPERTY = {
   mortgage: {
     name: "Residential Mortgage",
     accountSubtype: "residential_mortgage",
-    balance: 200000,
+    balance: 200_000,
     isCurrent: true,
   },
-  property: { name: "Home (your estimate)", balance: 300000 },
+  property: { name: "Home (your estimate)", balance: 300_000 },
 } as const;
 
 /** Accounts created one by one, as the Accounts page sends them. */
@@ -205,12 +205,12 @@ export const MORTGAGE_WITH_PROPERTY_PAYLOAD = {
   mortgage: {
     name: "Residential mortgage",
     accountSubtype: "residential_mortgage",
-    balance: 186000,
+    balance: 186_000,
     interestRate: 4.5,
     monthlyContribution: 1250,
     repaymentType: "repayment",
     ownership: "joint",
     sharePercent: 40,
   },
-  property: { balance: 310000 },
+  property: { balance: 310_000 },
 } as const;

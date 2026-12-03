@@ -310,7 +310,7 @@ describe("ButtonLink", () => {
 
 describe("Button with no onClick", () => {
   it("can be clicked without an error", () => {
-    const errors: unknown[] = [];
+    const errors: Array<unknown> = [];
     const onError = (event: ErrorEvent) => {
       errors.push(event.error);
       event.preventDefault();

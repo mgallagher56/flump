@@ -1,8 +1,10 @@
-import { solvePropertyPrice, type UkPropertyTaxJurisdiction } from "@flump/finance-engine";
+import { solvePropertyPrice } from "@flump/finance-engine";
+import type { UkPropertyTaxJurisdiction } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { StampDutyEstimate, type StampDutyEstimateProps } from "./StampDutyEstimate";
+import { StampDutyEstimate } from "./StampDutyEstimate";
+import type { StampDutyEstimateProps } from "./StampDutyEstimate";
 
 const Stateful = (initial: Partial<StampDutyEstimateProps>) => {
   const [propertyPriceGbp, setPrice] = useState<number | null>(initial.propertyPriceGbp ?? null);
@@ -151,7 +153,7 @@ export const FromEstimateDepositShort: Story = {
   render: () => {
     const short = solvePropertyPrice({
       loanGbp: 300_000,
-      depositGbp: 4_000,
+      depositGbp: 4000,
       jurisdiction: "ENGLAND_NI",
     });
     return (

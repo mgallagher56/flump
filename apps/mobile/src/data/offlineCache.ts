@@ -25,7 +25,8 @@
  */
 import { parseResponse } from "@flump/api-client";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { type CacheOwner, OWNER_UNAVAILABLE } from "../auth/tokenStore";
+import { OWNER_UNAVAILABLE } from "../auth/tokenStore";
+import type { CacheOwner } from "../auth/tokenStore";
 import { AppBudgetEntryList } from "./budget";
 import type { CacheStore } from "./cacheStore";
 import { AppAccountDetailList, AppAccountList, AppCheckIns } from "./checkIn";
@@ -56,7 +57,7 @@ export const CACHED_READS = {
 } satisfies Record<string, CachedRead>;
 
 type ReadName = keyof typeof CACHED_READS;
-const READ_NAMES = Object.keys(CACHED_READS) as ReadName[];
+const READ_NAMES = Object.keys(CACHED_READS) as Array<ReadName>;
 
 /** What the file holds. */
 interface Envelope {
@@ -109,7 +110,9 @@ export function createOfflineCache(deps: {
   /** The time to judge age by, or null when the clock was turned back past the latest seen. */
   function trustedNow(): number | null {
     const now = deps.now();
-    if (now < highWater - CLOCK_SKEW_MS) return null;
+    if (now < highWater - CLOCK_SKEW_MS) {
+      return null;
+    }
     highWater = Math.max(highWater, now);
     return highWater;
   }
@@ -117,14 +120,20 @@ export function createOfflineCache(deps: {
   function parseEnvelope(text: string): Envelope | null {
     try {
       const value: unknown = JSON.parse(text);
-      if (typeof value !== "object" || value === null) return null;
+      if (typeof value !== "object" || value === null) {
+        return null;
+      }
       const { format, seenAt, reads } = value as {
         format?: unknown;
         seenAt?: unknown;
         reads?: unknown;
       };
-      if (format !== CACHE_FORMAT || typeof reads !== "object" || reads === null) return null;
-      if (typeof seenAt !== "number" || !Number.isFinite(seenAt)) return null;
+      if (format !== CACHE_FORMAT || typeof reads !== "object" || reads === null) {
+        return null;
+      }
+      if (typeof seenAt !== "number" || !Number.isFinite(seenAt)) {
+        return null;
+      }
       return { format, seenAt, reads: reads as Envelope["reads"] };
     } catch {
       return null;
@@ -139,15 +148,23 @@ export function createOfflineCache(deps: {
     const out = new Map<ReadName, { savedAt: number; data: unknown }>();
     for (const name of READ_NAMES) {
       const saved = envelope.reads[name];
-      if (typeof saved !== "object" || saved === null) return null;
+      if (typeof saved !== "object" || saved === null) {
+        return null;
+      }
       const { savedAt } = saved;
-      if (typeof savedAt !== "number" || !Number.isFinite(savedAt)) return null;
-      if (savedAt > now + CLOCK_SKEW_MS || now - savedAt > MAX_AGE_MS) return null;
+      if (typeof savedAt !== "number" || !Number.isFinite(savedAt)) {
+        return null;
+      }
+      if (savedAt > now + CLOCK_SKEW_MS || now - savedAt > MAX_AGE_MS) {
+        return null;
+      }
       const parsed = parseResponse(CACHED_READS[name].schema as never, saved.data) as {
         success: boolean;
         data?: unknown;
       };
-      if (!parsed.success) return null;
+      if (!parsed.success) {
+        return null;
+      }
       out.set(name, { savedAt, data: parsed.data });
     }
     return out;
@@ -160,16 +177,22 @@ export function createOfflineCache(deps: {
     const startedAt = generation;
     const owner = await deps.owner();
     // The store could not say whose it is right now: keep the file for a later start.
-    if (owner === OWNER_UNAVAILABLE) return null;
+    if (owner === OWNER_UNAVAILABLE) {
+      return null;
+    }
     if (!owner) {
       // Nobody to seal for: whatever is there can never be shown.
       await forget();
       return null;
     }
     const text = await deps.store.read(owner);
-    if (!text || startedAt !== generation) return null;
+    if (!text || startedAt !== generation) {
+      return null;
+    }
     const envelope = parseEnvelope(text);
-    if (envelope) highWater = Math.max(highWater, envelope.seenAt);
+    if (envelope) {
+      highWater = Math.max(highWater, envelope.seenAt);
+    }
     const now = envelope ? trustedNow() : null;
     const reads = envelope && now !== null ? usableReads(envelope, now) : null;
     if (!envelope || !reads) {
@@ -181,7 +204,9 @@ export function createOfflineCache(deps: {
     // Asked again right before the figures go in, with no await after: a sign-out (or a session
     // end) that began while the file was read already cleared the query cache, and nothing may
     // be put back into it.
-    if (startedAt !== generation || !stillWanted()) return null;
+    if (startedAt !== generation || !stillWanted()) {
+      return null;
+    }
     let oldest = Number.POSITIVE_INFINITY;
     for (const [name, { savedAt, data }] of reads) {
       const key = CACHED_READS[name].key;
@@ -224,7 +249,9 @@ export function createOfflineCache(deps: {
       try {
         do {
           again = false;
-          if (!canSave()) return;
+          if (!canSave()) {
+            return;
+          }
           const planned = askedAt;
           const reads: Envelope["reads"] = {};
           for (const name of READ_NAMES) {
@@ -233,11 +260,17 @@ export function createOfflineCache(deps: {
               reads[name] = { savedAt: state.dataUpdatedAt, data: state.data };
             }
           }
-          if (Object.keys(reads).length === 0 || planned !== generation) return;
+          if (Object.keys(reads).length === 0 || planned !== generation) {
+            return;
+          }
           try {
             const owner = await deps.owner();
-            if (typeof owner !== "string" || !owner) return;
-            if (planned !== generation || !canSave()) return;
+            if (typeof owner !== "string" || !owner) {
+              return;
+            }
+            if (planned !== generation || !canSave()) {
+              return;
+            }
             const seenAt = Math.max(highWater, deps.now());
             highWater = seenAt;
             await deps.store.write(JSON.stringify({ format: CACHE_FORMAT, seenAt, reads }), owner);
@@ -251,10 +284,16 @@ export function createOfflineCache(deps: {
     }
 
     return queryClient.getQueryCache().subscribe((event) => {
-      if (event.type !== "updated" || event.action.type !== "success") return;
+      if (event.type !== "updated" || event.action.type !== "success") {
+        return;
+      }
       // A value set by hand (`setQueryData`: the restore itself, a write's answer) is not a read.
-      if (event.action.manual) return;
-      if (!CACHED_KEYS.has(keyOf(event.query.queryKey))) return;
+      if (event.action.manual) {
+        return;
+      }
+      if (!CACHED_KEYS.has(keyOf(event.query.queryKey))) {
+        return;
+      }
       askedAt = generation;
       void save();
     });

@@ -16,8 +16,8 @@ function createFakeOAuthStateManager() {
   const rows = new Map<string, FakeStateRow>();
 
   const manager = {
-    query: async (sql: string, parameters?: unknown[]) => {
-      const normalized = sql.replace(/\s+/g, " ").trim();
+    query: async (sql: string, parameters?: Array<unknown>) => {
+      const normalized = sql.replaceAll(/\s+/g, " ").trim();
       if (normalized.startsWith('DELETE FROM "bank_oauth_states" WHERE "user_id" = $1')) {
         const [userId, now] = parameters as [string, Date];
         for (const [key, row] of rows.entries()) {
@@ -43,7 +43,9 @@ function createFakeOAuthStateManager() {
       if (normalized.startsWith('DELETE FROM "bank_oauth_states" WHERE "state_hash" = $1')) {
         const [stateHash] = parameters as [string];
         const found = rows.get(stateHash);
-        if (!found) return [[], 0];
+        if (!found) {
+          return [[], 0];
+        }
         rows.delete(stateHash);
         return [[found], 1];
       }

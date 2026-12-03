@@ -4,7 +4,6 @@ import { McpToken } from "../../src/entities/mcp-token.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { ROUTE_MATRIX } from "./matrix";
 import {
-  type AuthzHarness,
   bootAuthzHarness,
   expectProbeRejected,
   MISSING_ID,
@@ -14,6 +13,7 @@ import {
   USER_A,
   USER_B,
 } from "./support";
+import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
@@ -135,9 +135,9 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
        FROM generate_series(1, 5)`,
       [USER_A, tokenA.id],
     );
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     let cursor: string | null = null;
-    const sizes: number[] = [];
+    const sizes: Array<number> = [];
     do {
       const query: string = cursor ? `&cursor=${encodeURIComponent(cursor)}` : "";
       const res = await h.call(
@@ -254,8 +254,11 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
         await fn();
       } finally {
         for (const [k, v] of Object.entries(saved)) {
-          if (v === undefined) delete process.env[k];
-          else process.env[k] = v;
+          if (v === undefined) {
+            delete process.env[k];
+          } else {
+            process.env[k] = v;
+          }
         }
       }
     };

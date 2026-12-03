@@ -1,6 +1,7 @@
 import { getUkTaxYearRules, resolveUkTaxYear } from "@flump/finance-engine";
 import { CollapsibleDrawer, formatMoney } from "@repo/ui";
-import { type FC, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC } from "react";
 import { rulesList } from "./PensionRules.styles";
 
 export interface PensionRulesProps {

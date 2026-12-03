@@ -24,13 +24,13 @@ describe("selectSavingsTotals", () => {
           id: "i",
           name: "Fund",
           type: "Investment",
-          balance: 10000,
+          balance: 10_000,
           interestRate: 0,
           monthlyContribution: 300,
           ownership: "joint",
           sharePercent: 50,
         },
-        { id: "p", name: "Pension", type: "Pension", balance: 50000, monthlyContribution: 400 },
+        { id: "p", name: "Pension", type: "Pension", balance: 50_000, monthlyContribution: 400 },
       ]),
     );
     expect(totals).toEqual({
@@ -54,7 +54,7 @@ describe("selectSavingsTotals", () => {
     // £10,000 saver with no interest rate stored. An unknown rate is not 0%, so no average.
     expect(
       selectSavingsTotals(
-        new PortfolioSnapshot([{ id: "s", name: "Saver", type: "Saving", balance: 10000 }]),
+        new PortfolioSnapshot([{ id: "s", name: "Saver", type: "Saving", balance: 10_000 }]),
       ).weightedRate,
     ).toBeNull();
   });

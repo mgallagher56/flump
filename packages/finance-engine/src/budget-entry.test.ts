@@ -8,7 +8,9 @@ import { calculateSafeToSpend as allowanceCalculate } from "./safe-to-spend-allo
 
 /** Every module a file reaches through value imports and re-exports (type-only ones are erased). */
 function reach(file: string, seen = new Set<string>()): Set<string> {
-  if (seen.has(file)) return seen;
+  if (seen.has(file)) {
+    return seen;
+  }
   seen.add(file);
   const source = readFileSync(file, "utf8");
   for (const m of source.matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+"(\.[^"]+)"/gms)) {
@@ -66,7 +68,7 @@ describe("the budget entry", () => {
       expect(typeof (entry as Record<string, unknown>)[name]).toBe("function");
     }
     expect(entry.INCOME_CATEGORY).toBe("income");
-    expect(entry.RUNWAY_LUMP_MAX).toBe(100000);
+    expect(entry.RUNWAY_LUMP_MAX).toBe(100_000);
     expect(entry.STANDARD_BUDGET_CATEGORIES).toEqual([
       "housing",
       "bills",

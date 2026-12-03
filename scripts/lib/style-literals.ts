@@ -53,15 +53,21 @@ export function stripComments(source: string): string {
       if (c === "\\") {
         out += next ?? "";
         i++;
-      } else if (c === quote || (quote !== "`" && c === "\n")) quote = null;
+      } else if (c === quote || (quote !== "`" && c === "\n")) {
+        quote = null;
+      }
     } else if (c === "/" && next === "/") {
-      while (i < source.length && source[i] !== "\n") i++;
+      while (i < source.length && source[i] !== "\n") {
+        i++;
+      }
       out += "\n";
     } else if (c === "/" && next === "*") {
       const end = source.indexOf("*/", i + 2);
       i = end === -1 ? source.length : end + 1;
     } else {
-      if (c === '"' || c === "'" || c === "`") quote = c;
+      if (c === '"' || c === "'" || c === "`") {
+        quote = c;
+      }
       out += c;
     }
   }
@@ -80,39 +86,51 @@ function valueSpan(source: string, start: number, isAttribute: boolean): string 
   for (; i < source.length; i++) {
     const c = source[i] as string;
     if (quote) {
-      if (c === "\\") i++;
-      else if (c === quote) {
+      if (c === "\\") {
+        i++;
+      } else if (c === quote) {
         quote = null;
-        if (isAttribute && depth === 0) return source.slice(start, i + 1);
+        if (isAttribute && depth === 0) {
+          return source.slice(start, i + 1);
+        }
       }
       continue;
     }
-    if (c === '"' || c === "'" || c === "`") quote = c;
-    else if (c === "(" || c === "[" || c === "{") depth++;
-    else if (c === ")" || c === "]" || c === "}") {
-      if (depth === 0) break;
+    if (c === '"' || c === "'" || c === "`") {
+      quote = c;
+    } else if (c === "(" || c === "[" || c === "{") {
+      depth++;
+    } else if (c === ")" || c === "]" || c === "}") {
+      if (depth === 0) {
+        break;
+      }
       depth--;
-      if (isAttribute && depth === 0) return source.slice(start, i + 1);
-    } else if (depth === 0 && (c === "," || c === ";" || c === "\n")) break;
-    else if (isAttribute && depth === 0 && /\s/.test(c)) break;
+      if (isAttribute && depth === 0) {
+        return source.slice(start, i + 1);
+      }
+    } else if (depth === 0 && (c === "," || c === ";" || c === "\n")) {
+      break;
+    } else if (isAttribute && depth === 0 && /\s/.test(c)) {
+      break;
+    }
   }
   return source.slice(start, i);
 }
 
-function stringsIn(span: string): string[] {
+function stringsIn(span: string): Array<string> {
   return [...span.matchAll(/"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g)].map(
     (m) => (m[1] ?? m[2] ?? m[3]) as string,
   );
 }
 
 /** Bare numbers outside strings, e.g. `fontSize: 12` or `fontSize={11}`. */
-function bareNumbersIn(span: string): string[] {
-  const noStrings = span.replace(/"[^"\n]*"|'[^'\n]*'|`[^`]*`/g, '""');
+function bareNumbersIn(span: string): Array<string> {
+  const noStrings = span.replaceAll(/"[^"\n]*"|'[^'\n]*'|`[^`]*`/g, '""');
   // Ignore numbers that are part of identifiers or member access (size2, sizes[0]).
   return [...noStrings.matchAll(/(?<![\w.[\]])\d+(?:\.\d+)?(?![\w.])/g)].map((m) => m[0]);
 }
 
-function spansFor(code: string, prop: string): string[] {
+function spansFor(code: string, prop: string): Array<string> {
   // `:` is an object property, `=` (not `==`) a JSX attribute or a default value.
   const re = new RegExp(`(?<![\\w-])(?:${prop})\\s*(:|=(?!=))\\s*`, "g");
   return [...code.matchAll(re)].map((m) =>
@@ -123,7 +141,11 @@ function spansFor(code: string, prop: string): string[] {
 export function countFontSizeLiterals(code: string): number {
   let n = 0;
   for (const span of spansFor(code, "fontSize")) {
-    for (const s of stringsIn(span)) if (!FONT_SIZE_KEYS.has(s.trim())) n++;
+    for (const s of stringsIn(span)) {
+      if (!FONT_SIZE_KEYS.has(s.trim())) {
+        n++;
+      }
+    }
     n += bareNumbersIn(span).length;
   }
   return n;
@@ -132,8 +154,16 @@ export function countFontSizeLiterals(code: string): number {
 export function countHeavyWeights(code: string): number {
   let n = 0;
   for (const span of spansFor(code, "fontWeight")) {
-    for (const s of stringsIn(span)) if (HEAVY_WEIGHTS.has(s.trim())) n++;
-    for (const num of bareNumbersIn(span)) if (Number(num) > 700) n++;
+    for (const s of stringsIn(span)) {
+      if (HEAVY_WEIGHTS.has(s.trim())) {
+        n++;
+      }
+    }
+    for (const num of bareNumbersIn(span)) {
+      if (Number(num) > 700) {
+        n++;
+      }
+    }
   }
   return n;
 }
@@ -141,11 +171,15 @@ export function countHeavyWeights(code: string): number {
 export function countDurationLiterals(code: string): number {
   let n = 0;
   for (const span of spansFor(code, MOTION_PROPS)) {
-    for (const s of stringsIn(span)) n += s.match(DURATION)?.length ?? 0;
+    for (const s of stringsIn(span)) {
+      n += s.match(DURATION)?.length ?? 0;
+    }
     // A bare number is a duration only as the whole value (`transitionDuration: 200`) or under a
     // duration/delay key (`transition={{ duration: 0.3 }}`); spring stiffness/damping do not count.
-    const noStrings = span.replace(/"[^"\n]*"|'[^'\n]*'|`[^`]*`/g, '""');
-    if (/^\s*\d*\.?\d+\s*$/.test(noStrings)) n++;
+    const noStrings = span.replaceAll(/"[^"\n]*"|'[^'\n]*'|`[^`]*`/g, '""');
+    if (/^\s*\d*\.?\d+\s*$/.test(noStrings)) {
+      n++;
+    }
     n += noStrings.match(/\b(?:duration|delay)\s*:\s*\d*\.?\d+/g)?.length ?? 0;
   }
   return n;

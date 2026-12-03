@@ -38,7 +38,7 @@ vi.mock("./pages/CookiesPage", stub("CookiesPage"));
 vi.mock("./pages/AccessibilityPage", stub("AccessibilityPage"));
 vi.mock("./pages/NotFoundPage", stub("NotFoundPage"));
 
-const NAMES: PageName[] = [
+const NAMES: Array<PageName> = [
   "HomePage",
   "FeaturesIndexPage",
   "AreaPage",

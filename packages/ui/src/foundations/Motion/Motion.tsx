@@ -1,4 +1,5 @@
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { css } from "../../../styled-system/css";
 import { durations, easings } from "../../tokens";
 import { animationClass, motionGrid, motionSample, motionTile } from "./Motion.styles";

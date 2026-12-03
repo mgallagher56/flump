@@ -27,18 +27,26 @@ const isPlain = (s: Settings) =>
 function update(setting: Setting, on: boolean) {
   settings = { ...settings, [setting]: on };
   const next = isPlain(settings);
-  if (next === plain) return;
+  if (next === plain) {
+    return;
+  }
   plain = next;
-  for (const subscriber of subscribers) subscriber();
+  for (const subscriber of subscribers) {
+    subscriber();
+  }
 }
 
 function listen(): () => void {
   let live = true;
   const settle = (setting: Setting) => (on: boolean) => {
-    if (live) update(setting, on);
+    if (live) {
+      update(setting, on);
+    }
   };
   const failed = (setting: Setting) => () => {
-    if (live) update(setting, true);
+    if (live) {
+      update(setting, true);
+    }
   };
   // A platform without the setting answers false.
   AccessibilityInfo.isReduceTransparencyEnabled().then(
@@ -60,7 +68,9 @@ function listen(): () => void {
   ];
   return () => {
     live = false;
-    for (const subscription of subscriptions) subscription.remove();
+    for (const subscription of subscriptions) {
+      subscription.remove();
+    }
     settings = UNKNOWN;
     plain = true;
   };
@@ -68,7 +78,9 @@ function listen(): () => void {
 
 function subscribe(subscriber: () => void): () => void {
   subscribers.add(subscriber);
-  if (stopListening === null) stopListening = listen();
+  if (stopListening === null) {
+    stopListening = listen();
+  }
   return () => {
     subscribers.delete(subscriber);
     if (subscribers.size === 0 && stopListening !== null) {

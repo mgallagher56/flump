@@ -7,7 +7,7 @@ const meta: Meta<typeof PensionDetails> = {
   component: PensionDetails,
   parameters: { layout: "padded" },
   args: {
-    annualSalary: 50000,
+    annualSalary: 50_000,
     employeePercent: 6,
     employerPercent: 4,
     hasSalary: true,

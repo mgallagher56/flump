@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { backendCall } from "../../support/backend";
 import { linkSpecHeaders } from "../../support/client-address";
@@ -31,9 +32,11 @@ test("L70 renaming an account keeps the check-in reminder on the Dashboard", asy
     await applyPersona(page, "homeowner");
   }
 
-  const accounts = (await api(page, "/accounts")) as Account[];
+  const accounts = (await api(page, "/accounts")) as Array<Account>;
   const current = accounts.find((a) => a.name === "Current account");
-  if (!current) throw new Error("homeowner persona has no Current account");
+  if (!current) {
+    throw new Error("homeowner persona has no Current account");
+  }
 
   await page.goto("/app");
   await expect(startRow(page), "the check-in should be due before the rename").toBeVisible();
@@ -67,7 +70,9 @@ test("L70 a balance edit or a new account does not finish the check-in", async (
   }
   const accounts = (await api(page, "/accounts")) as Array<Account & { balance: number }>;
   const current = accounts.find((a) => a.name === "Current account");
-  if (!current) throw new Error("homeowner persona has no Current account");
+  if (!current) {
+    throw new Error("homeowner persona has no Current account");
+  }
 
   const created = (await api(page, "/accounts", "POST", {
     name: "L70 new saver",

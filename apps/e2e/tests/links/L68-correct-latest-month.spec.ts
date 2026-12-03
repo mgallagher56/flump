@@ -24,13 +24,15 @@ test("L68 correcting the latest recorded month also corrects today's balance", a
   });
   await backendCall(`/imports/${staged.batchId}/commit`, "POST", {});
   const account = (await listAccounts(page)).find((a) => a.name === "L68 saver");
-  if (!account) throw new Error("the import did not create the account");
+  if (!account) {
+    throw new Error("the import did not create the account");
+  }
   try {
     await pageApi(page, `/snapshots/${lastMonth}`, "PUT", {
-      values: [{ accountId: account.id, value: 10000 }],
+      values: [{ accountId: account.id, value: 10_000 }],
     });
     const after = (await listAccounts(page)).find((a) => a.id === account.id);
-    expect(after?.balance).toBe(10000);
+    expect(after?.balance).toBe(10_000);
 
     // The Accounts page shows the corrected balance.
     await expect(await accountsPageRow(page, "L68 saver")).toContainText("£10,000");

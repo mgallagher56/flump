@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { FLUMP_TOOLS } from "./server.js";
-import { connectTestClient, TEST_TOKEN, type TestHarness } from "./testing/client.js";
+import { connectTestClient, TEST_TOKEN } from "./testing/client.js";
+import type { TestHarness } from "./testing/client.js";
 import { emptyUser } from "./testing/personas.js";
 
 const HIDDEN = new Set(["get_retirement_picture", "simulate_retirement"]);

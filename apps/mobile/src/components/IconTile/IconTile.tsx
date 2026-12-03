@@ -9,8 +9,6 @@ import { MAX_ICON_SCALE, svgId } from "../Icon/Icon.styles";
 import { GradientDef } from "../TokenGradient";
 import {
   createStyles,
-  type IconTileSize,
-  type IconTileTone,
   RING_OPACITY,
   STAMP_GLYPH_SCALE,
   STAMP_GLYPH_STROKE,
@@ -19,6 +17,7 @@ import {
   stampGlyphSize,
   TONE_INK,
 } from "./IconTile.styles";
+import type { IconTileSize, IconTileTone } from "./IconTile.styles";
 
 export interface IconTileProps {
   /** The glyph, one of the app's lucide shapes. */

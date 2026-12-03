@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { buildSteps, SetupChecklist, type SetupChecklistProps } from "./SetupChecklist";
+import { buildSteps, SetupChecklist } from "./SetupChecklist";
+import type { SetupChecklistProps } from "./SetupChecklist";
 
 // The global test setup stubs Link to its children; these tests need real anchors.
 vi.mock("react-router", async () => await vi.importActual("react-router"));

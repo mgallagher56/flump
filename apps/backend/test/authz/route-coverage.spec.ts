@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { ROUTE_MATRIX, UNGUARDED_ALLOWLIST } from "./matrix";
-import { type RegisteredRoute, registeredRoutes } from "./routes";
+import { registeredRoutes } from "./routes";
+import type { RegisteredRoute } from "./routes";
 
 /**
  * Meta-test for the authorisation proof (E20-N22). No database needed.
@@ -46,7 +47,7 @@ describe("authz route coverage", () => {
   });
 
   it("detects an unguarded route (self-test of the detector)", () => {
-    const fake: RegisteredRoute[] = [
+    const fake: Array<RegisteredRoute> = [
       { key: "GET /secret", guarded: false, allowUninvited: false, allowWithoutTerms: null },
     ];
     const offenders = fake.filter((r) => !r.guarded && !UNGUARDED_ALLOWLIST.includes(r.key));

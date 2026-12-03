@@ -1,4 +1,5 @@
-import { type ChartSwatchStyle, ChartTooltipContent, type ChartTooltipRow } from "@repo/ui";
+import { ChartTooltipContent } from "@repo/ui";
+import type { ChartSwatchStyle, ChartTooltipRow } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 
 /** The parts of a recharts tooltip payload entry this adapter reads. */
@@ -18,12 +19,12 @@ export interface ChartTooltipPayloadEntry {
 export interface ChartTooltipProps {
   /** Supplied by recharts when the tooltip is used as `content={<ChartTooltip />}`. */
   active?: boolean;
-  payload?: readonly ChartTooltipPayloadEntry[];
+  payload?: ReadonlyArray<ChartTooltipPayloadEntry>;
   label?: string | number;
   /** Formats the cursor position (a date or category) for the title. */
   labelFormatter?: (
     label: string | number,
-    payload: readonly ChartTooltipPayloadEntry[],
+    payload: ReadonlyArray<ChartTooltipPayloadEntry>,
   ) => ReactNode;
   /**
    * Words a row's value differently from whole pounds (an estimate, a figure in pence). Return
@@ -31,7 +32,7 @@ export interface ChartTooltipProps {
    */
   valueFormatter?: (value: number | null, entry: ChartTooltipPayloadEntry) => ReactNode;
   /** Series (by dataKey) to leave out, for example a shaded band. */
-  hiddenKeys?: readonly string[];
+  hiddenKeys?: ReadonlyArray<string>;
   /** Swatch style per series (by dataKey). Dashed is inferred from `strokeDasharray`. */
   swatches?: Readonly<Record<string, ChartSwatchStyle>>;
   fractionDigits?: 0 | 2;
@@ -54,9 +55,11 @@ export const ChartTooltip: FC<ChartTooltipProps> = ({
   swatches = {},
   fractionDigits,
 }) => {
-  if (!active || !payload || payload.length === 0) return null;
+  if (!active || !payload || payload.length === 0) {
+    return null;
+  }
 
-  const rows: ChartTooltipRow[] = payload
+  const rows: Array<ChartTooltipRow> = payload
     .filter((entry) => !entry.hide && !hiddenKeys.includes(String(entry.dataKey ?? entry.name)))
     .map((entry, index) => {
       const key = String(entry.dataKey ?? entry.name ?? index);
@@ -73,7 +76,9 @@ export const ChartTooltip: FC<ChartTooltipProps> = ({
       };
     });
 
-  if (rows.length === 0) return null;
+  if (rows.length === 0) {
+    return null;
+  }
 
   const title =
     label === undefined || label === ""

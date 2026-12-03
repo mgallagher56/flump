@@ -31,7 +31,9 @@ const caption = css({ textStyle: "body.sm", color: "text.secondary" });
 /** Simple stand-in payoff model so the story outcome responds to the sliders. */
 const payoffMonths = (balance: number, apr: number, payment: number): number => {
   const r = apr / 100 / 12;
-  if (payment <= balance * r) return 600;
+  if (payment <= balance * r) {
+    return 600;
+  }
   return Math.ceil(-Math.log(1 - (balance * r) / payment) / Math.log(1 + r));
 };
 
@@ -73,7 +75,7 @@ const Demo = () => {
               <SliderField
                 format="currency"
                 label="Balance"
-                max={30000}
+                max={30_000}
                 min={0}
                 step={100}
                 value={balance}

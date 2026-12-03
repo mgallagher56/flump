@@ -26,11 +26,11 @@ interface SpecValue {
   token: string;
   value: string;
   condition?: string;
-  refs?: string[];
+  refs?: Array<string>;
 }
 interface Spec {
   tokens: Record<string, SpecToken>;
-  values: SpecValue[];
+  values: Array<SpecValue>;
   textStyles: Record<string, unknown>;
 }
 
@@ -84,7 +84,7 @@ beforeAll(() => {
 }, 120_000);
 
 /** Keys (without the category prefix) of the tokens our preset defines in a category. */
-function flumpKeys(category: string): string[] {
+function flumpKeys(category: string): Array<string> {
   return Object.entries(spec.tokens)
     .filter(
       ([, t]) =>
@@ -94,7 +94,7 @@ function flumpKeys(category: string): string[] {
 }
 
 /** Light (unconditioned) and dark values of a token. Dark falls back to light when not themed. */
-function specValues(token: string): { light: string[]; dark: string } {
+function specValues(token: string): { light: Array<string>; dark: string } {
   // Token names are public design data in a test, not a secret: a timing-safe compare is not needed.
   // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack
   const rows = spec.values.filter((v) => v.token === token);
@@ -105,11 +105,13 @@ function specValues(token: string): { light: string[]; dark: string } {
 
 const px = (value: string): number => {
   const m = /^(-?[\d.]+)(px|rem)$/.exec(value);
-  if (!m) throw new Error(`Not a px or rem length: ${value}`);
+  if (!m) {
+    throw new Error(`Not a px or rem length: ${value}`);
+  }
   return m[2] === "rem" ? Number(m[1]) * 16 : Number(m[1]);
 };
 
-const sortedKeys = (o: object): string[] => Object.keys(o).sort();
+const sortedKeys = (o: object): Array<string> => Object.keys(o).sort();
 
 describe("Panda spec and the native theme agree", () => {
   it("finds the Flump preset in the spec", () => {
@@ -124,13 +126,15 @@ describe("Panda spec and the native theme agree", () => {
   });
 
   it("resolve every semantic colour to the same value in light and dark", () => {
-    const mismatches: string[] = [];
-    for (const key of Object.keys(native.light.colors) as native.ColorKey[]) {
+    const mismatches: Array<string> = [];
+    for (const key of Object.keys(native.light.colors) as Array<native.ColorKey>) {
       const { light, dark } = specValues(`colors.${key}`);
       if (!light.length || light.some((v) => v !== native.light.colors[key])) {
         mismatches.push(`${key} light`);
       }
-      if (dark !== native.dark.colors[key]) mismatches.push(`${key} dark`);
+      if (dark !== native.dark.colors[key]) {
+        mismatches.push(`${key} dark`);
+      }
     }
     expect(mismatches).toEqual([]);
   });
@@ -143,7 +147,9 @@ describe("Panda spec and the native theme agree", () => {
   ] as const)("agree on %s after unit conversion", (category, values, keep) => {
     expect(flumpKeys(category).filter(keep).sort()).toEqual(sortedKeys(values));
     for (const [key, n] of Object.entries(values)) {
-      for (const v of specValues(`${category}.${key}`).light) expect(px(v), key).toBe(n);
+      for (const v of specValues(`${category}.${key}`).light) {
+        expect(px(v), key).toBe(n);
+      }
     }
   });
 
@@ -152,7 +158,7 @@ describe("Panda spec and the native theme agree", () => {
    * `rgba(r, g, b, P/100)`, since React Native cannot parse color-mix; the web keeps the mix.
    */
   const asNative = (value: string) =>
-    value.replace(
+    value.replaceAll(
       /color-mix\(in \w+, #([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2}) ([\d.]+)%, transparent\)/gi,
       (_, r: string, g: string, b: string, p: string) =>
         `rgba(${[r, g, b].map((h) => Number.parseInt(h, 16)).join(", ")}, ${Number(p) / 100})`,
@@ -166,7 +172,7 @@ describe("Panda spec and the native theme agree", () => {
   });
 
   it("agree on elevation shadows (dark only where no semantic colour is embedded)", () => {
-    const keys = sortedKeys(native.light.shadows) as native.ShadowKey[];
+    const keys = sortedKeys(native.light.shadows) as Array<native.ShadowKey>;
     // `xs` overrides a preset-panda shadow, so the spec credits it to Panda: compare both ways
     // as subsets instead of by source.
     for (const k of flumpKeys("shadows")) {
@@ -181,7 +187,9 @@ describe("Panda spec and the native theme agree", () => {
       // The semantic value is declared after preset-panda's, so the last one wins in the CSS.
       expect(asNative(light.at(-1) ?? ""), key).toBe(native.light.shadows[key]);
       const embedsColour = rows.some((r) => r.refs?.some((ref) => ref.startsWith("colors.")));
-      if (!embedsColour) expect(asNative(dark), key).toBe(native.dark.shadows[key]);
+      if (!embedsColour) {
+        expect(asNative(dark), key).toBe(native.dark.shadows[key]);
+      }
     }
   });
 
@@ -206,7 +214,9 @@ describe("Panda spec and the native theme agree", () => {
   });
 
   it("know the same text style names", () => {
-    for (const key of Object.keys(native.textStyles)) expect(spec.textStyles).toHaveProperty([key]);
+    for (const key of Object.keys(native.textStyles)) {
+      expect(spec.textStyles).toHaveProperty([key]);
+    }
   });
 });
 
@@ -221,7 +231,7 @@ describe("material gradients", () => {
       .split("\n")
       .filter((f) => /\.(ts|tsx|css)$/.test(f) && !/\.(test|stories)\.tsx?$/.test(f));
     const source = files.map((f) => readFileSync(path.join(repo, f), "utf8")).join("\n");
-    const kebab = (key: string) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+    const kebab = (key: string) => key.replaceAll(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
     const unread = Object.keys(materialGradients).filter(
       (key) =>
         !source.includes(`gradients.${key}`) && !source.includes(`--gradients-${kebab(key)}`),

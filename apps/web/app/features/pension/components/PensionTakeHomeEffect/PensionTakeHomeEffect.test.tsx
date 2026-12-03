@@ -1,8 +1,5 @@
-import {
-  incomeScenarioFromFacts,
-  type ProfileFacts,
-  whatIfSacrificeChange,
-} from "@flump/finance-engine";
+import { incomeScenarioFromFacts, whatIfSacrificeChange } from "@flump/finance-engine";
+import type { ProfileFacts } from "@flump/finance-engine";
 import { formatMoney } from "@repo/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";

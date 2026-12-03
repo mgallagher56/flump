@@ -1,6 +1,8 @@
-import { type FinancialPicture, selectBudgetOverview } from "@flump/finance-engine";
+import { selectBudgetOverview } from "@flump/finance-engine";
+import type { FinancialPicture } from "@flump/finance-engine";
 import { HeroFigure, KpiCard, KpiStrip, VisuallyHidden } from "@repo/ui";
-import { type FC, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { BudgetEntry } from "~/types/budget";
@@ -16,7 +18,7 @@ import {
 } from "./BudgetOverview.styles";
 
 export interface BudgetOverviewProps {
-  entries: BudgetEntry[];
+  entries: Array<BudgetEntry>;
   /**
    * The engine's figures for these entries (built by the container with the same function the
    * loaders use). The overview never adds rows up itself (E23 section 2). Saved data only: no

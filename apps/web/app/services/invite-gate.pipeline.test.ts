@@ -1,9 +1,6 @@
 // @vitest-environment node
-import {
-  createStaticHandler,
-  RouterContextProvider,
-  type StaticHandlerContext,
-} from "react-router";
+import { createStaticHandler, RouterContextProvider } from "react-router";
+import type { StaticHandlerContext } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; this test needs the real static handler.
@@ -44,7 +41,9 @@ async function pageLoad(path: string, cookie?: string) {
     requestContext: new RouterContextProvider(),
     generateMiddlewareResponse: async (query) => {
       const result = await query(request);
-      if (result instanceof Response) return result;
+      if (result instanceof Response) {
+        return result;
+      }
       context = result;
       return new Response(JSON.stringify({ loaderData: result.loaderData }), {
         status: result.statusCode,

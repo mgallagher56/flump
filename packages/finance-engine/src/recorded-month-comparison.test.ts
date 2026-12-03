@@ -101,7 +101,7 @@ describe("selectRecordedMonthComparison", () => {
 
   it("works with negative net worth, worded as current minus previous", () => {
     const r = selectRecordedMonthComparison(
-      [rec("2026-09", -150000.1), rec("2026-10", -149500.35)],
+      [rec("2026-09", -150_000.1), rec("2026-10", -149_500.35)],
       "2026-10",
     );
     expect(r.comparison?.netWorthChange).toBe(499.75);
@@ -136,17 +136,17 @@ describe("selectRecordedMonthComparison", () => {
     // September and October recorded, November carried (no rows): mortgage stored negative.
     const rows = [
       { accountId: "cur", year: 2026, month: 9, value: 2000 },
-      { accountId: "mort", year: 2026, month: 9, value: -150000 },
+      { accountId: "mort", year: 2026, month: 9, value: -150_000 },
       { accountId: "cur", year: 2026, month: 10, value: 2300 },
-      { accountId: "mort", year: 2026, month: 10, value: 149500 },
+      { accountId: "mort", year: 2026, month: 10, value: 149_500 },
     ];
     const series = selectNetWorthSeries(accounts, rows, DEFAULT_NET_WORTH_BASIS, {
       through: "2026-11",
     });
     const r = selectRecordedMonthComparison(series, "2026-11");
     expect(r.currentMonthRecorded).toBe(false);
-    expect(r.comparison?.previousNetWorth).toBe(-148000);
-    expect(r.comparison?.netWorth).toBe(-147200);
+    expect(r.comparison?.previousNetWorth).toBe(-148_000);
+    expect(r.comparison?.netWorth).toBe(-147_200);
     expect(r.comparison?.netWorthChange).toBe(800);
   });
 });

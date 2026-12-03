@@ -29,15 +29,15 @@ export interface SweepSet {
   name: string;
   /** Re-seed as this persona first; absent means signed out. */
   persona?: PersonaName;
-  pages?: SweepPage[];
-  dialogs?: SweepDialog[];
+  pages?: Array<SweepPage>;
+  dialogs?: Array<SweepDialog>;
   onboarding?: boolean;
   /** Viewport shots only (dialogs), no full page. */
   viewportOnly?: boolean;
 }
 
 const stem = (path: string) =>
-  path === "/" ? "home" : path.replace(/^\/(app\/)?/, "").replace(/\//g, "_");
+  path === "/" ? "home" : path.replace(/^\/(app\/)?/, "").replaceAll("/", "_");
 const page = (path: string, extra: Partial<SweepPage> = {}): SweepPage => ({
   name: stem(path),
   url: path,
@@ -45,7 +45,7 @@ const page = (path: string, extra: Partial<SweepPage> = {}): SweepPage => ({
 });
 
 /** Signed-in pages, the same for both households. Forecast is a 301 to Savings now (E16 F21). */
-const APP_PAGES: SweepPage[] = [
+const APP_PAGES: Array<SweepPage> = [
   { name: "home", url: "/" },
   page("/app/accounts"),
   page("/app/accounts/history"),
@@ -63,7 +63,7 @@ const button = (name: string | RegExp) => async (p: Page) => {
   await p.getByRole("button", { name }).first().click();
 };
 
-const DIALOGS: SweepDialog[] = [
+const DIALOGS: Array<SweepDialog> = [
   { name: "add-account", url: "/app/accounts", open: button(/^Add account$/) },
   {
     name: "edit-account",
@@ -109,7 +109,7 @@ const DIALOGS: SweepDialog[] = [
 const toolPages = (base: string) =>
   TOOL_SLUGS.map((slug) => ({ name: stem(`/tools/${slug}`), url: `${base}/tools/${slug}` }));
 
-export const SWEEP_SETS: SweepSet[] = [
+export const SWEEP_SETS: Array<SweepSet> = [
   { name: "renter", persona: "renter", pages: APP_PAGES },
   { name: "mortgage", persona: "homeowner", pages: APP_PAGES },
   { name: "dialogs", persona: "homeowner", dialogs: DIALOGS, viewportOnly: true },

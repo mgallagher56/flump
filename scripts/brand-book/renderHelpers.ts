@@ -13,7 +13,8 @@ import type {
   SceneColorRole,
   SceneShape,
 } from "../../packages/ui/src/primitives/Illustration/Illustration.scenes";
-import { type BrandTokens, colorVar, escapeHtml, shadowVar } from "./tokens";
+import { colorVar, escapeHtml, shadowVar } from "./tokens";
+import type { BrandTokens } from "./tokens";
 
 export interface LogoRenderOptions {
   idPrefix: string;
@@ -208,7 +209,7 @@ export function renderMotionTokenItem(
 }
 
 export function renderProvenanceComment(sources: string): string {
-  const safe = sources.replace(/—/g, "-").replace(/--+/g, "-");
+  const safe = sources.replaceAll("—", "-").replaceAll(/--+/g, "-");
   return `<!-- Provenance: ${safe} -->`;
 }
 
@@ -405,7 +406,9 @@ function resolveOrbAccent(
   accent: DocumentOrbAccent | undefined,
   palette: DocumentPalette,
 ): string | undefined {
-  if (palette !== "orb" || !accent) return undefined;
+  if (palette !== "orb" || !accent) {
+    return undefined;
+  }
   return colorVar(ORB_ACCENT_COLOR[accent]);
 }
 
@@ -586,7 +589,7 @@ function renderFlatSceneShape(shape: SceneShape): string {
 }
 
 export function renderFlatSceneSvg(
-  shapes: readonly SceneShape[],
+  shapes: ReadonlyArray<SceneShape>,
   title: string,
   idSuffix: string,
 ): string {

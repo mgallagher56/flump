@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { EXPORT, WEB_EXPORT } from "../../copy/accountData";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { ExportDataSection, type ExportDataSectionProps } from "./ExportDataSection";
+import { ExportDataSection } from "./ExportDataSection";
+import type { ExportDataSectionProps } from "./ExportDataSection";
 import { exportDataSectionStates } from "./ExportDataSection.states";
 
 async function show(props: Partial<ExportDataSectionProps> = {}) {

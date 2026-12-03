@@ -30,7 +30,9 @@ describe("CarouselDots", () => {
     const group = screen.getByRole("group", { name: "Features" });
     const buttons = within(group).getAllByRole("button");
     expect(buttons.map((b) => b.textContent)).toEqual(ITEMS);
-    for (const button of buttons) expect(button.getAttribute("type")).toBe("button");
+    for (const button of buttons) {
+      expect(button.getAttribute("type")).toBe("button");
+    }
     expect(screen.getByRole("button", { name: "Net worth" })).toBe(buttons[2]);
   });
 
@@ -64,8 +66,9 @@ describe("CarouselDots", () => {
     }
     unmount();
     renderDots(0);
-    for (const b of screen.getAllByRole("button"))
+    for (const b of screen.getAllByRole("button")) {
       expect(b.hasAttribute("aria-controls")).toBe(false);
+    }
   });
 
   it("announces nothing on first render and the new item after a change", () => {

@@ -1,6 +1,7 @@
 import { renderTypeLadderDiagram } from "../diagrams/typeLadder";
 import { renderChapterOpener, renderProvenanceComment, renderScreenPair } from "../renderHelpers";
-import { type BrandTokens, colorVar } from "../tokens";
+import { colorVar } from "../tokens";
+import type { BrandTokens } from "../tokens";
 import { renderUiExampleTagSpecimen } from "../uiSpecimens";
 
 export function renderTypographyChapter(tokens: BrandTokens): string {

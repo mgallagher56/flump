@@ -15,7 +15,7 @@ type Role = "text" | "ui" | "graphic";
 export interface Pair {
   fg: string;
   bg: string;
-  themes: Theme[];
+  themes: Array<Theme>;
   min: 5 | 4.5 | 3 | 1.5;
   role: Role;
   /** Surface that an rgba bg (or fg) is composited over. Defaults to surface.card. */
@@ -47,8 +47,12 @@ export function parseColor(value: string): { rgb: Rgb; alpha: number } {
 /** Convert a colour to opaque RGB, compositing any alpha over `over` (a hex or rgba colour). */
 export function toRgb(value: string, over?: string): Rgb {
   const { rgb, alpha } = parseColor(value);
-  if (alpha === 1) return rgb;
-  if (!over) throw new Error(`rgba colour needs a surface to composite over: ${value}`);
+  if (alpha === 1) {
+    return rgb;
+  }
+  if (!over) {
+    throw new Error(`rgba colour needs a surface to composite over: ${value}`);
+  }
   const base = toRgb(over);
   return rgb.map((c, i) => c * alpha + base[i as 0 | 1 | 2] * (1 - alpha)) as Rgb;
 }
@@ -92,7 +96,7 @@ export function pairLabel(pair: Pair, theme: Theme): string {
   return `${pair.fg} on ${pair.bg}${veil} >= ${pair.min} (${pair.role}, ${theme})`;
 }
 
-export const BOTH: Theme[] = ["light", "dark"];
+export const BOTH: Array<Theme> = ["light", "dark"];
 const SURFACES = ["DEFAULT", "canvas", "card", "sunken", "subtle", "overlay"].map(
   (s) => `surface.${s}`,
 );
@@ -117,7 +121,7 @@ const CHART_LINES = [
  * foreground is the off-white #f8fcfa in light and the dark ink #0e1a17 in dark (it sits on the
  * mint fill). Ratios are computed in the tests. Everything not listed here is forbidden.
  */
-export const PRIMARY_FOREGROUND_OK: Record<string, Theme[]> = {
+export const PRIMARY_FOREGROUND_OK: Record<string, Array<Theme>> = {
   positive: ["light", "dark"],
   warning: ["dark"],
   danger: ["light"],
@@ -139,9 +143,9 @@ const GRAINS = ["material.grain.standard", "material.grain.figure"];
  * (the same highlight and paper). The stamp's ring is decoration in the area colour and carries
  * no meaning, so it has no contrast row (SC 1.4.11 does not apply to it).
  */
-export const GRAIN_PAIRS: Pair[] = [
+export const GRAIN_PAIRS: Array<Pair> = [
   ...["surface.card", "surface.overlay"].flatMap((under) =>
-    GRAINS.flatMap((bg): Pair[] => [
+    GRAINS.flatMap((bg): Array<Pair> => [
       ...["text.primary", "text.onCard.secondary", "text.muted", "primary"].map((fg): Pair => ({
         fg,
         bg,
@@ -174,7 +178,7 @@ export const GRAIN_PAIRS: Pair[] = [
   ),
 ];
 
-export const PASSING_PAIRS: Pair[] = [
+export const PASSING_PAIRS: Array<Pair> = [
   ...GRAIN_PAIRS,
   ...TEXTS.flatMap((fg) =>
     SURFACES.map((bg): Pair => ({ fg, bg, themes: BOTH, min: 4.5, role: "text" })),
@@ -190,7 +194,7 @@ export const PASSING_PAIRS: Pair[] = [
   { fg: "border.focusRing", bg: "surface.hero", themes: BOTH, min: 3, role: "ui" },
   // The hero stays a visible block on every page surface: the mint fill in light, its edge
   // (border.hero) in dark, where the block is a card as in the Midnight mock-up.
-  ...["surface.canvas", "surface.card"].flatMap((bg): Pair[] => [
+  ...["surface.canvas", "surface.card"].flatMap((bg): Array<Pair> => [
     { fg: "surface.hero", bg, themes: ["light"], min: 1.5, role: "graphic" },
     { fg: "border.hero", bg, themes: ["dark"], min: 1.5, role: "graphic" },
   ]),
@@ -339,7 +343,7 @@ export const PASSING_PAIRS: Pair[] = [
   })),
   // F2 (STYLE-GUIDE 2.7, MC3): text on the glass card (its fill, and under its sheen) and on the
   // paper document (its fill, and under its ruled lines), in both themes.
-  ...TEXTS.flatMap((fg): Pair[] => [
+  ...TEXTS.flatMap((fg): Array<Pair> => [
     { fg, bg: "material.glass.fill", themes: BOTH, min: 4.5, role: "text" },
     {
       fg,
@@ -403,7 +407,7 @@ export const PASSING_PAIRS: Pair[] = [
 ];
 
 /** Known failures. Each row names the audit finding; fix the token then move the row to PASSING_PAIRS. */
-export const KNOWN_FAILURES: { finding: string; pair: Pair }[] = [
+export const KNOWN_FAILURES: Array<{ finding: string; pair: Pair }> = [
   // E15 T1 closed the E8 light sunken/subtle gap (chart.warning/series5 now pass on every surface),
   // so there are no known failures. Add a row here before shipping any token that cannot yet pass.
 ];

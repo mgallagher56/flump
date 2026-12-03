@@ -262,7 +262,9 @@ describe("TopBar flyout edges", () => {
   it("stays open on a click on the panel that is not a link", () => {
     const trigger = openPlan();
     const panel = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
-    if (!panel) throw new Error("flyout panel missing");
+    if (!panel) {
+      throw new Error("flyout panel missing");
+    }
     fireEvent.click(panel);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
   });

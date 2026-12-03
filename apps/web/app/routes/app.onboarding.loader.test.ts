@@ -8,13 +8,13 @@ const SESSION_TOKEN = ["sentinel", "session", "token", String(Date.now())].join(
 
 const getAuthSession = vi.fn();
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: unknown[]) => getAuthSession(...a),
+  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
   requireAccessToken: ({ accessToken }: { accessToken?: string | null }) => accessToken,
 }));
 
 const backendFetch = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: unknown[]) => backendFetch(...a),
+  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
 }));
 
 import { loader } from "./app.onboarding";

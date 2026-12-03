@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { encodeCursor } from "../../contract/pagination";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
-import { ConnectionNeedsReconnectError, type SyncOutcome } from "../banking/bank-connection-sync";
+import { ConnectionNeedsReconnectError } from "../banking/bank-connection-sync";
+import type { SyncOutcome } from "../banking/bank-connection-sync";
 
 /**
  * The bank sync itself (lease, token refresh, account writes) is BankConnectionSync's job and has
@@ -59,7 +60,7 @@ const connectionRow = (over: Record<string, unknown> = {}) => ({
 
 const setup = (
   opts: {
-    rows?: Record<string, unknown>[];
+    rows?: Array<Record<string, unknown>>;
     config?: Record<string, string>;
     outcome?: SyncOutcome;
     hasProvider?: boolean;
@@ -69,13 +70,17 @@ const setup = (
   const auditInsert = vi.fn().mockResolvedValue(undefined);
   const consentInsert = vi.fn().mockResolvedValue(undefined);
   // The token flow's INSERT ... ON CONFLICT: reuses the caller's row for the bank, or adds one.
-  const query = vi.fn(async (sql: string, params: unknown[] = []) => {
-    if (!sql.includes("bank_connections")) return [];
-    const [userId, institutionId, institutionName] = params as string[];
+  const query = vi.fn(async (sql: string, params: Array<unknown> = []) => {
+    if (!sql.includes("bank_connections")) {
+      return [];
+    }
+    const [userId, institutionId, institutionName] = params as Array<string>;
     const existing = bankRepo.rows.find(
       (r) => r.userId === userId && r.institutionId === institutionId,
     );
-    if (existing) return [{ id: existing.id }];
+    if (existing) {
+      return [{ id: existing.id }];
+    }
     bankRepo.rows.push(
       connectionRow({ id: CONN_A, userId, institutionId, institutionName, status: "connected" }),
     );
@@ -93,7 +98,9 @@ const setup = (
   Object.assign(bankRepo, {
     findOneOrFail: async (o: { where: Record<string, unknown> }) => {
       const row = await bankRepo.findOne(o);
-      if (!row) throw new Error("not found");
+      if (!row) {
+        throw new Error("not found");
+      }
       return row;
     },
     manager: {

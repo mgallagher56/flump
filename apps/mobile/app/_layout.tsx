@@ -1,15 +1,12 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import type * as AuthDeps from "../src/auth/authDeps";
 import { missingNativeModules } from "../src/auth/nativeModules";
 import { sessionHoldsData } from "../src/auth/sessionMachine";
-import {
-  type AppSession,
-  SessionProvider,
-  type StartProblem,
-  useSession,
-} from "../src/auth/SessionProvider";
+import { SessionProvider, useSession } from "../src/auth/SessionProvider";
+import type { AppSession, StartProblem } from "../src/auth/SessionProvider";
 import { loadSignInConfig } from "../src/config";
 import { HOME_TITLE } from "../src/copy/brand";
 import { ApiProvider } from "../src/data/ApiProvider";
@@ -27,7 +24,9 @@ import { ThemeProvider, useTheme } from "../src/theme/ThemeProvider";
  */
 function startApp(): { app: AppSession | null; problem?: StartProblem } {
   const missing = missingNativeModules();
-  if (missing.length > 0) return { app: null, problem: { kind: "unavailable", missing } };
+  if (missing.length > 0) {
+    return { app: null, problem: { kind: "unavailable", missing } };
+  }
   try {
     const config = loadSignInConfig();
     const { createAppSession }: typeof AuthDeps = require("../src/auth/authDeps");
@@ -100,7 +99,9 @@ function DataLayer({
   const signedIn = app ? sessionHoldsData(app.state.status) : false;
   useEffect(() => {
     const cache = app?.offlineCache;
-    if (!app || !cache) return;
+    if (!app || !cache) {
+      return;
+    }
     return cache.watch(queryClient, () => app.session.getState().status === "signedIn");
   }, [app, queryClient]);
   return (

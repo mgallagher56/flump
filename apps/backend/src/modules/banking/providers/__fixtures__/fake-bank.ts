@@ -57,20 +57,20 @@ function fakeResponse(code: number, text: string, headers?: Record<string, strin
 
 export interface FakeBank {
   fetch: typeof fetch;
-  calls: FakeCall[];
+  calls: Array<FakeCall>;
   /** Requests no route matched; a passing test leaves this empty. */
-  unmatched: string[];
-  callsTo(key: string): FakeCall[];
+  unmatched: Array<string>;
+  callsTo(key: string): Array<FakeCall>;
   /** The next `times` calls to `key` behave as given, then the fixture answers again. */
   failNext(key: string, behaviour: FakeBehaviour, times?: number): void;
   /** Every call to `key` behaves as given. */
   failAlways(key: string, behaviour: FakeBehaviour): void;
 }
 
-export function createFakeBank(routes: FakeRoute[]): FakeBank {
-  const calls: FakeCall[] = [];
-  const unmatched: string[] = [];
-  const queued = new Map<string, FakeBehaviour[]>();
+export function createFakeBank(routes: Array<FakeRoute>): FakeBank {
+  const calls: Array<FakeCall> = [];
+  const unmatched: Array<string> = [];
+  const queued = new Map<string, Array<FakeBehaviour>>();
   const sticky = new Map<string, FakeBehaviour>();
 
   const fakeFetch = (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
@@ -106,7 +106,9 @@ export function createFakeBank(routes: FakeRoute[]): FakeBank {
       case "timeout":
         return new Promise((_resolve, reject) => {
           const signal = init?.signal;
-          if (!signal) return; // hangs forever: the caller must set a deadline
+          if (!signal) {
+            return;
+          } // hangs forever: the caller must set a deadline
           signal.addEventListener("abort", () =>
             reject(new DOMException("The operation was aborted.", "AbortError")),
           );
@@ -121,7 +123,9 @@ export function createFakeBank(routes: FakeRoute[]): FakeBank {
     callsTo: (key) => calls.filter((c) => c.key === key),
     failNext: (key, behaviour, times = 1) => {
       const list = queued.get(key) ?? [];
-      for (let i = 0; i < times; i++) list.push(behaviour);
+      for (let i = 0; i < times; i++) {
+        list.push(behaviour);
+      }
       queued.set(key, list);
     },
     failAlways: (key, behaviour) => {

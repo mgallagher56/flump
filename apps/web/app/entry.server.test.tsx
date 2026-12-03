@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { type EntryContext, RouterContextProvider } from "react-router";
+import { RouterContextProvider } from "react-router";
+import type { EntryContext } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { nonceContext } from "./security/csp.server";
 

@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 export const MIGRATIONS_DIR = join(__dirname, "..", "migrations");
 
-export type MigrationClass = new (...args: never[]) => unknown;
+export type MigrationClass = new (...args: Array<never>) => unknown;
 
 /**
  * Test-only discovery of TypeORM migration classes. TypeORM's glob loader uses native import,
@@ -12,9 +12,11 @@ export type MigrationClass = new (...args: never[]) => unknown;
  * 13 digits (the timestamp), sorts by timestamp, and throws unless there is exactly one class per
  * file, so a new migration can never be silently skipped.
  */
-export async function discoverMigrations(dir: string = MIGRATIONS_DIR): Promise<MigrationClass[]> {
+export async function discoverMigrations(
+  dir: string = MIGRATIONS_DIR,
+): Promise<Array<MigrationClass>> {
   const files = readdirSync(dir).filter((f) => /\d+\.ts$/.test(f) && !f.endsWith(".d.ts"));
-  const migrations: MigrationClass[] = [];
+  const migrations: Array<MigrationClass> = [];
   for (const file of files) {
     const mod = (await import(join(dir, file))) as Record<string, unknown>;
     for (const exported of Object.values(mod)) {

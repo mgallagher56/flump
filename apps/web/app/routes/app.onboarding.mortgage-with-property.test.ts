@@ -22,8 +22,8 @@ const post = (body: unknown, method = "POST") =>
   } as never);
 
 const payload = {
-  mortgage: { name: "Residential Mortgage", balance: 186000 },
-  property: { balance: 310000 },
+  mortgage: { name: "Residential Mortgage", balance: 186_000 },
+  property: { balance: 310_000 },
 };
 
 describe("onboarding mortgage-with-property action (slice 4)", () => {

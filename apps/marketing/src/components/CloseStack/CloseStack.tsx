@@ -4,7 +4,7 @@ import { MoneyPiece } from "../MoneyPieces";
 import { stack, stackLayer, stackPiece } from "./CloseStack.styles";
 
 /** Prototype 10's pile, back to front: the savings card last, so it sits in front. */
-export const STACK_ORDER: readonly PieceKey[] = [
+export const STACK_ORDER: ReadonlyArray<PieceKey> = [
   "statement",
   "payslip",
   "receipt",
@@ -17,7 +17,7 @@ export const STACK_ORDER: readonly PieceKey[] = [
  * Where each piece starts its gather, in screen pixels and degrees: prototype 10's `closingMoment`
  * (`p10/Rest.tsx`), in `STACK_ORDER`. Every tilt is six degrees or less (STYLE-GUIDE 8.3).
  */
-export const STACK_SCATTER: readonly { x: number; y: number; rotation: number }[] = [
+export const STACK_SCATTER: ReadonlyArray<{ x: number; y: number; rotation: number }> = [
   { x: -70, y: -24, rotation: -6 },
   { x: 64, y: -20, rotation: 5 },
   { x: -52, y: 18, rotation: -4 },

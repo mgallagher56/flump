@@ -13,7 +13,7 @@ describe("TaxYearComparison", () => {
           years={["2025/26", "2026/27"]}
           selectedYear="2026/27"
           results={{
-            "2025/26": calculateUKTax("2025/26", taxRecordsFixture, 52000, 50),
+            "2025/26": calculateUKTax("2025/26", taxRecordsFixture, 52_000, 50),
             "2026/27": taxResultFixture,
           }}
         />

@@ -18,9 +18,9 @@ import { join, relative, resolve } from "node:path";
 import {
   allRoutes,
   isConditionalRoute,
-  type RouteDefinition,
   UNCONDITIONAL_UPDATE_ROUTES,
 } from "../../packages/api-contract/src/manifest";
+import type { RouteDefinition } from "../../packages/api-contract/src/manifest";
 
 const repoRoot = resolve(import.meta.dir, "../..");
 const WEB_ROOT = "apps/web/app";
@@ -44,19 +44,22 @@ export interface WebWrite {
 function callArguments(source: string, open: number): string {
   let depth = 0;
   for (let i = open; i < source.length; i++) {
-    if (source[i] === "(") depth++;
-    else if (source[i] === ")" && --depth === 0) return source.slice(open + 1, i);
+    if (source[i] === "(") {
+      depth++;
+    } else if (source[i] === ")" && --depth === 0) {
+      return source.slice(open + 1, i);
+    }
   }
   return source.slice(open + 1);
 }
 
 /** Blanks comments and import declarations, keeping every line break so line numbers hold. */
 function withoutCommentsAndImports(source: string): string {
-  const blank = (text: string) => text.replace(/[^\n]/g, " ");
+  const blank = (text: string) => text.replaceAll(/[^\n]/g, " ");
   return source
-    .replace(/^import\s[\s\S]*?\sfrom\s*["'][^"']+["'];?/gm, blank)
-    .replace(/\/\*[\s\S]*?\*\//g, blank)
-    .replace(/^\s*\/\/.*$/gm, blank);
+    .replaceAll(/^import\s[\s\S]*?\sfrom\s*["'][^"']+["'];?/gm, blank)
+    .replaceAll(/\/\*[\s\S]*?\*\//g, blank)
+    .replaceAll(/^\s*\/\/.*$/gm, blank);
 }
 
 /** Replaces each `${...}` (braces balanced) of a template literal's text with `:param`. */
@@ -67,8 +70,11 @@ function withParams(template: string): string {
       let depth = 0;
       let j = i + 1;
       for (; j < template.length; j++) {
-        if (template[j] === "{") depth++;
-        else if (template[j] === "}" && --depth === 0) break;
+        if (template[j] === "{") {
+          depth++;
+        } else if (template[j] === "}" && --depth === 0) {
+          break;
+        }
       }
       out += ":param";
       i = j;
@@ -83,9 +89,13 @@ function withParams(template: string): string {
 function templateLiteral(text: string, start: number): string | null {
   let depth = 0;
   for (let i = start + 1; i < text.length; i++) {
-    if (text[i] === "$" && text[i + 1] === "{") depth++;
-    else if (text[i] === "}" && depth > 0) depth--;
-    else if (text[i] === "`" && depth === 0) return text.slice(start + 1, i);
+    if (text[i] === "$" && text[i + 1] === "{") {
+      depth++;
+    } else if (text[i] === "}" && depth > 0) {
+      depth--;
+    } else if (text[i] === "`" && depth === 0) {
+      return text.slice(start + 1, i);
+    }
   }
   return null;
 }
@@ -94,22 +104,26 @@ function templateLiteral(text: string, start: number): string | null {
  * Every web call in `source` that writes with PATCH or PUT, or whose method cannot be read (a
  * variable, a shorthand property or a spread), which the law treats as a possible write.
  */
-export function findWebWrites(source: string, file: string): WebWrite[] {
+export function findWebWrites(source: string, file: string): Array<WebWrite> {
   const text = withoutCommentsAndImports(source);
-  const writes: WebWrite[] = [];
+  const writes: Array<WebWrite> = [];
   const mention = /\b(?:apiFetchVersioned|apiFetch|backendFetch)\b/g;
   for (const match of text.matchAll(mention)) {
     const index = match.index ?? 0;
     const after = text.slice(index + match[0].length);
     const open = /^\s*(?:<[^>()]*>)?\s*\(/.exec(after);
     // A declaration (`function apiFetch(`, `export function ...`) or a mention as a value.
-    if (!open || /\bfunction\s+$/.test(text.slice(Math.max(0, index - 20), index))) continue;
+    if (!open || /\bfunction\s+$/.test(text.slice(Math.max(0, index - 20), index))) {
+      continue;
+    }
     const args = callArguments(after, open[0].length - 1);
     const literal = /\bmethod:\s*["'](GET|POST|PATCH|PUT|DELETE)["']/.exec(args)?.[1];
     const unreadable =
       (!literal && (/\bmethod\s*:/.test(args) || /[{,]\s*method\s*[,}]/.test(args))) ||
       /\.\.\.\w+/.test(args);
-    if (literal !== "PATCH" && literal !== "PUT" && !unreadable) continue;
+    if (literal !== "PATCH" && literal !== "PUT" && !unreadable) {
+      continue;
+    }
     const trimmed = args.trimStart();
     const quoted = /^(["'])(\/[^"']*)\1/.exec(trimmed);
     const template = trimmed.startsWith("`") ? templateLiteral(trimmed, 0) : null;
@@ -127,15 +141,19 @@ export function findWebWrites(source: string, file: string): WebWrite[] {
 
 /** The route a web call's method and path refer to, if any. */
 export function routeFor(
-  routes: readonly RouteLike[],
+  routes: ReadonlyArray<RouteLike>,
   method: string,
   endpoint: string,
 ): RouteLike | undefined {
   const segments = endpoint.replace(/^\//, "").split("/");
   return routes.find((route) => {
-    if (route.method !== method) return false;
+    if (route.method !== method) {
+      return false;
+    }
     const template = route.path.split("/");
-    if (template.length !== segments.length) return false;
+    if (template.length !== segments.length) {
+      return false;
+    }
     return template.every((part, i) =>
       part.startsWith(":") ? segments[i] !== "" : part === segments[i],
     );
@@ -149,14 +167,18 @@ export function handlerReadsIfMatch(controllerSource: string, route: RouteLike):
   const prefix = /@Controller\(\s*["']([^"']+)["']\s*\)/.exec(controllerSource)?.[1];
   let path = route.path;
   if (prefix) {
-    if (path !== prefix && !path.startsWith(`${prefix}/`)) return false;
+    if (path !== prefix && !path.startsWith(`${prefix}/`)) {
+      return false;
+    }
     path = path.slice(prefix.length).replace(/^\//, "");
   }
   // A literal pattern, compared as text: no pattern is built from the route.
   const start = [...controllerSource.matchAll(/@(Patch|Put)\(\s*["']\/?([^"']*)["']\s*\)/g)].find(
     (m) => m[1] === verb && m[2] === path,
   );
-  if (!start) return false;
+  if (!start) {
+    return false;
+  }
   const rest = controllerSource.slice((start.index ?? 0) + start[0].length);
   const prefixes = ["@Get(", "@Post(", "@Put(", "@Patch(", "@Delete("];
   let nextIndex = -1;
@@ -171,17 +193,17 @@ export function handlerReadsIfMatch(controllerSource: string, route: RouteLike):
 }
 
 export interface ConditionalWritesInput {
-  routes: readonly RouteLike[];
-  unconditional: readonly string[];
-  webWrites: readonly WebWrite[];
+  routes: ReadonlyArray<RouteLike>;
+  unconditional: ReadonlyArray<string>;
+  webWrites: ReadonlyArray<WebWrite>;
   /** The text of every backend controller. */
-  controllers: readonly string[];
+  controllers: ReadonlyArray<string>;
 }
 
 /** The law's failures, one line each. Empty when it holds. */
-export function checkConditionalWrites(input: ConditionalWritesInput): string[] {
+export function checkConditionalWrites(input: ConditionalWritesInput): Array<string> {
   const { routes, unconditional, webWrites, controllers } = input;
-  const errors: string[] = [];
+  const errors: Array<string> = [];
   const conditional = (route: RouteLike) => route.etag === "conditional";
   const updates = routes.filter((r) => r.method === "PATCH" || r.method === "PUT");
 
@@ -199,9 +221,9 @@ export function checkConditionalWrites(input: ConditionalWritesInput): string[] 
   }
   for (const id of unconditional) {
     const route = updates.find((r) => r.id === id);
-    if (!route)
+    if (!route) {
       errors.push(`UNCONDITIONAL_UPDATE_ROUTES lists ${id}, which is not an update route`);
-    else if (conditional(route)) {
+    } else if (conditional(route)) {
       errors.push(`UNCONDITIONAL_UPDATE_ROUTES lists ${id}, which is conditional: remove it`);
     }
   }
@@ -220,9 +242,12 @@ export function checkConditionalWrites(input: ConditionalWritesInput): string[] 
       errors.push(`${at}: ${write.method} ${write.endpoint} matches no contract route`);
       continue;
     }
-    if (!conditional(route)) continue;
-    if (write.sendsIfMatch) sent.add(route.id);
-    else {
+    if (!conditional(route)) {
+      continue;
+    }
+    if (write.sendsIfMatch) {
+      sent.add(route.id);
+    } else {
       errors.push(
         `${at}: ${write.method} ${write.endpoint} (${route.id}) sends no ifMatch: pass the version the page read`,
       );
@@ -246,12 +271,14 @@ export function isProductionSource(path: string): boolean {
   );
 }
 
-function sourceFiles(dir: string): string[] {
-  const out: string[] = [];
+function sourceFiles(dir: string): Array<string> {
+  const out: Array<string> = [];
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) {
-      if (name !== "node_modules" && name !== "styled-system") out.push(...sourceFiles(full));
+      if (name !== "node_modules" && name !== "styled-system") {
+        out.push(...sourceFiles(full));
+      }
     } else if (isProductionSource(full)) {
       out.push(full);
     }
@@ -274,7 +301,9 @@ if (import.meta.main) {
   });
   if (errors.length > 0) {
     console.error(`check-conditional-writes: ${errors.length} problem(s):`);
-    for (const error of errors) console.error(`  - ${error}`);
+    for (const error of errors) {
+      console.error(`  - ${error}`);
+    }
     console.error(
       "\nEvery edit of a saved record sends If-Match and handles 412 (docs/api/versioning.md).",
     );

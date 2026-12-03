@@ -25,15 +25,15 @@ export interface DomMetrics {
   foldDistinctAnyPart: number;
   pageNumbers: number;
   pageDistinct: number;
-  foldHeadings: string[];
+  foldHeadings: Array<string>;
   pageHeadings: number;
-  foldButtons: string[];
+  foldButtons: Array<string>;
   pageButtons: number;
   inputs: number;
   charts: number;
   tables: number;
-  fontSizes: string[];
-  fonts: string[];
+  fontSizes: Array<string>;
+  fonts: Array<string>;
   pageHeight: number;
   hscroll: boolean;
   words: number;
@@ -47,28 +47,39 @@ export function readMetrics(page: Page): Promise<DomMetrics> {
   return page.evaluate(() => {
     const foldHeight = window.innerHeight;
     const PATTERNS = [
-      "[-−]?£ ?\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?(?:bn|[km])?(?!\\w)",
-      "[-−]?\\d+(?:\\.\\d+)? ?%",
-      "\\b\\d+ (?:years?|yrs?)(?: (?:and )?\\d+ months?)?\\b|\\b\\d+ (?:months?|weeks?|days?)\\b",
+      String.raw`[-−]?£ ?\d(?:[\d,]*\d)?(?:\.\d+)?(?:bn|[km])?(?!\w)`,
+      String.raw`[-−]?\d+(?:\.\d+)? ?%`,
+      String.raw`\b\d+ (?:years?|yrs?)(?: (?:and )?\d+ months?)?\b|\b\d+ (?:months?|weeks?|days?)\b`,
     ];
     const combined = new RegExp(PATTERNS.map((p) => `(${p})`).join("|"), "g");
     const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "SVG"]);
 
     const isHidden = (el: Element): boolean => {
-      if (SKIP_TAGS.has(el.tagName.toUpperCase())) return true;
-      if (el.getAttribute("aria-hidden") === "true" || el.hasAttribute("hidden")) return true;
-      if (el.hasAttribute("data-figure-ignore") || el.hasAttribute("data-list-row")) return true;
+      if (SKIP_TAGS.has(el.tagName.toUpperCase())) {
+        return true;
+      }
+      if (el.getAttribute("aria-hidden") === "true" || el.hasAttribute("hidden")) {
+        return true;
+      }
+      if (el.hasAttribute("data-figure-ignore") || el.hasAttribute("data-list-row")) {
+        return true;
+      }
       // N is "before any disclosure is opened": the body of a closed <details> is not on screen,
       // although its computed style still says it is (only its summary shows).
       const disclosure = el.closest("details");
-      if (disclosure && !disclosure.open && el !== disclosure && !el.closest("summary"))
+      if (disclosure && !disclosure.open && el !== disclosure && !el.closest("summary")) {
         return true;
+      }
       const style = getComputedStyle(el);
       // Not checkVisibility(): it is false for `display: contents` wrappers, whose children show.
-      if (style.display === "none" || style.visibility === "hidden") return true;
+      if (style.display === "none" || style.visibility === "hidden") {
+        return true;
+      }
       const rect = el.getBoundingClientRect();
       // The VisuallyHidden recipe: a 1px box with its overflow clipped.
-      if (rect.width <= 1 && rect.height <= 1 && style.overflow === "hidden") return true;
+      if (rect.width <= 1 && rect.height <= 1 && style.overflow === "hidden") {
+        return true;
+      }
       return false;
     };
     const inFold = (el: Element): boolean => {
@@ -83,14 +94,18 @@ export function readMetrics(page: Page): Promise<DomMetrics> {
         node = node.parentElement
       ) {
         const style = getComputedStyle(node);
-        if (parseFloat(style.borderTopLeftRadius) <= 0) continue;
+        if (parseFloat(style.borderTopLeftRadius) <= 0) {
+          continue;
+        }
         const bordered = parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none";
         const shadowed = style.boxShadow !== "none";
         const filled =
           style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent";
         const rect = node.getBoundingClientRect();
         // A rounded pill around the figure itself (a badge) is not the card.
-        if ((bordered || shadowed || filled) && rect.height > 48) return node;
+        if ((bordered || shadowed || filled) && rect.height > 48) {
+          return node;
+        }
       }
       return el;
     };
@@ -99,27 +114,38 @@ export function readMetrics(page: Page): Promise<DomMetrics> {
       let card = cardOf(el);
       // A card taller than the viewport (or a rounded page wrapper) can never be wholly inside it:
       // judge the figure by its own box instead.
-      if (card.getBoundingClientRect().height > foldHeight) card = el;
+      if (card.getBoundingClientRect().height > foldHeight) {
+        card = el;
+      }
       const rect = card.getBoundingClientRect();
       return rect.width > 0 && rect.top >= 0 && rect.bottom <= foldHeight;
     };
 
     type Run = { text: string; el: Element; marked: boolean };
-    const runs: Run[] = [];
+    const runs: Array<Run> = [];
     const visit = (el: Element) => {
-      if (isHidden(el)) return;
+      if (isHidden(el)) {
+        return;
+      }
       if (el.hasAttribute("data-figure")) {
-        runs.push({ text: (el.textContent ?? "").replace(/\s+/g, " ").trim(), el, marked: true });
+        runs.push({
+          text: (el.textContent ?? "").replaceAll(/\s+/g, " ").trim(),
+          el,
+          marked: true,
+        });
         return;
       }
       let run = "";
       const flush = () => {
-        if (run.trim()) runs.push({ text: run, el, marked: false });
+        if (run.trim()) {
+          runs.push({ text: run, el, marked: false });
+        }
         run = "";
       };
       for (const child of Array.from(el.childNodes)) {
-        if (child.nodeType === 3) run += (child.nodeValue ?? "").replace(/\s+/g, " ");
-        else if (child.nodeType === 1) {
+        if (child.nodeType === 3) {
+          run += (child.nodeValue ?? "").replaceAll(/\s+/g, " ");
+        } else if (child.nodeType === 1) {
           flush();
           visit(child as Element);
         }
@@ -138,22 +164,27 @@ export function readMetrics(page: Page): Promise<DomMetrics> {
         continue;
       }
       notSet += run.text.match(/\bNot set\b/g)?.length ?? 0;
-      for (const match of run.text.matchAll(combined))
+      for (const match of run.text.matchAll(combined)) {
         figures.push({ text: match[0].trim(), fold, partial });
+      }
     }
     const foldFigures = figures.filter((f) => f.fold);
 
     const visible = (el: Element) => !isHiddenUp(el);
     const isHiddenUp = (el: Element): boolean => {
       for (let node: Element | null = el; node; node = node.parentElement) {
-        if (node.hasAttribute("hidden") || node.getAttribute("aria-hidden") === "true") return true;
+        if (node.hasAttribute("hidden") || node.getAttribute("aria-hidden") === "true") {
+          return true;
+        }
       }
       const style = getComputedStyle(el);
-      if (style.display === "contents") return false;
+      if (style.display === "contents") {
+        return false;
+      }
       return !(el as HTMLElement).checkVisibility?.({ visibilityProperty: true });
     };
     const label = (el: Element) =>
-      (el.getAttribute("aria-label") || (el.textContent ?? "")).replace(/\s+/g, " ").trim();
+      (el.getAttribute("aria-label") || (el.textContent ?? "")).replaceAll(/\s+/g, " ").trim();
 
     const headings = [...document.querySelectorAll("h1, h2, h3, h4")].filter(visible);
     const buttons = [

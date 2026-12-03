@@ -292,6 +292,8 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "check-in",
       "security",
     ]);
-    for (const svg of scenes) expect(svg.getAttribute("aria-hidden")).toBe("true");
+    for (const svg of scenes) {
+      expect(svg.getAttribute("aria-hidden")).toBe("true");
+    }
   });
 });

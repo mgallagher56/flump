@@ -43,7 +43,7 @@ const rowKey = (month: MonthKey, accountId: string) => `${month}|${accountId.toL
 export function snapshotIfMatch(
   month: MonthKey,
   payload: SnapshotPayload,
-  saved: readonly SavedSnapshotRow[],
+  saved: ReadonlyArray<SavedSnapshotRow>,
   written: ReadonlyMap<string, string>,
 ): string | undefined {
   const keys = new Set(payload.values.map((v) => rowKey(month, v.accountId)));
@@ -51,14 +51,20 @@ export function snapshotIfMatch(
   // loader last ran, else the one the loader read.
   const versions = new Map<string, string>();
   for (const row of saved) {
-    if (!row.accountId) continue;
+    if (!row.accountId) {
+      continue;
+    }
     const key = rowKey(`${row.year}-${String(row.month).padStart(2, "0")}`, row.accountId);
     const etag = keys.has(key) ? versionEtag(row.updatedAt) : undefined;
-    if (etag) versions.set(key, etag);
+    if (etag) {
+      versions.set(key, etag);
+    }
   }
   for (const key of keys) {
     const etag = written.get(key);
-    if (etag) versions.set(key, etag);
+    if (etag) {
+      versions.set(key, etag);
+    }
   }
   const etags = new Set(versions.values());
   return etags.size > 0 ? [...etags].join(", ") : undefined;
@@ -66,9 +72,13 @@ export function snapshotIfMatch(
 
 /** A 400 validation error about `source` (an older backend's unrecognised key). */
 function rejectsKey(err: unknown, key: "source" | "checkIn"): boolean {
-  if (!err || typeof err !== "object") return false;
+  if (!err || typeof err !== "object") {
+    return false;
+  }
   const { status, detail } = err as { status?: number; detail?: string };
-  if (status !== 400) return false;
+  if (status !== 400) {
+    return false;
+  }
   // Only a rejection that names the key (an older backend's "Unrecognized key: source"): any other
   // 400 is a real error, and stripping the source would store a calculated figure as typed.
   return typeof detail === "string" && new RegExp(`\\b${key}\\b`, "i").test(detail);
@@ -90,14 +100,16 @@ const withoutCheckIn = (payload: SnapshotPayload): SnapshotPayload => {
  * API answers 412, and this says so (also on a quiet save) and reloads the saved data. The caller
  * keeps what was typed, so it can be checked against the latest figure and saved again.
  */
-export function useSaveSnapshot(saved: readonly SavedSnapshotRow[] = []): SaveSnapshot {
+export function useSaveSnapshot(saved: ReadonlyArray<SavedSnapshotRow> = []): SaveSnapshot {
   const toast = useOptionalToast()?.toast;
   const revalidator = useRevalidator();
   const savedRef = useRef(saved);
   // The versions of rows this tab wrote since the loader last ran. Fresh loader data is the
   // latest truth (it may hold a change made somewhere else), so it replaces them.
   const written = useRef(new Map<string, string>());
-  if (savedRef.current !== saved) written.current.clear();
+  if (savedRef.current !== saved) {
+    written.current.clear();
+  }
   savedRef.current = saved;
   return useMemo<SaveSnapshot>(() => {
     const put = async (month: MonthKey, body: SnapshotPayload) => {
@@ -109,7 +121,9 @@ export function useSaveSnapshot(saved: readonly SavedSnapshotRow[] = []): SaveSn
       });
       // The answer's ETag is the version of every row this request wrote.
       if (etag && parseEtag(etag)) {
-        for (const v of body.values) written.current.set(rowKey(month, v.accountId), etag);
+        for (const v of body.values) {
+          written.current.set(rowKey(month, v.accountId), etag);
+        }
       }
     };
     const save = async ({ month, payload, saved, skipped, quiet = false }: SaveSnapshotArgs) => {
@@ -140,7 +154,9 @@ export function useSaveSnapshot(saved: readonly SavedSnapshotRow[] = []): SaveSn
         }
         return false;
       }
-      if (quiet) return true;
+      if (quiet) {
+        return true;
+      }
       toast?.({ ...savedToast(month, saved, skipped), tone: "positive" });
       revalidator.revalidate();
       return true;

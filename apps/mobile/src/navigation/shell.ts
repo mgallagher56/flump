@@ -29,7 +29,9 @@ export const ShellContext = createContext<Shell | null>(null);
 
 export function useShell(): Shell {
   const shell = useContext(ShellContext);
-  if (!shell) throw new Error("useShell is for screens inside the signed-in shell (SessionGate).");
+  if (!shell) {
+    throw new Error("useShell is for screens inside the signed-in shell (SessionGate).");
+  }
   return shell;
 }
 

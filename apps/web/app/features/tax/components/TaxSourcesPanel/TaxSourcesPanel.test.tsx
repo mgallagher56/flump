@@ -16,7 +16,9 @@ describe("TaxSourcesPanel", () => {
     const rows = screen.getAllByRole("listitem");
     const sources = new Set(taxRecordsFixture.map((r) => r.source));
     expect(rows).toHaveLength(sources.size);
-    for (const row of rows) expect(row.hasAttribute("data-list-row")).toBe(true);
+    for (const row of rows) {
+      expect(row.hasAttribute("data-list-row")).toBe(true);
+    }
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 

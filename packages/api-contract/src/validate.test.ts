@@ -12,7 +12,9 @@ describe("issuesFromZodError", () => {
   it('names an issue on the value itself "(root)", the path the backend contract check strips', () => {
     // apps/backend contract-shadow.interceptor.ts treats the path "(root)" as the body itself.
     const result = z.string().safeParse(12);
-    if (result.success) throw new Error("expected a failure");
+    if (result.success) {
+      throw new Error("expected a failure");
+    }
     expect(issuesFromZodError(result.error).map((issue) => issue.path)).toEqual(["(root)"]);
   });
 });
@@ -38,7 +40,9 @@ describe("parseAgainst", () => {
 
   it("reports an unknown key on a strict schema once, not once from zod and once again", () => {
     const result = checkAgainst(z.strictObject({ name: z.string() }), { name: "a", extra: 1 });
-    if (result.ok) throw new Error("expected a failure");
+    if (result.ok) {
+      throw new Error("expected a failure");
+    }
     expect(result.issues.map((issue) => [issue.path, issue.code])).toEqual([
       ["extra", "unrecognized_keys"],
     ]);

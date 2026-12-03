@@ -1,6 +1,7 @@
 import * as RadixPopover from "@radix-ui/react-popover";
 import { ArrowLeft, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
-import { type FC, type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { FC, KeyboardEvent } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon/Icon";
 import {
@@ -80,9 +81,13 @@ const DISPLAY_DATE = new Intl.DateTimeFormat("en-GB", {
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function parseIsoDate(iso: string | undefined): DateParts | null {
-  if (!iso) return null;
+  if (!iso) {
+    return null;
+  }
   const match = ISO_DATE.exec(iso);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   const year = Number(match[1]);
   const month = Number(match[2]) - 1;
   const day = Number(match[3]);
@@ -114,14 +119,18 @@ function daysInMonth(year: number, month: number): number {
 
 function addDays(iso: string, delta: number): string {
   const p = parseIsoDate(iso);
-  if (!p) return iso;
+  if (!p) {
+    return iso;
+  }
   return fromDate(new Date(p.year, p.month, p.day + delta));
 }
 
 /** Same day of the month `delta` months away, clamped to the last day of that month. */
 function addMonths(iso: string, delta: number): string {
   const p = parseIsoDate(iso);
-  if (!p) return iso;
+  if (!p) {
+    return iso;
+  }
   const first = new Date(p.year, p.month + delta, 1);
   const day = Math.min(p.day, daysInMonth(first.getFullYear(), first.getMonth()));
   return toIsoDate(first.getFullYear(), first.getMonth(), day);
@@ -129,7 +138,9 @@ function addMonths(iso: string, delta: number): string {
 
 function formatDisplayDate(iso: string | undefined): string {
   const parsed = parseIsoDate(iso);
-  if (!parsed) return "";
+  if (!parsed) {
+    return "";
+  }
   return DISPLAY_DATE.format(new Date(parsed.year, parsed.month, parsed.day));
 }
 
@@ -181,7 +192,7 @@ export const DatePicker: FC<DatePickerProps> = ({
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<CalendarView>("days");
 
-  const generatedId = useId().replace(/:/g, "");
+  const generatedId = useId().replaceAll(":", "");
   const triggerId = id ?? `datepicker-${generatedId}`;
   const valueId = `${triggerId}-value`;
   const headingId = `${triggerId}-heading`;
@@ -190,8 +201,12 @@ export const DatePicker: FC<DatePickerProps> = ({
   const today = todayIso();
 
   const clampIso = (iso: string) => {
-    if (min && iso < min) return min;
-    if (max && iso > max) return max;
+    if (min && iso < min) {
+      return min;
+    }
+    if (max && iso > max) {
+      return max;
+    }
     return iso;
   };
 
@@ -214,7 +229,9 @@ export const DatePicker: FC<DatePickerProps> = ({
   useEffect(() => {
     const labels = Array.from(triggerRef.current?.labels ?? []);
     const ids = labels.map((label, index) => {
-      if (!label.id) label.id = `${triggerId}-label${index === 0 ? "" : `-${index}`}`;
+      if (!label.id) {
+        label.id = `${triggerId}-label${index === 0 ? "" : `-${index}`}`;
+      }
       return label.id;
     });
     setNativeLabelIds(ids.length > 0 ? ids.join(" ") : undefined);
@@ -224,13 +241,17 @@ export const DatePicker: FC<DatePickerProps> = ({
     const target = contentRef.current?.querySelector<HTMLElement>(
       "[data-autofocus='true']:not(:disabled)",
     );
-    if (!target) return false;
+    if (!target) {
+      return false;
+    }
     target.focus();
     return true;
   };
 
   useEffect(() => {
-    if (focusPending.current && focusTarget()) focusPending.current = false;
+    if (focusPending.current && focusTarget()) {
+      focusPending.current = false;
+    }
   });
 
   const isInvalid = invalid ?? ariaInvalid ?? false;
@@ -251,8 +272,12 @@ export const DatePicker: FC<DatePickerProps> = ({
   const maxParts = parseIsoDate(max);
 
   const isOutOfRange = (iso: string) => {
-    if (min && iso < min) return true;
-    if (max && iso > max) return true;
+    if (min && iso < min) {
+      return true;
+    }
+    if (max && iso > max) {
+      return true;
+    }
     return false;
   };
 
@@ -266,7 +291,9 @@ export const DatePicker: FC<DatePickerProps> = ({
   /** Shows the month holding `iso` and makes `iso` the grid's tab stop. */
   const showDate = (iso: string) => {
     const p = parseIsoDate(iso);
-    if (!p) return;
+    if (!p) {
+      return;
+    }
     setViewYear(p.year);
     setViewMonth(p.month);
     setFocusedIso(iso);
@@ -283,13 +310,17 @@ export const DatePicker: FC<DatePickerProps> = ({
   };
 
   const switchView = (next: CalendarView) => {
-    if (next === "years") setYearPageStart(yearPageOf(viewYear));
+    if (next === "years") {
+      setYearPageStart(yearPageOf(viewYear));
+    }
     focusPending.current = true;
     setView(next);
   };
 
   const handleOpenChange = (next: boolean) => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
     if (next) {
       const anchor = anchorIso();
       const p = parseIsoDate(anchor);
@@ -305,7 +336,9 @@ export const DatePicker: FC<DatePickerProps> = ({
   };
 
   const selectDate = (iso: string) => {
-    if (isOutOfRange(iso)) return;
+    if (isOutOfRange(iso)) {
+      return;
+    }
     onValueChange?.(iso);
     setOpen(false);
   };
@@ -322,7 +355,9 @@ export const DatePicker: FC<DatePickerProps> = ({
 
   const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const p = parseIsoDate(focusedIso);
-    if (!p) return;
+    if (!p) {
+      return;
+    }
     const weekday = (new Date(p.year, p.month, p.day).getDay() + 6) % 7;
     let next: string | null = null;
     switch (event.key) {
@@ -425,7 +460,9 @@ export const DatePicker: FC<DatePickerProps> = ({
           sideOffset={6}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            if (!focusTarget()) focusPending.current = true;
+            if (!focusTarget()) {
+              focusPending.current = true;
+            }
           }}
         >
           <div aria-live="polite" className={datePickerLiveRegionRecipe()} id={headingId}>
@@ -516,7 +553,9 @@ export const DatePicker: FC<DatePickerProps> = ({
                               disabled={cellDisabled}
                               onClick={() => selectDate(cell.iso)}
                               onFocus={() => {
-                                if (!cell.outside) setFocusedIso(cell.iso);
+                                if (!cell.outside) {
+                                  setFocusedIso(cell.iso);
+                                }
                               }}
                               tabIndex={isFocusStop ? 0 : -1}
                               type="button"

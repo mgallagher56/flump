@@ -1,21 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
-import { DEFAULT_NET_WORTH_BASIS, type NetWorthBasis } from "./net-worth-basis.js";
+import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
+import type { NetWorthBasis } from "./net-worth-basis.js";
 import { buildFinancialPicture } from "./picture/build.js";
 import { profileFactsFromProfile } from "./picture/input.js";
-import { PortfolioSnapshot, type RawAccount } from "./portfolio.js";
-import {
-  type SelectNetWorthSeriesOptions,
-  type SnapshotAccount,
-  type SnapshotRow,
-  selectAccountDeltas,
-  selectMonthDeltas,
-  selectNetWorthSeries,
-} from "./snapshots.js";
+import { PortfolioSnapshot } from "./portfolio.js";
+import type { RawAccount } from "./portfolio.js";
+import { selectAccountDeltas, selectMonthDeltas, selectNetWorthSeries } from "./snapshots.js";
+import type { SelectNetWorthSeriesOptions, SnapshotAccount, SnapshotRow } from "./snapshots.js";
 
 /** The series under today's default basis (student loans not counted). */
 const seriesOf = (
-  a: readonly SnapshotAccount[],
-  r: readonly SnapshotRow[],
+  a: ReadonlyArray<SnapshotAccount>,
+  r: ReadonlyArray<SnapshotRow>,
   o?: SelectNetWorthSeriesOptions,
 ) => selectNetWorthSeries(a, r, DEFAULT_NET_WORTH_BASIS, o);
 
@@ -85,7 +81,7 @@ describe("selectNetWorthSeries (E30)", () => {
 
   it("excludes student loans and ignores unknown accounts and invalid rows", () => {
     const series = seriesOf(accounts, [
-      row("loan", 2026, 1, 40000),
+      row("loan", 2026, 1, 40_000),
       row("ghost", 2026, 1, 999),
       row("cash", 2026, 13, 5),
       row("cash", 2026, 1, Number.NaN),
@@ -106,11 +102,11 @@ describe("selectNetWorthSeries (E30)", () => {
     const rows = [
       row("cash", 2026, 1, 1000),
       row("debt", 2026, 1, 200),
-      row("mort", 2026, 1, 90000),
+      row("mort", 2026, 1, 90_000),
       row("cash", 2026, 2, 1100),
-      row("mort", 2026, 2, 89900),
+      row("mort", 2026, 2, 89_900),
     ];
-    expect(seriesOf(accounts, rows).map((p) => p.netWorth)).toEqual([-89200, -89000]);
+    expect(seriesOf(accounts, rows).map((p) => p.netWorth)).toEqual([-89_200, -89_000]);
   });
 });
 
@@ -150,40 +146,40 @@ describe("deltas (E30): current minus previous", () => {
   it("gives the same per-account change for a liability stored negative or positive", () => {
     for (const sign of [1, -1]) {
       const s = seriesOf(accounts, [
-        row("mort", 2026, 1, sign * 100000),
-        row("mort", 2026, 2, sign * 99000),
+        row("mort", 2026, 1, sign * 100_000),
+        row("mort", 2026, 2, sign * 99_000),
       ]);
       expect(selectAccountDeltas(s[0]!, s[1]!)).toEqual([
-        { accountId: "mort", change: -1000, current: 99000, previous: 100000 },
+        { accountId: "mort", change: -1000, current: 99_000, previous: 100_000 },
       ]);
     }
   });
 
   it("gives per-account changes on recorded values", () => {
-    const s = seriesOf(accounts, [row("mort", 2026, 1, 100000), row("mort", 2026, 2, 99000)]);
+    const s = seriesOf(accounts, [row("mort", 2026, 1, 100_000), row("mort", 2026, 2, 99_000)]);
     expect(selectAccountDeltas(s[0]!, s[1]!)).toEqual([
-      { accountId: "mort", change: -1000, current: 99000, previous: 100000 },
+      { accountId: "mort", change: -1000, current: 99_000, previous: 100_000 },
     ]);
   });
 });
 
 describe("selectNetWorthSeries currentBalances (the current month equals the picture)", () => {
-  const saved: RawAccount[] = [
+  const saved: Array<RawAccount> = [
     { id: "cash", name: "Current", type: "Current", balance: 1500 },
-    { id: "mort", name: "Mortgage", type: "Mortgage", balance: 180000 },
-    { id: "home", name: "Home", type: "Property", balance: 300000 },
+    { id: "mort", name: "Mortgage", type: "Mortgage", balance: 180_000 },
+    { id: "home", name: "Home", type: "Property", balance: 300_000 },
     // No history at all: only the saved balance.
     { id: "isa", name: "ISA", type: "Investment", balance: 4000 },
-    { id: "loan", name: "Student loan", type: "Student Loan", balance: 20000 },
+    { id: "loan", name: "Student loan", type: "Student Loan", balance: 20_000 },
   ];
   const balances = new Map(saved.map((a) => [String(a.id), Number(a.balance)]));
   const earlier = [
     row("cash", 2026, 9, 900),
-    row("mort", 2026, 9, 181000),
-    row("home", 2026, 9, 290000),
-    row("loan", 2026, 9, 20500),
+    row("mort", 2026, 9, 181_000),
+    row("home", 2026, 9, 290_000),
+    row("loan", 2026, 9, 20_500),
   ];
-  const bases: NetWorthBasis[] = [
+  const bases: Array<NetWorthBasis> = [
     { countProperty: true, countStudentLoan: false },
     { countProperty: true, countStudentLoan: true },
     { countProperty: false, countStudentLoan: false },
@@ -219,8 +215,8 @@ describe("selectNetWorthSeries currentBalances (the current month equals the pic
     const rows = [
       ...earlier,
       row("cash", 2026, 11, 1500),
-      row("mort", 2026, 11, 180000),
-      row("home", 2026, 11, 300000),
+      row("mort", 2026, 11, 180_000),
+      row("home", 2026, 11, 300_000),
     ];
     const s = selectNetWorthSeries(saved, rows, b, {
       through: "2026-11",
@@ -234,7 +230,7 @@ describe("selectNetWorthSeries currentBalances (the current month equals the pic
 
   it("without currentBalances the last point carries the last recorded values, as before", () => {
     const s = selectNetWorthSeries(saved, earlier, DEFAULT_NET_WORTH_BASIS, { through: "2026-11" });
-    expect(s[s.length - 1]?.netWorth).toBe(900 - 181000 + 290000);
+    expect(s[s.length - 1]?.netWorth).toBe(900 - 181_000 + 290_000);
   });
 
   it("ignores currentBalances when through is before the last recorded month", () => {
@@ -242,28 +238,28 @@ describe("selectNetWorthSeries currentBalances (the current month equals the pic
       through: "2026-01",
       currentBalances: balances,
     });
-    expect(s.map((p) => p.netWorth)).toEqual([900 - 181000 + 290000]);
+    expect(s.map((p) => p.netWorth)).toEqual([900 - 181_000 + 290_000]);
   });
 });
 
 describe("selectNetWorthSeries counts only the user's share of a joint account (E34)", () => {
   // A 50% joint savings account, a joint home and joint mortgage at 50%, and a sole current account.
-  const saved: RawAccount[] = [
+  const saved: Array<RawAccount> = [
     { id: "cash", name: "Current", type: "Current", balance: 2000 },
     {
       id: "joint",
       name: "Joint saver",
       type: "Saving",
-      balance: 10000,
+      balance: 10_000,
       ownership: "joint",
       sharePercent: 50,
     },
-    { id: "home", name: "Home", type: "Property", balance: 300000, ownership: "joint" },
+    { id: "home", name: "Home", type: "Property", balance: 300_000, ownership: "joint" },
     {
       id: "mort",
       name: "Mortgage",
       type: "Mortgage",
-      balance: 200000,
+      balance: 200_000,
       ownership: "joint",
       sharePercent: 50,
     },
@@ -271,8 +267,8 @@ describe("selectNetWorthSeries counts only the user's share of a joint account (
   const earlier = [
     row("cash", 2026, 9, 1800),
     row("joint", 2026, 9, 9000),
-    row("home", 2026, 9, 290000),
-    row("mort", 2026, 9, -201000),
+    row("home", 2026, 9, 290_000),
+    row("mort", 2026, 9, -201_000),
   ];
   const balances = new Map(saved.map((a) => [String(a.id), Number(a.balance)]));
   const asOf = { asOf: new Date("2026-11-14T00:00:00Z") };
@@ -290,9 +286,9 @@ describe("selectNetWorthSeries counts only the user's share of a joint account (
 
   it("scales recorded months by the share", () => {
     const s = seriesOf(saved, earlier);
-    expect(s[0]?.netWorth).toBe(1800 + 4500 + 145000 - 100500);
+    expect(s[0]?.netWorth).toBe(1800 + 4500 + 145_000 - 100_500);
     expect(s[0]?.accounts.find((a) => a.accountId === "joint")?.value).toBe(4500);
-    expect(s[0]?.accounts.find((a) => a.accountId === "mort")?.value).toBe(100500);
+    expect(s[0]?.accounts.find((a) => a.accountId === "mort")?.value).toBe(100_500);
   });
 
   it.each([
@@ -310,6 +306,6 @@ describe("selectNetWorthSeries counts only the user's share of a joint account (
 
   it("leaves accounts without ownership fields at their full value", () => {
     const plain = saved.map(({ id, type }) => ({ id, type }));
-    expect(seriesOf(plain, earlier)[0]?.netWorth).toBe(1800 + 9000 + 290000 - 201000);
+    expect(seriesOf(plain, earlier)[0]?.netWorth).toBe(1800 + 9000 + 290_000 - 201_000);
   });
 });

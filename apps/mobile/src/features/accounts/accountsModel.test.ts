@@ -1,30 +1,28 @@
 import { household, MONTH } from "../check-in/checkInTestData";
-import {
-  type AppAccount,
-  type AppAccountMonth,
-  buildAccountDetail,
-  buildAccountsList,
-  buildNetWorthHistory,
-} from "./accountsModel";
+import { buildAccountDetail, buildAccountsList, buildNetWorthHistory } from "./accountsModel";
+import type { AppAccount, AppAccountMonth } from "./accountsModel";
 import { HOMEOWNER, personaHousehold, RENTER } from "./accountsTestData";
 
 /** The fixture profile's choices: property counts, the student loan does not. */
 const BASIS = { countProperty: true, countStudentLoan: false };
 
 const rowsOf = (h: ReturnType<typeof household>) => ({
-  accounts: h.accounts as unknown as AppAccount[],
-  details: h.details as unknown as AppAccountMonth[],
+  accounts: h.accounts as unknown as Array<AppAccount>,
+  details: h.details as unknown as Array<AppAccountMonth>,
 });
 
 const list = (h: ReturnType<typeof household>, homeValue: number | null = null) => {
   const { accounts, details } = rowsOf(h);
   const built = buildAccountsList(accounts, details, BASIS, MONTH, homeValue);
-  if (!built) throw new Error("expected a list");
+  if (!built) {
+    throw new Error("expected a list");
+  }
   return built;
 };
 
-const names = (rows: readonly { name: string }[]) => rows.map((r) => r.name);
-const balances = (rows: readonly { balance: number | undefined }[]) => rows.map((r) => r.balance);
+const names = (rows: ReadonlyArray<{ name: string }>) => rows.map((r) => r.name);
+const balances = (rows: ReadonlyArray<{ balance: number | undefined }>) =>
+  rows.map((r) => r.balance);
 
 const history = (h: ReturnType<typeof household>, latestCompletedMonth = "2026-10") => {
   const { accounts, details } = rowsOf(h);
@@ -43,11 +41,11 @@ describe("the accounts list (acceptance 1)", () => {
   it("the home owner: own £427,000, owe £195,600, net worth £231,400, in web's type order", () => {
     const l = list(personaHousehold(HOMEOWNER));
     // Own 3,400 + 7,600 + 10,000 + 310,000 + 96,000 = 427,000.
-    expect(l.totalOwn).toBe(427000);
+    expect(l.totalOwn).toBe(427_000);
     // Owe 186,000 + 8,400 + 1,200 = 195,600.
-    expect(l.totalOwe).toBe(195600);
+    expect(l.totalOwe).toBe(195_600);
     // 427,000 - 195,600 = 231,400.
-    expect(l.netWorth).toBe(231400);
+    expect(l.netWorth).toBe(231_400);
     // Current, Saving (two, in saved order), Pension, Property.
     expect(names(l.own)).toEqual([
       "Current account",
@@ -56,10 +54,10 @@ describe("the accounts list (acceptance 1)", () => {
       "Workplace pension",
       "Home",
     ]);
-    expect(balances(l.own)).toEqual([3400, 7600, 10000, 96000, 310000]);
+    expect(balances(l.own)).toEqual([3400, 7600, 10_000, 96_000, 310_000]);
     // Mortgage, Credit Card, Loan; each the amount owed, positive.
     expect(names(l.owe)).toEqual(["Residential mortgage", "Credit card", "Car loan"]);
-    expect(balances(l.owe)).toEqual([186000, 1200, 8400]);
+    expect(balances(l.owe)).toEqual([186_000, 1200, 8400]);
     expect(l.notCounted).toEqual([]);
     expect(l.leftOut).toEqual([]);
     expect(l.choicesAvailable).toBe(true);
@@ -68,10 +66,10 @@ describe("the accounts list (acceptance 1)", () => {
   it("the renter: own £13,500, owe £1,800, net worth £11,700, the student loan not counted", () => {
     const l = list(personaHousehold(RENTER));
     // 1,300 + 3,200 + 9,000 = 13,500; 1,800 owed; 13,500 - 1,800 = 11,700.
-    expect([l.totalOwn, l.totalOwe, l.netWorth]).toEqual([13500, 1800, 11700]);
+    expect([l.totalOwn, l.totalOwe, l.netWorth]).toEqual([13_500, 1800, 11_700]);
     expect(names(l.owe)).toEqual(["Credit card"]);
     expect(names(l.notCounted)).toEqual(["Student loan"]);
-    expect(balances(l.notCounted)).toEqual([38500]);
+    expect(balances(l.notCounted)).toEqual([38_500]);
     expect(l.leftOut).toEqual(["studentLoan"]);
     expect([l.countedStudentLoan, l.leftOutStudentLoan]).toEqual([false, true]);
   });
@@ -82,21 +80,21 @@ describe("the accounts list (acceptance 1)", () => {
         {
           name: "Mortgage",
           type: "Mortgage",
-          balance: -200000,
+          balance: -200_000,
           ownership: "joint",
           sharePercent: 50,
         },
-        { name: "Home", type: "Property", balance: 300000, ownership: "joint", sharePercent: 50 },
+        { name: "Home", type: "Property", balance: 300_000, ownership: "joint", sharePercent: 50 },
         { name: "Current account", type: "Current", balance: 2000 },
       ]),
     );
     // Half of 200,000 owed = 100,000; half of 300,000 = 150,000.
     expect(l.owe.map((r) => [r.name, r.balance, r.ownership, r.sharePercent])).toEqual([
-      ["Mortgage", 100000, "joint", 50],
+      ["Mortgage", 100_000, "joint", 50],
     ]);
-    expect(balances(l.own)).toEqual([2000, 150000]);
+    expect(balances(l.own)).toEqual([2000, 150_000]);
     // Own 2,000 + 150,000 = 152,000; owe 100,000; net worth 52,000.
-    expect([l.totalOwn, l.totalOwe, l.netWorth]).toEqual([152000, 100000, 52000]);
+    expect([l.totalOwn, l.totalOwe, l.netWorth]).toEqual([152_000, 100_000, 52_000]);
   });
 
   it("an overdrawn current account sits under what you owe, as the positive amount (acceptance 7)", () => {
@@ -113,9 +111,9 @@ describe("the accounts list (acceptance 1)", () => {
   });
 
   it("a mortgage with no home asks for an estimate, unless the profile holds a home value", () => {
-    const h = household([{ name: "Mortgage", type: "Mortgage", balance: -150000 }]);
+    const h = household([{ name: "Mortgage", type: "Mortgage", balance: -150_000 }]);
     expect(list(h).leftOut).toEqual(["homeValueMissing"]);
-    expect(list(h, 250000).leftOut).toEqual([]);
+    expect(list(h, 250_000).leftOut).toEqual([]);
     // Zero is no estimate.
     expect(list(h, 0).leftOut).toEqual(["homeValueMissing"]);
   });
@@ -125,7 +123,7 @@ describe("the accounts list (acceptance 1)", () => {
   });
 
   it("an unknown account type keeps its name and balance, last in its group", () => {
-    const accounts: AppAccount[] = [
+    const accounts: Array<AppAccount> = [
       { id: "a1", name: "Premium bonds", type: "Bonds from a later backend", balance: 500 },
       { id: "a2", name: "Current account", type: "Current", balance: 100 },
     ];
@@ -153,11 +151,11 @@ describe("an account's page", () => {
     const { accounts, details } = rowsOf(h);
     const d = buildAccountDetail(h.idOf("Residential mortgage"), accounts, details, BASIS, MONTH);
     expect(d?.owed).toBe(true);
-    expect(d?.hero.balance).toBe(186000);
+    expect(d?.hero.balance).toBe(186_000);
     expect(d?.hero.month).toEqual({ month: 10, year: 2026, source: "manual" });
     // May 186,000 + 6 * 550 = 189,300 down to October 186,550, then November's saved 186,000.
     expect(d?.series.map((p) => p.value)).toEqual([
-      189300, 188750, 188200, 187650, 187100, 186550, 186000,
+      189_300, 188_750, 188_200, 187_650, 187_100, 186_550, 186_000,
     ]);
     expect(d?.series.at(-1)?.carried).toBe(true);
     expect([d?.endCarried, d?.firstMonth]).toEqual([true, "2026-05"]);
@@ -183,8 +181,8 @@ describe("an account's page", () => {
       {
         name: "Mortgage",
         type: "Mortgage",
-        balance: -200000,
-        oct: -200400,
+        balance: -200_000,
+        oct: -200_400,
         ownership: "joint",
         sharePercent: 50,
       },
@@ -192,12 +190,12 @@ describe("an account's page", () => {
     const { accounts, details } = rowsOf(h);
     const d = buildAccountDetail(h.idOf("Mortgage"), accounts, details, BASIS, MONTH);
     // Half of 200,000 = 100,000; the whole 200,000.
-    expect([d?.hero.balance, d?.hero.whole]).toEqual([100000, 200000]);
-    expect(d?.series.map((p) => p.value)).toEqual([200400, 200000]);
+    expect([d?.hero.balance, d?.hero.whole]).toEqual([100_000, 200_000]);
+    expect(d?.series.map((p) => p.value)).toEqual([200_400, 200_000]);
   });
 
   it("a student loan is not counted; an account with no months has no history", () => {
-    const h = household([{ name: "Student loan", type: "Student Loan", balance: -38500 }]);
+    const h = household([{ name: "Student loan", type: "Student Loan", balance: -38_500 }]);
     const { accounts, details } = rowsOf(h);
     const d = buildAccountDetail(h.idOf("Student loan"), accounts, details, BASIS, MONTH);
     expect(d?.notCounted).toBe(true);
@@ -224,7 +222,7 @@ describe("net worth history (acceptance 2)", () => {
     expect(hist.recordedMonths).toBe(6);
     // May: own 3,160 + 6,280 + 9,190 + 307,000 + 90,600 = 416,230, owe 189,300 + 9,660 + 1,320
     // = 200,280, net 215,950. November carries today's 231,400: 231,400 - 215,950 = 15,450.
-    expect(hist.change).toBe(15450);
+    expect(hist.change).toBe(15_450);
     expect([hist.firstMonth, hist.endCarried, hist.earlierCarried]).toEqual([
       "2026-05",
       true,

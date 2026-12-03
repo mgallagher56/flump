@@ -1,17 +1,19 @@
 import { dark } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Keyboard, StyleSheet, TextInput, type ViewStyle } from "react-native";
+import { Keyboard, StyleSheet, TextInput } from "react-native";
+import type { ViewStyle } from "react-native";
 import { refreshControl } from "../../testing/refresh";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
-import { Screen, type ScreenHandle } from "./Screen";
+import { Screen } from "./Screen";
+import type { ScreenHandle } from "./Screen";
 import { screenStates } from "./Screen.states";
 
 interface Tree {
   type: string;
   props: Record<string, unknown>;
-  children: Tree[];
+  children: Array<Tree>;
 }
 
 const flat = (style: unknown) => StyleSheet.flatten(style as ViewStyle) as ViewStyle;
@@ -117,7 +119,9 @@ describe("Screen", () => {
       at = Math.max(0, Math.min(y, content - 700));
     };
     const [view] = (screen.toJSON() as unknown as Tree).children;
-    if (!view) throw new Error("expected the scroll view");
+    if (!view) {
+      throw new Error("expected the scroll view");
+    }
     const onLayout = view.props.onLayout as (e: unknown) => void;
     await act(async () => onLayout({ nativeEvent: { layout: { height: 700 } } }));
     const show = listeners.get("keyboardWillShow") ?? listeners.get("keyboardDidShow");
@@ -164,7 +168,9 @@ describe("Screen", () => {
       at = Math.max(0, Math.min(y, content - 700));
     };
     const [view] = (screen.toJSON() as unknown as Tree).children;
-    if (!view) throw new Error("expected the scroll view");
+    if (!view) {
+      throw new Error("expected the scroll view");
+    }
     const onLayout = view.props.onLayout as (e: unknown) => void;
     await act(async () => onLayout({ nativeEvent: { layout: { height: 700 } } }));
     const show = listeners.get("keyboardWillShow") ?? listeners.get("keyboardDidShow");
@@ -212,14 +218,18 @@ describe("Screen", () => {
     );
     const view = () => {
       const [v] = (screen.toJSON() as unknown as Tree).children;
-      if (!v) throw new Error("expected the scroll view");
+      if (!v) {
+        throw new Error("expected the scroll view");
+      }
       return v;
     };
     const scroller = ref.current as Record<string, unknown>;
     scroller.getInnerViewRef = () => ({});
     scroller.scrollTo = ({ y }: { y: number }) => {
       const next = Math.max(0, Math.min(y, native - 700));
-      if (next === at) return;
+      if (next === at) {
+        return;
+      }
       at = next;
       (view().props.onScroll as (e: unknown) => void)({
         nativeEvent: { contentOffset: { y: at }, contentSize: { height: native } },
@@ -254,7 +264,7 @@ describe("Screen", () => {
     // The 0% date's year box, 1,500 points down the form and 56 high.
     // Measured against the scroll view's content, so y is the field's place in the whole form.
     const inner = { name: "content" };
-    const measuredAgainst: unknown[] = [];
+    const measuredAgainst: Array<unknown> = [];
     jest.spyOn(TextInput.State, "currentlyFocusedInput").mockReturnValue({
       measureLayout: (to: unknown, done: (x: number, y: number, w: number, h: number) => void) => {
         measuredAgainst.push(to);
@@ -274,7 +284,9 @@ describe("Screen", () => {
     scroller.scrollTo = scrollTo;
     scroller.getInnerViewRef = () => inner;
     const [view] = (screen.toJSON() as unknown as Tree).children;
-    if (!view) throw new Error("expected the scroll view");
+    if (!view) {
+      throw new Error("expected the scroll view");
+    }
     const onLayout = view.props.onLayout as (e: unknown) => void;
     await act(async () => onLayout({ nativeEvent: { layout: { height: 700 } } }));
     // Already scrolled 1,000 down: the field's bottom (1,572) is past 1,000 + 370 = 1,370.
@@ -508,7 +520,9 @@ describe("Screen", () => {
     scroller.getInnerViewRef = () => ({});
     scroller.scrollTo = scrollTo;
     const [view] = (screen.toJSON() as unknown as Tree).children;
-    if (!view) throw new Error("expected the scroll view");
+    if (!view) {
+      throw new Error("expected the scroll view");
+    }
     await act(async () =>
       (view.props.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { height: 700 } } }),
     );
@@ -525,7 +539,9 @@ describe("Screen", () => {
     expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
 
     const [opened] = (screen.toJSON() as unknown as Tree).children;
-    if (!opened) throw new Error("expected the opened scroll view");
+    if (!opened) {
+      throw new Error("expected the opened scroll view");
+    }
     await act(async () =>
       (opened.props.onContentSizeChange as (w: number, h: number) => void)(400, 1130),
     );

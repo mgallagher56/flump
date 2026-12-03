@@ -21,9 +21,9 @@ describe("student loan repayments with Plan 1 and Plan 2", () => {
     // Plan 1 cap: 9% x (28,470 - 26,065) = 9% x 2,405 = 216.45.
     // Plan 2: 1,254.15 - 216.45 = 1,037.70 (the same as 9% x (40,000 - 28,470) = 9% x 11,530).
     const b = computeUkTakeHome({ ...base, salary: 40_000, studentLoans: ["plan2", "plan1"] });
-    expect(b.studentLoan).toBe(1_254.15);
+    expect(b.studentLoan).toBe(1254.15);
     expect(b.studentLoanByPlan.plan1).toBeCloseTo(216.45, 2); // toBeCloseTo: pence in floating point
-    expect(b.studentLoanByPlan.plan2).toBeCloseTo(1_037.7, 2);
+    expect(b.studentLoanByPlan.plan2).toBeCloseTo(1037.7, 2);
   });
 
   it("uses the year's own thresholds for the cap (2026/27)", () => {
@@ -36,7 +36,7 @@ describe("student loan repayments with Plan 1 and Plan 2", () => {
       salary: 40_000,
       studentLoans: ["plan2", "plan1"],
     });
-    expect(b.studentLoan).toBe(1_179);
+    expect(b.studentLoan).toBe(1179);
     expect(b.studentLoanByPlan.plan1).toBeCloseTo(223.65, 2);
     expect(b.studentLoanByPlan.plan2).toBeCloseTo(955.35, 2);
   });
@@ -62,7 +62,7 @@ describe("student loan repayments with Plan 1 and Plan 2", () => {
     // Plan 1 only, salary £40,000: 9% x (40,000 - 26,065) = 1,254.15, all on Plan 1, and no
     // Plan 2 entry because there is no Plan 2 loan.
     const b = computeUkTakeHome({ ...base, salary: 40_000, studentLoans: ["plan1"] });
-    expect(b.studentLoanByPlan).toEqual({ plan1: 1_254.15 });
+    expect(b.studentLoanByPlan).toEqual({ plan1: 1254.15 });
   });
 
   it("does not apply the Plan 1 cap to a pair without Plan 1", () => {
@@ -81,9 +81,9 @@ describe("student loan repayments with Plan 1 and Plan 2", () => {
       salary: 40_000,
       studentLoans: ["plan1", "plan2", "postgrad"],
     });
-    expect(b.studentLoanByPlan.postgrad).toBe(1_140);
+    expect(b.studentLoanByPlan.postgrad).toBe(1140);
     expect(b.studentLoanByPlan.plan1).toBeCloseTo(216.45, 2);
-    expect(b.studentLoanByPlan.plan2).toBeCloseTo(1_037.7, 2);
-    expect(b.studentLoan).toBe(2_394.15);
+    expect(b.studentLoanByPlan.plan2).toBeCloseTo(1037.7, 2);
+    expect(b.studentLoan).toBe(2394.15);
   });
 });

@@ -20,7 +20,7 @@ export interface MortgageRateBand {
   highAnnualRatePct: number;
 }
 
-export const MORTGAGE_LTV_RATE_BANDS: readonly MortgageRateBand[] = [
+export const MORTGAGE_LTV_RATE_BANDS: ReadonlyArray<MortgageRateBand> = [
   { maxLtvPct: 60, lowAnnualRatePct: 4.24, highAnnualRatePct: 4.44 },
   { maxLtvPct: 70, lowAnnualRatePct: 4.32, highAnnualRatePct: 4.61 },
   { maxLtvPct: 80, lowAnnualRatePct: 4.41, highAnnualRatePct: 4.77 },
@@ -35,9 +35,13 @@ export const MORTGAGE_LTV_RATE_BANDS: readonly MortgageRateBand[] = [
 export function lookupMortgageRateBandForLtv(
   ltvPct: number | null | undefined,
 ): MortgageRateBand | null {
-  if (!Number.isFinite(ltvPct) || !((ltvPct as number) > 0)) return null;
+  if (!Number.isFinite(ltvPct) || !((ltvPct as number) > 0)) {
+    return null;
+  }
   for (const band of MORTGAGE_LTV_RATE_BANDS) {
-    if ((ltvPct as number) <= band.maxLtvPct) return band;
+    if ((ltvPct as number) <= band.maxLtvPct) {
+      return band;
+    }
   }
   return null;
 }
@@ -47,7 +51,9 @@ const YEAR_MONTH_RE = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/;
 function parseYearMonth(input: Date | string): { year: number; month: number } | null {
   if (input instanceof Date) {
     const time = input.getTime();
-    if (!Number.isFinite(time)) return null;
+    if (!Number.isFinite(time)) {
+      return null;
+    }
     return { year: input.getUTCFullYear(), month: input.getUTCMonth() + 1 };
   }
   const trimmed = input.trim();
@@ -55,11 +61,15 @@ function parseYearMonth(input: Date | string): { year: number; month: number } |
   if (match) {
     const year = Number(match[1]);
     const month = Number(match[2]);
-    if (month >= 1 && month <= 12) return { year, month };
+    if (month >= 1 && month <= 12) {
+      return { year, month };
+    }
     return null;
   }
   const parsed = new Date(trimmed);
-  if (!Number.isFinite(parsed.getTime())) return null;
+  if (!Number.isFinite(parsed.getTime())) {
+    return null;
+  }
   return { year: parsed.getUTCFullYear(), month: parsed.getUTCMonth() + 1 };
 }
 
@@ -74,7 +84,9 @@ export function isMortgageRateTableStale(
 ): boolean {
   const refYm = parseYearMonth(referenceDate);
   const asOfYm = parseYearMonth(asOf);
-  if (!refYm || !asOfYm) return true;
+  if (!refYm || !asOfYm) {
+    return true;
+  }
   const elapsedMonths = (refYm.year - asOfYm.year) * 12 + (refYm.month - asOfYm.month);
   return elapsedMonths > MORTGAGE_RATE_STALE_AFTER_MONTHS;
 }

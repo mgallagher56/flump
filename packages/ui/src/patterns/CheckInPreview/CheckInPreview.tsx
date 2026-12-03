@@ -1,5 +1,7 @@
-import { SAMPLE_HOUSEHOLDS, type SampleHouseholdKey } from "@flump/finance-engine";
-import { type FC, useMemo, useState } from "react";
+import { SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
+import type { SampleHouseholdKey } from "@flump/finance-engine";
+import { useMemo, useState } from "react";
+import type { FC } from "react";
 import { Button } from "../../primitives/Button/Button";
 import { CurrencyInput } from "../../primitives/CurrencyInput/CurrencyInput";
 import { controlProps, FormField } from "../../primitives/FormField/FormField";
@@ -48,7 +50,7 @@ const TYPE_LABELS: Record<string, string> = {
  * Bank and provider names a sample account must not show: a preview never implies an
  * endorsement, so such an account takes the neutral name of its type instead.
  */
-const BRAND_NAMES: readonly string[] = [
+const BRAND_NAMES: ReadonlyArray<string> = [
   "monzo",
   "starling",
   "revolut",
@@ -91,11 +93,13 @@ export const checkInAccountLabel = (name: string, type: string): string =>
   hasBrandName(name) ? checkInTypeLabel(type) : sentenceCase(name);
 
 /** The sample household's accounts, in the fixture's order, with their saved balances. */
-export const checkInAccountsFor = (household: SampleHouseholdKey): CheckInPreviewAccount[] =>
+export const checkInAccountsFor = (household: SampleHouseholdKey): Array<CheckInPreviewAccount> =>
   SAMPLE_HOUSEHOLDS[household].fixture.accounts.flatMap((account) => {
     const balance = Number(account.balance);
     // An account without a name, type or readable balance is left out, never shown as £0.
-    if (!account.id || !account.name || !account.type || !Number.isFinite(balance)) return [];
+    if (!account.id || !account.name || !account.type || !Number.isFinite(balance)) {
+      return [];
+    }
     return [
       {
         id: account.id,
@@ -137,7 +141,9 @@ export const CheckInPreview: FC<CheckInPreviewProps> = ({
     : null;
 
   const advance = (verb: string) => {
-    if (!currentAccount) return;
+    if (!currentAccount) {
+      return;
+    }
     const nextIdx = currentIndex + 1;
     setCurrentIndex(nextIdx);
     setShowEmptyError(false);
@@ -149,7 +155,9 @@ export const CheckInPreview: FC<CheckInPreviewProps> = ({
   };
 
   const handleUpdate = () => {
-    if (!currentAccount) return;
+    if (!currentAccount) {
+      return;
+    }
     if (currentDraft === null) {
       setShowEmptyError(true);
       return;
@@ -160,7 +168,9 @@ export const CheckInPreview: FC<CheckInPreviewProps> = ({
   };
 
   const handleNoChange = () => {
-    if (!currentAccount) return;
+    if (!currentAccount) {
+      return;
+    }
     const value = currentAccount.savedBalance;
     setRecorded((prev) => ({ ...prev, [currentAccount.id]: { kind: "no-change", value } }));
     advance("Confirmed");
@@ -220,7 +230,9 @@ export const CheckInPreview: FC<CheckInPreviewProps> = ({
                     data-testid={`${id}-input`}
                     onValueChange={(val: number | null) => {
                       setDrafts((prev) => ({ ...prev, [currentAccount.id]: val }));
-                      if (val !== null) setShowEmptyError(false);
+                      if (val !== null) {
+                        setShowEmptyError(false);
+                      }
                     }}
                     value={currentDraft}
                   />

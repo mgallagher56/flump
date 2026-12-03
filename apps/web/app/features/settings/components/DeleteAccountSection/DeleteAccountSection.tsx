@@ -1,12 +1,9 @@
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
 import { UserX } from "lucide-react";
-import { type FC, useEffect, useRef, useState } from "react";
-import {
-  type AllowedReturnPath,
-  DELETE_ACCOUNT_CONFIRMATION,
-  type DeleteAccountStatus,
-  RECENT_LOGIN_MESSAGE,
-} from "~/features/settings/account";
+import { useEffect, useRef, useState } from "react";
+import type { FC } from "react";
+import { DELETE_ACCOUNT_CONFIRMATION, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
+import type { AllowedReturnPath, DeleteAccountStatus } from "~/features/settings/account";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton";
 import { sectionCard } from "~/features/settings/settings.styles";
 import { deleteDialogBody, deleteList } from "./DeleteAccountSection.styles";
@@ -48,7 +45,9 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
   const inFlight = useRef(false);
 
   useEffect(() => {
-    if (status !== "submitting") inFlight.current = false;
+    if (status !== "submitting") {
+      inFlight.current = false;
+    }
   }, [status]);
 
   const identityPending = status === "identity_pending";
@@ -60,7 +59,9 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
       : null;
 
   const handleConfirm = () => {
-    if (inFlight.current || status === "submitting") return;
+    if (inFlight.current || status === "submitting") {
+      return;
+    }
     inFlight.current = true;
     setAttempted(true);
     onConfirm();

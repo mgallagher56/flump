@@ -8,7 +8,8 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { AccountDetailListResponse, AccountListResponse, etagFor } from "@flump/api-contract";
-import { type FixtureServer, startFixtureServer } from "./server";
+import { startFixtureServer } from "./server";
+import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
 
 const signingKey = newSigningKey();
@@ -106,20 +107,22 @@ describe("account writes", () => {
     const api = await signedIn();
     const res = await api("/v1/accounts/mortgage-with-property", {
       method: "POST",
-      body: { mortgage: { name: "Mortgage", balance: -200000 }, property: { balance: 300000 } },
+      body: { mortgage: { name: "Mortgage", balance: -200_000 }, property: { balance: 300_000 } },
     });
     expect(res.status).toBe(201);
     const accounts = await list(api);
     const home = accounts.find((a) => a.type === "Property");
     const mortgage = accounts.find((a) => a.type === "Mortgage");
-    expect([home?.balance, home?.accountSubtype]).toEqual([300000, "home"]);
-    expect([mortgage?.balance, mortgage?.linkedAccountId]).toEqual([-200000, home?.id]);
+    expect([home?.balance, home?.accountSubtype]).toEqual([300_000, "home"]);
+    expect([mortgage?.balance, mortgage?.linkedAccountId]).toEqual([-200_000, home?.id]);
   });
 
   it("changes an account with the version read; a stale version is refused with 412", async () => {
     const api = await signedIn();
     const [first] = await list(api);
-    if (!first) throw new Error("expected an account");
+    if (!first) {
+      throw new Error("expected an account");
+    }
     const stale = await api(`/v1/accounts/${first.id}`, {
       method: "PATCH",
       body: { name: "Renamed" },
@@ -150,7 +153,9 @@ describe("account writes", () => {
   it("deletes an account with its months; a second delete is not found", async () => {
     const api = await signedIn();
     const [first] = await list(api);
-    if (!first) throw new Error("expected an account");
+    if (!first) {
+      throw new Error("expected an account");
+    }
     const res = await api(`/v1/accounts/${first.id}`, { method: "DELETE" });
     expect([res.status, await res.json()]).toEqual([200, { success: true }]);
     expect((await list(api)).some((a) => a.id === first.id)).toBe(false);

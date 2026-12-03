@@ -4,7 +4,7 @@ import { marketingDurations, marketingEasings, semanticTokens } from "../../toke
 import { MarketingTokens } from "./MarketingTokens";
 
 type Tree = { [key: string]: unknown };
-const paths = (tree: Tree, trail: string[]): string[] =>
+const paths = (tree: Tree, trail: Array<string>): Array<string> =>
   Object.entries(tree).flatMap(([k, v]) =>
     "value" in (v as Tree) ? [[...trail, k].join(".")] : paths(v as Tree, [...trail, k]),
   );

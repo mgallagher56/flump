@@ -158,14 +158,14 @@ export type NativeGradient =
   | {
       readonly type: "linear";
       readonly angle: number;
-      readonly stops: readonly NativeGradientStop[];
+      readonly stops: ReadonlyArray<NativeGradientStop>;
     }
   | {
       readonly type: "radial";
       readonly cx: number;
       readonly cy: number;
       readonly r: number;
-      readonly stops: readonly NativeGradientStop[];
+      readonly stops: ReadonlyArray<NativeGradientStop>;
     };
 
 export interface NativeTheme {
@@ -771,7 +771,7 @@ export const textStyles = {
 export const durations = {
   base: 200,
   draw: 600,
-  drift: 16000,
+  drift: 16_000,
   fast: 120,
   instant: 0,
   loop: 800,

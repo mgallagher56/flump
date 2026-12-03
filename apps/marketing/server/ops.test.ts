@@ -9,7 +9,7 @@ import { sitemapRouter } from "./sitemap";
 
 type Env = Record<string, string | undefined>;
 
-const servers: { close: () => void }[] = [];
+const servers: Array<{ close: () => void }> = [];
 
 async function start(env: Env) {
   const app = express();
@@ -27,7 +27,9 @@ async function start(env: Env) {
 }
 
 afterEach(() => {
-  for (const s of servers.splice(0)) s.close();
+  for (const s of servers.splice(0)) {
+    s.close();
+  }
 });
 
 describe("ops routes", () => {
@@ -82,7 +84,7 @@ describe("ops routes", () => {
 });
 
 describe("indexing flag combinations", () => {
-  const cases: [string, Env, boolean][] = [
+  const cases: Array<[string, Env, boolean]> = [
     ["neither", {}, false],
     ["ALLOW_INDEXING only", { ALLOW_INDEXING: "true" }, false],
     ["FLUMP_LAUNCH only", { FLUMP_LAUNCH: "true" }, false],
@@ -126,7 +128,7 @@ describe("noindexMiddleware", () => {
 });
 
 describe("server.ts wiring", () => {
-  const source = readFileSync(fileURLToPath(new URL("../server.ts", import.meta.url)), "utf-8");
+  const source = readFileSync(fileURLToPath(new URL("../server.ts", import.meta.url)), "utf8");
 
   it("mounts ops before vite middlewares, sirv and the SPA catch-all", () => {
     const ops = source.indexOf("registerOps(app)");

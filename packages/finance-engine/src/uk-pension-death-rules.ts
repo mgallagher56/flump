@@ -100,8 +100,8 @@ export interface UkSelfEmployedPensionRules {
 
 export const UK_SELF_EMPLOYED_PENSION_RULES: UkSelfEmployedPensionRules = {
   taxYear: "2026/27",
-  basicAmountGbp: 3_600,
-  class2SmallProfitsThresholdGbp: 7_105,
+  basicAmountGbp: 3600,
+  class2SmallProfitsThresholdGbp: 7105,
   class2VoluntaryWeeklyGbp: 3.65,
   checkedOn: "2026-11-25",
   checkedBy: "fable-decider",

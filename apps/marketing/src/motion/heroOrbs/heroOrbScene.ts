@@ -16,7 +16,8 @@ import {
   WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { ORB_TONES, type OrbTone } from "../../components/GlassOrb/GlassOrb";
+import { ORB_TONES } from "../../components/GlassOrb/GlassOrb";
+import type { OrbTone } from "../../components/GlassOrb/GlassOrb";
 import type { SceneHandle, SceneVerdict } from "../../components/SceneStage/SceneStage";
 import {
   frameAction,
@@ -25,7 +26,8 @@ import {
   sceneLook,
   shouldLoop,
 } from "../journey/journeyFrame";
-import { floatOffset, type OrbPlace, readOrbPlaces, worldPerPixel } from "./heroOrbLayout";
+import { floatOffset, readOrbPlaces, worldPerPixel } from "./heroOrbLayout";
+import type { OrbPlace } from "./heroOrbLayout";
 
 /*
  * The other pages' hero scene (scene level S1, OTHER-PAGES-PLAN section 4; the approved features
@@ -91,7 +93,9 @@ function addRim(
 
 /** Resolves a CSS colour to sRGB through a 1px canvas. */
 function toColour(css: string, ctx: CanvasRenderingContext2D | null, out = new Color()): Color {
-  if (!ctx || !css) return out.setRGB(1, 1, 1);
+  if (!ctx || !css) {
+    return out.setRGB(1, 1, 1);
+  }
   ctx.clearRect(0, 0, 1, 1);
   ctx.fillStyle = css;
   ctx.fillRect(0, 0, 1, 1);
@@ -164,7 +168,7 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
   const group = new Group();
   scene.add(group);
   type Orb = { mesh: Mesh; light: PointLight; place: OrbPlace; phase: number; speed: number };
-  let orbs: Orb[] = [];
+  let orbs: Array<Orb> = [];
   const size = { width: 1, height: 1 };
 
   const place = () => {
@@ -185,7 +189,9 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
     const u = worldPerPixel(size.height, DIST, TAN);
     places.forEach((p, i) => {
       const orb = orbs[i];
-      if (!orb) return;
+      if (!orb) {
+        return;
+      }
       orb.place = p;
       orb.mesh.material = glass[toneIndex(p.tone)]?.material ?? orb.mesh.material;
       const r = (p.d / 2) * u;
@@ -202,7 +208,9 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
   const layout = () => {
     const width = container.clientWidth;
     const height = container.clientHeight;
-    if (!width || !height) return;
+    if (!width || !height) {
+      return;
+    }
     size.width = width;
     size.height = height;
     renderer.setSize(width, height, false);
@@ -222,7 +230,9 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
     ORB_TONES.forEach((name, i) => {
       const tone = toneColour[i];
       const entry = glass[i];
-      if (!tone || !entry) return;
+      if (!tone || !entry) {
+        return;
+      }
       const still = container.querySelector<HTMLElement>(`[data-orb-tone="${name}"]`);
       toColour(still ? getComputedStyle(still).color : "", probe, tone);
       const m = entry.material;
@@ -239,7 +249,9 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
       entry.rim.strength.value = dark ? 1.2 : 0.8;
       entry.rim.glow.value = dark ? 0.06 : 0;
     });
-    for (const orb of orbs) orb.light.color.copy(toneColour[toneIndex(orb.place.tone)] ?? white);
+    for (const orb of orbs) {
+      orb.light.color.copy(toneColour[toneIndex(orb.place.tone)] ?? white);
+    }
     key.intensity = dark ? 1.3 : 1.8;
   };
 
@@ -282,7 +294,9 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
     schedule();
   };
   function schedule() {
-    if (raf || disposed) return;
+    if (raf || disposed) {
+      return;
+    }
     if (!shouldLoop({ onScreen, running, hidden: document.hidden })) {
       last = 0;
       frameCheck.reset();
@@ -291,7 +305,9 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
     raf = requestAnimationFrame(frame);
   }
   const stop = () => {
-    if (raf) cancelAnimationFrame(raf);
+    if (raf) {
+      cancelAnimationFrame(raf);
+    }
     raf = 0;
     last = 0;
     frameCheck.reset();
@@ -299,14 +315,19 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
 
   const resizeObserver = new ResizeObserver(() => {
     layout();
-    if (!running) draw(0);
+    if (!running) {
+      draw(0);
+    }
     schedule();
   });
   resizeObserver.observe(container);
   const intersection = new IntersectionObserver(([entry]) => {
     onScreen = entry?.isIntersecting ?? false;
-    if (onScreen) schedule();
-    else stop();
+    if (onScreen) {
+      schedule();
+    } else {
+      stop();
+    }
   });
   intersection.observe(container);
   const onVisibility = () => (document.hidden ? stop() : schedule());
@@ -325,15 +346,18 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
   return {
     setRunning(next) {
       running = next;
-      if (running) schedule();
-      else {
+      if (running) {
+        schedule();
+      } else {
         stop();
         draw(0);
       }
     },
     refreshColours() {
       refreshColours();
-      if (!running) draw(0);
+      if (!running) {
+        draw(0);
+      }
     },
     dispose() {
       disposed = true;
@@ -342,7 +366,9 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
       intersection.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       canvas.removeEventListener("webglcontextlost", onLost);
-      for (const entry of glass) entry.material.dispose();
+      for (const entry of glass) {
+        entry.material.dispose();
+      }
       geometry.dispose();
       backdrop.geometry.dispose();
       backdropMaterial.dispose();

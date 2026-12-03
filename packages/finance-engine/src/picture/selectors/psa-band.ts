@@ -22,19 +22,27 @@ export function selectPsaBand(
   facts: ProfileFacts,
   opts: { taxYear?: UkTaxYear; otherAnnualIncome?: number } = {},
 ): PsaBand | null {
-  if (facts.annualSalary === null || !(facts.annualSalary > 0)) return null;
+  if (facts.annualSalary === null || !(facts.annualSalary > 0)) {
+    return null;
+  }
   // The pension can move the band near a threshold, so an unset rate leaves it unknown (slice 6).
-  if (facts.pensionPercent === null) return null;
+  if (facts.pensionPercent === null) {
+    return null;
+  }
   let taxYear: UkTaxYear;
   try {
     taxYear = resolveUkTaxYear(opts.taxYear);
   } catch (error) {
-    if (error instanceof UnsupportedUkTaxYearError) return null;
+    if (error instanceof UnsupportedUkTaxYearError) {
+      return null;
+    }
     throw error;
   }
   const region = facts.taxRegion === "SCOTLAND" ? "SCOTLAND" : "ENGLAND_NI_WALES";
   // Refused (no Scottish rates for the year): no band, never a carried-forward one.
-  if (scottishRatesRefusal(getUkTaxYearRules(taxYear), region)) return null;
+  if (scottishRatesRefusal(getUkTaxYearRules(taxYear), region)) {
+    return null;
+  }
   const result = calculateUkTax({
     grossSalary: facts.annualSalary,
     bonusOrSideIncome: Math.max(0, opts.otherAnnualIncome ?? 0),

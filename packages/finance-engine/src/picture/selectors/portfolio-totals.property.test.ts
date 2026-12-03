@@ -4,11 +4,12 @@
 import fc from "fast-check";
 import { describe, it } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS } from "../../net-worth-basis.js";
-import { PortfolioSnapshot, type RawAccount } from "../../portfolio.js";
+import { PortfolioSnapshot } from "../../portfolio.js";
+import type { RawAccount } from "../../portfolio.js";
 import { selectLoanToValue } from "./loan-to-value.js";
 import { HOME_ESTIMATE_LABEL, selectNetWorth } from "./portfolio-totals.js";
 
-const PARAMS = { seed: 20261114, numRuns: 300 } as const;
+const PARAMS = { seed: 20_261_114, numRuns: 300 } as const;
 
 const TYPES = [
   "Current",
@@ -24,12 +25,14 @@ const TYPES = [
 
 const account = fc.record({
   type: fc.constantFrom(...TYPES),
-  balance: fc.integer({ min: -5000, max: 900000 }),
+  balance: fc.integer({ min: -5000, max: 900_000 }),
 });
 const NAMES = [HOME_ESTIMATE_LABEL, "Buy-to-let flat", "BTL mortgage", "Joint account"] as const;
 const accounts = fc
   .array(fc.record({ row: account, name: fc.constantFrom(...NAMES) }), { maxLength: 8 })
-  .map((rows): RawAccount[] => rows.map(({ row, name }, i) => ({ id: `a${i}`, name, ...row })));
+  .map((rows): Array<RawAccount> =>
+    rows.map(({ row, name }, i) => ({ id: `a${i}`, name, ...row })),
+  );
 
 describe("net worth and loan to value (properties)", () => {
   it("net worth is always total assets less total liabilities, under any basis", () => {
@@ -66,7 +69,9 @@ describe("net worth and loan to value (properties)", () => {
       fc.property(accounts, (rows) => {
         const snap = new PortfolioSnapshot(rows);
         const fig = selectLoanToValue(snap);
-        if (fig.status === "unknown") return fig.missing.length > 0;
+        if (fig.status === "unknown") {
+          return fig.missing.length > 0;
+        }
         const residential = rows.filter((r) => !/buy-to-let|btl/i.test(String(r.name)));
         const sum = (type: string, f: (n: number) => number) =>
           residential

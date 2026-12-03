@@ -38,7 +38,7 @@ export interface SiteFooterColumn {
   heading: string;
   /** Accessible name of the column's navigation landmark. Defaults to the heading. */
   label?: string;
-  links: SiteFooterLink[];
+  links: Array<SiteFooterLink>;
 }
 
 export type SiteFooterRenderLink = (
@@ -56,13 +56,13 @@ export interface SiteFooterProps {
   /** Short description under the brand name. Full footer only. */
   blurb?: ReactNode;
   /** Link columns. Full footer only. */
-  columns?: SiteFooterColumn[];
+  columns?: Array<SiteFooterColumn>;
   /** Bottom row: company line, contact. In the compact footer, the text beside the logo. */
   bottom: ReactNode;
   /** The logo at the start of the compact footer, usually `<HomeLogo />`. */
   logo?: ReactNode;
   /** Compact footer: links on the logo's line, each shown only where the line still fits. */
-  links?: SiteFooterLink[];
+  links?: Array<SiteFooterLink>;
   /** Compact footer: name of the links' navigation landmark. */
   linksLabel?: string;
   /** Compact footer: show `bottom` from this width only (where it fits after the links). */

@@ -9,8 +9,12 @@ import { isDemoMode } from "~/utils/demoData";
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const { user, accessToken } = await getAuthSession(args, { ensureSignedIn: false });
-  if (!user) return redirect(isDemoMode(args.request.url) ? "/sandbox" : "/login");
-  if (!accessToken) throwRouteError(new BackendError("unauthorised", "/user-profile"));
+  if (!user) {
+    return redirect(isDemoMode(args.request.url) ? "/sandbox" : "/login");
+  }
+  if (!accessToken) {
+    throwRouteError(new BackendError("unauthorised", "/user-profile"));
+  }
 
   try {
     const profile = await backendFetch("/user-profile", {

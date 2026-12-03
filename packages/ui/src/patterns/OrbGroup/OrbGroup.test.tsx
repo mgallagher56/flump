@@ -1,7 +1,8 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { REDUCE_MOTION_ATTRIBUTE } from "../../hooks/usePrefersReducedMotion";
-import { ORB_TONES_BY_AREA, type OrbArea, OrbGroup } from "./OrbGroup";
+import { ORB_TONES_BY_AREA, OrbGroup } from "./OrbGroup";
+import type { OrbArea } from "./OrbGroup";
 import { orbGroupGlobalCss } from "./OrbGroup.styles";
 
 type Style = Record<string, any>;
@@ -18,7 +19,9 @@ let systemReduce = false;
 const mediaListeners = new Set<() => void>();
 function stubSystem(reduce: boolean) {
   systemReduce = reduce;
-  for (const l of [...mediaListeners]) l();
+  for (const l of [...mediaListeners]) {
+    l();
+  }
 }
 
 type IoCallback = (entries: Array<{ isIntersecting: boolean }>) => void;

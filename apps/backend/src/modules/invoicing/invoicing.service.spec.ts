@@ -16,10 +16,10 @@ const T1 = new Date("2026-11-21T11:00:00.000Z");
 type FindOpts = { where: Record<string, unknown>; lock?: { mode: string } };
 
 function createInMemoryHarness() {
-  const settingsRows: InvoicingSettings[] = [];
-  const workLogRows: WorkLogEntry[] = [];
-  const invoiceRows: Invoice[] = [];
-  const taxRecordRows: TaxRecord[] = [];
+  const settingsRows: Array<InvoicingSettings> = [];
+  const workLogRows: Array<WorkLogEntry> = [];
+  const invoiceRows: Array<Invoice> = [];
+  const taxRecordRows: Array<TaxRecord> = [];
   const rowLocks = new Map<string, Promise<void>>();
   let seq = 1;
   const nextUuid = () => `00000000-0000-4000-8000-${String(seq++).padStart(12, "0")}`;
@@ -35,7 +35,7 @@ function createInMemoryHarness() {
         "_type" in (expected as Record<string, unknown>) &&
         (expected as { _type?: string })._type === "in"
       ) {
-        const values = (expected as unknown as { _value: unknown[] })._value;
+        const values = (expected as unknown as { _value: Array<unknown> })._value;
         return values.includes(row[key]);
       }
       return row[key] === expected;
@@ -43,7 +43,7 @@ function createInMemoryHarness() {
 
   const makeRepo = <T extends { id: string; userId: string; createdAt: Date; updatedAt: Date }>(
     target: unknown,
-    store: T[],
+    store: Array<T>,
     copyOnRead = false,
   ) => {
     const repo = {
@@ -52,11 +52,15 @@ function createInMemoryHarness() {
         // Invoices are read as a copy, as a database read is: a change is seen by other
         // transactions only once it is saved, so the race tests below see what Postgres would.
         const row = store.find((r) => matchesWhere(r, where));
-        if (!row) return null;
+        if (!row) {
+          return null;
+        }
         return copyOnRead ? { ...row } : row;
       }),
       find: vi.fn(async ({ where }: { where?: Record<string, unknown> } = {}) => {
-        if (!where) return [...store];
+        if (!where) {
+          return [...store];
+        }
         return store.filter((r) => matchesWhere(r, where));
       }),
       create: vi.fn((partial: Partial<T>) => ({
@@ -73,15 +77,20 @@ function createInMemoryHarness() {
           createdAt: entity.createdAt ?? T0,
           updatedAt: entity.updatedAt ?? T0,
         };
-        if (idx >= 0) store[idx] = saved;
-        else store.push(saved);
+        if (idx >= 0) {
+          store[idx] = saved;
+        } else {
+          store.push(saved);
+        }
         return saved;
       }),
       delete: vi.fn(async (where: Record<string, unknown>) => {
         const before = store.length;
         for (let i = store.length - 1; i >= 0; i--) {
           const item = store[i];
-          if (item && matchesWhere(item, where)) store.splice(i, 1);
+          if (item && matchesWhere(item, where)) {
+            store.splice(i, 1);
+          }
         }
         return { affected: before - store.length };
       }),
@@ -103,11 +112,15 @@ function createInMemoryHarness() {
           ) =>
             new Proxy(r, {
               get(target, prop, receiver) {
-                if (prop !== "findOne") return Reflect.get(target, prop, receiver);
+                if (prop !== "findOne") {
+                  return Reflect.get(target, prop, receiver);
+                }
                 return async (opts: FindOpts) => {
                   if (opts.lock?.mode === "pessimistic_write") {
                     const key = `${(target.target as { name: string }).name}:${String(opts.where.id)}`;
-                    while (rowLocks.has(key)) await rowLocks.get(key);
+                    while (rowLocks.has(key)) {
+                      await rowLocks.get(key);
+                    }
                     let release = () => {};
                     rowLocks.set(
                       key,
@@ -133,8 +146,12 @@ function createInMemoryHarness() {
                     values: (values: Partial<InvoicingSettings>) => ({
                       orIgnore: () => ({
                         execute: async () => {
-                          if (t !== InvoicingSettings) throw new Error("unexpected insert");
-                          if (settingsRows.some((r) => r.userId === values.userId)) return {};
+                          if (t !== InvoicingSettings) {
+                            throw new Error("unexpected insert");
+                          }
+                          if (settingsRows.some((r) => r.userId === values.userId)) {
+                            return {};
+                          }
                           await settingsRepo.save(settingsRepo.create(values) as InvoicingSettings);
                           return {};
                         },
@@ -144,15 +161,25 @@ function createInMemoryHarness() {
                 }),
               }),
               getRepository: (t: unknown) => {
-                if (t === InvoicingSettings) return lockAware(settingsRepo);
-                if (t === WorkLogEntry) return lockAware(workLogRepo);
-                if (t === Invoice) return lockAware(invoiceRepo);
-                if (t === TaxRecord) return lockAware(taxRecordRepo);
+                if (t === InvoicingSettings) {
+                  return lockAware(settingsRepo);
+                }
+                if (t === WorkLogEntry) {
+                  return lockAware(workLogRepo);
+                }
+                if (t === Invoice) {
+                  return lockAware(invoiceRepo);
+                }
+                if (t === TaxRecord) {
+                  return lockAware(taxRecordRepo);
+                }
                 throw new Error(`Unknown entity ${String(t)}`);
               },
             });
           } finally {
-            for (const release of held) release();
+            for (const release of held) {
+              release();
+            }
           }
         },
       },
@@ -171,7 +198,9 @@ function createInMemoryHarness() {
                   const row = store.find(
                     (r) => r.id === whereParams.id && r.userId === whereParams.userId,
                   );
-                  if (!row) return { affected: 0 };
+                  if (!row) {
+                    return { affected: 0 };
+                  }
                   if (row.updatedAt.toISOString() === whereParams.expectedVersion) {
                     row.updatedAt = T1;
                     return { affected: 1 };
@@ -192,7 +221,9 @@ function createInMemoryHarness() {
     // Only used by claimVersion when called as createQueryBuilder() or createQueryBuilder("t")
     Object.defineProperty(repo, "createQueryBuilder", {
       value: (alias?: string) => {
-        if (!alias || alias === "t") return attachClaimQb();
+        if (!alias || alias === "t") {
+          return attachClaimQb();
+        }
         throw new Error("Keyset query builder not used in memory repo");
       },
     });

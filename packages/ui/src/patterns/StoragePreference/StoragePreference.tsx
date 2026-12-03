@@ -1,4 +1,5 @@
-import { type FC, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
+import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
 import {
   isOptionalStorageOff,

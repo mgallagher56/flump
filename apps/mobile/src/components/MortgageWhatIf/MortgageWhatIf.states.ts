@@ -3,7 +3,7 @@ import type { MortgageWhatIfProps } from "./MortgageWhatIf";
 const noop = () => {};
 
 /** The home owner's mortgage (personas.ts HOMEOWNER): £186,000 at 4.5% with 218 months left. */
-const SAVED = { loanAmount: 186000, interestRate: 4.5, remainingTerm: 218 / 12, overpayment: 0 };
+const SAVED = { loanAmount: 186_000, interestRate: 4.5, remainingTerm: 218 / 12, overpayment: 0 };
 /** A fixed month, so the table and the fix end do not move with the clock. */
 const TODAY = new Date(2026, 10, 20);
 

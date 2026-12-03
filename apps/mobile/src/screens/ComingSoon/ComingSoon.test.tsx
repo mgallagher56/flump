@@ -1,6 +1,7 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
-import { type Shell, ShellContext } from "../../navigation/shell";
+import { ShellContext } from "../../navigation/shell";
+import type { Shell } from "../../navigation/shell";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { ComingSoon } from "./ComingSoon";
 

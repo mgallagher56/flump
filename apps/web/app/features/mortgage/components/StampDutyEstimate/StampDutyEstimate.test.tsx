@@ -6,11 +6,10 @@ import {
   asksFirstTimeBuyerQuestion,
   estimateStampDuty,
   StampDutyEstimate,
-  type StampDutyEstimateProps,
-  type StampDutyFromEstimate,
   stampDutyFromEstimateFigures,
   stampDutyTaxAnswers,
 } from "./StampDutyEstimate";
+import type { StampDutyEstimateProps, StampDutyFromEstimate } from "./StampDutyEstimate";
 
 const Stateful = (initial: Partial<StampDutyEstimateProps>) => {
   const [propertyPriceGbp, setPrice] = useState<number | null>(initial.propertyPriceGbp ?? null);
@@ -45,7 +44,7 @@ const solvedAt225k = solvePropertyPrice({
 /** SDLT England: £300,000 loan, £4,000 deposit; tax at £300,000 = £5,000, so short by £1,000. */
 const shortAt300k = solvePropertyPrice({
   loanGbp: 300_000,
-  depositGbp: 4_000,
+  depositGbp: 4000,
   jurisdiction: "ENGLAND_NI",
 });
 
@@ -114,7 +113,7 @@ describe("estimateStampDuty", () => {
         jurisdiction: "ENGLAND_NI",
         allFirstTimeBuyersMainHome: false,
       })?.taxGbp,
-    ).toBe(10000);
+    ).toBe(10_000);
   });
 });
 
@@ -144,12 +143,12 @@ describe("stampDutyFromEstimateFigures", () => {
     expect(stampDutyFromEstimateFigures({ low: null, high: null })).toBeNull();
     expect(stampDutyFromEstimateFigures({ low: solvedAt225k, high: null })).toBeNull();
     const range = stampDutyFromEstimateFigures({ low: solvedAt225k, high: solvedAt250k });
-    expect(range?.low.taxGbp).toBe(2_009);
-    expect(range?.high.taxGbp).toBe(2_500);
+    expect(range?.low.taxGbp).toBe(2009);
+    expect(range?.high.taxGbp).toBe(2500);
     expect(range?.highIsShort).toBe(false);
     const short = stampDutyFromEstimateFigures({ low: solvedAt250k, high: shortAt300k });
     // The short end shows the tax at a price equal to the loan: 2,500 + 5% x 50,000 = £5,000.
-    expect(short?.high.taxGbp).toBe(5_000);
+    expect(short?.high.taxGbp).toBe(5000);
     expect(short?.highIsShort).toBe(true);
     expect(short?.lowIsShort).toBe(false);
     expect(range?.lowIsShort).toBe(false);
@@ -220,7 +219,7 @@ describe("StampDutyEstimate with a price from the loan estimate (E39 S1c)", () =
     // Two separate results for one loan, as the engine returns for a single rate.
     const shortAgain = solvePropertyPrice({
       loanGbp: 300_000,
-      depositGbp: 4_000,
+      depositGbp: 4000,
       jurisdiction: "ENGLAND_NI",
     });
     const { unmount } = render(

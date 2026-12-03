@@ -1,10 +1,5 @@
-import {
-  getUkTaxYearContext,
-  type HomeStripBudget,
-  type NetWorthLeftOut,
-  type NetWorthTrend,
-  selectHomeStrip,
-} from "@flump/finance-engine";
+import { getUkTaxYearContext, selectHomeStrip } from "@flump/finance-engine";
+import type { HomeStripBudget, NetWorthLeftOut, NetWorthTrend } from "@flump/finance-engine";
 import {
   Button,
   DELTA_PANEL_COPY,
@@ -19,24 +14,24 @@ import {
   VisuallyHidden,
 } from "@repo/ui";
 import { LayoutGrid, SlidersHorizontal } from "lucide-react";
-import { type FC, type ReactNode, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
 import { NetWorthBasisLine } from "~/features/accounts/components/NetWorthBasisLine";
-import {
-  isCheckInDue,
-  type MonthlyCheckInCardProps,
-} from "~/features/snapshot/components/MonthlyCheckInCard";
+import { isCheckInDue } from "~/features/snapshot/components/MonthlyCheckInCard";
+import type { MonthlyCheckInCardProps } from "~/features/snapshot/components/MonthlyCheckInCard";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
-import { normalizeProfile, type UserProfile, useUserProfile } from "~/hooks/useUserProfile";
+import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
+import type { UserProfile } from "~/hooks/useUserProfile";
 import type { DebtSummary } from "~/utils/debtSummary";
 import {
   ALL_PAGE_KEYS,
-  type AppPageKey,
-  type DashboardWidgetKey,
   DEFAULT_DASHBOARD_WIDGETS,
   DEFAULT_ENABLED_PAGES,
 } from "~/utils/pageConfig";
-import { netWorthDelta, type PriorNetWorth } from "../../netWorthDelta";
+import type { AppPageKey, DashboardWidgetKey } from "~/utils/pageConfig";
+import { netWorthDelta } from "../../netWorthDelta";
+import type { PriorNetWorth } from "../../netWorthDelta";
 import {
   isDefaultSectionOrder,
   orderSections,
@@ -54,7 +49,8 @@ import { MortgageWidget } from "../MortgageWidget";
 import { NetWorthTrendBars } from "../NetWorthTrendBars";
 import { PensionWidget } from "../PensionWidget";
 import { SavingsWidget } from "../SavingsWidget";
-import { SetupChecklist, type SetupChecklistProps } from "../SetupChecklist";
+import { SetupChecklist } from "../SetupChecklist";
+import type { SetupChecklistProps } from "../SetupChecklist";
 import { TaxWidget, taxCardShowsEstimate } from "../TaxWidget";
 import { WidgetVisibilityPanel } from "../WidgetVisibilityPanel";
 import {
@@ -177,10 +173,12 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const [panelOpen, setPanelOpen] = useState(false);
   const [visibilityError, setVisibilityError] = useState<string | null>(null);
   // Optimistic copy of dashboardWidgets while a change is saving, or the whole truth when not saved.
-  const [visibilityOverride, setVisibilityOverride] = useState<DashboardWidgetKey[] | null>(null);
+  const [visibilityOverride, setVisibilityOverride] = useState<Array<DashboardWidgetKey> | null>(
+    null,
+  );
   // The same for dashboardWidgetOrder.
-  const [orderOverride, setOrderOverride] = useState<DashboardWidgetKey[] | null>(null);
-  const [skippedChecklistSteps, setSkippedChecklistSteps] = useState<string[]>([]);
+  const [orderOverride, setOrderOverride] = useState<Array<DashboardWidgetKey> | null>(null);
+  const [skippedChecklistSteps, setSkippedChecklistSteps] = useState<Array<string>>([]);
   const [checklistError, setChecklistError] = useState<string | null>(null);
 
   // An empty budget means what is left over and breathing room are unknown, not zero. The
@@ -214,18 +212,19 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
       : { status: "unknown" };
 
   // Enabled pages according to UserProfile, in the fixed canonical order.
-  const enabledPages = useMemo<AppPageKey[]>(
-    () => (profile.enabledPages as AppPageKey[]) || DEFAULT_ENABLED_PAGES,
+  const enabledPages = useMemo<Array<AppPageKey>>(
+    () => (profile.enabledPages as Array<AppPageKey>) || DEFAULT_ENABLED_PAGES,
     [profile.enabledPages],
   );
   // The user's section order, kept in the profile beside which sections show. Sections the saved
   // order does not name (new ones) go at the end; nothing saved is the default order.
-  const sectionOrder = useMemo<DashboardWidgetKey[]>(
-    () => resolveSectionOrder(orderOverride ?? (profile.dashboardWidgetOrder as string[] | null)),
+  const sectionOrder = useMemo<Array<DashboardWidgetKey>>(
+    () =>
+      resolveSectionOrder(orderOverride ?? (profile.dashboardWidgetOrder as Array<string> | null)),
     [orderOverride, profile.dashboardWidgetOrder],
   );
   // The panel lists sections in the same order the cards are drawn (one shared order).
-  const applicableKeys = useMemo<DashboardWidgetKey[]>(
+  const applicableKeys = useMemo<Array<DashboardWidgetKey>>(
     () =>
       orderSections(
         ALL_PAGE_KEYS.filter((k) => enabledPages.includes(k)),
@@ -236,27 +235,30 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
 
   // Every section the user has chosen to show, including ones for pages that are switched off, so
   // a toggle never drops them from the saved list.
-  const savedWidgets = useMemo<DashboardWidgetKey[]>(
+  const savedWidgets = useMemo<Array<DashboardWidgetKey>>(
     () =>
       visibilityOverride ??
-      ((profile.dashboardWidgets as DashboardWidgetKey[]) || DEFAULT_DASHBOARD_WIDGETS),
+      ((profile.dashboardWidgets as Array<DashboardWidgetKey>) || DEFAULT_DASHBOARD_WIDGETS),
     [visibilityOverride, profile.dashboardWidgets],
   );
   // The chosen sections whose page is switched on: the ones shown.
-  const dashboardWidgets = useMemo<DashboardWidgetKey[]>(
+  const dashboardWidgets = useMemo<Array<DashboardWidgetKey>>(
     () => savedWidgets.filter((k) => enabledPages.includes(k as AppPageKey)),
     [savedWidgets, enabledPages],
   );
 
   // Last list the backend confirmed (or, when not persisting, the last local choice). Used as the
   // revert target so a failed save never resurrects state from before an earlier successful one.
-  const confirmedRef = useRef<DashboardWidgetKey[] | null>(null);
+  const confirmedRef = useRef<Array<DashboardWidgetKey> | null>(null);
   const saveSeqRef = useRef(0);
 
   const handleToggleWidget = async (key: DashboardWidgetKey) => {
     const shown = new Set(savedWidgets);
-    if (shown.has(key)) shown.delete(key);
-    else shown.add(key);
+    if (shown.has(key)) {
+      shown.delete(key);
+    } else {
+      shown.add(key);
+    }
     // Canonical order; entries for switched-off pages are kept, not dropped.
     const next = ALL_PAGE_KEYS.filter((k) => shown.has(k));
     const seq = ++saveSeqRef.current;
@@ -272,25 +274,31 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
       await updateProfile({ dashboardWidgets: next });
       confirmedRef.current = next;
       // A newer toggle owns the override now; otherwise the saved profile is the truth again.
-      if (seq === saveSeqRef.current && !userProfile) setVisibilityOverride(null);
+      if (seq === saveSeqRef.current && !userProfile) {
+        setVisibilityOverride(null);
+      }
     } catch {
-      if (seq !== saveSeqRef.current) return;
+      if (seq !== saveSeqRef.current) {
+        return;
+      }
       setVisibilityOverride(confirmedRef.current);
       setVisibilityError("We could not save that change. Your dashboard is unchanged. Try again.");
     }
   };
 
-  const confirmedOrderRef = useRef<DashboardWidgetKey[] | null>(null);
+  const confirmedOrderRef = useRef<Array<DashboardWidgetKey> | null>(null);
   const orderSeqRef = useRef(0);
 
   /**
    * Saves a new order. Only dashboardWidgetOrder is written, as the full order (hidden sections
    * keep their place), or `[]` for the default order. Optimistic, reverted on failure.
    */
-  const saveOrder = async (next: DashboardWidgetKey[]) => {
+  const saveOrder = async (next: Array<DashboardWidgetKey>) => {
     const saved = isDefaultSectionOrder(next) ? [] : next;
     const seq = ++orderSeqRef.current;
-    if (confirmedOrderRef.current === null) confirmedOrderRef.current = sectionOrder;
+    if (confirmedOrderRef.current === null) {
+      confirmedOrderRef.current = sectionOrder;
+    }
     setVisibilityError(null);
     setOrderOverride(saved);
     if (!persistVisibility) {
@@ -300,9 +308,13 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
     try {
       await updateProfile({ dashboardWidgetOrder: saved });
       confirmedOrderRef.current = saved;
-      if (seq === orderSeqRef.current && !userProfile) setOrderOverride(null);
+      if (seq === orderSeqRef.current && !userProfile) {
+        setOrderOverride(null);
+      }
     } catch {
-      if (seq !== orderSeqRef.current) return;
+      if (seq !== orderSeqRef.current) {
+        return;
+      }
       setOrderOverride(confirmedOrderRef.current);
       setVisibilityError("We could not save that change. Your dashboard is unchanged. Try again.");
     }
@@ -312,7 +324,9 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const handleMoveSection = (key: DashboardWidgetKey, offset: -1 | 1) => {
     const neighbourIndex = applicableKeys.indexOf(key) + offset;
     const neighbour = applicableKeys[neighbourIndex];
-    if (!neighbour) return;
+    if (!neighbour) {
+      return;
+    }
     // Swap with the neighbour the panel shows, even if a switched-off page sits between them.
     const next = [...sectionOrder];
     const a = next.indexOf(key);
@@ -332,7 +346,9 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const handleSkipChecklistStep = async (stepKey: string) => {
     setChecklistError(null);
     setSkippedChecklistSteps((prev) => (prev.includes(stepKey) ? prev : [...prev, stepKey]));
-    if (!persistVisibility || !markChecklistStep) return;
+    if (!persistVisibility || !markChecklistStep) {
+      return;
+    }
     try {
       await markChecklistStep(stepKey, true);
     } catch {
@@ -388,7 +404,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   // so the label survives alongside the delta (the hero has room for a delta or a sub-line only).
   // Net worth choices: what the figure leaves out. The home estimate is in the label only while
   // property counts.
-  const leftOut: NetWorthLeftOut[] =
+  const leftOut: Array<NetWorthLeftOut> =
     hasAccounts && Array.isArray(accountsData?.leftOut) ? accountsData.leftOut : [];
   const homeCounted = homeEstimate !== null && homeEstimate > 0 && !leftOut.includes("property");
   const heroLabel = homeCounted ? HERO_LABEL_WITH_HOME : HERO_LABEL;

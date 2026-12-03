@@ -1,12 +1,14 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { BUDGET_HOUSING_CATEGORY } from "../../budget-entry-names.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
-import { type Figure, figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
+import { figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import type { MissingKey } from "../input.js";
 import { budgetRowMonthly, DEBT_CATEGORY, SAVINGS_CATEGORY } from "./budget-totals.js";
 import { essentialCommitments } from "./commitments.js";
 import type { HousingPayment } from "./housing-cost.js";
-import { ESTIMATED_MINIMUMS_NOTE, type SafeToSpend } from "./safe-to-spend.js";
+import { ESTIMATED_MINIMUMS_NOTE } from "./safe-to-spend.js";
+import type { SafeToSpend } from "./safe-to-spend.js";
 import type { TakeHome } from "./take-home.js";
 
 /**
@@ -47,7 +49,7 @@ export interface SelectHousingRoomOptions {
 
 export interface HousingRoomPictureInput {
   takeHome: Figure<TakeHome>;
-  budgetRows: readonly BudgetEntryItem[];
+  budgetRows: ReadonlyArray<BudgetEntryItem>;
   safeToSpend?: Figure<SafeToSpend>;
   housingPayment?: HousingPayment | null;
 }
@@ -103,7 +105,9 @@ export function selectHousingRoom(
   let hasEssentials = false;
 
   for (const row of picture.budgetRows) {
-    if (row.isIncome || row.notSet) continue;
+    if (row.isIncome || row.notSet) {
+      continue;
+    }
     const monthly = budgetRowMonthly(row);
     if (row.category === SAVINGS_CATEGORY) {
       plannedSavings += monthly;
@@ -154,8 +158,12 @@ export function selectHousingRoom(
   const includeOtherSpending = options.includeOtherSpending === true;
 
   let monthly = takeHomeMonthly - essentialsRounded - debtCommitment;
-  if (includeSavings) monthly -= savingsRounded;
-  if (includeOtherSpending) monthly -= otherRounded;
+  if (includeSavings) {
+    monthly -= savingsRounded;
+  }
+  if (includeOtherSpending) {
+    monthly -= otherRounded;
+  }
 
   const assumptions = [...(picture.takeHome.assumptions ?? [])];
   if (minimumsEstimated && debtCommitment === accountMinimums) {

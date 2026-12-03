@@ -5,7 +5,8 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
-import { parseColor, type Rgb } from "./contrast.js";
+import { parseColor } from "./contrast.js";
+import type { Rgb } from "./contrast.js";
 import {
   durations,
   easings,
@@ -17,7 +18,9 @@ import {
 
 const ms = (v: string) => {
   const m = /^(\d+)ms$/.exec(v);
-  if (!m) throw new Error(`not a duration in ms: ${v}`);
+  if (!m) {
+    throw new Error(`not a duration in ms: ${v}`);
+  }
   return Number(m[1]);
 };
 
@@ -44,7 +47,9 @@ describe("marketing calm scale (STYLE-GUIDE 11, UX-GUIDELINES M2)", () => {
   it("glide is no longer than any other movement on the scale (stagger is a gap, not a movement)", () => {
     const glide = ms(marketingDurations.glide.value);
     for (const [key, token] of Object.entries(marketingDurations)) {
-      if (key === "stagger" || key === "glide") continue;
+      if (key === "stagger" || key === "glide") {
+        continue;
+      }
       expect(glide, key).toBeLessThanOrEqual(ms(token.value));
     }
   });
@@ -82,7 +87,10 @@ describe("marketing calm scale (STYLE-GUIDE 11, UX-GUIDELINES M2)", () => {
 });
 
 type Tree = { [key: string]: unknown };
-const leaves = (tree: Tree, trail: string[] = []): [string, { base: string; _dark: string }][] =>
+const leaves = (
+  tree: Tree,
+  trail: Array<string> = [],
+): Array<[string, { base: string; _dark: string }]> =>
   Object.entries(tree).flatMap(([k, v]) => {
     const node = v as Tree;
     return "value" in node
@@ -132,7 +140,9 @@ const spread = ([r, g, b]: Rgb) => Math.max(r, g, b) - Math.min(r, g, b);
 function hue([r, g, b]: Rgb): number {
   const max = Math.max(r, g, b);
   const d = spread([r, g, b]);
-  if (d === 0) return 0;
+  if (d === 0) {
+    return 0;
+  }
   const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return (h * 60 + 360) % 360;
 }
@@ -170,7 +180,9 @@ describe("card materials are neutral (STYLE-GUIDE 2.7: no violet or rose)", () =
     for (const [key, v] of material) {
       for (const raw of [v.base, v._dark]) {
         expect(raw, key).not.toMatch(/orb|tint|chart|accent|purple|pink|series/);
-        if (raw.startsWith("{")) expect(Object.keys(RESOLVED), key).toContain(raw);
+        if (raw.startsWith("{")) {
+          expect(Object.keys(RESOLVED), key).toContain(raw);
+        }
       }
     }
   });
@@ -194,7 +206,9 @@ describe("card materials are neutral (STYLE-GUIDE 2.7: no violet or rose)", () =
     for (const [key, v] of material) {
       for (const raw of [v.base, v._dark]) {
         const colour = parseColor(RESOLVED[raw] ?? raw).rgb;
-        if (spread(colour) < 6) continue; // a grey has no hue to speak of
+        if (spread(colour) < 6) {
+          continue;
+        } // a grey has no hue to speak of
         const h = hue(colour);
         expect(VIOLET_ROSE(h), `${key} ${raw} hue ${h.toFixed(0)}`).toBe(false);
       }

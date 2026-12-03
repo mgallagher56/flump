@@ -21,7 +21,7 @@ const employee = (annualSalary: number | null): ProfileFacts => ({
   isSalarySacrifice: false,
 });
 
-const selfEmployed: ProfileFacts = { ...employee(40000), employmentType: "self-employed" };
+const selfEmployed: ProfileFacts = { ...employee(40_000), employmentType: "self-employed" };
 
 let n = 0;
 const annual = (
@@ -44,24 +44,26 @@ const annual = (
 const rent = (amount: number) => annual("rental", "income", "rental_income", amount);
 const repairs = (amount: number) => annual("rental", "expense", "repairs_maintenance", amount);
 
-function amount(facts: ProfileFacts, records: TaxRecord[]): number {
+function amount(facts: ProfileFacts, records: Array<TaxRecord>): number {
   const fig = selectEstimatedTaxDue(facts, records, { taxYear: Y });
-  if (fig.status !== "known") throw new Error(`expected known: ${JSON.stringify(fig)}`);
+  if (fig.status !== "known") {
+    throw new Error(`expected known: ${JSON.stringify(fig)}`);
+  }
   return fig.value.amount;
 }
 
 describe("selectEstimatedTaxDue (C-11)", () => {
   it("typical rental: 30,000 salary, 10,000 rental profit all in the basic band = 2,000", () => {
-    expect(amount(employee(30000), [rent(12000), repairs(2000)])).toBe(2000);
+    expect(amount(employee(30_000), [rent(12_000), repairs(2000)])).toBe(2000);
   });
 
   it("rental pushing into the higher rate: 60,000 salary, 10,000 profit at 40% = 4,000", () => {
-    expect(amount(employee(60000), [rent(12000), repairs(2000)])).toBe(4000);
+    expect(amount(employee(60_000), [rent(12_000), repairs(2000)])).toBe(4000);
   });
 
   it("self-employed: 25,000 profit; 12,430 x 20% + 12,430 x 6% Class 4 = 3,232", () => {
     const records = [
-      annual("self-employed", "income", "self_employed_income", 30000),
+      annual("self-employed", "income", "self_employed_income", 30_000),
       annual("self-employed", "expense", "office_costs", 5000),
     ];
     // The self-employed profile salary is trading income, not PAYE pay, so it is not added.
@@ -72,59 +74,61 @@ describe("selectEstimatedTaxDue (C-11)", () => {
     // 40,000 less the 1,000 trading allowance = 39,000 profit. (39,000 - 12,570) = 26,430 at 20%
     // = 5,286, plus Class 4 26,430 at 6% = 1,585.80. 6,871.80 rounds to 6,872.
     expect(
-      amount(selfEmployed, [annual("self-employed", "income", "self_employed_income", 40000)]),
+      amount(selfEmployed, [annual("self-employed", "income", "self_employed_income", 40_000)]),
     ).toBe(6872);
   });
 
   it("is unknown for a self-employed user whose trading income is not logged (never a known 0)", () => {
     // A 40,000 profile figure with only a 10,000 rental record: the trading income decides the
     // band the rent falls in, and the profile figure may be turnover, not profit.
-    expect(selectEstimatedTaxDue(selfEmployed, [rent(10000)], { taxYear: Y })).toEqual({
+    expect(selectEstimatedTaxDue(selfEmployed, [rent(10_000)], { taxYear: Y })).toEqual({
       status: "unknown",
       missing: ["selfEmploymentRecords"],
       reason: "not-set",
     });
     const noSaved = { ...selfEmployed, annualSalary: null };
-    expect(selectEstimatedTaxDue(noSaved, [rent(10000)], { taxYear: Y }).status).toBe("unknown");
+    expect(selectEstimatedTaxDue(noSaved, [rent(10_000)], { taxYear: Y }).status).toBe("unknown");
   });
 
   it("a self-employed user with a saved income of 0 and only rent is estimated on the rent", () => {
     const none = { ...selfEmployed, annualSalary: 0 };
     // 20,000 rent less the 1,000 property allowance: 6,430 above the personal allowance at 20% = 1,286.
-    expect(amount(none, [rent(20000)])).toBe(1286);
+    expect(amount(none, [rent(20_000)])).toBe(1286);
   });
 
   it("is a known 0 below the allowance: 10,000 self-employed profit", () => {
     expect(
-      amount(selfEmployed, [annual("self-employed", "income", "self_employed_income", 10000)]),
+      amount(selfEmployed, [annual("self-employed", "income", "self_employed_income", 10_000)]),
     ).toBe(0);
   });
 
   it("is a known 0 for a rental loss (expenses above rent)", () => {
-    expect(amount(employee(30000), [rent(5000), repairs(8000)])).toBe(0);
+    expect(amount(employee(30_000), [rent(5000), repairs(8000)])).toBe(0);
   });
 
   it("is a known 0 for savings interest inside the 1,000 personal savings allowance", () => {
-    expect(amount(employee(30000), [annual("savings", "income", "savings_interest", 800)])).toBe(0);
+    expect(amount(employee(30_000), [annual("savings", "income", "savings_interest", 800)])).toBe(
+      0,
+    );
   });
 
   it("is unknown with no records, and with PAYE-only or ISA-only records", () => {
     const unknown = { status: "unknown", missing: ["untaxedIncomeRecords"], reason: "not-set" };
-    expect(selectEstimatedTaxDue(employee(30000), [], { taxYear: Y })).toEqual(unknown);
-    expect(selectEstimatedTaxDue(employee(30000), null, { taxYear: Y })).toEqual(unknown);
+    expect(selectEstimatedTaxDue(employee(30_000), [], { taxYear: Y })).toEqual(unknown);
+    expect(selectEstimatedTaxDue(employee(30_000), null, { taxYear: Y })).toEqual(unknown);
     const payeOnly = [annual("paye", "income", "paye_bonus", 5000)];
-    expect(selectEstimatedTaxDue(employee(30000), payeOnly, { taxYear: Y })).toEqual(unknown);
+    expect(selectEstimatedTaxDue(employee(30_000), payeOnly, { taxYear: Y })).toEqual(unknown);
     const isaOnly = [annual("savings", "income", "isa_interest", 900)];
-    expect(selectEstimatedTaxDue(employee(30000), isaOnly, { taxYear: Y })).toEqual(unknown);
+    expect(selectEstimatedTaxDue(employee(30_000), isaOnly, { taxYear: Y })).toEqual(unknown);
   });
 
   it("ignores records from other tax years", () => {
-    const old = { ...rent(12000), date: "2024-05-01", endDate: "2025-04-05" };
-    expect(selectEstimatedTaxDue(employee(30000), [old], { taxYear: Y }).status).toBe("unknown");
+    const old = { ...rent(12_000), date: "2024-05-01", endDate: "2025-04-05" };
+    expect(selectEstimatedTaxDue(employee(30_000), [old], { taxYear: Y }).status).toBe("unknown");
   });
 
   it("is unknown for an employee with no saved salary (the band depends on it)", () => {
-    expect(selectEstimatedTaxDue(employee(null), [rent(12000)], { taxYear: Y })).toEqual({
+    expect(selectEstimatedTaxDue(employee(null), [rent(12_000)], { taxYear: Y })).toEqual({
       status: "unknown",
       missing: ["annualSalary"],
       reason: "not-set",
@@ -136,9 +140,9 @@ describe("selectEstimatedTaxDue (C-11)", () => {
   it("an employee with only a legacy salary record: unknown before the migration", () => {
     // Profile salary empty, one yearly paye_salary record of 30,000. The record is left out, so
     // the salary is not set and the estimate names it (it used to be worked from the record).
-    const logged = annual("paye", "income", "paye_salary", 30000);
+    const logged = annual("paye", "income", "paye_salary", 30_000);
     expect(
-      selectEstimatedTaxDue(employee(null), [logged, rent(12000), repairs(2000)], { taxYear: Y }),
+      selectEstimatedTaxDue(employee(null), [logged, rent(12_000), repairs(2000)], { taxYear: Y }),
     ).toEqual({ status: "unknown", missing: ["annualSalary"], reason: "not-set" });
   });
 
@@ -146,7 +150,7 @@ describe("selectEstimatedTaxDue (C-11)", () => {
     // Rental profit 12,000 - 2,000 = 10,000. Salary 30,000 uses the 12,570 allowance, so the
     // basic band runs to 50,270 and 30,000 + 10,000 = 40,000 sits inside it: 10,000 x 20% = £2,000.
     // That is the figure the record gave before, so this employee sees no change.
-    expect(amount(employee(30000), [rent(12000), repairs(2000)])).toBe(2000);
+    expect(amount(employee(30_000), [rent(12_000), repairs(2000)])).toBe(2000);
   });
 
   it("a legacy record no longer replaces a saved salary (SA-6)", () => {
@@ -154,9 +158,9 @@ describe("selectEstimatedTaxDue (C-11)", () => {
     // 10,000 (the costs beat the 1,000 property allowance). Before: 40,000 + 10,000 = 50,000 <
     // 50,270, so 10,000 x 20% = £2,000. Now the saved 58,000 counts: all 10,000 is above 50,270,
     // so 10,000 x 40% = £4,000.
-    const logged = annual("paye", "income", "paye_salary", 40000);
-    expect(amount(employee(58000), [logged, rent(12000), repairs(2000)])).toBe(4000);
-    expect(amount(employee(40000), [rent(12000), repairs(2000)])).toBe(2000);
+    const logged = annual("paye", "income", "paye_salary", 40_000);
+    expect(amount(employee(58_000), [logged, rent(12_000), repairs(2000)])).toBe(4000);
+    expect(amount(employee(40_000), [rent(12_000), repairs(2000)])).toBe(2000);
   });
 
   it("applies the rental property account's share (decision 6)", () => {
@@ -168,7 +172,7 @@ describe("selectEstimatedTaxDue (C-11)", () => {
       ownership: "joint",
       sharePercent: 50,
     };
-    const fig = selectEstimatedTaxDue(employee(30000), [rent(12000), repairs(2000)], {
+    const fig = selectEstimatedTaxDue(employee(30_000), [rent(12_000), repairs(2000)], {
       taxYear: Y,
       accounts: [flat],
     });
@@ -179,28 +183,32 @@ describe("selectEstimatedTaxDue (C-11)", () => {
     // Salary 30,000, rent 5,000, 2026/27. Taxable income before the rent 17,430, so the rent sits
     // in the Scottish intermediate band (16,956 to 31,092) at 21%. With the 1,000 property
     // allowance (no costs recorded): 4,000 x 21% = 840. England bands gave 4,000 x 20% = 800.
-    const fig = selectEstimatedTaxDue({ ...employee(30000), taxRegion: "SCOTLAND" }, [rent(5000)], {
-      taxYear: Y,
-    });
+    const fig = selectEstimatedTaxDue(
+      { ...employee(30_000), taxRegion: "SCOTLAND" },
+      [rent(5000)],
+      {
+        taxYear: Y,
+      },
+    );
     expect(fig.status === "known" && fig.value.amount).toBe(840);
     expect(fig.status === "known" ? (fig.assumptions ?? []) : null).toEqual([]);
   });
 
   it("is unknown for an unsupported tax year", () => {
     expect(
-      selectEstimatedTaxDue(employee(30000), [rent(1)], { taxYear: "1999/00" as never }),
+      selectEstimatedTaxDue(employee(30_000), [rent(1)], { taxYear: "1999/00" as never }),
     ).toEqual({ status: "unknown", missing: [], reason: "unsupported-year" });
   });
 
   it("is on the picture, built from the input's tax records", () => {
     const picture = buildFinancialPicture(
       {
-        profile: employee(30000),
+        profile: employee(30_000),
         netWorthBasis: DEFAULT_NET_WORTH_BASIS,
         accounts: [],
         details: [],
         budget: [],
-        taxRecords: [rent(12000), repairs(2000)],
+        taxRecords: [rent(12_000), repairs(2000)],
       },
       { taxYear: Y },
     );
@@ -215,29 +223,33 @@ describe("selectEstimatedTaxDue: untaxed income and provenance", () => {
     // Gross amounts, not profit: 12,000 rent + 8,000 trading income + 1,500 interest + 600
     // dividends = 22,100.
     const fig = selectEstimatedTaxDue(
-      employee(30000),
+      employee(30_000),
       [
-        rent(12000),
+        rent(12_000),
         annual("self-employed", "income", "self_employed_income", 8000),
         annual("savings", "income", "savings_interest", 1500),
         annual("savings", "income", "dividend_income", 600),
       ],
       { taxYear: Y },
     );
-    expect(fig.status === "known" && fig.value.untaxedIncome).toBe(22100);
+    expect(fig.status === "known" && fig.value.untaxedIncome).toBe(22_100);
   });
 
   it("is derived with no assumptions for an English taxpayer", () => {
-    const fig = selectEstimatedTaxDue(employee(30000), [rent(5000)], { taxYear: Y });
+    const fig = selectEstimatedTaxDue(employee(30_000), [rent(5000)], { taxYear: Y });
     expect(fig.status).toBe("known");
     expect(fig.status === "known" && fig.provenance).toBe("derived");
     expect(fig.status === "known" && fig.assumptions).toBeUndefined();
   });
 
   it("is derived, not an assumption, for a Scottish taxpayer: Scottish bands are used (slice 7)", () => {
-    const fig = selectEstimatedTaxDue({ ...employee(30000), taxRegion: "SCOTLAND" }, [rent(5000)], {
-      taxYear: Y,
-    });
+    const fig = selectEstimatedTaxDue(
+      { ...employee(30_000), taxRegion: "SCOTLAND" },
+      [rent(5000)],
+      {
+        taxYear: Y,
+      },
+    );
     expect(fig.status === "known" && fig.provenance).toBe("derived");
   });
 });

@@ -8,8 +8,10 @@ import type { TokenResult, WorkosClient } from "../data/workos";
 import { readQuery } from "./authorizeUrl";
 import { offlineAwareAccessToken } from "./offlineAccess";
 import type { PkceCrypto } from "./pkce";
-import { type AccountCheck, type BrowserResult, createSession, type SessionDeps } from "./session";
-import { OWNER_UNAVAILABLE, type TokenStore } from "./tokenStore";
+import { createSession } from "./session";
+import type { AccountCheck, BrowserResult, SessionDeps } from "./session";
+import { OWNER_UNAVAILABLE } from "./tokenStore";
+import type { TokenStore } from "./tokenStore";
 
 const config = {
   authBaseUrl: "https://auth.test.invalid",
@@ -43,7 +45,7 @@ function harness(stored: string | null = null) {
       return true;
     }),
   };
-  const order: string[] = [];
+  const order: Array<string> = [];
   const clearCache = jest.fn(async () => {
     order.push("clearCache");
   });
@@ -103,7 +105,7 @@ describe("the offline cache is forgotten", () => {
   it("on sign-out, after the tokens and before the signed-out screen, with no network needed", async () => {
     const h = harness("r_stored");
     const session = await offlineSession(h);
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     session.subscribe((s) => seen.push(s.status));
     h.clearCache.mockImplementation(async () => {
       expect(h.tokens.clear).toHaveBeenCalled();
@@ -183,7 +185,7 @@ describe("quiet reconnect from restoredOffline", () => {
   it("signs in again without a loading state once Flump answers", async () => {
     const h = harness("r_stored");
     const session = await offlineSession(h);
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     session.subscribe((s) => seen.push(s.status));
     await session.reconnect();
     expect(seen).toEqual(["signedIn"]);
@@ -304,7 +306,7 @@ describe("quiet reconnect from restoredOffline", () => {
 describe("the cache owner", () => {
   it("is saved as a SHA-256 of the sub (base64url), never the raw sub, when tokens are adopted", async () => {
     const h = harness("r_stored");
-    const owners: string[] = [];
+    const owners: Array<string> = [];
     h.tokens.saveOwner = jest.fn(async (owner: string) => {
       owners.push(owner);
     });
@@ -321,7 +323,7 @@ describe("the cache owner", () => {
   it("a token naming nobody saves an empty owner, which reads as none", async () => {
     const h = harness("r_stored");
     h.refresh.mockResolvedValueOnce(ok({ accessToken: "not-a-jwt", refreshToken: "r_odd" }));
-    const owners: string[] = [];
+    const owners: Array<string> = [];
     h.tokens.saveOwner = jest.fn(async (owner: string) => {
       owners.push(owner);
     });
@@ -414,7 +416,9 @@ describe("the connection drops while signed in (E12 S7 follow-up)", () => {
     // A 401 while signed in starts a refresh; the drop comes before WorkOS answers.
     const refreshing = session.refresh();
     // The store is read first; wait until WorkOS has been asked.
-    while (h.refresh.mock.calls.length < 2) await Promise.resolve();
+    while (h.refresh.mock.calls.length < 2) {
+      await Promise.resolve();
+    }
     session.connectionLost();
     const fresh = tokensFor("user_a");
     answer(ok(fresh));
@@ -436,7 +440,9 @@ describe("the connection drops while signed in (E12 S7 follow-up)", () => {
         }),
     );
     void session.refresh();
-    while (h.refresh.mock.calls.length < 2) await Promise.resolve();
+    while (h.refresh.mock.calls.length < 2) {
+      await Promise.resolve();
+    }
     session.connectionLost();
     // The account check asks for a token as the real API client does: through the offline door.
     h.account.mockImplementation(async () => {

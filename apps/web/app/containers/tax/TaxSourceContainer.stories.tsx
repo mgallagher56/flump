@@ -33,7 +33,7 @@ const record = (
     updatedAt: `${date}T00:00:00Z`,
   }) as TaxRecord;
 
-const records: TaxRecord[] = [
+const records: Array<TaxRecord> = [
   record(
     "s1",
     "Design work",
@@ -69,7 +69,7 @@ const records: TaxRecord[] = [
 ];
 
 const userProfile = {
-  annualSalary: 52000,
+  annualSalary: 52_000,
   propertyOwnershipShare: 50,
   country: "GB",
   enabledPages: ["accounts", "budget", "tax"],

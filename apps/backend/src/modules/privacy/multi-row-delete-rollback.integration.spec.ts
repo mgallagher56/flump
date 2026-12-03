@@ -1,7 +1,8 @@
 import "reflect-metadata";
 import { Logger } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import {
   afterAll,
   afterEach,
@@ -68,7 +69,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     afterAll(async () => {
       process.env.NODE_ENV = savedNodeEnv;
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
     beforeEach(async () => {
@@ -124,7 +127,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await m.save(
         m.create(BudgetEntry, { userId, category: "housing", name: "rent", amount: 900 }),
       );
-      await m.save(m.create(UserProfile, { userId, firstName: "Test", annualSalary: 50000 }));
+      await m.save(m.create(UserProfile, { userId, firstName: "Test", annualSalary: 50_000 }));
       return { connectionId: connection.id, accountId: account.id };
     };
 
@@ -197,7 +200,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
       expect(await snapshot(PERSON_A)).toEqual(before);
       const profile = await ds.getRepository(UserProfile).findOneByOrFail({ userId: PERSON_A });
-      expect(Number(profile.annualSalary)).toBe(50000);
+      expect(Number(profile.annualSalary)).toBe(50_000);
     });
 
     it("the same reset without the failure clears the rows, so the rollback above is real", async () => {

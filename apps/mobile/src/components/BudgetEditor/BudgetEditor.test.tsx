@@ -1,7 +1,8 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { BudgetEditor, type BudgetEditorProps } from "./BudgetEditor";
+import { BudgetEditor } from "./BudgetEditor";
+import type { BudgetEditorProps } from "./BudgetEditor";
 import { budgetEditorStates } from "./BudgetEditor.states";
 
 const draw = (props: BudgetEditorProps) =>

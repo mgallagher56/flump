@@ -1,13 +1,11 @@
 import { dark, light, sizes } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import {
-  parseWholeNumberInput,
-  WholeNumberInput,
-  type WholeNumberInputProps,
-} from "./WholeNumberInput";
+import { parseWholeNumberInput, WholeNumberInput } from "./WholeNumberInput";
+import type { WholeNumberInputProps } from "./WholeNumberInput";
 import { wholeNumberInputStates } from "./WholeNumberInput.states";
 
 const LABEL = "Years left";

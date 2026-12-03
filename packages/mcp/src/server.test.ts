@@ -1,7 +1,8 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { type CreateMcpServerOptions, createFlumpMcpServer } from "./server.js";
+import { createFlumpMcpServer } from "./server.js";
+import type { CreateMcpServerOptions } from "./server.js";
 import { TEST_TOKEN } from "./testing/client.js";
 import { createFakeProvider } from "./testing/fake-provider.js";
 import { emptyUser } from "./testing/personas.js";
@@ -21,7 +22,7 @@ async function connect(options: Partial<CreateMcpServerOptions>) {
 
 describe("createFlumpMcpServer", () => {
   it("passes the host's argument fingerprint to the tool audit rows", async () => {
-    const events: McpAuditEvent[] = [];
+    const events: Array<McpAuditEvent> = [];
     const client = await connect({
       audit: (e) => void events.push(e),
       fingerprintArgs: () => "fp-1",

@@ -1,5 +1,7 @@
-import { type FC, type ReactNode, useState } from "react";
-import { INITIAL_VALUES, type OnboardingValues } from "./types";
+import { useState } from "react";
+import type { FC, ReactNode } from "react";
+import { INITIAL_VALUES } from "./types";
+import type { OnboardingValues } from "./types";
 
 /** Story and test support: holds the values so controlled steps behave as they do in the flow. */
 export const StepHarness: FC<{

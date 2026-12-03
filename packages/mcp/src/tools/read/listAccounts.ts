@@ -1,4 +1,5 @@
-import { MCP_NOTICE, type RawAccount } from "@flump/finance-engine";
+import { MCP_NOTICE } from "@flump/finance-engine";
+import type { RawAccount } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import {
@@ -6,9 +7,9 @@ import {
   ASK_NO_ACCOUNTS,
   capMissing,
   loadReadModel,
-  type Missing,
   round2,
 } from "./common.js";
+import type { Missing } from "./common.js";
 
 const CATEGORIES = ACCOUNT_CATEGORIES;
 
@@ -64,8 +65,10 @@ export const listAccounts = defineFlumpTool({
   maxTokens: 1500,
   async handler({ category }, ctx) {
     const m = await loadReadModel(ctx);
-    const missing: Missing[] = [];
-    if (m.accounts.length === 0) missing.push(ASK_NO_ACCOUNTS);
+    const missing: Array<Missing> = [];
+    if (m.accounts.length === 0) {
+      missing.push(ASK_NO_ACCOUNTS);
+    }
     const refs = new Map(m.accounts.map((a) => [m.idOf("acc", a.id), m.refOf(a)]));
     const stored = new Map((m.raw.accounts ?? []).map((a) => [String(a.id), a]));
     const rows = m.accounts
@@ -91,7 +94,7 @@ export const listAccounts = defineFlumpTool({
           : {}),
       }));
     const unknownDebt = rows.filter((r) => r.aprStatus === "unknown");
-    const debtMissing: Missing[] = [];
+    const debtMissing: Array<Missing> = [];
     for (const r of unknownDebt) {
       debtMissing.push({
         field: `accounts.${r.id}.interestRatePct`,

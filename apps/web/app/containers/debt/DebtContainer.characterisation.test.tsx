@@ -64,7 +64,7 @@ const budgetRow = (overrides: Partial<BudgetEntry>): BudgetEntry => {
 const RENTER = {
   profile: {
     employmentType: "employed",
-    annualSalary: 32000,
+    annualSalary: 32_000,
     monthlyTakeHome: 2085,
     taxRegion: "ENGLAND",
     studentLoanPlans: ["PLAN_2"],
@@ -96,11 +96,11 @@ const RENTER = {
       id: "r-student",
       name: "Student loan",
       type: "Student Loan",
-      balance: -38500,
+      balance: -38_500,
       interestRate: 6.2,
       studentLoanPlan: "PLAN_2",
     },
-  ] as Row[],
+  ] as Array<Row>,
   budget: [
     budgetRow({ name: "Salary after tax", category: "income", amount: 2085, isIncome: true }),
     budgetRow({ name: "Rent", category: "housing", amount: 950, isEssential: true }),
@@ -121,7 +121,7 @@ const RENTER = {
 const HOMEOWNER = {
   profile: {
     employmentType: "employed",
-    annualSalary: 58000,
+    annualSalary: 58_000,
     monthlyTakeHome: 3450,
     taxRegion: "ENGLAND",
     studentLoanPlans: [],
@@ -135,12 +135,12 @@ const HOMEOWNER = {
   },
   accounts: [
     { id: "h-current", name: "Current account", type: "Current", balance: 3400 },
-    { id: "h-home", name: "Home", type: "Property", balance: 310000 },
+    { id: "h-home", name: "Home", type: "Property", balance: 310_000 },
     {
       id: "h-mortgage",
       name: "Residential mortgage",
       type: "Mortgage",
-      balance: -186000,
+      balance: -186_000,
       interestRate: 4.5,
       termMonths: 218,
       monthlyContribution: 1250,
@@ -163,7 +163,7 @@ const HOMEOWNER = {
       interestRate: 22.9,
       monthlyContribution: 40,
     },
-  ] as Row[],
+  ] as Array<Row>,
   budget: [
     budgetRow({ name: "Salary after tax", category: "income", amount: 3450, isIncome: true }),
     budgetRow({ name: "Mortgage payment", category: "housing", amount: 1250, isEssential: true }),
@@ -179,7 +179,7 @@ const HOMEOWNER = {
 const EVERYTHING = {
   profile: {
     employmentType: "employed",
-    annualSalary: 74000,
+    annualSalary: 74_000,
     monthlyTakeHome: 4310,
     taxRegion: "ENGLAND",
     studentLoanPlans: ["PLAN_1"],
@@ -201,7 +201,7 @@ const EVERYTHING = {
       id: "e-mortgage",
       name: "Residential mortgage",
       type: "Mortgage",
-      balance: -312000,
+      balance: -312_000,
       interestRate: 4.2,
       termMonths: 240,
       monthlyContribution: 1924,
@@ -220,7 +220,7 @@ const EVERYTHING = {
       id: "e-car",
       name: "Car finance",
       type: "Loan",
-      balance: -14300,
+      balance: -14_300,
       interestRate: 6.9,
       monthlyContribution: 395,
       termMonths: 40,
@@ -233,7 +233,7 @@ const EVERYTHING = {
       interestRate: 4.3,
       studentLoanPlan: "PLAN_1",
     },
-  ] as Row[],
+  ] as Array<Row>,
   budget: [
     budgetRow({ name: "Salary after tax", category: "income", amount: 4310, isIncome: true }),
     budgetRow({ name: "Self-employed work", category: "income", amount: 1100, isIncome: true }),
@@ -247,8 +247,8 @@ const EVERYTHING = {
 
 interface Household {
   profile?: Row;
-  accounts: Row[];
-  budget?: BudgetEntry[];
+  accounts: Array<Row>;
+  budget?: Array<BudgetEntry>;
 }
 
 /** The loader's answer for these rows, through web's own loader path. */
@@ -304,7 +304,9 @@ function whatIf(household: Household, extra: number, snowball = false) {
       target: { value: String(extra) },
     });
   }
-  if (snowball) fireEvent.mouseDown(screen.getByRole("tab", { name: "Smallest balance first" }));
+  if (snowball) {
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Smallest balance first" }));
+  }
   act(() => {
     vi.advanceTimersByTime(2000);
   });
@@ -523,7 +525,7 @@ describe("the debt page's first view (characterisation)", () => {
     // 10,000 at 30% is 250 a month interest; 100 a month never clears it.
     expect(
       firstView({
-        accounts: [card({ balance: -10000, interestRate: 30, monthlyContribution: 100 })],
+        accounts: [card({ balance: -10_000, interestRate: 30, monthlyContribution: 100 })],
       }).strip,
     ).toEqual(["Debt-free dateNot paid offEstimate", "Paying each month£100Minimum payments"]);
   });
@@ -668,7 +670,7 @@ describe("the pay-extra what-if (characterisation)", () => {
 
   it("never clears at the minimum, still not at £100 extra: Not paid off in this estimate", () => {
     const view = whatIf(
-      { accounts: [card({ balance: -10000, interestRate: 30, monthlyContribution: 100 })] },
+      { accounts: [card({ balance: -10_000, interestRate: 30, monthlyContribution: 100 })] },
       100,
     );
     expect(view.outcome).toBe(
@@ -683,7 +685,7 @@ describe("the pay-extra what-if (characterisation)", () => {
 
   it("never clears at the minimum, cleared at £300 extra: Paid off in 3 years 4 months", () => {
     const view = whatIf(
-      { accounts: [card({ balance: -10000, interestRate: 30, monthlyContribution: 100 })] },
+      { accounts: [card({ balance: -10_000, interestRate: 30, monthlyContribution: 100 })] },
       300,
     );
     expect(view.outcome).toBe(

@@ -1,4 +1,5 @@
-import { type AppNavRenderLink, Icon } from "@repo/ui";
+import { Icon } from "@repo/ui";
+import type { AppNavRenderLink } from "@repo/ui";
 import { Lock } from "lucide-react";
 import { Link } from "react-router";
 

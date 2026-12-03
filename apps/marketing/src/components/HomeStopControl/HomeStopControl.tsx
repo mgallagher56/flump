@@ -1,6 +1,7 @@
 import { usePrefersReducedMotion } from "@repo/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { type FC, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { button, count, dock, label, nameText, nav } from "./HomeStopControl.styles";
 
 /** The attribute that marks a stop, the short name it shows and its optional line. */
@@ -73,7 +74,9 @@ function holdMove(targetTop: () => number, onJump: () => void, onRelease: () => 
     window.clearInterval(tick);
     window.clearTimeout(limit);
     window.removeEventListener("scrollend", onEnd);
-    for (const type of READER_SCROLL_EVENTS) window.removeEventListener(type, end, true);
+    for (const type of READER_SCROLL_EVENTS) {
+      window.removeEventListener(type, end, true);
+    }
     onRelease();
   };
   const limit = window.setTimeout(end, STOP_HOLD_MS);
@@ -91,13 +94,15 @@ const headerHeight = () => document.querySelector("header")?.offsetHeight ?? 0;
  * third of the screen by default or the stop's own `data-home-section-line` (a fraction).
  */
 export function currentStopIndex(
-  tops: readonly { top: number; line: number }[],
+  tops: ReadonlyArray<{ top: number; line: number }>,
   header: number,
   viewport: number,
 ): number {
   let index = 0;
   tops.forEach(({ top, line }, i) => {
-    if (top <= header + viewport * line) index = i;
+    if (top <= header + viewport * line) {
+      index = i;
+    }
   });
   return index;
 }
@@ -107,7 +112,7 @@ const lineOf = (stop: HTMLElement) => {
   return stop.hasAttribute(LINE_ATTR) && Number.isFinite(raw) ? raw : DEFAULT_LINE;
 };
 
-const nameOf = (stops: readonly HTMLElement[], index: number) =>
+const nameOf = (stops: ReadonlyArray<HTMLElement>, index: number) =>
   stops[index]?.getAttribute(NAME_ATTR) ?? `Section ${index + 1}`;
 
 export interface HomeStopControlProps {
@@ -130,7 +135,7 @@ export interface HomeStopControlProps {
  */
 export const HomeStopControl: FC<HomeStopControlProps> = ({ aside }) => {
   const reduced = usePrefersReducedMotion();
-  const [stops, setStops] = useState<HTMLElement[]>([]);
+  const [stops, setStops] = useState<Array<HTMLElement>>([]);
   const [current, setCurrent] = useState(0);
   /** Ends the hold of the last move (`holdMove`). */
   const finishRef = useRef<(() => void) | undefined>(undefined);
@@ -176,7 +181,9 @@ export const HomeStopControl: FC<HomeStopControlProps> = ({ aside }) => {
   const go = useCallback(
     (index: number) => {
       const stop = stops[index];
-      if (!stop) return;
+      if (!stop) {
+        return;
+      }
       // Finished first: a heading still hidden for its arrive cannot take focus.
       const arrive = () => stop.dispatchEvent(new CustomEvent(STOP_ARRIVE_EVENT));
       arrive();
@@ -197,14 +204,18 @@ export const HomeStopControl: FC<HomeStopControlProps> = ({ aside }) => {
       const headingId = stop.getAttribute("aria-labelledby")?.split(" ")[0];
       const heading = headingId ? document.getElementById(headingId) : null;
       const target = heading ?? stop;
-      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      if (!target.hasAttribute("tabindex")) {
+        target.setAttribute("tabindex", "-1");
+      }
       target.focus({ preventScroll: true });
       setCurrent(index);
     },
     [stops, reduced],
   );
 
-  if (stops.length < 2) return null;
+  if (stops.length < 2) {
+    return null;
+  }
   const atStart = current === 0;
   const atEnd = current === stops.length - 1;
 

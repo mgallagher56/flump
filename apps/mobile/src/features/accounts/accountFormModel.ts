@@ -9,14 +9,13 @@
 
 import { Money } from "@flump/api-contract";
 import {
-  type AccountFieldSet,
-  type AccountFormState,
   accountFieldSet,
   accountFormNeedsPlan,
   accountFormToSend,
   accountRequestFrom,
   isOwedAccountType,
 } from "@flump/finance-engine/account-form";
+import type { AccountFieldSet, AccountFormState } from "@flump/finance-engine/account-form";
 import { ACCOUNT_FORM, FIELD_ERRORS } from "../../copy/accountForms";
 
 /** The fields that can say what to change, keyed as the form state names them. */
@@ -40,7 +39,9 @@ export type AccountFormErrors = Partial<Record<AccountFormField, string>>;
 type UnreadFields = ReadonlySet<AccountFormField>;
 
 const inRange = (text: string, min: number, max: number, whole = false): boolean => {
-  if (text === "") return true;
+  if (text === "") {
+    return true;
+  }
   const value = Number(text);
   return (
     Number.isFinite(value) && value >= min && value <= max && (!whole || Number.isInteger(value))
@@ -71,7 +72,9 @@ export type AmountProblem = "belowZero" | "unread" | "tooLarge";
 export function amountProblem(value: number | null, text: string): AmountProblem | null {
   const typed = text.trim();
   if (value === null) {
-    if (typed === "") return null;
+    if (typed === "") {
+      return null;
+    }
     return typed.startsWith("-") || typed.startsWith("\u2212") ? "belowZero" : "unread";
   }
   return Money.safeParse(value).success ? null : "tooLarge";
@@ -79,9 +82,12 @@ export function amountProblem(value: number | null, text: string): AmountProblem
 
 /** What a problem says under its field; an amount owed says so in its own words. */
 export function amountProblemMessage(problem: AmountProblem, owedBalance: boolean): string {
-  if (problem === "belowZero")
+  if (problem === "belowZero") {
     return owedBalance ? FIELD_ERRORS.owedBelowZero : FIELD_ERRORS.belowZero;
-  if (problem === "unread") return FIELD_ERRORS.amount;
+  }
+  if (problem === "unread") {
+    return FIELD_ERRORS.amount;
+  }
   return FIELD_ERRORS.tooLarge;
 }
 
@@ -104,24 +110,36 @@ export function validateAccountForm({
   /** What is wrong with a typed amount, if anything: a minus, unreadable text, or over the limit. */
   const amountError = (field: AccountFormField, text: string): string | undefined => {
     const owedBalance = field === "balance" && owed;
-    if (belowZero.has(field)) return amountProblemMessage("belowZero", owedBalance);
-    if (unread.has(field)) return amountProblemMessage("unread", owedBalance);
+    if (belowZero.has(field)) {
+      return amountProblemMessage("belowZero", owedBalance);
+    }
+    if (unread.has(field)) {
+      return amountProblemMessage("unread", owedBalance);
+    }
     const problem = text === "" ? null : amountProblem(Number(text), text);
     return problem ? amountProblemMessage(problem, owedBalance) : undefined;
   };
-  if (state.name.trim() === "") errors.name = FIELD_ERRORS.name;
+  if (state.name.trim() === "") {
+    errors.name = FIELD_ERRORS.name;
+  }
   const balanceError = amountError("balance", state.balance);
-  if (balanceError) errors.balance = balanceError;
-  else if (!editing && state.balance === "")
+  if (balanceError) {
+    errors.balance = balanceError;
+  } else if (!editing && state.balance === "") {
     errors.balance = owed ? FIELD_ERRORS.owed : FIELD_ERRORS.balance;
-  if (accountFormNeedsPlan(state)) errors.studentLoanPlan = ACCOUNT_FORM.planRequired;
+  }
+  if (accountFormNeedsPlan(state)) {
+    errors.studentLoanPlan = ACCOUNT_FORM.planRequired;
+  }
   if (set.interestRate && (unread.has("interestRate") || !inRange(state.interestRate, 0, 100))) {
     errors.interestRate = FIELD_ERRORS.rate;
   }
   const monthlyError = set.monthlyContribution
     ? amountError("monthlyContribution", state.monthlyContribution)
     : undefined;
-  if (monthlyError) errors.monthlyContribution = monthlyError;
+  if (monthlyError) {
+    errors.monthlyContribution = monthlyError;
+  }
   if (
     showsJoint &&
     set.joint &&
@@ -139,14 +157,22 @@ export function validateAccountForm({
     if (unread.has("termExtraMonths") || !inRange(state.termExtraMonths, 0, 11, true)) {
       errors.termExtraMonths = FIELD_ERRORS.months;
     }
-    if (unread.has("fixedRateEndDate")) errors.fixedRateEndDate = FIELD_ERRORS.date;
+    if (unread.has("fixedRateEndDate")) {
+      errors.fixedRateEndDate = FIELD_ERRORS.date;
+    }
     const homeError = amountError("homeValue", homeValue === null ? "" : String(homeValue));
-    if (homeError) errors.homeValue = homeError;
+    if (homeError) {
+      errors.homeValue = homeError;
+    }
   }
   if (set.creditFields) {
     const limitError = amountError("creditLimit", state.creditLimit);
-    if (limitError) errors.creditLimit = limitError;
-    if (unread.has("promoZeroPercentUntil")) errors.promoZeroPercentUntil = FIELD_ERRORS.date;
+    if (limitError) {
+      errors.creditLimit = limitError;
+    }
+    if (unread.has("promoZeroPercentUntil")) {
+      errors.promoZeroPercentUntil = FIELD_ERRORS.date;
+    }
   }
   return errors;
 }

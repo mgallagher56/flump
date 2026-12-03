@@ -39,7 +39,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   // The page does the sending, so the loader never throws on that path (no-browser-token
   // ratchet), and it sends the records and profile only to someone who has turned it on.
   const optedIn =
-    !user || isPageEnabled((userProfile?.enabledPages ?? null) as string[] | null, "tax");
+    !user || isPageEnabled((userProfile?.enabledPages ?? null) as Array<string> | null, "tax");
   return data({
     source,
     records: optedIn ? taxRecords : [],

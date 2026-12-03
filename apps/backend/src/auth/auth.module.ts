@@ -2,7 +2,8 @@ import { Global, Logger, Module } from "@nestjs/common";
 import { resolveAuthMode } from "./auth.config";
 import { AuthGuard } from "./auth.guard";
 import { DevBypassVerifier } from "./dev-bypass.verifier";
-import { TOKEN_VERIFIER, type TokenVerifier } from "./token-verifier";
+import { TOKEN_VERIFIER } from "./token-verifier";
+import type { TokenVerifier } from "./token-verifier";
 import { resolveWorkosIssuer, WorkOsJwtVerifier, workosJwksFromUrl } from "./workos-jwt.verifier";
 
 export const AUTH_MODE = "AUTH_MODE";

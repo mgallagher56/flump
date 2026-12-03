@@ -8,7 +8,7 @@ const meta: Meta<typeof MortgageScenarioInputs> = {
   component: MortgageScenarioInputs,
   parameters: { layout: "padded" },
   args: {
-    values: { loanAmount: 180000, interestRate: 4.5, remainingTerm: 20 },
+    values: { loanAmount: 180_000, interestRate: 4.5, remainingTerm: 20 },
     isEdited: () => false,
     onChange: fn(),
   },

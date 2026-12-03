@@ -253,10 +253,14 @@ describe("Sheet panel corners (app redesign 2.9)", () => {
     (side) => {
       const style = sheetContentRecipe.raw({ side }) as Style;
       expect(style.borderRadius).toBe("tray");
-      for (const corner of corners) expect(style[corner], corner).toBeUndefined();
+      for (const corner of corners) {
+        expect(style[corner], corner).toBeUndefined();
+      }
       const md = style.md ?? {};
       expect(md.borderRadius).toBeUndefined();
-      for (const corner of corners) expect(md[corner], `md ${corner}`).toBeUndefined();
+      for (const corner of corners) {
+        expect(md[corner], `md ${corner}`).toBeUndefined();
+      }
     },
   );
 });

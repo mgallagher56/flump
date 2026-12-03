@@ -6,7 +6,7 @@ import { emptyUser } from "../../testing/personas.js";
 
 type Row = Record<string, unknown> & { id: string };
 type Env = {
-  result: { accounts: Row[]; returnedCount: number };
+  result: { accounts: Array<Row>; returnedCount: number };
   missing: Array<{ field: string; why: string; askUser: string }>;
   provenance: Record<string, string>;
 };
@@ -24,7 +24,7 @@ const acc = (uuid: string) => shortId(shortIdKey(TEST_TOKEN), "acc", uuid);
 describe("list_accounts", () => {
   it("reports stored mortgage terms only when they are well formed", async () => {
     const mortgage = (id: string, extra: Record<string, unknown>) =>
-      ({ id, name: "Mortgage", type: "Mortgage", balance: 100000, ...extra }) as never;
+      ({ id, name: "Mortgage", type: "Mortgage", balance: 100_000, ...extra }) as never;
     const e = await listOf({
       ...emptyUser,
       accounts: [

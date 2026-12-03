@@ -1,4 +1,5 @@
-import { type FC, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC } from "react";
 import RecordedReturn, {
   RECORDED_RETURN_HEADING,
   recordedReturnBalances,
@@ -24,13 +25,15 @@ export interface InvestmentReturnsDetail {
 }
 
 export interface InvestmentReturnsProps {
-  accounts: readonly InvestmentReturnsAccount[];
+  accounts: ReadonlyArray<InvestmentReturnsAccount>;
   /** Every account's monthly balance rows, as the savings loader returns them. */
-  accountDetails: readonly InvestmentReturnsDetail[];
+  accountDetails: ReadonlyArray<InvestmentReturnsDetail>;
 }
 
 const numberOrNull = (value: unknown): number | null => {
-  if (value === null || value === undefined || value === "") return null;
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 };
@@ -61,7 +64,9 @@ export const InvestmentReturns: FC<InvestmentReturnsProps> = ({ accounts, accoun
     [accounts, accountDetails],
   );
 
-  if (investments.length === 0) return null;
+  if (investments.length === 0) {
+    return null;
+  }
 
   return (
     <section

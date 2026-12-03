@@ -35,7 +35,9 @@ function usage(): never {
   process.exit(2);
 }
 
-if (!packageDir || extra.length > 0 || !["check", "survivors"].includes(command ?? "")) usage();
+if (!packageDir || extra.length > 0 || !["check", "survivors"].includes(command ?? "")) {
+  usage();
+}
 const reportPath = reportArg ?? join(root, packageDir, "reports/mutation/mutation.json");
 const report = readReport(reportPath);
 

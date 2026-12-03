@@ -9,7 +9,8 @@ import {
   PageHeader,
   StatusBadge,
 } from "@repo/ui";
-import { type FC, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FC } from "react";
 import { Link } from "react-router";
 import {
   COMMIT_ERROR,
@@ -31,16 +32,13 @@ import {
   undoneSentence,
 } from "../../importCopy";
 import {
-  type AccountMap,
   commitPlan,
   daysLeft,
-  type ExistingAccount,
-  type ImportBatch,
-  type ImportPreview,
   initialAccountMap,
   monthRange,
   overwriteKeys,
 } from "../../importModel";
+import type { AccountMap, ExistingAccount, ImportBatch, ImportPreview } from "../../importModel";
 import type { ImportActions } from "../../useImportActions";
 import { AccountMappingPanel } from "../AccountMappingPanel";
 import { ImportDiffTable } from "../ImportDiffTable";
@@ -50,7 +48,7 @@ export interface ImportReviewPageProps {
   batch: ImportBatch;
   /** The dry run for the initial account map; null when the batch is no longer open. */
   initialPreview: ImportPreview | null;
-  existingAccounts: readonly ExistingAccount[];
+  existingAccounts: ReadonlyArray<ExistingAccount>;
   actions: ImportActions;
   now?: Date;
 }
@@ -118,10 +116,14 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = ({
         setTicked((prev) => new Set([...prev].filter((k) => flagged.has(k))));
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError(PREVIEW_ERROR);
+        if (!controller.signal.aborted) {
+          setError(PREVIEW_ERROR);
+        }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       });
     return () => controller.abort();
   }, [map]);
@@ -132,7 +134,9 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = ({
   );
 
   const onCommit = async () => {
-    if (!preview) return;
+    if (!preview) {
+      return;
+    }
     setCommitting(true);
     setError(null);
     try {
@@ -281,8 +285,11 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = ({
         onToggle={(key, checked) =>
           setTicked((prev) => {
             const next = new Set(prev);
-            if (checked) next.add(key);
-            else next.delete(key);
+            if (checked) {
+              next.add(key);
+            } else {
+              next.delete(key);
+            }
             return next;
           })
         }

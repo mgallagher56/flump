@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { calculateUKTax, type TaxRecordFields } from "./tax-calculator.js";
+import { calculateUKTax } from "./tax-calculator.js";
+import type { TaxRecordFields } from "./tax-calculator.js";
 
 /**
  * Where the ledger sets the Personal Allowance (ITA 2007 s.25(2)): "in the way which will result
@@ -50,8 +51,8 @@ const rentProfit = (y: string, profit: number) => [
 
 describe("Personal Allowance set where it lowers the bill", () => {
   it("salary only: all of it against the salary", () => {
-    const r = calculateUKTax("2026/27", [], 30000, 100);
-    expect(r.allowanceOnNonSavings).toBe(12570);
+    const r = calculateUKTax("2026/27", [], 30_000, 100);
+    expect(r.allowanceOnNonSavings).toBe(12_570);
     expect(r.allowanceOnSavings).toBe(0);
     expect(r.allowanceOnDividends).toBe(0);
   });
@@ -65,11 +66,11 @@ describe("Personal Allowance set where it lowers the bill", () => {
     const y = "2026/27";
     const r = calculateUKTax(
       y,
-      [...rentProfit(y, 10000), interest(y, 6000), dividends(y, 6000)],
+      [...rentProfit(y, 10_000), interest(y, 6000), dividends(y, 6000)],
       0,
       100,
     );
-    expect(r.allowanceOnNonSavings).toBe(10000);
+    expect(r.allowanceOnNonSavings).toBe(10_000);
     expect(r.allowanceOnSavings).toBe(0);
     expect(r.allowanceOnDividends).toBe(2570);
     expect(r.totalIncomeTaxDue).toBeCloseTo(314.975, 6);
@@ -84,7 +85,7 @@ describe("Personal Allowance set where it lowers the bill", () => {
     const y = "2026/27";
     const r = calculateUKTax(
       y,
-      [...rentProfit(y, 10000), interest(y, 6000), dividends(y, 6000)],
+      [...rentProfit(y, 10_000), interest(y, 6000), dividends(y, 6000)],
       0,
       100,
       { region: "SCOTLAND" },
@@ -100,10 +101,10 @@ describe("Personal Allowance set where it lowers the bill", () => {
     // 9,730 - 500 = 9,230 x 35.75% = 3,299.725; total 10,839.725 (gain 42.525).
     // Lines: PAYE 7,486 stays; dividend line 3,396.25 - 42.525 = 3,353.725.
     const y = "2026/27";
-    const r = calculateUKTax(y, [dividends(y, 10000)], 50000, 100);
-    expect(r.allowanceOnNonSavings).toBe(12300);
+    const r = calculateUKTax(y, [dividends(y, 10_000)], 50_000, 100);
+    expect(r.allowanceOnNonSavings).toBe(12_300);
     expect(r.allowanceOnDividends).toBe(270);
-    expect(r.totalIncomeTaxDue).toBeCloseTo(10839.725, 6);
+    expect(r.totalIncomeTaxDue).toBeCloseTo(10_839.725, 6);
     expect(r.payeTaxDue).toBe(7486);
     expect(r.dividendTaxDue).toBeCloseTo(3353.725, 6);
     expect(r.taxableDividends).toBe(9230);
@@ -116,10 +117,10 @@ describe("Personal Allowance set where it lowers the bill", () => {
     // against 40%), so the move closest to today's, 270, is kept.
     // Lines: savings 3,800 - 54 = 3,746.
     const y = "2026/27";
-    const r = calculateUKTax(y, [interest(y, 10000)], 50000, 100);
-    expect(r.allowanceOnNonSavings).toBe(12300);
+    const r = calculateUKTax(y, [interest(y, 10_000)], 50_000, 100);
+    expect(r.allowanceOnNonSavings).toBe(12_300);
     expect(r.allowanceOnSavings).toBe(270);
-    expect(r.totalIncomeTaxDue).toBeCloseTo(11232, 6);
+    expect(r.totalIncomeTaxDue).toBeCloseTo(11_232, 6);
     expect(r.savingsTaxDue).toBeCloseTo(3746, 6);
     expect(r.taxableSavingsInterest).toBe(9230);
   });
@@ -128,8 +129,8 @@ describe("Personal Allowance set where it lowers the bill", () => {
     // Taxable 40,430: PSA 500. Moving 0 to 270 saves 20% a pound; 270 to 2,500 is a tie (40%
     // against 40%). So 270 moves: 37,700 x 20% = 7,540; (2,730 - 500) x 40% = 892; 8,432.
     const y = "2026/27";
-    const r = calculateUKTax(y, [interest(y, 3000)], 50000, 100);
-    expect(r.allowanceOnNonSavings).toBe(12300);
+    const r = calculateUKTax(y, [interest(y, 3000)], 50_000, 100);
+    expect(r.allowanceOnNonSavings).toBe(12_300);
     expect(r.allowanceOnSavings).toBe(270);
     expect(r.totalIncomeTaxDue).toBeCloseTo(8432, 6);
   });
@@ -139,8 +140,8 @@ describe("Personal Allowance set where it lowers the bill", () => {
     // total 8,636. Lowest: move 1,270: 37,700 x 20% = 7,540; (4,730 - 2,000) x 33.75% = 921.375;
     // total 8,461.375.
     const y = "2022/23";
-    const r = calculateUKTax(y, [dividends(y, 6000)], 49000, 100);
-    expect(r.allowanceOnNonSavings).toBe(11300);
+    const r = calculateUKTax(y, [dividends(y, 6000)], 49_000, 100);
+    expect(r.allowanceOnNonSavings).toBe(11_300);
     expect(r.allowanceOnDividends).toBe(1270);
     expect(r.totalIncomeTaxDue).toBeCloseTo(8461.375, 6);
   });
@@ -149,10 +150,10 @@ describe("Personal Allowance set where it lowers the bill", () => {
     // Allowance 12,570 - 5,000 = 7,570. 7,540 + 54,730 x 40% + 9,500 x 35.75% = 7,540 +
     // 21,892 + 3,396.25 = 32,828.25. Moving costs 40% and saves 35.75%.
     const y = "2026/27";
-    const r = calculateUKTax(y, [dividends(y, 10000)], 100000, 100);
+    const r = calculateUKTax(y, [dividends(y, 10_000)], 100_000, 100);
     expect(r.allowanceOnNonSavings).toBe(7570);
     expect(r.allowanceOnDividends).toBe(0);
-    expect(r.totalIncomeTaxDue).toBeCloseTo(32828.25, 6);
+    expect(r.totalIncomeTaxDue).toBeCloseTo(32_828.25, 6);
   });
 
   it("case 9 (2026/27 Scotland): salary 48,000, dividends 10,000: no change", () => {
@@ -160,9 +161,9 @@ describe("Personal Allowance set where it lowers the bill", () => {
     // 4,338 x 42% = 1,821.96; 8,142.05. Dividends: allowance on 35,430 to 35,930; 1,770 x
     // 10.75% = 190.275; 7,730 x 35.75% = 2,763.475. Total 11,095.80. A move costs 42%.
     const y = "2026/27";
-    const r = calculateUKTax(y, [dividends(y, 10000)], 48000, 100, { region: "SCOTLAND" });
-    expect(r.allowanceOnNonSavings).toBe(12570);
-    expect(r.totalIncomeTaxDue).toBeCloseTo(11095.8, 6);
+    const r = calculateUKTax(y, [dividends(y, 10_000)], 48_000, 100, { region: "SCOTLAND" });
+    expect(r.allowanceOnNonSavings).toBe(12_570);
+    expect(r.totalIncomeTaxDue).toBeCloseTo(11_095.8, 6);
   });
 
   it("taper (2026/27): the tapered allowance is shared the same way", () => {
@@ -174,12 +175,12 @@ describe("Personal Allowance set where it lowers the bill", () => {
     //   starting rate + 500 PSA. Dividends 93,930 from 5,500: allowance to 6,000; 31,700 x
     //   10.75% = 3,407.75; 61,730 x 35.75% = 22,068.475; total 25,476.225.
     const y = "2026/27";
-    const r = calculateUKTax(y, [interest(y, 6000), dividends(y, 100000)], 2000, 100);
+    const r = calculateUKTax(y, [interest(y, 6000), dividends(y, 100_000)], 2000, 100);
     expect(r.personalAllowance).toBe(8570);
     expect(r.allowanceOnNonSavings).toBe(2000);
     expect(r.allowanceOnSavings).toBe(500);
     expect(r.allowanceOnDividends).toBe(6070);
-    expect(r.totalIncomeTaxDue).toBeCloseTo(25476.225, 6);
+    expect(r.totalIncomeTaxDue).toBeCloseTo(25_476.225, 6);
   });
 });
 
@@ -192,8 +193,8 @@ describe("which line the gain comes off", () => {
     //   (+54); dividends 9,230 x 35.75% = 3,299.725 (-96.525). Total 9,739.725, gain 42.525.
     // The interest line rose, so it stays at 6,386; the dividend line is 3,396.25 - 42.525.
     const y = "2026/27";
-    const r = calculateUKTax(y, [interest(y, 50000), dividends(y, 10000)], 0, 100);
-    expect(r.allowanceOnSavings).toBe(12300);
+    const r = calculateUKTax(y, [interest(y, 50_000), dividends(y, 10_000)], 0, 100);
+    expect(r.allowanceOnSavings).toBe(12_300);
     expect(r.savingsTaxDue).toBeCloseTo(6386, 6);
     expect(r.dividendTaxDue).toBeCloseTo(3353.725, 6);
     expect(r.totalIncomeTaxDue).toBeCloseTo(9739.725, 6);
@@ -207,11 +208,11 @@ describe("which line the gain comes off", () => {
     //   interest 9,230 x 40% = 3,692; dividends unchanged. Total 11,410.75, gain 54.
     // Lines: salary 7,486; interest 3,800 - 54 = 3,746; dividends 178.75.
     const y = "2026/27";
-    const r = calculateUKTax(y, [interest(y, 10000), dividends(y, 1000)], 50000, 100);
+    const r = calculateUKTax(y, [interest(y, 10_000), dividends(y, 1000)], 50_000, 100);
     expect(r.allowanceOnSavings).toBe(270);
     expect(r.savingsTaxDue).toBeCloseTo(3746, 6);
     expect(r.dividendTaxDue).toBeCloseTo(178.75, 6);
-    expect(r.totalIncomeTaxDue).toBeCloseTo(11410.75, 6);
+    expect(r.totalIncomeTaxDue).toBeCloseTo(11_410.75, 6);
   });
 });
 
@@ -229,7 +230,7 @@ describe("tax on rent when the allowance moves", () => {
     const y = "2026/27";
     const r = calculateUKTax(
       y,
-      [...rentProfit(y, 10000), interest(y, 8000), dividends(y, 12000)],
+      [...rentProfit(y, 10_000), interest(y, 8000), dividends(y, 12_000)],
       0,
       100,
     );
@@ -262,11 +263,11 @@ describe("2027/28: other income first, then the lowest bill", () => {
     //   rent line is all of it.
     const r = calculateUKTax(
       y,
-      [...rentProfit(y, 10000), interest(y, 6000), dividends(y, 6000)],
+      [...rentProfit(y, 10_000), interest(y, 6000), dividends(y, 6000)],
       0,
       100,
     );
-    expect(r.allowanceOnNonSavings).toBe(10000);
+    expect(r.allowanceOnNonSavings).toBe(10_000);
     expect(r.allowanceOnSavings).toBe(0);
     expect(r.allowanceOnDividends).toBe(2570);
     expect(r.totalIncomeTaxDue).toBeCloseTo(314.975, 6);
@@ -277,10 +278,10 @@ describe("2027/28: other income first, then the lowest bill", () => {
     // s.25(3A): the salary is other income and takes all 12,570 before the dividends. Nothing
     // moves: salary 37,430 x 20% = 7,486; the dividend allowance sits on 37,430 to 37,930 and
     // 9,500 x 35.75% = 3,396.25. Total 10,882.25 (2026/27 would move 270: case 3a).
-    const r = calculateUKTax(y, [dividends(y, 10000)], 50000, 100);
-    expect(r.allowanceOnNonSavings).toBe(12570);
+    const r = calculateUKTax(y, [dividends(y, 10_000)], 50_000, 100);
+    expect(r.allowanceOnNonSavings).toBe(12_570);
     expect(r.allowanceOnDividends).toBe(0);
-    expect(r.totalIncomeTaxDue).toBeCloseTo(10882.25, 6);
+    expect(r.totalIncomeTaxDue).toBeCloseTo(10_882.25, 6);
   });
 
   it("self-employed profit is other income too: it takes the whole allowance", () => {
@@ -290,16 +291,16 @@ describe("2027/28: other income first, then the lowest bill", () => {
     const r = calculateUKTax(
       y,
       [
-        rec(y, "self-employed", "self_employed_income", 52000),
+        rec(y, "self-employed", "self_employed_income", 52_000),
         rec(y, "self-employed", "office_costs", 2000, "expense"),
-        dividends(y, 10000),
+        dividends(y, 10_000),
       ],
       0,
       100,
     );
-    expect(r.allowanceOnNonSavings).toBe(12570);
+    expect(r.allowanceOnNonSavings).toBe(12_570);
     expect(r.allowanceOnDividends).toBe(0);
-    expect(r.totalIncomeTaxDue).toBeCloseTo(10882.25, 6);
+    expect(r.totalIncomeTaxDue).toBeCloseTo(10_882.25, 6);
   });
 
   it("case 5: property 50,000, interest 3,000: a tie from 270 to 2,500 keeps 270", () => {
@@ -310,10 +311,10 @@ describe("2027/28: other income first, then the lowest bill", () => {
     //   -20% x 270 = -54, total 10,029.20 (property 37,700 x 24% = 9,048; interest 2,730 - 500
     //   = 2,230 x 44% = 981.20). From 270 to 2,500 property pays 44%: a tie. The move closest
     //   to today's is 270.
-    const r = calculateUKTax(y, [...rentProfit(y, 50000), interest(y, 3000)], 0, 100);
-    expect(r.allowanceOnNonSavings).toBe(12300);
+    const r = calculateUKTax(y, [...rentProfit(y, 50_000), interest(y, 3000)], 0, 100);
+    expect(r.allowanceOnNonSavings).toBe(12_300);
     expect(r.allowanceOnSavings).toBe(270);
-    expect(r.totalIncomeTaxDue).toBeCloseTo(10029.2, 6);
+    expect(r.totalIncomeTaxDue).toBeCloseTo(10_029.2, 6);
   });
 
   it("salary below the allowance: only the allowance left after it is shared", () => {
@@ -330,7 +331,7 @@ describe("2027/28: other income first, then the lowest bill", () => {
       8000,
       100,
     );
-    expect(r.allowanceOnNonSavings).toBe(10000);
+    expect(r.allowanceOnNonSavings).toBe(10_000);
     expect(r.allowanceOnSavings).toBe(0);
     expect(r.allowanceOnDividends).toBe(2570);
     expect(r.totalIncomeTaxDue).toBeCloseTo(314.975, 6);

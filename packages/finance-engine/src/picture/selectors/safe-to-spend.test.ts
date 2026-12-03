@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { PortfolioSnapshot } from "../../portfolio.js";
-import { type Figure, figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
+import { figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
+import type { Figure } from "../figure.js";
 import { ESTIMATED_MINIMUMS_NOTE, selectSafeToSpend } from "./safe-to-spend.js";
 import type { TakeHome } from "./take-home.js";
 
-const takeHome = (monthly: number, assumptions?: string[]): Figure<TakeHome> =>
+const takeHome = (monthly: number, assumptions?: Array<string>): Figure<TakeHome> =>
   figureKnown(
     {
       monthly,
@@ -66,7 +67,9 @@ describe("selectSafeToSpend", () => {
         },
       ]),
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     // 2,600 - 1,000 - 200 - 300 = 1,100 a month; discretionary rows are what it is spent on.
     expect(fig.value.monthly).toBe(1100);
     expect(fig.value.weekly).toBe(Math.round((1100 / 4.333333) * 100) / 100);
@@ -87,7 +90,9 @@ describe("selectSafeToSpend", () => {
       ],
       empty,
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     // Income: 2,400 + 300 joint at the default 50% = 2,400 + 150 = 2,550.
     // 2,550 - 1,000 essentials = 1,550 a month.
     expect(fig.value.incomeMonthly).toBe(2550);
@@ -102,7 +107,9 @@ describe("selectSafeToSpend", () => {
       [row({ amount: 1800, isIncome: true, category: "income" }), row({ amount: 500 })],
       empty,
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     // 1,800 - 500 = 1,300 a month.
     expect(fig.value.monthly).toBe(1300);
   });
@@ -113,7 +120,9 @@ describe("selectSafeToSpend", () => {
       [takeHomeLine(1000), row({ amount: 1200 })],
       empty,
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     // 1,000 - 1,200 = -200: nothing to spend, 200 short.
     expect(fig.value.weekly).toBe(0);
     expect(fig.value.monthlyShortfall).toBe(200);
@@ -155,7 +164,9 @@ describe("selectSafeToSpend", () => {
         { id: "c", name: "Card", type: "Credit Card", balance: 3000, interestRate: null },
       ]),
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.provenance).toBe("assumption");
     expect(fig.assumptions).toEqual(["Assuming no student loan.", ESTIMATED_MINIMUMS_NOTE]);
   });
@@ -200,7 +211,9 @@ describe("selectSafeToSpend: edges", () => {
       [takeHomeLine(1000), row({ amount: 900 }), row({ category: "savings", amount: 300 })],
       empty,
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     // 1,000 - 900 essentials - 300 savings = -200: 200 short.
     expect(fig.value.monthlyShortfall).toBe(200);
   });
@@ -211,7 +224,9 @@ describe("selectSafeToSpend: edges", () => {
       [takeHomeLine(1000), row({ amount: 1000 })],
       empty,
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     // 1,000 - 1,000 = 0: nothing left and nothing short (a plain 0, not -0).
     expect(fig.value.monthlyShortfall).toBe(0);
   });
@@ -222,7 +237,9 @@ describe("selectSafeToSpend: edges", () => {
       [row({ amount: 2400, isIncome: true, category: "income" }), row({ amount: 1000 })],
       empty,
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.provenance).toBe("derived");
     expect(fig.assumptions).toBeUndefined();
   });
@@ -237,7 +254,9 @@ describe("selectSafeToSpend: edges", () => {
         { id: "c", name: "Card", type: "Credit Card", balance: 3000, interestRate: 20 },
       ]),
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.value.commitments.accountMinimums).toBe(75);
     expect(fig.value.commitments.debtCommitment).toBe(400);
     expect(fig.provenance).toBe("derived");

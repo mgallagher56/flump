@@ -7,8 +7,8 @@ const saved = (fields: Record<string, unknown>) => ({ id: "profile-1", ...fields
 // Audit slice 8: only the saved profile counts; no browser baseline stands in for it.
 describe("salaryProfileFirst", () => {
   it("reads the saved salary, numbers or numeric text", () => {
-    expect(salaryProfileFirst(saved({ annualSalary: 52000 }))).toBe(52000);
-    expect(salaryProfileFirst(saved({ annualSalary: "52000.00" }))).toBe(52000);
+    expect(salaryProfileFirst(saved({ annualSalary: 52_000 }))).toBe(52_000);
+    expect(salaryProfileFirst(saved({ annualSalary: "52000.00" }))).toBe(52_000);
   });
 
   it("keeps a saved 0 as a real value", () => {

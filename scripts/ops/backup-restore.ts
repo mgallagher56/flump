@@ -45,12 +45,12 @@ import {
   parseManifest,
   parseRestoreEnv,
   RESTORE_TARGET_MARKER,
-  type RestoreConfig,
   run,
   sha256File,
   toolCommand,
   withoutPassword,
 } from "./backup-lib";
+import type { RestoreConfig } from "./backup-lib";
 
 export interface RestoreArgs {
   backup?: string;
@@ -61,22 +61,32 @@ export interface RestoreArgs {
   confirm?: string;
 }
 
-export function parseRestoreArgs(argv: string[]): RestoreArgs {
+export function parseRestoreArgs(argv: Array<string>): RestoreArgs {
   const args: RestoreArgs = { latest: false, label: "prod", verifyOnly: false, replace: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
       const v = argv[++i];
-      if (!v || v.startsWith("--")) throw new ConfigError(`${a} needs a value`);
+      if (!v || v.startsWith("--")) {
+        throw new ConfigError(`${a} needs a value`);
+      }
       return v;
     };
-    if (a === "--backup") args.backup = value();
-    else if (a === "--confirm") args.confirm = value();
-    else if (a === "--latest") args.latest = true;
-    else if (a === "--label") args.label = value();
-    else if (a === "--verify-only") args.verifyOnly = true;
-    else if (a === "--replace") args.replace = true;
-    else throw new ConfigError(`unknown argument: ${a}`);
+    if (a === "--backup") {
+      args.backup = value();
+    } else if (a === "--confirm") {
+      args.confirm = value();
+    } else if (a === "--latest") {
+      args.latest = true;
+    } else if (a === "--label") {
+      args.label = value();
+    } else if (a === "--verify-only") {
+      args.verifyOnly = true;
+    } else if (a === "--replace") {
+      args.replace = true;
+    } else {
+      throw new ConfigError(`unknown argument: ${a}`);
+    }
   }
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(args.label)) {
     throw new ConfigError("--label may contain only letters, digits, - and _");
@@ -87,9 +97,12 @@ export function parseRestoreArgs(argv: string[]): RestoreArgs {
   if (args.backup && !isBaseName(args.backup)) {
     throw new ConfigError("--backup must be a backup name like flump-prod-20261114T023000Z");
   }
-  if (args.replace && args.verifyOnly)
+  if (args.replace && args.verifyOnly) {
     throw new ConfigError("--replace and --verify-only conflict");
-  if (args.confirm && !args.replace) throw new ConfigError("--confirm is only used with --replace");
+  }
+  if (args.confirm && !args.replace) {
+    throw new ConfigError("--confirm is only used with --replace");
+  }
   return args;
 }
 
@@ -136,7 +149,9 @@ async function runRestore(
       }
     }
     const manifest = parseManifest(readFileSync(manifestPath, "utf8"));
-    if (manifest.base !== base) throw new Error("manifest belongs to a different backup");
+    if (manifest.base !== base) {
+      throw new Error("manifest belongs to a different backup");
+    }
     if ((await sha256File(dumpPath)) !== manifest.dumpSha256) {
       throw new Error("dump checksum does not match the manifest: the file is damaged");
     }
@@ -207,7 +222,9 @@ async function runRestore(
     log(`tables_checked: ${manifest.tables.length}`);
     log(`rows_checked: ${manifest.tables.reduce((n, t) => n + t.rows, 0)}`);
     log(`migrations: ${actual.migrations ?? "none"} (backup had ${manifest.migrations ?? "none"})`);
-    for (const d of result.diffs) log(`MISMATCH ${formatDiff(d)}`);
+    for (const d of result.diffs) {
+      log(`MISMATCH ${formatDiff(d)}`);
+    }
     log(`RESULT|${result.ok ? "PASS" : "FAIL"}`);
     return result.ok;
   } finally {
@@ -247,4 +264,6 @@ async function main(): Promise<number> {
   }
 }
 
-if (import.meta.main) process.exit(await main());
+if (import.meta.main) {
+  process.exit(await main());
+}

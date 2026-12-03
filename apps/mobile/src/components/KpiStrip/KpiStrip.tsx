@@ -3,7 +3,8 @@ import type {
   HomeStripFirstCell,
   HomeStripSecondCell,
 } from "@flump/finance-engine/home-strip";
-import { type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
+import type { ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { STRIP, spokenPounds } from "../../copy/home";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -50,7 +51,7 @@ export interface KpiStripProps {
    * Figures drawn as they are, in place of Home's strip (the Budget tab, S10): two cards with the
    * same layout rules. With `emptyPrompt` and no items, the one prompt stands in for them.
    */
-  items?: readonly KpiItem[];
+  items?: ReadonlyArray<KpiItem>;
   /** With `items`: one sentence in place of the cards, when both figures are unknown (web's rule). */
   emptyPrompt?: string;
   /** With `emptyPrompt`: its one button (the Debt screen's "Add a rate", S11). */
@@ -255,7 +256,9 @@ function SecondCell({
   stacked: boolean;
   styles: Styles;
 }) {
-  if (cell.kind === "none") return null;
+  if (cell.kind === "none") {
+    return null;
+  }
   const owed = cell.kind === "owed";
   return (
     <KpiCard
@@ -370,7 +373,9 @@ export function KpiStrip({
   }
 
   if (loading || !strip) {
-    if (!loading) return null;
+    if (!loading) {
+      return null;
+    }
     const heights = skeletonHeights(theme, fontScale);
     // Hidden from screen readers: the hero above already says what is loading.
     return (

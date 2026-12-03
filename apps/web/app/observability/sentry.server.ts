@@ -24,7 +24,9 @@ const reported = new WeakSet<object>();
 /** Initialises Sentry. Returns false (and does nothing) without a DSN. */
 export function initSentry(env: Env): boolean {
   const { SENTRY_DSN, SENTRY_ENVIRONMENT, SENTRY_RELEASE } = sentryPublicEnv(env);
-  if (!SENTRY_DSN) return false;
+  if (!SENTRY_DSN) {
+    return false;
+  }
 
   Sentry.init({
     dsn: SENTRY_DSN,
@@ -71,15 +73,23 @@ export function initSentry(env: Env): boolean {
  * when initialised.
  */
 export function reportServerError(error: unknown, request: Request): void {
-  if (request.signal?.aborted) return;
-  if (error instanceof Response && error.status < 500) return;
+  if (request.signal?.aborted) {
+    return;
+  }
+  if (error instanceof Response && error.status < 500) {
+    return;
+  }
   // The same error can reach both handleError and the render onError; report it once.
   if (typeof error === "object" && error !== null) {
-    if (reported.has(error)) return;
+    if (reported.has(error)) {
+      return;
+    }
     reported.add(error);
   }
   console.error(safeErrorSummary(error));
-  if (!initialised) return;
+  if (!initialised) {
+    return;
+  }
   Sentry.captureException(
     error instanceof Response ? new Error(`Thrown Response ${error.status}`) : error,
   );

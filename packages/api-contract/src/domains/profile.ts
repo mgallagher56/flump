@@ -9,7 +9,7 @@ import {
 
 const AvatarUrl = z
   .string()
-  .max(262144 + 64)
+  .max(262_144 + 64)
   .refine(
     (v) =>
       /^https:\/\//.test(v) ? v.length <= 2048 : /^data:image\/(png|jpeg|webp);base64,/.test(v),
@@ -37,7 +37,7 @@ export const DASHBOARD_SECTION_KEYS = [
 const SectionOrder = PageKeyList.refine(
   (keys) =>
     new Set(keys).size === keys.length &&
-    keys.every((k) => (DASHBOARD_SECTION_KEYS as readonly string[]).includes(k)),
+    keys.every((k) => (DASHBOARD_SECTION_KEYS as ReadonlyArray<string>).includes(k)),
   { message: "Each section may appear once, and only known sections." },
 );
 

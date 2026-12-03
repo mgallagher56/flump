@@ -14,7 +14,8 @@ import { Repository } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { grantConsentOnce, withdrawConsent } from "../../audit/consents";
 import { safeErrorSummary } from "../../common/log-safe";
-import { type KeysetOrder, keysetPage, type PageRequest } from "../../contract/pagination";
+import { keysetPage } from "../../contract/pagination";
+import type { KeysetOrder, PageRequest } from "../../contract/pagination";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { revokeConnectionConsent } from "../banking/bank-connection-consent";
 import { issueOAuthState, withPkceChallenge } from "../banking/bank-connection-oauth";
@@ -22,19 +23,18 @@ import {
   accessTokenAad,
   BankConnectionSync,
   ConnectionNeedsReconnectError,
-  type JudgedToken,
   SYNC_DEADLINE_MS,
-  type SyncOutcome,
 } from "../banking/bank-connection-sync";
+import type { JudgedToken, SyncOutcome } from "../banking/bank-connection-sync";
 import { toPublicConnection } from "../banking/bank-connection.public";
 import type { BankProvider } from "../banking/providers/provider.interface";
 import { BankProviderRegistry } from "../banking/providers/provider.registry";
 import { AccountGoalService } from "./account-goal.service";
-import {
-  AccountIntakeService,
-  type CreateAccountDto,
-  type CreateMortgageWithPropertyDto,
-  type UpdateAccountDto,
+import { AccountIntakeService } from "./account-intake.service";
+import type {
+  CreateAccountDto,
+  CreateMortgageWithPropertyDto,
+  UpdateAccountDto,
 } from "./account-intake.service";
 
 /** GET /bank-connections order: newest first, id as tiebreak (keyset pagination). */
@@ -99,7 +99,9 @@ export class FinanceService {
   }
 
   async getAccountGoal(userId: string, accountId: string) {
-    if (!this.accountGoalService) throw new Error("AccountGoalService not configured");
+    if (!this.accountGoalService) {
+      throw new Error("AccountGoalService not configured");
+    }
     return this.accountGoalService.getGoal(userId, accountId);
   }
 
@@ -109,12 +111,16 @@ export class FinanceService {
     input: import("@flump/api-contract").UpsertAccountGoalRequest,
     expectedVersion?: Date,
   ) {
-    if (!this.accountGoalService) throw new Error("AccountGoalService not configured");
+    if (!this.accountGoalService) {
+      throw new Error("AccountGoalService not configured");
+    }
     return this.accountGoalService.upsertGoal(userId, accountId, input, expectedVersion);
   }
 
   async deleteAccountGoal(userId: string, accountId: string) {
-    if (!this.accountGoalService) throw new Error("AccountGoalService not configured");
+    if (!this.accountGoalService) {
+      throw new Error("AccountGoalService not configured");
+    }
     return this.accountGoalService.deleteGoal(userId, accountId);
   }
 
@@ -188,7 +194,9 @@ export class FinanceService {
       });
 
       const result = await this.runSync(userId, id, provider);
-      if (result.kind === "busy") throw new ConflictException(SYNC_BUSY_MESSAGE);
+      if (result.kind === "busy") {
+        throw new ConflictException(SYNC_BUSY_MESSAGE);
+      }
       if (result.kind !== "ok") {
         throw new BadRequestException(
           "Token sync verification failed. Check the token and try again.",
@@ -271,7 +279,9 @@ export class FinanceService {
   private async runSync(userId: string, id: string, provider: BankProvider): Promise<SyncResult> {
     const sync = this.bankSync();
     const lease = await sync.claim(id, userId);
-    if (!lease) return { kind: "busy" };
+    if (!lease) {
+      return { kind: "busy" };
+    }
 
     let status: "connected" | "error" | "needs_reconnect" = "error";
     let outcome: SyncOutcome | undefined;
@@ -294,14 +304,18 @@ export class FinanceService {
     } catch (err) {
       this.logger.error(`Bank sync failed: ${safeErrorSummary(err)}`);
       status = needsReconnect(err) ? "needs_reconnect" : "error";
-      if (err instanceof ConnectionNeedsReconnectError) judged = err.judged;
+      if (err instanceof ConnectionNeedsReconnectError) {
+        judged = err.judged;
+      }
     } finally {
       try {
         // Only the status columns are written: the token columns may have just been refreshed.
         // Only under this sync's lease (L1), and a failure only while the judged token is still
         // stored (B1): a newer sync, or a reconnect that landed during this sync, keeps its
         // status. Nothing is written, and the user is told to sync again, not to reconnect.
-        if (!(await sync.recordStatus(id, userId, lease.id, status, judged))) status = "error";
+        if (!(await sync.recordStatus(id, userId, lease.id, status, judged))) {
+          status = "error";
+        }
       } catch (err) {
         this.logger.error(`Bank sync status not saved: ${safeErrorSummary(err)}`);
       } finally {
@@ -311,8 +325,12 @@ export class FinanceService {
 
     // Disconnected while the sync ran: nothing was written, and there is nothing to return.
     const connection = await this.bankConnectionRepository.findOne({ where: { id, userId } });
-    if (!connection) throw new NotFoundException("Bank connection not found");
-    if (status === "connected" && outcome) return { kind: "ok", connection, outcome };
+    if (!connection) {
+      throw new NotFoundException("Bank connection not found");
+    }
+    if (status === "connected" && outcome) {
+      return { kind: "ok", connection, outcome };
+    }
     return { kind: status === "needs_reconnect" ? "needs_reconnect" : "failed", connection };
   }
 
@@ -367,7 +385,9 @@ export class FinanceService {
   /** The OAuth redirect URI is required config (audit H3): never a localhost fallback. */
   private redirectUri(institutionId: string): string {
     const specific = this.configService?.get<string>(`${institutionId.toUpperCase()}_REDIRECT_URI`);
-    if (specific) return specific;
+    if (specific) {
+      return specific;
+    }
     const backendUrl = this.configService?.get<string>("BACKEND_URL");
     if (!backendUrl) {
       this.logger.error(`No OAuth redirect URI configured for ${institutionId}`);
@@ -407,6 +427,8 @@ function needsReconnect(err: unknown): boolean {
 
 function syncMessage(outcome: SyncOutcome): string {
   const noun = outcome.total === 1 ? "account" : "accounts";
-  if (outcome.skipped === 0) return `Synced ${outcome.updated} ${noun}.`;
+  if (outcome.skipped === 0) {
+    return `Synced ${outcome.updated} ${noun}.`;
+  }
   return `Updated ${outcome.updated} of ${outcome.total} ${noun}. The rest could not be read from the bank this time.`;
 }

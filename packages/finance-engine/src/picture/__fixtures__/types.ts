@@ -11,10 +11,10 @@ export interface PersonaFixture {
   profile: ProfileFacts;
   /** What net worth counts. Personas use DEFAULT_NET_WORTH_BASIS (no figure changes). */
   netWorthBasis: NetWorthBasis;
-  accounts: RawAccount[];
-  details: RawAccountDetail[];
-  budget: BudgetEntryItem[];
-  taxRecords: TaxRecord[];
+  accounts: Array<RawAccount>;
+  details: Array<RawAccountDetail>;
+  budget: Array<BudgetEntryItem>;
+  taxRecords: Array<TaxRecord>;
 }
 
 /**
@@ -26,14 +26,14 @@ export type TakeHomeExpectation =
   | {
       status: "known";
       provenance: FigureProvenance;
-      assumptions: string[];
+      assumptions: Array<string>;
       region: UkTaxRegion;
       /** True when a student loan deduction must be above zero. */
       hasStudentLoanDeduction: boolean;
       /** Employee pension deduction in pounds (plain salary x percent arithmetic). */
       pensionDeduction: number;
     }
-  | { status: "unknown"; missing: MissingKey[]; reason: "not-set" };
+  | { status: "unknown"; missing: Array<MissingKey>; reason: "not-set" };
 
 export interface PortfolioExpectation {
   netWorth: number;
@@ -48,7 +48,7 @@ export interface PortfolioExpectation {
   homeEstimate?: number;
   studentLoans: number;
   mortgageBalance: number;
-  debtItemIds: string[];
+  debtItemIds: Array<string>;
 }
 
 export interface BudgetExpectation {

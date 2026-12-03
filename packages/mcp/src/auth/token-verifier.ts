@@ -1,13 +1,14 @@
 import { createHash } from "node:crypto";
 
-import { effectiveAnonymize, filterKnownScopes, MCP_SCOPES, type McpScope } from "./scopes.js";
+import { effectiveAnonymize, filterKnownScopes, MCP_SCOPES } from "./scopes.js";
+import type { McpScope } from "./scopes.js";
 
 export type { McpScope };
 
 export interface VerifiedToken {
   userId: string;
   tokenId?: string;
-  scopes: McpScope[];
+  scopes: Array<McpScope>;
   anonymizeInstitutions: boolean;
   type: "pat" | "oauth" | "dev";
 }
@@ -16,7 +17,7 @@ export interface McpTokenRecord {
   id: string;
   userId: string;
   tokenHash: string;
-  scopes: string[];
+  scopes: Array<string>;
   anonymizeInstitutions: boolean;
   expiresAt: Date | null;
   revokedAt: Date | null;

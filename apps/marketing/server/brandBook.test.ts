@@ -10,11 +10,11 @@ import { BRAND_BOOK_FILE, brandBookRouter, stampScriptNonce } from "./brandBook"
 import { copyBrandBook } from "./copyBrandBook";
 import { buildSitemap, canonicalPath } from "./sitemap";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 const PAGE = "<!DOCTYPE html><head><script>a()</script></head><body><script>b()</script></body>";
 
 let dir: string;
-const servers: { close: () => void }[] = [];
+const servers: Array<{ close: () => void }> = [];
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "brand-book-"));
@@ -25,14 +25,18 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  for (const s of servers.splice(0)) s.close();
+  for (const s of servers.splice(0)) {
+    s.close();
+  }
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
 async function start(opts: { cacheHtml: boolean; nonce?: string }) {
   const app = express();
   app.use((_req, res, next) => {
-    if (opts.nonce) res.locals.nonce = opts.nonce;
+    if (opts.nonce) {
+      res.locals.nonce = opts.nonce;
+    }
     next();
   });
   app.use(brandBookRouter({ dir, cacheHtml: opts.cacheHtml }));
@@ -173,12 +177,15 @@ describe("the brand book stays unlisted", () => {
   });
 
   it("is named by no marketing page, layout, nav, footer or 404 source", () => {
-    const hits: string[] = [];
+    const hits: Array<string> = [];
     const walk = (folder: string) => {
       for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
         const full = path.join(folder, entry.name);
-        if (entry.isDirectory()) walk(full);
-        else if (/brand[-_ ]?book/i.test(fs.readFileSync(full, "utf8"))) hits.push(full);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else if (/brand[-_ ]?book/i.test(fs.readFileSync(full, "utf8"))) {
+          hits.push(full);
+        }
       }
     };
     walk(path.resolve(here, "../src"));

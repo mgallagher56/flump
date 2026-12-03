@@ -36,7 +36,7 @@ const record = (
   }) as TaxRecord;
 
 /** A landlord who also freelances, with enough records to paginate the records table. */
-const records: TaxRecord[] = [
+const records: Array<TaxRecord> = [
   record("r1", "Flat rent", "rental", "income", "rental_income", 1150, "monthly", "2026-04-06"),
   record(
     "r2",
@@ -152,7 +152,7 @@ const records: TaxRecord[] = [
 const loaderData = {
   records,
   userProfile: {
-    annualSalary: 52000,
+    annualSalary: 52_000,
     propertyOwnershipShare: 50,
     country: "GB",
     enabledPages: ["accounts", "budget", "tax"],
@@ -165,7 +165,7 @@ const loaderData = {
 const optedOutLoaderData = {
   records: [],
   userProfile: {
-    annualSalary: 52000,
+    annualSalary: 52_000,
     propertyOwnershipShare: 100,
     country: "GB",
     enabledPages: ["accounts", "budget", "savings", "pension"],

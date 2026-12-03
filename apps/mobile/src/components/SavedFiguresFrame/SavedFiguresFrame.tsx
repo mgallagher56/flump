@@ -1,5 +1,6 @@
 import { formatRelativeTime } from "@flump/format";
-import { type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { SAVED_FIGURES } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider";

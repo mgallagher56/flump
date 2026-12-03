@@ -24,14 +24,18 @@ export function useDelayedLoading(loading: boolean, options: DelayedLoadingOptio
 
   useEffect(() => {
     if (loading) {
-      if (shownAt.current !== null) return;
+      if (shownAt.current !== null) {
+        return;
+      }
       const timer = setTimeout(() => {
         shownAt.current = now();
         setShown(true);
       }, delayMs);
       return () => clearTimeout(timer);
     }
-    if (shownAt.current === null) return;
+    if (shownAt.current === null) {
+      return;
+    }
     const left = minimumMs - (now() - shownAt.current);
     const hide = () => {
       shownAt.current = null;

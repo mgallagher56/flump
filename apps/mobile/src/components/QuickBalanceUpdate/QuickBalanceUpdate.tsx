@@ -63,7 +63,9 @@ export function QuickBalanceUpdate({
   const [pending, setPending] = useState(false);
 
   if (!open) {
-    if (offline) return null;
+    if (offline) {
+      return null;
+    }
     return (
       <Button
         label={owed ? QUICK_BALANCE.openOwed : QUICK_BALANCE.openBalance}
@@ -85,7 +87,9 @@ export function QuickBalanceUpdate({
 
   const label = owed ? QUICK_BALANCE.fieldOwed : QUICK_BALANCE.fieldBalance;
   const save = async () => {
-    if (pending || offline) return;
+    if (pending || offline) {
+      return;
+    }
     const problem = check(value, text);
     if (problem) {
       setFieldError(problem);
@@ -93,7 +97,9 @@ export function QuickBalanceUpdate({
       AccessibilityInfo.announceForAccessibility(problem);
       return;
     }
-    if (value === null) return;
+    if (value === null) {
+      return;
+    }
     setPending(true);
     setError(null);
     const failed = await onSave(value);
@@ -102,7 +108,9 @@ export function QuickBalanceUpdate({
       setError(failed);
       // Read out on both platforms: the alert's live region reaches Android only.
       AccessibilityInfo.announceForAccessibility(failed);
-    } else setOpen(false);
+    } else {
+      setOpen(false);
+    }
   };
 
   return (

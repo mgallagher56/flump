@@ -10,16 +10,16 @@ export const danExpected: PersonaExpected = {
     pensionDeduction: 2300, // 46,000 x 5%
   },
   portfolio: {
-    netWorth: 96400, // 246,400 assets - 150,000 mortgage
-    totalAssets: 246400, // 2,400 + 9,000 + 235,000
-    totalLiabilities: 150000,
+    netWorth: 96_400, // 246,400 assets - 150,000 mortgage
+    totalAssets: 246_400, // 2,400 + 9,000 + 235,000
+    totalLiabilities: 150_000,
     consumerDebt: 0,
-    liquidCash: 11400, // 2,400 + 9,000
+    liquidCash: 11_400, // 2,400 + 9,000
     investments: 0,
     pensions: 0,
-    property: 235000,
+    property: 235_000,
     studentLoans: 0,
-    mortgageBalance: 150000,
+    mortgageBalance: 150_000,
     debtItemIds: [],
   },
   budget: {
@@ -52,10 +52,10 @@ export const danTaxYearsExpected: Record<string, TaxYearRecordExpectation> = {
     dividendIncomeGross: 0,
   },
   "2025/26": {
-    rentalIncomeGross: 13200, // 1,100 x 12 months
+    rentalIncomeGross: 13_200, // 1,100 x 12 months
     rentalExpensesExclInterest: 2590, // insurance 420 + agent 110 x 12 = 1,320 + boiler 850
     rentalMortgageInterest: 6750, // the 2025/26 annual record, once
-    rentalProfitBeforeInterest: 10610, // 13,200 - 2,590
+    rentalProfitBeforeInterest: 10_610, // 13,200 - 2,590
     seIncomeGross: 0,
     seExpenses: 0,
     seProfit: 0,
@@ -63,10 +63,10 @@ export const danTaxYearsExpected: Record<string, TaxYearRecordExpectation> = {
     dividendIncomeGross: 0,
   },
   "2026/27": {
-    rentalIncomeGross: 13200, // 1,100 x 12 months
+    rentalIncomeGross: 13_200, // 1,100 x 12 months
     rentalExpensesExclInterest: 2390, // insurance 430 + agent 1,320 + redecorating 640
     rentalMortgageInterest: 7000, // the 2026/27 annual record, once (not 6,750 + 7,000)
-    rentalProfitBeforeInterest: 10810, // 13,200 - 2,390
+    rentalProfitBeforeInterest: 10_810, // 13,200 - 2,390
     seIncomeGross: 0,
     seExpenses: 0,
     seProfit: 0,

@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import { inferModules } from "./inferModules";
-import { INITIAL_VALUES, type OnboardingValues } from "./types";
+import { INITIAL_VALUES } from "./types";
+import type { OnboardingValues } from "./types";
 
 const v = (patch: Partial<OnboardingValues>): OnboardingValues => ({ ...INITIAL_VALUES, ...patch });
 

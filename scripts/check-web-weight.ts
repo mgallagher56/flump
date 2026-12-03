@@ -45,8 +45,8 @@ export const W1_BUDGET: Weights = { firstLoadJsGzip: 3072, cssGzip: 6144 };
 /** The parts of React Router's route manifest this check reads. */
 export interface ManifestEntry {
   readonly module: string;
-  readonly imports?: readonly string[];
-  readonly css?: readonly string[];
+  readonly imports?: ReadonlyArray<string>;
+  readonly css?: ReadonlyArray<string>;
 }
 export interface ManifestRoute extends ManifestEntry {
   readonly id: string;
@@ -71,35 +71,45 @@ const MANIFEST_PREFIX = "window.__reactRouterManifest=";
 /** Parses the text of `assets/manifest-<hash>.js`. Throws on anything else. */
 export function parseRouteManifest(text: string): RouteManifest {
   const start = text.indexOf(MANIFEST_PREFIX);
-  if (start < 0) throw new Error(`not a React Router manifest: no ${MANIFEST_PREFIX}`);
+  if (start < 0) {
+    throw new Error(`not a React Router manifest: no ${MANIFEST_PREFIX}`);
+  }
   const json = text
     .slice(start + MANIFEST_PREFIX.length)
     .trim()
     .replace(/;$/, "");
   const manifest = JSON.parse(json) as RouteManifest;
-  if (!manifest.entry?.module || !manifest.routes?.root)
+  if (!manifest.entry?.module || !manifest.routes?.root) {
     throw new Error("React Router manifest has no entry module or no root route");
+  }
   return manifest;
 }
 
 /** Reads the one route manifest in a client build directory. */
 export function readRouteManifest(dir: string): RouteManifest {
   const assets = join(dir, "assets");
-  if (!existsSync(assets)) throw new Error(`${dir} has no assets folder`);
+  if (!existsSync(assets)) {
+    throw new Error(`${dir} has no assets folder`);
+  }
   const found = readdirSync(assets).filter((name) => /^manifest-[\w-]+\.js$/.test(name));
-  if (found.length !== 1)
+  if (found.length !== 1) {
     throw new Error(`${assets} has ${found.length} route manifests, expected exactly one`);
+  }
   return parseRouteManifest(readFileSync(join(assets, found[0] as string), "utf8"));
 }
 
 /** The routes a direct load of `id` matches, root first. */
-export function routeChain(manifest: RouteManifest, id: string): ManifestRoute[] {
-  const chain: ManifestRoute[] = [];
+export function routeChain(manifest: RouteManifest, id: string): Array<ManifestRoute> {
+  const chain: Array<ManifestRoute> = [];
   let current: string | undefined = id;
   while (current) {
     const route: ManifestRoute | undefined = manifest.routes[current];
-    if (!route) throw new Error(`route manifest has no route ${current}`);
-    if (chain.includes(route)) throw new Error(`route manifest has a parent loop at ${current}`);
+    if (!route) {
+      throw new Error(`route manifest has no route ${current}`);
+    }
+    if (chain.includes(route)) {
+      throw new Error(`route manifest has a parent loop at ${current}`);
+    }
     chain.unshift(route);
     current = route.parentId;
   }
@@ -107,7 +117,7 @@ export function routeChain(manifest: RouteManifest, id: string): ManifestRoute[]
 }
 
 /** Every route a page renders for: root, and each route with a default export. */
-export function pageRouteIds(manifest: RouteManifest): string[] {
+export function pageRouteIds(manifest: RouteManifest): Array<string> {
   return Object.values(manifest.routes)
     .filter((route) => route.id === "root" || route.hasDefaultExport === true)
     .map((route) => route.id)
@@ -117,7 +127,7 @@ export function pageRouteIds(manifest: RouteManifest): string[] {
 const strip = (p: string) => p.replace(/^\//, "").replace(/[?#].*$/, "");
 
 /** Stylesheet paths a module's text names as string literals, as a `links` export does. */
-export function namedStylesheets(text: string): string[] {
+export function namedStylesheets(text: string): Array<string> {
   return [...text.matchAll(/["'`](\/assets\/[\w./-]+\.css)["'`]/g)].map((m) => m[1] as string);
 }
 
@@ -129,9 +139,9 @@ export function routeAssets(
   manifest: RouteManifest,
   id: string,
   readModule: (rel: string) => string,
-): { scripts: string[]; styles: string[] } {
-  const scripts: string[] = [manifest.entry.module, ...(manifest.entry.imports ?? [])];
-  const styles: string[] = [...(manifest.entry.css ?? [])];
+): { scripts: Array<string>; styles: Array<string> } {
+  const scripts: Array<string> = [manifest.entry.module, ...(manifest.entry.imports ?? [])];
+  const styles: Array<string> = [...(manifest.entry.css ?? [])];
   for (const route of routeChain(manifest, id)) {
     scripts.push(route.module, ...(route.imports ?? []));
     styles.push(...(route.css ?? []), ...namedStylesheets(readModule(strip(route.module))));
@@ -145,10 +155,12 @@ const gzipSize = (dir: string, rel: string) => gzipSync(readFileSync(join(dir, r
 export function measureClientBuild(dir: string): Record<string, Weights> {
   const manifest = readRouteManifest(dir);
   const read = (rel: string) => {
-    if (!existsSync(join(dir, rel))) throw new Error(`${dir} is missing ${rel}`);
+    if (!existsSync(join(dir, rel))) {
+      throw new Error(`${dir} is missing ${rel}`);
+    }
     return readFileSync(join(dir, rel), "utf8");
   };
-  const sum = (files: string[]) =>
+  const sum = (files: Array<string>) =>
     files.reduce((total, rel) => {
       read(rel);
       return total + gzipSize(dir, rel);
@@ -169,7 +181,7 @@ export interface WeightRow {
 }
 
 /** Each measure against its ceiling: baseline plus budget. */
-export function compareWeights(measured: Weights, file: WeightBaseline): WeightRow[] {
+export function compareWeights(measured: Weights, file: WeightBaseline): Array<WeightRow> {
   return MEASURES.map((measure) => {
     const ceiling = file.baseline[measure] + file.budget[measure];
     return { measure, measured: measured[measure], ceiling, ok: measured[measure] <= ceiling };
@@ -197,8 +209,8 @@ const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
  * Images a client build has turned into base64 inside a script or stylesheet (W1 limits: orb
  * images and grain tiles are separate, cached files, never inlined). Returns `file: image type`.
  */
-export function inlinedImages(files: ReadonlyArray<{ name: string; text: string }>): string[] {
-  const found: string[] = [];
+export function inlinedImages(files: ReadonlyArray<{ name: string; text: string }>): Array<string> {
+  const found: Array<string> = [];
   for (const { name, text } of files) {
     for (const [, type] of text.matchAll(/data:image\/(webp|png|avif|jpe?g)/g)) {
       found.push(`${name}: ${type}`);
@@ -218,14 +230,16 @@ if (import.meta.main) {
   const measuredAll = measureClientBuild(resolve(dir));
   const next: Record<string, WeightBaseline> = {};
   const writing = process.argv.includes("--write-baseline");
-  const over: string[] = [];
+  const over: Array<string> = [];
   for (const [id, measured] of Object.entries(measuredAll)) {
     const entry = file.routes[id];
     if (!entry) {
       console.log(
         `FAIL ${id}: no baseline entry (${kb(measured.firstLoadJsGzip)} script, ${kb(measured.cssGzip)} CSS)`,
       );
-      if (!writing) over.push(`${id} has no baseline entry`);
+      if (!writing) {
+        over.push(`${id} has no baseline entry`);
+      }
       next[id] = { baseline: measured, budget: W1_BUDGET };
       continue;
     }
@@ -235,13 +249,17 @@ if (import.meta.main) {
       console.log(
         `  ${row.ok ? "ok  " : "FAIL"} ${LABELS[row.measure]}: ${kb(row.measured)} gzip (baseline ${kb(entry.baseline[row.measure])}, ${extra >= 0 ? "+" : ""}${kb(extra)} of the ${kb(entry.budget[row.measure])} budget; ceiling ${kb(row.ceiling)})`,
       );
-      if (!row.ok) over.push(`${id} ${LABELS[row.measure]}`);
+      if (!row.ok) {
+        over.push(`${id} ${LABELS[row.measure]}`);
+      }
     }
     next[id] = { ...entry, baseline: loweredBaseline(measured, entry.baseline) };
   }
   for (const id of routeDrift(measuredAll, file).gone) {
     console.log(`FAIL ${id}: in the baseline but not a page route of this build`);
-    if (!writing) over.push(`${id} is gone from the build`);
+    if (!writing) {
+      over.push(`${id} is gone from the build`);
+    }
   }
   const assetsDir = join(resolve(dir), "assets");
   const inlined = existsSync(assetsDir)

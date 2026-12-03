@@ -8,7 +8,9 @@ const state = { draining: false };
 /** Once shutdown started, answers carry `Connection: close` so keep-alive sockets go idle. */
 export function connectionCloseWhenDraining() {
   return (_req: Request, res: Response, next: NextFunction): void => {
-    if (state.draining) res.setHeader("Connection", "close");
+    if (state.draining) {
+      res.setHeader("Connection", "close");
+    }
     next();
   };
 }
@@ -35,7 +37,9 @@ export function installShutdown(
   }: ShutdownOptions = {},
 ): (signal: string) => void {
   const handler = (signal: string): void => {
-    if (state.draining) return;
+    if (state.draining) {
+      return;
+    }
     state.draining = true;
     log(`[web] ${signal} received, draining`);
     const timer = setTimeout(() => {

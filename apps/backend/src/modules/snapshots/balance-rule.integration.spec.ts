@@ -1,5 +1,6 @@
 import "reflect-metadata";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
@@ -7,7 +8,8 @@ import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations, type MigrationClass } from "../../testing/discoverMigrations";
+import { discoverMigrations } from "../../testing/discoverMigrations";
+import type { MigrationClass } from "../../testing/discoverMigrations";
 import { at } from "../../testing/must";
 import { AccountIntakeService } from "../finance/account-intake.service";
 import { SnapshotsService } from "./snapshots.service";
@@ -27,7 +29,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "slice 4 balance rule and linked pair (real Postgres)",
   () => {
     let ds: DataSource;
-    let migrations: MigrationClass[] = [];
+    let migrations: Array<MigrationClass> = [];
 
     beforeAll(async () => {
       migrations = await discoverMigrations();
@@ -52,7 +54,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     afterEach(async () => {
       vi.useRealTimers();
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
     const intake = () =>
@@ -65,7 +69,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     const insertAccount = async (fields: Record<string, unknown>): Promise<string> => {
       const keys = Object.keys(fields);
-      const rows: { id: string }[] = await ds.query(
+      const rows: Array<{ id: string }> = await ds.query(
         `INSERT INTO accounts (user_id, ${keys.join(", ")}) VALUES ($1, ${keys.map((_, i) => `$${i + 2}`).join(", ")}) RETURNING id`,
         [USER, ...Object.values(fields)],
       );
@@ -102,26 +106,26 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await snapshots().upsertMonth(
         USER,
         "2026-10",
-        { values: [{ accountId: saver, value: 10000 }] },
+        { values: [{ accountId: saver, value: 10_000 }] },
         NOW,
       );
       // Before slice 4 the balance stayed at £1,000 (only a current-month write moved it).
-      expect(await balanceOf(saver)).toBe(10000);
+      expect(await balanceOf(saver)).toBe(10_000);
 
       // A November figure is newer, so a later October edit leaves today's balance alone.
       await snapshots().upsertMonth(
         USER,
         "2026-11",
-        { values: [{ accountId: saver, value: 12000 }] },
+        { values: [{ accountId: saver, value: 12_000 }] },
         NOW,
       );
       await snapshots().upsertMonth(
         USER,
         "2026-10",
-        { values: [{ accountId: saver, value: 11000 }] },
+        { values: [{ accountId: saver, value: 11_000 }] },
         NOW,
       );
-      expect(await balanceOf(saver)).toBe(12000);
+      expect(await balanceOf(saver)).toBe(12_000);
     });
 
     it("a mortgage with a calculated balance is worked forward from the corrected newest month", async () => {
@@ -129,18 +133,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const mortgage = await insertAccount({
         name: "Mortgage",
         type: "Mortgage",
-        balance: -210000,
+        balance: -210_000,
         interest_rate: 6,
         monthly_contribution: 1500,
       });
-      await insertMonth(mortgage, 2026, 10, -210000);
+      await insertMonth(mortgage, 2026, 10, -210_000);
       await snapshots().upsertMonth(
         USER,
         "2026-10",
-        { values: [{ accountId: mortgage, value: 200000 }] },
+        { values: [{ accountId: mortgage, value: 200_000 }] },
         NOW,
       );
-      expect(await balanceOf(mortgage)).toBe(-200000);
+      expect(await balanceOf(mortgage)).toBe(-200_000);
       // November's calculated figure from October's £200,000 at 6% with £1,500 a month:
       // 200,000 x (1 + 0.06 / 12) - 1,500 = 200,000 x 1.005 - 1,500 = 201,000 - 1,500 = 199,500.
       // Before slice 4 the saved balance (£210,000) no longer matched the newest record, so the
@@ -148,10 +152,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await snapshots().upsertMonth(
         USER,
         "2026-11",
-        { values: [{ accountId: mortgage, value: 199500, source: "calculated" }] },
+        { values: [{ accountId: mortgage, value: 199_500, source: "calculated" }] },
         NOW,
       );
-      expect(await balanceOf(mortgage)).toBe(-199500);
+      expect(await balanceOf(mortgage)).toBe(-199_500);
     });
 
     it("a new account records its first month at once (L05)", async () => {
@@ -173,8 +177,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     it("creates a linked pair in one go; later share changes stay on their own account (decision 14 B)", async () => {
       const svc = intake();
       const { mortgage, property } = await svc.createMortgageWithProperty(USER, {
-        mortgage: { name: "Mortgage", balance: 186000, ownership: "joint", sharePercent: 40 },
-        property: { balance: 310000 },
+        mortgage: { name: "Mortgage", balance: 186_000, ownership: "joint", sharePercent: 40 },
+        property: { balance: 310_000 },
       });
       expect(await row(property.id)).toMatchObject({ ownership: "joint", share_percent: 40 });
       expect(await row(mortgage.id)).toMatchObject({ linked_account_id: property.id });

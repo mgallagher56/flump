@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { NotFoundException } from "@nestjs/common";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { AccountDetail } from "../entities/account-detail.entity";
@@ -12,7 +13,8 @@ import { AccountIntakeService } from "../modules/finance/account-intake.service"
 import { TaxService } from "../modules/tax/tax.service";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
-import { discoverMigrations, type MigrationClass } from "../testing/discoverMigrations";
+import { discoverMigrations } from "../testing/discoverMigrations";
+import type { MigrationClass } from "../testing/discoverMigrations";
 import { TIMESTAMP_COLUMNS } from "./TimestampsWithTimeZone1794358500000";
 
 // BE-08 (backend audit M1, M2, M3, M5): the three BE-08 migrations and the two writes that now run
@@ -33,7 +35,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "BE-08 data integrity (real Postgres)",
   () => {
     let ds: DataSource;
-    let migrations: MigrationClass[] = [];
+    let migrations: Array<MigrationClass> = [];
 
     beforeAll(async () => {
       migrations = await discoverMigrations();
@@ -53,17 +55,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     afterEach(async () => {
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
-    const applied = async (): Promise<string[]> =>
+    const applied = async (): Promise<Array<string>> =>
       (await ds.query("SELECT name FROM migrations ORDER BY id")).map(
         (r: { name: string }) => r.name,
       );
     const undoThrough = async (name: string): Promise<void> => {
-      while ((await applied()).includes(name)) await ds.undoLastMigration();
+      while ((await applied()).includes(name)) {
+        await ds.undoLastMigration();
+      }
     };
-    const count = async (sql: string, params: unknown[] = []): Promise<number> =>
+    const count = async (sql: string, params: Array<unknown> = []): Promise<number> =>
       (await ds.query(`SELECT count(*)::int AS n FROM ${sql}`, params))[0].n;
 
     const insertAccount = async (user: string, type = "Current", balance = 100): Promise<string> =>
@@ -156,7 +162,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ["FK_account_details_account", true],
           ["FK_transactions_account", true],
         ]);
-        for (const k of keys) expect(k.def).toMatch(/REFERENCES accounts\(id\) ON DELETE CASCADE/);
+        for (const k of keys) {
+          expect(k.def).toMatch(/REFERENCES accounts\(id\) ON DELETE CASCADE/);
+        }
 
         // The keys hold: no row may name a missing account, and a delete cascades.
         await expect(insertDetail(MISSING, OWNER_A, 7)).rejects.toThrow(
@@ -259,7 +267,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     describe(TZ_MIGRATION, () => {
-      const naiveColumns = async (): Promise<string[]> =>
+      const naiveColumns = async (): Promise<Array<string>> =>
         (
           await ds.query(
             `SELECT table_name || '.' || column_name AS c FROM information_schema.columns

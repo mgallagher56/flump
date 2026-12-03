@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import type { ConfigService } from "@nestjs/config";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
@@ -60,7 +61,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     afterAll(async () => {
       process.env.NODE_ENV = savedNodeEnv;
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
     beforeEach(async () => {
@@ -116,13 +119,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       // Liabilities are stored negative (BE-05).
       for (const [name, type, balance] of [
         ["A current", "Current", 2000],
-        ["A home", "Property", 200000],
-        ["A mortgage", "Mortgage", -150000],
+        ["A home", "Property", 200_000],
+        ["A mortgage", "Mortgage", -150_000],
       ] as const) {
         await m.save(m.create(Account, { userId: USER_A, name, type, balance }));
       }
       const bAccount = await m.save(
-        m.create(Account, { userId: USER_B, name: "B current", type: "Current", balance: 999999 }),
+        m.create(Account, { userId: USER_B, name: "B current", type: "Current", balance: 999_999 }),
       );
       const bBudget = await m.save(
         m.create(BudgetEntry, {
@@ -176,13 +179,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       }
       // B's amounts are compared as values, not as text inside the JSON: a random id or a
       // timestamp of A's can contain "777" or "888" by chance, which made this test fail at random.
-      expect(rows.accounts.map((a) => Number(a.balance))).not.toContain(999999);
+      expect(rows.accounts.map((a) => Number(a.balance))).not.toContain(999_999);
       expect(rows.budgetEntries.map((b) => Number(b.amount))).toEqual([300]);
       expect(rows.taxRecords.map((t) => Number(t.amount))).toEqual([120]);
 
       // Tax records come back without any receipt column (receiptData is never selected). The
       // entity class declares every field, so an unselected column is present but undefined.
-      for (const record of rows.taxRecords as unknown as Partial<TaxRecord>[]) {
+      for (const record of rows.taxRecords as unknown as Array<Partial<TaxRecord>>) {
         expect(record.receiptData).toBeUndefined();
         expect(record.receiptFilename).toBeUndefined();
         expect(record.receiptMimeType).toBeUndefined();

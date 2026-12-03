@@ -3,8 +3,8 @@ import {
   getUkStatePensionRules,
   reliefAtSourceGross,
   UK_SELF_EMPLOYED_PENSION_RULES,
-  type UkSelfEmployedPensionRules,
 } from "@flump/finance-engine";
+import type { UkSelfEmployedPensionRules } from "@flump/finance-engine";
 import { CollapsibleDrawer } from "@repo/ui";
 import type { FC } from "react";
 import { group, link, note, srOnly, stack, text } from "./SelfEmployedPensions.styles";

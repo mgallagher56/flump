@@ -1,4 +1,5 @@
-import { type NetWorthChoicesAvailable, netWorthBasisFromProfile } from "@flump/finance-engine";
+import { netWorthBasisFromProfile } from "@flump/finance-engine";
+import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
 import {
   Button,
   ButtonLink,
@@ -13,19 +14,16 @@ import {
   useOptionalToast,
 } from "@repo/ui";
 import { Camera, Landmark, LayoutGrid, Trash2, UserRound } from "lucide-react";
-import { type ChangeEvent, type FC, type MouseEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { ChangeEvent, FC, MouseEvent } from "react";
 import { useNavigate } from "react-router";
 import UserAvatar from "~/components/navigation/UserAvatar";
 import { AgeAndPaySection } from "~/features/settings/components/AgeAndPaySection";
 import { CheckInDaySetting } from "~/features/settings/components/CheckInDaySetting";
 import { NetWorthChoices } from "~/features/settings/components/NetWorthChoices";
 import { fieldGrid, sectionCard, statusText, tabGrid } from "~/features/settings/settings.styles";
-import {
-  type TaxRegion,
-  type UserProfile,
-  type UserProfileUpdate,
-  useUserProfile,
-} from "~/hooks/useUserProfile";
+import { useUserProfile } from "~/hooks/useUserProfile";
+import type { TaxRegion, UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
 import { processImageFile } from "~/utils/avatar";
 import {
   avatarActions,
@@ -71,7 +69,7 @@ interface ProfileFormState {
   firstName: string | null;
   lastName: string | null;
   taxRegion: TaxRegion | null;
-  studentLoanPlans: string[] | null;
+  studentLoanPlans: Array<string> | null;
   partnerMode: boolean;
 }
 
@@ -108,7 +106,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
     navigate = useNavigate();
   } catch {
     navigate = (to: string) => {
-      if (typeof window !== "undefined") window.location.href = to;
+      if (typeof window !== "undefined") {
+        window.location.href = to;
+      }
     };
   }
 
@@ -127,8 +127,11 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
   const setError = (area: SaveArea, message: string | null) =>
     setErrors((prev) => {
       const next = { ...prev };
-      if (message) next[area] = message;
-      else delete next[area];
+      if (message) {
+        next[area] = message;
+      } else {
+        delete next[area];
+      }
       return next;
     });
 
@@ -138,9 +141,11 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
    * On failure only this change's fields go back, and the card says why.
    */
   const saveFields = async (area: SaveArea, patch: Partial<ProfileFormState>) => {
-    const keys = Object.keys(patch) as (keyof ProfileFormState)[];
+    const keys = Object.keys(patch) as Array<keyof ProfileFormState>;
     const previous: Partial<ProfileFormState> = {};
-    for (const key of keys) (previous as Record<string, unknown>)[key] = savedForm.current[key];
+    for (const key of keys) {
+      (previous as Record<string, unknown>)[key] = savedForm.current[key];
+    }
     savedForm.current = { ...savedForm.current, ...patch };
     setForm((p) => ({ ...p, ...patch }));
     setError(area, null);
@@ -157,7 +162,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
   /** A name saves when the field is left, and only if it changed. */
   const saveName = (key: "firstName" | "lastName") => {
     const value = form[key]?.trim() || null;
-    if (value === savedForm.current[key]) return;
+    if (value === savedForm.current[key]) {
+      return;
+    }
     void saveFields("details", { [key]: value });
   };
 
@@ -166,7 +173,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
 
   const handleImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     setUploadingImage(true);
     setError("details", null);
     let dataUrl: string;
@@ -181,7 +190,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
           : "We could not process that image. Try another one.",
       );
       setUploadingImage(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
       return;
     }
     const previous = avatarUrl;
@@ -195,7 +206,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
       setError("details", "We could not save your picture. Try again.");
     } finally {
       setUploadingImage(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     }
   };
 
@@ -216,7 +229,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
       );
     } finally {
       setUploadingImage(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     }
   };
 
@@ -224,7 +239,7 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
   const selfAssessmentOn = (profile.enabledPages ?? []).includes("tax");
   const [moduleSaving, setModuleSaving] = useState(false);
   const handleToggleSelfAssessment = async (on: boolean) => {
-    const withTax = (list: string[] | undefined) => {
+    const withTax = (list: Array<string> | undefined) => {
       const base = (list ?? []).filter((k) => k !== "tax");
       return on ? [...base, "tax"] : base;
     };
@@ -341,7 +356,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
                   onBlur={() => saveName("firstName")}
                   onChange={(e) => setForm((p) => ({ ...p, firstName: e.target.value || null }))}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") saveName("firstName");
+                    if (e.key === "Enter") {
+                      saveName("firstName");
+                    }
                   }}
                 />
               )}
@@ -356,7 +373,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
                   onBlur={() => saveName("lastName")}
                   onChange={(e) => setForm((p) => ({ ...p, lastName: e.target.value || null }))}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") saveName("lastName");
+                    if (e.key === "Enter") {
+                      saveName("lastName");
+                    }
                   }}
                 />
               )}
@@ -410,7 +429,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
                   onChange={(e) => {
                     const v = e.target.value;
                     // Several stored plans are kept as they are unless the user picks one.
-                    if (v === MULTIPLE_PLANS) return;
+                    if (v === MULTIPLE_PLANS) {
+                      return;
+                    }
                     void saveFields("tax", {
                       studentLoanPlans: v === "" ? null : v === "NONE" ? [] : [v],
                     });
@@ -444,7 +465,9 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
                 size="sm"
                 variant="link"
                 onClick={(e: MouseEvent<HTMLAnchorElement>) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
+                    return;
+                  }
                   e.preventDefault();
                   navigate(link.href);
                 }}

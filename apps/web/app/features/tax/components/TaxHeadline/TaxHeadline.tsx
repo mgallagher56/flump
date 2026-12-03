@@ -1,4 +1,5 @@
-import { incomeOutsidePaye, type TaxCalculationResult } from "@flump/finance-engine";
+import { incomeOutsidePaye } from "@flump/finance-engine";
+import type { TaxCalculationResult } from "@flump/finance-engine";
 import {
   Button,
   DELTA_PANEL_COPY,

@@ -6,8 +6,6 @@
  * the state, says what needs changing and runs the save or the delete.
  */
 import {
-  type AccountFormState,
-  type AccountOwnership,
   accountFieldSet,
   accountFormFromSaved,
   DEFAULT_JOINT_SHARE_PERCENT,
@@ -16,25 +14,25 @@ import {
   isOwedAccountType,
   mortgageLinkChoices,
   newAccountForm,
-  type PropertyPrefill,
   propertyPrefillFor,
   resolveSharePercent,
-  type SavedAccountForForm,
   typeChangeFlipsSign,
+} from "@flump/finance-engine/account-form";
+import type {
+  AccountFormState,
+  AccountOwnership,
+  PropertyPrefill,
+  SavedAccountForForm,
 } from "@flump/finance-engine/account-form";
 import * as Crypto from "expo-crypto";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { parseMoneyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { ACCOUNT_FORM, FIX_FIELDS, saveFailedMessage } from "../../copy/accountForms";
-import { type AccountWriteResult, useAccountWrites } from "../../data/accountWrites";
-import {
-  type AccountFormErrors,
-  type AccountFormField,
-  amountProblem,
-  buildAccountRequest,
-  validateAccountForm,
-} from "./accountFormModel";
+import { useAccountWrites } from "../../data/accountWrites";
+import type { AccountWriteResult } from "../../data/accountWrites";
+import { amountProblem, buildAccountRequest, validateAccountForm } from "./accountFormModel";
+import type { AccountFormErrors, AccountFormField } from "./accountFormModel";
 
 /** An account as the list read it: the saved fields the form opens with, and its version. */
 export type FormAccount = SavedAccountForForm & { id: string; updatedAt?: string | null };
@@ -51,7 +49,7 @@ export type AccountFormMode =
 export interface UseAccountFormInput {
   mode: AccountFormMode;
   /** Every account, for the mortgage's property choice and the estimate's prefill. */
-  accounts: readonly FormAccount[];
+  accounts: ReadonlyArray<FormAccount>;
   /** Web's partner mode: ownership shows on sole and new accounts too. */
   partnerMode: boolean;
   /** After a save that landed. `notice`: what saved but left something out (web's toast). */
@@ -64,8 +62,12 @@ const asText = (value: number | null): string => (value === null ? "" : String(v
 
 /** The add form's start: web's estimate prefill for "Add an estimate", else blank. */
 function startFor(mode: AccountFormMode, prefill: PropertyPrefill | null): AccountFormState {
-  if (mode.kind === "edit") return accountFormFromSaved(mode.account);
-  if (!prefill) return newAccountForm(mode.type ? { initialType: mode.type } : {});
+  if (mode.kind === "edit") {
+    return accountFormFromSaved(mode.account);
+  }
+  if (!prefill) {
+    return newAccountForm(mode.type ? { initialType: mode.type } : {});
+  }
   return newAccountForm({
     initialName: prefill.name,
     initialType: "Property",
@@ -100,8 +102,11 @@ export function useAccountForm({
   const noteMinus = useCallback((key: AccountFormField, value: number | null, text: string) => {
     setBelowZero((prev) => {
       const next = new Set(prev);
-      if (amountProblem(value, text) === "belowZero") next.add(key);
-      else next.delete(key);
+      if (amountProblem(value, text) === "belowZero") {
+        next.add(key);
+      } else {
+        next.delete(key);
+      }
       return next;
     });
   }, []);
@@ -116,7 +121,9 @@ export function useAccountForm({
    */
   const setAlert = useCallback((message: string | null) => {
     setAlertState(message);
-    if (message === null) return;
+    if (message === null) {
+      return;
+    }
     setAlertCount((n) => n + 1);
     AccessibilityInfo.announceForAccessibility(message);
   }, []);
@@ -161,7 +168,9 @@ export function useAccountForm({
   /** Sets one field that holds text or a choice. */
   const set = useCallback(
     <K extends keyof AccountFormState>(key: K, value: AccountFormState[K]) => {
-      if (key === "balance") balanceTextRef.current = String(value);
+      if (key === "balance") {
+        balanceTextRef.current = String(value);
+      }
       setForm((prev) => ({ ...prev, [key]: value }));
     },
     [],
@@ -170,13 +179,18 @@ export function useAccountForm({
   /** A typed figure: its value as text, and whether the control could read what was typed. */
   const setFigure = useCallback(
     (key: AccountFormField & keyof AccountFormState, value: number | null, text: string) => {
-      if (key === "balance") balanceTextRef.current = text;
+      if (key === "balance") {
+        balanceTextRef.current = text;
+      }
       setForm((prev) => ({ ...prev, [key]: asText(value) }));
       noteMinus(key, value, text);
       setUnread((prev) => {
         const next = new Set(prev);
-        if (value === null && text.trim() !== "") next.add(key);
-        else next.delete(key);
+        if (value === null && text.trim() !== "") {
+          next.add(key);
+        } else {
+          next.delete(key);
+        }
         return next;
       });
     },
@@ -192,8 +206,11 @@ export function useAccountForm({
       setForm((prev) => ({ ...prev, [key]: next.iso ?? "" }));
       setUnread((prev) => {
         const out = new Set(prev);
-        if (next.iso === null && !next.blank) out.add(key);
-        else out.delete(key);
+        if (next.iso === null && !next.blank) {
+          out.add(key);
+        } else {
+          out.delete(key);
+        }
         return out;
       });
     },
@@ -204,8 +221,11 @@ export function useAccountForm({
     setForm((prev) => ({ ...prev, sharePercent: value }));
     setUnread((prev) => {
       const next = new Set(prev);
-      if (value === null && text.trim() !== "") next.add("sharePercent");
-      else next.delete("sharePercent");
+      if (value === null && text.trim() !== "") {
+        next.add("sharePercent");
+      } else {
+        next.delete("sharePercent");
+      }
       return next;
     });
   }, []);
@@ -216,8 +236,11 @@ export function useAccountForm({
       noteMinus("homeValue", value, text);
       setUnread((prev) => {
         const next = new Set(prev);
-        if (value === null && text.trim() !== "") next.add("homeValue");
-        else next.delete("homeValue");
+        if (value === null && text.trim() !== "") {
+          next.add("homeValue");
+        } else {
+          next.delete("homeValue");
+        }
         return next;
       });
     },
@@ -238,13 +261,17 @@ export function useAccountForm({
     }));
     if (allowsNegative && reparsed !== null) {
       setBelowZero((prev) => {
-        if (!prev.has("balance")) return prev;
+        if (!prev.has("balance")) {
+          return prev;
+        }
         const next = new Set(prev);
         next.delete("balance");
         return next;
       });
       setUnread((prev) => {
-        if (!prev.has("balance")) return prev;
+        if (!prev.has("balance")) {
+          return prev;
+        }
         const next = new Set(prev);
         next.delete("balance");
         return next;
@@ -266,13 +293,19 @@ export function useAccountForm({
   }, []);
 
   const fail = (result: Exclude<AccountWriteResult, { status: "saved" }>) => {
-    if (result.status === "conflict") setAlert(ACCOUNT_FORM.conflict);
-    else if (result.status === "failed") setAlert(saveFailedMessage(result.kind));
-    else setAlert(saveFailedMessage("client"));
+    if (result.status === "conflict") {
+      setAlert(ACCOUNT_FORM.conflict);
+    } else if (result.status === "failed") {
+      setAlert(saveFailedMessage(result.kind));
+    } else {
+      setAlert(saveFailedMessage("client"));
+    }
   };
 
   const save = useCallback(async () => {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     const found = validateAccountForm({
       state: form,
       editing,
@@ -343,13 +376,18 @@ export function useAccountForm({
   ]);
 
   const remove = useCallback(async () => {
-    if (busy || !saved) return;
+    if (busy || !saved) {
+      return;
+    }
     setBusy("deleting");
     setAlert(null);
     const result = await writes.remove(saved.id);
     setBusy(null);
-    if (result.status === "saved") onDeleted();
-    else fail(result);
+    if (result.status === "saved") {
+      onDeleted();
+    } else {
+      fail(result);
+    }
   }, [busy, saved, writes, onDeleted]);
 
   const resolvedShare = resolveSharePercent(effectiveOwnership, form.sharePercent);

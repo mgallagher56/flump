@@ -20,7 +20,9 @@ export function isBuyToLetAccount(account: {
   name?: string | null;
   accountSubtype?: string | null;
 }): boolean {
-  if (account.accountSubtype === "btl_mortgage" || account.accountSubtype === "rental") return true;
+  if (account.accountSubtype === "btl_mortgage" || account.accountSubtype === "rental") {
+    return true;
+  }
   if (account.accountSubtype === "residential_mortgage" || account.accountSubtype === "home") {
     return false;
   }

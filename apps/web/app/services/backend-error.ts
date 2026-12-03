@@ -1,4 +1,5 @@
-import { BackendError, type BackendErrorKind } from "@flump/api-client";
+import { BackendError } from "@flump/api-client";
+import type { BackendErrorKind } from "@flump/api-client";
 
 /** The one BackendError class lives in `@flump/api-client` (audit L5); web re-exports it. */
 export {

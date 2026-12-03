@@ -5,7 +5,7 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 const getAuthSession = vi.fn();
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: unknown[]) => getAuthSession(...a),
+  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
   authHeader: ({ accessToken }: { accessToken?: string }) => ({
     Authorization: `Bearer ${accessToken}`,
   }),
@@ -35,7 +35,7 @@ interface Case {
   body?: unknown;
 }
 
-const cases: Case[] = [
+const cases: Array<Case> = [
   {
     route: "debt",
     action: debtAction,
@@ -324,7 +324,7 @@ const cases: Case[] = [
     fields: { annualSalary: "50000.5", propertyOwnershipShare: "40" },
     method: "PATCH",
     path: "/user-profile",
-    body: { annualSalary: 50000.5 },
+    body: { annualSalary: 50_000.5 },
   },
   {
     route: "tax",
@@ -468,7 +468,9 @@ const makeArgs = (c: Case): any => {
   // drops an empty field, and an empty field is how a form clears a value.
   const form = new URLSearchParams();
   form.set("intent", c.intent);
-  for (const [k, v] of Object.entries(c.fields)) form.set(k, v);
+  for (const [k, v] of Object.entries(c.fields)) {
+    form.set(k, v);
+  }
   return {
     request: new Request("http://localhost/app", { method: "POST", body: form }),
     params: c.params ?? {},
@@ -479,8 +481,12 @@ const makeArgs = (c: Case): any => {
 /** `body` when given; otherwise a contract-valid body for the route (2xx) or `{}` (errors). */
 const respond = (status: number, body?: unknown) =>
   vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (body !== undefined) return jsonResponse(body, status);
-    if (status < 300) return contractFetch(status)(input, init);
+    if (body !== undefined) {
+      return jsonResponse(body, status);
+    }
+    if (status < 300) {
+      return contractFetch(status)(input, init);
+    }
     return new Response("{}", { status });
   });
 
@@ -500,8 +506,11 @@ describe.each(cases)("$route action, intent $intent", (c) => {
     expect(url).toBe(`${apiConfig.apiBaseUrl}/v1${c.path}`);
     expect(init.method).toBe(c.method);
     expect(init.headers.Authorization).toBe("Bearer tok");
-    if (c.body === undefined) expect(init.body).toBeUndefined();
-    else expect(JSON.parse(init.body)).toEqual(c.body);
+    if (c.body === undefined) {
+      expect(init.body).toBeUndefined();
+    } else {
+      expect(JSON.parse(init.body)).toEqual(c.body);
+    }
   });
 
   it("returns success:false with the backend status for a 503 and never retries", async () => {
@@ -523,7 +532,7 @@ describe.each(cases)("$route action, intent $intent", (c) => {
 });
 
 describe("tax action, bulk-create-transactions chunking", () => {
-  const bulkArgs = (records: unknown[], cap: unknown[]) =>
+  const bulkArgs = (records: Array<unknown>, cap: Array<unknown>) =>
     makeArgs({
       route: "tax",
       action: taxAction,
@@ -640,7 +649,9 @@ describe("accounts action, a mortgage and the property it is on", () => {
     const form = new FormData();
     form.set("intent", "create");
     form.set("requestId", REQUEST_ID);
-    for (const [k, v] of Object.entries(fields)) form.set(k, v);
+    for (const [k, v] of Object.entries(fields)) {
+      form.set(k, v);
+    }
     return accountsAction({
       request: new Request("http://localhost/app", { method: "POST", body: form }),
       params: {},
@@ -662,7 +673,9 @@ describe("accounts action, a mortgage and the property it is on", () => {
         const method = init?.method ?? "GET";
         const path = new URL(String(input)).pathname;
         const body = init?.body ? JSON.parse(String(init.body)) : null;
-        if (fail?.({ method, path })) return jsonResponse({ message: "Unavailable" }, 503);
+        if (fail?.({ method, path })) {
+          return jsonResponse({ message: "Unavailable" }, 503);
+        }
         const row = (fields: Record<string, unknown>) => ({
           ...accountFixture,
           ...fields,
@@ -678,8 +691,12 @@ describe("accounts action, a mortgage and the property it is on", () => {
             201,
           );
         }
-        if (method === "POST" && path.endsWith("/accounts")) return jsonResponse(row(body), 201);
-        if (method === "PATCH") return jsonResponse({ ...accountFixture, ...body }, 200);
+        if (method === "POST" && path.endsWith("/accounts")) {
+          return jsonResponse(row(body), 201);
+        }
+        if (method === "PATCH") {
+          return jsonResponse({ ...accountFixture, ...body }, 200);
+        }
         return contractFetch()(input, init);
       });
     return fetchMock;
@@ -688,9 +705,9 @@ describe("accounts action, a mortgage and the property it is on", () => {
     fetchMock.mock.calls.filter(([, init]) => ((init as RequestInit)?.method ?? "GET") === method);
   const paths = (fetchMock: ReturnType<typeof vi.fn>) =>
     fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname.replace(/^\/v1/, ""));
-  const bodyOf = (call: unknown[] | undefined) =>
+  const bodyOf = (call: Array<unknown> | undefined) =>
     JSON.parse(String((call?.[1] as RequestInit | undefined)?.body));
-  const headersOf = (call: unknown[] | undefined) =>
+  const headersOf = (call: Array<unknown> | undefined) =>
     (call?.[1] as RequestInit | undefined)?.headers as Record<string, string>;
 
   it("adds the mortgage and its home in one call, linked, keyed from the dialog's request id", async () => {
@@ -709,11 +726,11 @@ describe("accounts action, a mortgage and the property it is on", () => {
     expect(bodyOf(posted)).toEqual({
       mortgage: {
         name: "Nationwide mortgage",
-        balance: -200000,
+        balance: -200_000,
         ownership: "joint",
         sharePercent: 40,
       },
-      property: { balance: 325000 },
+      property: { balance: 325_000 },
     });
     expect(headersOf(posted)["Idempotency-Key"]).toBe(`${REQUEST_ID}:mortgage`);
   });
@@ -729,7 +746,7 @@ describe("accounts action, a mortgage and the property it is on", () => {
     expect(paths(fetchMock)).toEqual(["/accounts/mortgage-with-property"]);
     expect(bodyOf(calls(fetchMock, "POST")[0])).toMatchObject({
       mortgage: { accountSubtype: "btl_mortgage" },
-      property: { balance: 250000 },
+      property: { balance: 250_000 },
     });
   });
 
@@ -934,13 +951,15 @@ describe("path segment encoding", () => {
     const fetchMock = respond(200, {});
     globalThis.fetch = fetchMock;
     const form = new FormData();
-    for (const [k, v] of Object.entries(fields)) form.set(k, v);
+    for (const [k, v] of Object.entries(fields)) {
+      form.set(k, v);
+    }
     await action({
       request: new Request("http://localhost/app", { method: "POST", body: form }),
       params,
       context: {},
     });
-    return fetchMock.mock.calls.map((c: any[]) => c[0] as string);
+    return fetchMock.mock.calls.map((c: Array<any>) => c[0] as string);
   };
   const base = `${apiConfig.apiBaseUrl}/v1`;
 

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { PensionDetails } from "./PensionDetails";
 
@@ -26,7 +27,7 @@ const Harness: FC<{
   return (
     <PensionDetails
       factsOpen={factsOpen}
-      annualSalary={50000}
+      annualSalary={50_000}
       employeePercent={employeePercent}
       employerPercent={employerPercent}
       hasSalary
@@ -114,7 +115,7 @@ describe("<PensionDetails />", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save details" }));
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith({
-        annualSalary: 50000,
+        annualSalary: 50_000,
         employeePercent: 6,
         employerPercent: 4,
         isSalarySacrifice: true,

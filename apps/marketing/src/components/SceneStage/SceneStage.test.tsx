@@ -3,7 +3,8 @@ import { act, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
-import { SceneStage, type SceneStartContext } from "./SceneStage";
+import { SceneStage } from "./SceneStage";
+import type { SceneStartContext } from "./SceneStage";
 import { stage } from "./SceneStage.styles";
 
 const power = vi.hoisted(() => ({
@@ -165,17 +166,21 @@ describe("SceneStage", () => {
     let hidden = true;
     vi.spyOn(document, "hidden", "get").mockImplementation(() => hidden);
     // A background page at 5 fps for ten seconds: no verdict, so the scene never drops to still.
-    const verdicts: string[] = [];
+    const verdicts: Array<string> = [];
     for (let now = 0; now <= 10_000; now += 200) {
       const v = frameCheck.tick(now);
-      if (v) verdicts.push(v.kind);
+      if (v) {
+        verdicts.push(v.kind);
+      }
     }
     expect(verdicts).toEqual([]);
     // Shown again at 60 fps: after the one-second settle, the first window settles.
     hidden = false;
     for (let now = 10_000; now <= 13_500; now += 1000 / 60) {
       const v = frameCheck.tick(now);
-      if (v) verdicts.push(v.kind);
+      if (v) {
+        verdicts.push(v.kind);
+      }
     }
     expect(verdicts).toEqual(["settled"]);
     vi.restoreAllMocks();

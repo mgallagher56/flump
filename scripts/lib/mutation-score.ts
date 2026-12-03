@@ -30,7 +30,7 @@ export type Mutant = {
   location: { start: { line: number; column: number }; end: { line: number; column: number } };
 };
 
-export type MutationReport = { files: Record<string, { mutants: Mutant[] }> };
+export type MutationReport = { files: Record<string, { mutants: Array<Mutant> }> };
 
 type Counts = {
   killed: number;
@@ -45,7 +45,7 @@ type Counts = {
 
 type FileScore = { file: string; counts: Counts; score: number | null };
 
-export type ReportScore = { counts: Counts; score: number | null; files: FileScore[] };
+export type ReportScore = { counts: Counts; score: number | null; files: Array<FileScore> };
 
 export type PackageFloor = { floor: number; measured?: number; measuredOn?: string };
 
@@ -72,13 +72,21 @@ function emptyCounts(): Counts {
 
 function add(counts: Counts, status: MutantStatus): void {
   counts.total++;
-  if (status === "Killed") counts.killed++;
-  else if (status === "Timeout") counts.timeout++;
-  else if (status === "Survived") counts.survived++;
-  else if (status === "NoCoverage") counts.noCoverage++;
-  else if (status === "CompileError" || status === "RuntimeError") counts.errors++;
-  else if (status === "Ignored") counts.ignored++;
-  else counts.pending++;
+  if (status === "Killed") {
+    counts.killed++;
+  } else if (status === "Timeout") {
+    counts.timeout++;
+  } else if (status === "Survived") {
+    counts.survived++;
+  } else if (status === "NoCoverage") {
+    counts.noCoverage++;
+  } else if (status === "CompileError" || status === "RuntimeError") {
+    counts.errors++;
+  } else if (status === "Ignored") {
+    counts.ignored++;
+  } else {
+    counts.pending++;
+  }
 }
 
 /** Stryker's mutation score in percent, or null when no fault counts towards it. */
@@ -90,7 +98,7 @@ function scoreOf(counts: Counts): number | null {
 
 export function scoreReport(report: MutationReport): ReportScore {
   const all = emptyCounts();
-  const files: FileScore[] = [];
+  const files: Array<FileScore> = [];
   for (const [file, { mutants }] of Object.entries(report.files).sort(([a], [b]) =>
     a.localeCompare(b),
   )) {
@@ -110,11 +118,15 @@ export function floorFor(score: number): number {
 }
 
 export function checkScore(result: ReportScore, floor: PackageFloor | undefined): CheckResult {
-  if (result.score === null) return { status: "no-faults" };
-  if (!floor)
+  if (result.score === null) {
+    return { status: "no-faults" };
+  }
+  if (!floor) {
     return { status: "no-floor", score: result.score, suggestedFloor: floorFor(result.score) };
-  if (result.score < floor.floor)
+  }
+  if (result.score < floor.floor) {
     return { status: "below", score: result.score, floor: floor.floor };
+  }
   return {
     status: "ok",
     score: result.score,
@@ -158,11 +170,12 @@ export function formatSummary(
     "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     `| ${c.total} | ${c.killed} | ${c.timeout} | ${c.survived} | ${c.noCoverage} | ${c.errors} | ${c.ignored} |`,
   ];
-  if (check.status === "ok" && check.suggestedFloor > check.floor)
+  if (check.status === "ok" && check.suggestedFloor > check.floor) {
     lines.push(
       "",
       `The floor can rise to ${check.suggestedFloor}% (floor of the score, minus 1). Raising it needs no sign-off.`,
     );
+  }
   const worst = result.files
     .filter((f) => f.counts.survived + f.counts.noCoverage > 0)
     .sort(
@@ -189,23 +202,28 @@ export function formatSummary(
 
 /** Markdown listing every survivor and uncovered fault, for triage after a local run. */
 export function formatSurvivors(pkg: string, report: MutationReport, limit = 200): string {
-  const rows: string[] = [];
+  const rows: Array<string> = [];
   let count = 0;
   for (const [file, { mutants }] of Object.entries(report.files).sort(([a], [b]) =>
     a.localeCompare(b),
-  ))
+  )) {
     for (const m of [...mutants].sort((a, b) => a.location.start.line - b.location.start.line)) {
-      if (m.status !== "Survived" && m.status !== "NoCoverage") continue;
+      if (m.status !== "Survived" && m.status !== "NoCoverage") {
+        continue;
+      }
       count++;
-      if (rows.length >= limit) continue;
+      if (rows.length >= limit) {
+        continue;
+      }
       const replacement = (m.replacement ?? "")
-        .replace(/\s+/g, " ")
-        .replace(/\|/g, "\\|")
+        .replaceAll(/\s+/g, " ")
+        .replaceAll("|", String.raw`\|`)
         .slice(0, 80);
       rows.push(
         `| \`${file}:${m.location.start.line}\` | ${m.status === "Survived" ? "Survived" : "No coverage"} | ${m.mutatorName} | \`${replacement}\` |`,
       );
     }
+  }
   const score = scoreReport(report);
   const head = [
     `### Faults no test caught: ${pkg}`,
@@ -214,7 +232,9 @@ export function formatSurvivors(pkg: string, report: MutationReport, limit = 200
     "",
     `Score on these files ${pct(score.score)}: ${score.counts.total} faults, ${count} not caught.`,
   ];
-  if (count === 0) return `${head.join("\n")}\n`;
+  if (count === 0) {
+    return `${head.join("\n")}\n`;
+  }
   return `${[
     ...head,
     "",
@@ -228,30 +248,40 @@ export function formatSurvivors(pkg: string, report: MutationReport, limit = 200
 }
 
 /** True for a package-relative path that Stryker's `mutate` globs select. */
-function mutateMatcher(mutate: string[]): (path: string) => boolean {
+function mutateMatcher(mutate: Array<string>): (path: string) => boolean {
   const include = mutate.filter((p) => !p.startsWith("!")).map((p) => new Bun.Glob(p));
   const exclude = mutate.filter((p) => p.startsWith("!")).map((p) => new Bun.Glob(p.slice(1)));
   return (p) => include.some((g) => g.match(p)) && !exclude.some((g) => g.match(p));
 }
 
 /** Every file in the package that the `mutate` globs select, package-relative and sorted. */
-export function listMutateFiles(root: string, packageDir: string, mutate: string[]): string[] {
+export function listMutateFiles(
+  root: string,
+  packageDir: string,
+  mutate: Array<string>,
+): Array<string> {
   const cwd = join(root, packageDir);
   const matches = mutateMatcher(mutate);
   const paths = new Set<string>();
-  for (const pattern of mutate.filter((p) => !p.startsWith("!")))
-    for (const path of new Bun.Glob(pattern).scanSync({ cwd })) if (matches(path)) paths.add(path);
+  for (const pattern of mutate.filter((p) => !p.startsWith("!"))) {
+    for (const path of new Bun.Glob(pattern).scanSync({ cwd })) {
+      if (matches(path)) {
+        paths.add(path);
+      }
+    }
+  }
   return [...paths].sort();
 }
 
-export function readMutateGlobs(root: string, packageDir: string): string[] {
+export function readMutateGlobs(root: string, packageDir: string): Array<string> {
   const config = JSON.parse(
     readFileSync(join(root, packageDir, "stryker.config.json"), "utf8"),
-  ) as { mutate?: string[] };
-  if (!config.mutate || config.mutate.length === 0)
+  ) as { mutate?: Array<string> };
+  if (!config.mutate || config.mutate.length === 0) {
     throw new Error(
       `${relative(root, join(root, packageDir))}/stryker.config.json has no mutate list`,
     );
+  }
   return config.mutate;
 }
 
@@ -259,7 +289,7 @@ export function readMutateGlobs(root: string, packageDir: string): string[] {
  * Every package with a Stryker config, as folders relative to the repository root
  * (`packages/mcp`, `apps/backend`), sorted. These are the packages `bun run mutation all` runs.
  */
-export function configuredPackages(root: string): string[] {
+export function configuredPackages(root: string): Array<string> {
   return [...new Bun.Glob("{packages,apps}/*/stryker.config.json").scanSync({ cwd: root })]
     .map((path) => path.replace(/\/stryker\.config\.json$/, ""))
     .sort();

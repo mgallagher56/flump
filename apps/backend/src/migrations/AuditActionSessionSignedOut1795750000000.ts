@@ -17,7 +17,8 @@ const BEFORE = [
   "user.exported",
 ];
 const AFTER = [...BEFORE, "session.signed_out"];
-const inList = (actions: string[]) => `"action" IN (${actions.map((a) => `'${a}'`).join(", ")})`;
+const inList = (actions: Array<string>) =>
+  `"action" IN (${actions.map((a) => `'${a}'`).join(", ")})`;
 
 const DOWN_REFUSAL =
   "audit_events contains session.signed_out rows; export or archive them before reverting";

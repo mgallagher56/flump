@@ -12,7 +12,8 @@ import {
 } from "@flump/finance-engine";
 import { Button, EmptyState, Icon, InfoTip, PageBody, PageHeader } from "@repo/ui";
 import { Plus } from "lucide-react";
-import { type FC, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FC } from "react";
 import { Link, useLoaderData, useLocation } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { AddPensionAccountDialog } from "~/features/pension/components/AddPensionAccountDialog";
@@ -22,10 +23,8 @@ import {
   PENSION_SCENARIO_ZONE_ID,
   PensionContributionScenario,
 } from "~/features/pension/components/PensionContributionScenario";
-import {
-  PensionDetails,
-  type PensionDetailsSaveValues,
-} from "~/features/pension/components/PensionDetails";
+import { PensionDetails } from "~/features/pension/components/PensionDetails";
+import type { PensionDetailsSaveValues } from "~/features/pension/components/PensionDetails";
 import { PensionRules } from "~/features/pension/components/PensionRules";
 import { PensionSummary } from "~/features/pension/components/PensionSummary";
 import { savedPensionRate } from "~/features/pension/contribution";
@@ -51,8 +50,8 @@ const RETIREMENT_PATH = "/app/retirement";
  */
 const PensionContainer: FC = () => {
   const loaderData = useLoaderData<typeof loader>();
-  const accounts: Account[] = loaderData?.accounts || [];
-  const accountDetails: any[] = loaderData?.accountDetails || [];
+  const accounts: Array<Account> = loaderData?.accounts || [];
+  const accountDetails: Array<any> = loaderData?.accountDetails || [];
   const userProfile = loaderData?.userProfile;
 
   const { formatCurrency } = useFormatCurrency();
@@ -151,7 +150,9 @@ const PensionContainer: FC = () => {
   const savedFacts = useMemo(() => {
     const stored: Record<string, unknown> = { ...userProfile };
     for (const [key, value] of Object.entries(profile)) {
-      if (value !== null && value !== undefined) stored[key] = value;
+      if (value !== null && value !== undefined) {
+        stored[key] = value;
+      }
     }
     return {
       ...profileFactsFromProfile(stored),
@@ -212,7 +213,9 @@ const PensionContainer: FC = () => {
 
   // The dashboard links to #pension-details: scroll to the section and move focus to its heading.
   useEffect(() => {
-    if (hash !== "#pension-details") return;
+    if (hash !== "#pension-details") {
+      return;
+    }
     const frame = requestAnimationFrame(() => {
       document.getElementById("pension-details")?.scrollIntoView?.({ block: "start" });
       document.getElementById("pension-details-title")?.focus?.({ preventScroll: true });
@@ -221,7 +224,9 @@ const PensionContainer: FC = () => {
   }, [hash]);
 
   useEffect(() => {
-    if (scrollToZone === 0) return;
+    if (scrollToZone === 0) {
+      return;
+    }
     document.getElementById(PENSION_SCENARIO_ZONE_ID)?.scrollIntoView?.({ block: "start" });
   }, [scrollToZone]);
 
@@ -254,7 +259,9 @@ const PensionContainer: FC = () => {
 
   // Seeds the zone's contribution input only. Nothing is saved (advice boundary R5).
   const handleModelTaxTrapContribution = (contributionReq: number) => {
-    if (annualSalary <= 0) return;
+    if (annualSalary <= 0) {
+      return;
+    }
     const needed = employeePercent + (Math.max(0, contributionReq) / annualSalary) * 100;
     // Rounded up to the slider's half-percent step, so the illustration reaches £100,000.
     const percent = Math.min(MAX_CONTRIBUTION_PERCENT, Math.ceil(needed * 2) / 2);

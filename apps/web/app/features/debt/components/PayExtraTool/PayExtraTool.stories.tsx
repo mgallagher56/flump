@@ -1,10 +1,12 @@
-import { compareAvalancheAndSnowball, type DebtItem } from "@flump/finance-engine";
+import { compareAvalancheAndSnowball } from "@flump/finance-engine";
+import type { DebtItem } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { PayExtraTool, type PayoffOrder } from "./PayExtraTool";
+import { PayExtraTool } from "./PayExtraTool";
+import type { PayoffOrder } from "./PayExtraTool";
 
-const debts: DebtItem[] = [
+const debts: Array<DebtItem> = [
   { id: "cc", name: "Card", balance: 3000, apr: 22.9, minimumPayment: 90, type: "credit_card" },
   { id: "loan", name: "Loan", balance: 4500, apr: 7.9, minimumPayment: 150, type: "loan" },
 ];
@@ -70,7 +72,9 @@ export const NoExtraPayment: Story = {
     const ticks = Array.from(canvasElement.querySelectorAll(".recharts-xAxis text")).map(
       (t) => t.textContent ?? "",
     );
-    for (const tick of ticks) await expect(tick).toMatch(/^\d{4}$/);
+    for (const tick of ticks) {
+      await expect(tick).toMatch(/^\d{4}$/);
+    }
   },
 };
 

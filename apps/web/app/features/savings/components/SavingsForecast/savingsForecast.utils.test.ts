@@ -12,42 +12,42 @@ import {
 describe("projectSavings", () => {
   it("compounds monthly and splits paid in from interest", () => {
     const result = projectSavings({
-      starting: 21000,
+      starting: 21_000,
       monthly: 300,
       rate: 4,
       years: 5,
       todaysMoney: false,
     });
     expect(result.points).toHaveLength(6);
-    expect(result.paidIn).toBe(18000);
-    expect(result.final).toBeGreaterThan(21000 + 18000);
-    expect(result.interest).toBeCloseTo(result.final - 39000, 6);
+    expect(result.paidIn).toBe(18_000);
+    expect(result.final).toBeGreaterThan(21_000 + 18_000);
+    expect(result.interest).toBeCloseTo(result.final - 39_000, 6);
     expect(result.flat).toBe(false);
   });
 
   it("grows at the AER, the same basis as the interest headline", () => {
     // £10,000 at 5% AER, nothing added, 1 year: 10,000 × 1.05 = £10,500, interest £500.
     const result = projectSavings({
-      starting: 10000,
+      starting: 10_000,
       monthly: 0,
       rate: 5,
       years: 1,
       todaysMoney: false,
     });
-    expect(result.final).toBeCloseTo(10500, 6);
+    expect(result.final).toBeCloseTo(10_500, 6);
     expect(result.interest).toBeCloseTo(500, 6);
   });
 
   it("is flat with nothing paid in and no rate", () => {
     const result = projectSavings({
-      starting: 21000,
+      starting: 21_000,
       monthly: 0,
       rate: 0,
       years: 5,
       todaysMoney: false,
     });
     expect(result.flat).toBe(true);
-    expect(result.final).toBe(21000);
+    expect(result.final).toBe(21_000);
   });
 
   it("is flat with an empty starting amount, no monthly amount and a rate", () => {

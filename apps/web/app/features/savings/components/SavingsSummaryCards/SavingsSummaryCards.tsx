@@ -52,7 +52,9 @@ export const interestSubtext = (interest: SavingsInterestEstimate): string => {
   if (shown.isa > 0 && shown.other > 0) {
     return "An estimate, before tax. ISA interest is tax-free.";
   }
-  if (shown.isa > 0) return "An estimate. ISA interest is tax-free.";
+  if (shown.isa > 0) {
+    return "An estimate. ISA interest is tax-free.";
+  }
   return "An estimate, before tax.";
 };
 
@@ -90,7 +92,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   isaUsed,
   hasIsaAccount,
 }) => {
-  const cards: ReactElement[] = [];
+  const cards: Array<ReactElement> = [];
   const single = accountCount === 1;
   if (isReal(monthlySaving)) {
     cards.push(

@@ -6,12 +6,11 @@ import {
   compareResults,
   comparisonSummary,
   costLimit,
-  type FlowCost,
-  type InteractionBaseline,
   mergeResults,
   RUN_MODES,
   serializeBaseline,
 } from "../apps/e2e/interaction/report";
+import type { FlowCost, InteractionBaseline } from "../apps/e2e/interaction/report";
 
 const repoRoot = resolve(import.meta.dir, "..");
 
@@ -187,8 +186,9 @@ describe("the committed baseline", () => {
 
   test("covers the seven core flows in all three modes", () => {
     expect(Object.keys(committed.flows)).toHaveLength(7);
-    for (const [flow, { runs }] of Object.entries(committed.flows))
+    for (const [flow, { runs }] of Object.entries(committed.flows)) {
       expect(Object.keys(runs), flow).toEqual([...RUN_MODES]);
+    }
   });
 
   test("is in serialised form, so regenerating it changes only real numbers", () => {

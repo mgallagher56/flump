@@ -11,14 +11,8 @@ import { londonDate, londonYearMonth, monthKey } from "../../src/modules/snapsho
 import { writeSnapshotRows } from "../../src/modules/snapshots/snapshot-write";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { ROUTE_MATRIX } from "./matrix";
-import {
-  type AuthzHarness,
-  bootAuthzHarness,
-  MISSING_ID,
-  sansRequestId,
-  truncateAll,
-  USER_A,
-} from "./support";
+import { bootAuthzHarness, MISSING_ID, sansRequestId, truncateAll, USER_A } from "./support";
+import type { AuthzHarness } from "./support";
 
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
   (await import("./support.js")).withMigrations(await importOriginal()),
@@ -34,7 +28,7 @@ const THIS_MONTH = monthKey(londonYearMonth());
 const FUTURE = "2999-01";
 
 /** `n` consecutive months from January 2000. */
-const months = (n: number): string[] =>
+const months = (n: number): Array<string> =>
   Array.from({ length: n }, (_, i) =>
     monthKey({ year: 2000 + Math.floor(i / 12), month: (i % 12) + 1 }),
   );
@@ -396,7 +390,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
   it("caps a batch at 5,000 rows across chunks; the over-cap chunk stores nothing", async () => {
     const refs = Array.from({ length: 20 }, (_, i) => `acc${i}`);
     const ms = months(250);
-    const rowsOf = (some: string[]) =>
+    const rowsOf = (some: Array<string>) =>
       some.flatMap((ref) => ms.map((month) => ({ accountRef: ref, month, value: 1 })));
     const first = await stage(h.tokens.a, {
       idempotencyKey: key(),
@@ -416,7 +410,9 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
   });
 
   it("allows at most 3 open batches per user", async () => {
-    for (let i = 0; i < 3; i++) expect((await stage(h.tokens.a, simple())).status).toBe(201);
+    for (let i = 0; i < 3; i++) {
+      expect((await stage(h.tokens.a, simple())).status).toBe(201);
+    }
     const fourth = await stage(h.tokens.a, simple());
     expect(fourth.status).toBe(409);
     expect((await stage(h.tokens.b, simple())).status).toBe(201);
@@ -424,7 +420,9 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
 
   it("limits staging to 30 calls an hour per user", async () => {
     const body = simple();
-    for (let i = 0; i < 30; i++) expect((await stage(h.tokens.a, body)).status).toBe(201);
+    for (let i = 0; i < 30; i++) {
+      expect((await stage(h.tokens.a, body)).status).toBe(201);
+    }
     expect((await stage(h.tokens.a, body)).status).toBe(429);
     expect((await stage(h.tokens.b, simple())).status).toBe(201);
   });
@@ -516,7 +514,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
           ],
           balances: [
             { accountRef: "new1", month: "2020-01", value: 1 },
-            { accountRef: "isa", month: "2020-01", value: 424242.42 },
+            { accountRef: "isa", month: "2020-01", value: 424_242.42 },
           ],
         }),
       );
@@ -586,8 +584,10 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
   });
 
   it("expires staged batches after 7 days: status expired, no commit, no append, cap freed", async () => {
-    const ids: string[] = [];
-    for (let i = 0; i < 3; i++) ids.push((await stage(h.tokens.a, simple())).body.batchId);
+    const ids: Array<string> = [];
+    for (let i = 0; i < 3; i++) {
+      ids.push((await stage(h.tokens.a, simple())).body.batchId);
+    }
     await h.dataSource.query(
       `UPDATE "import_batches" SET "expires_at" = '2000-01-01' WHERE "id" = $1`,
       [ids[0]],
@@ -951,8 +951,11 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
       expect(sansRequestId(refused.body)).toMatchObject({ code: "not_found" });
     } finally {
       for (const [k, v] of Object.entries(saved)) {
-        if (v === undefined) delete process.env[k];
-        else process.env[k] = v;
+        if (v === undefined) {
+          delete process.env[k];
+        } else {
+          process.env[k] = v;
+        }
       }
     }
   });

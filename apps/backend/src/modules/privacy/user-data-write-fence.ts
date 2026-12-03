@@ -1,29 +1,24 @@
-import {
-  type CallHandler,
-  type ExecutionContext,
-  Injectable,
-  type NestInterceptor,
-  ServiceUnavailableException,
-} from "@nestjs/common";
+import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
 import { Observable } from "rxjs";
-import {
-  type BeforeQueryEvent,
-  DataSource,
-  type EntitySubscriberInterface,
-  type QueryRunner,
-  type TransactionCommitEvent,
-  type TransactionRollbackEvent,
-  type TransactionStartEvent,
+import { DataSource } from "typeorm";
+import type {
+  BeforeQueryEvent,
+  EntitySubscriberInterface,
+  QueryRunner,
+  TransactionCommitEvent,
+  TransactionRollbackEvent,
+  TransactionStartEvent,
 } from "typeorm";
 import { accountDeletedException } from "../../auth/recent-login";
 import { AccountDeletionService } from "./account-deletion.service";
 import {
-  type FencedRequest,
   fencedRequest,
   lockUserDataShared,
   runAsUserRequest,
   tryLockUserDataShared,
 } from "./user-data-lock";
+import type { FencedRequest } from "./user-data-lock";
 import { USER_DATA_REGISTRY, USER_LINKED_TABLES } from "./user-data-registry";
 
 /** A write refused because an erasure or reset of the same user is running: try again shortly. */
@@ -56,7 +51,9 @@ const fenced = new WeakMap<QueryRunner, FencedRequest>();
 /** Ends the fence of a runner whose transaction has ended. */
 function release(runner: QueryRunner): void {
   const request = fenced.get(runner);
-  if (!request || runner.isTransactionActive) return;
+  if (!request || runner.isTransactionActive) {
+    return;
+  }
   request.held -= 1;
   fenced.delete(runner);
 }
@@ -65,9 +62,13 @@ function release(runner: QueryRunner): void {
 @Injectable()
 export class UserDataWriteFenceInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    if (context.getType() !== "http") return next.handle();
+    if (context.getType() !== "http") {
+      return next.handle();
+    }
     const userId = context.switchToHttp().getRequest<{ user?: { id?: unknown } }>()?.user?.id;
-    if (typeof userId !== "string" || userId.length === 0) return next.handle();
+    if (typeof userId !== "string" || userId.length === 0) {
+      return next.handle();
+    }
     // Subscribing inside the store runs the handler, and every promise it creates, in it.
     return new Observable((subscriber) =>
       runAsUserRequest(userId, () => next.handle().subscribe(subscriber)),
@@ -79,7 +80,9 @@ const INSERT_INTO = /\b(?:INSERT|MERGE)\s+INTO\s+(?:"?public"?\.)?"?([A-Za-z0-9_
 
 /** The table an INSERT or MERGE writes to (also inside a WITH), or null for any other statement. */
 function insertTarget(sql: string): string | null {
-  if (!/^\s*(INSERT|MERGE|WITH)\b/i.test(sql)) return null;
+  if (!/^\s*(INSERT|MERGE|WITH)\b/i.test(sql)) {
+    return null;
+  }
   return INSERT_INTO.exec(sql)?.[1] ?? null;
 }
 
@@ -88,10 +91,10 @@ const UPDATE_SET =
 
 /** Drops comments, then every parenthesised part (subqueries, function calls), innermost first. */
 function flatten(sql: string): string {
-  let out = sql.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
+  let out = sql.replaceAll(/\/\*[\s\S]*?\*\//g, " ").replaceAll(/--[^\n]*/g, " ");
   for (let prev = ""; prev !== out;) {
     prev = out;
-    out = out.replace(/\([^()]*\)/g, " ");
+    out = out.replaceAll(/\([^()]*\)/g, " ");
   }
   return out;
 }
@@ -103,9 +106,13 @@ function flatten(sql: string): string {
  */
 function updateTarget(sql: string): { table: string; set: string } | null {
   const flat = flatten(sql);
-  if (!/^\s*(UPDATE|WITH)\b/i.test(flat)) return null;
+  if (!/^\s*(UPDATE|WITH)\b/i.test(flat)) {
+    return null;
+  }
   const m = UPDATE_SET.exec(flat);
-  if (!m?.[1] || m[2] === undefined) return null;
+  if (!m?.[1] || m[2] === undefined) {
+    return null;
+  }
   return { table: m[1], set: m[2].split(/\b(?:FROM|WHERE|RETURNING)\b/i)[0] ?? "" };
 }
 
@@ -137,7 +144,9 @@ export class UserDataWriteFence implements EntitySubscriberInterface {
     const request = fencedRequest();
     const runner = event.queryRunner;
     // A savepoint inside a fenced transaction is already covered.
-    if (!request || fenced.has(runner)) return;
+    if (!request || fenced.has(runner)) {
+      return;
+    }
     const { userId } = request;
     // First statements of the transaction, before any row lock. No wait: the lock is busy only while
     // an erasure or reset of this user holds or waits for it (up to 30 s, lockUserData). Waiting
@@ -182,7 +191,9 @@ export class UserDataWriteFence implements EntitySubscriberInterface {
    * key's result): an update cannot bring back a deleted row, and a delete only removes.
    */
   beforeQuery(event: BeforeQueryEvent): void {
-    if (fencedRequest() === null || event.queryRunner.isTransactionActive) return;
+    if (fencedRequest() === null || event.queryRunner.isTransactionActive) {
+      return;
+    }
     const table = insertTarget(event.query);
     if (table && this.tables().has(table)) {
       throw new Error(`Insert into ${table} outside a transaction in a signed-in request`);
@@ -210,7 +221,9 @@ export class UserDataWriteFence implements EntitySubscriberInterface {
       ].map(({ entity, property }) => {
         const metadata = this.dataSource.getMetadata(entity);
         const column = metadata.findColumnWithPropertyName(property);
-        if (!column) throw new Error(`${metadata.tableName} has no ${property} column`);
+        if (!column) {
+          throw new Error(`${metadata.tableName} has no ${property} column`);
+        }
         return [metadata.tableName, column.databaseName];
       }),
     );

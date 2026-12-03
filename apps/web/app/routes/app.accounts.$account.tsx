@@ -92,7 +92,9 @@ export const action = async (args: ActionFunctionArgs) => {
 export const loader = async (args: LoaderFunctionArgs) => {
   const { user, accessToken } = await getAuthSession(args, { ensureSignedIn: true });
   const accountId = encodeURIComponent(args.params.account ?? "");
-  if (!accessToken) throwRouteError(new BackendError("unauthorised", `/accounts/${accountId}`));
+  if (!accessToken) {
+    throwRouteError(new BackendError("unauthorised", `/accounts/${accountId}`));
+  }
 
   try {
     const [account, userProfile, goalResponse] = await Promise.all([
@@ -114,7 +116,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
         schema: AccountGoalResponse,
       }).catch(() => null),
     ]);
-    if (!account) throw new BackendError("not-found", `/accounts/${accountId}`);
+    if (!account) {
+      throw new BackendError("not-found", `/accounts/${accountId}`);
+    }
     const accountDetails = account.details || [];
     // A mortgage's edit form lists the properties it can be on, so it needs the user's accounts.
     // A failure leaves the list empty: the form then offers no link, and the saved one stays.

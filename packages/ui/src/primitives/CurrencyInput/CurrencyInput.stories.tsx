@@ -51,7 +51,9 @@ const WithInvalidError = () => {
           onInvalid={() => setError("Enter a valid amount, for example 1,234.50")}
           onValueChange={(next) => {
             setValue(next);
-            if (next !== null) setError(undefined);
+            if (next !== null) {
+              setError(undefined);
+            }
           }}
           value={value}
         />

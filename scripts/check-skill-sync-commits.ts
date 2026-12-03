@@ -9,7 +9,7 @@ import { findSyncHashes } from "./lib/skill-sync-commits";
 
 const SKILL_ROOTS = [".claude/skills", ".agents/skills"];
 
-function skillFiles(): string[] {
+function skillFiles(): Array<string> {
   return SKILL_ROOTS.flatMap((root) => {
     try {
       return readdirSync(join(repoRoot, root), { recursive: true, encoding: "utf8" })

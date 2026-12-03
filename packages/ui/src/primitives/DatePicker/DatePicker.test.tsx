@@ -132,7 +132,9 @@ describe("DatePicker", () => {
     expect(focused().getAttribute("aria-label")).toBe("16 Dec 2025");
     // Crossing a month edge with the arrows changes the visible month.
     fireEvent.keyDown(focused(), { key: "PageDown" });
-    for (let i = 0; i < 16; i += 1) fireEvent.keyDown(focused(), { key: "ArrowRight" });
+    for (let i = 0; i < 16; i += 1) {
+      fireEvent.keyDown(focused(), { key: "ArrowRight" });
+    }
     expect(focused().getAttribute("aria-label")).toBe("1 Feb 2026");
     expect(screen.getByRole("table").querySelectorAll("button[tabindex='0']")).toHaveLength(1);
   });
@@ -370,7 +372,9 @@ describe("DatePicker calendar details", () => {
     open();
     const rows = screen.getByRole("table").querySelectorAll("tbody tr");
     expect(rows).toHaveLength(6);
-    for (const row of rows) expect(row.querySelectorAll("button")).toHaveLength(7);
+    for (const row of rows) {
+      expect(row.querySelectorAll("button")).toHaveLength(7);
+    }
   });
 
   it("gives every day other than the tab stop a tabindex of -1", () => {
@@ -609,7 +613,7 @@ describe("DatePicker trigger states", () => {
   });
 
   it("selects a day and clears without an error when no onValueChange is given", () => {
-    const errors: unknown[] = [];
+    const errors: Array<unknown> = [];
     const onError = (event: ErrorEvent) => {
       errors.push(event.error);
       event.preventDefault();

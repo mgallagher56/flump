@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ScrollView, type ScrollViewInstance, useWindowDimensions, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { TAB_BAR_LABEL, tabPosition } from "../../copy/navigation";
@@ -27,7 +28,7 @@ interface TabBarItem {
 }
 
 export interface TabBarProps {
-  items: readonly TabBarItem[];
+  items: ReadonlyArray<TabBarItem>;
   /** The current tab's key. */
   activeKey: string;
   onSelect(key: string): void;
@@ -46,8 +47,10 @@ function EdgeFade({
   height: number;
   style: object;
 }) {
-  const id = `tab-fade-${side}-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
-  if (width <= 0 || height <= 0) return null;
+  const id = `tab-fade-${side}-${useId().replaceAll(/[^A-Za-z0-9_-]/g, "")}`;
+  if (width <= 0 || height <= 0) {
+    return null;
+  }
   return (
     <View
       pointerEvents="none"
@@ -98,21 +101,31 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
   }>(() => ({ key: measureKey, widths: {} }));
 
   const onMeasureLabel = useCallback((eventKey: string, itemKey: string, nextWidth: number) => {
-    if (eventKey !== measureKeyRef.current) return;
-    if (!Number.isFinite(nextWidth) || nextWidth <= 0) return;
+    if (eventKey !== measureKeyRef.current) {
+      return;
+    }
+    if (!Number.isFinite(nextWidth) || nextWidth <= 0) {
+      return;
+    }
     setMeasured((prev) => {
       const current = prev.key === eventKey ? prev.widths : {};
       const merged = Math.max(current[itemKey] ?? 0, nextWidth);
-      if (current[itemKey] === merged && prev.key === eventKey) return prev;
+      if (current[itemKey] === merged && prev.key === eventKey) {
+        return prev;
+      }
       return { key: eventKey, widths: { ...current, [itemKey]: merged } };
     });
   }, []);
 
   const measuredLabelWidths = useMemo(() => {
-    if (measured.key !== measureKey) return undefined;
+    if (measured.key !== measureKey) {
+      return undefined;
+    }
     const widths = items.map((item) => measured.widths[item.key]);
-    if (widths.some((w): w is undefined => w === undefined || w <= 0)) return undefined;
-    return widths as number[];
+    if (widths.some((w): w is undefined => w === undefined || w <= 0)) {
+      return undefined;
+    }
+    return widths as Array<number>;
   }, [items, measureKey, measured]);
 
   const layout = tabLayout({
@@ -140,7 +153,9 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
   const syncCues = useCallback(
     (scroll: boolean, scrollX: number, viewportWidth: number, contentW: number) => {
       const next = overflowCues({ scroll, scrollX, viewportWidth, contentWidth: contentW });
-      if (next.left === cuesRef.current.left && next.right === cuesRef.current.right) return;
+      if (next.left === cuesRef.current.left && next.right === cuesRef.current.right) {
+        return;
+      }
       cuesRef.current = next;
       setCues(next);
     },
@@ -149,10 +164,16 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
 
   const edgePadding = theme.spacing["6"];
   const scrollActiveIntoView = useCallback(() => {
-    if (!isScroll) return;
+    if (!isScroll) {
+      return;
+    }
     const cell = cellsRef.current[activeKey];
-    if (!cell) return;
-    if (scrolledForKey.current === activeKey && contentWidth > 0) return;
+    if (!cell) {
+      return;
+    }
+    if (scrolledForKey.current === activeKey && contentWidth > 0) {
+      return;
+    }
     const target = scrollTargetForTab({
       cellX: cell.x,
       cellWidth: cell.width,
@@ -161,7 +182,9 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
       contentWidth,
       edgePadding,
     });
-    if (contentWidth > 0) scrolledForKey.current = activeKey;
+    if (contentWidth > 0) {
+      scrolledForKey.current = activeKey;
+    }
     if (target !== null && target !== lastSentX.current) {
       lastSentX.current = target;
       scrollRef.current?.scrollTo({ x: target, animated: false });
@@ -205,7 +228,9 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
             onLayout={(event) => {
               const { x, width: cellWidth } = event.nativeEvent.layout;
               cellsRef.current[item.key] = { x, width: cellWidth };
-              if (item.key === activeKey) scrollActiveIntoView();
+              if (item.key === activeKey) {
+                scrollActiveIntoView();
+              }
             }}
           >
             <Pressable
@@ -215,7 +240,9 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
               testID={`tab-${item.key}`}
               style={[styles.tab, selected ? styles.selected : null]}
               onPress={() => {
-                if (!selected) onSelect(item.key);
+                if (!selected) {
+                  onSelect(item.key);
+                }
               }}
             >
               {selected ? (
@@ -264,8 +291,12 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
         testID="tab-bar"
         onLayout={(event) => {
           const { width: nextWidth, height: nextHeight } = event.nativeEvent.layout;
-          if (typeof nextWidth === "number" && nextWidth > 0) setWidth(nextWidth);
-          if (typeof nextHeight === "number" && nextHeight >= 0) setHeight(nextHeight);
+          if (typeof nextWidth === "number" && nextWidth > 0) {
+            setWidth(nextWidth);
+          }
+          if (typeof nextHeight === "number" && nextHeight >= 0) {
+            setHeight(nextHeight);
+          }
         }}
       >
         {isScroll ? (
@@ -331,7 +362,9 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
                   (sum, line) => sum + line.width,
                   0,
                 );
-                if (lineWidth > 0) onMeasureLabel(measureKey, item.key, lineWidth);
+                if (lineWidth > 0) {
+                  onMeasureLabel(measureKey, item.key, lineWidth);
+                }
               }}
             >
               {item.label}

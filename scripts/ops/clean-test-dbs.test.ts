@@ -43,12 +43,15 @@ let bin: string;
 
 type Row = [id: string, name: string, purpose: string, worktree: string];
 
-function setup(containers: Row[], volumes: [name: string, purpose: string, worktree: string][]) {
+function setup(
+  containers: Array<Row>,
+  volumes: Array<[name: string, purpose: string, worktree: string]>,
+) {
   writeFileSync(join(dir, "ps"), containers.map((r) => `${r.join("|")}\n`).join(""));
   writeFileSync(join(dir, "volumes"), volumes.map((r) => `${r.join("|")}\n`).join(""));
 }
 
-function run(args: string[], env: Record<string, string | undefined> = {}, cwd?: string) {
+function run(args: Array<string>, env: Record<string, string | undefined> = {}, cwd?: string) {
   // CI runners set CI, and a developer may have DOCKER_HOST or DOCKER_CONTEXT set; each test
   // starts without them and sets them only on purpose.
   const {
@@ -68,7 +71,11 @@ function run(args: string[], env: Record<string, string | undefined> = {}, cwd?:
     FAKE_VOLUMES: join(dir, "volumes"),
     ...env,
   };
-  for (const key of Object.keys(merged)) if (merged[key] === undefined) delete merged[key];
+  for (const key of Object.keys(merged)) {
+    if (merged[key] === undefined) {
+      delete merged[key];
+    }
+  }
   const proc = Bun.spawnSync([BASH, SCRIPT, ...args], {
     cwd,
     env: merged as Record<string, string>,
@@ -287,7 +294,9 @@ describe("clean-test-dbs.sh acts only on the local OrbStack Docker", () => {
     const [inspect, ...daemon] = rawCalls();
     expect(inspect).toBe("context inspect orbstack --format {{.Endpoints.docker.Host}}");
     expect(daemon.length).toBe(5); // info, ps, rm, volume ls, volume rm
-    for (const call of daemon) expect(call.startsWith(`--host unix://${socket} `)).toBe(true);
+    for (const call of daemon) {
+      expect(call.startsWith(`--host unix://${socket} `)).toBe(true);
+    }
   });
 
   test("runs when DOCKER_CONTEXT is orbstack or DOCKER_HOST is the OrbStack socket", () => {
@@ -297,7 +306,7 @@ describe("clean-test-dbs.sh acts only on the local OrbStack Docker", () => {
     expect(removals()).toEqual(["rm -fv c1", "rm -fv c1"]);
   });
 
-  const refused = (result: ReturnType<typeof run>, ...calls: string[]) => {
+  const refused = (result: ReturnType<typeof run>, ...calls: Array<string>) => {
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain("refusing");
     expect(rawCalls()).toEqual(calls);

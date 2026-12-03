@@ -28,7 +28,7 @@ export async function writeConnectedSnapshot(
   w: ConnectedSnapshotWrite,
 ): Promise<boolean> {
   if (typeof details.query === "function") {
-    const rows: unknown[] = await details.query(
+    const rows: Array<unknown> = await details.query(
       `WITH d AS (
          INSERT INTO "account_details"
            ("account_id", "user_id", "year", "month", "value", "as_of_date", "source", "updated_at")
@@ -45,14 +45,16 @@ export async function writeConnectedSnapshot(
       [w.accountId, w.userId, w.year, w.month, w.value, w.asOfDate],
     );
     // A DML RETURNING through Repository.query yields [rows, count] on some drivers.
-    const flat = Array.isArray(rows[0]) ? (rows[0] as unknown[]) : rows;
+    const flat = Array.isArray(rows[0]) ? (rows[0] as Array<unknown>) : rows;
     return flat.length > 0;
   }
 
   const existing = details.findOne
     ? await details.findOne({ where: { accountId: w.accountId, year: w.year, month: w.month } })
     : null;
-  if (existing?.source === "manual" || existing?.source === "agent") return false;
+  if (existing?.source === "manual" || existing?.source === "agent") {
+    return false;
+  }
   await details.upsert(
     {
       accountId: w.accountId,

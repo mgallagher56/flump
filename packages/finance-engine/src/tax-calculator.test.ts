@@ -7,8 +7,8 @@ import {
   getPreviousTaxYear,
   getRecordAnnualTotalForTaxYear,
   getTaxYearForRecordDate,
-  type TaxRecord,
 } from "./tax-calculator.js";
+import type { TaxRecord } from "./tax-calculator.js";
 import { selectUkTaxVectors } from "./test-vectors/uk-tax.vectors.js";
 import {
   calculateIncomeTaxOnTaxable,
@@ -49,33 +49,33 @@ describe("calculateIncomeTaxOnTaxable (shared EWNI band function)", () => {
   // Source: https://www.gov.uk/income-tax-rates (2025/26, 2026/27): additional rate
   // above 125,140 taxable income. 37,700 x 20% + (125,140 - 37,700) x 40% = 7,540 + 34,976.
   it("125140 taxable 2025/26 is 42516 (45% starts above taxable 125140)", () => {
-    expect(ewniTax(125140, "2025/26")).toBe(42516);
+    expect(ewniTax(125_140, "2025/26")).toBe(42_516);
   });
 
   // 42516 + (150000 - 125140) x 45% = 42516 + 11187 = 53703
   it("150000 taxable 2026/27 is 53703", () => {
-    expect(ewniTax(150000, "2026/27")).toBe(53703);
+    expect(ewniTax(150_000, "2026/27")).toBe(53_703);
   });
 
   // Pre-2023/24 the additional rate starts above taxable 150,000 (2020/21: 37500 x 20% + 112500 x 40%).
   it("150000 taxable 2020/21 has no additional-rate tax (52500)", () => {
-    expect(ewniTax(150000, "2020/21")).toBe(52500);
+    expect(ewniTax(150_000, "2020/21")).toBe(52_500);
   });
 });
 
 describe("calculateUKTax uses the shared EWNI band function", () => {
   it("150000 salary 2026/27 totalIncomeTaxDue is 53703", () => {
-    expect(calculateUKTax("2026/27", [], 150000, 100).totalIncomeTaxDue).toBe(53703);
+    expect(calculateUKTax("2026/27", [], 150_000, 100).totalIncomeTaxDue).toBe(53_703);
   });
 
   it("125140 salary 2025/26 totalIncomeTaxDue is 42516", () => {
-    expect(calculateUKTax("2025/26", [], 125140, 100).totalIncomeTaxDue).toBe(42516);
+    expect(calculateUKTax("2025/26", [], 125_140, 100).totalIncomeTaxDue).toBe(42_516);
   });
 
   // 140000 salary: PA 0, taxable 140000 (above 125140). Dividends 5000 stack above it, all in the
   // additional dividend band: (5000 - 500 allowance) x 39.35% = 1770.75 (vector dividends.2026-27.additional).
   it("dividends above taxable 125140 are taxed at the additional dividend rate", () => {
-    const r = calculateUKTax("2026/27", [dividendRecord(5000, "2026-06-01")], 140000, 100);
+    const r = calculateUKTax("2026/27", [dividendRecord(5000, "2026-06-01")], 140_000, 100);
     expect(r.taxableDividends).toBe(4500);
     expect(r.dividendTaxDue).toBeCloseTo(1770.75, 2);
   });
@@ -86,20 +86,20 @@ describe("calculateUKTax uses the shared EWNI band function", () => {
   // 130500 - 125140 = 5360 at 39.35% (additional). 2025/26 dividend rates.
   // Source: https://www.gov.uk/tax-on-dividends
   it("dividends straddling taxable 125140 split between higher and additional rates", () => {
-    const r = calculateUKTax("2025/26", [dividendRecord(10500, "2025-06-01")], 120000, 100);
+    const r = calculateUKTax("2025/26", [dividendRecord(10_500, "2025-06-01")], 120_000, 100);
     expect(r.dividendTaxDue).toBeCloseTo(4640 * 0.3375 + 5360 * 0.3935, 2);
   });
 
   // PSA band is chosen from taxable income. 130000 salary: PA 0, taxable 130000 > 125140 -> PSA 0.
   it("additional-rate taxpayer gets no personal savings allowance", () => {
-    const r = calculateUKTax("2025/26", [savingsRecord(2000, "2025-06-01")], 130000, 100);
+    const r = calculateUKTax("2025/26", [savingsRecord(2000, "2025-06-01")], 130_000, 100);
     expect(r.personalSavingsAllowance).toBe(0);
   });
 
   // Gross 125140 exactly: PA 0, taxable 125140 is not above the threshold -> higher-rate PSA 500.
   it("taxable income exactly 125140 is still higher rate for the PSA", () => {
-    const r = calculateUKTax("2025/26", [savingsRecord(2000, "2025-06-01")], 123140, 100);
-    expect(r.totalGrossIncome).toBe(125140);
+    const r = calculateUKTax("2025/26", [savingsRecord(2000, "2025-06-01")], 123_140, 100);
+    expect(r.totalGrossIncome).toBe(125_140);
     expect(r.personalSavingsAllowance).toBe(500);
   });
 });
@@ -255,14 +255,14 @@ describe("annual records count once, in the tax year containing their date (E23 
   });
   const years = ["2022/23", "2023/24", "2024/25", "2025/26"] as const;
   const records = [
-    salary("a", 40000, "2022-05-01"),
-    salary("b", 42000, "2023-05-01"),
-    salary("c", 45000, "2024-05-01"),
-    salary("d", 48000, "2025-05-01"),
+    salary("a", 40_000, "2022-05-01"),
+    salary("b", 42_000, "2023-05-01"),
+    salary("c", 45_000, "2024-05-01"),
+    salary("d", 48_000, "2025-05-01"),
   ];
 
   it("four yearly salary records give four separate tax years, one salary each", () => {
-    const expected = [40000, 42000, 45000, 48000];
+    const expected = [40_000, 42_000, 45_000, 48_000];
     years.forEach((y, i) => {
       const r = calculateUKTax(y, [...records, monthly()], 0, 100);
       expect(r.payeIncomeGross, y).toBe(expected[i]! + 1200);
@@ -270,15 +270,15 @@ describe("annual records count once, in the tax year containing their date (E23 
   });
 
   it("an annual record never repeats on later anniversaries", () => {
-    const one = salary("a", 40000, "2022-05-01");
-    expect(getRecordAnnualTotalForTaxYear(one, "2022/23")).toBe(40000);
+    const one = salary("a", 40_000, "2022-05-01");
+    expect(getRecordAnnualTotalForTaxYear(one, "2022/23")).toBe(40_000);
     expect(getRecordAnnualTotalForTaxYear(one, "2023/24")).toBe(0);
     expect(getRecordAnnualTotalForTaxYear(one, "2025/26")).toBe(0);
   });
 
   it("a record with an explicit later endDate still counts once", () => {
-    const one = salary("a", 40000, "2022-05-01", "2030-04-05");
-    expect(getRecordAnnualTotalForTaxYear(one, "2022/23")).toBe(40000);
+    const one = salary("a", 40_000, "2022-05-01", "2030-04-05");
+    expect(getRecordAnnualTotalForTaxYear(one, "2022/23")).toBe(40_000);
     expect(getRecordAnnualTotalForTaxYear(one, "2024/25")).toBe(0);
   });
 
@@ -317,15 +317,15 @@ describe("PAYE bonus records add to the salary, never replace it (C-10)", () => 
   });
 
   it("salary only: 50,000 profile salary, 37,430 taxable at 20% = 7,486", () => {
-    const r = calculateUKTax(Y, [], 50000, 100);
-    expect(r.effectivePayeSalary).toBe(50000);
+    const r = calculateUKTax(Y, [], 50_000, 100);
+    expect(r.effectivePayeSalary).toBe(50_000);
     expect(r.payeTaxDue).toBe(7486);
     expect(r.netAdditionalTaxToPay).toBe(0);
   });
 
   it("salary + bonus: 50,000 + 5,000 = 55,000; 7,540 + 4,730 x 40% = 9,432", () => {
-    const r = calculateUKTax(Y, [bonus(5000)], 50000, 100);
-    expect(r.effectivePayeSalary).toBe(55000);
+    const r = calculateUKTax(Y, [bonus(5000)], 50_000, 100);
+    expect(r.effectivePayeSalary).toBe(55_000);
     expect(r.payeTaxDue).toBe(9432);
     expect(r.netAdditionalTaxToPay).toBe(0);
   });
@@ -337,36 +337,36 @@ describe("PAYE bonus records add to the salary, never replace it (C-10)", () => 
   });
 
   it("logged salary + bonus: 40,000 logged replaces the 60,000 profile salary, bonus adds", () => {
-    const r = calculateUKTax(Y, [loggedSalary(40000), bonus(5000)], 60000, 100);
-    expect(r.effectivePayeSalary).toBe(45000);
+    const r = calculateUKTax(Y, [loggedSalary(40_000), bonus(5000)], 60_000, 100);
+    expect(r.effectivePayeSalary).toBe(45_000);
     // 45,000 - 12,570 = 32,430 x 20%
     expect(r.payeTaxDue).toBe(6486);
   });
 
   it("logged salary alone still replaces the profile salary", () => {
-    const r = calculateUKTax(Y, [loggedSalary(40000)], 60000, 100);
-    expect(r.effectivePayeSalary).toBe(40000);
+    const r = calculateUKTax(Y, [loggedSalary(40_000)], 60_000, 100);
+    expect(r.effectivePayeSalary).toBe(40_000);
   });
 
   it("a bonus that crosses the higher-rate threshold: 48,000 + 4,000; 7,540 + 1,730 x 40% = 8,232", () => {
-    const r = calculateUKTax(Y, [bonus(4000)], 48000, 100);
-    expect(r.effectivePayeSalary).toBe(52000);
+    const r = calculateUKTax(Y, [bonus(4000)], 48_000, 100);
+    expect(r.effectivePayeSalary).toBe(52_000);
     expect(r.payeTaxDue).toBe(8232);
   });
 
   it("a bonus that crosses 100,000 tapers the allowance: 95,000 + 15,000 = 110,000", () => {
-    const r = calculateUKTax(Y, [bonus(15000)], 95000, 100);
-    expect(r.effectivePayeSalary).toBe(110000);
+    const r = calculateUKTax(Y, [bonus(15_000)], 95_000, 100);
+    expect(r.effectivePayeSalary).toBe(110_000);
     // Allowance 12,570 - (10,000 / 2) = 7,570; taxable 102,430; 7,540 + 64,730 x 40% = 33,432
     expect(r.personalAllowance).toBe(7570);
-    expect(r.payeTaxDue).toBe(33432);
+    expect(r.payeTaxDue).toBe(33_432);
   });
 
   // Logged employee pension (net pay arrangement) comes off the profile salary even when no
   // salary record is logged: 50,000 - 4,000 = 46,000; 33,430 x 20% = 6,686.
   it("logged employee pension comes off the profile salary with no salary record logged", () => {
-    const r = calculateUKTax(Y, [paye("pension", "paye_pension", 4000)], 50000, 100);
-    expect(r.effectivePayeSalary).toBe(46000);
+    const r = calculateUKTax(Y, [paye("pension", "paye_pension", 4000)], 50_000, 100);
+    expect(r.effectivePayeSalary).toBe(46_000);
     expect(r.payeTaxDue).toBe(6686);
   });
 });
@@ -387,68 +387,73 @@ describe("tax due on income outside PAYE (golden, 2026/27 England, Wales and NI)
   const tradingIncome = (amount: number) => rec("self_employed_income", "self-employed", amount);
 
   it("PAYE is deducted with the allowance tapered by the salary alone: 95,000 salary + 20,000 rent", () => {
-    const r = calculateUKTax(Y, [rent(20000)], 95000, 100);
+    const r = calculateUKTax(Y, [rent(20_000)], 95_000, 100);
     // No costs recorded, so the 1,000 property allowance comes off the rent: profit 19,000.
     // Liability: total 114,000; allowance 12,570 - 7,000 = 5,570; taxable 108,430;
     // 7,540 + 70,730 x 40% = 35,832.
     expect(r.propertyAllowanceUsed).toBe(1000);
-    expect(r.totalTaxDue).toBe(35832);
+    expect(r.totalTaxDue).toBe(35_832);
     // PAYE: full 12,570 allowance on 95,000; taxable 82,430; 7,540 + 44,730 x 40% = 25,432.
-    expect(r.payeTaxDue).toBe(25432);
-    expect(r.netAdditionalTaxToPay).toBe(10400);
+    expect(r.payeTaxDue).toBe(25_432);
+    expect(r.netAdditionalTaxToPay).toBe(10_400);
   });
 
   it("120,000 salary + 10,000 rent: 44,253 liability - 39,432 PAYE = 4,821", () => {
-    const r = calculateUKTax(Y, [rent(10000)], 120000, 100);
+    const r = calculateUKTax(Y, [rent(10_000)], 120_000, 100);
     // Rent less the 1,000 property allowance: 9,000. Total 129,000, no personal allowance left:
     // 7,540 + 87,440 x 40% + 3,860 x 45% = 44,253.
-    expect(r.totalTaxDue).toBe(44253);
-    expect(r.payeTaxDue).toBe(39432);
+    expect(r.totalTaxDue).toBe(44_253);
+    expect(r.payeTaxDue).toBe(39_432);
     expect(r.netAdditionalTaxToPay).toBe(4821);
   });
 
   it("unused allowance covers savings: 10,000 trading profit + 3,000 interest = 0", () => {
-    const r = calculateUKTax(Y, [tradingIncome(10000), savingsRecord(3000, "2026-06-01")], 0, 100);
+    const r = calculateUKTax(Y, [tradingIncome(10_000), savingsRecord(3000, "2026-06-01")], 0, 100);
     expect(r.taxableSavingsInterest).toBe(0);
     expect(r.savingsTaxDue).toBe(0);
     expect(r.netAdditionalTaxToPay).toBe(0);
   });
 
   it("no employment, 10,000 interest sits inside the allowance = 0", () => {
-    const r = calculateUKTax(Y, [savingsRecord(10000, "2026-06-01")], 0, 100);
+    const r = calculateUKTax(Y, [savingsRecord(10_000, "2026-06-01")], 0, 100);
     expect(r.savingsTaxDue).toBe(0);
     expect(r.netAdditionalTaxToPay).toBe(0);
   });
 
   it("starting rate for savings: 0 salary, 20,000 interest; 12,570 allowance, 5,000 at 0%, 1,000 PSA, 1,430 at 20% = 286", () => {
-    const r = calculateUKTax(Y, [savingsRecord(20000, "2026-06-01")], 0, 100);
+    const r = calculateUKTax(Y, [savingsRecord(20_000, "2026-06-01")], 0, 100);
     expect(r.taxableSavingsInterest).toBe(1430);
     expect(r.savingsTaxDue).toBeCloseTo(286, 2);
   });
 
   it("starting rate shrinks 1 for 1 with non-savings income above the allowance: 15,570 salary, 3,000 interest", () => {
     // Non-savings taxable 3,000 leaves a 2,000 starting band; 1,000 PSA; nothing left to tax.
-    const r = calculateUKTax(Y, [savingsRecord(3000, "2026-06-01")], 15570, 100);
+    const r = calculateUKTax(Y, [savingsRecord(3000, "2026-06-01")], 15_570, 100);
     expect(r.savingsTaxDue).toBe(0);
     // 4,000 interest leaves 1,000 at 20% = 200.
-    const r2 = calculateUKTax(Y, [savingsRecord(4000, "2026-06-01")], 15570, 100);
+    const r2 = calculateUKTax(Y, [savingsRecord(4000, "2026-06-01")], 15_570, 100);
     expect(r2.savingsTaxDue).toBeCloseTo(200, 2);
   });
 
   it("unused allowance then covers dividends: 5,000 trading income + 20,000 dividends = 1,175", () => {
-    const r = calculateUKTax(Y, [tradingIncome(5000), dividendRecord(20000, "2026-06-01")], 0, 100);
+    const r = calculateUKTax(
+      Y,
+      [tradingIncome(5000), dividendRecord(20_000, "2026-06-01")],
+      0,
+      100,
+    );
     // Profit 4,000 after the 1,000 trading allowance; 8,570 personal allowance left;
     // 11,430 dividends - 500 allowance = 10,930 x 10.75% = 1,174.98.
     expect(r.seProfit).toBe(4000);
-    expect(r.taxableDividends).toBe(10930);
+    expect(r.taxableDividends).toBe(10_930);
     expect(Math.round(r.netAdditionalTaxToPay)).toBe(1175);
   });
 
   it("Section 24 credit still holds: 49,000 salary + 10,000 rent with 6,000 mortgage interest = 2,546", () => {
     const r = calculateUKTax(
       Y,
-      [rent(10000), rec("mortgage_interest", "rental", 6000)],
-      49000,
+      [rent(10_000), rec("mortgage_interest", "rental", 6000)],
+      49_000,
       100,
     );
     // 46,430 taxable: 11,032 - 7,286 PAYE = 3,746 on the rent, less 20% x 6,000 = 1,200 credit.
@@ -464,7 +469,7 @@ describe("tax due on income outside PAYE (golden, 2026/27 England, Wales and NI)
         rec("repairs_maintenance", "rental", 8000),
         rec("office_costs", "self-employed", 3000),
       ],
-      30000,
+      30_000,
       100,
     );
     expect(r.rentalProfitBeforeInterest).toBe(0);

@@ -23,7 +23,7 @@ import {
   toneShare,
 } from "./journeyFrame";
 
-const TONES: readonly (readonly [OrbTone, OrbTone])[] = [
+const TONES: ReadonlyArray<readonly [OrbTone, OrbTone]> = [
   ["sky", "teal"],
   ["violet", "rose"],
 ];

@@ -98,7 +98,7 @@ describe("FlumpLogo primitive", () => {
       sheen: "stopOpacity",
       glint: "opacity",
     } as const;
-    for (const [role, prop] of Object.entries(props) as [keyof typeof props, string][]) {
+    for (const [role, prop] of Object.entries(props) as Array<[keyof typeof props, string]>) {
       const l = LOGO_OPACITY.light[role];
       const d = LOGO_OPACITY.dark[role];
       expect(styles).toMatch(

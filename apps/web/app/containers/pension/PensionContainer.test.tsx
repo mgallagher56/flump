@@ -12,7 +12,7 @@ let testLoaderData: any = {
       id: "p1",
       name: "Current Workplace Pot",
       type: "Pension",
-      balance: 10000,
+      balance: 10_000,
       interestRate: 6.0,
       monthlyContribution: 100,
       isCurrent: true,
@@ -21,7 +21,7 @@ let testLoaderData: any = {
       id: "p2",
       name: "Old Employer Pot",
       type: "Pension",
-      balance: 20000,
+      balance: 20_000,
       interestRate: 5.0,
       monthlyContribution: 50,
       isCurrent: false,
@@ -29,7 +29,7 @@ let testLoaderData: any = {
   ],
   accountDetails: [],
   userProfile: {
-    annualSalary: 50000,
+    annualSalary: 50_000,
     pensionPercent: 5.0,
     pensionEmployerPercent: 3.0,
     isSalarySacrifice: true,
@@ -40,7 +40,7 @@ let testLoaderData: any = {
 };
 
 let testProfileData: any = {
-  annualSalary: 50000,
+  annualSalary: 50_000,
   pensionPercent: 5.0,
   pensionEmployerPercent: 3.0,
   isSalarySacrifice: true,
@@ -99,7 +99,7 @@ const FILLED = {
       id: "w1",
       name: "Workplace pot",
       type: "Pension",
-      balance: 96000,
+      balance: 96_000,
       interestRate: 5,
       monthlyContribution: null,
       isCurrent: true,
@@ -107,7 +107,7 @@ const FILLED = {
   ],
   accountDetails: [],
   userProfile: {
-    annualSalary: 58000,
+    annualSalary: 58_000,
     pensionPercent: 8,
     pensionEmployerPercent: 3,
     isSalarySacrifice: false,
@@ -310,7 +310,7 @@ describe("PensionContainer", () => {
     fireEvent.click(screen.getByRole("button", { name: /Save details/i }));
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalled());
     const sent = mockUpdateProfile.mock.calls[0]?.[0] as Record<string, unknown>;
-    expect(sent.annualSalary).toBe(60000);
+    expect(sent.annualSalary).toBe(60_000);
     expect(sent).not.toHaveProperty("isSalarySacrifice");
     expect(sent).not.toHaveProperty("isSalarySacrificeEmployerNi");
   });
@@ -410,7 +410,7 @@ describe("PensionContainer", () => {
       accountDetails: [],
       userProfile: {
         id: "profile-1",
-        annualSalary: 42000,
+        annualSalary: 42_000,
         pensionPercent: 6,
         pensionEmployerPercent: 4,
         isSalarySacrifice: false,
@@ -536,7 +536,7 @@ describe("PensionContainer", () => {
       mockUpdateProfile.mockClear();
       mockSubmit.mockClear();
       render(<PensionContainer />);
-      const scrolled: (string | undefined)[] = [];
+      const scrolled: Array<string | undefined> = [];
       Element.prototype.scrollIntoView = function (this: Element) {
         scrolled.push(this.id);
       };
@@ -637,7 +637,7 @@ describe("PensionContainer", () => {
       render(<PensionContainer />);
       // £58,000 salary, 8% sacrificed: 58,000 x 8 / 100 = 4,640 a year. The salary is far above the
       // employer NI threshold, so all 4,640 saves employer NI at 15%: 4,640 x 0.15 = 696.
-      expect(calculateEmployerNISavings(58_000, 4_640, getCurrentUKTaxYear())).toBe(696);
+      expect(calculateEmployerNISavings(58_000, 4640, getCurrentUKTaxYear())).toBe(696);
       // You 4,640 + employer 3% of 58,000 = 1,740 + NI 696 = 7,076 a year; 7,076 / 12 = 589.67,
       // shown as £590.
       expect(strip()?.textContent).toContain("Going in each month£590");
@@ -706,7 +706,7 @@ describe("PensionContainer", () => {
         await import("@flump/finance-engine");
       // £50,000 at 5% sacrificed: 50,000 x 5 / 100 = 2,500 a year, all above the employer NI
       // threshold, so it saves employer NI at 15%: 2,500 x 0.15 = 375.
-      expect(calculateEmployerNISavings(50_000, 2_500, getCurrentUKTaxYear())).toBe(375);
+      expect(calculateEmployerNISavings(50_000, 2500, getCurrentUKTaxYear())).toBe(375);
       useFixture({
         ...defaultLoaderData,
         userProfile: { ...defaultProfileData, isSalarySacrificeEmployerNi: true },
@@ -879,7 +879,7 @@ describe("PensionContainer", () => {
     const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
 
     it("does not scroll or move focus without the #pension-details link", async () => {
-      const scrolled: string[] = [];
+      const scrolled: Array<string> = [];
       Element.prototype.scrollIntoView = function (this: Element) {
         scrolled.push(this.id);
       };
@@ -907,7 +907,7 @@ describe("PensionContainer", () => {
     });
 
     it("scrolls to the details when the link arrives after the page has opened", async () => {
-      const scrolled: string[] = [];
+      const scrolled: Array<string> = [];
       Element.prototype.scrollIntoView = function (this: Element) {
         scrolled.push(this.id);
       };
@@ -923,7 +923,7 @@ describe("PensionContainer", () => {
     });
 
     it("follows the #pension-details link without error when nothing is saved yet", async () => {
-      const errors: unknown[] = [];
+      const errors: Array<unknown> = [];
       const onError = (event: ErrorEvent) => errors.push(event.error);
       window.addEventListener("error", onError);
       mockHash = "#pension-details";
@@ -953,7 +953,7 @@ describe("PensionContainer", () => {
         },
       });
       render(<PensionContainer />);
-      const scrolled: string[] = [];
+      const scrolled: Array<string> = [];
       Element.prototype.scrollIntoView = function (this: Element) {
         scrolled.push(this.id);
       };

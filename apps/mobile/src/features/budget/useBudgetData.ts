@@ -8,14 +8,11 @@
 import { selectBudgetPageFromRows } from "@flump/finance-engine/budget";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import {
-  type AppBudgetEntry,
-  type BudgetProfile,
-  parseBudgetProfile,
-  useBudgetEntriesQuery,
-} from "../../data/budget";
+import { parseBudgetProfile, useBudgetEntriesQuery } from "../../data/budget";
+import type { AppBudgetEntry, BudgetProfile } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
-import { type ApiProblem, classifyApiError } from "../../data/problems";
+import { classifyApiError } from "../../data/problems";
+import type { ApiProblem } from "../../data/problems";
 import { queryKeys } from "../../data/queryKeys";
 import { useCheckInData } from "../check-in/useCheckInData";
 
@@ -36,7 +33,7 @@ export type BudgetDataState =
       /** How the person pays for housing, for the housing row's tenure and link. */
       housingStatus: string | null;
       /** The person's own categories, for the editor's sections and the category choice. */
-      customCategories: readonly string[];
+      customCategories: ReadonlyArray<string>;
     };
 
 export function useBudgetData(now: () => Date = () => new Date()): BudgetDataState {
@@ -52,11 +49,15 @@ export function useBudgetData(now: () => Date = () => new Date()): BudgetDataSta
   const b = budget.data;
   const ready = checkIn.status === "ready";
   const facts = useMemo((): BudgetProfile | null | undefined => {
-    if (!ready) return undefined;
+    if (!ready) {
+      return undefined;
+    }
     return parseBudgetProfile(p);
   }, [ready, p]);
   const page = useMemo(() => {
-    if (!facts || !b) return null;
+    if (!facts || !b) {
+      return null;
+    }
     return selectBudgetPageFromRows({
       accounts: a,
       details: d,
@@ -71,13 +72,21 @@ export function useBudgetData(now: () => Date = () => new Date()): BudgetDataSta
   );
 
   // Not set up wins: the set-up screen shows whatever the budget read did.
-  if (checkIn.status === "notSetUp") return checkIn;
+  if (checkIn.status === "notSetUp") {
+    return checkIn;
+  }
   // One Try again reads again whatever failed, the check-in's reads and the budget alike.
   const retry = () => {
-    if (checkIn.status === "error") checkIn.retry();
-    if (budget.error) void budget.refetch();
+    if (checkIn.status === "error") {
+      checkIn.retry();
+    }
+    if (budget.error) {
+      void budget.refetch();
+    }
   };
-  if (checkIn.status === "error") return { ...checkIn, retry };
+  if (checkIn.status === "error") {
+    return { ...checkIn, retry };
+  }
   // A failed budget read is an error, never "No budget yet"; a refetch that fails keeps the page.
   if (budget.error && b === undefined && !budget.isFetching) {
     return { status: "error", problem: classifyApiError(budget.error), retry };
@@ -88,7 +97,9 @@ export function useBudgetData(now: () => Date = () => new Date()): BudgetDataSta
       void queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() });
     return { status: "error", problem: "outOfStep", retry: retryProfile };
   }
-  if (!page || !facts) return { status: "loading" };
+  if (!page || !facts) {
+    return { status: "loading" };
+  }
   return {
     status: "ready",
     page,

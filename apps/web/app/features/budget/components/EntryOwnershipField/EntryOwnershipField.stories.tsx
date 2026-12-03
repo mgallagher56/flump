@@ -1,11 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import {
-  type EntryOwnership,
-  EntryOwnershipField,
-  type EntryOwnershipFieldProps,
-} from "./EntryOwnershipField";
+import { EntryOwnershipField } from "./EntryOwnershipField";
+import type { EntryOwnership, EntryOwnershipFieldProps } from "./EntryOwnershipField";
 
 /** Holds ownership and share in story state so a change shows on the page. */
 const Stateful = (args: EntryOwnershipFieldProps) => {

@@ -29,7 +29,7 @@ const RATE_FIELD =
   /\b(?:mainRate|upperRate|primaryThreshold|upperEarningsLimit|lowerProfitsLimit|upperProfitsLimit|basicRateBandWidth|additionalRateThreshold)\b|\.(?:basicRate|higherRate|additionalRate)\b|\bscotland\.bands\b|\b(?:12_?570|37_?700|50_?270|125_?140)\b/g;
 
 /** The rules: the tables and the functions that apply them. No ceiling. */
-const RULES_FILES: readonly string[] = [
+const RULES_FILES: ReadonlyArray<string> = [
   "packages/finance-engine/src/tax-rules.ts",
   "packages/finance-engine/src/uk-tax-year.ts",
 ];
@@ -76,12 +76,12 @@ export interface OneTaxEngineViolation {
 }
 
 const stripComments = (source: string): string =>
-  source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/(^|[^:])\/\/.*$/gm, "$1");
 
 /** Checks one source file. `file` is the repo-relative path with forward slashes. */
-export function checkFile(file: string, source: string): OneTaxEngineViolation[] {
+export function checkFile(file: string, source: string): Array<OneTaxEngineViolation> {
   const code = stripComments(source);
-  const violations: OneTaxEngineViolation[] = [];
+  const violations: Array<OneTaxEngineViolation> = [];
   for (const name of REMOVED_IMPLEMENTATIONS) {
     if (new RegExp(`\\b${name}\\b`).test(code)) {
       violations.push({
@@ -90,7 +90,9 @@ export function checkFile(file: string, source: string): OneTaxEngineViolation[]
       });
     }
   }
-  if (RULES_FILES.includes(file)) return violations;
+  if (RULES_FILES.includes(file)) {
+    return violations;
+  }
   const reads = code.match(RATE_FIELD)?.length ?? 0;
   const allowed = ALLOWED_READERS[file];
   if (!allowed && reads > 0) {

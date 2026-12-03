@@ -1,4 +1,5 @@
-import { getCategoriesForSource, type TaxRecord, type TaxSource } from "@flump/finance-engine";
+import { getCategoriesForSource } from "@flump/finance-engine";
+import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 
 /**
  * SA-3: a plain fact for a Scottish taxpayer, folded into the page's one notice. Since owner
@@ -57,7 +58,7 @@ export const SALARY_SETTINGS_PATH = "/app/profile#settings-age-and-pay";
 
 /** The first missing fact a person can add, or null when the list holds none. */
 export const addableEstimateFact = (
-  missing: readonly string[] | null | undefined,
+  missing: ReadonlyArray<string> | null | undefined,
 ): EstimateMissingFact | null =>
   (missing ?? []).find(
     (m): m is EstimateMissingFact => m === "annualSalary" || m === "selfEmploymentRecords",

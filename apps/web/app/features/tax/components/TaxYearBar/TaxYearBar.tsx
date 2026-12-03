@@ -1,9 +1,10 @@
 import { Select } from "@repo/ui";
-import { type FC, useId } from "react";
+import { useId } from "react";
+import type { FC } from "react";
 import { bar, label, select } from "./TaxYearBar.styles";
 
 export interface TaxYearBarProps {
-  years: string[];
+  years: Array<string>;
   selectedYear: string;
   onSelectYear: (year: string) => void;
 }

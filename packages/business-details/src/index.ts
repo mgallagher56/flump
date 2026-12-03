@@ -82,12 +82,14 @@ export interface LegalPage {
   /** The day the newest version was written. Always `history[0].updated`. */
   updated: string;
   /** Every version, newest first. */
-  history: readonly LegalPageVersion[];
+  history: ReadonlyArray<LegalPageVersion>;
 }
 
 function withVersion(fields: Omit<LegalPage, "version" | "updated">): LegalPage {
   const [newest] = fields.history;
-  if (!newest) throw new Error(`Legal page ${fields.key} has no version`);
+  if (!newest) {
+    throw new Error(`Legal page ${fields.key} has no version`);
+  }
   return { ...fields, version: newest.version, updated: newest.updated };
 }
 
@@ -97,7 +99,7 @@ function withVersion(fields: Omit<LegalPage, "version" | "updated">): LegalPage 
  * shown (terms acceptance). Change a page's wording and add a version at the top of its `history`
  * in the same commit.
  */
-export const LEGAL_PAGES: readonly LegalPage[] = [
+export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
   withVersion({
     key: "privacy",
     path: "/privacy",
@@ -140,14 +142,18 @@ export const LEGAL_PAGES: readonly LegalPage[] = [
 
 export function legalPage(key: LegalPageKey): LegalPage {
   const page = LEGAL_PAGES.find((candidate) => candidate.key === key);
-  if (!page) throw new Error(`Unknown legal page: ${key}`);
+  if (!page) {
+    throw new Error(`Unknown legal page: ${key}`);
+  }
   return page;
 }
 
 /** A page from a list of pages (`LEGAL_PAGES`, or a test's own list with other versions). */
-export function pageIn(pages: readonly LegalPage[], key: LegalPageKey): LegalPage {
+export function pageIn(pages: ReadonlyArray<LegalPage>, key: LegalPageKey): LegalPage {
   const page = pages.find((candidate) => candidate.key === key);
-  if (!page) throw new Error(`Unknown legal page: ${key}`);
+  if (!page) {
+    throw new Error(`Unknown legal page: ${key}`);
+  }
   return page;
 }
 
@@ -176,12 +182,14 @@ export function ukDate(now: Date): string {
 export function versionInEffect(
   key: AcceptanceDocument,
   now: Date,
-  pages: readonly LegalPage[] = LEGAL_PAGES,
+  pages: ReadonlyArray<LegalPage> = LEGAL_PAGES,
 ): LegalPageVersion {
   const today = ukDate(now);
   const history = pageIn(pages, key).history;
   const found = history.find((entry) => entry.effectiveFrom <= today) ?? history.at(-1);
-  if (!found) throw new Error(`Legal page ${key} has no version`);
+  if (!found) {
+    throw new Error(`Legal page ${key} has no version`);
+  }
   return found;
 }
 
@@ -192,8 +200,8 @@ export function versionInEffect(
 export function versionsAtLeastInEffect(
   key: AcceptanceDocument,
   now: Date,
-  pages: readonly LegalPage[] = LEGAL_PAGES,
-): string[] {
+  pages: ReadonlyArray<LegalPage> = LEGAL_PAGES,
+): Array<string> {
   const history = pageIn(pages, key).history;
   const inEffect = versionInEffect(key, now, pages);
   return history.slice(0, history.indexOf(inEffect) + 1).map((entry) => entry.version);
@@ -236,18 +244,22 @@ export function shortCompanyLine(
 export interface PlaceholderField {
   key: keyof BusinessDetails;
   /** Text that would appear in a build if this placeholder reached it. */
-  strings: string[];
+  strings: Array<string>;
 }
 
-function stringsFor(key: keyof BusinessDetails, details: BusinessDetails): string[] {
+function stringsFor(key: keyof BusinessDetails, details: BusinessDetails): Array<string> {
   const field = details[key];
-  if (key === "price") return [details.price.value.label];
+  if (key === "price") {
+    return [details.price.value.label];
+  }
   return [field.value as string];
 }
 
 /** Fields still marked as placeholders. Empty means the config is launch-ready. */
-export function placeholderFields(details: BusinessDetails = BUSINESS_DETAILS): PlaceholderField[] {
-  return (Object.keys(details) as (keyof BusinessDetails)[])
+export function placeholderFields(
+  details: BusinessDetails = BUSINESS_DETAILS,
+): Array<PlaceholderField> {
+  return (Object.keys(details) as Array<keyof BusinessDetails>)
     .filter((key) => details[key].isPlaceholder)
     .map((key) => ({ key, strings: stringsFor(key, details) }));
 }
@@ -264,7 +276,9 @@ export function isPublicLaunch(env: Env): boolean {
  * otherwise, so development, CI and noindex staging keep working.
  */
 export function assertLaunchReady(env: Env, details: BusinessDetails = BUSINESS_DETAILS): void {
-  if (!isPublicLaunch(env)) return;
+  if (!isPublicLaunch(env)) {
+    return;
+  }
   const remaining = placeholderFields(details).map((f) => f.key);
   if (remaining.length > 0) {
     throw new Error(
@@ -280,7 +294,7 @@ export function assertLaunchReady(env: Env, details: BusinessDetails = BUSINESS_
  */
 export function hasUpcomingAcceptanceChange(
   now: Date,
-  pages: readonly LegalPage[] = LEGAL_PAGES,
+  pages: ReadonlyArray<LegalPage> = LEGAL_PAGES,
 ): boolean {
   const today = ukDate(now);
   return (["terms", "privacy"] as const).some(

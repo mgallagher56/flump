@@ -5,21 +5,20 @@ import {
   IDEMPOTENT_REPLAYED_HEADER,
   IdempotencyKey as IdempotencyKeyHeader,
   isIdempotentRoute,
-  type RouteDefinition,
   successStatusOf,
 } from "@flump/api-contract";
+import type { RouteDefinition } from "@flump/api-contract";
 import {
   BadRequestException,
-  type CallHandler,
   ConflictException,
-  type ExecutionContext,
   Injectable,
   Logger,
-  type NestInterceptor,
   UnprocessableEntityException,
 } from "@nestjs/common";
+import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
-import { catchError, from, mergeMap, type Observable, of, throwError } from "rxjs";
+import { catchError, from, mergeMap, of, throwError } from "rxjs";
+import type { Observable } from "rxjs";
 import type { DataSource } from "typeorm";
 
 /**
@@ -74,17 +73,27 @@ const replayedHeadersOf = (res: ResponseLike): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const name of REPLAYED_HEADERS) {
     const value = res.getHeader?.(name);
-    if (typeof value === "string" || typeof value === "number") out[name] = String(value);
+    if (typeof value === "string" || typeof value === "number") {
+      out[name] = String(value);
+    }
   }
   return out;
 };
 
 /** JSON with object keys sorted at every level, so equal bodies hash equally. */
 export function canonicalJson(value: unknown): string {
-  if (value === undefined) return "null";
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (value instanceof Date) return JSON.stringify(value.toISOString());
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value === undefined) {
+    return "null";
+  }
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  if (value instanceof Date) {
+    return JSON.stringify(value.toISOString());
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(",")}]`;
+  }
   const entries = Object.entries(value as Record<string, unknown>)
     .filter(([, v]) => v !== undefined)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
@@ -98,7 +107,9 @@ export const requestHash = (body: unknown): string =>
 
 const headerValue = (req: RequestLike): string | undefined => {
   const raw = req.headers?.["idempotency-key"];
-  if (raw === undefined) return undefined;
+  if (raw === undefined) {
+    return undefined;
+  }
   return Array.isArray(raw) ? raw.join(",") : String(raw);
 };
 
@@ -109,14 +120,20 @@ export class IdempotencyInterceptor implements NestInterceptor {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    if (context.getType() !== "http") return next.handle();
+    if (context.getType() !== "http") {
+      return next.handle();
+    }
     const http = context.switchToHttp();
     const req = http.getRequest<RequestLike>();
     const key = headerValue(req);
-    if (key === undefined) return next.handle();
+    if (key === undefined) {
+      return next.handle();
+    }
     const route = this.routeOf(req);
     const userId = typeof req.user?.id === "string" ? req.user.id : undefined;
-    if (!route || !isIdempotentRoute(route) || !userId) return next.handle();
+    if (!route || !isIdempotentRoute(route) || !userId) {
+      return next.handle();
+    }
     if (!IdempotencyKeyHeader.safeParse(key).success) {
       throw new BadRequestException({
         code: "validation_failed",
@@ -138,7 +155,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
         if (stored) {
           res.setHeader(IDEMPOTENT_REPLAYED_HEADER, "true");
           for (const [name, value] of Object.entries(stored.response_headers ?? {})) {
-            if ((REPLAYED_HEADERS as readonly string[]).includes(name)) res.setHeader(name, value);
+            if ((REPLAYED_HEADERS as ReadonlyArray<string>).includes(name)) {
+              res.setHeader(name, value);
+            }
           }
           return of(stored.response_body);
         }
@@ -158,7 +177,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
   private routeOf(req: RequestLike): RouteDefinition | undefined {
     const path = typeof req.route?.path === "string" ? req.route.path.replace(/^\//, "") : null;
-    if (path === null || !req.method) return undefined;
+    if (path === null || !req.method) {
+      return undefined;
+    }
     return findRoute(req.method.toUpperCase(), path);
   }
 
@@ -176,7 +197,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     // key counts as unused too.
     // One transaction, so in a signed-in request the insert takes the user-data write fence
     // (UserDataWriteFence) and cannot land after the user's erasure.
-    const inserted: unknown[] = await this.dataSource.transaction(async (m) => {
+    const inserted: Array<unknown> = await this.dataSource.transaction(async (m) => {
       await m.query(
         `DELETE FROM "idempotency_keys"
        WHERE "user_id" = $1
@@ -193,8 +214,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
         [...params, hash],
       );
     });
-    if (inserted.length > 0) return null;
-    const [row]: StoredRow[] = await this.dataSource.query(
+    if (inserted.length > 0) {
+      return null;
+    }
+    const [row]: Array<StoredRow> = await this.dataSource.query(
       `SELECT "request_hash", "status_code", "response_body", "response_headers"
        FROM "idempotency_keys"
        WHERE "user_id" = $1 AND "route_id" = $2 AND "key" = $3`,

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { createFakeBank, type FakeBank, json } from "./__fixtures__/fake-bank";
+import { createFakeBank, json } from "./__fixtures__/fake-bank";
+import type { FakeBank } from "./__fixtures__/fake-bank";
 import { trading212Case } from "./__fixtures__/provider-cases";
 import { Trading212Provider } from "./trading212.provider";
 

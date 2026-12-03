@@ -20,13 +20,21 @@ export function useRouteFocus(mainId = "main-content"): void {
 
   useEffect(() => {
     // The first render, and a change of query or hash on the same page, keep focus where it is.
-    if (lastPathname.current === pathname) return;
+    if (lastPathname.current === pathname) {
+      return;
+    }
     lastPathname.current = pathname;
-    if (latest.current.navigationType === NavigationType.Pop || latest.current.hash) return;
+    if (latest.current.navigationType === NavigationType.Pop || latest.current.hash) {
+      return;
+    }
     const main = document.getElementById(mainId);
-    if (!main) return;
+    if (!main) {
+      return;
+    }
     const active = document.activeElement;
-    if (active && active !== document.body && main.contains(active)) return;
+    if (active && active !== document.body && main.contains(active)) {
+      return;
+    }
     main.focus({ preventScroll: true });
   }, [pathname, mainId]);
 }

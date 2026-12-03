@@ -1,4 +1,5 @@
-import { createInstance, type i18n as I18n } from "i18next";
+import { createInstance } from "i18next";
+import type { i18n as I18n } from "i18next";
 import { act } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -59,7 +60,7 @@ async function serverMarkup(): Promise<string> {
   return renderToString(tree(server, ""));
 }
 
-async function clientInstance(namespaces: string[]): Promise<I18n> {
+async function clientInstance(namespaces: Array<string>): Promise<I18n> {
   // Mirrors entry.client.tsx: http-like backend, namespaces from the shared i18n config.
   const client = createInstance();
   await client
@@ -74,9 +75,9 @@ async function clientInstance(namespaces: string[]): Promise<I18n> {
 }
 
 /** Hydrates `html` and returns every hydration problem React reported (recoverable or console). */
-async function hydrationProblems(html: string, ui: React.ReactNode): Promise<string[]> {
-  const problems: string[] = [];
-  const consoleError = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+async function hydrationProblems(html: string, ui: React.ReactNode): Promise<Array<string>> {
+  const problems: Array<string> = [];
+  const consoleError = vi.spyOn(console, "error").mockImplementation((...args: Array<unknown>) => {
     problems.push(args.map(String).join(" "));
   });
   const container = document.createElement("div");

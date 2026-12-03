@@ -24,7 +24,9 @@ export function measureKeyboard(
   viewport: { height: number; offsetTop: number; scale?: number },
 ): { height: number; inset: number } {
   // Pinch zoom shrinks the visual viewport too; that is not a keyboard, so keep the full height.
-  if ((viewport.scale ?? 1) > 1) return { height: Math.round(layoutHeight), inset: 0 };
+  if ((viewport.scale ?? 1) > 1) {
+    return { height: Math.round(layoutHeight), inset: 0 };
+  }
   const inset = Math.max(0, Math.round(layoutHeight - viewport.height - viewport.offsetTop));
   return { height: Math.round(viewport.height), inset };
 }
@@ -40,7 +42,9 @@ function layoutViewportHeight(): number {
 
 function start(): () => void {
   const viewport = window.visualViewport;
-  if (!viewport) return () => {};
+  if (!viewport) {
+    return () => {};
+  }
   const root = document.documentElement;
   let frame = 0;
   let scrollFrame = 0;
@@ -50,13 +54,18 @@ function start(): () => void {
     const { height, inset } = measureKeyboard(layoutViewportHeight(), viewport);
     // Scroll events fire every frame while the page pans: only touch the style when it changes.
     const next = `${height}:${inset}`;
-    if (next === last) return;
+    if (next === last) {
+      return;
+    }
     last = next;
     root.style.setProperty(VISUAL_VIEWPORT_HEIGHT_VAR, `${height}px`);
     root.style.setProperty(KEYBOARD_INSET_VAR, `${inset}px`);
     const opening = inset > 0 && !root.hasAttribute(KEYBOARD_OPEN_ATTR);
-    if (inset > 0) root.setAttribute(KEYBOARD_OPEN_ATTR, "");
-    else root.removeAttribute(KEYBOARD_OPEN_ATTR);
+    if (inset > 0) {
+      root.setAttribute(KEYBOARD_OPEN_ATTR, "");
+    } else {
+      root.removeAttribute(KEYBOARD_OPEN_ATTR);
+    }
     // The sheet is moving up and shrinking to sit on the keyboard: bring the field being typed in
     // back into view inside it, or it can end up under the keyboard or the sheet's own edge. On
     // the next frame, once the sheet has its new height: measured straight away, Chrome still saw
@@ -65,12 +74,16 @@ function start(): () => void {
     if (opening && active instanceof HTMLElement && active.closest('[role="dialog"]')) {
       scrollFrame = window.requestAnimationFrame(() => {
         scrollFrame = 0;
-        if (document.activeElement === active) active.scrollIntoView({ block: "nearest" });
+        if (document.activeElement === active) {
+          active.scrollIntoView({ block: "nearest" });
+        }
       });
     }
   };
   const schedule = () => {
-    if (!frame) frame = window.requestAnimationFrame(write);
+    if (!frame) {
+      frame = window.requestAnimationFrame(write);
+    }
   };
   write();
   viewport.addEventListener("resize", schedule);
@@ -95,9 +108,13 @@ function start(): () => void {
  */
 export function useVisualViewportInset(active: boolean): void {
   useEffect(() => {
-    if (!active || typeof window === "undefined") return;
+    if (!active || typeof window === "undefined") {
+      return;
+    }
     openModals += 1;
-    if (openModals === 1) stop = start();
+    if (openModals === 1) {
+      stop = start();
+    }
     return () => {
       openModals -= 1;
       if (openModals === 0) {

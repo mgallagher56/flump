@@ -1,8 +1,10 @@
-import { type FC, useRef } from "react";
+import { useRef } from "react";
+import type { FC } from "react";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { GROUP_TONES } from "../../utils/areaOrbTones";
-import { MONEY_AREAS, type MoneyAreaKey } from "../../utils/featureAreas";
+import { MONEY_AREAS } from "../../utils/featureAreas";
+import type { MoneyAreaKey } from "../../utils/featureAreas";
 import { GlassOrb } from "../GlassOrb";
 import { MarketingBand } from "../MarketingBand";
 import type { MarketingSectionTone } from "../MarketingSection";

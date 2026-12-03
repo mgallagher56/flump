@@ -15,8 +15,8 @@ const renderTeaser = () =>
 
 describe("payRiseResult", () => {
   it("keeps 72% of a rise inside the basic rate band (20% tax, 8% NI)", () => {
-    const r = payRiseResult(39_000, 2_000);
-    expect(r.keptAnnual).toBeCloseTo(1_440, 0);
+    const r = payRiseResult(39_000, 2000);
+    expect(r.keptAnnual).toBeCloseTo(1440, 0);
     expect(r.extraIncomeTax).toBeCloseTo(400, 0);
     expect(r.extraNationalInsurance).toBeCloseTo(160, 0);
     expect(r.keptPct).toBeCloseTo(72, 0);
@@ -24,9 +24,9 @@ describe("payRiseResult", () => {
   });
 
   it("flags the taper band only when the visitor's own figures reach it", () => {
-    expect(payRiseResult(99_000, 2_000).entersTaperBand).toBe(true);
-    expect(payRiseResult(130_000, 2_000).entersTaperBand).toBe(false);
-    expect(payRiseResult(60_000, 5_000).entersTaperBand).toBe(false);
+    expect(payRiseResult(99_000, 2000).entersTaperBand).toBe(true);
+    expect(payRiseResult(130_000, 2000).entersTaperBand).toBe(false);
+    expect(payRiseResult(60_000, 5000).entersTaperBand).toBe(false);
   });
 });
 

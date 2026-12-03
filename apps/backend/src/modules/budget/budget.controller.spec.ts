@@ -173,7 +173,7 @@ describe("BudgetController", () => {
 
   describe("joint marker and share (E34 C1)", () => {
     const req = { user: { id: "u1" } };
-    const entryController = (rows: Record<string, unknown>[] = []) => {
+    const entryController = (rows: Array<Record<string, unknown>> = []) => {
       const budgetRepo = createInMemoryRepository(rows);
       return { budgetRepo, controller: budgetController(budgetRepo, createInMemoryRepository()) };
     };
@@ -496,7 +496,7 @@ describe("BudgetController", () => {
         { id: MY_CURRENT, userId: "u1", name: "Bank", type: "Current" },
         { id: THEIR_SAVER, userId: "u2", name: "Someone else's saver", type: "Saving" },
       ]);
-    const setup = (rows: Record<string, unknown>[] = []) => {
+    const setup = (rows: Array<Record<string, unknown>> = []) => {
       const budgetRepo = createInMemoryRepository(rows);
       return {
         budgetRepo,

@@ -10,7 +10,7 @@ export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
  * only saves a doomed upload.
  */
 export const isAcceptableReceiptFile = (file: { name: string; type: string; size: number }) =>
-  (RECEIPT_MIME_TYPES as readonly string[]).includes(file.type) &&
+  (RECEIPT_MIME_TYPES as ReadonlyArray<string>).includes(file.type) &&
   file.size <= RECEIPT_MAX_BYTES &&
   file.name.length > 0 &&
   file.name.length <= 255;

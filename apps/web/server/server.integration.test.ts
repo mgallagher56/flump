@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { type ChildProcess, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { request } from "node:http";
@@ -22,7 +23,9 @@ const buildReady = existsSync(path.join(webDir, "build/server/index.js"));
 if (!buildReady) {
   const message =
     "[web server integration] SKIPPED: apps/web/build is missing. Run `bun run build` first.";
-  if (process.env.REQUIRE_WEB_BUILD) throw new Error(message);
+  if (process.env.REQUIRE_WEB_BUILD) {
+    throw new Error(message);
+  }
   console.warn(`\n${"!".repeat(8)} ${message} ${"!".repeat(8)}\n`);
 }
 
@@ -42,7 +45,7 @@ interface Reply {
   body: string;
   headers: { get(name: string): string | null };
   /** Header names and values exactly as sent, to count duplicates. */
-  rawHeaders: string[];
+  rawHeaders: Array<string>;
 }
 
 /** node:http rather than fetch: the unit project installs happy-dom, whose fetch drops Origin. */
@@ -152,7 +155,9 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
   let exited: Promise<void>;
   const asset = (() => {
     const dir = path.join(webDir, "build/client/assets");
-    if (!existsSync(dir)) return "";
+    if (!existsSync(dir)) {
+      return "";
+    }
     return (
       readdirSync(dir).find((f) => f.endsWith(".js") && statSync(path.join(dir, f)).size > 2000) ??
       ""
@@ -194,13 +199,19 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
     });
     const deadline = Date.now() + 30_000;
     for (;;) {
-      if (exitCode !== undefined) throw new Error(`server exited early (${exitCode}):\n${output}`);
+      if (exitCode !== undefined) {
+        throw new Error(`server exited early (${exitCode}):\n${output}`);
+      }
       try {
-        if ((await send(`${base}/healthz`)).status === 200) break;
+        if ((await send(`${base}/healthz`)).status === 200) {
+          break;
+        }
       } catch {
         // not listening yet
       }
-      if (Date.now() > deadline) throw new Error(`server did not start:\n${output}`);
+      if (Date.now() > deadline) {
+        throw new Error(`server did not start:\n${output}`);
+      }
       await new Promise((r) => setTimeout(r, 200));
     }
   }, 45_000);
@@ -246,7 +257,9 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
     expect(policy).toContain("report-uri /csp-report");
     const scripts = res.body.match(/<script\b[^>]*>/gi) ?? [];
     expect(scripts.length).toBeGreaterThan(0);
-    for (const tag of scripts) expect(tag).toContain(`nonce="${nonce}"`);
+    for (const tag of scripts) {
+      expect(tag).toContain(`nonce="${nonce}"`);
+    }
     // A second request gets a different nonce.
     const again = await send(`${base}/tools`);
     expect(again.headers.get("content-security-policy")).not.toBe(policy);

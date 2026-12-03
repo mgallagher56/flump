@@ -7,7 +7,8 @@ import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { AccountFormScreen, type AccountFormScreenProps } from "./AccountForm";
+import { AccountFormScreen } from "./AccountForm";
+import type { AccountFormScreenProps } from "./AccountForm";
 
 type Open = AccountFormScreenProps["open"];
 
@@ -86,7 +87,9 @@ describe("AccountForm: add", () => {
     expect(shown("account-form-promo")).toBe(set.creditFields);
     expect(shown("account-form-repaid")).toBe(set.mortgageFields);
     expect(shown("account-form-years")).toBe(set.mortgageFields);
-    if (set.interestRate) expect(screen.getByLabelText(set.interestRate.label)).toBeOnTheScreen();
+    if (set.interestRate) {
+      expect(screen.getByLabelText(set.interestRate.label)).toBeOnTheScreen();
+    }
     // A debt asks for the amount owed.
     const owed = ["Mortgage", "Loan", "Credit Card", "Overdraft", "Student Loan"].includes(t);
     expect(screen.queryByLabelText(owed ? "Amount owed" : "Balance")).toBeOnTheScreen();
@@ -224,7 +227,7 @@ describe("AccountForm: add", () => {
     expect(posts(api)).toEqual([]);
     await type("account-form-balance", "9999999999.99");
     await save();
-    expect(posts(api)[0]?.body).toMatchObject({ balance: 9999999999.99 });
+    expect(posts(api)[0]?.body).toMatchObject({ balance: 9_999_999_999.99 });
   });
 
   it("a minus amount owed says plainly it cannot be below £0 (S8 device check)", async () => {
@@ -260,8 +263,8 @@ describe("AccountForm: add", () => {
     const [call] = posts(api);
     expect(call?.path).toBe("/accounts/mortgage-with-property");
     expect(call?.body).toMatchObject({
-      mortgage: { name: "Mortgage", balance: -200000 },
-      property: { balance: 300000 },
+      mortgage: { name: "Mortgage", balance: -200_000 },
+      property: { balance: 300_000 },
     });
     expect(call?.idempotencyKey).toMatch(/:mortgage$/);
   });

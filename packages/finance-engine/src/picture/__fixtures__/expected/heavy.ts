@@ -15,17 +15,17 @@ export const heavyExpected: PersonaExpected = {
   },
   portfolio: {
     // Assets: 3,850 + 9,200 + 14,000 + 36,000 + 88,000 + 34,000 + 380,000 + 260,000 + 1,500
-    totalAssets: 826550, // joint current (-640) is not a positive asset; owed 1,500 is an asset
+    totalAssets: 826_550, // joint current (-640) is not a positive asset; owed 1,500 is an asset
     // Liabilities: mortgages 355,000 + debts 16,800 + overdrawn 640
-    totalLiabilities: 372440,
-    netWorth: 454110, // 826,550 - 372,440; student loan excluded (D-5-B)
-    consumerDebt: 17440, // PCP 9,800 + cards 6,300 + overdraft 700 + overdrawn 640
-    liquidCash: 27050, // current 3,850 + savers 9,200 + 14,000; owed is not cash
-    investments: 36000,
-    pensions: 122000, // 88,000 + 34,000
-    property: 640000, // 380,000 + 260,000
-    studentLoans: 38200,
-    mortgageBalance: 355000, // 205,000 + 150,000
+    totalLiabilities: 372_440,
+    netWorth: 454_110, // 826,550 - 372,440; student loan excluded (D-5-B)
+    consumerDebt: 17_440, // PCP 9,800 + cards 6,300 + overdraft 700 + overdrawn 640
+    liquidCash: 27_050, // current 3,850 + savers 9,200 + 14,000; owed is not cash
+    investments: 36_000,
+    pensions: 122_000, // 88,000 + 34,000
+    property: 640_000, // 380,000 + 260,000
+    studentLoans: 38_200,
+    mortgageBalance: 355_000, // 205,000 + 150,000
     debtItemIds: ["heavy-pcp", "heavy-card-a", "heavy-card-b", "heavy-overdraft"],
   },
   budget: {
@@ -49,10 +49,10 @@ export const heavyExpected: PersonaExpected = {
  */
 export const heavyTaxYearsExpected: Record<string, TaxYearRecordExpectation> = {
   "2023/24": {
-    rentalIncomeGross: 14400, // 1,200 x 12
+    rentalIncomeGross: 14_400, // 1,200 x 12
     rentalExpensesExclInterest: 2970, // insurance 380 + agent 1,440 + roof repair 1,150
     rentalMortgageInterest: 6000,
-    rentalProfitBeforeInterest: 11430, // 14,400 - 2,970
+    rentalProfitBeforeInterest: 11_430, // 14,400 - 2,970
     seIncomeGross: 4800, // 400 x 12
     seExpenses: 240,
     seProfit: 3800, // 4,800 - 1,000 trading allowance (larger than the 240 costs)
@@ -60,10 +60,10 @@ export const heavyTaxYearsExpected: Record<string, TaxYearRecordExpectation> = {
     dividendIncomeGross: 300,
   },
   "2024/25": {
-    rentalIncomeGross: 14400,
+    rentalIncomeGross: 14_400,
     rentalExpensesExclInterest: 1840, // insurance 400 + agent 1,440
     rentalMortgageInterest: 6250,
-    rentalProfitBeforeInterest: 12560, // 14,400 - 1,840
+    rentalProfitBeforeInterest: 12_560, // 14,400 - 1,840
     seIncomeGross: 4800,
     seExpenses: 240,
     seProfit: 3800,
@@ -71,10 +71,10 @@ export const heavyTaxYearsExpected: Record<string, TaxYearRecordExpectation> = {
     dividendIncomeGross: 420,
   },
   "2025/26": {
-    rentalIncomeGross: 14400,
+    rentalIncomeGross: 14_400,
     rentalExpensesExclInterest: 2750, // insurance 420 + agent 1,440 + boiler 890
     rentalMortgageInterest: 6750,
-    rentalProfitBeforeInterest: 11650, // 14,400 - 2,750
+    rentalProfitBeforeInterest: 11_650, // 14,400 - 2,750
     seIncomeGross: 4800,
     seExpenses: 260,
     seProfit: 3800, // 4,800 - 1,000 trading allowance (larger than the 260 costs)
@@ -82,10 +82,10 @@ export const heavyTaxYearsExpected: Record<string, TaxYearRecordExpectation> = {
     dividendIncomeGross: 510,
   },
   "2026/27": {
-    rentalIncomeGross: 14400,
+    rentalIncomeGross: 14_400,
     rentalExpensesExclInterest: 1870, // insurance 430 + agent 1,440
     rentalMortgageInterest: 7000,
-    rentalProfitBeforeInterest: 12530, // 14,400 - 1,870
+    rentalProfitBeforeInterest: 12_530, // 14,400 - 1,870
     seIncomeGross: 4800,
     seExpenses: 260,
     seProfit: 3800,
@@ -100,17 +100,17 @@ export const heavyTaxYearsExpected: Record<string, TaxYearRecordExpectation> = {
  */
 // History only includes accounts that have detail rows (portfolio.ts filters on history.length > 0),
 // so the end-state net worth here differs from getTotalNetWorth() by design today.
-export const heavyHistoryExpected: MonthlyHistoryExpectation[] = [
+export const heavyHistoryExpected: Array<MonthlyHistoryExpectation> = [
   // Jun: 3,000 + 8,000 assets; mortgage 207,000 + joint 300 owed. SIPP has no row yet.
-  { year: 2026, month: 6, totalAssets: 11000, totalLiabilities: 207300, netWorth: -196300 },
+  { year: 2026, month: 6, totalAssets: 11_000, totalLiabilities: 207_300, netWorth: -196_300 },
   // Jul: SIPP 30,000 appears; others carry forward. 41,000 - 207,300.
-  { year: 2026, month: 7, totalAssets: 41000, totalLiabilities: 207300, netWorth: -166300 },
+  { year: 2026, month: 7, totalAssets: 41_000, totalLiabilities: 207_300, netWorth: -166_300 },
   // Aug: current 3,400 (the later duplicate row wins over 3,100). 3,400+8,000+30,000.
-  { year: 2026, month: 8, totalAssets: 41400, totalLiabilities: 207300, netWorth: -165900 },
+  { year: 2026, month: 8, totalAssets: 41_400, totalLiabilities: 207_300, netWorth: -165_900 },
   // Sep: saver 9,200, mortgage 205,000, joint carries -300. 3,400+9,200+30,000.
-  { year: 2026, month: 9, totalAssets: 42600, totalLiabilities: 205300, netWorth: -162700 },
+  { year: 2026, month: 9, totalAssets: 42_600, totalLiabilities: 205_300, netWorth: -162_700 },
   // Oct: SIPP 34,000, joint -640. 3,400+9,200+34,000; liabilities 205,000 + 640.
-  { year: 2026, month: 10, totalAssets: 46600, totalLiabilities: 205640, netWorth: -159040 },
+  { year: 2026, month: 10, totalAssets: 46_600, totalLiabilities: 205_640, netWorth: -159_040 },
   // Nov: current 3,850. 3,850+9,200+34,000.
-  { year: 2026, month: 11, totalAssets: 47050, totalLiabilities: 205640, netWorth: -158590 },
+  { year: 2026, month: 11, totalAssets: 47_050, totalLiabilities: 205_640, netWorth: -158_590 },
 ];

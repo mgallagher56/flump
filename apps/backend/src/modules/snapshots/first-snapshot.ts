@@ -1,4 +1,5 @@
-import { In, type Repository } from "typeorm";
+import { In } from "typeorm";
+import type { Repository } from "typeorm";
 import type { AccountDetail } from "../../entities/account-detail.entity";
 import type { Account } from "../../entities/account.entity";
 import { londonDate, londonYearMonth } from "./london-date";
@@ -16,7 +17,9 @@ export async function writeOnboardingSnapshot(
   now: Date = new Date(),
 ): Promise<number> {
   const accounts = await accountRepo.find({ where: { userId } });
-  if (accounts.length === 0) return 0;
+  if (accounts.length === 0) {
+    return 0;
+  }
   const { year, month } = londonYearMonth(now);
   const existing = await detailRepo.find({
     where: { accountId: In(accounts.map((a) => a.id)), year, month },
@@ -37,6 +40,8 @@ export async function writeOnboardingSnapshot(
         source: "onboarding",
       }),
     );
-  if (rows.length > 0) await detailRepo.save(rows);
+  if (rows.length > 0) {
+    await detailRepo.save(rows);
+  }
   return rows.length;
 }

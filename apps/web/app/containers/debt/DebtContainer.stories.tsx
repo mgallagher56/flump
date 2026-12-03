@@ -23,7 +23,7 @@ const debts = [
   },
 ];
 
-const loaderData = (accounts: unknown[]) => ({
+const loaderData = (accounts: Array<unknown>) => ({
   accounts,
   accountDetails: [],
   debtInputs: { monthlySurplus: 400, liquidSavings: 2500, monthlyEssentialExpenses: 1600 },

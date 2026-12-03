@@ -29,7 +29,7 @@ import {
  *   month 2: interest 152.01, balance 15,201 + 152.01 - 15,403.01 = -50, so 0 (cleared)
  *   total interest 303.01 + 152.01 = 455.02, saving 608.03 - 455.02 = 153.01, one month early
  */
-const LOAN = 30301;
+const LOAN = 30_301;
 const RATE = 12;
 const OVERPAY = 5100;
 
@@ -55,7 +55,7 @@ describe("repayment formula guards", () => {
   });
 
   it("works out the 3-month annuity worked in the header", () => {
-    expect(calculateMonthlyMortgagePayment(LOAN, RATE, 3)).toBe(10303.01);
+    expect(calculateMonthlyMortgagePayment(LOAN, RATE, 3)).toBe(10_303.01);
   });
 });
 
@@ -78,12 +78,12 @@ describe("calculateLtvMilestones, worked", () => {
     // 1 Jan 2026 to 1 Nov 2026 is 31+28+31+30+31+30+31+31+30+31 = 304 days.
     // 304 / 30.4375 days a month = 9.99 months, which rounds to 10.
     // Balance 90,000 on a 100,000 home is 90% LTV, so no band is reached yet.
-    const m = calculateLtvMilestones(100000, 90000, "2026-11-01", REF);
+    const m = calculateLtvMilestones(100_000, 90_000, "2026-11-01", REF);
     expect(m).toEqual([
       // 85% of 100,000 = 85,000; 90,000 - 85,000 = 5,000; 5,000 / 10 = 500 a month
       {
         targetLtvPct: 85,
-        targetBalanceGbp: 85000,
+        targetBalanceGbp: 85_000,
         lumpSumNeededGbp: 5000,
         requiredMonthlyOverpaymentBeforeFixGbp: 500,
         isAchieved: false,
@@ -91,24 +91,24 @@ describe("calculateLtvMilestones, worked", () => {
       // 80,000 target; 10,000 / 10 = 1,000
       {
         targetLtvPct: 80,
-        targetBalanceGbp: 80000,
-        lumpSumNeededGbp: 10000,
+        targetBalanceGbp: 80_000,
+        lumpSumNeededGbp: 10_000,
         requiredMonthlyOverpaymentBeforeFixGbp: 1000,
         isAchieved: false,
       },
       // 75,000 target; 15,000 / 10 = 1,500
       {
         targetLtvPct: 75,
-        targetBalanceGbp: 75000,
-        lumpSumNeededGbp: 15000,
+        targetBalanceGbp: 75_000,
+        lumpSumNeededGbp: 15_000,
         requiredMonthlyOverpaymentBeforeFixGbp: 1500,
         isAchieved: false,
       },
       // 60,000 target; 30,000 / 10 = 3,000
       {
         targetLtvPct: 60,
-        targetBalanceGbp: 60000,
-        lumpSumNeededGbp: 30000,
+        targetBalanceGbp: 60_000,
+        lumpSumNeededGbp: 30_000,
         requiredMonthlyOverpaymentBeforeFixGbp: 3000,
         isAchieved: false,
       },
@@ -119,22 +119,22 @@ describe("calculateLtvMilestones, worked", () => {
     // 80,000 / 100,000 = 80% exactly: the 85% and 80% bands are reached, 75% and 60% are not.
     // A fix that ended before the reference date still counts as at least one month, so a band
     // not yet reached needs its whole lump sum in that month.
-    const m = calculateLtvMilestones(100000, 80000, "2025-06-01", REF);
+    const m = calculateLtvMilestones(100_000, 80_000, "2025-06-01", REF);
     expect(m.map((b) => b.isAchieved)).toEqual([true, true, false, false]);
-    expect(m.map((b) => b.lumpSumNeededGbp)).toEqual([0, 0, 5000, 20000]);
+    expect(m.map((b) => b.lumpSumNeededGbp)).toEqual([0, 0, 5000, 20_000]);
     // Reached bands have nothing to pay; 75%: 5,000 / 1; 60%: 20,000 / 1.
     expect(m.map((b) => b.requiredMonthlyOverpaymentBeforeFixGbp)).toEqual([
       undefined,
       undefined,
       5000,
-      20000,
+      20_000,
     ]);
   });
 
   it("gives no monthly figure when there is no fix end date", () => {
     // 85,000 / 100,000 = 85%: the 80% band needs 5,000 but there is no date to spread it over.
-    const m = calculateLtvMilestones(100000, 85000, undefined, REF);
-    expect(m.map((b) => b.lumpSumNeededGbp)).toEqual([0, 5000, 10000, 25000]);
+    const m = calculateLtvMilestones(100_000, 85_000, undefined, REF);
+    expect(m.map((b) => b.lumpSumNeededGbp)).toEqual([0, 5000, 10_000, 25_000]);
     expect(m.every((b) => b.requiredMonthlyOverpaymentBeforeFixGbp === undefined)).toBe(true);
   });
 });
@@ -145,7 +145,7 @@ describe("calculateMortgageAmortization, worked", () => {
   it("works out every figure of a 3-month loan paid off a month early", () => {
     const res = calculateMortgageAmortization(
       {
-        propertyValueGbp: 60602,
+        propertyValueGbp: 60_602,
         currentBalanceGbp: LOAN,
         interestRateApr: RATE,
         remainingTermMonths: 3,
@@ -154,7 +154,7 @@ describe("calculateMortgageAmortization, worked", () => {
       },
       REF,
     );
-    expect(res.monthlyPaymentGbp).toBe(10303.01);
+    expect(res.monthlyPaymentGbp).toBe(10_303.01);
     expect(res.totalInterestStandardGbp).toBe(608.03);
     expect(res.totalInterestWithOverpaymentGbp).toBe(455.02);
     expect(res.interestSavedGbp).toBe(153.01);
@@ -166,11 +166,11 @@ describe("calculateMortgageAmortization, worked", () => {
     // 30,301 / 60,602 = 50%.
     expect(res.currentLtvPct).toBe(50);
     // 5,100 for the 2 months the loan runs = 10,200.
-    expect(res.overpayVsIsaComparison.overpaymentTotalGbp).toBe(10200);
+    expect(res.overpayVsIsaComparison.overpaymentTotalGbp).toBe(10_200);
     expect(res.overpayVsIsaComparison.guaranteedMortgageInterestSavedGbp).toBe(153.01);
     // ISA at 1% a month, paid in at the start of each month:
     // month 1: 5,100 x 1.01 = 5,151; month 2: (5,151 + 5,100) x 1.01 = 10,353.51.
-    expect(res.overpayVsIsaComparison.projectedIsaWealthGbp).toBe(10353.51);
+    expect(res.overpayVsIsaComparison.projectedIsaWealthGbp).toBe(10_353.51);
     // 10,353.51 - 153.01 - 10,200 = 0.50.
     expect(res.overpayVsIsaComparison.netBenefitOfIsaOverMortgageGbp).toBe(0.5);
   });
@@ -192,7 +192,7 @@ describe("calculateMortgageAmortization, worked", () => {
     // Nothing owed: no months to run, so all 12 are saved and the payoff is this month.
     const res = calculateMortgageAmortization(
       {
-        propertyValueGbp: 100000,
+        propertyValueGbp: 100_000,
         currentBalanceGbp: 0,
         interestRateApr: 5,
         remainingTermMonths: 12,
@@ -207,7 +207,7 @@ describe("calculateMortgageAmortization, worked", () => {
   it("treats a balance of 1p or less as already cleared", () => {
     const res = calculateMortgageAmortization(
       {
-        propertyValueGbp: 100000,
+        propertyValueGbp: 100_000,
         currentBalanceGbp: 0.01,
         interestRateApr: 0,
         remainingTermMonths: 1,
@@ -222,7 +222,7 @@ describe("calculateMortgageAmortization, worked", () => {
     // After 7 payments 1.00 - 7 x 0.14 = 0.02 is still owed, but the term is 7 months.
     const res = calculateMortgageAmortization(
       {
-        propertyValueGbp: 100000,
+        propertyValueGbp: 100_000,
         currentBalanceGbp: 1,
         interestRateApr: 0,
         remainingTermMonths: 7,
@@ -239,7 +239,7 @@ describe("calculateMortgageVsIsa, worked", () => {
   it("works out every figure of a 3-month loan with an overpayment", () => {
     // 0.25 years = 3 months; the schedules are the ones in the header.
     const res = calculateMortgageVsIsa(LOAN, RATE, 0.25, OVERPAY, 12);
-    expect(res.standardPayment).toBe(10303.01);
+    expect(res.standardPayment).toBe(10_303.01);
     expect(res.totalStandardInterest).toBe(608.03);
     expect(res.totalInterestOverpay).toBe(455.02);
     expect(res.interestSaved).toBe(153.01);
@@ -249,9 +249,9 @@ describe("calculateMortgageVsIsa, worked", () => {
     // ISA at 12% / 12 = 1% a month, for all 3 months of the term, paid in at the start:
     // 5,100 x 1.01 = 5,151; (5,151 + 5,100) x 1.01 = 10,353.51;
     // (10,353.51 + 5,100) x 1.01 = 15,608.0451, so 15,608.05.
-    expect(res.isaAccumulatedValue).toBe(15608.05);
+    expect(res.isaAccumulatedValue).toBe(15_608.05);
     // 5,100 x 3 = 15,300 paid in; growth 15,608.0451 - 15,300 = 308.0451, so 308.05.
-    expect(res.totalIsaContributed).toBe(15300);
+    expect(res.totalIsaContributed).toBe(15_300);
     expect(res.isaGrowth).toBe(308.05);
     // 15,608.0451 - (15,300 + 153.01) = 155.0351, so 155.04.
     expect(res.netWealthDelta).toBe(155.04);
@@ -278,26 +278,26 @@ describe("calculateMortgageCostSummary, worked", () => {
     // 3 payments of 10,303.01 = 30,909.03 in all; interest 30,909.03 - 30,301 = 608.03;
     // share 608.03 / 30,909.03 = 1.96716%. Not rounded by the function, so toBeCloseTo.
     const s = calculateMortgageCostSummary(LOAN, RATE, 0.25, "repayment");
-    expect(s?.monthlyPayment).toBeCloseTo(10303.01, 6);
-    expect(s?.scheduledTotal).toBeCloseTo(30909.03, 6);
+    expect(s?.monthlyPayment).toBeCloseTo(10_303.01, 6);
+    expect(s?.scheduledTotal).toBeCloseTo(30_909.03, 6);
     expect(s?.totalInterest).toBeCloseTo(608.03, 6);
-    expect(s?.totalPaid).toBeCloseTo(30909.03, 6);
+    expect(s?.totalPaid).toBeCloseTo(30_909.03, 6);
     expect(s?.interestPercentage).toBeCloseTo(1.96716, 4);
   });
 
   it("returns null for an interest-only loan with no term", () => {
     // Interest-only has a payment (120,000 x 5% / 12 = 500) even with no term, so the term
     // check is what stops a summary with 0 months.
-    expect(calculateMortgageCostSummary(120000, 5, 0, "interest-only")).toBeNull();
+    expect(calculateMortgageCostSummary(120_000, 5, 0, "interest-only")).toBeNull();
   });
 
   it("returns null when the rate is not a finite number", () => {
-    expect(calculateMortgageCostSummary(200000, Number.POSITIVE_INFINITY, 25)).toBeNull();
+    expect(calculateMortgageCostSummary(200_000, Number.POSITIVE_INFINITY, 25)).toBeNull();
   });
 });
 
 describe("simulateMortgageOverpayment, worked", () => {
-  const closeTo = (values: number[] | undefined, expected: number[]) => {
+  const closeTo = (values: Array<number> | undefined, expected: Array<number>) => {
     expect(values).toHaveLength(expected.length);
     expected.forEach((v, idx) => {
       // Floating point: the unrounded payment can leave a balance like 1e-11 instead of 0.
@@ -313,16 +313,16 @@ describe("simulateMortgageOverpayment, worked", () => {
       overpayment: OVERPAY,
     });
     expect(sim?.totalMonths).toBe(3);
-    expect(sim?.monthlyScheduled).toBeCloseTo(10303.01, 6);
-    closeTo(sim?.standardBalances, [30301, 20301, 10201, 0]);
-    closeTo(sim?.overpayBalances, [30301, 15201, 0, 0]);
+    expect(sim?.monthlyScheduled).toBeCloseTo(10_303.01, 6);
+    closeTo(sim?.standardBalances, [30_301, 20_301, 10_201, 0]);
+    closeTo(sim?.overpayBalances, [30_301, 15_201, 0, 0]);
     expect(sim?.standardTotalInterest).toBeCloseTo(608.03, 6);
     expect(sim?.overpayTotalInterest).toBeCloseTo(455.02, 6);
     expect(sim?.interestSaved).toBeCloseTo(153.01, 6);
     expect(sim?.newTermMonths).toBe(2);
     expect(sim?.monthsSaved).toBe(1);
     // Fully repaid: the whole 30,301.
-    expect(sim?.principalReduced).toBeCloseTo(30301, 6);
+    expect(sim?.principalReduced).toBeCloseTo(30_301, 6);
   });
 
   it("counts the payoff month once when the loan clears in month 1 of 3", () => {
@@ -332,9 +332,9 @@ describe("simulateMortgageOverpayment, worked", () => {
       loanAmount: LOAN,
       annualRatePct: RATE,
       termYears: 0.25,
-      overpayment: 20400,
+      overpayment: 20_400,
     });
-    closeTo(sim?.overpayBalances, [30301, 0, 0, 0]);
+    closeTo(sim?.overpayBalances, [30_301, 0, 0, 0]);
     expect(sim?.newTermMonths).toBe(1);
     expect(sim?.monthsSaved).toBe(2);
     expect(sim?.overpayTotalInterest).toBeCloseTo(303.01, 6);
@@ -407,7 +407,7 @@ describe("compareMortgageOverpayVsSave, worked", () => {
     // D_m = S_m - O_m = 1.01 D_(m-1) + 1,000: D_1 = 1,000, D_2 = 2,010, D_3 = 3,030.10.
     // Saving at 0% gives 3 x 1,000 = 3,000.
     const res = compareMortgageOverpayVsSave({
-      loanAmount: 10000,
+      loanAmount: 10_000,
       annualRatePct: RATE,
       termYears: 0.5,
       overpayment: 1000,
@@ -473,7 +473,7 @@ describe("calculateMortgageAmortization payoff month from London day 31", () => 
   // £1,200 at 0% over 12 months with £1,100 a month overpaid: 100 + 1,100 = 1,200 clears it in
   // month 1. The payoff month is the start plus 1 calendar month, with the day clamped.
   const input = {
-    propertyValueGbp: 100000,
+    propertyValueGbp: 100_000,
     currentBalanceGbp: 1200,
     interestRateApr: 0,
     remainingTermMonths: 12,

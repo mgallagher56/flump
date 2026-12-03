@@ -1,9 +1,11 @@
 import { isCheckInDue as isCheckInDueOn } from "@flump/finance-engine";
 import { Button, Icon } from "@repo/ui";
 import { CalendarCheck } from "lucide-react";
-import { type FC, useId } from "react";
+import { useId } from "react";
+import type { FC } from "react";
 import { Link } from "react-router";
-import { formatMonth, londonDateIn, type MonthKey } from "../../snapshotModel";
+import { formatMonth, londonDateIn } from "../../snapshotModel";
+import type { MonthKey } from "../../snapshotModel";
 import { row, rowIcon, rowText, rowTitle } from "./MonthlyCheckInCard.styles";
 
 export const HISTORY_ROUTE = "/app/accounts/history";
@@ -51,7 +53,9 @@ export const isCheckInDue = ({
  */
 export const MonthlyCheckInCard: FC<MonthlyCheckInCardProps> = (props) => {
   const headingId = useId();
-  if (!isCheckInDue(props)) return null;
+  if (!isCheckInDue(props)) {
+    return null;
+  }
   const { lastCheckInMonth } = props;
   const text = lastCheckInMonth
     ? `Last check-in: ${formatMonth(lastCheckInMonth)}. This month's check-in is not done yet.`

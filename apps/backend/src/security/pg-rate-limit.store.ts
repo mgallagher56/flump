@@ -86,12 +86,16 @@ export class PgRateLimitStore implements SharedRateLimitStore {
 
   async hit(
     key: string,
-    windows: readonly RateLimitWindow[],
+    windows: ReadonlyArray<RateLimitWindow>,
     now?: number,
   ): Promise<RateLimitDecision> {
-    if (++this.hits % SWEEP_EVERY === 0) void this.sweep();
+    if (++this.hits % SWEEP_EVERY === 0) {
+      void this.sweep();
+    }
     const ordered = [...windows].sort((a, b) => a.windowMs - b.windowMs);
-    if (ordered.length === 0) return { allowed: true, retryAfterSeconds: 0 };
+    if (ordered.length === 0) {
+      return { allowed: true, retryAfterSeconds: 0 };
+    }
     if (ordered.length === 1) {
       const [only] = ordered as [RateLimitWindow];
       return summarise([[only, await hitOne(this.dataSource, key, only, now)]]);
@@ -101,14 +105,21 @@ export class PgRateLimitStore implements SharedRateLimitStore {
     await runner.connect();
     try {
       await runner.startTransaction();
-      const results: [RateLimitWindow, HitRow][] = [];
-      for (const w of ordered) results.push([w, await hitOne(runner, key, w, now)]);
+      const results: Array<[RateLimitWindow, HitRow]> = [];
+      for (const w of ordered) {
+        results.push([w, await hitOne(runner, key, w, now)]);
+      }
       const decision = summarise(results);
-      if (decision.allowed) await runner.commitTransaction();
-      else await runner.rollbackTransaction();
+      if (decision.allowed) {
+        await runner.commitTransaction();
+      } else {
+        await runner.rollbackTransaction();
+      }
       return decision;
     } catch (err) {
-      if (runner.isTransactionActive) await runner.rollbackTransaction().catch(() => undefined);
+      if (runner.isTransactionActive) {
+        await runner.rollbackTransaction().catch(() => undefined);
+      }
       throw err;
     } finally {
       await runner.release();
@@ -116,12 +127,14 @@ export class PgRateLimitStore implements SharedRateLimitStore {
   }
 
   async peek(key: string, window: RateLimitWindow, now?: number): Promise<RateLimitDecision> {
-    const rows: { count: number; retry: number }[] = await this.dataSource.query(PEEK_SQL, [
+    const rows: Array<{ count: number; retry: number }> = await this.dataSource.query(PEEK_SQL, [
       bucketId(key, window),
       at(now),
     ]);
     const row = rows[0];
-    if (!row || row.count < window.limit) return { allowed: true, retryAfterSeconds: 0 };
+    if (!row || row.count < window.limit) {
+      return { allowed: true, retryAfterSeconds: 0 };
+    }
     return { allowed: false, retryAfterSeconds: row.retry, exceeded: window, remaining: 0 };
   }
 
@@ -156,17 +169,24 @@ async function hitOne(
   w: RateLimitWindow,
   now: number | undefined,
 ): Promise<HitRow> {
-  const rows: HitRow[] = await db.query(HIT_SQL, [bucketId(key, w), at(now), w.windowMs, w.limit]);
+  const rows: Array<HitRow> = await db.query(HIT_SQL, [
+    bucketId(key, w),
+    at(now),
+    w.windowMs,
+    w.limit,
+  ]);
   return rows[0] ?? { count: null, retry: null };
 }
 
-function summarise(results: readonly [RateLimitWindow, HitRow][]): RateLimitDecision {
+function summarise(results: ReadonlyArray<[RateLimitWindow, HitRow]>): RateLimitDecision {
   let blocked: { window: RateLimitWindow; retry: number } | undefined;
   let remaining = Number.POSITIVE_INFINITY;
   for (const [w, row] of results) {
     if (row.count === null) {
       const retry = Math.max(1, row.retry ?? 1);
-      if (!blocked || retry > blocked.retry) blocked = { window: w, retry };
+      if (!blocked || retry > blocked.retry) {
+        blocked = { window: w, retry };
+      }
     } else {
       remaining = Math.min(remaining, w.limit - row.count);
     }

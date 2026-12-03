@@ -2,7 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import "reflect-metadata";
 import { AccountExportDocument } from "@flump/api-contract";
 import { Logger } from "@nestjs/common";
-import { DataSource, type DataSourceOptions, Repository } from "typeorm";
+import { DataSource, Repository } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import {
   afterAll,
   afterEach,
@@ -99,7 +100,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
 
   afterAll(async () => {
     process.env.NODE_ENV = savedNodeEnv;
-    if (ds?.isInitialized) await ds.destroy();
+    if (ds?.isInitialized) {
+      await ds.destroy();
+    }
   });
 
   beforeEach(async () => {
@@ -207,7 +210,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         userId,
         retirementAge: 67,
         planToAge: 90,
-        target: { kind: "typed", yearlyAmount: 26000 },
+        target: { kind: "typed", yearlyAmount: 26_000 },
       }),
     );
     await m.save(
@@ -342,7 +345,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       m.create(UserProfile, {
         userId,
         firstName: `${label}First`,
-        annualSalary: 50000,
+        annualSalary: 50_000,
         taxRegion: "SCOTLAND",
         birthYear: 1990,
         monthlyHousingCost: 900,
@@ -361,8 +364,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     ds.query(`SELECT household_id, slot FROM household_members WHERE user_id = $1`, [userId]);
 
   /** Every public table with a user_id column, straight from the catalogue (not the entities). */
-  const userIdTables = async (): Promise<string[]> => {
-    const rows: { table_name: string }[] = await ds.query(
+  const userIdTables = async (): Promise<Array<string>> => {
+    const rows: Array<{ table_name: string }> = await ds.query(
       `SELECT table_name FROM information_schema.columns
        WHERE table_schema = 'public' AND column_name = 'user_id' ORDER BY table_name`,
     );
@@ -393,7 +396,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
 
   it("no table outside the registry has a user- or owner-like column or a foreign key into it", async () => {
     const registryTables = USER_DATA_REGISTRY.map((t) => ds.getMetadata(t.entity).tableName);
-    const userLike: { table_name: string; column_name: string }[] = await ds.query(
+    const userLike: Array<{ table_name: string; column_name: string }> = await ds.query(
       `SELECT table_name, column_name FROM information_schema.columns
        WHERE table_schema = 'public' AND table_name <> 'migrations'
          AND column_name ~* '(user|owner)' ORDER BY table_name, column_name`,
@@ -418,7 +421,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       [...registryTables, ...linked.map((l) => l.table)].sort(),
     );
     // A foreign key into a registry table from outside it would make that table user data too.
-    const fks: { child: string; parent: string }[] = await ds.query(
+    const fks: Array<{ child: string; parent: string }> = await ds.query(
       `SELECT tc.table_name AS child, ccu.table_name AS parent
        FROM information_schema.table_constraints tc
        JOIN information_schema.constraint_column_usage ccu
@@ -426,7 +429,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
        WHERE tc.table_schema = 'public' AND tc.constraint_type = 'FOREIGN KEY'`,
     );
     for (const fk of fks.filter((f) => registryTables.includes(f.parent))) {
-      if (CASCADE_ONLY_TABLES[fk.child]?.parent === fk.parent) continue;
+      if (CASCADE_ONLY_TABLES[fk.child]?.parent === fk.parent) {
+        continue;
+      }
       expect(registryTables, `${fk.child} references ${fk.parent}`).toContain(fk.child);
     }
   });
@@ -465,7 +470,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     await expect(deletion.isErased(USER_A)).resolves.toBe(true);
     await expect(deletion.isErased(USER_B)).resolves.toBe(false);
     // The invite A used stays (the admin's record) with its link to A blanked; B's is untouched.
-    const invites: { label: string; redeemed_by_user_id: string | null }[] = await ds.query(
+    const invites: Array<{ label: string; redeemed_by_user_id: string | null }> = await ds.query(
       `SELECT label, redeemed_by_user_id FROM beta_invites ORDER BY label`,
     );
     expect(invites).toEqual([
@@ -477,7 +482,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(await membershipOf(partnerOf("A"))).toEqual([]);
     expect(await membershipOf(partnerOf("B"))).toHaveLength(1);
     expect(Number((await ds.query(`SELECT count(*) AS n FROM households`))[0].n)).toBe(1);
-    const inviters: { inviter_user_id: string }[] = await ds.query(
+    const inviters: Array<{ inviter_user_id: string }> = await ds.query(
       `SELECT inviter_user_id FROM household_invitations`,
     );
     expect(inviters).toEqual([{ inviter_user_id: USER_B }]);
@@ -497,7 +502,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     }
     const accountB = await accountOf(USER_B);
     await expect(deletion.deleteAccount(USER_A)).resolves.toEqual({ status: "deleted" });
-    const rows: { account_id: string }[] = await ds.query(
+    const rows: Array<{ account_id: string }> = await ds.query(
       "SELECT account_id FROM liability_sign_backfill",
     );
     expect(rows.map((r) => r.account_id)).toEqual([accountB]);
@@ -523,7 +528,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       await ds.query(
         `INSERT INTO paye_salary_record_backfill (profile_id, tax_record_id, record, salary_copied)
          VALUES ($1, $2, $3::jsonb, 40000)`,
-        [profileId, crypto.randomUUID(), JSON.stringify({ user_id: userId, amount: 40000 })],
+        [profileId, crypto.randomUUID(), JSON.stringify({ user_id: userId, amount: 40_000 })],
       );
       await ds.query(
         `INSERT INTO take_home_salary_backfill (profile_id, old_annual_salary, old_monthly_take_home)
@@ -545,7 +550,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       "take_home_salary_backfill",
       "reset_pension_zeros_backfill",
     ]) {
-      const rows: { profile_id: string }[] = await ds.query(`SELECT profile_id FROM "${table}"`);
+      const rows: Array<{ profile_id: string }> = await ds.query(
+        `SELECT profile_id FROM "${table}"`,
+      );
       expect(
         rows.map((r) => r.profile_id),
         table,
@@ -570,7 +577,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       await ds.query(
         `INSERT INTO paye_salary_record_backfill (profile_id, tax_record_id, record, salary_copied)
          VALUES ($1, $2, $3::jsonb, 40000)`,
-        [profileId, crypto.randomUUID(), JSON.stringify({ amount: 40000 })],
+        [profileId, crypto.randomUUID(), JSON.stringify({ amount: 40_000 })],
       );
       await ds.query(
         `INSERT INTO take_home_salary_backfill (profile_id, old_annual_salary, old_monthly_take_home)
@@ -601,7 +608,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       "take_home_salary_backfill",
       "reset_pension_zeros_backfill",
     ]) {
-      const rows: { profile_id: string }[] = await ds.query(`SELECT profile_id FROM "${table}"`);
+      const rows: Array<{ profile_id: string }> = await ds.query(
+        `SELECT profile_id FROM "${table}"`,
+      );
       expect(
         rows.map((r) => r.profile_id),
         table,
@@ -621,11 +630,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         [await profileOf(userId)],
       );
     }
-    const left = async (): Promise<string[]> =>
+    const left = async (): Promise<Array<string>> =>
       (
-        (await ds.query("SELECT profile_id FROM profile_column_drop_backfill")) as {
+        (await ds.query("SELECT profile_id FROM profile_column_drop_backfill")) as Array<{
           profile_id: string;
-        }[]
+        }>
       ).map((r) => r.profile_id);
     const profileB = await profileOf(USER_B);
     await expect(deletion.deleteAccount(USER_A)).resolves.toEqual({ status: "deleted" });
@@ -659,7 +668,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     }
     const accountB = await accountOf(USER_B);
     await expect(deletion.deleteAccount(USER_A)).resolves.toEqual({ status: "deleted" });
-    const rows: { account_id: string }[] = await ds.query(
+    const rows: Array<{ account_id: string }> = await ds.query(
       "SELECT account_id FROM account_home_backfill",
     );
     expect(rows.map((r) => r.account_id)).toEqual([accountB]);
@@ -679,7 +688,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     }
     const accountB = await accountOf(USER_B);
     await expect(deletion.deleteAccount(USER_A)).resolves.toEqual({ status: "deleted" });
-    const rows: { account_id: string }[] = await ds.query(
+    const rows: Array<{ account_id: string }> = await ds.query(
       "SELECT account_id FROM rental_share_onto_property_backfill",
     );
     expect(rows.map((r) => r.account_id)).toEqual([accountB]);
@@ -699,7 +708,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     }
     const accountB = await accountOf(USER_B);
     await expect(deletion.deleteAccount(USER_A)).resolves.toEqual({ status: "deleted" });
-    const rows: { account_id: string }[] = await ds.query(
+    const rows: Array<{ account_id: string }> = await ds.query(
       "SELECT account_id FROM mortgage_repayment_type_backfill",
     );
     expect(rows.map((r) => r.account_id)).toEqual([accountB]);
@@ -731,7 +740,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       new LoggingBankConsentRevoker(),
       deletion,
     ).resetFinancialData(USER_A);
-    const rows: { account_id: string }[] = await ds.query(
+    const rows: Array<{ account_id: string }> = await ds.query(
       "SELECT account_id FROM mortgage_repayment_type_backfill",
     );
     expect(rows.map((r) => r.account_id)).toEqual([accountB]);
@@ -762,7 +771,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       new LoggingBankConsentRevoker(),
       deletion,
     ).resetFinancialData(USER_A);
-    const rows: { budget_entry_id: string }[] = await ds.query(
+    const rows: Array<{ budget_entry_id: string }> = await ds.query(
       "SELECT budget_entry_id FROM rent_share_backfill",
     );
     expect(rows.map((r) => r.budget_entry_id)).toEqual([lineB]);
@@ -781,7 +790,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     }
     const lineB = await lineOf(USER_B);
     await expect(deletion.deleteAccount(USER_A)).resolves.toEqual({ status: "deleted" });
-    const rows: { budget_entry_id: string }[] = await ds.query(
+    const rows: Array<{ budget_entry_id: string }> = await ds.query(
       "SELECT budget_entry_id FROM rent_share_backfill",
     );
     expect(rows.map((r) => r.budget_entry_id)).toEqual([lineB]);
@@ -800,7 +809,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     }
     const lineB = await lineOf(USER_B);
     await expect(deletion.deleteAccount(USER_A)).resolves.toEqual({ status: "deleted" });
-    const rows: { budget_entry_id: string }[] = await ds.query(
+    const rows: Array<{ budget_entry_id: string }> = await ds.query(
       "SELECT budget_entry_id FROM budget_entry_share_backfill",
     );
     expect(rows.map((r) => r.budget_entry_id)).toEqual([lineB]);
@@ -819,7 +828,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     }
     const recordB = await recordOf(USER_B);
     await expect(deletion.deleteAccount(USER_A)).resolves.toEqual({ status: "deleted" });
-    const rows: { tax_record_id: string }[] = await ds.query(
+    const rows: Array<{ tax_record_id: string }> = await ds.query(
       "SELECT tax_record_id FROM invoice_tax_record_category_backfill",
     );
     expect(rows.map((r) => r.tax_record_id)).toEqual([recordB]);
@@ -843,8 +852,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     await seed(USER_A, "A");
     const original = ds.transaction.bind(ds);
     let calls = 0;
-    const spy = vi.spyOn(ds, "transaction").mockImplementation((async (...args: never[]) => {
-      const result = await (original as (...a: never[]) => Promise<unknown>)(...args);
+    const spy = vi.spyOn(ds, "transaction").mockImplementation((async (...args: Array<never>) => {
+      const result = await (original as (...a: Array<never>) => Promise<unknown>)(...args);
       calls += 1;
       // A request that passed the guard before the tombstone committed lands its write now.
       if (calls === 1) {
@@ -923,7 +932,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
   });
 
   const exportFor = async (userId: string): Promise<string> => {
-    const chunks: string[] = [];
+    const chunks: Array<string> = [];
     await exporter.writeExport(
       userId,
       async (c) => {
@@ -956,9 +965,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(doc.profile?.firstName).toBe("AFirst");
     expect(doc.retirementPlan?.retirementAge).toBe(67);
     for (const t of USER_DATA_REGISTRY) {
-      if (t.key === "profile" || t.key === "retirementPlan") continue;
+      if (t.key === "profile" || t.key === "retirementPlan") {
+        continue;
+      }
       // auditEvents also holds the user.exported row written just before this export.
-      expect((doc[t.key] as unknown[]).length, t.key).toBe(t.key === "auditEvents" ? 2 : 1);
+      expect((doc[t.key] as Array<unknown>).length, t.key).toBe(t.key === "auditEvents" ? 2 : 1);
     }
     expect(doc.accounts[0]).toMatchObject({ name: "A saver", balance: 1234.5 });
     expect(doc.snapshotCheckins).toEqual([{ month: "2026-11", completedAt: null }]);
@@ -1285,8 +1296,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     });
 
     afterEach(() => {
-      if (savedSwitch === undefined) delete process.env.HOUSEHOLD_ENABLED;
-      else process.env.HOUSEHOLD_ENABLED = savedSwitch;
+      if (savedSwitch === undefined) {
+        delete process.env.HOUSEHOLD_ENABLED;
+      } else {
+        process.env.HOUSEHOLD_ENABLED = savedSwitch;
+      }
     });
 
     const householdRows = async () => ({
@@ -1303,7 +1317,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
            WHERE locktype = 'advisory' AND NOT granted
              AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
         )) as Array<{ n: number }>;
-        if ((row?.n ?? 0) >= n) return;
+        if ((row?.n ?? 0) >= n) {
+          return;
+        }
         await new Promise((r) => setTimeout(r, 10));
       }
       throw new Error(`fewer than ${n} backends waited for the user-data lock`);

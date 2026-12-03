@@ -1,7 +1,8 @@
 import "reflect-metadata";
 import { GoneException, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { defer, lastValueFrom } from "rxjs";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import {
   afterAll,
   afterEach,
@@ -76,7 +77,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     afterAll(async () => {
       process.env.NODE_ENV = savedNodeEnv;
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
     beforeEach(async () => {
@@ -121,7 +124,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
            WHERE locktype = 'advisory' AND NOT granted
              AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
         )) as Array<{ n: number }>;
-        if ((row?.n ?? 0) > 0) return;
+        if ((row?.n ?? 0) > 0) {
+          return;
+        }
         await new Promise((r) => setTimeout(r, 10));
       }
       throw new Error("nothing waited for the user-data lock");
@@ -267,7 +272,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const { second, waitedMs } = await request;
       expect(second).toBeInstanceOf(ServiceUnavailableException);
       // Refused without waiting for a lock (the pool's lock_timeout is 5 s).
-      expect(waitedMs).toBeLessThan(1_000);
+      expect(waitedMs).toBeLessThan(1000);
       await expect(erasure).resolves.toEqual({ status: "deleted" });
       expect(await budgetRows(USER_A)).toBe(0);
     });
@@ -359,7 +364,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       );
       await asRequest(USER_B, () => profiles.resetFinancialData(USER_B));
       expect(await budgetRows(USER_B)).toBe(0);
-      const chunks: string[] = [];
+      const chunks: Array<string> = [];
       await asRequest(USER_B, () =>
         new AccountExportService(ds).writeExport(USER_B, async (c) => {
           chunks.push(c);

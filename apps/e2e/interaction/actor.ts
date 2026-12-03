@@ -33,11 +33,19 @@ export class Actor {
 
   /** Activates a button, link, tab, checkbox, switch or radio. */
   async press(target: Locator): Promise<void> {
-    if (this.mode === "desktop-pointer") return target.click();
-    if (this.mode === "phone-touch") return target.tap();
+    if (this.mode === "desktop-pointer") {
+      return target.click();
+    }
+    if (this.mode === "phone-touch") {
+      return target.tap();
+    }
     const kind = await controlKind(target);
-    if (kind === "radio") return this.chooseRadio(target);
-    if (kind === "menuitem") return this.arrowTo(target);
+    if (kind === "radio") {
+      return this.chooseRadio(target);
+    }
+    if (kind === "menuitem") {
+      return this.arrowTo(target);
+    }
     await this.tabTo(target);
     await this.page.keyboard.press(kind === "toggle" ? " " : "Enter");
   }
@@ -50,10 +58,14 @@ export class Actor {
       // pills turn "£0" into "0") and lose the selection. Let that settle, then look.
       await nextFrames(this.page);
       // A field that kept only a caret needs its text selected first.
-      if (!(await fullySelected(field))) await this.page.keyboard.press("ControlOrMeta+a");
+      if (!(await fullySelected(field))) {
+        await this.page.keyboard.press("ControlOrMeta+a");
+      }
     } else {
       await (this.mode === "phone-touch" ? field.tap() : field.click());
-      if ((await field.inputValue()) !== "") await this.page.keyboard.press("ControlOrMeta+a");
+      if ((await field.inputValue()) !== "") {
+        await this.page.keyboard.press("ControlOrMeta+a");
+      }
     }
     await this.page.keyboard.type(text);
   }
@@ -66,9 +78,13 @@ export class Actor {
    */
   async typeFocused(field: Locator, text: string): Promise<void> {
     await field.waitFor({ state: "visible" });
-    if (!(await hasFocus(field))) throw new Error(`Expected the focus in ${field}`);
+    if (!(await hasFocus(field))) {
+      throw new Error(`Expected the focus in ${field}`);
+    }
     await nextFrames(this.page);
-    if (!(await fullySelected(field))) await this.page.keyboard.press("ControlOrMeta+a");
+    if (!(await fullySelected(field))) {
+      await this.page.keyboard.press("ControlOrMeta+a");
+    }
     await this.page.keyboard.type(text);
   }
 
@@ -87,7 +103,9 @@ export class Actor {
       const target = wanted.toLowerCase();
       for (let n = 1; n <= target.length; n++) {
         const start = target.slice(0, n);
-        if (labels.filter((l) => l.startsWith(start)).length === 1) return wanted.slice(0, n);
+        if (labels.filter((l) => l.startsWith(start)).length === 1) {
+          return wanted.slice(0, n);
+        }
       }
       return wanted;
     }, label);
@@ -95,7 +113,9 @@ export class Actor {
     const picked = await select.evaluate(
       (el) => (el as HTMLSelectElement).selectedOptions[0]?.label ?? "",
     );
-    if (picked !== label) throw new Error(`Typing "${prefix}" picked "${picked}", not "${label}"`);
+    if (picked !== label) {
+      throw new Error(`Typing "${prefix}" picked "${picked}", not "${label}"`);
+    }
   }
 
   /** A key press, the same in every mode (Enter to submit, Escape to close). */
@@ -110,20 +130,30 @@ export class Actor {
    */
   async tabTo(target: Locator): Promise<void> {
     await target.waitFor({ state: "visible" });
-    if (await hasFocus(target)) return;
+    if (await hasFocus(target)) {
+      return;
+    }
     const backward = await target.evaluate((el) => {
       const focused = document.activeElement;
-      if (!focused || focused === document.body) return false;
+      if (!focused || focused === document.body) {
+        return false;
+      }
       return Boolean(focused.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING);
     });
-    if (backward) await this.page.keyboard.down("Shift");
+    if (backward) {
+      await this.page.keyboard.down("Shift");
+    }
     try {
       for (let hops = 0; hops < MAX_TAB_HOPS; hops++) {
         await this.page.keyboard.press("Tab");
-        if (await hasFocus(target)) return;
+        if (await hasFocus(target)) {
+          return;
+        }
       }
     } finally {
-      if (backward) await this.page.keyboard.up("Shift");
+      if (backward) {
+        await this.page.keyboard.up("Shift");
+      }
     }
     throw new Error(`Not reachable with Tab within ${MAX_TAB_HOPS} presses: ${target}`);
   }
@@ -136,16 +166,20 @@ export class Actor {
     await target.waitFor({ state: "visible" });
     let key = "ArrowDown";
     for (let moves = 0; moves < 20; moves++) {
-      if (await hasFocus(target)) return this.page.keyboard.press("Enter");
+      if (await hasFocus(target)) {
+        return this.page.keyboard.press("Enter");
+      }
       const before = await focusedText(this.page);
       await this.page.keyboard.press(key);
       const moved = await this.page
         .waitForFunction((was) => document.activeElement?.textContent !== was, before, {
-          timeout: 1_000,
+          timeout: 1000,
         })
         .then(() => true)
         .catch(() => false);
-      if (!moved) key = key === "ArrowDown" ? "ArrowUp" : "ArrowDown";
+      if (!moved) {
+        key = key === "ArrowDown" ? "ArrowUp" : "ArrowDown";
+      }
     }
     throw new Error(`Could not reach the menu item with the arrow keys: ${target}`);
   }
@@ -158,24 +192,33 @@ export class Actor {
     const name = await target.evaluate((el) =>
       el instanceof HTMLInputElement && el.type === "radio" ? el.name : "",
     );
-    if (!name) throw new Error(`Only native radio inputs with a name are supported: ${target}`);
+    if (!name) {
+      throw new Error(`Only native radio inputs with a name are supported: ${target}`);
+    }
     const inGroup = () =>
       this.page.evaluate((group) => {
         const el = document.activeElement;
         return el instanceof HTMLInputElement && el.type === "radio" && el.name === group;
       }, name);
     for (let hops = 0; !(await inGroup()); hops++) {
-      if (hops >= MAX_TAB_HOPS)
+      if (hops >= MAX_TAB_HOPS) {
         throw new Error(
           `Radio group not reachable with Tab within ${MAX_TAB_HOPS} presses: ${target}`,
         );
+      }
       await this.page.keyboard.press("Tab");
     }
-    if (await target.isChecked()) return;
-    if (await hasFocus(target)) return this.page.keyboard.press(" ");
+    if (await target.isChecked()) {
+      return;
+    }
+    if (await hasFocus(target)) {
+      return this.page.keyboard.press(" ");
+    }
     for (let moves = 0; moves < 12; moves++) {
       await this.page.keyboard.press("ArrowDown");
-      if (await target.isChecked()) return;
+      if (await target.isChecked()) {
+        return;
+      }
     }
     throw new Error(`Could not reach the radio with the arrow keys: ${target}`);
   }
@@ -200,7 +243,9 @@ function focusedText(page: Page): Promise<string | null> {
 async function fullySelected(field: Locator): Promise<boolean> {
   return field.evaluate((el) => {
     const input = el as HTMLInputElement;
-    if (input.value === "") return true;
+    if (input.value === "") {
+      return true;
+    }
     return input.selectionStart === 0 && input.selectionEnd === input.value.length;
   });
 }
@@ -209,10 +254,18 @@ async function controlKind(target: Locator): Promise<"toggle" | "radio" | "menui
   return target.evaluate((el) => {
     const role = el.getAttribute("role");
     const type = (el as HTMLInputElement).type;
-    if (role === "radio" || (el.tagName === "INPUT" && type === "radio")) return "radio";
-    if (role?.startsWith("menuitem")) return "menuitem";
-    if (role === "checkbox" || role === "switch") return "toggle";
-    if (el.tagName === "INPUT" && type === "checkbox") return "toggle";
+    if (role === "radio" || (el.tagName === "INPUT" && type === "radio")) {
+      return "radio";
+    }
+    if (role?.startsWith("menuitem")) {
+      return "menuitem";
+    }
+    if (role === "checkbox" || role === "switch") {
+      return "toggle";
+    }
+    if (el.tagName === "INPUT" && type === "checkbox") {
+      return "toggle";
+    }
     return "other";
   });
 }

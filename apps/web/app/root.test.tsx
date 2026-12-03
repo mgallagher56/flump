@@ -195,7 +195,9 @@ describe("root ErrorBoundary", () => {
         path: "/",
         loader: () => {
           rootCalls += 1;
-          if (rootCalls > 1) throw new TypeError("Failed to fetch");
+          if (rootCalls > 1) {
+            throw new TypeError("Failed to fetch");
+          }
           return rootData(mockUser)();
         },
         shouldRevalidate: () => true,

@@ -50,8 +50,8 @@ describe("account writes", () => {
       }),
     });
     const body = {
-      mortgage: { name: "Mortgage", balance: -200000 },
-      property: { balance: 300000 },
+      mortgage: { name: "Mortgage", balance: -200_000 },
+      property: { balance: 300_000 },
     };
     await postMortgageWithProperty(api.client, body, "key-2");
     expect(api.calls).toEqual([
@@ -167,7 +167,7 @@ describe("useAccountWrites create", () => {
     );
     const { result } = await renderHook(() => useAccountWrites(), { wrapper });
     await expect(
-      result.current.create({ name: "Home", type: "Property", balance: 300000 }, "k"),
+      result.current.create({ name: "Home", type: "Property", balance: 300_000 }, "k"),
     ).resolves.toEqual({ status: "saved", id });
   });
 });

@@ -18,7 +18,9 @@ const openPlay: Story["play"] = async ({ canvasElement }) => {
   const trigger = canvas.getAllByRole("button", {
     name: /What happens to unused pension savings/,
   })[0];
-  if (!trigger) throw new Error("no trigger");
+  if (!trigger) {
+    throw new Error("no trigger");
+  }
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await userEvent.click(trigger);
   await expect(trigger).toHaveAttribute("aria-expanded", "true");

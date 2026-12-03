@@ -1,18 +1,18 @@
-import {
-  type CreateInvoiceRequest,
-  type CreateWorkLogEntryRequest,
-  type DeleteInvoiceResponse,
-  type DeleteWorkLogEntryResponse,
-  type InvoiceListResponse,
-  type InvoiceResponse,
-  type InvoicingSettingsResponse,
-  type MarkInvoicePaidRequest,
-  NEXT_CURSOR_HEADER,
-  type UpdateInvoiceRequest,
-  type UpdateInvoicingSettingsRequest,
-  type UpdateWorkLogEntryRequest,
-  type WorkLogEntryListResponse,
-  type WorkLogEntryResponse,
+import { NEXT_CURSOR_HEADER } from "@flump/api-contract";
+import type {
+  CreateInvoiceRequest,
+  CreateWorkLogEntryRequest,
+  DeleteInvoiceResponse,
+  DeleteWorkLogEntryResponse,
+  InvoiceListResponse,
+  InvoiceResponse,
+  InvoicingSettingsResponse,
+  MarkInvoicePaidRequest,
+  UpdateInvoiceRequest,
+  UpdateInvoicingSettingsRequest,
+  UpdateWorkLogEntryRequest,
+  WorkLogEntryListResponse,
+  WorkLogEntryResponse,
 } from "@flump/api-contract";
 import {
   Body,
@@ -50,7 +50,9 @@ export class InvoicingController {
     @Res({ passthrough: true }) res?: Response,
   ): Promise<InvoicingSettingsResponse> {
     const view = await this.invoicingService.getSettings(req.user.id);
-    if (view.updatedAt) setEtag(res, view.updatedAt);
+    if (view.updatedAt) {
+      setEtag(res, view.updatedAt);
+    }
     return { settings: view.settings };
   }
 
@@ -67,7 +69,9 @@ export class InvoicingController {
       body,
       expectedVersion(ifMatch),
     );
-    if (view.updatedAt) setEtag(res, view.updatedAt);
+    if (view.updatedAt) {
+      setEtag(res, view.updatedAt);
+    }
     return { settings: view.settings };
   }
 
@@ -83,7 +87,9 @@ export class InvoicingController {
       query,
       resolvePage(query, "workLogs"),
     );
-    if (page.nextCursor) res?.setHeader(NEXT_CURSOR_HEADER, page.nextCursor);
+    if (page.nextCursor) {
+      res?.setHeader(NEXT_CURSOR_HEADER, page.nextCursor);
+    }
     return { entries: page.items, nextCursor: page.nextCursor };
   }
 
@@ -140,7 +146,9 @@ export class InvoicingController {
       query,
       resolvePage(query, "invoices"),
     );
-    if (page.nextCursor) res?.setHeader(NEXT_CURSOR_HEADER, page.nextCursor);
+    if (page.nextCursor) {
+      res?.setHeader(NEXT_CURSOR_HEADER, page.nextCursor);
+    }
     return { invoices: page.items, nextCursor: page.nextCursor };
   }
 

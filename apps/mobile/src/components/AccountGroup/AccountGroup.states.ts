@@ -3,7 +3,7 @@ import { AccountRow } from "../AccountRow";
 import { accountRowStates } from "../AccountRow/AccountRow.states";
 import type { AccountGroupProps } from "./AccountGroup";
 
-const rows = (...names: (keyof typeof accountRowStates)[]) =>
+const rows = (...names: Array<keyof typeof accountRowStates>) =>
   names.map((name) => createElement(AccountRow, { key: name, ...accountRowStates[name] }));
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
@@ -12,14 +12,14 @@ export const accountGroupStates = {
     title: "What you own",
     description: "Money and property you own, from your saved balances.",
     children: rows("nameSaysType", "asset"),
-    total: { label: "Total you own", value: 11000 },
+    total: { label: "Total you own", value: 11_000 },
   },
   withTile: {
     title: "What you own",
     description: "Money and property you own, from your saved balances.",
     tile: { name: "wallet", tone: "accent" },
     children: rows("nameSaysType", "asset"),
-    total: { label: "Total you own", value: 11000 },
+    total: { label: "Total you own", value: 11_000 },
   },
   oneRow: {
     title: "What you owe",

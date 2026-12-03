@@ -1,6 +1,7 @@
 import { Button, Icon, IconButton, InlineAlert, Sheet, VisuallyHidden } from "@repo/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { type FC, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC } from "react";
 import type { DashboardWidgetKey } from "~/utils/pageConfig";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import {
@@ -24,9 +25,9 @@ export interface WidgetVisibilityPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Sections the user can choose between, in the dashboard's section order. */
-  widgetKeys: DashboardWidgetKey[];
+  widgetKeys: Array<DashboardWidgetKey>;
   /** Sections currently chosen. */
-  visibleKeys: DashboardWidgetKey[];
+  visibleKeys: Array<DashboardWidgetKey>;
   onToggle: (key: DashboardWidgetKey) => void;
   /** Failure copy from the last save. Shown inline; the checklist keeps the user's choice. */
   error?: string | null;
@@ -36,7 +37,7 @@ export interface WidgetVisibilityPanelProps {
    * The sections the dashboard draws now, so each ticked row can say whether it shows. A ticked
    * section can be left out when the cap is reached or it has nothing to show yet.
    */
-  shownKeys?: readonly DashboardWidgetKey[];
+  shownKeys?: ReadonlyArray<DashboardWidgetKey>;
   /** Where focus goes on close when the sheet opened with nothing focused (see `Sheet`). */
   returnFocusTo?: () => HTMLElement | null;
   /**
@@ -106,10 +107,14 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
   // A failed save puts the order back, and a closed panel starts afresh: neither keeps saying a
   // section moved.
   useEffect(() => {
-    if (error || !open) setOrderStatus("");
+    if (error || !open) {
+      setOrderStatus("");
+    }
   }, [error, open]);
   useEffect(() => {
-    if (!refocusId.current) return;
+    if (!refocusId.current) {
+      return;
+    }
     document.getElementById(refocusId.current)?.focus();
     refocusId.current = null;
   });
@@ -117,7 +122,9 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
   const move = (key: DashboardWidgetKey, offset: -1 | 1) => {
     const from = widgetKeys.indexOf(key);
     const to = from + offset;
-    if (!onMove || from < 0 || to < 0 || to >= widgetKeys.length) return;
+    if (!onMove || from < 0 || to < 0 || to >= widgetKeys.length) {
+      return;
+    }
     refocusId.current = `widget-order-${key}-${offset < 0 ? "up" : "down"}`;
     onMove(key, offset);
     setOrderStatus(
@@ -126,7 +133,9 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
   };
 
   const resetOrder = () => {
-    if (!onResetOrder || orderIsDefault) return;
+    if (!onResetOrder || orderIsDefault) {
+      return;
+    }
     onResetOrder();
     setOrderStatus("Sections are back in the default order.");
   };

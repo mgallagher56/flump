@@ -4,9 +4,9 @@ import {
   clampRunwayLump,
   describeBreathingRoom,
   isFigureKnown,
-  type RunwayScenarioInputs,
   runwayIllustration,
 } from "@flump/finance-engine/budget";
+import type { RunwayScenarioInputs } from "@flump/finance-engine/budget";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Linking, Modal, View } from "react-native";
@@ -31,7 +31,8 @@ import { HeroFigure } from "../../components/HeroFigure";
 import { InlineAlert } from "../../components/InlineAlert";
 import { KpiStrip } from "../../components/KpiStrip";
 import { ScenarioZone } from "../../components/ScenarioZone";
-import { Screen, type ScreenHandle } from "../../components/Screen";
+import { Screen } from "../../components/Screen";
+import type { ScreenHandle } from "../../components/Screen";
 import { Switch } from "../../components/Switch";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
 import { Text } from "../../components/Text";
@@ -58,12 +59,8 @@ import {
 } from "../../copy/budget";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
-import {
-  type AppBudgetEntry,
-  type BudgetWriteResult,
-  useBudgetEntriesQuery,
-  useBudgetWrites,
-} from "../../data/budget";
+import { useBudgetEntriesQuery, useBudgetWrites } from "../../data/budget";
+import type { AppBudgetEntry, BudgetWriteResult } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
@@ -73,12 +70,10 @@ import {
   editableRow,
   editorSections,
 } from "../../features/budget/budgetModel";
-import {
-  type BudgetDataState,
-  type BudgetPageState,
-  useBudgetData,
-} from "../../features/budget/useBudgetData";
-import { ShellContext, type WebLink } from "../../navigation/shell";
+import { useBudgetData } from "../../features/budget/useBudgetData";
+import type { BudgetDataState, BudgetPageState } from "../../features/budget/useBudgetData";
+import { ShellContext } from "../../navigation/shell";
+import type { WebLink } from "../../navigation/shell";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
 
@@ -148,7 +143,9 @@ export function Budget({
       />
     );
   }
-  if (data.status === "notSetUp") return <NotSetUp setUp={links.setUp} edges={TAB_EDGES} />;
+  if (data.status === "notSetUp") {
+    return <NotSetUp setUp={links.setUp} edges={TAB_EDGES} />;
+  }
   return (
     <Screen edges={TAB_EDGES} testID="budget" onRefresh={onRefresh} ref={screenRef}>
       {/* The title is the header's page title (AppHeader); its line opens the page. */}
@@ -262,7 +259,9 @@ function Ready({
   const [actionError, setActionError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   useEffect(() => {
-    if (toast || actionError) onMessage();
+    if (toast || actionError) {
+      onMessage();
+    }
   }, [toast, actionError, onMessage]);
   const toasts = useRef(0);
   const say = (message: string) => {
@@ -488,7 +487,7 @@ function Editor({
   const [order] = useState(() =>
     editorSections(page.rows, customCategories).map((s) => s.category),
   );
-  const sections = useMemo((): EditorSectionView[] => {
+  const sections = useMemo((): Array<EditorSectionView> => {
     const now = editorSections(page.rows, customCategories);
     const byCategory = new Map(now.map((s) => [s.category, s]));
     const categories = Array.from(new Set([...order, ...now.map((s) => s.category)]));
@@ -520,7 +519,9 @@ function Editor({
       sections={sections}
       onEdit={(id) => {
         const row = saved.get(id);
-        if (row) onEdit(id, row);
+        if (row) {
+          onEdit(id, row);
+        }
       }}
       onAdd={onAdd}
       onOpenWebsite={onOpenWebsite}
@@ -536,7 +537,9 @@ function useReduceMotion(): boolean {
     let live = true;
     AccessibilityInfo.isReduceMotionEnabled()
       .then((on) => {
-        if (live) setReduce(on);
+        if (live) {
+          setReduce(on);
+        }
       })
       .catch(() => undefined);
     const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
@@ -559,7 +562,7 @@ function EntrySheet({
   sheet: Sheet;
   /** The connection dropped: the form stays with what was typed, and nothing is sent. */
   offline: boolean;
-  categories: readonly string[];
+  categories: ReadonlyArray<string>;
   onClose(): void;
   onDone(message: string): void;
 }) {
@@ -577,14 +580,19 @@ function EntrySheet({
 
   const finish = (result: BudgetWriteResult, failed: string, message: string) => {
     setSaving(false);
-    if (result === "saved") onDone(message);
-    else setError(result === "conflict" ? EDITOR.conflict : failed);
+    if (result === "saved") {
+      onDone(message);
+    } else {
+      setError(result === "conflict" ? EDITOR.conflict : failed);
+    }
   };
 
   const sheetScroll = useRef<ScreenHandle>(null);
   const lastAdd = useRef<{ sheet: string; body: string; key: string } | null>(null);
   const save = async (values: ValidEntryValues) => {
-    if (!sheet || offline) return;
+    if (!sheet || offline) {
+      return;
+    }
     setSaving(true);
     setError(null);
     const isIncome = values.category === "income";
@@ -632,7 +640,9 @@ function EntrySheet({
 
   const remove = async () => {
     setConfirming(false);
-    if (sheet?.mode !== "edit" || offline) return;
+    if (sheet?.mode !== "edit" || offline) {
+      return;
+    }
     setSaving(true);
     setError(null);
     const result = await writes.remove(sheet.id);

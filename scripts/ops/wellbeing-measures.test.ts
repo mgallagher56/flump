@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { discoverMigrations } from "../../apps/backend/src/testing/discoverMigrations";
 import { DB_TESTS_ENABLED, resetSchema, runInTransaction, withClient } from "./db-test-support";
-import { MEASURES, parseToday, type Queryable, readWellbeingMeasures } from "./wellbeing-measures";
+import { MEASURES, parseToday, readWellbeingMeasures } from "./wellbeing-measures";
+import type { Queryable } from "./wellbeing-measures";
 
 const SOURCE = readFileSync(resolve(import.meta.dir, "wellbeing-measures.ts"), "utf8");
 /** The source without its comment lines. */
@@ -32,11 +33,13 @@ describe("wellbeing-measures (static)", () => {
   });
 
   test("runs inside one READ ONLY transaction that is rolled back, also when a query fails", async () => {
-    const calls: string[] = [];
+    const calls: Array<string> = [];
     const failing: Queryable = {
       query: async (sql: string) => {
         calls.push(sql.trim().split(/\s+/).slice(0, 2).join(" "));
-        if (calls.length === 3) throw new Error("boom");
+        if (calls.length === 3) {
+          throw new Error("boom");
+        }
         return { rows: [] };
       },
     };
@@ -48,7 +51,7 @@ describe("wellbeing-measures (static)", () => {
 });
 
 describe.skipIf(!DB_TESTS_ENABLED)("wellbeing-measures (real Postgres, all migrations)", () => {
-  const ids: string[] = [];
+  const ids: Array<string> = [];
 
   beforeAll(async () => {
     await withClient(async (client) => {
@@ -56,7 +59,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("wellbeing-measures (real Postgres, all migra
       for (const Migration of await discoverMigrations()) {
         await runInTransaction(client, new (Migration as new () => never)());
       }
-      const q = (sql: string, params: unknown[] = []) => client.query(sql, params);
+      const q = (sql: string, params: Array<unknown> = []) => client.query(sql, params);
       for (const user of ["user_w1", "user_w2", "user_w3"]) {
         await q("INSERT INTO user_profiles (user_id) VALUES ($1)", [user]);
       }
@@ -165,7 +168,9 @@ describe.skipIf(!DB_TESTS_ENABLED)("wellbeing-measures (real Postgres, all migra
 
     const text = lines.join("\n");
     expect(text).not.toContain("user_w");
-    for (const id of ids) expect(text).not.toContain(id);
+    for (const id of ids) {
+      expect(text).not.toContain(id);
+    }
   });
 
   test("today moves the windows: a reading at 31 Oct 2026 sees the loan goal's date as not passed", async () => {

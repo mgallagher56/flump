@@ -30,7 +30,7 @@ export interface ProviderCallViolation {
   text: string;
 }
 
-const RULES: { rule: ProviderCallViolation["rule"]; pattern: RegExp }[] = [
+const RULES: Array<{ rule: ProviderCallViolation["rule"]; pattern: RegExp }> = [
   { rule: "raw-fetch", pattern: /(?<![\w.$])fetch\s*\(/g },
   { rule: "raw-fetch", pattern: /\b(?:globalThis|window|self)\.fetch\s*\(/g },
   {
@@ -52,10 +52,18 @@ const RULES: { rule: ProviderCallViolation["rule"]; pattern: RegExp }[] = [
 
 /** Production source only: no tests, specs or fixtures. */
 export function isCoveredFile(path: string): boolean {
-  if (!/\.ts$/.test(path)) return false;
-  if (/\.(test|spec)\.ts$/.test(path)) return false;
-  if (/(^|\/)__fixtures__\//.test(path)) return false;
-  if (path.startsWith("packages/banking/")) return BANKING_PROVIDER_FILE.test(path);
+  if (!/\.ts$/.test(path)) {
+    return false;
+  }
+  if (/\.(test|spec)\.ts$/.test(path)) {
+    return false;
+  }
+  if (/(^|\/)__fixtures__\//.test(path)) {
+    return false;
+  }
+  if (path.startsWith("packages/banking/")) {
+    return BANKING_PROVIDER_FILE.test(path);
+  }
   return true;
 }
 
@@ -64,8 +72,11 @@ function stripLineComment(line: string): string {
   return idx === -1 ? line : line.slice(0, idx);
 }
 
-export function findProviderCallViolations(file: string, source: string): ProviderCallViolation[] {
-  const violations: ProviderCallViolation[] = [];
+export function findProviderCallViolations(
+  file: string,
+  source: string,
+): Array<ProviderCallViolation> {
+  const violations: Array<ProviderCallViolation> = [];
   const lineOf = (index: number) => source.slice(0, index).split("\n").length;
   for (const { rule, pattern } of RULES) {
     pattern.lastIndex = 0;
@@ -74,7 +85,9 @@ export function findProviderCallViolations(file: string, source: string): Provid
       const lineText = source.split("\n")[line - 1] ?? "";
       // A match inside a line comment or a doc comment is prose, not code.
       const trimmed = lineText.trim();
-      if (trimmed.startsWith("*") || trimmed.startsWith("/*")) continue;
+      if (trimmed.startsWith("*") || trimmed.startsWith("/*")) {
+        continue;
+      }
       if (
         rule !== "swallowed-catch" &&
         rule !== "catch-default" &&
@@ -88,22 +101,27 @@ export function findProviderCallViolations(file: string, source: string): Provid
   return violations.sort((a, b) => a.line - b.line);
 }
 
-function walk(dir: string): string[] {
-  const out: string[] = [];
+function walk(dir: string): Array<string> {
+  const out: Array<string> = [];
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
-    if (statSync(full).isDirectory()) out.push(...walk(full));
-    else out.push(full);
+    if (statSync(full).isDirectory()) {
+      out.push(...walk(full));
+    } else {
+      out.push(full);
+    }
   }
   return out;
 }
 
-export function scanProviderCode(root: string = repoRoot): ProviderCallViolation[] {
-  const violations: ProviderCallViolation[] = [];
+export function scanProviderCode(root: string = repoRoot): Array<ProviderCallViolation> {
+  const violations: Array<ProviderCallViolation> = [];
   for (const rel of PROVIDER_CODE_ROOTS) {
     for (const full of walk(resolve(root, rel))) {
       const file = relative(root, full);
-      if (!isCoveredFile(file)) continue;
+      if (!isCoveredFile(file)) {
+        continue;
+      }
       violations.push(...findProviderCallViolations(file, readFileSync(full, "utf8")));
     }
   }
@@ -114,7 +132,9 @@ if (import.meta.main) {
   const violations = scanProviderCode();
   if (violations.length) {
     console.error(`check-provider-calls: ${violations.length} violation(s)`);
-    for (const v of violations) console.error(`  ${v.file}:${v.line} [${v.rule}] ${v.text}`);
+    for (const v of violations) {
+      console.error(`  ${v.file}:${v.line} [${v.rule}] ${v.text}`);
+    }
     console.error(
       "Bank calls go through providerFetch/providerFetchJson (@flump/banking); failures throw a typed BankProviderError, never a default.",
     );

@@ -10,16 +10,18 @@ import {
   answerValue,
   buildCheckInSteps,
   buildCheckInSummary,
-  type CheckInAnswer,
-  type CheckInMonth,
-  type CheckInStep,
-  type CheckInSummary,
-  type CheckInValue,
   compareCheckInMonths,
   isCheckInDue,
-  type StepFigure,
   selectCheckInPartDone,
   stepFigure,
+} from "@flump/finance-engine/check-in";
+import type {
+  CheckInAnswer,
+  CheckInMonth,
+  CheckInStep,
+  CheckInSummary,
+  CheckInValue,
+  StepFigure,
 } from "@flump/finance-engine/check-in";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CHECK_IN, rowLine } from "../../copy/checkIn";
@@ -47,7 +49,9 @@ export function checkInRow(
   now: { today: string; month: CheckInMonth },
 ): CheckInRowView | null {
   // Not set up: Home shows the way to set up instead of a row.
-  if (state.status === "loading" || state.status === "notSetUp") return null;
+  if (state.status === "loading" || state.status === "notSetUp") {
+    return null;
+  }
   if (state.status === "error") {
     return { action: CHECK_IN.start, line: rowLine(now.month, undefined) };
   }
@@ -58,7 +62,9 @@ export function checkInRow(
     checkInDay: inputs.checkInDay,
     lastRecordedMonth: inputs.latestCompletedMonth,
   });
-  if (!due) return null;
+  if (!due) {
+    return null;
+  }
   const partDone = selectCheckInPartDone({
     accounts: inputs.accounts,
     details: inputs.details,
@@ -78,7 +84,7 @@ export function checkInRow(
 
 export interface CheckInFlow {
   month: CheckInMonth;
-  steps: readonly CheckInStep[];
+  steps: ReadonlyArray<CheckInStep>;
   /** The card showing. */
   index: number;
   setIndex(index: number): void;
@@ -100,7 +106,7 @@ export interface CheckInFlow {
   /** The first open card after `from`, wrapping, or -1 when every card is done. */
   nextOpen(from: number, skip?: string): number;
   /** Open cards one press can keep as they are: a saved balance, no calculated figure, nothing typed. */
-  keepable: readonly CheckInStep[];
+  keepable: ReadonlyArray<CheckInStep>;
   /** Saves No change for every keepable card in one PUT. Resolves to how many it kept (0 on failure). */
   keepRest(): Promise<number>;
   /** How many the last keep kept, for the line that says so, or null. */
@@ -119,13 +125,15 @@ export interface CheckInFlow {
 }
 
 const omit = <T>(record: Readonly<Record<string, T>>, key: string): Record<string, T> => {
-  if (!(key in record)) return record as Record<string, T>;
+  if (!(key in record)) {
+    return record as Record<string, T>;
+  }
   const next = { ...record };
   delete next[key];
   return next;
 };
 
-const omitAll = <T>(record: Readonly<Record<string, T>>, keys: readonly string[]) =>
+const omitAll = <T>(record: Readonly<Record<string, T>>, keys: ReadonlyArray<string>) =>
   keys.reduce<Record<string, T>>((r, k) => omit(r, k), record as Record<string, T>);
 
 export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): CheckInFlow {
@@ -172,7 +180,9 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
 
   const isDone = useCallback(
     (accountId: string) => {
-      if (editing[accountId] || failed[accountId]) return false;
+      if (editing[accountId] || failed[accountId]) {
+        return false;
+      }
       const step = steps.find((s) => s.accountId === accountId);
       return step ? hasFigure(step) : false;
     },
@@ -185,7 +195,9 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
       for (let k = 1; k <= n; k++) {
         const i = (from + k) % n;
         const s = steps[i];
-        if (s && s.accountId !== skip && !isDone(s.accountId)) return i;
+        if (s && s.accountId !== skip && !isDone(s.accountId)) {
+          return i;
+        }
       }
       return -1;
     },
@@ -194,7 +206,9 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
 
   // Once the last open card is saved, the summary shows.
   useEffect(() => {
-    if (!justAnswered.current) return;
+    if (!justAnswered.current) {
+      return;
+    }
     const allSaved =
       steps.length > 0 &&
       steps.every((s) => answers[s.accountId] || s.recorded) &&
@@ -209,11 +223,13 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
   }, [answers, pending, editing, failed, steps]);
 
   const save = useCallback(
-    async (values: CheckInValue[]) => {
+    async (values: Array<CheckInValue>) => {
       const ok = await saver.save(steps, values, () => new Set(Object.keys(answersRef.current)));
       if (ok) {
         const next = { ...answersRef.current };
-        for (const v of values) next[v.accountId] = v;
+        for (const v of values) {
+          next[v.accountId] = v;
+        }
         answersRef.current = next;
         setAnswers(next);
         setSaved(true);
@@ -227,9 +243,13 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
   const answer = useCallback(
     async (step: CheckInStep, given: CheckInAnswer) => {
       const id = step.accountId;
-      if (inFlight.current.has(id)) return false;
+      if (inFlight.current.has(id)) {
+        return false;
+      }
       const value = answerValue(step, given);
-      if (!value) return false;
+      if (!value) {
+        return false;
+      }
       inFlight.current.add(id);
       setPending((p) => ({ ...p, [id]: value }));
       setFailed((f) => omit(f, id));
@@ -248,7 +268,9 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
       for (let k = 1; k <= n; k++) {
         const i = (position + k) % n;
         const s = steps[i];
-        if (!s || s.accountId === id) continue;
+        if (!s || s.accountId === id) {
+          continue;
+        }
         if (!answersRef.current[s.accountId] && !s.recorded) {
           setIndex(i);
           break;
@@ -284,14 +306,20 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
       .filter((s) => !inFlight.current.has(s.accountId))
       .map((s) => answerValue(s, { kind: "noChange" }))
       .filter((v): v is CheckInValue => v !== null);
-    if (values.length === 0) return 0;
+    if (values.length === 0) {
+      return 0;
+    }
     const ids = values.map((v) => v.accountId);
-    for (const id of ids) inFlight.current.add(id);
+    for (const id of ids) {
+      inFlight.current.add(id);
+    }
     setPending((p) => ({ ...p, ...Object.fromEntries(values.map((v) => [v.accountId, v])) }));
     setFailed((f) => omitAll(f, ids));
     setEditing((e) => omitAll(e, ids));
     const ok = await save(values);
-    for (const id of ids) inFlight.current.delete(id);
+    for (const id of ids) {
+      inFlight.current.delete(id);
+    }
     setPending((p) => omitAll(p, ids));
     if (!ok) {
       setFailed((f) => ({
@@ -304,7 +332,9 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
     setKept(values.length);
     // The card moves to the first account still open (a calculated figure, a typed one, no figure).
     const open = steps.findIndex((s) => !answersRef.current[s.accountId] && !s.recorded);
-    if (open !== -1) setIndex(open);
+    if (open !== -1) {
+      setIndex(open);
+    }
     return values.length;
   }, [keepable, save, steps]);
 
@@ -342,7 +372,9 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
     canFinish:
       !finished && !completed && steps.length > 0 && steps.every((s) => hasFigure(s, false)),
     finish: async () => {
-      if (inFlight.current.has("__finish")) return false;
+      if (inFlight.current.has("__finish")) {
+        return false;
+      }
       inFlight.current.add("__finish");
       const ok = await saver.finish();
       inFlight.current.delete("__finish");

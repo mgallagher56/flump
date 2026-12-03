@@ -39,7 +39,7 @@ export const WithTakeHome: Story = {
   args: {
     picture: buildWorkspacePicture({
       userProfile: {
-        annualSalary: 38000,
+        annualSalary: 38_000,
         employmentType: "employed",
         taxRegion: "ENGLAND",
         studentLoanPlans: [],

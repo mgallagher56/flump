@@ -17,7 +17,7 @@ export type CalendarLevel = "ok" | "warn" | "fail";
 
 export interface CalendarResult {
   level: CalendarLevel;
-  messages: string[];
+  messages: Array<string>;
 }
 
 function startYear(label: string): number {
@@ -39,13 +39,15 @@ const PROVISIONAL_NEXT_STEP =
 export function evaluateTaxYearCalendar(
   ukDate: string,
   currentYear: string,
-  registry: readonly TaxYearCalendarEntry[],
+  registry: ReadonlyArray<TaxYearCalendarEntry>,
 ): CalendarResult {
-  const messages: string[] = [];
+  const messages: Array<string> = [];
   let level: CalendarLevel = "ok";
   const raise = (to: CalendarLevel, msg: string) => {
     messages.push(`${to.toUpperCase()}: ${msg}`);
-    if (to === "fail" || (to === "warn" && level === "ok")) level = to;
+    if (to === "fail" || (to === "warn" && level === "ok")) {
+      level = to;
+    }
   };
 
   const find = (y: string) => registry.find((e) => e.year === y);
@@ -62,8 +64,9 @@ export function evaluateTaxYearCalendar(
     );
   } else if (current.status === "provisional") {
     const by = current.confirmBy ?? `${startYear(currentYear)}-04-01`;
-    if (ukDate >= by)
+    if (ukDate >= by) {
       raise("fail", `${currentYear} is still provisional past ${by}. ${PROVISIONAL_NEXT_STEP}`);
+    }
   }
 
   // Window is 1 Dec .. 5 Apr of the current tax year (md >= 12-01 or md <= 04-05).
@@ -84,13 +87,14 @@ export function evaluateTaxYearCalendar(
     } else if (next.status === "provisional") {
       const by = next.confirmBy ?? `${nextStart}-04-01`;
       const warnFrom = `${nextStart}-03-15`;
-      if (ukDate >= by)
+      if (ukDate >= by) {
         raise("fail", `${nextYear} is still provisional on/after ${by}. ${PROVISIONAL_NEXT_STEP}`);
-      else if (ukDate >= warnFrom)
+      } else if (ukDate >= warnFrom) {
         raise(
           "warn",
           `${nextYear} is still provisional (must be confirmed by ${by}). ${PROVISIONAL_NEXT_STEP}`,
         );
+      }
     }
   }
   return { level, messages };

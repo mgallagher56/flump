@@ -1,4 +1,5 @@
-import { Injectable, type NestMiddleware, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
+import type { NestMiddleware } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
 import { isHouseholdEnabled } from "../../config/household-gate";
 

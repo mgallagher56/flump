@@ -20,7 +20,9 @@ function mockMatchMedia(initial: boolean) {
     mql,
     set(value: boolean) {
       matches = value;
-      for (const l of [...listeners]) l();
+      for (const l of [...listeners]) {
+        l();
+      }
     },
   };
 }

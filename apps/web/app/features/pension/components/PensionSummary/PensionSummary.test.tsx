@@ -2,7 +2,8 @@ import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent } from "@testing-library/react";
 import { describe, expect, test, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
-import { PensionSummary, type PensionSummaryProps } from "./PensionSummary";
+import { PensionSummary } from "./PensionSummary";
+import type { PensionSummaryProps } from "./PensionSummary";
 
 vi.mock("react-router", () => ({
   Link: ({
@@ -21,7 +22,7 @@ vi.mock("react-router", () => ({
 }));
 
 const props: PensionSummaryProps = {
-  totalValue: 96000,
+  totalValue: 96_000,
   potsCount: 1,
   monthlyTotal: 532,
   onAddPot: () => {},

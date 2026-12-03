@@ -5,8 +5,10 @@ import { BackendError, callBackend } from "@flump/api-client";
 import { McpInputResponse } from "@flump/api-contract";
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { filterKnownScopes, type McpScope, WRITE_STAGE_SCOPE } from "../auth/scopes.js";
-import { type McpLogger, stderrLogger } from "../logger.js";
+import { filterKnownScopes, WRITE_STAGE_SCOPE } from "../auth/scopes.js";
+import type { McpScope } from "../auth/scopes.js";
+import { stderrLogger } from "../logger.js";
+import type { McpLogger } from "../logger.js";
 import { inMemoryQueries, withFinancialPicture } from "../provider/in-memory.js";
 import { createFlumpMcpServer } from "../server.js";
 import type { McpUserDataProvider } from "../types.js";
@@ -27,7 +29,7 @@ const REQUEST_TIMEOUT_MS = 10_000;
  * How long one fetched input is reused. A tool call makes several provider reads, and each
  * uncached read would be a request against the token's rate limit and a row in its activity.
  */
-export const INPUT_REUSE_MS = 5_000;
+export const INPUT_REUSE_MS = 5000;
 
 /** The user id the local server runs under: the API never sends the real one to a token. */
 // A fixed label, not a credential.
@@ -48,7 +50,7 @@ export function toEngineInput(input: McpInputResponse["input"]): BuildContextPac
  * through the remote server only (the local one has no import access), so `write:stage` is
  * never honoured here.
  */
-export function localScopes(scopes: readonly string[]): McpScope[] {
+export function localScopes(scopes: ReadonlyArray<string>): Array<McpScope> {
   return filterKnownScopes(scopes).filter((scope) => scope !== WRITE_STAGE_SCOPE);
 }
 
@@ -71,7 +73,9 @@ export async function runStdio(
   now: () => number = Date.now,
 ): Promise<void> {
   const pat = env.FLUMP_PAT;
-  if (!pat) throw new PatRejectedError();
+  if (!pat) {
+    throw new PatRejectedError();
+  }
   const apiUrl = env.FLUMP_API_URL || "http://localhost:4000";
 
   const fetchInput = async (): Promise<McpInputResponse> => {
@@ -89,7 +93,9 @@ export async function runStdio(
       );
       return data;
     } catch (err) {
-      if (!(err instanceof BackendError)) throw err;
+      if (!(err instanceof BackendError)) {
+        throw err;
+      }
       if (err.kind === "unavailable") {
         throw new Error(
           `Could not reach Flump API at ${apiUrl} (${err.cause instanceof Error ? err.cause.name : "error"})`,
@@ -108,11 +114,15 @@ export async function runStdio(
   // failed request is not kept, so the next read tries again.
   let latest: { at: number; request: Promise<McpInputResponse> } | undefined;
   const readInput = (): Promise<McpInputResponse> => {
-    if (latest && now() - latest.at < INPUT_REUSE_MS) return latest.request;
+    if (latest && now() - latest.at < INPUT_REUSE_MS) {
+      return latest.request;
+    }
     const entry = { at: now(), request: fetchInput() };
     latest = entry;
     entry.request.catch(() => {
-      if (latest === entry) latest = undefined;
+      if (latest === entry) {
+        latest = undefined;
+      }
     });
     return entry.request;
   };

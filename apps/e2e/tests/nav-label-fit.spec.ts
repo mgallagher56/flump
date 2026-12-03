@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { AUTH_STATE } from "../support/auth";
 import { MARKETING_URL } from "../support/env";
 import { waitForHydration } from "../support/page";
@@ -201,15 +202,21 @@ test.describe("the Debt and borrowing nav label fits", () => {
     const groups = nav.locator("li > button");
     for (let i = 0; i < (await groups.count()); i += 1) {
       const group = groups.nth(i);
-      if (!(await group.isVisible())) continue;
+      if (!(await group.isVisible())) {
+        continue;
+      }
       await group.click();
-      for (const href of await visibleHrefs(nav)) reachable.add(href);
+      for (const href of await visibleHrefs(nav)) {
+        reachable.add(href);
+      }
       await page.keyboard.press("Escape");
     }
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     const drawer = page.locator('[data-testid="mobile-nav-drawer"]');
     await expect(drawer).toBeVisible();
-    for (const href of await visibleHrefs(drawer)) reachable.add(href);
+    for (const href of await visibleHrefs(drawer)) {
+      reachable.add(href);
+    }
     const paths = new Set([...reachable].map((href) => href.split(/[?#]/)[0]));
     for (const path of [
       "/",

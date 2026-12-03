@@ -38,7 +38,7 @@ type ResetHandling = {
   reason: string;
 };
 
-type Columns<E> = readonly (keyof E & string)[];
+type Columns<E> = ReadonlyArray<keyof E & string>;
 
 /** One table that carries a user id. */
 export interface UserDataTable<E extends ObjectLiteral = ObjectLiteral> {
@@ -81,7 +81,7 @@ type ValueMapTie<E> =
   | {
       noUserFacts: string;
       /** Every column, listed so that a new column on the table still has to be placed. */
-      columns: readonly (keyof E & string)[];
+      columns: ReadonlyArray<keyof E & string>;
     };
 
 /**
@@ -138,7 +138,7 @@ const WRITTEN_AT = "when the row was written, kept by the database";
  * user-data-registry.spec.ts fails when an entity in ENTITIES has a user id column and no entry
  * here, or when an entry does not classify one of its columns as exported or excluded.
  */
-export const USER_DATA_REGISTRY: readonly UserDataTable[] = [
+export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
   table({
     entity: Transaction,
     key: "transactions",
@@ -1047,7 +1047,7 @@ export const USER_DATA_REGISTRY: readonly UserDataTable[] = [
  * an erasure deletes the member row, then blanks the invite's link to the user. The erasure closes
  * the person's household (leaveHousehold) before this sweep, so the household rows are already gone.
  */
-export const USER_LINKED_TABLES: readonly UserLinkedTable[] = [
+export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
   table({
     entity: BetaMember,
     userColumn: "userId",

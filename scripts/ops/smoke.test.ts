@@ -25,7 +25,7 @@ const goodMarketing = (): Routes => ({
   "/robots.txt": ROBOTS,
 });
 
-let servers: ReturnType<typeof Bun.serve>[] = [];
+let servers: Array<ReturnType<typeof Bun.serve>> = [];
 
 function stub(routes: Routes): string {
   const server = Bun.serve({
@@ -33,7 +33,9 @@ function stub(routes: Routes): string {
     hostname: "127.0.0.1",
     fetch(req) {
       const route = routes[new URL(req.url).pathname];
-      if (!route) return new Response("not found SECRET-BODY", { status: 404 });
+      if (!route) {
+        return new Response("not found SECRET-BODY", { status: 404 });
+      }
       return new Response(route.body ?? "", {
         status: route.status ?? 200,
         headers: route.headers,
@@ -49,7 +51,7 @@ async function smoke(
   web: Routes,
   marketing: Routes,
   extraEnv: Record<string, string> = {},
-  args: string[] = ["env"],
+  args: Array<string> = ["env"],
 ) {
   const proc = Bun.spawn(["bash", SCRIPT, ...args], {
     env: {
@@ -80,7 +82,9 @@ beforeEach(() => {
   servers = [];
 });
 afterEach(() => {
-  for (const server of servers) server.stop(true);
+  for (const server of servers) {
+    server.stop(true);
+  }
 });
 
 describe("smoke.sh", () => {

@@ -21,7 +21,7 @@ export interface TableSortState<K extends string> {
 }
 
 export interface UseTableSortOptions<T, K extends string> {
-  rows: readonly T[];
+  rows: ReadonlyArray<T>;
   columns: Record<K, TableSortColumn<T>>;
   /**
    * The sort the table opens with. Leave it out (or pass `null`) to keep the rows in the order
@@ -39,7 +39,7 @@ export interface TableSortProps {
 
 export interface UseTableSortResult<T, K extends string> {
   /** The rows in display order (a new array; the input is never mutated). */
-  sortedRows: T[];
+  sortedRows: Array<T>;
   /** The current sort, or `null` when the rows are in their natural order. */
   sort: TableSortState<K> | null;
   /** Activate a column, as a header click does. */
@@ -66,7 +66,9 @@ const isNotSet = (v: SortValue): boolean =>
 export const compareSortValues = (a: NonNullable<SortValue>, b: NonNullable<SortValue>): number => {
   const an = a instanceof Date ? a.getTime() : a;
   const bn = b instanceof Date ? b.getTime() : b;
-  if (typeof an === "number" && typeof bn === "number") return an - bn;
+  if (typeof an === "number" && typeof bn === "number") {
+    return an - bn;
+  }
   return collator.compare(String(an), String(bn));
 };
 
@@ -96,9 +98,13 @@ export function useTableSort<T, K extends string>({
     (key: K) => {
       setSort((prev) => {
         const first = columnsRef.current[key]?.firstDirection ?? "asc";
-        if (!prev || prev.key !== key) return { key, direction: first };
+        if (!prev || prev.key !== key) {
+          return { key, direction: first };
+        }
         // A table with a natural order goes first, reversed, then back to natural.
-        if (naturalOrder && prev.direction !== first) return null;
+        if (naturalOrder && prev.direction !== first) {
+          return null;
+        }
         return { key, direction: prev.direction === "asc" ? "desc" : "asc" };
       });
     },
@@ -107,11 +113,15 @@ export function useTableSort<T, K extends string>({
 
   const sortedRows = useMemo(() => {
     const indexed = rows.map((row, index) => ({ row, index }));
-    if (!sort) return indexed.map((r) => r.row);
+    if (!sort) {
+      return indexed.map((r) => r.row);
+    }
     const column = columnKeys.split("\u0000").includes(sort.key)
       ? columnsRef.current[sort.key]
       : undefined;
-    if (!column) return indexed.map((r) => r.row);
+    if (!column) {
+      return indexed.map((r) => r.row);
+    }
     const factor = sort.direction === "asc" ? 1 : -1;
     return indexed
       .map((r) => ({ ...r, value: column.value(r.row) }))
@@ -119,7 +129,9 @@ export function useTableSort<T, K extends string>({
         const aUnset = isNotSet(a.value);
         const bUnset = isNotSet(b.value);
         if (aUnset || bUnset) {
-          if (aUnset && bUnset) return a.index - b.index;
+          if (aUnset && bUnset) {
+            return a.index - b.index;
+          }
           return aUnset ? 1 : -1;
         }
         return (

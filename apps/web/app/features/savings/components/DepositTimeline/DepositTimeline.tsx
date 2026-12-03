@@ -59,10 +59,10 @@ export const depositRanges = (saved: DepositTimelineValues) => {
   const target = Math.max(0, saved.targetDeposit ?? defaultDepositTarget(start));
   const monthly = Math.max(0, saved.monthlySaving ?? 0);
   const targetMax = roundUp(Math.max(target * 2, start * 2), 20_000);
-  const monthlyMax = roundUp(monthly * 2, 2_000);
+  const monthlyMax = roundUp(monthly * 2, 2000);
   return {
     target: { max: targetMax, step: niceStep(targetMax / 200) },
-    monthly: { max: monthlyMax, step: monthlyMax > 2_000 ? niceStep(monthlyMax / 100) : 25 },
+    monthly: { max: monthlyMax, step: monthlyMax > 2000 ? niceStep(monthlyMax / 100) : 25 },
   };
 };
 
@@ -73,15 +73,21 @@ type DepositOutcome =
   | { kind: "months"; months: number; target: number; stillToSave: number };
 
 const outcomeOf = (values: DepositTimelineValues): DepositOutcome => {
-  if (values.targetDeposit === null || !(values.targetDeposit > 0)) return { kind: "empty" };
+  if (values.targetDeposit === null || !(values.targetDeposit > 0)) {
+    return { kind: "empty" };
+  }
   const starting = values.startingAmount ?? 0;
   const result = monthsToTarget({
     target: values.targetDeposit,
     starting,
     monthly: values.monthlySaving ?? 0,
   });
-  if (result.status === "reached") return { kind: "reached" };
-  if (result.status === "not-reachable") return { kind: "not-reachable" };
+  if (result.status === "reached") {
+    return { kind: "reached" };
+  }
+  if (result.status === "not-reachable") {
+    return { kind: "not-reachable" };
+  }
   return {
     kind: "months",
     months: result.months,
@@ -93,8 +99,12 @@ const outcomeOf = (values: DepositTimelineValues): DepositOutcome => {
 /** The one outcome line for the current inputs (also the zone's announcement). */
 export function depositOutcomeText(values: DepositTimelineValues): string {
   const outcome = outcomeOf(values);
-  if (outcome.kind === "empty") return DEPOSIT_EMPTY_TEXT;
-  if (outcome.kind === "reached") return "Your starting amount already meets this target.";
+  if (outcome.kind === "empty") {
+    return DEPOSIT_EMPTY_TEXT;
+  }
+  if (outcome.kind === "reached") {
+    return "Your starting amount already meets this target.";
+  }
   if (outcome.kind === "not-reachable") {
     return "With no monthly saving, this target is not reached in this estimate.";
   }

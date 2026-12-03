@@ -1,7 +1,9 @@
-import { createContext, type ReactNode, useContext, useId, useMemo } from "react";
+import { createContext, useContext, useId, useMemo } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Defs, G, Line, Path, Rect } from "react-native-svg";
-import { ICON_SHAPES, type IconShape } from "../../navigation/iconShapes";
+import { ICON_SHAPES } from "../../navigation/iconShapes";
+import type { IconShape } from "../../navigation/iconShapes";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
@@ -10,14 +12,12 @@ import {
   createStyles,
   ICON_SIZES,
   ICON_STROKE,
-  type IconColor,
-  type IconSize,
-  type IconStamp,
   MAX_ICON_SCALE,
   SMALL_STAMP_PAD,
   stampFor,
   svgId,
 } from "./Icon.styles";
+import type { IconColor, IconSize, IconStamp } from "./Icon.styles";
 
 export interface IconProps {
   name: IconName;

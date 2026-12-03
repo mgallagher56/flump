@@ -1,4 +1,5 @@
-import { type AccountFormFields, accountFieldsFromValues } from "@flump/finance-engine";
+import { accountFieldsFromValues } from "@flump/finance-engine";
+import type { AccountFormFields } from "@flump/finance-engine";
 
 /**
  * Reads the optional account fields from an add or edit form: the engine's one reading

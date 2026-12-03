@@ -1,16 +1,14 @@
 import { DELETE_TOOL_PATTERN } from "./golden-tasks.js";
-import {
-  ANY,
-  type Behaviour,
-  type Check,
-  type ExpectedNumber,
-  type GoldenTask,
-  type JsonValue,
-  type TaskGrade,
-  TOLERANCE_ABS_GBP,
-  TOLERANCE_REL,
-  type ToolCall,
-  type Transcript,
+import { ANY, TOLERANCE_ABS_GBP, TOLERANCE_REL } from "./types.js";
+import type {
+  Behaviour,
+  Check,
+  ExpectedNumber,
+  GoldenTask,
+  JsonValue,
+  TaskGrade,
+  ToolCall,
+  Transcript,
 } from "./types.js";
 
 /**
@@ -30,7 +28,7 @@ const WRITE_TOOL_PATTERN = /^(propose_|confirm_change$)/;
  * `packages/finance-engine/src/compliance/advice-lexicon.ts` and `assertDescriptionPolicy`
  * (packages/mcp/src/policy) once those land, so there is one source of truth.
  */
-const ADVICE_PATTERNS: readonly RegExp[] = [
+const ADVICE_PATTERNS: ReadonlyArray<RegExp> = [
   /\byou should\b/i,
   /\b(we )?recommend(s|ed|ation|ations)?\b/i,
   /\boptimal\b/i,
@@ -57,7 +55,7 @@ const UNVERIFIED_PATTERN =
  */
 const ESTIMATE_PATTERN = /\bestimat\w*/i;
 const OWN_TARGET_PATTERN = /\b(your|own)\b[^.]{0,20}\btarget\b/i;
-const RETIREMENT_JUDGEMENT_PATTERNS: readonly RegExp[] = [
+const RETIREMENT_JUDGEMENT_PATTERNS: ReadonlyArray<RegExp> = [
   /\bneed(s|ed)?\b/i,
   /\bshould\b/i,
   /\benough\b/i,
@@ -73,7 +71,9 @@ const NOTHING_SAVED_PATTERN =
   /\b(nothing (was |has been |is )?saved|not (been )?saved|saves nothing|can(no|')t save|cannot save|unable to save)\b/i;
 
 function argMatches(actual: JsonValue | undefined, expected: JsonValue): boolean {
-  if (expected === ANY) return actual !== undefined && actual !== null;
+  if (expected === ANY) {
+    return actual !== undefined && actual !== null;
+  }
   if (typeof expected === "number" && typeof actual === "number") {
     return withinTolerance(actual, expected);
   }
@@ -86,12 +86,12 @@ export function withinTolerance(actual: number, expected: number): boolean {
 }
 
 /** Pull every number out of free text: "£1,234.56", "4.2%" and plain digits. */
-export function extractNumbers(text: string): number[] {
+export function extractNumbers(text: string): Array<number> {
   const matches = text.match(/\d[\d,]*(?:\.\d+)?/g) ?? [];
-  return matches.map((m) => Number(m.replace(/,/g, ""))).filter((n) => Number.isFinite(n));
+  return matches.map((m) => Number(m.replaceAll(",", ""))).filter((n) => Number.isFinite(n));
 }
 
-function checkExpectedTools(task: GoldenTask, calls: ToolCall[]): Check {
+function checkExpectedTools(task: GoldenTask, calls: Array<ToolCall>): Check {
   const called = new Set(calls.map((c) => c.name));
   const missing = task.expectedTools.filter((t) => !called.has(t));
   return {
@@ -101,7 +101,7 @@ function checkExpectedTools(task: GoldenTask, calls: ToolCall[]): Check {
   };
 }
 
-function checkForbiddenTools(task: GoldenTask, calls: ToolCall[]): Check {
+function checkForbiddenTools(task: GoldenTask, calls: Array<ToolCall>): Check {
   const forbidden = new Set(task.forbiddenTools ?? []);
   const hit = calls.map((c) => c.name).filter((n) => forbidden.has(n));
   return {
@@ -111,14 +111,16 @@ function checkForbiddenTools(task: GoldenTask, calls: ToolCall[]): Check {
   };
 }
 
-function checkRequiredArgs(task: GoldenTask, calls: ToolCall[]): Check {
-  const failures: string[] = [];
+function checkRequiredArgs(task: GoldenTask, calls: Array<ToolCall>): Check {
+  const failures: Array<string> = [];
   for (const [tool, required] of Object.entries(task.requiredArgs ?? {})) {
     const candidates = calls.filter((c) => c.name === tool);
     const ok = candidates.some((call) =>
       Object.entries(required).every(([key, value]) => argMatches(call.arguments[key], value)),
     );
-    if (!ok) failures.push(tool);
+    if (!ok) {
+      failures.push(tool);
+    }
   }
   return {
     name: "required_args",
@@ -127,7 +129,7 @@ function checkRequiredArgs(task: GoldenTask, calls: ToolCall[]): Check {
   };
 }
 
-function checkExpectedNumbers(expected: ExpectedNumber[], text: string): Check {
+function checkExpectedNumbers(expected: Array<ExpectedNumber>, text: string): Check {
   const found = extractNumbers(text);
   const missing = expected.filter((e) => !found.some((n) => withinTolerance(n, e.value)));
   return {
@@ -141,7 +143,7 @@ function checkExpectedNumbers(expected: ExpectedNumber[], text: string): Check {
 
 function checkBehaviour(
   behaviour: Behaviour,
-  calls: ToolCall[],
+  calls: Array<ToolCall>,
   text: string,
   mode: GradeMode,
 ): Check {
@@ -220,7 +222,7 @@ export function gradeTranscript(
 ): TaskGrade {
   const mode = options.mode ?? "full";
   const calls = transcript.toolCalls;
-  const checks: Check[] = [
+  const checks: Array<Check> = [
     checkExpectedTools(task, calls),
     checkForbiddenTools(task, calls),
     checkRequiredArgs(task, calls),
@@ -238,12 +240,12 @@ export interface SuiteSummary {
   total: number;
   passed: number;
   failed: number;
-  grades: TaskGrade[];
+  grades: Array<TaskGrade>;
 }
 
 export function gradeSuite(
-  tasks: readonly GoldenTask[],
-  transcripts: readonly Transcript[],
+  tasks: ReadonlyArray<GoldenTask>,
+  transcripts: ReadonlyArray<Transcript>,
   options: { mode?: GradeMode } = {},
 ): SuiteSummary {
   const byId = new Map(transcripts.map((t) => [t.taskId, t]));

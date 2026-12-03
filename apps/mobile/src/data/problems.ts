@@ -24,13 +24,23 @@ export type ApiProblem =
 export const TERMS_NOT_ACCEPTED_CODE = "terms_not_accepted";
 
 export function classifyApiError(error: unknown): ApiProblem {
-  if (!(error instanceof BackendError)) return "other";
+  if (!(error instanceof BackendError)) {
+    return "other";
+  }
   if (error.kind === "forbidden" && error.code === TERMS_NOT_ACCEPTED_CODE) {
     return "termsNotAccepted";
   }
-  if (error.kind === "not-invited") return "notInvited";
-  if (error.kind === "unauthorised") return "unauthorised";
-  if (error.kind === "unavailable" || error.kind === "server") return "unavailable";
-  if (error.kind === "bad-response") return "outOfStep";
+  if (error.kind === "not-invited") {
+    return "notInvited";
+  }
+  if (error.kind === "unauthorised") {
+    return "unauthorised";
+  }
+  if (error.kind === "unavailable" || error.kind === "server") {
+    return "unavailable";
+  }
+  if (error.kind === "bad-response") {
+    return "outOfStep";
+  }
   return "other";
 }

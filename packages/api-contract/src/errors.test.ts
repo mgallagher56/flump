@@ -23,7 +23,9 @@ describe("ErrorResponse", () => {
   });
 
   it("names every code in lowercase snake case", () => {
-    for (const code of ERROR_CODES) expect(code).toMatch(/^[a-z][a-z0-9_]*$/);
+    for (const code of ERROR_CODES) {
+      expect(code).toMatch(/^[a-z][a-z0-9_]*$/);
+    }
   });
 
   it("maps statuses to stable default codes", () => {
@@ -66,7 +68,9 @@ describe("strict request schemas (BE-09)", () => {
 
   it("rejects unknown keys in nested request objects too", () => {
     const stage = allRoutes.find((r) => r.id === "imports.stage")?.body;
-    if (!stage) throw new Error("missing schema");
+    if (!stage) {
+      throw new Error("missing schema");
+    }
     const result = parseAgainst(stage, {
       idempotencyKey: "key-12345",
       accounts: [{ ref: "a1", name: "Cash", type: "Current", details: { colour: "red" } }],
@@ -83,7 +87,9 @@ describe("parseAgainst", () => {
   it("returns the parsed output (trimmed, coerced) on success", () => {
     const create = allRoutes.find((r) => r.id === "accounts.create")?.body;
     const activity = allRoutes.find((r) => r.id === "mcpTokens.activity")?.query;
-    if (!create || !activity) throw new Error("missing schema");
+    if (!create || !activity) {
+      throw new Error("missing schema");
+    }
     expect(parseAgainst(create, { name: "  Cash ", type: "Current", balance: 1 })).toEqual({
       ok: true,
       data: { name: "Cash", type: "Current", balance: 1 },
@@ -93,7 +99,9 @@ describe("parseAgainst", () => {
 
   it("splits an unrecognized_keys issue into one issue per key, without values", () => {
     const create = allRoutes.find((r) => r.id === "accounts.create")?.body;
-    if (!create) throw new Error("missing schema");
+    if (!create) {
+      throw new Error("missing schema");
+    }
     const result = create.safeParse({ name: "x", type: "Current", balance: 1, a: "s3cret", b: 2 });
     expect(result.success).toBe(false);
     if (!result.success) {

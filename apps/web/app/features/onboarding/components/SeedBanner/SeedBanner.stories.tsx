@@ -11,7 +11,7 @@ const meta: Meta<typeof SeedBanner> = {
     canFinish: true,
     missingForFinish: null,
     isSubmitting: false,
-    salary: 75000,
+    salary: 75_000,
     onLaunch: fn(),
     onReview: fn(),
   },

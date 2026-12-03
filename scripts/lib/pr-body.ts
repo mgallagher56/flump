@@ -18,7 +18,7 @@ const RELEASE_PLEASE_BRANCH = /^release-please--/;
  * Each heading is a line that opens with its name, as `## Tests`, `**Tests**:`, `Tests:` or
  * `- **Tests**`. Literal patterns, not built from strings (Semgrep regex_dos).
  */
-const REQUIRED_HEADINGS: { name: string; pattern: RegExp; law: string }[] = [
+const REQUIRED_HEADINGS: Array<{ name: string; pattern: RegExp; law: string }> = [
   {
     name: "Tests",
     pattern: /^[ \t]*(?:[-*][ \t]+)?(?:#{1,6}[ \t]*)?(?:\*\*)?Tests\b/im,
@@ -52,14 +52,16 @@ function isExempt({ author, headRef }: PrBodyInput): boolean {
 
 /** Characters as GitHub counts them: code points, with CRLF line ends counted once. */
 export function bodyLength(body: string): number {
-  return [...body.replace(/\r\n/g, "\n")].length;
+  return [...body.replaceAll("\r\n", "\n")].length;
 }
 
 /** Every broken rule, each message naming the fix. Empty when the description passes. */
-export function checkPrBody(input: PrBodyInput): string[] {
-  if (isExempt(input)) return [];
-  const body = input.body.replace(/\r\n/g, "\n");
-  const errors: string[] = [];
+export function checkPrBody(input: PrBodyInput): Array<string> {
+  if (isExempt(input)) {
+    return [];
+  }
+  const body = input.body.replaceAll("\r\n", "\n");
+  const errors: Array<string> = [];
   const length = bodyLength(body);
   if (length > PR_BODY_MAX_CHARS) {
     errors.push(

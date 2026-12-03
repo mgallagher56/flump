@@ -35,7 +35,9 @@ function resolveSecretKey(
   const configured = env[keyEnvVar];
   const strict = isStrictEnv(env);
 
-  if (!strict) return configured || defaultDevKey;
+  if (!strict) {
+    return configured || defaultDevKey;
+  }
 
   if (!configured || configured.length < MIN_KEY_LENGTH) {
     throw new Error(`${keyEnvVar} must be set to at least ${MIN_KEY_LENGTH} characters.`);
@@ -83,8 +85,9 @@ function resolveVersionedKeyring(
   defaultDevKey: string,
 ): BankingKeyring {
   const raw = env[keysEnvVar]?.trim();
-  if (!raw)
+  if (!raw) {
     return keyringFromSecret(resolveSecretKey(env, keyEnvVar, defaultDevKey), DEFAULT_KEY_VERSION);
+  }
 
   const strict = isStrictEnv(env);
   const keys = new Map<number, string>();
@@ -166,7 +169,7 @@ export interface BankingKeyFormatWarning {
  */
 export function bankingKeyFormatWarnings(
   env: Record<string, string | undefined>,
-): BankingKeyFormatWarning[] {
+): Array<BankingKeyFormatWarning> {
   if (env[KEYS_ENV_VAR]?.trim()) {
     let keyring: BankingKeyring;
     try {
@@ -231,9 +234,13 @@ interface ParsedToken {
 }
 
 function parseToken(token: string): ParsedToken | null {
-  if (!token || typeof token !== "string") return null;
+  if (!token || typeof token !== "string") {
+    return null;
+  }
   const v = VERSIONED_TOKEN_PATTERN.exec(token);
-  if (!v) return null;
+  if (!v) {
+    return null;
+  }
   return {
     version: Number(v[1]),
     ivHex: v[2]!,
@@ -253,7 +260,9 @@ export function encryptBankingToken(plaintext: string, options: BankingCryptoOpt
   const iv = randomBytes(IV_LENGTH);
 
   const cipher = createCipheriv(ALGORITHM, key, iv, { authTagLength: AUTH_TAG_LENGTH });
-  if (options.aad !== undefined) cipher.setAAD(Buffer.from(options.aad, "utf8"));
+  if (options.aad !== undefined) {
+    cipher.setAAD(Buffer.from(options.aad, "utf8"));
+  }
 
   let encrypted = cipher.update(plaintext, "utf8", "hex");
   encrypted += cipher.final("hex");
@@ -302,7 +311,9 @@ export function isEncryptedToken(token: string): boolean {
  */
 export function bankingTokenNeedsReencrypt(token: string, keyring?: BankingKeyring): boolean {
   const parsed = parseToken(token);
-  if (!parsed) return false;
+  if (!parsed) {
+    return false;
+  }
   const ring = keyring ?? resolveBankingKeyring(process.env);
   return parsed.version !== ring.activeVersion;
 }
@@ -313,7 +324,9 @@ export function bankingTokenNeedsReencrypt(token: string, keyring?: BankingKeyri
  * is returned unchanged. Errors never include the token, ciphertext, plaintext or key.
  */
 export function safeDecryptBankingToken(token: string, options: BankingCryptoOptions = {}): string {
-  if (!token) return token;
+  if (!token) {
+    return token;
+  }
   const parsed = parseToken(token);
   if (!parsed) {
     throw new Error("Banking token is not in the encrypted format.");
@@ -335,7 +348,9 @@ export function safeDecryptBankingToken(token: string, options: BankingCryptoOpt
 
 /** Associated data binding a receipt ciphertext to its tax record id (SEC-D, finding L4). */
 export function receiptAad(recordId: string): string {
-  if (!recordId) throw new Error("Receipt record id is required for AAD binding.");
+  if (!recordId) {
+    throw new Error("Receipt record id is required for AAD binding.");
+  }
   return `tax-record:${recordId}:receipt`;
 }
 
@@ -363,7 +378,9 @@ export function decryptReceiptData(
   recordId: string,
   keyring?: BankingKeyring,
 ): string {
-  if (!ciphertext) return ciphertext;
+  if (!ciphertext) {
+    return ciphertext;
+  }
   return safeDecryptBankingToken(ciphertext, {
     aad: receiptAad(recordId),
     keyring: keyring ?? resolveReceiptKeyring(process.env),
