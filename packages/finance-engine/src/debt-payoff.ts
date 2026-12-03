@@ -142,41 +142,20 @@ export function sortDebtsByStrategy(
   });
 }
 
-// Lazy so a module-level `new` is not a side effect that keeps this in the marketing bundle.
-let monthYearFormatter: Intl.DateTimeFormat | undefined;
-const monthYearFormat = () =>
-  (monthYearFormatter ??= new Intl.DateTimeFormat("en-GB", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }));
-
-function getLondonCalendarParts(date: Date): { year: number; month: number; day: number } {
-  const [year, month, day] = getUkCalendarDate(date).split("-").map(Number) as [
-    number,
-    number,
-    number,
-  ];
-  return { year, month, day };
-}
-
-/**
- * Anchor a date to its Europe/London calendar day at 12:00 UTC so stepping
- * months with setUTCMonth never repeats or skips a London month near midnight.
- */
+// Anchor to 12:00 UTC on the London date so setUTCMonth never skips a month.
 function toLondonNoonUtc(date: Date): Date {
-  const { year, month, day } = getLondonCalendarParts(date);
-  return new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+  return new Date(`${getUkCalendarDate(date)}T12:00:00Z`);
 }
 
 function formatMonthYear(date: Date): string {
-  const { year, month } = getLondonCalendarParts(date);
-  return monthYearFormat().format(new Date(Date.UTC(year, month - 1, 1)));
+  return new Date(`${getUkCalendarDate(date).slice(0, 7)}-01T00:00:00Z`).toLocaleDateString(
+    "en-GB",
+    { month: "long", year: "numeric", timeZone: "UTC" },
+  );
 }
 
 function formatYearMonth(date: Date): string {
-  const { year, month } = getLondonCalendarParts(date);
-  return `${year}-${String(month).padStart(2, "0")}`;
+  return getUkCalendarDate(date).slice(0, 7);
 }
 
 /**
