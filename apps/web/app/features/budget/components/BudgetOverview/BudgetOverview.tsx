@@ -118,6 +118,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
           ) : null
         }
         working={heroWorking}
+        workingId="budget-left-over-working"
       />
       <KpiStrip
         // One prompt only when both figures are unknown; a known figure is never hidden.

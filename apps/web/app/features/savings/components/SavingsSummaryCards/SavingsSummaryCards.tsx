@@ -128,6 +128,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
         value={totalSavingsBalance}
         valueFormat={{ fractionDigits: 0 }}
         working={workings?.total ?? undefined}
+        workingId="savings-total-working"
       />
       {cards.length > 0 ? (
         <KpiStrip columns={cards.length as 1 | 2 | 3}>{cards}</KpiStrip>

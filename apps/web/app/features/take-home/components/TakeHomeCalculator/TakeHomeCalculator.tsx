@@ -272,6 +272,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       value={parts.takeHome}
       valueFormat={{ fractionDigits: 0 }}
       working={v.workings.takeHome}
+      workingId="take-home-pay-working"
     />
   );
   const payBeforeTaxCard = (

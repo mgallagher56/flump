@@ -65,6 +65,7 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
         value={hasPots ? totalValue : null}
         valueFormat={{ fractionDigits: 0 }}
         working={workings?.totalValue}
+        workingId="pension-total-working"
       />
       <KpiStrip
         emptyPrompt={

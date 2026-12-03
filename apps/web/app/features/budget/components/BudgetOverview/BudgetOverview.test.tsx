@@ -228,7 +228,7 @@ describe("<BudgetOverview /> with a refused Plan 1 in 2027/28", () => {
 
   it("pairs Budget FigureWorking triggers with figure ids and styles the hero subline trigger for light-on-hero contrast", () => {
     const { container } = customRender(<BudgetOverview entries={entries} />);
-    expect(container.querySelector('[data-working-id="hero-figure-working"]')).not.toBeNull();
+    expect(container.querySelector('[data-working-id="budget-left-over-working"]')).not.toBeNull();
     const safeToSpendBtn = container.querySelector(
       '[data-working-id="budget-safe-to-spend-working"]',
     );
