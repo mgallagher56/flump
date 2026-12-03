@@ -1,7 +1,38 @@
 import { sva } from "@repo/ui/styled-system/css";
 
+const WIDE_ONBOARDING = "@media (min-width: 70rem)";
+
+const stepEnterAnimation = {
+  "&[data-step-enter]": {
+    _motionSafe: {
+      "html:not([data-motion=reduce]) &": {
+        animationName: "slideUp",
+        animationDuration: "calc(token(durations.slow) * 0.875)",
+        animationTimingFunction: "enter",
+        animationFillMode: "both",
+      },
+    },
+    _motionReduce: { animation: "none" },
+  },
+} as const;
+
 export const onboardingFlowRecipe = sva({
-  slots: ["page", "inner", "alert", "card"],
+  slots: [
+    "page",
+    "artPanel",
+    "orb1",
+    "orb2",
+    "orb3",
+    "artCaption",
+    "artStepCount",
+    "artStepTitle",
+    "artPicture",
+    "inner",
+    "progressCard",
+    "alert",
+    "card",
+    "stepStage",
+  ],
   base: {
     page: {
       // Fill the space below the app header from md up; on phones let the content set the height.
@@ -13,15 +44,150 @@ export const onboardingFlowRecipe = sva({
         md: "calc(100dvh - var(--app-header-offset, 0px) - token(spacing.6) - var(--app-bottom-bar-offset, 0px) - env(safe-area-inset-bottom, 0px))",
       },
       backgroundColor: "surface.canvas",
+      backgroundImage:
+        "radial-gradient(1200px 520px at 20% -120px, color-mix(in oklab, var(--colors-primary) 10%, transparent), transparent 70%)",
+      backgroundRepeat: "no-repeat",
       color: "text.primary",
       display: "flex",
-      justifyContent: "center",
+      flexDirection: "column",
+      alignItems: "center",
       px: { base: "4", md: "8" },
       // The app shell already adds the gap below the header.
       pt: { base: "0", md: "4" },
       pb: { base: "4", md: "10" },
+      [WIDE_ONBOARDING]: {
+        display: "grid",
+        gridTemplateColumns: "minmax(320px, 440px) minmax(0, 760px)",
+        justifyContent: "center",
+        alignItems: "start",
+        columnGap: "14",
+        px: "8",
+      },
+      _highContrast: { backgroundImage: "none" },
+      _print: { backgroundImage: "none" },
     },
-    inner: { width: "100%", maxWidth: "720px", display: "flex", flexDirection: "column", gap: "5" },
+    artPanel: {
+      position: "relative",
+      width: "100%",
+      maxWidth: "760px",
+      height: "auto",
+      padding: "4",
+      marginBottom: "3",
+      borderRadius: "tray",
+      overflow: "hidden",
+      pointerEvents: "none",
+      backgroundColor: "color-mix(in oklab, var(--colors-surface-card) 60%, transparent)",
+      backgroundImage:
+        "var(--grain-standard, none), radial-gradient(110% 110% at 10% 0%, color-mix(in oklab, var(--colors-primary) 16%, transparent), transparent 62%)",
+      [WIDE_ONBOARDING]: {
+        position: "sticky",
+        top: "12",
+        alignSelf: "start",
+        maxWidth: "none",
+        height: "560px",
+        padding: "0",
+        marginTop: "132px",
+        marginBottom: "0",
+        overflow: "visible",
+        boxShadow: "depth",
+      },
+      _highContrast: {
+        backgroundImage: "none",
+        borderWidth: "1px",
+        borderStyle: "solid",
+        borderColor: "CanvasText",
+      },
+      _print: { backgroundImage: "none" },
+    },
+    orb1: {
+      position: "absolute",
+      "--orb-size": "96px",
+      left: "18px",
+      top: "26px",
+      [WIDE_ONBOARDING]: {
+        "--orb-size": "150px",
+        left: "-36px",
+        top: "-30px",
+      },
+    },
+    orb2: {
+      position: "absolute",
+      "--orb-size": "44px",
+      left: "110px",
+      top: "18px",
+      [WIDE_ONBOARDING]: {
+        "--orb-size": "70px",
+        left: "auto",
+        right: "26px",
+        top: "36px",
+      },
+    },
+    orb3: {
+      position: "absolute",
+      "--orb-size": "30px",
+      left: "100px",
+      bottom: "22px",
+      [WIDE_ONBOARDING]: {
+        "--orb-size": "46px",
+        left: "auto",
+        right: "56px",
+        bottom: "34px",
+      },
+    },
+    artCaption: {
+      display: "none",
+      [WIDE_ONBOARDING]: {
+        display: "grid",
+        gap: "1.5",
+        position: "absolute",
+        left: "9",
+        right: "9",
+        bottom: "9",
+      },
+      ...stepEnterAnimation,
+    },
+    artStepCount: {
+      textStyle: "label.md",
+      color: "text.secondary",
+    },
+    artStepTitle: {
+      textStyle: "heading.xl",
+      color: "text.primary",
+      maxWidth: "14ch",
+    },
+    artPicture: {
+      position: "relative",
+      display: "block",
+      width: "min(280px, 100%)",
+      marginLeft: "auto",
+      rotate: "-2deg",
+      [WIDE_ONBOARDING]: {
+        position: "absolute",
+        left: "50%",
+        top: "40%",
+        translate: "-50% -50%",
+        width: "340px",
+        marginLeft: "0",
+      },
+      ...stepEnterAnimation,
+    },
+    inner: {
+      width: "100%",
+      maxWidth: "760px",
+      display: "flex",
+      flexDirection: "column",
+      gap: "5",
+      "& header h1": {
+        textStyle: { base: "heading.sm", md: "display" },
+      },
+      "& header h1 + p": {
+        textStyle: "body.md",
+      },
+    },
+    progressCard: {
+      padding: "14px 16px",
+      marginBlock: "1 2",
+    },
     alert: {
       display: "flex",
       alignItems: "flex-start",
@@ -35,6 +201,20 @@ export const onboardingFlowRecipe = sva({
       color: "status.danger.text",
       textStyle: "body.sm",
     },
-    card: { display: "flex", flexDirection: "column", gap: "5" },
+    card: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "5",
+      padding: { base: "5", md: "9" },
+      '& [data-testid^="onboarding-step-"] h2': {
+        textStyle: { base: "heading.lg", md: "heading.xl" },
+      },
+    },
+    stepStage: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "5",
+      ...stepEnterAnimation,
+    },
   },
 });

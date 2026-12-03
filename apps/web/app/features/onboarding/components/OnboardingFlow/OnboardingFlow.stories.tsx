@@ -13,11 +13,24 @@ type Story = StoryObj<typeof OnboardingFlow>;
 export const Start: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const panel = canvas.getByTestId("onboarding-art-panel");
+    await expect(panel.getAttribute("aria-hidden")).toBe("true");
+    await expect(panel.querySelector('svg[data-scene="feature-pay"]')).not.toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "£45,000" }));
     await userEvent.selectOptions(canvas.getByLabelText(/where do you pay tax/i), "ENGLAND");
     await userEvent.click(canvas.getByRole("button", { name: /^next/i }));
     await expect(canvas.getByRole("heading", { level: 2, name: /housing/i })).toBeVisible();
+    await expect(panel.querySelector('svg[data-scene="feature-budget"]')).not.toBeNull();
   },
+};
+
+export const StartDark: Story = {
+  globals: { theme: "dark" },
+  parameters: { backgrounds: { default: "dark" } },
+};
+
+export const StartForcedColours: Story = {
+  parameters: { forcedColors: "active" },
 };
 
 export const SkipEverything: Story = {
