@@ -289,7 +289,8 @@ function simulateSchedule(
 
   // Month n falls on the UK start date plus n calendar months, stepped from the start each
   // time with the day clamped (31 January, 28 February, 31 March), so no month is skipped.
-  let displayDate = addUkCalendarMonths(referenceDate, 0);
+  // Before month 1 it is the start itself; every reader takes its UK date.
+  let displayDate = referenceDate;
 
   let month = 0;
   while (month < maxMonths) {
