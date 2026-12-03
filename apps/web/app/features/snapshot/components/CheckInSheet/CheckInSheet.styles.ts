@@ -7,13 +7,10 @@ export const checkInIntro = cva({
 /**
  * The picture under the first step. On a phone the sheet rises from the bottom as tall as its
  * content, so this area's height sets where the sheet's top edge, title, Keep button and step
- * counter sit. Today's calendar is 220 grid units against the approved prototype's 228 (7.5px at
- * 280px), so 8px under the picture keeps them where the prototype puts them; none above it, so the
- * picture still starts straight under the buttons.
+ * counter sit.
  */
 export const checkInScene = cva({
   base: {
-    paddingBottom: "2",
     position: "relative",
     display: "flex",
     justifyContent: "center",
@@ -27,12 +24,16 @@ export const checkInScene = cva({
 /**
  * The picture itself. On a 320px phone the sheet leaves 278px (20px padding and a 1px border each
  * side), 2px under the document picture's 280px floor, so it takes its room up to 280px as the
- * prototype does (`width: min(280px, 100%)`). At 278px the smallest text is still 12.05px.
+ * prototype does (`width: min(280px, 100%)`). At 278px the smallest text is still 12.05px. Its box
+ * keeps the approved prototype's proportions (a 300 by 228 unit calendar; today's is 220 units
+ * tall), so the area is exactly as tall as the prototype's at any width and the shorter calendar
+ * starts at its top, straight under the buttons.
  */
 export const checkInPicture = cva({
   base: {
     display: "block",
     width: "min(280px, 100%)",
+    aspectRatio: "300 / 228",
     minWidth: 0,
     "& > svg": { minWidth: 0 },
   },
