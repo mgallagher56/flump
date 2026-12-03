@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { MOTION_STORAGE_KEY } from "../../packages/ui/src/hooks/motionScript";
 import {
   marketingDurations,
   marketingEasings,
@@ -19,6 +18,7 @@ import {
   spacing,
   zIndex,
 } from "../../packages/tokens/src/native.generated";
+import { MOTION_STORAGE_KEY } from "../../packages/ui/src/hooks/motionScript";
 import { THEME_STORAGE_KEY } from "../../packages/ui/src/hooks/themeScript";
 import { buildBrandBook } from "./build";
 import { REPO_ROOT, toCssIdent } from "./tokens";
