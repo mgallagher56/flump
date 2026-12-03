@@ -154,13 +154,13 @@ describe("TabBar", () => {
       "light",
       "#0b6b5d",
       "#2f4a4a",
-      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 6px -2px rgba(15, 42, 42, 0.18)",
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px rgba(11, 107, 93, 0.18), 0 2px 6px -2px rgba(15, 42, 42, 0.18)",
     ],
     [
       "dark",
       "#6fd0ba",
       "#cdd1d7",
-      "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px color-mix(in oklab, #6fd0ba 18%, transparent), 0 2px 6px -2px rgba(0, 0, 0, 0.18)",
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(111, 208, 186, 0.18), 0 2px 6px -2px rgba(0, 0, 0, 0.18)",
     ],
   ] as const)(
     "%s: every glyph sits in a 32 point stamp; the current tab's is the seal in primary %s, the rest in text.secondary %s, on the raised pill",
