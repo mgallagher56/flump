@@ -5,6 +5,7 @@ import {
   PortfolioSnapshot,
   totalMonthlySavingWithWorking,
 } from "@flump/finance-engine";
+import type { FigureWorking } from "@flump/finance-engine";
 import {
   Button,
   EmptyState,
@@ -65,8 +66,16 @@ const SCENARIO_TITLE = "Model a change to your savings";
 /** The text with a full stop at the end, unless it already ends with one. */
 export const withFullStop = (text: string): string => (text.endsWith(".") ? text : `${text}.`);
 
+interface SavingsLoaderWorkings {
+  savingsBalanceWorking?: FigureWorking | null;
+  isaAllowanceWorking?: FigureWorking | null;
+}
+
 const SavingsContainer: FC = () => {
   const loaderData = useLoaderData<any>();
+  // The engine's workings for the hero and the ISA card, built with their figures (Law 16).
+  const { savingsBalanceWorking = null, isaAllowanceWorking = null } =
+    useLoaderData<SavingsLoaderWorkings>() ?? {};
   const { formatCurrency } = useFormatCurrency();
   const { profile } = useUserProfile();
   const partnerMode = Boolean(profile?.partnerMode);
@@ -109,18 +118,14 @@ const SavingsContainer: FC = () => {
     }
   }, [location?.state]);
 
-  const snapshot = useMemo(
-    () => new PortfolioSnapshot(accounts, accountDetails),
-    [accounts, accountDetails],
-  );
-
   // Saved figures only: these feed the hero and the KPI strip, and seed the scenario inputs.
   const savingsAccounts = useMemo(() => {
+    const snapshot = new PortfolioSnapshot(accounts, accountDetails);
     return accounts.filter(isSavingsType).map((acc) => ({
       ...acc,
       balance: snapshot.getAccount(acc.id)?.nominalBalance ?? (Number(acc.balance) || 0),
     }));
-  }, [accounts, snapshot]);
+  }, [accounts, accountDetails]);
 
   // No checklist write here: the Dashboard reads the savings step as done once a savings account
   // exists, so opening this page never writes to the profile (LD-2, CS-6).
@@ -138,7 +143,7 @@ const SavingsContainer: FC = () => {
       totalMonthlySavingWithWorking(savingsAccounts);
     return {
       total,
-      totalWorking: loaderData?.savingsBalanceWorking ?? null,
+      totalWorking: savingsBalanceWorking,
       monthly,
       monthlyWorking,
       // Seeds the what-if forecast only. The headline shows interest in pounds instead: one
@@ -146,14 +151,14 @@ const SavingsContainer: FC = () => {
       averageRate: balanceWeightedRate(savingsAccounts),
       interest: estimateSavingsInterestNext12Months(savingsAccounts),
       isaUsed: isaAllowanceUsed,
-      isaWorking: loaderData?.isaAllowanceWorking ?? null,
+      isaWorking: isaAllowanceWorking,
     };
   }, [
     savingsAccounts,
     savingsBalance,
     isaAllowanceUsed,
-    loaderData?.savingsBalanceWorking,
-    loaderData?.isaAllowanceWorking,
+    savingsBalanceWorking,
+    isaAllowanceWorking,
   ]);
 
   // What-if inputs, in memory only (useScenarioState): nothing here reaches saved data.

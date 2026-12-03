@@ -1,14 +1,16 @@
 // @vitest-environment node
 
 import { readFileSync } from "node:fs";
-import * as rootEngine from "@flump/finance-engine";
-import * as accountsEngine from "@flump/finance-engine/accounts";
-import * as budgetEngine from "@flump/finance-engine/budget";
-import * as debtEngine from "@flump/finance-engine/debt";
-import * as homeStripEngine from "@flump/finance-engine/home-strip";
-import * as mortgageEngine from "@flump/finance-engine/mortgage";
-import * as netWorthEngine from "@flump/finance-engine/net-worth";
 import { describe, expect, it } from "vite-plus/test";
+
+// Loaded whole, so each entry point can be compared export by export.
+const rootEngine = await import("@flump/finance-engine");
+const accountsEngine = await import("@flump/finance-engine/accounts");
+const budgetEngine = await import("@flump/finance-engine/budget");
+const debtEngine = await import("@flump/finance-engine/debt");
+const homeStripEngine = await import("@flump/finance-engine/home-strip");
+const mortgageEngine = await import("@flump/finance-engine/mortgage");
+const netWorthEngine = await import("@flump/finance-engine/net-worth");
 
 /**
  * Ensures every mobile entry point re-exports the exact shared explained-figures contract

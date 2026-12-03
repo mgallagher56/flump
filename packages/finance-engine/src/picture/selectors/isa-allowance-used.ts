@@ -75,6 +75,11 @@ function knownIsaAllowanceFor(asOf: Date): number | null {
 
 const ISA_WORKING_NOTES = ["Lump sums, transfers and Junior ISAs are not counted."];
 
+interface IsaAllowanceDetails {
+  used: number | null;
+  working: FigureWorking;
+}
+
 /**
  * ISA allowance used this tax year together with its working. `used` is null when no adult ISA
  * stores a monthly saving above 0.
@@ -82,7 +87,7 @@ const ISA_WORKING_NOTES = ["Lump sums, transfers and Junior ISAs are not counted
 export function selectIsaAllowanceDetails(
   accounts: ReadonlyArray<IsaAllowanceAccount>,
   today: Date = new Date(),
-): { used: number | null; working: FigureWorking } {
+): IsaAllowanceDetails {
   const monthly = accounts
     .filter((acc) => isAdultIsaAccount(acc))
     .reduce((sum, acc) => sum + (Number(acc.monthlyContribution) || 0), 0);

@@ -201,13 +201,18 @@ export function estimateSavingsInterestNext12Months(
   return { total, isa, outsideIsa, accountsCounted, accountsWithoutRate, working };
 }
 
+interface MonthlySavingWithWorking {
+  total: number | null;
+  working: FigureWorking | null;
+}
+
 /**
  * The user's share of what goes into these accounts each month together with a working built
  * from the same loop. Null total/working when no account stores a monthly saving.
  */
 export function totalMonthlySavingWithWorking(
   accounts: ReadonlyArray<SavingsInterestAccount & { id?: string | null }>,
-): { total: number | null; working: FigureWorking | null } {
+): MonthlySavingWithWorking {
   let total = 0;
   let stored = 0;
   let omitted = 0;
