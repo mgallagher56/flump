@@ -46,23 +46,44 @@ export const FirstTime: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      await canvas.findByRole("heading", { name: "Please read and agree to our terms" }),
+      (await canvas.findAllByRole("heading", { name: "Please read and agree to our terms" }))[0],
     ).toBeDefined();
-    await expect(canvas.getByRole("button", { name: "Agree and continue" })).toBeDefined();
+    await expect(canvas.getAllByRole("button", { name: "Agree and continue" })[0]).toBeDefined();
     await expect(canvas.queryByRole("checkbox")).toBeNull();
-    const welcome = canvas.getByTestId("terms-welcome-panel");
-    await expect(welcome.getAttribute("aria-hidden")).toBe("true");
+    const welcome = canvas.getAllByTestId("terms-welcome-panel")[0] as HTMLElement;
+    await expect(welcome.getAttribute("aria-hidden")).toBeNull();
+    await expect(
+      within(welcome).getByText("Welcome to Flump").closest('[aria-hidden="true"]'),
+    ).toBeNull();
+    await expect(
+      welcome.querySelector('svg[data-variant="document"]')?.closest('[aria-hidden="true"]'),
+    ).not.toBeNull();
+    await expect(
+      welcome.querySelector("[data-orb-tone]")?.closest('[aria-hidden="true"]'),
+    ).not.toBeNull();
   },
 };
 
 export const FirstTimeForcedColours: Story = {
-  parameters: { forcedColors: "active" },
-  play: FirstTime.play,
+  parameters: { chromatic: { forcedColors: "active" } },
+  play: async (context) => {
+    await FirstTime.play?.(context);
+    const forced = window.matchMedia("(forced-colors: active)").matches;
+    const welcome = within(context.canvasElement).getAllByTestId(
+      "terms-welcome-panel",
+    )[0] as HTMLElement;
+    const orbs = welcome.querySelector("[data-orb-tone]")?.parentElement as HTMLElement | null;
+    if (orbs) await expect(getComputedStyle(orbs).display === "none").toBe(forced);
+  },
 };
 
 export const TermsChanged: Story = {
   args: {
     status: { ...firstTime, firstTime: false, terms: page("0.2", "/terms", true) },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByTestId("terms-welcome-panel")).toBeNull();
   },
 };
 
@@ -72,7 +93,8 @@ export const PrivacyNoticeChanged: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByRole("button", { name: "Continue" })).toBeDefined();
+    await expect((await canvas.findAllByRole("button", { name: "Continue" }))[0]).toBeDefined();
+    await expect(canvas.queryByTestId("terms-welcome-panel")).toBeNull();
   },
 };
 

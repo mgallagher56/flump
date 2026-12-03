@@ -68,13 +68,14 @@ const LegalLink: FC<{ href: string; children: ReactNode }> = ({ href, children }
 );
 
 /** Download and delete, for a person who does not agree. Deletion comes back here after a re-sign-in. */
-const DataActions: FC<{ download?: () => Promise<void>; offerDownload: boolean }> = ({
-  download,
-  offerDownload,
-}) => {
+const DataActions: FC<{
+  download?: () => Promise<void>;
+  offerDownload: boolean;
+  split: boolean;
+}> = ({ download, offerDownload, split }) => {
   const { status, submit } = useDeleteAccount();
   return (
-    <div className={dataStack()} data-testid="terms-data-actions">
+    <div className={dataStack({ split })} data-testid="terms-data-actions">
       {offerDownload ? <DataExportSection download={download} /> : null}
       <DeleteAccountSection
         status={status}
@@ -112,29 +113,37 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
     .sort()
     .reverse();
 
+  const split = status.firstTime;
+
   return (
     <PageBody>
-      <div className={screenWrap()} id="terms-acceptance">
-        <div aria-hidden="true" className={welcomePanel()} id="terms-welcome-panel">
-          <span className={welcomeOrbs()}>
-            <OrbImage className={welcomeOrb1()} emphasis="full" tone="sky" />
-            <OrbImage className={welcomeOrb2()} emphasis="full" tone="violet" />
-            <OrbImage className={welcomeOrb3()} emphasis="full" tone="teal" />
-            <OrbImage className={welcomeOrb4()} emphasis="full" tone="rose" />
-          </span>
-          <p className={welcomeKicker()}>Welcome to Flump</p>
-          <p className={welcomeLead()}>
-            Your money, in one clear picture. First the agreement, then four short steps.
-          </p>
-          <span className={welcomePicture()}>
-            <Illustration scene="onboarding" size="md" variant="document" />
-          </span>
-        </div>
+      <div className={screenWrap({ split })} data-testid="terms-acceptance" id="terms-acceptance">
+        {split ? (
+          <div
+            className={welcomePanel()}
+            data-testid="terms-welcome-panel"
+            id="terms-welcome-panel"
+          >
+            <span aria-hidden="true" className={welcomeOrbs()}>
+              <OrbImage className={welcomeOrb1()} emphasis="full" tone="sky" />
+              <OrbImage className={welcomeOrb2()} emphasis="full" tone="violet" />
+              <OrbImage className={welcomeOrb3()} emphasis="full" tone="teal" />
+              <OrbImage className={welcomeOrb4()} emphasis="full" tone="rose" />
+            </span>
+            <p className={welcomeKicker()}>Welcome to Flump</p>
+            <p className={welcomeLead()}>
+              Your money, in one clear picture. First the agreement, then four short steps.
+            </p>
+            <span aria-hidden="true" className={welcomePicture()}>
+              <Illustration scene="onboarding" size="md" variant="document" />
+            </span>
+          </div>
+        ) : null}
         <Card
           grain="standard"
           as="section"
           aria-labelledby="terms-acceptance-heading"
-          className={screenCard()}
+          className={screenCard({ split })}
           radius="tray"
         >
           <h1 className={heading()} id="terms-acceptance-heading">
@@ -196,11 +205,13 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
             </p>
           )}
         </Card>
-        {upcoming ? null : <DataActions download={download} offerDownload={offerDownload} />}
+        {upcoming ? null : (
+          <DataActions download={download} offerDownload={offerDownload} split={split} />
+        )}
         {upcoming ? null : (
           // The page has no account menu, so the way out is here (root.tsx clears this browser's
           // storage for any form posting to /logout).
-          <form action="/logout" className={logoutForm()} method="post">
+          <form action="/logout" className={logoutForm({ split })} method="post">
             <Button type="submit" variant="ghost">
               Sign out
             </Button>

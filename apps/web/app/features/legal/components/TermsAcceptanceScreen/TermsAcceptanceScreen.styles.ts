@@ -9,19 +9,27 @@ export const screenWrap = cva({
     alignItems: "center",
     gap: "4",
     paddingY: { base: "6", md: "10" },
-    [DESKTOP_TERMS]: {
-      display: "grid",
-      gridTemplateColumns: "minmax(0, 1fr) minmax(0, 560px)",
-      gridTemplateAreas: '"art card" "art data" "art out"',
-      columnGap: "14",
-      rowGap: "4",
-      alignItems: "start",
-      maxWidth: "1120px",
-      marginInline: "auto",
-      paddingTop: "6",
-      paddingBottom: "16",
+  },
+  variants: {
+    split: {
+      false: {},
+      true: {
+        [DESKTOP_TERMS]: {
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1fr) minmax(0, 560px)",
+          gridTemplateAreas: '"art card" "art data" "art out"',
+          columnGap: "14",
+          rowGap: "4",
+          alignItems: "start",
+          maxWidth: "1120px",
+          marginInline: "auto",
+          paddingTop: "6",
+          paddingBottom: "16",
+        },
+      },
     },
   },
+  defaultVariants: { split: false },
 });
 
 export const welcomePanel = cva({
@@ -31,13 +39,14 @@ export const welcomePanel = cva({
     width: "100%",
     maxWidth: "36rem",
     minHeight: "0",
-    padding: "24px 20px",
+    py: "6",
+    px: "5",
     borderRadius: "tray",
     isolation: "isolate",
     overflow: "hidden",
     backgroundColor: "surface.canvas",
     backgroundImage:
-      "var(--grain-standard, none), radial-gradient(120% 120% at 0% 0%, color-mix(in oklab, var(--colors-primary) 14%, transparent), transparent 60%)",
+      "var(--grain-standard, none), radial-gradient(120% 120% at 0% 0%, color-mix(in oklab, token(colors.primary) 14%, transparent), transparent 60%)",
     alignContent: "center",
     justifyItems: "start",
     gap: "4.5",
@@ -45,7 +54,8 @@ export const welcomePanel = cva({
       gridArea: "art",
       maxWidth: "none",
       minHeight: "360px",
-      padding: "40px 32px",
+      py: "10",
+      px: "8",
     },
     _highContrast: {
       backgroundImage: "none",
@@ -92,8 +102,8 @@ export const welcomeOrbs = cva({
     position: "absolute",
     width: "112px",
     height: "56px",
-    top: "14px",
-    right: "14px",
+    top: "3.5",
+    right: "3.5",
     zIndex: -1,
     pointerEvents: "none",
     "& > span": { position: "absolute" },
@@ -156,8 +166,14 @@ export const screenCard = cva({
     width: "100%",
     maxWidth: "36rem",
     padding: "7",
-    [DESKTOP_TERMS]: { gridArea: "card", maxWidth: "none" },
   },
+  variants: {
+    split: {
+      false: {},
+      true: { [DESKTOP_TERMS]: { gridArea: "card", maxWidth: "none" } },
+    },
+  },
+  defaultVariants: { split: false },
 });
 
 export const heading = cva({
@@ -198,7 +214,8 @@ export const dataStack = cva({
     gap: "4",
     width: "100%",
     maxWidth: "36rem",
-    [DESKTOP_TERMS]: { gridArea: "data", maxWidth: "none" },
+    // Reaches into settings' DataExportSection/DeleteAccountSection/PageSection until a shared
+    // compact/quiet prop is added after W4 finishes restyling Settings.
     '& section > [id$="-header"]': {
       borderBottomWidth: "0",
       paddingBottom: "1",
@@ -206,14 +223,27 @@ export const dataStack = cva({
     },
     "& [data-tile-tone]": { display: "none" },
     "& h2": { textStyle: "heading.sm" },
-    "& [data-card]": { width: "fit-content", padding: "10px 12px" },
+    "& [data-card]": { width: "fit-content", py: "2.5", px: "3" },
   },
+  variants: {
+    split: {
+      false: {},
+      true: { [DESKTOP_TERMS]: { gridArea: "data", maxWidth: "none" } },
+    },
+  },
+  defaultVariants: { split: false },
 });
 
 export const logoutForm = cva({
   base: {
     width: "100%",
     maxWidth: "36rem",
-    [DESKTOP_TERMS]: { gridArea: "out", maxWidth: "none" },
   },
+  variants: {
+    split: {
+      false: {},
+      true: { [DESKTOP_TERMS]: { gridArea: "out", maxWidth: "none" } },
+    },
+  },
+  defaultVariants: { split: false },
 });
