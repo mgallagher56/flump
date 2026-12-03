@@ -138,7 +138,7 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
         </Card>
 
         {result ? (
-          <Card grain="standard" material="glass" padding="lg">
+          <Card grain="standard" padding="lg">
             <div className={cardBody()}>
               <h3 className={cardTitle()}>Workings for {taxYear}</h3>
               <dl className={list()}>

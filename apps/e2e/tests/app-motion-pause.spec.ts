@@ -50,7 +50,8 @@ test.describe("Pause motion in the app header", () => {
     await expect(pause).toHaveAttribute("aria-pressed", "false");
     await pause.click();
     await expect(pause).toHaveAttribute("aria-pressed", "true");
-    await expect(pause).toHaveAttribute("title", "Play motion");
+    // The tooltip is the name in both states (WCAG 2.5.3); aria-pressed carries the state.
+    await expect(pause).toHaveAttribute("title", "Pause motion");
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
     await expect.poll(() => runningOrbAnimations(page)).toBe(0);
     expect(new Set(await orbAnimationNames(page))).toEqual(new Set(["none"]));
@@ -70,6 +71,36 @@ test.describe("Pause motion in the app header", () => {
     await page.getByRole("banner").getByRole("button", { name: "Pause motion" }).click();
     await expect(page.locator("html")).not.toHaveAttribute("data-motion", "reduce");
     await expect.poll(() => runningOrbAnimations(page)).toBe(4);
+  });
+
+  test("a stored pause looks pressed, with the Play glyph, before any script of the app runs", async ({
+    page,
+  }) => {
+    // The stored choice, as an earlier visit leaves it; the inline pre-paint script reads it.
+    await page.addInitScript(() => localStorage.setItem("flump-motion", "reduce"));
+    // No app script loads, so the page stays as the server drew it, never hydrated.
+    await page.route("**/*", (route) =>
+      route.request().resourceType() === "script" ? route.abort() : route.continue(),
+    );
+    await page.goto(ORB_PAGE);
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
+    const pause = page.getByRole("banner").getByRole("button", { name: "Pause motion" });
+    await expect(pause).toBeVisible();
+    // The server cannot know the choice, so aria-pressed waits for hydration; the look does not.
+    await expect(pause).toHaveAttribute("aria-pressed", "false");
+    await expect(pause.locator('[data-glyph="play"]')).toBeVisible();
+    await expect(pause.locator('[data-glyph="pause"]')).toBeHidden();
+    const look = await pause.evaluate((button) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--colors-primary)";
+      document.body.append(probe);
+      const primary = getComputedStyle(probe).color;
+      probe.remove();
+      const style = getComputedStyle(button);
+      return { primary, border: style.borderTopColor, ink: style.color };
+    });
+    expect(look.border).toBe(look.primary);
+    expect(look.ink).toBe(look.primary);
   });
 
   test("Settings has no orbs and no Pause motion", async ({ page }) => {

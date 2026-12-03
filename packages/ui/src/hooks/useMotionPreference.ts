@@ -40,8 +40,10 @@ function subscribeSystem(onChange: () => void): () => void {
 
 const readSystem = () => systemQuery()?.matches ?? false;
 
-// The server knows neither, so it renders the toggle off; the toggle's look follows the attribute
-// and the media query in CSS, so nothing changes on screen when the page hydrates.
+// The server knows neither, so it renders both false and whatever reads them (aria-pressed, a
+// glyph chosen in script) is corrected only at hydration. A toggle that must not change on screen
+// then draws its look from the attribute and the media query in CSS, as the web app's Pause
+// motion button does; this hook alone does not prevent the flip.
 const offOnServer = () => false;
 
 /**
