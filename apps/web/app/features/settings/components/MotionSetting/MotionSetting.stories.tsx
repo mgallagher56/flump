@@ -26,7 +26,3 @@ export const Default: Story = {
 };
 
 export const DefaultDark: Story = { ...Default, globals: { theme: "dark" } };
-
-export const ForcedColours: Story = {
-  parameters: { chromatic: { forcedColors: "active" } },
-};

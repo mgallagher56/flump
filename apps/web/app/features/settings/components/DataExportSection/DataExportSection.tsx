@@ -7,7 +7,12 @@ import {
   AccountExportError,
   downloadAccountExport as defaultDownload,
 } from "~/features/settings/accountExport";
-import { sectionCard, statusText } from "~/features/settings/settings.styles";
+import {
+  compactCard,
+  compactSection,
+  sectionCard,
+  statusText,
+} from "~/features/settings/settings.styles";
 import { exportCard, exportRow } from "./DataExportSection.styles";
 
 type ExportState = "idle" | "pending" | "done" | "rate_limited" | "failed";
@@ -21,10 +26,15 @@ const MESSAGES: Partial<Record<ExportState, string>> = {
 export interface DataExportSectionProps {
   /** Injected for tests and stories; defaults to the real download. */
   download?: () => Promise<void>;
+  /** The Settings Data tab's compact look: no header rule, no tile, a smaller card. */
+  compact?: boolean;
 }
 
 /** "Download your data": fetches the export file through the web server. */
-export const DataExportSection: FC<DataExportSectionProps> = ({ download = defaultDownload }) => {
+export const DataExportSection: FC<DataExportSectionProps> = ({
+  download = defaultDownload,
+  compact = false,
+}) => {
   const [state, setState] = useState<ExportState>("idle");
   const inFlight = useRef(false);
 
@@ -53,6 +63,7 @@ export const DataExportSection: FC<DataExportSectionProps> = ({ download = defau
 
   return (
     <PageSection
+      className={compact ? compactSection() : undefined}
       description="Get a copy of your Flump data as one JSON file."
       headingId="export-data-heading"
       icon={Download}
@@ -60,7 +71,10 @@ export const DataExportSection: FC<DataExportSectionProps> = ({ download = defau
       title="Download your data"
       tone="neutral"
     >
-      <Card grain="standard" className={cx(sectionCard(), exportCard())}>
+      <Card
+        grain="standard"
+        className={cx(sectionCard(), exportCard(), compact && compactCard({ fit: true }))}
+      >
         <div className={exportRow()}>
           <Button
             id="export-data-button"

@@ -1,4 +1,5 @@
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
 import { Eraser } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
@@ -9,7 +10,12 @@ import { DeleteAccountSection } from "~/features/settings/components/DeleteAccou
 import { PrivacyChoicesSection } from "~/features/settings/components/PrivacyChoicesSection";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
-import { sectionCard, statusText } from "~/features/settings/settings.styles";
+import {
+  compactCard,
+  compactSection,
+  sectionCard,
+  statusText,
+} from "~/features/settings/settings.styles";
 import {
   RESET_FINANCIAL_DATA_CONFIRMATION,
   RecentLoginRequiredError,
@@ -102,11 +108,12 @@ export const DataTab: FC = () => {
 
   return (
     <div className={dataGrid()} id="settings-data-tab" data-testid="settings-data-tab">
-      <DataExportSection />
+      <DataExportSection compact />
 
-      <PrivacyChoicesSection />
+      <PrivacyChoicesSection compact />
 
       <PageSection
+        className={compactSection()}
         description="This deletes your accounts and balances, budget entries and tax records. You then set up Flump again."
         headingId="reset-data-heading"
         icon={Eraser}
@@ -114,7 +121,7 @@ export const DataTab: FC = () => {
         title="Delete your financial data"
         tone="neutral"
       >
-        <Card grain="standard" className={sectionCard()}>
+        <Card grain="standard" className={cx(sectionCard(), compactCard({ fit: true }))}>
           {/* Subtle danger at rest (owner item 25); the confirmation dialog carries the full danger button. */}
           <div>
             <Button
@@ -176,7 +183,7 @@ export const DataTab: FC = () => {
         onConfirm={handleResetFinancialData}
       />
 
-      <DeleteAccountSection status={deleteStatus} onConfirm={handleDeleteAccount} />
+      <DeleteAccountSection compact status={deleteStatus} onConfirm={handleDeleteAccount} />
     </div>
   );
 };
