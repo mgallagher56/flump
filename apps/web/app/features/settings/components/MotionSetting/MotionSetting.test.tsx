@@ -58,6 +58,9 @@ describe("<MotionSetting />", () => {
     const card = section.querySelector("[data-card]") as HTMLElement;
     expect(card.className).toContain("d_inline-grid");
     expect(card.className).toContain("grid-tc_auto_auto");
+    expect(
+      card.className.split(" ").some((c) => c.startsWith("smDown:") && c.includes("grid-tc_")),
+    ).toBe(false);
     // At most the sizes token nearest the prototype's 640px (2xl, 672px): no raw width.
     expect(card.className).toContain("max-w_2xl");
   });

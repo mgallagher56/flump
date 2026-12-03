@@ -110,8 +110,6 @@ export const DataTab: FC = () => {
     <div className={dataGrid()} id="settings-data-tab" data-testid="settings-data-tab">
       <DataExportSection compact />
 
-      <PrivacyChoicesSection compact />
-
       <PageSection
         className={compactSection()}
         description="This deletes your accounts and balances, budget entries and tax records. You then set up Flump again."
@@ -184,6 +182,8 @@ export const DataTab: FC = () => {
       />
 
       <DeleteAccountSection compact status={deleteStatus} onConfirm={handleDeleteAccount} />
+
+      <PrivacyChoicesSection compact />
     </div>
   );
 };

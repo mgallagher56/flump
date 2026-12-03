@@ -307,9 +307,11 @@ describe("<SettingsPage />", () => {
     );
   });
 
-  it("shows the Motion setting on the Profile tab only", () => {
+  it("shows the Motion setting on the Profile tab only, 24px above the profile grid", () => {
     render(<SettingsPage initialProfile={profile} user={{ email: "j@example.com" }} />);
-    expect(screen.getByTestId("settings-motion")).toBeDefined();
+    const motion = screen.getByTestId("settings-motion");
+    expect(motion).toBeDefined();
+    expect(screen.getByTestId("settings-profile-tab").className.split(" ")).toContain("gap_6");
     pressTab("Security");
     expect(screen.queryByTestId("settings-motion")).toBeNull();
     pressTab("Data");
