@@ -172,6 +172,22 @@ export function reachableHolding(dir: string, page: string, marker: string): str
   );
 }
 
+/**
+ * Text only the finance engine's tax rules hold (`packages/finance-engine/src/tax-rules.ts`, each
+ * tax year's label). Importing the package root pulls them in, because the engine's modules have
+ * top-level code a bundler keeps.
+ */
+export const ENGINE_MARKER = "England, Wales and Northern Ireland, 20";
+
+/**
+ * The first-load scripts every one of `pages` loads: the entry and the shared chunks such as the
+ * Header's. Engine code here is paid for on every page, so the check keeps it out.
+ */
+export function chunksEveryPageLoads(dir: string, pages: readonly string[]): string[] {
+  const [first, ...rest] = pages.map((page) => firstLoadScripts(dir, page));
+  return (first ?? []).filter((rel) => rest.every((files) => files.includes(rel)));
+}
+
 export interface WeightRow {
   readonly measure: Measure;
   readonly measured: number;
@@ -239,6 +255,21 @@ if (import.meta.main) {
     );
     if (three.length > 0) over.push(`${page} reaches three.js`);
   }
+  // The finance engine stays out of the chunks every page loads (the Header reads the session
+  // cookie from @flump/finance-engine/session-presence, not the package root). A positive control
+  // first: the preview page, which runs the engine, must hold the marker.
+  const engine = reachableHolding(resolve(dir), "PreviewPage", ENGINE_MARKER);
+  console.log(
+    `${engine.length > 0 ? "ok  " : "FAIL"} PreviewPage reaches the finance engine through the marker ${ENGINE_MARKER}: ${engine.join(", ") || "none found"}`,
+  );
+  if (engine.length === 0) over.push(`the engine marker ${ENGINE_MARKER} is in no chunk`);
+  const everyPage = chunksEveryPageLoads(resolve(dir), Object.keys(file.pages)).filter((rel) =>
+    readFileSync(join(resolve(dir), rel), "utf8").includes(ENGINE_MARKER),
+  );
+  console.log(
+    `${everyPage.length === 0 ? "ok  " : "FAIL"} no chunk every page loads holds the finance engine${everyPage.length ? `: ${everyPage.join(", ")}` : ""}`,
+  );
+  if (everyPage.length > 0) over.push("the finance engine is in a chunk every page loads");
   if (process.argv.includes("--write-baseline")) {
     writeFileSync(BASELINE_FILE, `${JSON.stringify({ ...file, pages: lowered }, null, 2)}\n`);
     console.log(
