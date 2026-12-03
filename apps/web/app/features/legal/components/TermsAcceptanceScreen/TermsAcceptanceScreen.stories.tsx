@@ -50,7 +50,14 @@ export const FirstTime: Story = {
     ).toBeDefined();
     await expect(canvas.getByRole("button", { name: "Agree and continue" })).toBeDefined();
     await expect(canvas.queryByRole("checkbox")).toBeNull();
+    const welcome = canvas.getByTestId("terms-welcome-panel");
+    await expect(welcome.getAttribute("aria-hidden")).toBe("true");
   },
+};
+
+export const FirstTimeForcedColours: Story = {
+  parameters: { forcedColors: "active" },
+  play: FirstTime.play,
 };
 
 export const TermsChanged: Story = {
