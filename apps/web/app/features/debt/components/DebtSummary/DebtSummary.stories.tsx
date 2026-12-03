@@ -1,5 +1,6 @@
+import type { DebtPageFigures } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { DebtSummary } from "./DebtSummary";
 
 const meta: Meta<typeof DebtSummary> = {
@@ -59,3 +60,53 @@ export const PromoRateAssumed: Story = {
     );
   },
 };
+
+const debtWorkings: DebtPageFigures["workings"] = {
+  totalDebt: {
+    kind: "sum",
+    figureLabel: "total you owe",
+    parts: [
+      { labelKey: "c1", label: "Everyday card", sign: "+", amount: 3400 },
+      { labelKey: "l1", label: "Car loan", sign: "+", amount: 5000 },
+    ],
+    total: 8400,
+    notes: ["Student loans and mortgages are left out."],
+  },
+  debtFreeDate: {
+    kind: "formula",
+    figureLabel: "debt-free date",
+    sentence: "Estimated payoff in August 2028 at minimum payments of £210 a month.",
+  },
+  monthlyMinimumTotal: {
+    kind: "sum",
+    figureLabel: "paying each month",
+    parts: [
+      { labelKey: "c1", label: "Everyday card", sign: "+", amount: 90 },
+      { labelKey: "l1", label: "Car loan", sign: "+", amount: 120 },
+    ],
+    total: 210,
+    resultLabel: "a month",
+  },
+};
+
+const workingPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const trigger = canvas.getAllByRole("button", { name: "How total you owe is worked out" })[0];
+  await expect(trigger).toHaveAttribute("data-working-id", "debt-total-working");
+  if (!trigger) throw new Error("Working trigger missing");
+  await userEvent.click(trigger);
+  const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+  await expect(dialog).toHaveTextContent("£3,400 Everyday card");
+  await expect(dialog).toHaveTextContent("£8,400 total you owe");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+};
+
+export const WithWorking: Story = {
+  args: { workings: debtWorkings },
+  globals: { theme: "light" },
+  play: workingPlay,
+};
+
+export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };

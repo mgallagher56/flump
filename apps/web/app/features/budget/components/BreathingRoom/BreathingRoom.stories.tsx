@@ -1,0 +1,86 @@
+import { figureKnown, figureUnknown, type MonthsOfCover } from "@flump/finance-engine";
+import type { Meta, StoryObj } from "@storybook/react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { BreathingRoom } from "./BreathingRoom";
+
+const baseFigure = figureKnown<MonthsOfCover>({
+  months: 1.5,
+  liquidCash: 4200,
+  monthlyEssentials: 2800,
+  commitments: {} as MonthsOfCover["commitments"],
+  workings: {} as MonthsOfCover["workings"],
+});
+
+const figureWithWorkings = figureKnown<MonthsOfCover>({
+  months: 1.5,
+  liquidCash: 4200,
+  monthlyEssentials: 2800,
+  commitments: {} as MonthsOfCover["commitments"],
+  workings: {
+    months: {
+      kind: "formula",
+      figureLabel: "breathing room",
+      sentence: "£4,200 savings ÷ £2,800 essential spending a month = about 1.5 months.",
+    },
+    liquidCash: {
+      kind: "sum",
+      figureLabel: "your savings",
+      parts: [{ labelKey: "s1", label: "Easy Saver", sign: "+", amount: 4200 }],
+      total: 4200,
+    },
+    monthlyEssentials: {
+      kind: "sum",
+      figureLabel: "essential spending each month",
+      parts: [{ labelKey: "e1", label: "Rent and bills", sign: "+", amount: 2800 }],
+      total: 2800,
+    },
+  },
+});
+
+const meta: Meta<typeof BreathingRoom> = {
+  title: "3. Patterns/Budget/BreathingRoom",
+  component: BreathingRoom,
+  parameters: { layout: "padded" },
+  args: { figure: baseFigure },
+};
+
+export default meta;
+type Story = StoryObj<typeof BreathingRoom>;
+
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByText("1.5 months")[0]).toBeDefined();
+    await expect(canvas.getAllByText(/From your savings of £4,200/)[0]).toBeDefined();
+  },
+};
+
+export const EssentialsNotSet: Story = {
+  args: { figure: figureUnknown(["budgetEssentials"], "not-set") },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getAllByText("Add your essential spending to see this.")[0],
+    ).toBeDefined();
+  },
+};
+
+const workingPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const trigger = canvas.getAllByRole("button", { name: "How your savings are worked out" })[0];
+  await expect(trigger).toHaveAttribute("data-working-id", "breathing-room-savings-working");
+  if (!trigger) throw new Error("Working trigger missing");
+  await userEvent.click(trigger);
+  const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+  await expect(dialog).toHaveTextContent("£4,200 Easy Saver");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+};
+
+export const WithWorking: Story = {
+  args: { figure: figureWithWorkings },
+  globals: { theme: "light" },
+  play: workingPlay,
+};
+
+export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };

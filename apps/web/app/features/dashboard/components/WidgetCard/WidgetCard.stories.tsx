@@ -1,3 +1,4 @@
+import type { FigureWorking } from "@flump/finance-engine";
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { PiggyBank } from "lucide-react";
@@ -135,3 +136,37 @@ export const ForcedColours: Story = {
     await expect(getComputedStyle(card, "::before").display === "none").toBe(forced);
   },
 };
+
+const cardWorking: FigureWorking = {
+  kind: "sum",
+  figureLabel: "savings and investments",
+  parts: [
+    { labelKey: "s1", label: "Cash ISA", sign: "+", amount: 8000 },
+    { labelKey: "s2", label: "Easy Saver", sign: "+", amount: 4000 },
+  ],
+  total: 12000,
+};
+
+const workingPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const trigger = canvas.getAllByRole("button", {
+    name: "How savings and investments are worked out",
+  })[0];
+  await expect(trigger).toHaveAttribute("data-working-id", "widget-card-savings-working");
+  if (!trigger) throw new Error("Working trigger missing");
+  await userEvent.click(trigger);
+  const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+  await expect(dialog).toHaveTextContent("£8,000 Cash ISA");
+  await expect(dialog).toHaveTextContent("£12,000 savings and investments");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+};
+
+export const WithWorking: Story = {
+  args: { working: cardWorking },
+  globals: { theme: "light" },
+  play: workingPlay,
+};
+
+export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };
