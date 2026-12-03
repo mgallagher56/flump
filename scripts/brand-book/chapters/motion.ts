@@ -292,7 +292,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
               <li>Glass card surfaces on cards holding no figure</li>
               <li>Still textures: the grain, the stamps and lit edges</li>
               <li>Still document pictures</li>
-              <li>Crisp focus rings and quiet hover lights</li>
+              <li>Crisp focus rings and quiet hover lights (Home's section cards and check-in row add a fine-pointer light with no tilt, off under reduced motion while keyboard focus keeps a still corner highlight with no transition)</li>
             </ul>
           </article>
 

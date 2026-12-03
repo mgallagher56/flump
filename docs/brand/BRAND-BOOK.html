@@ -213,6 +213,7 @@
   --color-material-paper-edge: #c8dcd5;
   --color-material-paper-fill: #f8fcfa;
   --color-material-paper-rule: rgba(15, 42, 42, 0.025);
+  --color-material-pointer-light: rgba(11, 107, 93, 0.08);
   --color-material-stamp-edge: rgba(255, 255, 255, 0.8);
   --color-material-stamp-glint: rgba(255, 255, 255, 0.85);
   --color-material-stamp-highlight: #f9fcfb;
@@ -372,6 +373,7 @@
   --color-material-paper-edge: #303740;
   --color-material-paper-fill: #1d2128;
   --color-material-paper-rule: rgba(241, 238, 232, 0.025);
+  --color-material-pointer-light: rgba(111, 208, 186, 0.07);
   --color-material-stamp-edge: rgba(255, 255, 255, 0.12);
   --color-material-stamp-glint: rgba(255, 255, 255, 0.1);
   --color-material-stamp-highlight: #3a414b;
@@ -531,6 +533,7 @@
   --color-material-paper-edge: #303740;
   --color-material-paper-fill: #1d2128;
   --color-material-paper-rule: rgba(241, 238, 232, 0.025);
+  --color-material-pointer-light: rgba(111, 208, 186, 0.07);
   --color-material-stamp-edge: rgba(255, 255, 255, 0.12);
   --color-material-stamp-glint: rgba(255, 255, 255, 0.1);
   --color-material-stamp-highlight: #3a414b;
@@ -689,6 +692,7 @@
   --color-material-paper-edge: #c8dcd5;
   --color-material-paper-fill: #f8fcfa;
   --color-material-paper-rule: rgba(15, 42, 42, 0.025);
+  --color-material-pointer-light: rgba(11, 107, 93, 0.08);
   --color-material-stamp-edge: rgba(255, 255, 255, 0.8);
   --color-material-stamp-glint: rgba(255, 255, 255, 0.85);
   --color-material-stamp-highlight: #f9fcfb;
@@ -852,6 +856,7 @@
   --color-material-paper-edge: #c8dcd5;
   --color-material-paper-fill: #f8fcfa;
   --color-material-paper-rule: rgba(15, 42, 42, 0.025);
+  --color-material-pointer-light: rgba(11, 107, 93, 0.08);
   --color-material-stamp-edge: rgba(255, 255, 255, 0.8);
   --color-material-stamp-glint: rgba(255, 255, 255, 0.85);
   --color-material-stamp-highlight: #f9fcfb;
@@ -1010,6 +1015,7 @@
   --color-material-paper-edge: #303740;
   --color-material-paper-fill: #1d2128;
   --color-material-paper-rule: rgba(241, 238, 232, 0.025);
+  --color-material-pointer-light: rgba(111, 208, 186, 0.07);
   --color-material-stamp-edge: rgba(255, 255, 255, 0.12);
   --color-material-stamp-glint: rgba(255, 255, 255, 0.1);
   --color-material-stamp-highlight: #3a414b;
@@ -4088,6 +4094,7 @@ tr:last-child td {
     --colors-material-stamp-glint: rgba(255, 255, 255, 0.85);
     --colors-material-grain-standard: rgba(0, 0, 0, 0.031);
     --colors-material-grain-figure: rgba(0, 0, 0, 0.016);
+    --colors-material-pointer-light: rgba(11, 107, 93, 0.08);
     --sizes-density-control-sm: var(--sizes-control-sm);
     --sizes-density-control-md: var(--sizes-control-md);
     --sizes-density-control-lg: var(--sizes-control-lg);
@@ -4113,6 +4120,7 @@ tr:last-child td {
     --shadows-stamp: inset 0 1px 0 0 var(--colors-material-stamp-edge), inset 0 -2px 3px 0 var(--colors-material-stamp-press), 0 1px 2px 0 var(--colors-material-stamp-shade);
     --shadows-stamp-small: inset 0 1px 0 0 var(--colors-material-stamp-glint), inset 0 -1px 2px 0 var(--colors-material-stamp-shade), 0 1px 1px 0 var(--colors-material-stamp-shade);
     --shadows-bottom-bar-pill: inset 0 1px 0 0 var(--colors-material-stamp-edge), inset 0 0 0 1px color-mix(in oklab, var(--colors-primary) 18%, transparent), 0 2px 6px -2px var(--colors-material-stamp-shade);
+    --shadows-depth-hover: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 2px 4px 0 rgba(15, 42, 42, 0.07), 0 14px 28px -14px rgba(15, 42, 42, 0.24);
     --spacing-density-control-pad-y: 10px;
     --spacing-density-control-pad-x: 14px;
     --spacing-density-row-pad-y: 12px;
@@ -4138,6 +4146,7 @@ tr:last-child td {
     --gradients-tab-current: linear-gradient(180deg, color-mix(in oklab, var(--colors-text-on-contrast) 32%, transparent), transparent);
     --gradients-stamp-seal: radial-gradient(circle, transparent 0 60%, color-mix(in oklab, currentColor 40%, transparent) 61% 63%, transparent 64%), radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 70%);
     --gradients-stamp-disc: radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 72%);
+    --gradients-pointer-light: radial-gradient(320px circle at var(--light-x, 50%) var(--light-y, 0%), var(--colors-material-pointer-light), color-mix(in oklab, var(--colors-material-pointer-light) 37%, transparent) 40%, transparent 72%);
   }
   :where(.dark, [data-theme='dark']), .theme-dark {
     --colors-primary: var(--colors-dark-primary);
@@ -4255,6 +4264,7 @@ tr:last-child td {
     --colors-material-stamp-glint: rgba(255, 255, 255, 0.1);
     --colors-material-grain-standard: rgba(248, 252, 250, 0.078);
     --colors-material-grain-figure: rgba(248, 252, 250, 0.047);
+    --colors-material-pointer-light: rgba(111, 208, 186, 0.07);
     --shadows-xs: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05);
     --shadows-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2);
     --shadows-raised: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.24);
@@ -4277,6 +4287,7 @@ tr:last-child td {
     --shadows-stamp: inset 0 1px 0 0 var(--colors-material-stamp-edge), inset 0 -2px 3px 0 var(--colors-material-stamp-press), 0 1px 2px 0 var(--colors-material-stamp-shade);
     --shadows-stamp-small: inset 0 1px 0 0 var(--colors-material-stamp-glint), inset 0 -1px 2px 0 var(--colors-material-stamp-shade), 0 1px 1px 0 var(--colors-material-stamp-shade);
     --shadows-bottom-bar-pill: inset 0 1px 0 0 var(--colors-material-stamp-edge), inset 0 0 0 1px color-mix(in oklab, var(--colors-primary) 18%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--colors-material-stamp-shade) 45%, transparent);
+    --shadows-depth-hover: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 2px 4px 0 rgba(0, 0, 0, 0.35), 0 18px 34px -16px rgba(0, 0, 0, 0.7);
     --gradients-sheen: linear-gradient(160deg, color-mix(in oklab, var(--colors-text-on-contrast) 2%, transparent), transparent 50%);
     --gradients-hero: radial-gradient(120% 160% at 0% 0%, color-mix(in oklab, var(--colors-primary) 12%, transparent), transparent 55%), linear-gradient(160deg, color-mix(in oklab, var(--colors-text-on-contrast) 2%, transparent), transparent 50%);
     --gradients-top-bar: linear-gradient(180deg, color-mix(in oklab, var(--colors-surface-card) 60%, transparent), transparent);
@@ -4287,6 +4298,7 @@ tr:last-child td {
     --gradients-tab-current: linear-gradient(180deg, color-mix(in oklab, var(--colors-text-on-contrast) 4%, transparent), transparent);
     --gradients-stamp-seal: radial-gradient(circle, transparent 0 60%, color-mix(in oklab, currentColor 50%, transparent) 61% 63%, transparent 64%), radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 70%);
     --gradients-stamp-disc: radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 72%);
+    --gradients-pointer-light: radial-gradient(320px circle at var(--light-x, 50%) var(--light-y, 0%), var(--colors-material-pointer-light), color-mix(in oklab, var(--colors-material-pointer-light) 37%, transparent) 40%, transparent 72%);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme='light']) {
@@ -4405,6 +4417,7 @@ tr:last-child td {
       --colors-material-stamp-glint: rgba(255, 255, 255, 0.1);
       --colors-material-grain-standard: rgba(248, 252, 250, 0.078);
       --colors-material-grain-figure: rgba(248, 252, 250, 0.047);
+      --colors-material-pointer-light: rgba(111, 208, 186, 0.07);
       --shadows-xs: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05);
       --shadows-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2);
       --shadows-raised: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.24);
@@ -4427,6 +4440,7 @@ tr:last-child td {
       --shadows-stamp: inset 0 1px 0 0 var(--colors-material-stamp-edge), inset 0 -2px 3px 0 var(--colors-material-stamp-press), 0 1px 2px 0 var(--colors-material-stamp-shade);
       --shadows-stamp-small: inset 0 1px 0 0 var(--colors-material-stamp-glint), inset 0 -1px 2px 0 var(--colors-material-stamp-shade), 0 1px 1px 0 var(--colors-material-stamp-shade);
       --shadows-bottom-bar-pill: inset 0 1px 0 0 var(--colors-material-stamp-edge), inset 0 0 0 1px color-mix(in oklab, var(--colors-primary) 18%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--colors-material-stamp-shade) 45%, transparent);
+      --shadows-depth-hover: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 2px 4px 0 rgba(0, 0, 0, 0.35), 0 18px 34px -16px rgba(0, 0, 0, 0.7);
       --gradients-sheen: linear-gradient(160deg, color-mix(in oklab, var(--colors-text-on-contrast) 2%, transparent), transparent 50%);
       --gradients-hero: radial-gradient(120% 160% at 0% 0%, color-mix(in oklab, var(--colors-primary) 12%, transparent), transparent 55%), linear-gradient(160deg, color-mix(in oklab, var(--colors-text-on-contrast) 2%, transparent), transparent 50%);
       --gradients-top-bar: linear-gradient(180deg, color-mix(in oklab, var(--colors-surface-card) 60%, transparent), transparent);
@@ -4437,6 +4451,7 @@ tr:last-child td {
       --gradients-tab-current: linear-gradient(180deg, color-mix(in oklab, var(--colors-text-on-contrast) 4%, transparent), transparent);
       --gradients-stamp-seal: radial-gradient(circle, transparent 0 60%, color-mix(in oklab, currentColor 50%, transparent) 61% 63%, transparent 64%), radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 70%);
       --gradients-stamp-disc: radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 72%);
+      --gradients-pointer-light: radial-gradient(320px circle at var(--light-x, 50%) var(--light-y, 0%), var(--colors-material-pointer-light), color-mix(in oklab, var(--colors-material-pointer-light) 37%, transparent) 40%, transparent 72%);
     }
   }
   [data-density=compact] {
@@ -5994,6 +6009,7 @@ tr:last-child td {
   --color-material-paper-edge: #c8dcd5;
   --color-material-paper-fill: #f8fcfa;
   --color-material-paper-rule: rgba(15, 42, 42, 0.025);
+  --color-material-pointer-light: rgba(11, 107, 93, 0.08);
   --color-material-stamp-edge: rgba(255, 255, 255, 0.8);
   --color-material-stamp-glint: rgba(255, 255, 255, 0.85);
   --color-material-stamp-highlight: #f9fcfb;
@@ -6151,6 +6167,7 @@ tr:last-child td {
   --color-material-paper-edge: #c8dcd5;
   --color-material-paper-fill: #f8fcfa;
   --color-material-paper-rule: rgba(15, 42, 42, 0.025);
+  --color-material-pointer-light: rgba(11, 107, 93, 0.08);
   --color-material-stamp-edge: rgba(255, 255, 255, 0.8);
   --color-material-stamp-glint: rgba(255, 255, 255, 0.85);
   --color-material-stamp-highlight: #f9fcfb;
@@ -8124,7 +8141,7 @@ tr:last-child td {
         <div class="editorial-copy">
           <h3 class="sub-title">Contrast minimums</h3>
           <p class="prose">
-            Legibility is enforced automatically across both themes. Never rely on colour alone to carry meaning.
+            Legibility is enforced automatically across both themes, including text over grained cards at the brightest peak of Home's pointer light. Never rely on colour alone to carry meaning.
           </p>
         </div>
         <div class="contrast-strip">
@@ -8633,7 +8650,7 @@ tr:last-child td {
         <div class="editorial-copy">
           <h3 class="sub-title">Live materials on the website</h3>
           <p class="prose">
-            Marketing pages add slow ambient depth and pointer light around glass materials. None of these movements appear inside the apps or over personal figures.
+            Marketing pages add slow ambient depth and pointer light around glass materials. Inside the apps, only Home's section cards and monthly check-in card add a subtle hovering pointer light over grained surfaces, with no tilt, blur or movement.
           </p>
         </div>
 
@@ -8684,7 +8701,7 @@ tr:last-child td {
             <div class="motion-demo-body">
               <strong class="card-title">Tilt and light hover</strong>
               <figcaption class="swatch-note">
-                Pointer light and up to six degrees of tilt on hover, used on marketing tiles and never on cards holding personal figures.
+                Pointer light and up to six degrees of tilt on hover, used on marketing tiles. Inside the apps, Home's section cards and check-in row take the pointer light alone without tilt or movement.
               </figcaption>
             </div>
           </figure>
@@ -9901,7 +9918,7 @@ tr:last-child td {
               <li>Glass card surfaces on cards holding no figure</li>
               <li>Still textures: the grain, the stamps and lit edges</li>
               <li>Still document pictures</li>
-              <li>Crisp focus rings and quiet hover lights</li>
+              <li>Crisp focus rings and quiet hover lights (Home's section cards and check-in row add a fine-pointer light with no tilt, off under reduced motion while keyboard focus keeps a still corner highlight with no transition)</li>
             </ul>
           </article>
 
@@ -10227,7 +10244,7 @@ tr:last-child td {
             <h3 class="card-title">Axes, estimates and formatting</h3>
             <ul class="plain-list">
               <li>Future estimates use a dashed line with assumptions stated directly beneath; estimates over one year show a shaded range with low and high pound figures in text.</li>
-              <li>Bar axes always start at zero, a zero line is drawn when values cross zero, and there are no logarithmic scales or second vertical axis.</li>
+              <li>Bar axes always start at zero, a zero line is drawn when values cross zero, and there are no logarithmic scales or second vertical axis. Home's net worth trend is the one calm exception: when every month shown is above zero, bars fit the active range from 30% to 100% (or stay flat at 60% for one month or under a 0.5% or £100 spread, appending today's balance if this month has no check-in yet); whenever any month is zero or below, bars fall back to a drawn zero line on an uncropped scale, with quiet baseline dots marking up to three missed months.</li>
               <li>Keep at most six ticks on the horizontal axis, format years in full ("2030") and use three-letter months ("Sep", never "Sept").</li>
               <li>All axis, legend and tooltip figures use fixed-width UK currency formatting, and unknown values show as "Not set" rather than zero.</li>
             </ul>
@@ -11268,6 +11285,17 @@ tr:last-child td {
               The budget's category list became a ledger, with each amount in its own column and a suggestion to link an account set as a paper slip under its row. The monthly check-in moved to teal outline buttons, with a dashed, grey Update until a figure is typed, and its finished state shows the month in brief on a paper slip and net worth on a mint card. Settings lays its data choices out two by two, with both delete actions together below a divider, and gains a compact Motion card. The menu became a card with rounded inner corners: labelled groups, the current page as a raised mint pill, a plain fill on hover, and Settings, Connect AI and Calculators as a two-column set above Sign out. The Budget page dropped the line under its figures that spelt out how left over is worked out; the headline's tip says it.
             </p>
             <!-- Provenance: STYLE-GUIDE 14 (W4, 3 Dec 2026); PRODUCTION-PLAN W4; prototype 08bdad7c5 prototype-r4.css sections 2, 6, 7, 8, 10 -->
+          </article>
+
+          <article class="timeline-entry">
+            <div class="timeline-head">
+              <span class="pill num">3 December 2026</span>
+              <h3 class="card-title">Home net worth trend and fine-pointer light</h3>
+            </div>
+            <p class="prose">
+              Home's net worth trend fits positive monthly runs cleanly between 30% and 100% height (holding a calm 60% line when nearly flat or showing one month, marking up to three missed months with quiet baseline dots, and appending today's balance when this month has no check-in yet), while dropping back to a drawn zero line on an uncropped scale whenever any month reaches zero or below. Home's section cards and check-in row also gain a gentle radial pointer light on hovering mice and trackpads, turning off under reduced motion while keyboard focus keeps a steady corner highlight.
+            </p>
+            <!-- Provenance: STYLE-GUIDE 2.7, 11.1, 14 (W2, 3 Dec 2026); UX-GUIDELINES C6, AT3; data-viz.md -->
           </article>
         </div>
       </div>
