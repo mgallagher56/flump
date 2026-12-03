@@ -730,19 +730,24 @@ describe("all FigureWorking builders beside real engine functions", () => {
     expect(dateFmt.text).toContain(page.debtFreeDate);
     expect(dateFmt.text).toContain("minimum payments");
 
-    // Without totalDebt, selectDebtPage's total is payoffBalance (excludes overdrawn current), so working must match it
-    const withoutPictureTotal = selectDebtPage({
+    // No working from the calculation that made the total: no working at all (Law 16). The page
+    // never rebuilds one from raw accounts or from its own debts.
+    const withoutPictureWorking = selectDebtPage({
       debts: [{ id: "d1", name: "Card", type: "credit_card", balance: 1000, minimumPayment: 30 }],
       accounts: [
         { id: "d1", name: "Card", type: "Credit Card", balance: -1000 },
         { id: "c1", name: "Current", type: "Current", balance: -200 },
       ],
+      totalDebt: 1200,
     });
-    expect(withoutPictureTotal.totalDebt).toBe(1000);
-    const noOverdrawnFmt = expectSumMatches(withoutPictureTotal.workings.totalDebt, 1000);
-    expect(noOverdrawnFmt.text).toBe(
-      "£1,000 Card = £1,000 you owe in total. Student loans and mortgages are left out.",
-    );
+    expect(withoutPictureWorking.totalDebt).toBe(1200);
+    expect(withoutPictureWorking.workings.totalDebt).toBeNull();
+    expect(
+      selectDebtPage({
+        debts: [{ id: "d1", name: "Card", type: "credit_card", balance: 1000, minimumPayment: 30 }],
+        accounts: [],
+      }).workings.totalDebt,
+    ).toBeNull();
 
     // Minimums working matches monthlyMinimumTotal when minimumPayment is undefined (Nit 17)
     const missingMinWorking = buildDebtMinimumsWorking({

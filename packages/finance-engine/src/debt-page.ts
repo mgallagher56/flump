@@ -7,11 +7,7 @@ import {
 import type { FigureWorking } from "./figure-working.js";
 import { type Figure, isFigureKnown } from "./picture/figure.js";
 import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
-import {
-  buildConsumerDebtWorking,
-  selectConsumerDebtTotal,
-  selectDebtTotals,
-} from "./picture/selectors/portfolio-totals.js";
+import { selectConsumerDebtTotal, selectDebtTotals } from "./picture/selectors/portfolio-totals.js";
 import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
 import type {
   AvalancheVsSnowballComparison,
@@ -93,7 +89,8 @@ export interface DebtPageFigures {
   promoRevertAssumed: PromoRevertAssumption[];
   /** Explained-figure workings built from the same debt calculation. */
   workings: {
-    totalDebt: FigureWorking;
+    /** Null when the picture passed no working for its total (Law 16). */
+    totalDebt: FigureWorking | null;
     debtFreeDate: FigureWorking;
     monthlyMinimumTotal: FigureWorking;
   };
@@ -119,27 +116,6 @@ export interface DebtPageInput {
   totalDebtWorking?: FigureWorking | null;
 }
 
-function buildPayoffBalanceWorking(
-  debts: readonly Pick<DebtItem, "id" | "name" | "balance" | "balanceGbp">[],
-  total: number,
-): FigureWorking {
-  return {
-    kind: "sum",
-    figureLabel: "total you owe",
-    parts: debts
-      .map((d) => ({
-        labelKey: d.id,
-        label: d.name,
-        sign: "+" as const,
-        amount: Math.abs(d.balance ?? d.balanceGbp ?? 0),
-      }))
-      .filter((part) => part.amount > 0),
-    total: Math.abs(total),
-    resultLabel: "you owe in total",
-    notes: ["Student loans and mortgages are left out."],
-  };
-}
-
 export function selectDebtPage({
   debts,
   accounts,
@@ -155,22 +131,11 @@ export function selectDebtPage({
   const payoffAchievable = saved.payoffAchievable !== false;
   const promoRevertAssumed = saved.promoRevertAssumed ?? [];
 
-  let resolvedTotalDebtWorking: FigureWorking;
-  if (totalDebtWorking) {
-    resolvedTotalDebtWorking = { ...totalDebtWorking, figureLabel: "total you owe" };
-  } else if (totalDebt != null && Array.isArray(accounts) && accounts.length > 0) {
-    const fromSnapshot = buildConsumerDebtWorking(
-      new PortfolioSnapshot(accounts as RawAccount[], []),
-      "total you owe",
-    );
-    if (fromSnapshot?.kind === "sum" && Math.abs(fromSnapshot.total - resolvedTotalDebt) <= 0.015) {
-      resolvedTotalDebtWorking = fromSnapshot;
-    } else {
-      resolvedTotalDebtWorking = buildPayoffBalanceWorking(debts, resolvedTotalDebt);
-    }
-  } else {
-    resolvedTotalDebtWorking = buildPayoffBalanceWorking(debts, resolvedTotalDebt);
-  }
+  // Law 16: the working comes only from the calculation that produced `totalDebt`. Without one,
+  // no working is shown; the page never rebuilds a sentence from raw accounts or its own debts.
+  const resolvedTotalDebtWorking: FigureWorking | null = totalDebtWorking
+    ? { ...totalDebtWorking, figureLabel: "total you owe" }
+    : null;
 
   return {
     hasDebts: debts.length > 0,
