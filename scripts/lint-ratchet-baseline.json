@@ -3224,7 +3224,7 @@
     "scripts/check-dependency-versions.test.ts": 1,
     "scripts/check-json-duplicate-keys.ts": 1,
     "scripts/check-launch-placeholders.test.ts": 1,
-    "scripts/check-lint-ratchet.ts": 2,
+    "scripts/check-lint-ratchet.ts": 1,
     "scripts/check-marketing-weight.test.ts": 1,
     "scripts/check-marketing-weight.ts": 5,
     "scripts/check-mobile-bundle.ts": 1,
