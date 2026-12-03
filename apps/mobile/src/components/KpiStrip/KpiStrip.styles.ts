@@ -22,7 +22,7 @@ export function stacks(theme: Theme, fontScale: number): boolean {
 export function skeletonHeights(theme: Theme, fontScale: number) {
   const scale = theme.textScale === 1 ? fontScale : theme.textScale;
   return {
-    label: theme.textStyles["label.md"].lineHeight * scale,
+    label: theme.textStyles["label.sm"].lineHeight * scale,
     // The KPI figure's line at web's phone step (Money's `kpiStep`), at this text size.
     figure: ((kpiStep(theme).lineHeight as number) / theme.textScale) * scale,
     caption: theme.textStyles["body.sm"].lineHeight * scale,

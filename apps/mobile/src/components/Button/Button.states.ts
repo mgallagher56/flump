@@ -7,6 +7,13 @@ export const buttonStates = {
   outline: { label: "Add an account", variant: "outline" },
   ghost: { label: "Not now", variant: "ghost" },
   link: { label: "Read the privacy notice", variant: "link", accessibilityRole: "link" },
+  /** A link in running text (Accounts' "See how it has changed"), web's basisLink. */
+  inlineLink: {
+    label: "See how it has changed",
+    variant: "link",
+    size: "inline",
+    accessibilityRole: "link",
+  },
   danger: { label: "Delete account", variant: "danger" },
   dangerSubtle: { label: "Remove", variant: "dangerSubtle" },
   small: { label: "Edit", size: "sm" },

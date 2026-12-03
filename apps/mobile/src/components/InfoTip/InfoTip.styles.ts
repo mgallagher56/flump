@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
+import { ICON_SIZES, MAX_ICON_SCALE } from "../Icon/Icon.styles";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -7,15 +8,21 @@ export const createStyles = (theme: Theme) =>
       alignSelf: "stretch",
       gap: theme.spacing["2"],
     },
+    // Web's KPI label row (KpiCard.styles kpiLabel): the "i" right after the label's words, not
+    // pushed to the far edge; the label wraps before the "i" moves.
     row: {
       flexDirection: "row",
       alignItems: "center",
-      gap: theme.spacing["1"],
+      gap: theme.spacing["2"],
     },
     labelSlot: {
-      flex: 1,
+      flexShrink: 1,
       minWidth: 0,
     },
+    // Beside a label the "i" takes only its glyph's width in the row, so a short label beside it
+    // stays on one line in a half-width card; its 48 point target reaches back over the gap and
+    // the label's end, the glyph drawn at the target's trailing edge.
+    rowTrigger: { alignItems: "flex-end" },
     trigger: {
       alignSelf: "flex-start",
       alignItems: "center",
@@ -31,3 +38,13 @@ export const createStyles = (theme: Theme) =>
       padding: theme.spacing["3"],
     },
   });
+
+/**
+ * How far the "i" beside a label reaches back over it: its 48 point target less the glyph's width
+ * at this text size (Icon grows the glyph with the text, up to twice), so the row keeps only the
+ * glyph's width and the glyph never overlaps the words.
+ */
+export function rowTriggerOverlap(theme: Theme, textScale: number): { marginLeft: number } {
+  const glyph = Math.round(ICON_SIZES.sm * Math.min(Math.max(textScale, 1), MAX_ICON_SCALE));
+  return { marginLeft: Math.min(0, glyph - theme.sizes["control.lg"]) };
+}

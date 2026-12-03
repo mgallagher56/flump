@@ -124,7 +124,9 @@ function KpiCard({
   const spoken = [label, figure, caption, note].filter(Boolean).join(", ");
   const labelNode = (
     <Text
-      textStyle="label.md"
+      // Web's KPI label size (KpiCard.styles kpiLabel), so "Paying each month" and its "i" share
+      // one line in a half-width card.
+      textStyle="label.sm"
       color="onCardSecondary"
       {...(explain
         ? {

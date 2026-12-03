@@ -1,5 +1,5 @@
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { Linking, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { HOMEOWNER, personaHousehold, RENTER } from "../../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
@@ -126,7 +126,25 @@ describe("Accounts", () => {
     for (const r of rows) {
       expect(screen.getByTestId(`${r.props.testID}-tile`, hidden)).toBeTruthy();
       expect(screen.queryByTestId(`${r.props.testID}-tile`)).toBeNull();
+      // Web's Accounts rows carry no chevron (device check, M1 step 5).
+      expect(screen.queryByTestId(`${r.props.testID}-chevron`, hidden)).toBeNull();
     }
+    // Web's netWorthAfter: the basis line and the history link share one wrapping row, both in
+    // the inline link style, then the check-in, 8 points under them.
+    const links = screen.getByTestId("accounts-links");
+    expect(StyleSheet.flatten(links.props.style)).toMatchObject({
+      flexDirection: "row",
+      flexWrap: "wrap",
+      columnGap: 16,
+    });
+    expect(within(links).getByTestId("accounts-basis-line")).toBeTruthy();
+    expect(within(links).getByTestId("accounts-view-history")).toBeTruthy();
+    expect(
+      StyleSheet.flatten(screen.getByText("See how it has changed").props.style),
+    ).toMatchObject({ fontSize: 14, fontWeight: "400", textDecorationLine: "underline" });
+    expect(StyleSheet.flatten(screen.getByTestId("accounts-after-hero").props.style)).toMatchObject(
+      { gap: 8 },
+    );
   });
 
   it("with no accounts: web's line over the empty state, whose button is the one way to add", async () => {

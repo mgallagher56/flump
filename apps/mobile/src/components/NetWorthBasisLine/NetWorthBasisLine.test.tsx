@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { NetWorthBasisLine, type NetWorthBasisLineProps } from "./NetWorthBasisLine";
@@ -22,6 +23,24 @@ async function line(
 }
 
 describe("NetWorthBasisLine", () => {
+  it("its link follows the sentence inline when both fit, in web's small underlined link style", async () => {
+    // Device check (M1 step 5): "Change what counts" sat on its own line under the sentence.
+    const view = await render(
+      <ThemeProvider scheme="light">
+        <NetWorthBasisLine {...netWorthBasisLineStates.studentLoan} testID="basis" />
+      </ThemeProvider>,
+    );
+    expect(StyleSheet.flatten(view.getByTestId("basis").props.style)).toMatchObject({
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+    });
+    expect(StyleSheet.flatten(view.getByText("Change what counts").props.style)).toMatchObject({
+      fontSize: 14,
+      fontWeight: "400",
+      textDecorationLine: "underline",
+    });
+  });
   it.each([
     [["studentLoan"], "Not counting your student loan."],
     [["property", "mortgage"], "Not counting your property or mortgage."],

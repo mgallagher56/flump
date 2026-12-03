@@ -12,8 +12,12 @@ export type ButtonVariant =
   | "link"
   | "danger"
   | "dangerSubtle";
-/** The web sizes, less the deprecated `icon`. Every size is at least 48 high on a phone. */
-export type ButtonSize = "sm" | "md" | "lg";
+/**
+ * The web sizes, less the deprecated `icon`, and `inline`: a link in running text, web's
+ * `basisLink` (NetWorthBasisLine.styles, body.sm, regular weight, underlined, on the text edge).
+ * Every size is at least 48 high on a phone.
+ */
+export type ButtonSize = "sm" | "md" | "lg" | "inline";
 
 interface VariantColours {
   /** `null` is no fill. */
@@ -93,6 +97,7 @@ export const SIZE_TEXT: Record<ButtonSize, FixedTextStyleKey> = {
   sm: "label.md",
   md: "body.md",
   lg: "body.lg",
+  inline: "body.sm",
 };
 
 /** How far a pressed button dims on iOS. */
@@ -145,6 +150,8 @@ export const createStyles = (theme: Theme) => {
       minHeight: theme.sizes["control.lg"] + theme.spacing["2"],
     },
     link: { paddingHorizontal: theme.spacing["1"], alignSelf: "flex-start" },
+    // On the text edge, as web's inline link: no padding beside the words.
+    inline: { paddingHorizontal: theme.spacing["0"] },
     // The redesign's medium depth (spec 2.5): the filled primary's lit edge and drop, and the
     // outline and secondary buttons' lit edge (web's app-look.css gives both the outline shadow).
     primaryShadow: { boxShadow: theme.shadows.buttonPrimary },
@@ -158,5 +165,7 @@ export const createStyles = (theme: Theme) => {
     label: { fontWeight: "700", textAlign: "center" },
     // A link's words line up on the left when they wrap, as the links listed beside it (200% text).
     linkLabel: { textDecorationLine: "underline", textAlign: "left" },
+    // Web's inline link keeps the running text's weight.
+    inlineLabel: { fontWeight: "400" },
   });
 };

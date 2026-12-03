@@ -68,6 +68,9 @@ describe("KpiStrip", () => {
     // Web's KPI value on a phone: numeric.kpi stepped to 2xl, 24 on a 28.8 line, weight 600
     // (device check, M1 step 5: the figure drew at 18).
     expect(textOf("£125")).toMatchObject({ fontSize: 24, lineHeight: 28.8, fontWeight: "600" });
+    // The label at web's KPI label size, label.sm: 12 on 16.8 (device check, M1 step 5: labels
+    // wrapped beside their i on Cards and loans).
+    expect(textOf("What you owe")).toMatchObject({ fontSize: 12, lineHeight: 16.8 });
     expect(textOf("£125").fontVariant).toEqual(["tabular-nums"]);
     expect(screen.queryByTestId("kpi-strip-prompt")).toBeNull();
   });

@@ -218,4 +218,25 @@ describe("OptionList", () => {
   it.each(Object.entries(optionListStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<OptionList {...props} />);
   });
+  it("labelHidden: the group is still named for a screen reader, its name not shown", async () => {
+    // Web's Mortgage tabs carry aria-label="Property type" with no visible label.
+    await render(
+      <ThemeProvider scheme="light">
+        <OptionList {...optionListStates.segmented} testID="tabs" />
+      </ThemeProvider>,
+    );
+    const group = screen.getByTestId("tabs");
+    expect([group.props.accessibilityRole, group.props.accessibilityLabel]).toEqual([
+      "radiogroup",
+      "Property type",
+    ]);
+    // Still on screen for a screen reader to read, in web's visually hidden box: not shown.
+    expect(screen.getByText("Property type")).toBeOnTheScreen();
+    expect(StyleSheet.flatten(screen.getByTestId("tabs-label").props.style)).toMatchObject({
+      position: "absolute",
+      width: 1,
+      height: 1,
+      overflow: "hidden",
+    });
+  });
 });

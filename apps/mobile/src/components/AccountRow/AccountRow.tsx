@@ -25,6 +25,11 @@ export interface AccountRowProps {
    * nothing can be changed), the row is read-only: no link and no chevron.
    */
   onPress?: () => void;
+  /**
+   * The chevron after the balance on a row that opens something. Web's Accounts list draws none
+   * (its rows link by the name), so Accounts turns it off; the Debt list keeps it (C1).
+   */
+  chevron?: boolean;
   /** What a screen reader hears after the row, saying where it goes ("Opens the edit form"). */
   accessibilityHint?: string;
   testID?: string;
@@ -43,6 +48,7 @@ export function AccountRow({
   note,
   tile,
   onPress,
+  chevron = true,
   accessibilityHint,
   testID,
 }: AccountRowProps) {
@@ -100,7 +106,9 @@ export function AccountRow({
       onPress={onPress}
     >
       {content}
-      <Icon name="chevron-right" size="sm" />
+      {chevron ? (
+        <Icon name="chevron-right" size="sm" testID={testID && `${testID}-chevron`} />
+      ) : null}
     </Pressable>
   );
 }
