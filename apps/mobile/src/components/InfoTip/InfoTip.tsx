@@ -1,11 +1,12 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
 import { pressedStyle } from "../Button/Button.styles";
 import { Icon } from "../Icon";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
-import { createStyles } from "./InfoTip.styles";
+import { createStyles, rowTriggerOverlap } from "./InfoTip.styles";
 
 export interface InfoTipProps {
   /** What the tip explains, used for the default trigger label `About {term}`. */
@@ -36,6 +37,7 @@ export function InfoTip({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [open, setOpen] = useState(initiallyOpen);
+  const textScale = useTextScale();
 
   const toggle = () => {
     const next = !open;
@@ -49,7 +51,11 @@ export function InfoTip({
       accessibilityLabel={label ?? `About ${term}`}
       accessibilityState={{ expanded: open }}
       android_ripple={{ color: theme.colors["surface.subtle"] }}
-      style={({ pressed }) => [styles.trigger, pressedStyle(pressed, Platform.OS)]}
+      style={({ pressed }) => [
+        styles.trigger,
+        children ? [styles.rowTrigger, rowTriggerOverlap(theme, textScale)] : null,
+        pressedStyle(pressed, Platform.OS),
+      ]}
       testID={testID ? `${testID}-trigger` : undefined}
       onPress={toggle}
     >

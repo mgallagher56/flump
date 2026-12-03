@@ -57,7 +57,7 @@ export function NetWorthBasisLine({
         <Button
           label={missingHome ? HOME.addEstimate : HOME.changeWhatCounts}
           variant="link"
-          size="sm"
+          size="inline"
           accessibilityRole="link"
           testID={`${testID}-action`}
           onPress={missingHome ? (onAddEstimate ?? (() => {})) : onChangeWhatCounts}

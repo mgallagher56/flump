@@ -181,6 +181,8 @@ function Body({
       balance={r.balance}
       note={r.belowZeroToCheck ? ACCOUNTS.belowZeroToCheck : null}
       testID={`account-row-${r.id}`}
+      // Web's Accounts rows carry no chevron: the row opens the account page all the same.
+      chevron={false}
       onPress={() => onOpenAccount(r.id)}
     />
   );
@@ -198,27 +200,34 @@ function Body({
         )}
       </View>
       <HeroFigure label={ACCOUNTS.heroLabel} value={list.netWorth} testID="accounts-hero" />
-      <NetWorthBasisLine
-        leftOut={list.leftOut}
-        alwaysShowLink
-        choicesAvailable={list.choicesAvailable}
-        onChangeWhatCounts={onChangeWhatCounts}
-        onAddEstimate={offline ? undefined : onAddEstimate}
-        testID="accounts-basis-line"
-      />
-      <Button
-        label={ACCOUNTS.seeHowItHasChanged}
-        variant="link"
-        accessibilityRole="link"
-        testID="accounts-view-history"
-        onPress={onOpenHistory}
-      />
-      <Button
-        label={ACCOUNTS.startCheckIn}
-        variant="outline"
-        testID="accounts-open-check-in"
-        onPress={onOpenCheckIn}
-      />
+      {/* Web's netWorthAfter: the basis line and the history link side by side when they fit,
+          in one inline link style, then the check-in button, close together under the hero. */}
+      <View style={styles.afterHero} testID="accounts-after-hero">
+        <View style={styles.links} testID="accounts-links">
+          <NetWorthBasisLine
+            leftOut={list.leftOut}
+            alwaysShowLink
+            choicesAvailable={list.choicesAvailable}
+            onChangeWhatCounts={onChangeWhatCounts}
+            onAddEstimate={offline ? undefined : onAddEstimate}
+            testID="accounts-basis-line"
+          />
+          <Button
+            label={ACCOUNTS.seeHowItHasChanged}
+            variant="link"
+            size="inline"
+            accessibilityRole="link"
+            testID="accounts-view-history"
+            onPress={onOpenHistory}
+          />
+        </View>
+        <Button
+          label={ACCOUNTS.startCheckIn}
+          variant="outline"
+          testID="accounts-open-check-in"
+          onPress={onOpenCheckIn}
+        />
+      </View>
       {list.own.length > 0 ? (
         <AccountGroup
           title={ACCOUNTS.ownTitle}

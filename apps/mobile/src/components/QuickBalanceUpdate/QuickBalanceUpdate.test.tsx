@@ -1,6 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { QuickBalanceUpdate } from "./QuickBalanceUpdate";
@@ -147,5 +147,11 @@ describe("QuickBalanceUpdate below zero", () => {
     await fireEvent.changeText(field(), "-40");
     await fireEvent.press(screen.getByTestId("quick-balance-save"));
     expect(onSaveOwed).not.toHaveBeenCalled();
+  });
+  it("Update balance sits at its words' width, as the prototype, not across the page", async () => {
+    await render(ui());
+    expect(StyleSheet.flatten(screen.getByTestId("quick-balance-open").props.style)).toMatchObject({
+      alignSelf: "flex-start",
+    });
   });
 });

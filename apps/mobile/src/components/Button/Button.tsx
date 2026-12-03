@@ -75,6 +75,7 @@ export function Button({
         styles.label,
         { color: pressed ? pressedLabel : labelColour },
         variant === "link" ? styles.linkLabel : null,
+        size === "inline" ? styles.inlineLabel : null,
       ]}
     >
       {label}
@@ -95,6 +96,7 @@ export function Button({
         styles.base,
         styles[size],
         variant === "link" ? styles.link : null,
+        size === "inline" ? styles.inline : null,
         {
           backgroundColor: colours.fill ? theme.colors[colours.fill] : "transparent",
           borderColor: colours.edge ? theme.colors[colours.edge] : "transparent",

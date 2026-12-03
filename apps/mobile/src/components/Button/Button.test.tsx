@@ -259,4 +259,21 @@ describe("Button", () => {
   it.each(Object.entries(buttonStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<Button {...props} />);
   });
+  it("inline: a link in running text as web's basisLink, body.sm at regular weight, underlined, on the text edge, still 48 high", async () => {
+    // Device check (M1 step 5): Accounts' links were bold label.md, larger than the prototype's.
+    await render(
+      <ThemeProvider scheme="light">
+        <Button label="Change what counts" variant="link" size="inline" accessibilityRole="link" />
+      </ThemeProvider>,
+    );
+    expect(labelOf("Change what counts")).toMatchObject({
+      fontSize: 14,
+      fontWeight: "400",
+      textDecorationLine: "underline",
+    });
+    const box = StyleSheet.flatten(
+      screen.getByRole("link", { name: "Change what counts" }).props.style,
+    ) as ViewStyle;
+    expect(box).toMatchObject({ paddingHorizontal: 0, minHeight: 48, minWidth: 48 });
+  });
 });

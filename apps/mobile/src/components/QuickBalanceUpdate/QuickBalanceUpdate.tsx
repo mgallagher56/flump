@@ -69,6 +69,8 @@ export function QuickBalanceUpdate({
         label={owed ? QUICK_BALANCE.openOwed : QUICK_BALANCE.openBalance}
         variant="outline"
         size="sm"
+        // At its words' width, as the prototype's outline button, not across the page.
+        style={styles.open}
         testID={`${testID}-open`}
         onPress={() => {
           setValue(current);
