@@ -834,7 +834,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         id: "inv",
         name: "Stocks ISA",
         type: "Investment",
-        accountSubtype: "stocks_shares_isa",
+        accountSubtype: "stocks_and_shares_isa",
         balance: 30000,
       },
     ];
@@ -862,11 +862,14 @@ describe("all FigureWorking builders beside real engine functions", () => {
     if (!interest) return;
     expect(interest.accountsCounted).toBe(2);
     const iFmt = expectSumMatches(interest.working, interest.total);
-    expect(iFmt.text).toContain("Cash ISA");
-    expect(iFmt.text).toContain("Easy access");
-    expect(iFmt.text).toContain("tax-free");
+    // F3: the split note uses the parts as shown above it (pence here, as 909 + 202 is not the
+    // £1,112 total), never a remainder worked in whole pounds (£203).
+    expect(iFmt.text).toBe(
+      "£909.22 Cash ISA + £202.41 Easy access = £1,111.63 over the next 12 months. Assumes each rate stays the same and monthly savings go in at the end of the month. £909.22 is tax-free ISA interest and £202.41 is outside an ISA before tax.",
+    );
 
-    // When ISA interest rounds to £0 (e.g. £5 at 4% = ~£0.20), never print "£0 is tax-free ISA interest"
+    // F6: ISA interest under 50p (£5 at 4% = £0.20) is shown in pence, never as a bare "£0 Tiny
+    // ISA", and keeps its tax-free note. 4,000 x 3.6% = 144; 0.20 + 144.00 = 144.20.
     const tinyIsaInterest = estimateSavingsInterestNext12Months([
       { name: "Tiny ISA", type: "Saving", accountSubtype: "cash_isa", balance: 5, interestRate: 4 },
       { name: "Easy access", type: "Saving", balance: 4000, interestRate: 3.6 },
@@ -874,9 +877,17 @@ describe("all FigureWorking builders beside real engine functions", () => {
     expect(tinyIsaInterest).not.toBeNull();
     if (tinyIsaInterest) {
       const tinyText = expectSumMatches(tinyIsaInterest.working, tinyIsaInterest.total).text;
-      expect(tinyText).not.toContain("£0 is tax-free ISA interest");
-      expect(tinyText).toContain("Figures are before tax");
+      expect(tinyText).toBe(
+        "£0.20 Tiny ISA + £144.00 Easy access = £144.20 over the next 12 months. Assumes each rate stays the same and monthly savings go in at the end of the month. £0.20 is tax-free ISA interest and £144.00 is outside an ISA before tax.",
+      );
     }
+    // One tiny ISA alone still says its interest is tax-free.
+    const oneTinyIsa = estimateSavingsInterestNext12Months([
+      { name: "Tiny ISA", type: "Saving", accountSubtype: "cash_isa", balance: 5, interestRate: 4 },
+    ]);
+    expect(formatFigureWorking(oneTinyIsa?.working ?? ({} as FigureWorking)).text).toContain(
+      "Interest in an ISA is tax-free.",
+    );
 
     const isa = selectIsaAllowanceDetails(rawAccounts, new Date(2026, 10, 15));
     expect(isa.used).toBe(4000);
