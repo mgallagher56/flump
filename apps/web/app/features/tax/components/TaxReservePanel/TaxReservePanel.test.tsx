@@ -1,13 +1,13 @@
 import { calculateUKTax } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { taxRecordsFixture, taxResultFixture } from "../../__fixtures__/taxRecords";
 import { TaxReservePanel } from "./TaxReservePanel";
 
 const setup = (
   totalIncome = 60_000,
-  payeSalary: number | null = 52000,
+  payeSalary: number | null = 52_000,
   records = taxResultFixture,
 ) => {
   const props = {
@@ -63,7 +63,7 @@ describe("TaxReservePanel", () => {
           taxYear="2026/27"
           result={taxResultFixture}
           totalIncome={60_000}
-          payeSalary={52000}
+          payeSalary={52_000}
           rentalShares={[{ accountId: "p1", name: "Flat 2", sharePercent: 50 }]}
           saving={false}
           onPayeSalaryChange={vi.fn()}
@@ -100,10 +100,10 @@ describe("TaxReservePanel", () => {
           notes: null,
         },
       ],
-      120000,
+      120_000,
       100,
     );
-    setup(122_000, 120000, result);
+    setup(122_000, 120_000, result);
     const value = (label: string) =>
       Array.from(document.querySelectorAll("dt")).find((d) => d.textContent === label)
         ?.nextElementSibling?.textContent;
@@ -136,11 +136,11 @@ describe("TaxReservePanel", () => {
     const result = calculateUKTax(
       "2026/27",
       [rec("rental_income", 3000), rec("mortgage_interest", 3000)],
-      13000,
+      13_000,
       100,
       { region: "SCOTLAND" },
     );
-    const { container } = setup(16_000, 13000, result);
+    const { container } = setup(16_000, 13_000, result);
     expect(
       screen.getByText(
         "The mortgage interest credit is more than the tax on your rent, so this estimate expects £30 of PAYE tax to be repaid.",
@@ -169,11 +169,11 @@ describe("TaxReservePanel", () => {
     });
     const result = calculateUKTax(
       "2026/27",
-      [rec("self_employed_income", 42000), rec("office_costs", 2000)],
-      60000,
+      [rec("self_employed_income", 42_000), rec("office_costs", 2000)],
+      60_000,
       100,
     );
-    setup(100_000, 60000, result);
+    setup(100_000, 60_000, result);
     expect(
       screen.getByText(
         "Class 4 is £549, not £1,646, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £3,016 of Class 1 at the main rate on the salary above, from one job.",
@@ -187,9 +187,9 @@ describe("TaxReservePanel", () => {
     // The fixture's profit is about 20,000. With a 20,000 salary, Class 1 at 8% is 594.40 and
     // Step 4 is 2,262 - 594.40 = 1,667.60, more than 594.40 plus the Class 4 at 6% (about 450):
     // Case 1, a maximum of 1,667.60 that the Class 4 is under.
-    const result = calculateUKTax("2026/27", taxRecordsFixture, 20000, 50);
+    const result = calculateUKTax("2026/27", taxRecordsFixture, 20_000, 50);
     expect(result.class4AnnualMaximumApplied).toBe(false);
-    setup(45_000, 20000, result);
+    setup(45_000, 20_000, result);
     expect(screen.queryByText(/yearly maximum/)).toBeNull();
   });
 
@@ -217,7 +217,7 @@ describe("TaxReservePanel", () => {
     const result = calculateUKTax(
       year,
       [
-        rec("rental_income", 18000),
+        rec("rental_income", 18_000),
         rec("repairs_maintenance", 2000),
         rec("mortgage_interest", 5000),
       ],
@@ -254,10 +254,10 @@ describe("TaxReservePanel", () => {
         rec("repairs_maintenance", 100),
         rec("finance_costs_brought_forward", 500),
       ],
-      30000,
+      30_000,
       100,
     );
-    setup(30_900, 30000, result);
+    setup(30_900, 30_000, result);
     expect(
       screen.getByText(
         "This estimate uses the £1,000 property allowance, so finance costs brought forward are not used this year.",

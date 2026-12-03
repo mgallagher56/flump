@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { monthlyPayParts, TakeHomeBreakdown } from "./TakeHomeBreakdown";
 
 const base = {
-  salary: 45000,
+  salary: 45_000,
   incomeTax: 6486,
   nationalInsurance: 2594,
   pension: 2250,

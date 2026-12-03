@@ -2,14 +2,14 @@ import { resolveAccountSharePercent } from "./joint-share.js";
 import {
   allocatePersonalAllowance,
   allowanceGoesToOtherIncomeFirst,
-  type PersonalAllowanceAllocation,
 } from "./personal-allowance-allocation.js";
+import type { PersonalAllowanceAllocation } from "./personal-allowance-allocation.js";
 import {
   calculatePropertyProfit,
   calculateSelfAssessmentPayments,
   calculateTradingProfit,
-  type SelfAssessmentPayments,
 } from "./uk-self-assessment.js";
+import type { SelfAssessmentPayments } from "./uk-self-assessment.js";
 import {
   calculateClass1AtMainRate,
   calculateClass4AnnualMaximum,
@@ -22,9 +22,8 @@ import {
   propertyRatesFor,
   resolveUkTaxYear,
   roundPence,
-  type UkIncomeRates,
-  type UkTaxYearRules,
 } from "./uk-tax-year.js";
+import type { UkIncomeRates, UkTaxYearRules } from "./uk-tax-year.js";
 
 export type TaxSource = "paye" | "self-employed" | "rental" | "savings";
 
@@ -84,7 +83,7 @@ export interface UserProfile {
   rentalIncomeMonthly: number | string | null;
   hasMortgage: boolean;
   propertyOwnershipShare: number | string;
-  setupChecklistCompletedSteps: string[];
+  setupChecklistCompletedSteps: Array<string>;
 }
 
 /**
@@ -189,13 +188,20 @@ export const ALL_TAX_CATEGORIES = [
 ];
 
 export function getCategoriesForSource(source: TaxSource, type?: "income" | "expense") {
-  let list: { id: string; name: string; type: "income" | "expense" }[] = [];
-  if (source === "rental") list = RENTAL_CATEGORIES;
-  else if (source === "self-employed") list = SELF_EMPLOYED_CATEGORIES;
-  else if (source === "paye") list = PAYE_CATEGORIES;
-  else if (source === "savings") list = SAVINGS_CATEGORIES;
+  let list: Array<{ id: string; name: string; type: "income" | "expense" }> = [];
+  if (source === "rental") {
+    list = RENTAL_CATEGORIES;
+  } else if (source === "self-employed") {
+    list = SELF_EMPLOYED_CATEGORIES;
+  } else if (source === "paye") {
+    list = PAYE_CATEGORIES;
+  } else if (source === "savings") {
+    list = SAVINGS_CATEGORIES;
+  }
 
-  if (type) return list.filter((c) => c.type === type);
+  if (type) {
+    return list.filter((c) => c.type === type);
+  }
   return list;
 }
 
@@ -205,7 +211,9 @@ export function getCategoriesForSource(source: TaxSource, type?: "income" | "exp
  * so existing callers that pass full timestamps keep working.
  */
 export function getTaxYearForDate(dateStr: string): string {
-  if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) return getUkTaxYearForDate(dateStr);
+  if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) {
+    return getUkTaxYearForDate(dateStr);
+  }
   const date = new Date(dateStr);
   const pad = (n: number) => String(n).padStart(2, "0");
   return getUkTaxYearForDate(
@@ -248,7 +256,9 @@ export function getAnnualRecordEndDate(dateStr: string): string {
 export function getPreviousTaxYear(taxYear: string): string {
   const parts = taxYear.split("/");
   const startYear = Number.parseInt(parts[0] || "0", 10);
-  if (Number.isNaN(startYear)) return taxYear;
+  if (Number.isNaN(startYear)) {
+    return taxYear;
+  }
   const prevStart = startYear - 1;
   return `${prevStart}/${startYear.toString().slice(-2)}`;
 }
@@ -256,7 +266,9 @@ export function getPreviousTaxYear(taxYear: string): string {
 export function getNextTaxYear(taxYear: string): string {
   const parts = taxYear.split("/");
   const startYear = Number.parseInt(parts[0] || "0", 10);
-  if (Number.isNaN(startYear)) return taxYear;
+  if (Number.isNaN(startYear)) {
+    return taxYear;
+  }
   const nextStart = startYear + 1;
   return `${nextStart}/${(nextStart + 1).toString().slice(-2)}`;
 }
@@ -264,10 +276,10 @@ export function getNextTaxYear(taxYear: string): string {
 // Generate the 12 calendar months YYYY-MM for a tax year YYYY/YY. Record values are bucketed
 // by calendar month; a record dated 1-5 April is bucketed into March (getRecordBucketMonth),
 // so it counts in the year getTaxYearForRecordDate files it under.
-export function getMonthsForTaxYear(taxYear: string): string[] {
+export function getMonthsForTaxYear(taxYear: string): Array<string> {
   const parts = taxYear.split("/");
   const startYear = Number.parseInt(parts[0] || "0", 10);
-  const months: string[] = [];
+  const months: Array<string> = [];
   // April to December of startYear
   for (let m = 4; m <= 12; m++) {
     months.push(`${startYear}-${m.toString().padStart(2, "0")}`);
@@ -284,7 +296,9 @@ export function getMonthsForTaxYear(taxYear: string): string[] {
 export function getRecordValueForMonth(record: TaxRecordFields, monthYYYYMM: string): number {
   const amount =
     typeof record.amount === "string" ? Number.parseFloat(record.amount) : record.amount;
-  if (!amount || Number.isNaN(amount)) return 0;
+  if (!amount || Number.isNaN(amount)) {
+    return 0;
+  }
   const recordMonth = getRecordBucketMonth(record.date);
 
   if (record.frequency === "one-off") {
@@ -329,18 +343,25 @@ export function isRecordActiveInTaxYear(record: TaxRecordFields, taxYear: string
  * brought forward are left out: they are not a cost of the year. Optionally for one source.
  */
 export function recordedTotalsForTaxYear(
-  records: readonly TaxRecordFields[],
+  records: ReadonlyArray<TaxRecordFields>,
   taxYear: string,
   source?: TaxSource,
 ): { income: number; expenses: number } {
   let income = 0;
   let expenses = 0;
   for (const r of records) {
-    if (source !== undefined && r.source !== source) continue;
-    if (isFinanceCostsBroughtForwardRecord(r)) continue;
+    if (source !== undefined && r.source !== source) {
+      continue;
+    }
+    if (isFinanceCostsBroughtForwardRecord(r)) {
+      continue;
+    }
     const yearly = getRecordAnnualTotalForTaxYear(r, taxYear);
-    if (r.type === "income") income += yearly;
-    else expenses += yearly;
+    if (r.type === "income") {
+      income += yearly;
+    } else {
+      expenses += yearly;
+    }
   }
   return { income, expenses };
 }
@@ -359,9 +380,13 @@ export function buildCopiedRecordForTaxYear(
       : targetStartYear - sourceStartYear;
 
   const shiftDateString = (dStr: string | null) => {
-    if (!dStr) return null;
+    if (!dStr) {
+      return null;
+    }
     const parts = dStr.split("-");
-    if (parts.length !== 3) return dStr;
+    if (parts.length !== 3) {
+      return dStr;
+    }
     const y = Number.parseInt(parts[0] || "0", 10) + yearDiff;
     // 29 Feb has no equivalent in a non-leap year: use 28 Feb rather than an invalid date.
     const isLeapYear = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
@@ -444,7 +469,9 @@ const isRentalProperty = (a: RentalShareAccount) =>
  * record linked to one takes that loan's share; a property and its mortgage can have different
  * shares (decision 14). The unlinked share is worked out from the rental properties only.
  */
-export function rentalSharesFromAccounts(accounts: readonly RentalShareAccount[]): RentalShares {
+export function rentalSharesFromAccounts(
+  accounts: ReadonlyArray<RentalShareAccount>,
+): RentalShares {
   const byAccountId: Record<string, number> = {};
   const withIds = accounts.filter(
     (a): a is RentalShareAccount & { id: string } => typeof a.id === "string",
@@ -474,7 +501,9 @@ export function rentalShareForRecord(
   rentalShares: RentalShares | undefined,
   fallback: number,
 ): number {
-  if (!rentalShares) return fallback;
+  if (!rentalShares) {
+    return fallback;
+  }
   const linked =
     record.accountId !== null && record.accountId !== undefined
       ? rentalShares.byAccountId[record.accountId]
@@ -629,7 +658,7 @@ export interface TaxCalculationResult {
 
 export function calculateUKTax(
   taxYear: string,
-  records: TaxRecordFields[],
+  records: Array<TaxRecordFields>,
   payeSalary: number,
   propertyOwnershipShare: number,
   options: UkTaxCalculationOptions = {},
@@ -658,36 +687,54 @@ export function calculateUKTax(
   let dividendIncomeGross = 0;
   let savingsExpenses = 0;
 
-  const rentalRecordValues: Record<string, number[]> = {};
-  const seRecordValues: Record<string, number[]> = {};
-  const payeRecordValues: Record<string, number[]> = {};
-  const savingsRecordValues: Record<string, number[]> = {};
+  const rentalRecordValues: Record<string, Array<number>> = {};
+  const seRecordValues: Record<string, Array<number>> = {};
+  const payeRecordValues: Record<string, Array<number>> = {};
+  const savingsRecordValues: Record<string, Array<number>> = {};
 
   // Setup containers
-  for (const cat of RENTAL_CATEGORIES) rentalRecordValues[cat.id] = months.map(() => 0);
-  for (const cat of SELF_EMPLOYED_CATEGORIES) seRecordValues[cat.id] = months.map(() => 0);
-  for (const cat of PAYE_CATEGORIES) payeRecordValues[cat.id] = months.map(() => 0);
-  for (const cat of SAVINGS_CATEGORIES) savingsRecordValues[cat.id] = months.map(() => 0);
+  for (const cat of RENTAL_CATEGORIES) {
+    rentalRecordValues[cat.id] = months.map(() => 0);
+  }
+  for (const cat of SELF_EMPLOYED_CATEGORIES) {
+    seRecordValues[cat.id] = months.map(() => 0);
+  }
+  for (const cat of PAYE_CATEGORIES) {
+    payeRecordValues[cat.id] = months.map(() => 0);
+  }
+  for (const cat of SAVINGS_CATEGORIES) {
+    savingsRecordValues[cat.id] = months.map(() => 0);
+  }
 
   for (const record of records) {
     // Counted once, below, not month by month.
-    if (isFinanceCostsBroughtForwardRecord(record)) continue;
+    if (isFinanceCostsBroughtForwardRecord(record)) {
+      continue;
+    }
     for (let i = 0; i < months.length; i++) {
       const month = months[i]!;
       const val = getRecordValueForMonth(record, month);
       if (val > 0) {
         if (record.source === "rental") {
           const arr = rentalRecordValues[record.category];
-          if (arr && arr[i] !== undefined) arr[i] = (arr[i] ?? 0) + val;
+          if (arr && arr[i] !== undefined) {
+            arr[i] = (arr[i] ?? 0) + val;
+          }
         } else if (record.source === "self-employed") {
           const arr = seRecordValues[record.category];
-          if (arr && arr[i] !== undefined) arr[i] = (arr[i] ?? 0) + val;
+          if (arr && arr[i] !== undefined) {
+            arr[i] = (arr[i] ?? 0) + val;
+          }
         } else if (record.source === "paye") {
           const arr = payeRecordValues[record.category];
-          if (arr && arr[i] !== undefined) arr[i] = (arr[i] ?? 0) + val;
+          if (arr && arr[i] !== undefined) {
+            arr[i] = (arr[i] ?? 0) + val;
+          }
         } else if (record.source === "savings") {
           const arr = savingsRecordValues[record.category];
-          if (arr && arr[i] !== undefined) arr[i] = (arr[i] ?? 0) + val;
+          if (arr && arr[i] !== undefined) {
+            arr[i] = (arr[i] ?? 0) + val;
+          }
         }
       }
     }
@@ -699,11 +746,17 @@ export function calculateUKTax(
   // the finance costs below (ITTOIA 2005 s.274A(3)(c)).
   let financeCostsBroughtForwardRecords = 0;
   for (const record of records) {
-    if (!isFinanceCostsBroughtForwardRecord(record) || record.type !== "expense") continue;
-    if (getTaxYearForRecordDate(record.date) !== taxYear) continue;
+    if (!isFinanceCostsBroughtForwardRecord(record) || record.type !== "expense") {
+      continue;
+    }
+    if (getTaxYearForRecordDate(record.date) !== taxYear) {
+      continue;
+    }
     const amount =
       typeof record.amount === "string" ? Number.parseFloat(record.amount) : record.amount;
-    if (amount > 0) financeCostsBroughtForwardRecords += amount;
+    if (amount > 0) {
+      financeCostsBroughtForwardRecords += amount;
+    }
   }
   for (const catId in rentalRecordValues) {
     const arr = rentalRecordValues[catId];
@@ -778,11 +831,19 @@ export function calculateUKTax(
   );
   const paidMonths = new Set<string>();
   for (const r of records) {
-    if (r.source !== "paye" || r.category !== "paye_salary") continue;
+    if (r.source !== "paye" || r.category !== "paye_salary") {
+      continue;
+    }
     if (r.frequency === "one-off") {
-      if (getRecordAnnualTotalForTaxYear(r, taxYear) > 0) paidMonths.add(r.date.slice(0, 7));
+      if (getRecordAnnualTotalForTaxYear(r, taxYear) > 0) {
+        paidMonths.add(r.date.slice(0, 7));
+      }
     } else if (r.frequency === "monthly") {
-      for (const month of months) if (getRecordValueForMonth(r, month) > 0) paidMonths.add(month);
+      for (const month of months) {
+        if (getRecordValueForMonth(r, month) > 0) {
+          paidMonths.add(month);
+        }
+      }
     }
   }
   const monthsWithoutPayslip = Math.max(0, months.length - paidMonths.size);
@@ -812,12 +873,20 @@ export function calculateUKTax(
   let rentalExpensesExclInterestShare = 0;
   let rentalMortgageInterestShare = 0;
   for (const record of records) {
-    if (record.source !== "rental" || isFinanceCostsBroughtForwardRecord(record)) continue;
-    if (!rentalCategoryIds.has(record.category)) continue;
+    if (record.source !== "rental" || isFinanceCostsBroughtForwardRecord(record)) {
+      continue;
+    }
+    if (!rentalCategoryIds.has(record.category)) {
+      continue;
+    }
     const yearly = getRecordAnnualTotalForTaxYear(record, taxYear) * (shareOf(record) / 100);
-    if (record.category === "rental_income") rentalIncomeGrossShare += yearly;
-    else if (record.category === "mortgage_interest") rentalMortgageInterestShare += yearly;
-    else rentalExpensesExclInterestShare += yearly;
+    if (record.category === "rental_income") {
+      rentalIncomeGrossShare += yearly;
+    } else if (record.category === "mortgage_interest") {
+      rentalMortgageInterestShare += yearly;
+    } else {
+      rentalExpensesExclInterestShare += yearly;
+    }
   }
   const rentalProfitBeforeInterestShareRecorded = Math.max(
     0,
@@ -838,7 +907,9 @@ export function calculateUKTax(
     propertyAllowanceUsed: 0,
   });
   const allowanceRoute = calculatePropertyProfit(rentalIncomeGrossShare, 0, yearRules);
-  if (allowanceRoute.allowanceUsed === 0) return { ...withCosts, propertyRoutesTie: true };
+  if (allowanceRoute.allowanceUsed === 0) {
+    return { ...withCosts, propertyRoutesTie: true };
+  }
   const withAllowance = assess({
     rentalProfitBeforeInterestShare: allowanceRoute.profit,
     creditableFinanceCosts: 0,
@@ -1198,7 +1269,9 @@ function calculateDividendTaxForStack(
   allowanceUsed: number,
   rules: UkTaxYearRules,
 ): number {
-  if (dividends <= 0) return 0;
+  if (dividends <= 0) {
+    return 0;
+  }
   const rates = rules.dividends;
   // Both are taxable-income thresholds, the same band edges calculateIncomeTaxOnTaxable uses.
   const basicThreshold = rules.ewni.basicRateBandWidth;
