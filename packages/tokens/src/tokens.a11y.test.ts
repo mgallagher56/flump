@@ -1334,7 +1334,7 @@ describe("W4 check-in hover fill and its contrast rows", () => {
 
 describe("G14 pointer light contrast matrix", () => {
   it("covers every text role on the pointer-lit card surfaces and grains at the light's peak", () => {
-    const grounds: [string, string][] = [
+    const grounds: Array<[string, string]> = [
       ["surface.card", "material.grain.figure"],
       ["surface.overlay", "material.grain.figure"],
       ["surface.card", "material.grain.standard"],
@@ -1370,7 +1370,9 @@ describe("G14 pointer light contrast matrix", () => {
   });
 
   it("is part of the shared matrix, so the native theme runs it too", () => {
-    for (const pair of POINTER_LIGHT_PAIRS) expect(PASSING_PAIRS).toContain(pair);
+    for (const pair of POINTER_LIGHT_PAIRS) {
+      expect(PASSING_PAIRS).toContain(pair);
+    }
   });
 
   it("resolves material.pointerLight to the prototype's peak alpha in both themes", () => {

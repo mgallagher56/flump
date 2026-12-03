@@ -252,9 +252,9 @@ describe("HomeDashboard", () => {
   it("draws the trend bars inside the hero beside the figure, and none without a trend", () => {
     const trend = selectNetWorthTrend(
       [
-        { month: "2026-09", netWorth: 48800, allCarried: false },
-        { month: "2026-10", netWorth: 49680, allCarried: false },
-        { month: "2026-11", netWorth: 50000, allCarried: false },
+        { month: "2026-09", netWorth: 48_800, allCarried: false },
+        { month: "2026-10", netWorth: 49_680, allCarried: false },
+        { month: "2026-11", netWorth: 50_000, allCarried: false },
       ],
       { fitted: true },
     );
@@ -275,14 +275,14 @@ describe("HomeDashboard", () => {
   it("shows equal last two bars and Today: figure when this month has no check-in and is unchanged", () => {
     const trend = selectNetWorthTrend(
       [
-        { month: "2026-09", netWorth: 48800, allCarried: false },
-        { month: "2026-10", netWorth: 50000, allCarried: false },
+        { month: "2026-09", netWorth: 48_800, allCarried: false },
+        { month: "2026-10", netWorth: 50_000, allCarried: false },
       ],
-      { fitted: true, now: { month: "2026-11", netWorth: 50000 } },
+      { fitted: true, now: { month: "2026-11", netWorth: 50_000 } },
     );
     renderDashboard({
       ...noDebt,
-      netWorthPrior: { month: "2026-10", netWorth: 50000 },
+      netWorthPrior: { month: "2026-10", netWorth: 50_000 },
       netWorthTrend: trend,
     });
     const hero = screen.getByTestId("hero-figure");

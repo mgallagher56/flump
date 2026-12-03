@@ -257,7 +257,7 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
     //   15,000: (0.3 + ((15,000 - 10,000) / 5,000) * 0.7) * 100 = 100
     // Uncropped heights (range 0..15,000): 66.67, 80, 100.
     const trend = selectNetWorthTrend(
-      [rec("2026-09", 10000), rec("2026-10", 12000), rec("2026-11", 15000)],
+      [rec("2026-09", 10_000), rec("2026-10", 12_000), rec("2026-11", 15_000)],
       { fitted: true },
     );
     expect(trend?.scale).toBe("fitted");
@@ -276,7 +276,7 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
     // Spread 4,000 >= max(100, 52,000 * 0.005 = 260) -> not level.
     // 48,000 -> 30; 50,000 -> 0.3 + 0.5 * 0.7 = 0.65 -> 65; 52,000 -> 100.
     const trend = selectNetWorthTrend(
-      [rec("2026-09", 50000), rec("2026-10", 52000), rec("2026-11", 48000)],
+      [rec("2026-09", 50_000), rec("2026-10", 52_000), rec("2026-11", 48_000)],
       { fitted: true },
     );
     expect(trend?.scale).toBe("fitted");
@@ -288,7 +288,7 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
     // Largest = 100,000 -> 0.5% threshold = 500 (beats £100).
     // Edge below (spread 499: 99,501 and 100,000): level = true, all 60.
     const levelTrend = selectNetWorthTrend(
-      [rec("2026-09", 99501), rec("2026-10", 99800), rec("2026-11", 100000)],
+      [rec("2026-09", 99_501), rec("2026-10", 99_800), rec("2026-11", 100_000)],
       { fitted: true },
     );
     expect(levelTrend?.scale).toBe("fitted");
@@ -298,7 +298,7 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
     // Edge exact (spread 500: 99,500 and 100,000): 500 < 500 is false -> fitted (30..100).
     // 99,750 -> 0.3 + (250 / 500) * 0.7 = 65.
     const fittedTrend = selectNetWorthTrend(
-      [rec("2026-09", 99500), rec("2026-10", 99750), rec("2026-11", 100000)],
+      [rec("2026-09", 99_500), rec("2026-10", 99_750), rec("2026-11", 100_000)],
       { fitted: true },
     );
     expect(fittedTrend?.level).toBe(false);
@@ -325,7 +325,7 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
   });
 
   it("draws one positive month as one bar at 60% in fitted mode", () => {
-    const trend = selectNetWorthTrend([rec("2026-11", 42000)], { fitted: true });
+    const trend = selectNetWorthTrend([rec("2026-11", 42_000)], { fitted: true });
     expect(trend).not.toBeNull();
     expect(trend?.scale).toBe("fitted");
     expect(trend?.level).toBe(true);
@@ -333,7 +333,7 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
     expect(trend?.bars).toHaveLength(1);
     expect(trend?.bars[0]).toMatchObject({
       month: "2026-11",
-      netWorth: 42000,
+      netWorth: 42_000,
       latest: true,
       isToday: false,
       fittedHeight: 60,
@@ -364,11 +364,11 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
     // 3 check-ins ending Nov (10,000, 11,000, 12,000) + today Dec = 12,000:
     // Spread 2,000 -> fitted: Nov 100, Dec 100 (last two bars equal when netWorth unchanged).
     const withToday = selectNetWorthTrend(
-      [rec("2026-09", 10000), rec("2026-10", 11000), rec("2026-11", 12000)],
-      { fitted: true, now: { month: "2026-12", netWorth: 12000 } },
+      [rec("2026-09", 10_000), rec("2026-10", 11_000), rec("2026-11", 12_000)],
+      { fitted: true, now: { month: "2026-12", netWorth: 12_000 } },
     );
     expect(withToday?.recordedCount).toBe(3);
-    expect(withToday?.today).toEqual({ month: "2026-12", netWorth: 12000 });
+    expect(withToday?.today).toEqual({ month: "2026-12", netWorth: 12_000 });
     expect(withToday?.bars).toHaveLength(4);
     expect(withToday?.bars.map((b) => [b.month, b.latest, b.isToday, b.fittedHeight])).toEqual([
       ["2026-09", false, false, 30],
@@ -379,8 +379,8 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
 
     // When December already has a check-in, today is NOT appended.
     const checkedIn = selectNetWorthTrend(
-      [rec("2026-10", 11000), rec("2026-11", 12000), rec("2026-12", 12500)],
-      { fitted: true, now: { month: "2026-12", netWorth: 12500 } },
+      [rec("2026-10", 11_000), rec("2026-11", 12_000), rec("2026-12", 12_500)],
+      { fitted: true, now: { month: "2026-12", netWorth: 12_500 } },
     );
     expect(checkedIn?.today).toBeNull();
     expect(checkedIn?.recordedCount).toBe(3);
@@ -408,7 +408,7 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
     // With today in October, keeps 6 check-ins (Apr..Sep) + today (Oct) = 7 bars total.
     const withToday = selectNetWorthTrend(nine, {
       fitted: true,
-      now: { month: "2026-10", netWorth: 10000 },
+      now: { month: "2026-10", netWorth: 10_000 },
     });
     expect(withToday?.bars.map((b) => [b.month, b.isToday])).toEqual([
       ["2026-04", false],
@@ -420,7 +420,7 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
       ["2026-10", true],
     ]);
     expect(withToday?.recordedCount).toBe(6);
-    expect(withToday?.today).toEqual({ month: "2026-10", netWorth: 10000 });
+    expect(withToday?.today).toEqual({ month: "2026-10", netWorth: 10_000 });
   });
 
   it("uses zero-line uncropped geometry whenever any month is zero or below", () => {
@@ -505,37 +505,37 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
   });
 
   it("handles gaps in fitted mode and ignores invalid now values", () => {
-    const gaps = selectNetWorthTrend([rec("2026-05", 10000), rec("2026-11", 15000)], {
+    const gaps = selectNetWorthTrend([rec("2026-05", 10_000), rec("2026-11", 15_000)], {
       fitted: true,
-      now: { month: "bad-month", netWorth: 16000 },
+      now: { month: "bad-month", netWorth: 16_000 },
     });
     expect(gaps?.today).toBeNull();
     expect(gaps?.bars.map((b) => b.missedBefore)).toEqual([
       null,
       { from: "2026-06", to: "2026-10", count: 5 },
     ]);
-    const nanNow = selectNetWorthTrend([rec("2026-11", 15000)], {
+    const nanNow = selectNetWorthTrend([rec("2026-11", 15_000)], {
       fitted: true,
       now: { month: "2026-12", netWorth: Number.NaN },
     });
     expect(nanNow?.today).toBeNull();
     expect(nanNow?.bars).toHaveLength(1);
-    expect(selectNetWorthTrend([rec("2026-11", 15000)], { fitted: true, maxBars: 0 })).toBeNull();
+    expect(selectNetWorthTrend([rec("2026-11", 15_000)], { fitted: true, maxBars: 0 })).toBeNull();
     expect(
-      selectNetWorthTrend([rec("2026-11", 15000)], {
+      selectNetWorthTrend([rec("2026-11", 15_000)], {
         fitted: true,
         maxBars: 1,
-        now: { month: "2026-12", netWorth: 16000 },
+        now: { month: "2026-12", netWorth: 16_000 },
       }),
     ).toBeNull();
     expect(
-      selectNetWorthTrend([rec("2026-11", 15000)], { fitted: true, maxBars: 1 })?.bars,
+      selectNetWorthTrend([rec("2026-11", 15_000)], { fitted: true, maxBars: 1 })?.bars,
     ).toHaveLength(1);
     expect(
-      selectNetWorthTrend([rec("2026-10", 14000), rec("2026-11", 15000)], {
+      selectNetWorthTrend([rec("2026-10", 14_000), rec("2026-11", 15_000)], {
         fitted: true,
         maxBars: 2,
-        now: { month: "2026-12", netWorth: 16000 },
+        now: { month: "2026-12", netWorth: 16_000 },
       })?.bars.map((b) => b.month),
     ).toEqual(["2026-11", "2026-12"]);
     expect(

@@ -13,7 +13,9 @@ const trendOf = (
   options: Parameters<typeof selectNetWorthTrend>[1] = { fitted: true },
 ): NetWorthTrend => {
   const trend = selectNetWorthTrend(points, options);
-  if (!trend) throw new Error("fixture must draw");
+  if (!trend) {
+    throw new Error("fixture must draw");
+  }
   return trend;
 };
 
@@ -30,7 +32,7 @@ describe("NetWorthTrendBars", () => {
     // Baseline sits at BASE + 2 = 94.
     const { container } = render(
       <NetWorthTrendBars
-        trend={trendOf([rec("2026-09", 10000), rec("2026-10", 12000), rec("2026-11", 15000)])}
+        trend={trendOf([rec("2026-09", 10_000), rec("2026-10", 12_000), rec("2026-11", 15_000)])}
       />,
     );
     const bars = rects(container);
@@ -61,7 +63,7 @@ describe("NetWorthTrendBars", () => {
     // Spread 50 < £100 -> level = true -> all bars at 60% of 82 = 49.2, y = 92 - 49.2 = 42.8.
     const { container } = render(
       <NetWorthTrendBars
-        trend={trendOf([rec("2026-09", 42100), rec("2026-10", 42120), rec("2026-11", 42150)])}
+        trend={trendOf([rec("2026-09", 42_100), rec("2026-10", 42_120), rec("2026-11", 42_150)])}
       />,
     );
     const bars = rects(container);
@@ -73,7 +75,7 @@ describe("NetWorthTrendBars", () => {
   });
 
   it("draws one month right-aligned at 60% height with a singular intro", () => {
-    const { container } = render(<NetWorthTrendBars trend={trendOf([rec("2026-11", 42000)])} />);
+    const { container } = render(<NetWorthTrendBars trend={trendOf([rec("2026-11", 42_000)])} />);
     const bars = rects(container);
     expect(bars).toHaveLength(1);
     expect(bars[0]?.getAttribute("x")).toBe("247");
@@ -105,9 +107,9 @@ describe("NetWorthTrendBars", () => {
     // 630,000, 641,700, Today 641,700 -> spread 11,700 >= 0.5% (3,208.5) -> fitted 30%, 100%, 100%.
     const { container, rerender } = render(
       <NetWorthTrendBars
-        trend={trendOf([rec("2026-10", 630000), rec("2026-11", 641700)], {
+        trend={trendOf([rec("2026-10", 630_000), rec("2026-11", 641_700)], {
           fitted: true,
-          now: { month: "2026-12", netWorth: 641700 },
+          now: { month: "2026-12", netWorth: 641_700 },
         })}
       />,
     );
@@ -129,10 +131,13 @@ describe("NetWorthTrendBars", () => {
     // When December is checked in, no Today line appears.
     rerender(
       <NetWorthTrendBars
-        trend={trendOf([rec("2026-10", 630000), rec("2026-11", 641700), rec("2026-12", 641700)], {
-          fitted: true,
-          now: { month: "2026-12", netWorth: 641700 },
-        })}
+        trend={trendOf(
+          [rec("2026-10", 630_000), rec("2026-11", 641_700), rec("2026-12", 641_700)],
+          {
+            fitted: true,
+            now: { month: "2026-12", netWorth: 641_700 },
+          },
+        )}
       />,
     );
     expect(screen.queryByText(/^Today:/)).toBeNull();
@@ -246,11 +251,11 @@ describe("NetWorthTrendBars", () => {
       now?: { month: string; netWorth: number } | null;
       expectedRectCount: number;
       expectedDots: number;
-      expectedItems: string[];
+      expectedItems: Array<string>;
     }> = [
       {
         name: "rising run without today",
-        points: [rec("2026-09", 10000), rec("2026-10", 12000), rec("2026-11", 15000)],
+        points: [rec("2026-09", 10_000), rec("2026-10", 12_000), rec("2026-11", 15_000)],
         expectedRectCount: 3,
         expectedDots: 0,
         expectedItems: [
@@ -261,7 +266,7 @@ describe("NetWorthTrendBars", () => {
       },
       {
         name: "falling run without today",
-        points: [rec("2026-09", 50000), rec("2026-10", 52000), rec("2026-11", 48000)],
+        points: [rec("2026-09", 50_000), rec("2026-10", 52_000), rec("2026-11", 48_000)],
         expectedRectCount: 3,
         expectedDots: 0,
         expectedItems: [
@@ -272,7 +277,7 @@ describe("NetWorthTrendBars", () => {
       },
       {
         name: "level by share (< 0.5%, R7 allows level bars with up delta)",
-        points: [rec("2026-09", 99501), rec("2026-10", 99800), rec("2026-11", 100000)],
+        points: [rec("2026-09", 99_501), rec("2026-10", 99_800), rec("2026-11", 100_000)],
         expectedRectCount: 3,
         expectedDots: 0,
         expectedItems: [
@@ -294,7 +299,7 @@ describe("NetWorthTrendBars", () => {
       },
       {
         name: "one month only",
-        points: [rec("2026-11", 42000)],
+        points: [rec("2026-11", 42_000)],
         expectedRectCount: 1,
         expectedDots: 0,
         expectedItems: ["November 2026, the latest: £42,000"],
@@ -324,32 +329,32 @@ describe("NetWorthTrendBars", () => {
       },
       {
         name: "with today unchanged (Same as -> equal last two bars)",
-        points: [rec("2026-10", 630000), rec("2026-11", 641700)],
-        now: { month: "2026-12", netWorth: 641700 },
+        points: [rec("2026-10", 630_000), rec("2026-11", 641_700)],
+        now: { month: "2026-12", netWorth: 641_700 },
         expectedRectCount: 3,
         expectedDots: 0,
         expectedItems: ["October 2026: £630,000", "November 2026: £641,700", "Today: £641,700"],
       },
       {
         name: "with today risen",
-        points: [rec("2026-10", 630000), rec("2026-11", 641700)],
-        now: { month: "2026-12", netWorth: 650000 },
+        points: [rec("2026-10", 630_000), rec("2026-11", 641_700)],
+        now: { month: "2026-12", netWorth: 650_000 },
         expectedRectCount: 3,
         expectedDots: 0,
         expectedItems: ["October 2026: £630,000", "November 2026: £641,700", "Today: £650,000"],
       },
       {
         name: "with today fallen",
-        points: [rec("2026-10", 630000), rec("2026-11", 641700)],
-        now: { month: "2026-12", netWorth: 635000 },
+        points: [rec("2026-10", 630_000), rec("2026-11", 641_700)],
+        now: { month: "2026-12", netWorth: 635_000 },
         expectedRectCount: 3,
         expectedDots: 0,
         expectedItems: ["October 2026: £630,000", "November 2026: £641,700", "Today: £635,000"],
       },
       {
         name: "without today when this month is checked in",
-        points: [rec("2026-10", 630000), rec("2026-11", 641700), rec("2026-12", 645000)],
-        now: { month: "2026-12", netWorth: 645000 },
+        points: [rec("2026-10", 630_000), rec("2026-11", 641_700), rec("2026-12", 645_000)],
+        now: { month: "2026-12", netWorth: 645_000 },
         expectedRectCount: 3,
         expectedDots: 0,
         expectedItems: [
@@ -432,7 +437,9 @@ describe("NetWorthTrendBars", () => {
         // Zero-line dots sit directly on the zero line.
         const zeroY = container.querySelector("[data-zero-line]")?.getAttribute("y1");
         if (trend.scale === "zero-line") {
-          for (const dot of dots) expect(dot.getAttribute("cy")).toBe(zeroY);
+          for (const dot of dots) {
+            expect(dot.getAttribute("cy")).toBe(zeroY);
+          }
         }
 
         // Check agreement between the delta sentence and the last two drawn bars.

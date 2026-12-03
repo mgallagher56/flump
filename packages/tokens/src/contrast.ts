@@ -23,7 +23,7 @@ export interface Pair {
    * over. Defaults to surface.card. A layer may be a colour path at an alpha (`{ path, alpha }`):
    * a gradient's corner, where `color-mix(in oklab, X n%, transparent)` is X at alpha n.
    */
-  under?: string | readonly (string | AlphaLayer)[];
+  under?: string | ReadonlyArray<string | AlphaLayer>;
   /** A translucent layer drawn over bg before measuring: a colour path at an alpha (a lit face). */
   veil?: AlphaLayer;
   /** The fg drawn at this opacity (an SVG `opacity`), composited over the measured bg. */
@@ -255,16 +255,14 @@ const POINTER_LIGHT_GROUNDS: ReadonlyArray<[string, string]> = [
 
 export const POINTER_LIGHT_PAIRS: Array<Pair> = POINTER_LIGHT_GROUNDS.flatMap(
   ([surface, grain]): Array<Pair> => [
-    ...["text.primary", "text.onCard.secondary", "text.muted", "primary"].map(
-      (fg): Pair => ({
-        fg,
-        bg: "material.pointerLight",
-        under: [surface, grain],
-        themes: BOTH,
-        min: 4.5,
-        role: "text",
-      }),
-    ),
+    ...["text.primary", "text.onCard.secondary", "text.muted", "primary"].map((fg): Pair => ({
+      fg,
+      bg: "material.pointerLight",
+      under: [surface, grain],
+      themes: BOTH,
+      min: 4.5,
+      role: "text",
+    })),
     {
       fg: "text.onCard.secondary",
       bg: "material.pointerLight",
@@ -300,7 +298,7 @@ export const POINTER_LIGHT_PAIRS: Array<Pair> = POINTER_LIGHT_GROUNDS.flatMap(
 const TREND_MARK_OPACITY = 0.6;
 // Each ground is a bottom-up stack whose top layer is the pair's bg. `under` is always an array
 // so no row shares a key with an older pair in the W1 and main regression fixtures.
-const TREND_MARK_GROUNDS: { themes: Theme[]; bg: string; under: Pair["under"] }[] = [
+const TREND_MARK_GROUNDS: Array<{ themes: Array<Theme>; bg: string; under: Pair["under"] }> = [
   { themes: BOTH, bg: "surface.hero", under: ["surface.hero"] },
   { themes: BOTH, bg: "material.grain.figure", under: ["surface.hero"] },
   {
@@ -319,7 +317,7 @@ const TREND_MARK_GROUNDS: { themes: Theme[]; bg: string; under: Pair["under"] }[
   },
 ];
 
-export const TREND_MARK_PAIRS: Pair[] = TREND_MARK_GROUNDS.map(
+export const TREND_MARK_PAIRS: Array<Pair> = TREND_MARK_GROUNDS.map(
   ({ themes, bg, under }): Pair => ({
     fg: "text.onHero",
     alpha: TREND_MARK_OPACITY,

@@ -248,7 +248,7 @@ describe("WidgetCard", () => {
         ],
         { cwd: webRoot, stdio: "pipe" },
       );
-      css = readFileSync(outFile, "utf8").replace(/\s+/g, " ");
+      css = readFileSync(outFile, "utf8").replaceAll(/\s+/g, " ");
     } finally {
       rmSync(outFile, { force: true });
     }
