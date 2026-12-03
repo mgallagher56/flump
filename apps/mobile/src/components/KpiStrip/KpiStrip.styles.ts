@@ -41,7 +41,10 @@ export const createStyles = (theme: Theme) =>
     // Side by side the cells share the width evenly; stacked each takes the full width.
     cellInRow: { flex: 1, flexBasis: 0 },
     cellStacked: { alignSelf: "stretch" },
-    group: { gap: theme.spacing["1"] },
+    // Web's KpiCard: content from the top, and the group takes the card's spare height so the
+    // caption sits at the bottom and captions line up across the strip (kpiFoot, kpiSubtext mt auto).
+    group: { gap: theme.spacing["1"], flexGrow: 1 },
+    caption: { marginTop: "auto" },
     // A figure in words ("December 2028") at the same size as one in pounds (web: one value style).
     figureWords: kpiStep(theme),
     prompt: { alignSelf: "stretch", alignItems: "flex-start" },
