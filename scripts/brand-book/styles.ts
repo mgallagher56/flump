@@ -2947,6 +2947,8 @@ ${lightThemeCss}
     min-height: auto;
     break-after: page;
   }
+  /* Chrome's PDF output draws shadows and blurs as hard grey boxes, so print drops them all,
+     the elevation specimens included: their cards still list each shadow's values. */
   *,
   *::before,
   *::after {
@@ -2989,15 +2991,15 @@ ${lightThemeCss}
     align-items: stretch;
   }
   .grid-2 > * {
-    flex: 1 1 calc(50% - var(--space-5));
+    flex: 0 0 calc((100% - var(--space-5)) / 2);
     min-width: 0;
   }
   .grid-3 > * {
-    flex: 1 1 calc(33.333% - var(--space-4));
+    flex: 0 0 calc((100% - 2 * var(--space-4)) / 3);
     min-width: 0;
   }
   .grid-4 > * {
-    flex: 1 1 calc(25% - var(--space-4));
+    flex: 0 0 calc((100% - 3 * var(--space-4)) / 4);
     min-width: 0;
   }
   .screen-pair {
