@@ -205,3 +205,21 @@ describe("DateField", () => {
     await expectHoldsAtDoubleText(<DateField {...props} />);
   });
 });
+
+// inputInset, copied from native.generated.ts (W1 elevation.ts, app redesign 2.8).
+const INPUT_INSET = {
+  light: "inset 0 1px 2px 0 rgba(15, 42, 42, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.48)",
+  dark: "inset 0 1px 2px 0 rgba(0, 0, 0, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06)",
+} as const;
+
+describe("DateField depth", () => {
+  it.each(["light", "dark"] as const)(
+    "%s: each box is pressed in with the inputInset shadow",
+    async (scheme) => {
+      await render(renderField({}, scheme).ui());
+      for (const part of ["day", "month", "year"] as const) {
+        expect(boxStyle(part).boxShadow).toBe(INPUT_INSET[scheme]);
+      }
+    },
+  );
+});

@@ -107,6 +107,114 @@ describe("OptionList", () => {
     expect(screen.queryByTestId("option-dot-1", { includeHiddenElements: true })).toBeNull();
   });
 
+  // Copied from native.generated.ts: radioChecked, tabTrack and tabCurrent (W1 elevation.ts), and
+  // the colours the segmented track and its chosen segment draw in.
+  const DEPTH = {
+    light: {
+      radioChecked:
+        "inset 0 0 0 1px #14171c, inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 4px 12px -6px rgba(15, 42, 42, 0.25)",
+      tabTrack: "inset 0 1px 3px 0 rgba(15, 42, 42, 0.08)",
+      tabCurrent: "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 3px 0 rgba(15, 42, 42, 0.14)",
+      sunken: "#dfeee9",
+      borderSubtle: "#d5e5e0",
+      card: "#f8fcfa",
+      textPrimary: "#0f2a2a",
+      textMuted: "#476060",
+    },
+    dark: {
+      radioChecked:
+        "inset 0 0 0 1px #6fd0ba, inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 4px 12px -6px rgba(0, 0, 0, 0.25)",
+      tabTrack: "inset 0 1px 3px 0 rgba(0, 0, 0, 0.08)",
+      tabCurrent: "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 3px 0 rgba(0, 0, 0, 0.14)",
+      sunken: "#0f1216",
+      borderSubtle: "#242931",
+      card: "#1d2128",
+      textPrimary: "#f1eee8",
+      textMuted: "#a9afb9",
+    },
+  } as const;
+  const styleOf = (testID: string) =>
+    StyleSheet.flatten(
+      screen.getByTestId(testID, { includeHiddenElements: true }).props.style,
+    ) as ViewStyle;
+
+  it.each(["light", "dark"] as const)(
+    "%s: the chosen radio mark is raised with radioChecked; the others are flat",
+    async (scheme) => {
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <OptionList {...optionListStates.days} />
+        </ThemeProvider>,
+      );
+      expect(styleOf("option-ring-2").boxShadow).toBe(DEPTH[scheme].radioChecked);
+      expect(styleOf("option-ring-1").boxShadow).toBeUndefined();
+      expect(styleOf("option-ring-3").boxShadow).toBeUndefined();
+    },
+  );
+
+  it.each(["light", "dark"] as const)(
+    "%s: segmented is a sunken tabTrack with the chosen segment raised on the card with tabCurrent",
+    async (scheme) => {
+      const t = DEPTH[scheme];
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <OptionList {...optionListStates.segmented} testID="type" />
+        </ThemeProvider>,
+      );
+      expect(styleOf("type-track")).toMatchObject({
+        backgroundColor: t.sunken,
+        borderColor: t.borderSubtle,
+        borderWidth: 1,
+        borderRadius: 16,
+        boxShadow: t.tabTrack,
+      });
+      expect(styleOf("type-residential")).toMatchObject({
+        backgroundColor: t.card,
+        borderRadius: 12,
+        boxShadow: t.tabCurrent,
+      });
+      const other = styleOf("type-btl");
+      expect([other.backgroundColor, other.boxShadow]).toEqual([undefined, undefined]);
+      const labelColour = (text: string) =>
+        (StyleSheet.flatten(screen.getByText(text).props.style) as { color?: string }).color;
+      expect(labelColour("Residential")).toBe(t.textPrimary);
+      expect(labelColour("Buy to let")).toBe(t.textMuted);
+      // No radio marks in a segmented track: the raised segment is the mark.
+      expect(screen.queryAllByTestId(/^option-ring-/, { includeHiddenElements: true })).toEqual([]);
+    },
+  );
+
+  it("segmented keeps the radio group: named, one radio per option with its place, the chosen checked", async () => {
+    const onChange = jest.fn();
+    await render(
+      <ThemeProvider scheme="light">
+        <OptionList {...optionListStates.segmented} onChange={onChange} testID="type" />
+      </ThemeProvider>,
+    );
+    const group = screen.getByTestId("type");
+    expect([group.props.accessibilityRole, group.props.accessibilityLabel]).toEqual([
+      "radiogroup",
+      "Property type",
+    ]);
+    expect(
+      within(group)
+        .getAllByRole("radio")
+        .map((r) => [
+          r.props.accessibilityLabel,
+          r.props.accessibilityState.checked,
+          r.props.accessibilityHint,
+        ]),
+    ).toEqual([
+      ["Residential", true, "1 of 2"],
+      ["Buy to let", false, "2 of 2"],
+    ]);
+    for (const radio of within(group).getAllByRole("radio")) {
+      expect(StyleSheet.flatten(radio.props.style)).toMatchObject({ minHeight: 48, minWidth: 48 });
+    }
+    await userEvent.setup().press(screen.getByRole("radio", { name: "Buy to let" }));
+    expect(onChange.mock.calls).toEqual([["btl"]]);
+  });
+
   it.each(Object.entries(optionListStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<OptionList {...props} />);
   });

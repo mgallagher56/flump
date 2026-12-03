@@ -158,6 +158,7 @@ export function Mortgage({
                 null,
             })
           }
+          variant="segmented"
           testID="mortgage-tabs"
         />
       ) : null}
