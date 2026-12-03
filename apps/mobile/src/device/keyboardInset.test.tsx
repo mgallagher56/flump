@@ -42,7 +42,7 @@ describe("useKeyboardInset", () => {
     const listeners = new Map<string, (e: KeyboardEvent) => void>();
     jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
       listeners.set(name, fn as (e: KeyboardEvent) => void);
-      return { remove: jest.fn() } as never;
+      return { remove: jest.fn() };
     });
     const { result } = await renderHook(() => useKeyboardInset());
     expect(result.current).toBe(0);

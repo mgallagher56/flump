@@ -39,7 +39,7 @@ export function textStyle(key: TextStyleKey): TextStyle {
     };
   }
   const { fontFamily: _role, ...style } = textStyles[key];
-  return style as TextStyle;
+  return style;
 }
 
 /**

@@ -48,9 +48,9 @@ describe("parseDrillLog", () => {
   });
 });
 
-describe("checkFreshness", () => {
-  const pass = (date: string): DrillEntry => ({ date, reason: "r", result: "pass" });
+const pass = (date: string): DrillEntry => ({ date, reason: "r", result: "pass" });
 
+describe("checkFreshness", () => {
   test("passes within 90 days of the last passing drill and fails after", () => {
     expect(checkFreshness([pass("2027-01-01")], at("2027-04-01")).ok).toBe(true); // 90 days
     const stale = checkFreshness([pass("2027-01-01")], at("2027-04-02")); // 91 days

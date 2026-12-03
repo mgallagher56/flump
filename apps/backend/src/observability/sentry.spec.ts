@@ -127,11 +127,11 @@ describe("initSentry", () => {
   });
 });
 
+const serialise = (e: unknown) => JSON.stringify(e);
+
 describe("message withholding", () => {
   const providerMessage = "balance 12.5 for John Smith at Tesco Express";
   const frames = [{ function: "run", filename: "dist/x.js", lineno: 3, in_app: true }];
-
-  const serialise = (e: unknown) => JSON.stringify(e);
 
   it("replaces provider-style exception values but keeps type and frames", () => {
     const out = beforeSend({

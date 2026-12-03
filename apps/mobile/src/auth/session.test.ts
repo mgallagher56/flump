@@ -338,12 +338,19 @@ describe("sign-in", () => {
 
   it("a second press while signing in opens nothing more", async () => {
     let finish: (r: BrowserResult) => void = () => {};
-    const h = harness({ browser: () => new Promise((resolve) => (finish = resolve)) });
+    const h = harness({
+      browser: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
     const session = await signedOutSession(h);
     const first = session.signIn();
     await session.signIn();
     while (h.browser.mock.calls.length === 0) {
-      await new Promise((r) => setImmediate(r));
+      await new Promise((r) => {
+        setImmediate(r);
+      });
     }
     finish({ type: "closed" });
     await first;
@@ -413,11 +420,16 @@ describe("sign-out", () => {
     await session.restore();
     let answer: (r: TokenResult) => void = () => {};
     h.workos.refresh.mockImplementation(
-      () => new Promise<TokenResult>((resolve) => (answer = resolve)),
+      () =>
+        new Promise<TokenResult>((resolve) => {
+          answer = resolve;
+        }),
     );
     const pending = session.refresh();
     while (h.workos.refresh.mock.calls.length < 2) {
-      await new Promise((r) => setImmediate(r));
+      await new Promise((r) => {
+        setImmediate(r);
+      });
     }
     await session.signOut();
     answer({ ok: true, tokens: newTokens() });
@@ -433,11 +445,16 @@ describe("sign-out", () => {
     await session.restore();
     let answer: (r: TokenResult) => void = () => {};
     h.workos.refresh.mockImplementation(
-      () => new Promise<TokenResult>((resolve) => (answer = resolve)),
+      () =>
+        new Promise<TokenResult>((resolve) => {
+          answer = resolve;
+        }),
     );
     const pending = session.refresh();
     while (h.workos.refresh.mock.calls.length < 2) {
-      await new Promise((r) => setImmediate(r));
+      await new Promise((r) => {
+        setImmediate(r);
+      });
     }
     await session.signOut();
     answer({ ok: false, reason: "rejected" });

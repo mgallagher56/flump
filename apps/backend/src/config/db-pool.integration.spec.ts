@@ -16,6 +16,16 @@ import { typeOrmOptionsFromEnv } from "./typeorm.options";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const DEFAULT_LOCK_TIMEOUT_MS = resolvePoolConfig({}).lockTimeoutMillis;
 
+const elapsed = async (run: () => Promise<unknown>): Promise<{ ms: number; error: unknown }> => {
+  const start = Date.now();
+  try {
+    await run();
+    return { ms: Date.now() - start, error: undefined };
+  } catch (error) {
+    return { ms: Date.now() - start, error };
+  }
+};
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "database pool limits (real Postgres)",
   () => {
@@ -41,18 +51,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         }
       }
     });
-
-    const elapsed = async (
-      run: () => Promise<unknown>,
-    ): Promise<{ ms: number; error: unknown }> => {
-      const start = Date.now();
-      try {
-        await run();
-        return { ms: Date.now() - start, error: undefined };
-      } catch (error) {
-        return { ms: Date.now() - start, error };
-      }
-    };
 
     it("pins the session to UTC and applies the default limits", async () => {
       const ds = await connect();
@@ -138,7 +136,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       try {
         await runner.startTransaction();
         await runner.query("SELECT 1");
-        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 1500);
+        });
         await expect(runner.query("SELECT 1")).rejects.toThrow();
       } finally {
         await runner.release();

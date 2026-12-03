@@ -340,11 +340,12 @@ export interface FingerprintDiff {
   actualRows?: number;
 }
 
+const key = (t: TableFingerprint) => `${t.schema}.${t.table}`;
+
 export function compareFingerprints(
   expected: Pick<DatabaseFingerprint, "tables" | "migrations">,
   actual: Pick<DatabaseFingerprint, "tables" | "migrations">,
 ): { ok: boolean; diffs: Array<FingerprintDiff>; migrationsMatch: boolean } {
-  const key = (t: TableFingerprint) => `${t.schema}.${t.table}`;
   const actualByKey = new Map(actual.tables.map((t) => [key(t), t]));
   const expectedKeys = new Set(expected.tables.map(key));
   const diffs: Array<FingerprintDiff> = [];

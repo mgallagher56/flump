@@ -42,9 +42,9 @@ const doc = (parts: {
           },
         },
       },
-      ...(parts.extraPath === false
-        ? {}
-        : { get: { operationId: "things.get", responses: { "200": { description: "ok" } } } }),
+      ...(parts.extraPath !== false && {
+        get: { operationId: "things.get", responses: { "200": { description: "ok" } } },
+      }),
     },
   },
 });
@@ -86,6 +86,17 @@ const without = (schema: Json, name: string): Json => {
 
 const kinds = (before: Json, after: Json): Array<BreakingKind> =>
   findBreakingChanges(before, after).map((c) => c.kind);
+
+const nested = (props: Json, required: Array<string>): Json => ({
+  ...baseResponse,
+  properties: {
+    ...(baseResponse.properties as Json),
+    rows: {
+      type: "array",
+      items: { type: "object", required, properties: { id: { type: "string" }, ...props } },
+    },
+  },
+});
 
 describe("findBreakingChanges", () => {
   const base = doc({});
@@ -224,16 +235,6 @@ describe("findBreakingChanges", () => {
   });
 
   test("a new required field inside a nested response object, or an array's items", () => {
-    const nested = (props: Json, required: Array<string>): Json => ({
-      ...baseResponse,
-      properties: {
-        ...(baseResponse.properties as Json),
-        rows: {
-          type: "array",
-          items: { type: "object", required, properties: { id: { type: "string" }, ...props } },
-        },
-      },
-    });
     const before = doc({ response: nested({}, ["id"]) });
     const after = doc({ response: nested({ label: { type: "string" } }, ["id", "label"]) });
     const changes = findBreakingChanges(before, after);
@@ -299,6 +300,8 @@ describe("findBreakingChanges", () => {
   });
 });
 
+const atBase = (d: Json) => ({ doc: d, ref: "merge base abc" });
+
 describe("runCheck", () => {
   const removedNote = doc({ response: without(baseResponse, "note") });
   const noteEntry: AllowEntry = {
@@ -306,7 +309,6 @@ describe("runCheck", () => {
     where: "PATCH /v1/things/{id} 200 response.note",
     reason: "test",
   };
-  const atBase = (d: Json) => ({ doc: d, ref: "merge base abc" });
 
   test("passes when committed, fresh and base are equal", () => {
     const result = runCheck({
@@ -416,13 +418,13 @@ describe("applyAllowlist and parseAllowlist", () => {
   });
 });
 
-describe("loadBaseDocument", () => {
-  const fake =
-    (answers: Record<string, { ok: boolean; stdout?: string }>) => (args: Array<string>) => {
-      const answer = answers[args.join(" ")] ?? { ok: false };
-      return { ok: answer.ok, stdout: answer.stdout ?? "" };
-    };
+const fake =
+  (answers: Record<string, { ok: boolean; stdout?: string }>) => (args: Array<string>) => {
+    const answer = answers[args.join(" ")] ?? { ok: false };
+    return { ok: answer.ok, stdout: answer.stdout ?? "" };
+  };
 
+describe("loadBaseDocument", () => {
   test("reads openapi.json at the merge base with origin/main", () => {
     const git = fake({
       "rev-parse --is-inside-work-tree": { ok: true, stdout: "true" },

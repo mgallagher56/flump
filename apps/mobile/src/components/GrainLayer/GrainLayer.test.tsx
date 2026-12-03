@@ -34,8 +34,8 @@ beforeEach(() => {
     .spyOn(AccessibilityInfo, "isHighTextContrastEnabled")
     .mockImplementation(() => Promise.resolve(highContrast));
   jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation((name, listener) => {
-    listeners[name] = [...(listeners[name] ?? []), listener as Listener];
-    return { remove: jest.fn() } as never;
+    listeners[name] = [...(listeners[name] ?? []), listener];
+    return { remove: jest.fn() };
   });
 });
 afterEach(() => jest.restoreAllMocks());

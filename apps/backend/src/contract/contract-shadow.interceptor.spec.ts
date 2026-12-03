@@ -225,6 +225,17 @@ describe("response check sampling", () => {
   });
 });
 
+const rejectionOf = (req: Record<string, unknown>) => {
+  const next = { handle: vi.fn(() => of("handled")) };
+  const context = { getType: () => "http", switchToHttp: () => ({ getRequest: () => req }) };
+  try {
+    new ContractShadowInterceptor().intercept(context as never, next);
+  } catch (error) {
+    return { error: error as ContractRejection, next };
+  }
+  return { error: undefined, next };
+};
+
 describe("log volume limits", () => {
   beforeEach(() => {
     process.env.CONTRACT_MODE = "shadow";
@@ -279,8 +290,8 @@ describe("log volume limits", () => {
       let error: ContractRejection | undefined;
       try {
         new ContractShadowInterceptor().intercept(context as never, next);
-      } catch (e) {
-        error = e as ContractRejection;
+      } catch (error_) {
+        error = error_ as ContractRejection;
       }
       expect(error?.getStatus()).toBe(400);
       expect(error?.getResponse().code).toBe("validation_failed");
@@ -295,17 +306,6 @@ describe("log volume limits", () => {
       expect(JSON.stringify(rejected)).not.toContain("secret-name");
       expect(next.handle).not.toHaveBeenCalled();
     });
-
-    const rejectionOf = (req: Record<string, unknown>) => {
-      const next = { handle: vi.fn(() => of("handled")) };
-      const context = { getType: () => "http", switchToHttp: () => ({ getRequest: () => req }) };
-      try {
-        new ContractShadowInterceptor().intercept(context as never, next);
-      } catch (e) {
-        return { error: e as ContractRejection, next };
-      }
-      return { error: undefined, next };
-    };
 
     it("rejects a tax record written as the legacy paye_salary category (slice 6)", () => {
       process.env.CONTRACT_MODE = "enforce";
@@ -502,6 +502,15 @@ describe("log volume limits", () => {
   });
 });
 
+const handled = (
+  interceptor: ContractShadowInterceptor,
+  req: Record<string, unknown>,
+  body: unknown,
+) => {
+  const context = { getType: () => "http", switchToHttp: () => ({ getRequest: () => req }) };
+  interceptor.intercept(context as never, { handle: () => of(body) }).subscribe();
+};
+
 describe("requests and responses the check skips", () => {
   const prodEnv = process.env.NODE_ENV;
   afterEach(() => {
@@ -512,15 +521,6 @@ describe("requests and responses the check skips", () => {
       process.env.NODE_ENV = prodEnv;
     }
   });
-
-  const handled = (
-    interceptor: ContractShadowInterceptor,
-    req: Record<string, unknown>,
-    body: unknown,
-  ) => {
-    const context = { getType: () => "http", switchToHttp: () => ({ getRequest: () => req }) };
-    interceptor.intercept(context as never, { handle: () => of(body) }).subscribe();
-  };
 
   it("does not log for a request with no matched route or no method", () => {
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);

@@ -73,7 +73,7 @@ export function resolvePage(query: unknown, kind: PageKind): PageRequest {
   }
   return {
     limit: parsed.data.limit ?? PAGE_LIMITS[kind].default,
-    ...(parsed.data.cursor !== undefined ? { cursor: parsed.data.cursor } : {}),
+    ...(parsed.data.cursor !== undefined && { cursor: parsed.data.cursor }),
   };
 }
 
@@ -113,7 +113,7 @@ export function decodeCursor(cursor: string, keys: ReadonlyArray<KeyColumn>): Ar
   ) {
     throw invalidQuery("cursor", "must be a cursor from the X-Next-Cursor header");
   }
-  return values as Array<KeyValue>;
+  return values;
 }
 
 const SQL_CAST: Record<KeyKind, string> = {

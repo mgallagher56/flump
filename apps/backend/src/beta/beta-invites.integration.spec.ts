@@ -34,6 +34,8 @@ const ADMIN = ["user", "beta", "admin"].join("_");
 const USER_1 = ["user", "beta", "one"].join("_");
 const USER_2 = ["user", "beta", "two"].join("_");
 
+const user = (id: string) => ({ id });
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")("beta invites (real Postgres)", () => {
   let ds: DataSource;
   let membership: BetaMembershipService;
@@ -79,11 +81,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("beta invites (real P
     vi.restoreAllMocks();
   });
 
-  const user = (id: string) => ({ id });
   const redeemStatus = (id: string, token: string) =>
     invites.redeem(user(id), token).then(
       (r) => r.status,
-      (e: { getStatus?: () => number }) => e.getStatus?.() ?? "error",
+      (error: { getStatus?: () => number }) => error.getStatus?.() ?? "error",
     );
 
   it("two people racing for one link: exactly one joins, the other gets 410", async () => {
@@ -184,7 +185,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("beta invites (real P
     );
     const bodies: Array<unknown> = [];
     for (const token of [used.token, cancelled.token, expired.token, "q".repeat(43), "short"]) {
-      const err = await invites.redeem(user(USER_2), token).catch((e) => e);
+      const err = await invites.redeem(user(USER_2), token).catch((error) => error);
       expect(err.getStatus()).toBe(410);
       bodies.push(err.getResponse());
     }

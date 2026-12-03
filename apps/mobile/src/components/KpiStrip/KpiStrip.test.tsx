@@ -36,6 +36,19 @@ async function strip(
   return { onAddBudget, onAddSpending };
 }
 
+const tileOf = async (testID: string) => {
+  const layer = screen.getByTestId(`${testID}-grain`, { includeHiddenElements: true });
+  await act(async () => {
+    fireEvent(layer, "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 100, height: 80 } },
+    });
+  });
+  return (layer.children[0] as unknown as { props: { source: unknown } }).props.source;
+};
+
+const direction = () =>
+  (StyleSheet.flatten(screen.getByTestId("kpi-strip").props.style) as ViewStyle).flexDirection;
+
 describe("KpiStrip", () => {
   beforeEach(() => {
     // A 390 point phone at the normal text size: the cells sit side by side.
@@ -365,9 +378,6 @@ describe("KpiStrip", () => {
       expect(screen.queryByTestId("kpi-strip-row")).toBeNull();
     });
 
-    const direction = () =>
-      (StyleSheet.flatten(screen.getByTestId("kpi-strip").props.style) as ViewStyle).flexDirection;
-
     it("side by side on a 390 point phone at the normal text size", async () => {
       await strip(kpiStripStates.twoFigures);
       expect(direction()).toBe("row");
@@ -529,16 +539,6 @@ describe("KpiStrip", () => {
       jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
       jest.spyOn(AccessibilityInfo, "isHighTextContrastEnabled").mockResolvedValue(false);
     });
-
-    const tileOf = async (testID: string) => {
-      const layer = screen.getByTestId(`${testID}-grain`, { includeHiddenElements: true });
-      await act(async () => {
-        fireEvent(layer, "layout", {
-          nativeEvent: { layout: { x: 0, y: 0, width: 100, height: 80 } },
-        });
-      });
-      return (layer.children[0] as unknown as { props: { source: unknown } }).props.source;
-    };
 
     it("each figure card carries the fainter figure grain; the prompt keeps the standard one", async () => {
       await strip(kpiStripStates.mortgageFigures);

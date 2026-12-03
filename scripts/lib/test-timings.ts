@@ -411,8 +411,12 @@ export function ciMarkdown(summary: CiSummary, stepFilter?: RegExp): string {
   const header = "| Name | Runs | Min | Median | Max |\n| --- | --- | --- | --- | --- |";
   const lines: Array<string> = [`Runs summarised: ${summary.runCount}`, ""];
   if (summary.runWall) {
-    lines.push("Whole run (first job start to last job end):", "", header);
-    lines.push(statsRow("all jobs", summary.runWall));
+    lines.push(
+      "Whole run (first job start to last job end):",
+      "",
+      header,
+      statsRow("all jobs", summary.runWall),
+    );
     if (summary.requiredWall) {
       lines.push(statsRow("required checks only", summary.requiredWall));
     }
@@ -449,8 +453,9 @@ export function vitestMarkdown(
     lines.push(
       `Split of ${formatSeconds(split.totalMs)} (shares of the summed worker time, as Vitest prints them):`,
       "",
+      "| Part | Share |",
+      "| --- | --- |",
     );
-    lines.push("| Part | Share |", "| --- | --- |");
     const sum = split.parts.reduce((a, p) => a + p.ms, 0);
     for (const p of split.parts) {
       lines.push(`| ${p.name} | ${sum === 0 ? "n/a" : `${Math.round((p.ms / sum) * 100)}%`} |`);

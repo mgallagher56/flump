@@ -25,9 +25,9 @@ describe("assertRecentLogin", () => {
     try {
       assertRecentLogin(user, NOW_MS);
       expect.unreachable();
-    } catch (err) {
-      expect(err).toBeInstanceOf(ForbiddenException);
-      expect((err as ForbiddenException).getResponse()).toMatchObject({
+    } catch (error) {
+      expect(error).toBeInstanceOf(ForbiddenException);
+      expect((error as ForbiddenException).getResponse()).toMatchObject({
         statusCode: 403,
         error: "recent_login_required",
       });

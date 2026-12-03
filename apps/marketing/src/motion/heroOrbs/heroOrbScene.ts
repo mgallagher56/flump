@@ -103,6 +103,8 @@ function toColour(css: string, ctx: CanvasRenderingContext2D | null, out = new C
   return out.setRGB(r / 255, g / 255, b / 255, SRGBColorSpace);
 }
 
+const toneIndex = (tone: OrbTone) => Math.max(0, ORB_TONES.indexOf(tone));
+
 export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
   const { container, frameCheck } = options;
   let disposed = false;
@@ -119,7 +121,7 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
   const canvas = renderer.domElement;
   canvas.setAttribute("aria-hidden", "true");
   canvas.dataset.heroCanvas = "";
-  container.appendChild(canvas);
+  container.append(canvas);
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 200);
@@ -162,7 +164,6 @@ export function createHeroOrbScene(options: HeroOrbSceneOptions): SceneHandle {
     return { material, rim };
   });
   const toneColour = ORB_TONES.map(() => new Color());
-  const toneIndex = (tone: OrbTone) => Math.max(0, ORB_TONES.indexOf(tone));
 
   const geometry = new SphereGeometry(1, 64, 44);
   const group = new Group();

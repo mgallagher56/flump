@@ -2,7 +2,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import express from "express";
 import sirv from "sirv";
 import { afterEach, describe, expect, it } from "vite-plus/test";

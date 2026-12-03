@@ -170,19 +170,22 @@ function lint(path: string, source: string): { exitCode: number; output: string 
   return { exitCode: proc.exitCode, output: proc.stdout.toString() + proc.stderr.toString() };
 }
 
+const fixture = (from: string) =>
+  `import { startFixtureServer } from "${from}";\nexport const f = startFixtureServer;\n`;
+
+const importAll = (module: string) => `import * as m from "${module}";\nexport const x = m;\n`;
+
+const touchable = (name: string) =>
+  `import { ${name} } from "react-native";\nexport const t = ${name};\n`;
+
 describe("Oxlint: the raw primitives and the data door (apps/mobile)", () => {
   const rawText = `import { Text } from "react-native";\nexport const A = () => <Text>Hi</Text>;\n`;
   const rawPressable = `import { Pressable } from "react-native";\nexport const p = Pressable;\n`;
   const rawInput = `import { TextInput } from "react-native";\nexport const i = TextInput;\n`;
   const view = `import { View } from "react-native";\nexport const v = View;\n`;
-  const touchable = (name: string) =>
-    `import { ${name} } from "react-native";\nexport const t = ${name};\n`;
   const callXhr = `export const x = () => new XMLHttpRequest();\n`;
   const apiClient = `import { createApiClient } from "@flump/api-client";\nexport const c = createApiClient;\n`;
   const callFetch = `export const load = () => fetch("https://example.test/v1");\n`;
-  const importAll = (module: string) => `import * as m from "${module}";\nexport const x = m;\n`;
-  const fixture = (from: string) =>
-    `import { startFixtureServer } from "${from}";\nexport const f = startFixtureServer;\n`;
 
   test.each([
     ["raw Text in a screen", "apps/mobile/src/screens/Home/Home.tsx", rawText],

@@ -19,7 +19,7 @@ describe("SavingsRowsNotEssential1795450000000", () => {
     const sql = sqlOf(query);
     expect(sql[0]).toBe("SET LOCAL statement_timeout = 0");
     expect(sql).toContain("SELECT pg_advisory_xact_lock($1)");
-    expect(sql[sql.length - 1]).toBe(SAVINGS_ROWS_NOT_ESSENTIAL_SQL);
+    expect(sql.at(-1)).toBe(SAVINGS_ROWS_NOT_ESSENTIAL_SQL);
     // The engine's savings test: category exactly "savings", income rows skipped.
     expect(SAVINGS_ROWS_NOT_ESSENTIAL_SQL).toContain(`"category" = 'savings'`);
     expect(SAVINGS_ROWS_NOT_ESSENTIAL_SQL).toContain(`"is_income" = false`);

@@ -3,6 +3,14 @@ import { describe, expect, it } from "vite-plus/test";
 import { SoftCard } from "./SoftCard";
 import { softCard } from "./SoftCard.styles";
 
+const radii = () =>
+  screen
+    .getByTestId("card")
+    .className.split(" ")
+    .filter((name) => name.startsWith("bdr_"));
+
+const classes = () => screen.getByTestId("card").className;
+
 describe("SoftCard", () => {
   it("renders the element it is asked for, with its content and data attributes", () => {
     render(
@@ -23,7 +31,6 @@ describe("SoftCard", () => {
         x
       </SoftCard>,
     );
-    const classes = () => screen.getByTestId("card").className;
     expect(classes()).toContain(softCard({ band: "card" }));
     rerender(
       <SoftCard band="canvas" data-testid="card" radius="panel">
@@ -40,11 +47,6 @@ describe("SoftCard", () => {
         x
       </SoftCard>,
     );
-    const radii = () =>
-      screen
-        .getByTestId("card")
-        .className.split(" ")
-        .filter((name) => name.startsWith("bdr_"));
     expect(radii()).toEqual(["bdr_showcase"]);
     rerender(
       <SoftCard data-testid="card" radius="panel">

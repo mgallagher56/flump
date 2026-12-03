@@ -2,6 +2,8 @@ import { PreconditionFailedException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { claimVersion, expectedVersion, expectedVersions, setEtag, withVersionClaim } from "./etag";
 
+const iso = (dates?: Array<Date>) => dates?.map((d) => d.toISOString());
+
 describe("expectedVersions (BE-16: the If-Match list of PUT /snapshots/:month)", () => {
   it("is undefined without a header, so the write stays unconditional", () => {
     expect(expectedVersions(undefined)).toBeUndefined();
@@ -11,7 +13,6 @@ describe("expectedVersions (BE-16: the If-Match list of PUT /snapshots/:month)",
   it("reads one ETag or a comma-separated list, also when the header arrives split", () => {
     const a = '"2026-11-14T09:30:00.123Z"';
     const b = '"2026-11-15T10:00:00.000Z"';
-    const iso = (dates?: Array<Date>) => dates?.map((d) => d.toISOString());
     expect(iso(expectedVersions(a))).toEqual(["2026-11-14T09:30:00.123Z"]);
     expect(iso(expectedVersions(`${a}, ${b}`))).toEqual([
       "2026-11-14T09:30:00.123Z",
@@ -67,6 +68,25 @@ describe("setEtag", () => {
   });
 });
 
+/** A repository whose version update touches `affected` rows and whose owner lookup finds `count`. */
+const claimRepository = (affected: number, count: number) => {
+  const builder: Record<string, unknown> = {};
+  for (const step of ["update", "set", "where"]) {
+    builder[step] = () => builder;
+  }
+  builder.execute = async () => ({ affected });
+  builder.getCount = async () => count;
+  const scoped = { createQueryBuilder: () => builder };
+  const repository = {
+    target: "Account",
+    manager: {
+      transaction: async (fn: (em: unknown) => Promise<unknown>) =>
+        fn({ getRepository: () => scoped }),
+    },
+  };
+  return { repository: repository as never, scoped };
+};
+
 describe("withVersionClaim", () => {
   it("runs the work on the plain repository when no version is expected", async () => {
     const repository = { manager: { transaction: vi.fn() } };
@@ -81,24 +101,6 @@ describe("withVersionClaim", () => {
     expect(repository.manager.transaction).not.toHaveBeenCalled();
   });
 
-  /** A repository whose version update touches `affected` rows and whose owner lookup finds `count`. */
-  const claimRepository = (affected: number, count: number) => {
-    const builder: Record<string, unknown> = {};
-    for (const step of ["update", "set", "where"]) {
-      builder[step] = () => builder;
-    }
-    builder.execute = async () => ({ affected });
-    builder.getCount = async () => count;
-    const scoped = { createQueryBuilder: () => builder };
-    const repository = {
-      target: "Account",
-      manager: {
-        transaction: async (fn: (em: unknown) => Promise<unknown>) =>
-          fn({ getRepository: () => scoped }),
-      },
-    };
-    return { repository: repository as never, scoped };
-  };
   const expected = new Date("2026-11-14T09:30:00.123Z");
   const where = { id: "x", user_id: "u" };
 
@@ -131,30 +133,31 @@ describe("withVersionClaim", () => {
   });
 });
 
-describe("claimVersion", () => {
-  /** A repository whose metadata maps `userId` to `user_id`, recording each SQL condition. */
-  const recordingRepository = (affected: number) => {
-    const conditions: Array<string> = [];
-    const builder: Record<string, unknown> = {};
-    for (const step of ["update", "set"]) {
-      builder[step] = () => builder;
-    }
-    builder.where = (sql: string) => {
-      conditions.push(sql);
-      return builder;
-    };
-    builder.execute = async () => ({ affected });
-    builder.getCount = async () => 1;
-    const columns: Record<string, string> = { id: "id", userId: "user_id" };
-    const repository = {
-      createQueryBuilder: () => builder,
-      metadata: {
-        findColumnWithPropertyName: (name: string) =>
-          name in columns ? { databaseName: columns[name] } : undefined,
-      },
-    };
-    return { repository: repository as never, conditions };
+/** A repository whose metadata maps `userId` to `user_id`, recording each SQL condition. */
+const recordingRepository = (affected: number) => {
+  const conditions: Array<string> = [];
+  const builder: Record<string, unknown> = {};
+  for (const step of ["update", "set"]) {
+    builder[step] = () => builder;
+  }
+  builder.where = (sql: string) => {
+    conditions.push(sql);
+    return builder;
   };
+  builder.execute = async () => ({ affected });
+  builder.getCount = async () => 1;
+  const columns: Record<string, string> = { id: "id", userId: "user_id" };
+  const repository = {
+    createQueryBuilder: () => builder,
+    metadata: {
+      findColumnWithPropertyName: (name: string) =>
+        name in columns ? { databaseName: columns[name] } : undefined,
+    },
+  };
+  return { repository: repository as never, conditions };
+};
+
+describe("claimVersion", () => {
   const expected = new Date("2026-11-14T09:30:00.123Z");
 
   it("names the column, not the entity property, when given a property name", async () => {

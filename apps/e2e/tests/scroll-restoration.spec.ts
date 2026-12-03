@@ -22,7 +22,12 @@ async function scrollToBottom(page: Page): Promise<number> {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(() => scrollY(page)).toBeGreaterThan(300);
   // The marketing site saves the offset once a frame: give it one.
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      }),
+  );
   return scrollY(page);
 }
 
@@ -47,7 +52,12 @@ test.describe("marketing site", () => {
     await scrollToBottom(page);
     await page.goto(`${MARKETING_URL}/pricing`);
     await page.locator("#root main").waitFor();
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     expect(await scrollY(page)).toBe(0);
   });
 

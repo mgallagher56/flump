@@ -59,7 +59,9 @@ async function ensureDatabase(baseUrl: string, name: string): Promise<void> {
       if (code !== TEMPLATE_IN_USE || attempt >= 5) {
         throw error;
       }
-      await new Promise((resolve) => setTimeout(resolve, 200 * attempt));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 200 * attempt);
+      });
     } finally {
       await runner.release();
       await ds.destroy();

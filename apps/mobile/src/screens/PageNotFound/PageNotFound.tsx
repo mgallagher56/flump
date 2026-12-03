@@ -17,7 +17,7 @@ const WAYS = {
  * A `flump://` link the app does not know, with one way back: to More for an unknown
  * `flump://page/...` (its page belongs there), to Home for any other path.
  */
-export function PageNotFound({ way, onGo }: { way: keyof typeof WAYS; onGo(): void }) {
+export function PageNotFound({ way, onGo }: { way: keyof typeof WAYS; onGo: () => void }) {
   return (
     <StatusMessage
       heading={PAGE_NOT_FOUND_HEADING}

@@ -15,7 +15,7 @@ export interface ListRowProps {
   icon?: IconName;
   /** A domain tile at the start of the row, in place of the plain icon (the redesign's rows). */
   tile?: { name: IconName; tone: IconTileTone };
-  onPress(): void;
+  onPress: () => void;
   /** `link` for a row that opens a page (the default); `button` for an action such as Sign out. */
   accessibilityRole?: "link" | "button";
   testID?: string;

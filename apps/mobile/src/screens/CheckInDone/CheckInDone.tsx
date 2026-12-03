@@ -20,9 +20,9 @@ export interface CheckInDoneProps {
   month: CheckInMonth;
   /** The engine's `buildCheckInSummary`, as web's summary reads it. */
   summary: CheckInSummary;
-  onDone(): void;
+  onDone: () => void;
   /** Back to the cards to correct one. */
-  onChangeBalance(): void;
+  onChangeBalance: () => void;
 }
 
 /**

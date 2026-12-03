@@ -38,6 +38,15 @@ describe("firstLoadAssets", () => {
   });
 });
 
+const gz = (text: string) => gzipSync(text).length;
+/** Named files of a build gzipped as they are on disk, hashes and all. */
+const raw = (root: string, names: ReadonlyArray<string>, ext: string) =>
+  names
+    .map((name) =>
+      readdirSync(join(root, "assets")).find((f) => f.startsWith(`${name}-`) && f.endsWith(ext)),
+    )
+    .reduce((total, file) => total + gz(readFileSync(join(root, "assets", `${file}`), "utf8")), 0);
+
 describe("measureClientBuild", () => {
   let dir = "";
   afterEach(() => {
@@ -55,17 +64,6 @@ describe("measureClientBuild", () => {
     }
     return dir;
   }
-  const gz = (text: string) => gzipSync(text).length;
-  /** Named files of a build gzipped as they are on disk, hashes and all. */
-  const raw = (root: string, names: ReadonlyArray<string>, ext: string) =>
-    names
-      .map((name) =>
-        readdirSync(join(root, "assets")).find((f) => f.startsWith(`${name}-`) && f.endsWith(ext)),
-      )
-      .reduce(
-        (total, file) => total + gz(readFileSync(join(root, "assets", `${file}`), "utf8")),
-        0,
-      );
 
   it("sums first-load script, first-load CSS and the lazy chunks, each gzipped", () => {
     const entry = "console.log('entry');".repeat(40);
@@ -393,6 +391,12 @@ describe("compareWeights and loweredBaseline", () => {
   });
 });
 
+const family = (first: number, lazy: number) => ({
+  firstLoadJsGzip: first,
+  cssGzip: 25_000,
+  lazyJsGzip: lazy,
+});
+
 describe("the committed baseline file", () => {
   const committed = JSON.parse(readFileSync(BASELINE_FILE, "utf8")) as WeightFile;
   const budget = (page: string) => committed.pages[page]?.budget;
@@ -415,11 +419,6 @@ describe("the committed baseline file", () => {
   });
 
   it("records the per-family budgets of OTHER-PAGES-PLAN section 4", () => {
-    const family = (first: number, lazy: number) => ({
-      firstLoadJsGzip: first,
-      cssGzip: 25_000,
-      lazyJsGzip: lazy,
-    });
     expect(budget("AiConnectionPage")).toEqual(family(15_000, 230_000));
     // AreaPage only, signed by the coordinator on 27 Nov 2026: its set piece, the home journey's
     // sample, is server-rendered (MK1) and measured +27.3 KB over main.

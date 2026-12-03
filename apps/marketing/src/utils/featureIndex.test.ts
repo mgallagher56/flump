@@ -98,6 +98,8 @@ describe("featureIndex: one source of truth with the app", () => {
   });
 });
 
+const groupOf = (id: string) => FEATURE_GROUPS.find((g) => g.lines.some((l) => l.id === id));
+
 describe("featureIndex: the page's shape", () => {
   it("groups by the app's areas in its navigation order, with setup first and settings last", () => {
     expect(FEATURE_GROUPS.map((group) => group.name)).toEqual([
@@ -135,7 +137,6 @@ describe("featureIndex: the page's shape", () => {
     const tagged = Object.fromEntries(
       ALL_FEATURE_LINES.filter((line) => line.tag).map((line) => [line.id, line.tag]),
     );
-    const groupOf = (id: string) => FEATURE_GROUPS.find((g) => g.lines.some((l) => l.id === id));
     for (const [id, tag] of Object.entries(tagged)) {
       if (tag === "preview") {
         expect(groupOf(id)?.key, id).toBe("ai-connection");

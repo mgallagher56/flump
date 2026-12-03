@@ -43,6 +43,8 @@ import { SnapshotsModule } from "./snapshots/snapshots.module";
 import { TaxController } from "./tax/tax.controller";
 import { TaxModule } from "./tax/tax.module";
 
+const repo = (entity: Type) => ({ provide: getRepositoryToken(entity), useValue: {} });
+
 /**
  * Module boot (BE-13, audit M19 and M22). Controllers take their services by plain injection and
  * services no longer mark dependencies optional, so a missing provider is a boot error, not a
@@ -91,7 +93,6 @@ describe("a missing provider fails at boot", () => {
   });
 
   it("FinanceService without AccountIntakeService", async () => {
-    const repo = (entity: Type) => ({ provide: getRepositoryToken(entity), useValue: {} });
     await expect(
       Test.createTestingModule({
         providers: [

@@ -33,9 +33,9 @@ describe("prod-counts.sql (static)", () => {
   });
 });
 
-describe.skipIf(!DB_TESTS_ENABLED)("prod-counts.sql (real Postgres)", () => {
-  const run = () => runPsql(SQL, { owner: OWNER });
+const run = () => runPsql(SQL, { owner: OWNER });
 
+describe.skipIf(!DB_TESTS_ENABLED)("prod-counts.sql (real Postgres)", () => {
   beforeAll(async () => {
     await withClient(buildSyntheticDatabase);
   });

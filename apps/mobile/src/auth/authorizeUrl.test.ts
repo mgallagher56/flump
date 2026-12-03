@@ -39,9 +39,9 @@ describe("buildAuthorizeUrl", () => {
   });
 });
 
-describe("parseCallback", () => {
-  const back = (query: string) => `flump://auth/callback?${query}`;
+const back = (query: string) => `flump://auth/callback?${query}`;
 
+describe("parseCallback", () => {
   it("returns the code when the state matches", () => {
     expect(parseCallback(back("code=abc&state=s1"), config.redirectUri, "s1")).toEqual({
       kind: "code",

@@ -41,6 +41,8 @@ const NOW = new Date("2026-11-14T03:15:00Z");
 const OWNER_ID = ["user", "retention", "a"].join("_");
 const ago = (interval: string) => `'2026-11-14T03:15:00Z'::timestamptz - interval '${interval}'`;
 
+const at = (ms: number) => new Date(NOW.getTime() + ms);
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "retention purge (real Postgres)",
   () => {
@@ -53,7 +55,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       process.env.NODE_ENV = "test";
       const options = typeOrmOptionsFromEnv({
         NODE_ENV: "test",
-        DATABASE_URL: process.env.TEST_DATABASE_URL as string,
+        DATABASE_URL: process.env.TEST_DATABASE_URL,
       });
       ds = new DataSource({
         ...(options as DataSourceOptions),
@@ -466,7 +468,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         last_success_at: r.last_success_at ? (r.last_success_at as Date).toISOString() : null,
       }));
     const DAY_MS = 24 * 60 * 60 * 1000;
-    const at = (ms: number) => new Date(NOW.getTime() + ms);
 
     it("records each complete run: when, by what, and counts only", async () => {
       await seed();
@@ -552,7 +553,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ]);
         locked = row.locked;
         if (!locked) {
-          await new Promise((r) => setTimeout(r, 20));
+          await new Promise((r) => {
+            setTimeout(r, 20);
+          });
         }
       }
       expect(locked).toBe(true);

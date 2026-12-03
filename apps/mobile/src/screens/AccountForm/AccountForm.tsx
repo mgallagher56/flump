@@ -42,7 +42,7 @@ export interface AccountFormScreenProps extends Omit<
     | { kind: "add"; estimate?: boolean; type?: (typeof ACCOUNT_FORM_TYPES)[number] }
     | { kind: "edit"; id: string };
   /** Back to the accounts list, when the account to edit is not there. */
-  onBackToAccounts(): void;
+  onBackToAccounts: () => void;
 }
 
 /**
@@ -166,16 +166,16 @@ interface AccountFormProps {
   mode: AccountFormMode;
   accounts: ReadonlyArray<FormAccount>;
   partnerMode: boolean;
-  onSaved(notice?: string): void;
-  onDeleted(): void;
-  onCancel(): void;
+  onSaved: (notice?: string) => void;
+  onDeleted: () => void;
+  onCancel: () => void;
   /**
    * The connection dropped while the form was open (E12 S7 follow-up): what was typed stays, Save
    * and Delete are off, and one line says saving needs a connection.
    */
   offline?: boolean;
   /** The stack header with the form's title (the route's `Stack.Screen`). */
-  header?(title: string): ReactNode;
+  header?: (title: string) => ReactNode;
 }
 
 /**

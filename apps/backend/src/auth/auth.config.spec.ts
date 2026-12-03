@@ -37,8 +37,8 @@ describe("resolveAuthMode", () => {
         NODE_ENV: "development",
         WORKOS_API_KEY: "sk_live_x",
       });
-    } catch (e) {
-      message = (e as Error).message;
+    } catch (error) {
+      message = (error as Error).message;
     }
     expect(message).not.toBe("");
     expect(message).not.toContain("sk_live_x");

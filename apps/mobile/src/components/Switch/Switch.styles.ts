@@ -88,7 +88,7 @@ export const createStyles = (theme: Theme, os: string) => {
     thumbDisabledOff: {
       backgroundColor: colours.disabledThumbOff,
       borderColor: colours.disabledThumbOff,
-      ...(outlinedThumbOffset > 0 ? { marginHorizontal: -outlinedThumbOffset } : {}),
+      ...(outlinedThumbOffset > 0 && { marginHorizontal: -outlinedThumbOffset }),
     },
   });
 };

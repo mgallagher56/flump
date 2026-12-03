@@ -169,6 +169,8 @@ describe("routeAssets", () => {
   });
 });
 
+const gz = (text: string) => gzipSync(text).length;
+
 describe("measureClientBuild", () => {
   let dir = "";
   afterEach(() => {
@@ -186,7 +188,6 @@ describe("measureClientBuild", () => {
     }
     return dir;
   }
-  const gz = (text: string) => gzipSync(text).length;
 
   const small: RouteManifest = {
     entry: { module: "/assets/entry.js", imports: ["/assets/shared.js"], css: [] },

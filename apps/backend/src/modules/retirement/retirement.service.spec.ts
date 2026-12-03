@@ -104,7 +104,7 @@ describe("RetirementService.getPlan", () => {
       new RetirementService(repo as never, notErased() as never),
     );
     const res = { setHeader: vi.fn() };
-    const body = await controller.getPlan({ user: { id: "user_1" } } as never, res as never);
+    const body = await controller.getPlan({ user: { id: "user_1" } }, res as never);
     expect(body.plan.id).toBeNull();
     expect(res.setHeader).not.toHaveBeenCalled();
   });
@@ -115,7 +115,7 @@ describe("RetirementService.getPlan", () => {
       new RetirementService(repo as never, notErased() as never),
     );
     const res = { setHeader: vi.fn() };
-    await controller.getPlan({ user: { id: "user_1" } } as never, res as never);
+    await controller.getPlan({ user: { id: "user_1" } }, res as never);
     expect(res.setHeader).toHaveBeenCalledTimes(1);
   });
 });

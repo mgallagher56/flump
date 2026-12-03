@@ -16,27 +16,27 @@ function renderThemeVars(
   for (const [key, value] of Object.entries(shadows)) {
     lines.push(`  --shadow-${toCssIdent(key)}: ${value};`);
   }
-  lines.push(`  --logo-op-backing: ${logoOpacity.backing};`);
-  lines.push(`  --logo-op-core: ${logoOpacity.core};`);
-  lines.push(`  --logo-op-mid: ${logoOpacity.mid};`);
-  lines.push(`  --logo-op-sheen: ${logoOpacity.sheen};`);
-  lines.push(`  --logo-op-glint: ${logoOpacity.glint};`);
-  lines.push(`  --logo-floor-light-display: ${mode === "light" ? "inline" : "none"};`);
-  lines.push(`  --logo-floor-dark-display: ${mode === "dark" ? "inline" : "none"};`);
-  lines.push(`  --show-on-light: ${mode === "light" ? "block" : "none"};`);
-  lines.push(`  --show-on-dark: ${mode === "dark" ? "block" : "none"};`);
   lines.push(
+    `  --logo-op-backing: ${logoOpacity.backing};`,
+    `  --logo-op-core: ${logoOpacity.core};`,
+    `  --logo-op-mid: ${logoOpacity.mid};`,
+    `  --logo-op-sheen: ${logoOpacity.sheen};`,
+    `  --logo-op-glint: ${logoOpacity.glint};`,
+    `  --logo-floor-light-display: ${mode === "light" ? "inline" : "none"};`,
+    `  --logo-floor-dark-display: ${mode === "dark" ? "inline" : "none"};`,
+    `  --show-on-light: ${mode === "light" ? "block" : "none"};`,
+    `  --show-on-dark: ${mode === "dark" ? "block" : "none"};`,
     `  --scene-ground: ${mode === "light" ? colors["surface.sunken"] : colors["surface.subtle"]};`,
+    `  --scene-apricot-op: ${mode === "light" ? "0.5" : "0.3"};`,
+    `  --grain-standard: var(--grain-standard-${mode});`,
+    `  --grain-figure: var(--grain-figure-${mode});`,
   );
-  lines.push(`  --scene-apricot-op: ${mode === "light" ? "0.5" : "0.3"};`);
-  lines.push(`  --grain-standard: var(--grain-standard-${mode});`);
-  lines.push(`  --grain-figure: var(--grain-figure-${mode});`);
   for (const tone of ["sky", "teal", "violet", "rose"]) {
     lines.push(`  --app-orb-${tone}: var(--app-orb-${tone}-${mode});`);
   }
-  lines.push(`  --stamp-ring: ${mode === "light" ? "40%" : "50%"};`);
-  lines.push(`  --doc-shadow-op: ${mode === "light" ? "0.14" : "0.6"};`);
   lines.push(
+    `  --stamp-ring: ${mode === "light" ? "40%" : "50%"};`,
+    `  --doc-shadow-op: ${mode === "light" ? "0.14" : "0.6"};`,
     `  --orb-light: ${mode === "light" ? colors["surface.card"] : colors["text.onContrast"]};`,
   );
   return lines.join("\n");
@@ -77,53 +77,49 @@ function renderStaticVars(tokens: BrandTokens): string {
   for (const theme of ["light", "dark"] as const) {
     lines.push(
       `  --grain-standard-${theme}: url(data:image/webp;base64,${grain.standard[theme]});`,
+      `  --grain-figure-${theme}: url(data:image/webp;base64,${grain.figure[theme]});`,
     );
-    lines.push(`  --grain-figure-${theme}: url(data:image/webp;base64,${grain.figure[theme]});`);
     for (const [tone, pair] of Object.entries(orbs)) {
       lines.push(`  --app-orb-${tone}-${theme}: url(data:image/webp;base64,${pair[theme]});`);
     }
   }
 
-  lines.push(`  --font-heading: ${authored.fontFamilies.heading};`);
-  lines.push(`  --font-body: ${authored.fontFamilies.body};`);
-  lines.push(`  --font-mono: ${authored.fontFamilies.mono};`);
-  lines.push(`  --weight-regular: ${authored.fontWeights.regular.value};`);
-  lines.push(`  --weight-medium: ${authored.fontWeights.medium.value};`);
-  lines.push(`  --weight-semibold: ${authored.fontWeights.semibold.value};`);
-  lines.push(`  --weight-bold: ${authored.fontWeights.bold.value};`);
-
-  lines.push(`  --text-display-size: ${authored.webTextStyles.display.value.fontSize};`);
-  lines.push(`  --text-display-lh: ${authored.webTextStyles.display.value.lineHeight};`);
-  lines.push(`  --text-display-ls: ${authored.webTextStyles.display.value.letterSpacing};`);
-  lines.push(`  --text-display-ws: ${authored.webTextStyles.display.value.wordSpacing};`);
-
-  lines.push(`  --text-heading-xl-size: ${authored.webTextStyles.heading.xl.value.fontSize};`);
-  lines.push(`  --text-heading-xl-lh: ${authored.webTextStyles.heading.xl.value.lineHeight};`);
-  lines.push(`  --text-heading-xl-ls: ${authored.webTextStyles.heading.xl.value.letterSpacing};`);
-  lines.push(`  --text-heading-xl-ws: ${authored.webTextStyles.heading.xl.value.wordSpacing};`);
-
-  lines.push(`  --text-heading-lg-size: ${authored.webTextStyles.heading.lg.value.fontSize};`);
-  lines.push(`  --text-heading-lg-lh: ${authored.webTextStyles.heading.lg.value.lineHeight};`);
-  lines.push(`  --text-heading-lg-ls: ${authored.webTextStyles.heading.lg.value.letterSpacing};`);
-
-  lines.push(`  --text-heading-md-size: ${authored.webTextStyles.heading.md.value.fontSize};`);
-  lines.push(`  --text-heading-md-lh: ${authored.webTextStyles.heading.md.value.lineHeight};`);
-  lines.push(`  --text-heading-md-ls: ${authored.webTextStyles.heading.md.value.letterSpacing};`);
-
-  lines.push(`  --text-heading-sm-size: ${authored.webTextStyles.heading.sm.value.fontSize};`);
-  lines.push(`  --text-heading-sm-lh: ${authored.webTextStyles.heading.sm.value.lineHeight};`);
-
-  lines.push(`  --text-body-lg-size: ${authored.webTextStyles.body.lg.value.fontSize};`);
-  lines.push(`  --text-body-lg-lh: ${authored.webTextStyles.body.lg.value.lineHeight};`);
-  lines.push(`  --text-body-md-size: ${authored.webTextStyles.body.md.value.fontSize};`);
-  lines.push(`  --text-body-md-lh: ${authored.webTextStyles.body.md.value.lineHeight};`);
-  lines.push(`  --text-body-sm-size: ${authored.webTextStyles.body.sm.value.fontSize};`);
-  lines.push(`  --text-body-sm-lh: ${authored.webTextStyles.body.sm.value.lineHeight};`);
-  lines.push(`  --text-label-md-size: ${authored.webTextStyles.label.md.value.fontSize};`);
-  lines.push(`  --text-label-md-lh: ${authored.webTextStyles.label.md.value.lineHeight};`);
-  lines.push(`  --text-label-sm-size: ${authored.webTextStyles.label.sm.value.fontSize};`);
-  lines.push(`  --text-label-sm-lh: ${authored.webTextStyles.label.sm.value.lineHeight};`);
-  lines.push(`  --text-numeric-hero-size: ${authored.webTextStyles.numeric.hero.value.fontSize};`);
+  lines.push(
+    `  --font-heading: ${authored.fontFamilies.heading};`,
+    `  --font-body: ${authored.fontFamilies.body};`,
+    `  --font-mono: ${authored.fontFamilies.mono};`,
+    `  --weight-regular: ${authored.fontWeights.regular.value};`,
+    `  --weight-medium: ${authored.fontWeights.medium.value};`,
+    `  --weight-semibold: ${authored.fontWeights.semibold.value};`,
+    `  --weight-bold: ${authored.fontWeights.bold.value};`,
+    `  --text-display-size: ${authored.webTextStyles.display.value.fontSize};`,
+    `  --text-display-lh: ${authored.webTextStyles.display.value.lineHeight};`,
+    `  --text-display-ls: ${authored.webTextStyles.display.value.letterSpacing};`,
+    `  --text-display-ws: ${authored.webTextStyles.display.value.wordSpacing};`,
+    `  --text-heading-xl-size: ${authored.webTextStyles.heading.xl.value.fontSize};`,
+    `  --text-heading-xl-lh: ${authored.webTextStyles.heading.xl.value.lineHeight};`,
+    `  --text-heading-xl-ls: ${authored.webTextStyles.heading.xl.value.letterSpacing};`,
+    `  --text-heading-xl-ws: ${authored.webTextStyles.heading.xl.value.wordSpacing};`,
+    `  --text-heading-lg-size: ${authored.webTextStyles.heading.lg.value.fontSize};`,
+    `  --text-heading-lg-lh: ${authored.webTextStyles.heading.lg.value.lineHeight};`,
+    `  --text-heading-lg-ls: ${authored.webTextStyles.heading.lg.value.letterSpacing};`,
+    `  --text-heading-md-size: ${authored.webTextStyles.heading.md.value.fontSize};`,
+    `  --text-heading-md-lh: ${authored.webTextStyles.heading.md.value.lineHeight};`,
+    `  --text-heading-md-ls: ${authored.webTextStyles.heading.md.value.letterSpacing};`,
+    `  --text-heading-sm-size: ${authored.webTextStyles.heading.sm.value.fontSize};`,
+    `  --text-heading-sm-lh: ${authored.webTextStyles.heading.sm.value.lineHeight};`,
+    `  --text-body-lg-size: ${authored.webTextStyles.body.lg.value.fontSize};`,
+    `  --text-body-lg-lh: ${authored.webTextStyles.body.lg.value.lineHeight};`,
+    `  --text-body-md-size: ${authored.webTextStyles.body.md.value.fontSize};`,
+    `  --text-body-md-lh: ${authored.webTextStyles.body.md.value.lineHeight};`,
+    `  --text-body-sm-size: ${authored.webTextStyles.body.sm.value.fontSize};`,
+    `  --text-body-sm-lh: ${authored.webTextStyles.body.sm.value.lineHeight};`,
+    `  --text-label-md-size: ${authored.webTextStyles.label.md.value.fontSize};`,
+    `  --text-label-md-lh: ${authored.webTextStyles.label.md.value.lineHeight};`,
+    `  --text-label-sm-size: ${authored.webTextStyles.label.sm.value.fontSize};`,
+    `  --text-label-sm-lh: ${authored.webTextStyles.label.sm.value.lineHeight};`,
+    `  --text-numeric-hero-size: ${authored.webTextStyles.numeric.hero.value.fontSize};`,
+  );
 
   return lines.join("\n");
 }

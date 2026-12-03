@@ -87,31 +87,31 @@ test.describe("signed-in footer", () => {
   }
 });
 
+async function expectRightSide(page: Page, menu: string) {
+  const button = page.getByRole("button", { name: menu });
+  const buttonBox = await button.boundingBox();
+  expect(
+    (buttonBox?.x ?? 0) + (buttonBox?.width ?? 0) / 2,
+    "menu button on the right",
+  ).toBeGreaterThan(375 / 2);
+  await button.tap();
+  const drawer = page.locator('[data-testid="mobile-nav-drawer"]');
+  await expect(drawer).toBeVisible();
+  // Measured once the slide-in has stopped: the panel's right edge is the screen's.
+  await expect
+    .poll(async () => {
+      const box = await drawer.boundingBox();
+      return Math.round((box?.x ?? 0) + (box?.width ?? 0));
+    })
+    .toBe(375);
+  await expect(page.getByRole("button", { name: "Close navigation menu" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(button).toBeFocused();
+}
+
 test.describe("the drawer opens from the side of its menu button", () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-
-  async function expectRightSide(page: Page, menu: string) {
-    const button = page.getByRole("button", { name: menu });
-    const buttonBox = await button.boundingBox();
-    expect(
-      (buttonBox?.x ?? 0) + (buttonBox?.width ?? 0) / 2,
-      "menu button on the right",
-    ).toBeGreaterThan(375 / 2);
-    await button.tap();
-    const drawer = page.locator('[data-testid="mobile-nav-drawer"]');
-    await expect(drawer).toBeVisible();
-    // Measured once the slide-in has stopped: the panel's right edge is the screen's.
-    await expect
-      .poll(async () => {
-        const box = await drawer.boundingBox();
-        return Math.round((box?.x ?? 0) + (box?.width ?? 0));
-      })
-      .toBe(375);
-    await expect(page.getByRole("button", { name: "Close navigation menu" })).toBeFocused();
-    await page.keyboard.press("Escape");
-    await expect(drawer).toBeHidden();
-    await expect(button).toBeFocused();
-  }
 
   test.describe("web app", () => {
     test.use({ storageState: AUTH_STATE });

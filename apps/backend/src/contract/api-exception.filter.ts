@@ -143,7 +143,7 @@ export function describeException(exception: unknown): ErrorDescription {
       message = GENERIC_ERROR_MESSAGE;
     }
     const issues = issuesFrom(fields.issues);
-    return { status, code, message: text(message), ...(issues ? { issues } : {}) };
+    return { status, code, message: text(message), ...(issues && { issues }) };
   }
   const pgCode = pgCodeOf(exception);
   if (pgCode === PG_CHECK_VIOLATION) {
@@ -242,7 +242,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const body: ErrorResponse = {
       code: description.code,
       message: description.message,
-      ...(description.issues ? { issues: description.issues } : {}),
+      ...(description.issues && { issues: description.issues }),
       requestId,
     };
     for (const [name, value] of Object.entries(description.headers ?? {})) {

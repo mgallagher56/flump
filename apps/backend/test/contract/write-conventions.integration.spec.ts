@@ -21,7 +21,10 @@ vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
  */
 const dbMode = resolveDbTestMode(process.env);
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const pause = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
   let h: AuthzHarness;
@@ -220,6 +223,15 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
     });
   });
 
+  const send = () =>
+    h
+      .call("post", "/budget-entries", h.tokens.a, {
+        category: "bills",
+        name: "Broadband",
+        amount: 30,
+      })
+      .set("Idempotency-Key", "same-click");
+
   describe("Idempotency-Key (M7)", () => {
     const body = { name: "Rainy day", type: "Saving", balance: 250 };
 
@@ -259,14 +271,6 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
     });
 
     it("creates once under concurrent duplicates; the others replay or get 409", async () => {
-      const send = () =>
-        h
-          .call("post", "/budget-entries", h.tokens.a, {
-            category: "bills",
-            name: "Broadband",
-            amount: 30,
-          })
-          .set("Idempotency-Key", "same-click");
       const results = await Promise.all(Array.from({ length: 6 }, send));
       expect(await entries().countBy({ userId: USER_A })).toBe(1);
       const created = results.filter((r) => r.status === 201);

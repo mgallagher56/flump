@@ -122,7 +122,7 @@ describe("malformed", () => {
     const map = freshMap();
     const fact = defined(map.facts[0]);
     // A status the map does not allow: the deliberately invalid input this test feeds in.
-    fact.other_stores = [{ ...defined(fact.other_stores?.[0]), status: "copy" as never }];
+    fact.other_stores = [{ ...defined(fact.other_stores?.[0]), status: "copy" }];
     expect(rulesOf(problemsOf(map))).toEqual([RULES.malformed]);
   });
 
@@ -252,6 +252,9 @@ describe("dead-path, dead-symbol and dead-column", () => {
   });
 });
 
+const noUserFacts = (body: string) =>
+  registryText.replace(/valueMap: \{[\s\S]*?\n {4}\}/, `valueMap: { ${body} }`);
+
 describe("unmapped-column", () => {
   test("a column with no place in the value map fails, and says where to add it", () => {
     const registry = registryText.replace(", createdAt: WRITTEN_AT", "");
@@ -273,8 +276,6 @@ describe("unmapped-column", () => {
     expect(defined(problems[0]).message).toContain('fact "account-label"');
   });
 
-  const noUserFacts = (body: string) =>
-    registryText.replace(/valueMap: \{[\s\S]*?\n {4}\}/, `valueMap: { ${body} }`);
   const ALL = 'columns: ["id", "userId", "name", "balance", "createdAt"]';
 
   test("a table marked as holding no user facts passes with a reason and every column listed", () => {
@@ -394,10 +395,11 @@ describe("browser storage keys", () => {
   });
 });
 
+const same = (_name: string, text: string) => text;
+
 describe("stale-views", () => {
   const map = freshMap();
   const views = renderViews(map);
-  const same = (_name: string, text: string) => text;
 
   test("views that match a fresh render pass", () => {
     expect(staleViews(map, (name) => views[name] ?? null, same)).toEqual([]);
@@ -462,10 +464,10 @@ describe("baseline", () => {
   });
 });
 
-describe("second formulas (warning only)", () => {
-  const rulesIn = (source: string, file = "apps/web/app/page.tsx") =>
-    findSecondFormulas(file, source).map((h) => h.rule);
+const rulesIn = (source: string, file = "apps/web/app/page.tsx") =>
+  findSecondFormulas(file, source).map((h) => h.rule);
 
+describe("second formulas (warning only)", () => {
   test("summing saved balances is flagged; summing what-if inputs that are not saved fields is not", () => {
     expect(rulesIn("const t = accounts.reduce((sum, a) => sum + a.balance, 0);")).toEqual([
       "sum-of-saved-amounts",

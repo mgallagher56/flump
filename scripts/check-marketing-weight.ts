@@ -61,6 +61,10 @@ export const BASELINE_FILE = resolve(import.meta.dir, "marketing-weight-baseline
 const attr = (tag: string, name: string) =>
   new RegExp(String.raw`(?:^|\s)${name}\s*=\s*["']([^"']+)["']`).exec(tag)?.[1];
 
+const strip = (p: string) => p.replace(/^\//, "").replace(/[?#].*$/, "");
+
+const local = (p: string) => !/^[a-z]+:\/\//i.test(p) && !p.startsWith("//");
+
 /** The script and stylesheet files index.html loads, as paths relative to the client build. */
 export function firstLoadAssets(html: string): { scripts: Array<string>; styles: Array<string> } {
   const scripts: Array<string> = [];
@@ -77,8 +81,6 @@ export function firstLoadAssets(html: string): { scripts: Array<string>; styles:
       styles.push(href);
     }
   }
-  const local = (p: string) => !/^[a-z]+:\/\//i.test(p) && !p.startsWith("//");
-  const strip = (p: string) => p.replace(/^\//, "").replace(/[?#].*$/, "");
   return { scripts: scripts.filter(local).map(strip), styles: styles.filter(local).map(strip) };
 }
 

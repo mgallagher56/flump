@@ -45,7 +45,9 @@ test.beforeEach(async ({ page }) => {
 const setKeyboard = (page: Page, px: number) =>
   page.evaluate((value) => {
     (window as unknown as { setKeyboard: (px: number) => void }).setKeyboard(value);
-    return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
   }, px);
 
 async function openAddAccount(page: Page) {
@@ -76,7 +78,12 @@ test("the add-account dialog sits on the keyboard and stays put between fields",
   // and the field and its label show above the keyboard. Before the fix the dialog's bottom sat at
   // 812, under the keyboard, with this field behind it.
   await balance.focus();
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      }),
+  );
   const second = await dialog.boundingBox();
   expect(Math.abs((second?.y ?? 0) - (first?.y ?? 0)), "dialog moved").toBeLessThanOrEqual(1);
   expect(Math.round((second?.y ?? 0) + (second?.height ?? 0))).toBe(visibleBottom);

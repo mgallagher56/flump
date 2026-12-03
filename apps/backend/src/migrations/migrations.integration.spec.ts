@@ -151,6 +151,15 @@ const MIGRATION_ONLY_TABLES =
  */
 const CHAIN_REPLAY_TIMEOUT_MS = 45_000;
 
+/** The migration with its clock set, so each side of the cutoff is tested without mocking time. */
+const withClock = (now: string): ClearDefaultPensionRates1795480100000 => {
+  const migration = new ClearDefaultPensionRates1795480100000();
+  migration.now = new Date(now);
+  return migration;
+};
+
+const m = () => new AddAccountStudentLoanPlanAndCurrencyDefault1794355800000();
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Postgres)", () => {
   let ds: DataSource;
 
@@ -377,88 +386,88 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       { access_token: null, status: "error" },
     ]);
   });
-  describe("RemoveSeededExampleData1794355400000", () => {
-    const MIGRATION = "RemoveSeededExampleData1794355400000";
+  const ids = async (table: string): Promise<Array<string>> => {
+    const rows: Array<{ id: string }> = await ds.query(`SELECT id::text AS id FROM ${table}`);
+    return rows.map((r) => r.id).sort();
+  };
 
-    const insertTax = async (
-      userId: string,
-      name: string,
-      amount: string,
-      endDate: string | null = "2021-03-31",
-    ): Promise<string> => {
-      const rows: Array<{ id: string }> = await ds.query(
-        `INSERT INTO tax_records (user_id, type, source, category, name, amount, frequency, date, end_date)
+  const insertBudget = async (
+    userId: string,
+    seed: (typeof SEEDED_BUDGET_ENTRIES)[number],
+    isDefault = true,
+  ): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO budget_entries (user_id, category, name, amount, frequency, is_income, is_primary_income, is_essential, is_default)
+         VALUES ($1, $2, $3, $4, 'monthly', $5, $6, $7, $8) RETURNING id`,
+      [
+        userId,
+        seed.category,
+        seed.name,
+        seed.amount,
+        seed.isIncome,
+        seed.isPrimaryIncome,
+        seed.isEssential,
+        isDefault,
+      ],
+    );
+    return at(rows, 0).id;
+  };
+
+  const insertAccount = async (
+    userId: string,
+    seed: (typeof SEEDED_ACCOUNTS)[number],
+    overrides: { balance?: number; connectionId?: string } = {},
+  ): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO accounts (user_id, name, type, balance, interest_rate, monthly_contribution, is_current, currency, connection_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'GBP', $8) RETURNING id`,
+      [
+        userId,
+        seed.name,
+        seed.type,
+        overrides.balance ?? seed.balance,
+        seed.interestRate,
+        seed.monthlyContribution,
+        seed.isCurrent,
+        overrides.connectionId ?? null,
+      ],
+    );
+    return at(rows, 0).id;
+  };
+
+  const fingerprintOf = async (id: string): Promise<string> => {
+    const rows: Array<{ fp: string }> = await ds.query(
+      `SELECT ${TAX_FINGERPRINT_SQL} AS fp FROM tax_records WHERE id = $1`,
+      [id],
+    );
+    return at(rows, 0).fp;
+  };
+
+  const insertTax = async (
+    userId: string,
+    name: string,
+    amount: string,
+    endDate: string | null = "2021-03-31",
+  ): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO tax_records (user_id, type, source, category, name, amount, frequency, date, end_date)
          VALUES ($1, 'income', 'rental', 'rental_income', $2, $3, 'monthly', '2020-12-01', $4)
          RETURNING id`,
-        [userId, name, amount, endDate],
-      );
-      return at(rows, 0).id;
-    };
+      [userId, name, amount, endDate],
+    );
+    return at(rows, 0).id;
+  };
 
-    const fingerprintOf = async (id: string): Promise<string> => {
-      const rows: Array<{ fp: string }> = await ds.query(
-        `SELECT ${TAX_FINGERPRINT_SQL} AS fp FROM tax_records WHERE id = $1`,
-        [id],
-      );
-      return at(rows, 0).fp;
-    };
+  const insertSeedAccounts = (userId: string): Promise<Array<string>> =>
+    Promise.all(SEEDED_ACCOUNTS.map((a) => insertAccount(userId, a)));
 
-    const insertAccount = async (
-      userId: string,
-      seed: (typeof SEEDED_ACCOUNTS)[number],
-      overrides: { balance?: number; connectionId?: string } = {},
-    ): Promise<string> => {
-      const rows: Array<{ id: string }> = await ds.query(
-        `INSERT INTO accounts (user_id, name, type, balance, interest_rate, monthly_contribution, is_current, currency, connection_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'GBP', $8) RETURNING id`,
-        [
-          userId,
-          seed.name,
-          seed.type,
-          overrides.balance ?? seed.balance,
-          seed.interestRate,
-          seed.monthlyContribution,
-          seed.isCurrent,
-          overrides.connectionId ?? null,
-        ],
-      );
-      return at(rows, 0).id;
-    };
-
-    const insertSeedAccounts = (userId: string): Promise<Array<string>> =>
-      Promise.all(SEEDED_ACCOUNTS.map((a) => insertAccount(userId, a)));
-
-    const insertBudget = async (
-      userId: string,
-      seed: (typeof SEEDED_BUDGET_ENTRIES)[number],
-      isDefault = true,
-    ): Promise<string> => {
-      const rows: Array<{ id: string }> = await ds.query(
-        `INSERT INTO budget_entries (user_id, category, name, amount, frequency, is_income, is_primary_income, is_essential, is_default)
-         VALUES ($1, $2, $3, $4, 'monthly', $5, $6, $7, $8) RETURNING id`,
-        [
-          userId,
-          seed.category,
-          seed.name,
-          seed.amount,
-          seed.isIncome,
-          seed.isPrimaryIncome,
-          seed.isEssential,
-          isDefault,
-        ],
-      );
-      return at(rows, 0).id;
-    };
+  describe("RemoveSeededExampleData1794355400000", () => {
+    const MIGRATION = "RemoveSeededExampleData1794355400000";
 
     // Brings the database to the state just before this migration ran in production.
     const prepare = async (): Promise<void> => {
       await ds.runMigrations();
       await ds.query("DELETE FROM migrations WHERE name = $1", [MIGRATION]);
-    };
-
-    const ids = async (table: string): Promise<Array<string>> => {
-      const rows: Array<{ id: string }> = await ds.query(`SELECT id::text AS id FROM ${table}`);
-      return rows.map((r) => r.id).sort();
     };
 
     it("deletes rows whose fingerprint is listed and keeps edited ones", async () => {
@@ -640,6 +649,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const legacyRow = (account: string, year: number, month: number, value: number) =>
+    ds.query(
+      "INSERT INTO account_details (account_id, month, year, value) VALUES ($1, $2, $3, $4)",
+      [account, month, year, value],
+    );
+
   describe("EvolveAccountDetailsForSnapshots1794356100000 (E30)", () => {
     const MIGRATION = "EvolveAccountDetailsForSnapshots1794356100000";
 
@@ -661,11 +676,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       };
       return { a: await acc("user-a"), b: await acc("user-b") };
     };
-    const legacyRow = (account: string, year: number, month: number, value: number) =>
-      ds.query(
-        "INSERT INTO account_details (account_id, month, year, value) VALUES ($1, $2, $3, $4)",
-        [account, month, year, value],
-      );
 
     // Measured 1.2 s alone, 3.4 s with the db project in parallel (25 Nov 2026).
     it(
@@ -778,25 +788,25 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const insertAccountWithTx = async (
+    name: string,
+    connectionId: string | null,
+  ): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO accounts (user_id, name, type, balance, currency, connection_id)
+         VALUES ('u1', $1, 'Current', 10, 'GBP', $2) RETURNING id`,
+      [name, connectionId],
+    );
+    await ds.query(
+      `INSERT INTO transactions (account_id, user_id, amount, description, category)
+         VALUES ($1, 'u1', -5, $2, 'Food')`,
+      [at(rows, 0).id, `tx on ${name}`],
+    );
+    return at(rows, 0).id;
+  };
+
   describe("DeleteSyncedTransactions1794355500000", () => {
     const MIGRATION = "DeleteSyncedTransactions1794355500000";
-
-    const insertAccountWithTx = async (
-      name: string,
-      connectionId: string | null,
-    ): Promise<string> => {
-      const rows: Array<{ id: string }> = await ds.query(
-        `INSERT INTO accounts (user_id, name, type, balance, currency, connection_id)
-         VALUES ('u1', $1, 'Current', 10, 'GBP', $2) RETURNING id`,
-        [name, connectionId],
-      );
-      await ds.query(
-        `INSERT INTO transactions (account_id, user_id, amount, description, category)
-         VALUES ($1, 'u1', -5, $2, 'Food')`,
-        [at(rows, 0).id, `tx on ${name}`],
-      );
-      return at(rows, 0).id;
-    };
 
     const prepare = async (): Promise<string> => {
       await ds.runMigrations();
@@ -838,16 +848,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("AddMortgageTermColumns1794355600000", () => {
-    const MIGRATION = "AddMortgageTermColumns1794355600000";
-
-    const termColumns = (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT column_name, data_type, is_nullable FROM information_schema.columns
+  const termColumns = (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT column_name, data_type, is_nullable FROM information_schema.columns
          WHERE table_schema = 'public' AND table_name = 'accounts'
            AND column_name IN ('term_months', 'fixed_rate_end_date')
          ORDER BY column_name`,
-      );
+    );
+
+  describe("AddMortgageTermColumns1794355600000", () => {
+    const MIGRATION = "AddMortgageTermColumns1794355600000";
 
     it("adds nullable integer and date columns and leaves existing rows NULL", async () => {
       await ds.runMigrations();
@@ -1003,21 +1013,22 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const currencyDefault = async (): Promise<string | null> =>
+    (
+      await ds.query(
+        `SELECT column_default FROM information_schema.columns
+           WHERE table_schema = 'public' AND table_name = 'accounts' AND column_name = 'currency'`,
+      )
+    )[0].column_default;
+
+  const planColumn = (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'accounts' AND column_name = 'student_loan_plan'`,
+    );
+
   describe("AddAccountStudentLoanPlanAndCurrencyDefault1794355800000", () => {
     const MIGRATION = "AddAccountStudentLoanPlanAndCurrencyDefault1794355800000";
-
-    const planColumn = (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns
-         WHERE table_schema = 'public' AND table_name = 'accounts' AND column_name = 'student_loan_plan'`,
-      );
-    const currencyDefault = async (): Promise<string | null> =>
-      (
-        await ds.query(
-          `SELECT column_default FROM information_schema.columns
-           WHERE table_schema = 'public' AND table_name = 'accounts' AND column_name = 'currency'`,
-        )
-      )[0].column_default;
 
     it("adds a nullable plan column, defaults currency to GBP and keeps existing rows", async () => {
       await ds.runMigrations();
@@ -1060,7 +1071,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
     it("is idempotent when already applied (synchronize-built database)", async () => {
       await ds.synchronize();
-      const m = () => new AddAccountStudentLoanPlanAndCurrencyDefault1794355800000();
       await expect(runUpInTransaction(m())).resolves.toBe(undefined);
       await expect(runUpInTransaction(m())).resolves.toBe(undefined);
       expect(await planColumn()).toHaveLength(1);
@@ -1081,23 +1091,24 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const endDateOf = async (id: string): Promise<string | null> =>
+    (
+      await ds.query(`SELECT to_char(end_date, 'YYYY-MM-DD') AS e FROM tax_records WHERE id = $1`, [
+        id,
+      ])
+    )[0].e;
+
+  const insert = async (frequency: string, date: string, endDate: string | null) =>
+    (
+      await ds.query(
+        `INSERT INTO tax_records (user_id, type, source, category, name, amount, frequency, date, end_date)
+           VALUES ('u1', 'income', 'paye', 'paye_salary', 'Pay', 1000, $1, $2, $3) RETURNING id`,
+        [frequency, date, endDate],
+      )
+    )[0].id as string;
+
   describe("BackfillAnnualTaxRecordEndDate1794355900000", () => {
     const MIGRATION = "BackfillAnnualTaxRecordEndDate1794355900000";
-    const insert = async (frequency: string, date: string, endDate: string | null) =>
-      (
-        await ds.query(
-          `INSERT INTO tax_records (user_id, type, source, category, name, amount, frequency, date, end_date)
-           VALUES ('u1', 'income', 'paye', 'paye_salary', 'Pay', 1000, $1, $2, $3) RETURNING id`,
-          [frequency, date, endDate],
-        )
-      )[0].id as string;
-    const endDateOf = async (id: string): Promise<string | null> =>
-      (
-        await ds.query(
-          `SELECT to_char(end_date, 'YYYY-MM-DD') AS e FROM tax_records WHERE id = $1`,
-          [id],
-        )
-      )[0].e;
     const rerun = async () => {
       await ds.query(`DELETE FROM migrations WHERE name = '${MIGRATION}'`);
       await ds.runMigrations();
@@ -1156,15 +1167,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("AccountDetailsUserMonthIndex1794357300000", () => {
-    const indexNames = async (): Promise<Array<string>> => {
-      const rows: Array<{ indexname: string }> = await ds.query(
-        `SELECT indexname FROM pg_indexes
+  const indexNames = async (): Promise<Array<string>> => {
+    const rows: Array<{ indexname: string }> = await ds.query(
+      `SELECT indexname FROM pg_indexes
          WHERE schemaname = 'public' AND tablename = 'account_details' ORDER BY indexname`,
-      );
-      return rows.map((r) => r.indexname);
-    };
+    );
+    return rows.map((r) => r.indexname);
+  };
 
+  describe("AccountDetailsUserMonthIndex1794357300000", () => {
     it("replaces the user_id index with (user_id, account_id, year, month); down() restores it", async () => {
       await ds.runMigrations();
       const defs: Array<{ indexdef: string }> = await ds.query(
@@ -1269,6 +1280,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const insertDetail = (account: string, year: number, month: number, value: number) =>
+    ds.query(
+      "INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date) VALUES ($1, 'u', $2, $3, $4, make_date($2, $3, 1))",
+      [account, year, month, value],
+    );
+
   describe("UniqueAccountDetailMonth1794356000000", () => {
     const MIGRATION = "UniqueAccountDetailMonth1794356000000";
     const INDEX = "UQ_account_details_account_year_month";
@@ -1278,12 +1295,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         `SELECT indexdef FROM pg_indexes
          WHERE schemaname = 'public' AND tablename = 'account_details' AND indexname = $1`,
         [INDEX],
-      );
-
-    const insertDetail = (account: string, year: number, month: number, value: number) =>
-      ds.query(
-        "INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date) VALUES ($1, 'u', $2, $3, $4, make_date($2, $3, 1))",
-        [account, year, month, value],
       );
 
     // account_id is a uuid keyed to accounts (AccountIdForeignKeys1794358200000).
@@ -1374,24 +1385,25 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const batch = async (key = "k-1"): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO import_batches (user_id, idempotency_key, payload, counts, validation_errors, expires_at)
+         VALUES ('user-a', $1, '{}', '{}', '{}', now() + interval '7 days') RETURNING id`,
+      [key],
+    );
+    return at(rows, 0).id;
+  };
+
+  const account = async (): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO accounts (user_id, name, type, balance, currency)
+         VALUES ('user-a', 'Acc', 'Current', 10, 'GBP') RETURNING id`,
+    );
+    return at(rows, 0).id;
+  };
+
   describe("AddImportBatchesAndAgentAudit1794356200000 (E17 PR C)", () => {
     const MIGRATION = "AddImportBatchesAndAgentAudit1794356200000";
-
-    const account = async (): Promise<string> => {
-      const rows: Array<{ id: string }> = await ds.query(
-        `INSERT INTO accounts (user_id, name, type, balance, currency)
-         VALUES ('user-a', 'Acc', 'Current', 10, 'GBP') RETURNING id`,
-      );
-      return at(rows, 0).id;
-    };
-    const batch = async (key = "k-1"): Promise<string> => {
-      const rows: Array<{ id: string }> = await ds.query(
-        `INSERT INTO import_batches (user_id, idempotency_key, payload, counts, validation_errors, expires_at)
-         VALUES ('user-a', $1, '{}', '{}', '{}', now() + interval '7 days') RETURNING id`,
-        [key],
-      );
-      return at(rows, 0).id;
-    };
 
     it("allows source agent with a batch id, nulls it when the batch goes, and keys are unique per user", async () => {
       await ds.runMigrations();
@@ -1492,12 +1504,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const flag = async (userId: string): Promise<boolean> =>
+    (
+      await ds.query("SELECT is_salary_sacrifice FROM user_profiles WHERE user_id = $1", [userId])
+    )[0].is_salary_sacrifice;
+
   describe("SalarySacrificeDefaultFalse1794357400000", () => {
     const MIGRATION = "SalarySacrificeDefaultFalse1794357400000";
-    const flag = async (userId: string): Promise<boolean> =>
-      (
-        await ds.query("SELECT is_salary_sacrifice FROM user_profiles WHERE user_id = $1", [userId])
-      )[0].is_salary_sacrifice;
 
     it("leaves existing rows untouched; down() restores true", async () => {
       await ds.runMigrations();
@@ -1553,14 +1566,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("AddRateLimitBuckets1794632012000 (BE-07)", () => {
-    const bucketTable = async (): Promise<Array<string>> =>
-      (
-        await ds.query(
-          "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'rate_limit_buckets'",
-        )
-      ).map((r: { table_name: string }) => r.table_name);
+  const bucketTable = async (): Promise<Array<string>> =>
+    (
+      await ds.query(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'rate_limit_buckets'",
+      )
+    ).map((r: { table_name: string }) => r.table_name);
 
+  describe("AddRateLimitBuckets1794632012000 (BE-07)", () => {
     it("creates the bucket table with a key primary key and an expiry index; down() drops it and up() runs again", async () => {
       await ds.runMigrations();
       expect(await bucketTable()).toEqual(["rate_limit_buckets"]);
@@ -1599,14 +1612,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("RetentionRuns1795660000000 (D5 revised)", () => {
-    const runsTable = async (): Promise<Array<string>> =>
-      (
-        await ds.query(
-          "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'retention_runs'",
-        )
-      ).map((r: { table_name: string }) => r.table_name);
+  const runsTable = async (): Promise<Array<string>> =>
+    (
+      await ds.query(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'retention_runs'",
+      )
+    ).map((r: { table_name: string }) => r.table_name);
 
+  describe("RetentionRuns1795660000000 (D5 revised)", () => {
     it("creates a one-row record that refuses a second row or an unknown outcome; down() drops it", async () => {
       await ds.runMigrations();
       expect(await runsTable()).toEqual(["retention_runs"]);
@@ -1634,14 +1647,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const accountColumns = async (): Promise<Array<string>> =>
+    (
+      await ds.query(
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'accounts' ORDER BY column_name",
+      )
+    ).map((r: { column_name: string }) => r.column_name);
+
   describe("AddIdempotencyKeysAndAccountVersion1794632100000", () => {
     const MIGRATION = "AddIdempotencyKeysAndAccountVersion1794632100000";
-    const accountColumns = async (): Promise<Array<string>> =>
-      (
-        await ds.query(
-          "SELECT column_name FROM information_schema.columns WHERE table_name = 'accounts' ORDER BY column_name",
-        )
-      ).map((r: { column_name: string }) => r.column_name);
 
     it("gives existing accounts a version, enforces one key per user and route; down() drops both", async () => {
       await ds.runMigrations();
@@ -1674,12 +1688,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("AddLivingWithFamilyHousingStatus1794700000000 (E16 PR 9)", () => {
-    const housing = async (): Promise<Array<unknown>> =>
-      ds.query(
-        "SELECT user_id, housing_status, monthly_housing_cost::float AS cost FROM user_profiles ORDER BY user_id",
-      );
+  const housing = async (): Promise<Array<unknown>> =>
+    ds.query(
+      "SELECT user_id, housing_status, monthly_housing_cost::float AS cost FROM user_profiles ORDER BY user_id",
+    );
 
+  describe("AddLivingWithFamilyHousingStatus1794700000000 (E16 PR 9)", () => {
     it("allows living with family and still rejects values outside the list", async () => {
       await ds.runMigrations();
       await ds.query(
@@ -1729,22 +1743,23 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("AddNetWorthChoices1794800000000 (net worth choices)", () => {
-    const choices = async (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT user_id, net_worth_counts_property AS property,
-                net_worth_counts_student_loan AS student_loan
-           FROM user_profiles ORDER BY user_id`,
-      );
-    const hasColumns = async (): Promise<number> => {
-      const rows: Array<{ n: string }> = await ds.query(
-        `SELECT count(*) AS n FROM information_schema.columns
+  const hasColumns = async (): Promise<number> => {
+    const rows: Array<{ n: string }> = await ds.query(
+      `SELECT count(*) AS n FROM information_schema.columns
           WHERE table_name = 'user_profiles'
             AND column_name IN ('net_worth_counts_property', 'net_worth_counts_student_loan')`,
-      );
-      return Number(at(rows, 0)?.n);
-    };
+    );
+    return Number(at(rows, 0)?.n);
+  };
 
+  const choices = async (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT user_id, net_worth_counts_property AS property,
+                net_worth_counts_student_loan AS student_loan
+           FROM user_profiles ORDER BY user_id`,
+    );
+
+  describe("AddNetWorthChoices1794800000000 (net worth choices)", () => {
     it("gives existing and new profiles today's defaults: property counts, student loans do not", async () => {
       // A profile saved before the columns existed, then the migration adds them.
       await ds.runMigrations();
@@ -1776,23 +1791,26 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const auditActions = async (): Promise<Array<string>> => {
+    const rows: Array<{ action: string }> = await ds.query(
+      "SELECT action FROM audit_events ORDER BY action",
+    );
+    return rows.map((r) => r.action);
+  };
+
+  const actionCheck = async (): Promise<string> => {
+    const rows: Array<{ def: string }> = await ds.query(
+      `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint
+          WHERE conname = 'CHK_audit_events_action'`,
+    );
+    return at(rows, 0)?.def ?? "";
+  };
+
+  const insertAction = (action: string): Promise<unknown> =>
+    ds.query("INSERT INTO audit_events (user_id, action) VALUES ('u1', $1)", [action]);
+
   describe("AuditActionUserExported1795000000000 (BE-15, N3)", () => {
     const NAME = "AuditActionUserExported1795000000000";
-    const insertAction = (action: string): Promise<unknown> =>
-      ds.query("INSERT INTO audit_events (user_id, action) VALUES ('u1', $1)", [action]);
-    const actionCheck = async (): Promise<string> => {
-      const rows: Array<{ def: string }> = await ds.query(
-        `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint
-          WHERE conname = 'CHK_audit_events_action'`,
-      );
-      return at(rows, 0)?.def ?? "";
-    };
-    const auditActions = async (): Promise<Array<string>> => {
-      const rows: Array<{ action: string }> = await ds.query(
-        "SELECT action FROM audit_events ORDER BY action",
-      );
-      return rows.map((r) => r.action);
-    };
     /** Undoes any migrations after this one, so this one is the last applied. */
     const undoLaterMigrations = async (): Promise<void> => {
       while ((await applied()).at(-1) !== NAME) {
@@ -1848,36 +1866,40 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const deleteWithReason = (reason: string): Promise<unknown> =>
+    ds.transaction(async (manager) => {
+      await manager.query("SELECT set_config('flump.audit_delete', $1, true)", [reason]);
+      await manager.query("DELETE FROM audit_events");
+    });
+
+  const guardFunctions = async (): Promise<Array<string>> => {
+    const rows: Array<{ proname: string }> = await ds.query(
+      `SELECT proname FROM pg_proc
+          WHERE proname IN ('audit_events_guard_delete', 'audit_events_refuse_truncate')
+          ORDER BY proname`,
+    );
+    return rows.map((r) => r.proname);
+  };
+
+  const triggers = async (): Promise<Array<string>> => {
+    const rows: Array<{ tgname: string }> = await ds.query(
+      `SELECT tgname FROM pg_trigger
+          WHERE tgrelid = 'audit_events'::regclass AND NOT tgisinternal ORDER BY tgname`,
+    );
+    return rows.map((r) => r.tgname);
+  };
+
+  const auditCount = async (): Promise<number> => {
+    const rows: Array<{ n: number }> = await ds.query(
+      "SELECT count(*)::int AS n FROM audit_events",
+    );
+    return Number(at(rows, 0)?.n);
+  };
+
   describe("AuditEventsDeleteAndTruncateGuards1795100000000 (SEC-F, S10)", () => {
     const NAME = "AuditEventsDeleteAndTruncateGuards1795100000000";
     const insertAction = (action: string): Promise<unknown> =>
       ds.query("INSERT INTO audit_events (user_id, action) VALUES ('u1', $1)", [action]);
-    const auditCount = async (): Promise<number> => {
-      const rows: Array<{ n: number }> = await ds.query(
-        "SELECT count(*)::int AS n FROM audit_events",
-      );
-      return Number(at(rows, 0)?.n);
-    };
-    const triggers = async (): Promise<Array<string>> => {
-      const rows: Array<{ tgname: string }> = await ds.query(
-        `SELECT tgname FROM pg_trigger
-          WHERE tgrelid = 'audit_events'::regclass AND NOT tgisinternal ORDER BY tgname`,
-      );
-      return rows.map((r) => r.tgname);
-    };
-    const guardFunctions = async (): Promise<Array<string>> => {
-      const rows: Array<{ proname: string }> = await ds.query(
-        `SELECT proname FROM pg_proc
-          WHERE proname IN ('audit_events_guard_delete', 'audit_events_refuse_truncate')
-          ORDER BY proname`,
-      );
-      return rows.map((r) => r.proname);
-    };
-    const deleteWithReason = (reason: string): Promise<unknown> =>
-      ds.transaction(async (manager) => {
-        await manager.query("SELECT set_config('flump.audit_delete', $1, true)", [reason]);
-        await manager.query("DELETE FROM audit_events");
-      });
 
     it("up refuses TRUNCATE and an undeclared DELETE, and keeps the UPDATE refusal", async () => {
       await ds.runMigrations();
@@ -1941,15 +1963,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("AddAccountSubtypeCreditLimitAndPromo1795300000000 (UX Batch D)", () => {
-    const NAME = "AddAccountSubtypeCreditLimitAndPromo1795300000000";
-    const newColumns = (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT column_name, data_type, is_nullable FROM information_schema.columns
+  const newColumns = (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT column_name, data_type, is_nullable FROM information_schema.columns
           WHERE table_schema = 'public' AND table_name = 'accounts'
             AND column_name IN ('account_subtype', 'credit_limit', 'promo_zero_percent_until')
           ORDER BY column_name`,
-      );
+    );
+
+  describe("AddAccountSubtypeCreditLimitAndPromo1795300000000 (UX Batch D)", () => {
+    const NAME = "AddAccountSubtypeCreditLimitAndPromo1795300000000";
     const insertAccount = (): Promise<unknown> =>
       ds.query(
         `INSERT INTO accounts (user_id, name, type, balance, currency)
@@ -2008,20 +2031,22 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ]);
     });
   });
-  describe("AddBudgetEntryJointShare1795350000000 (E34 C1)", () => {
-    const NAME = "AddBudgetEntryJointShare1795350000000";
-    const jointColumns = (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns
+  const insertEntry = (): Promise<unknown> =>
+    ds.query(
+      `INSERT INTO budget_entries (user_id, category, name, amount)
+         VALUES ('u1', 'housing', 'Rent', 1200)`,
+    );
+
+  const jointColumns = (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns
           WHERE table_schema = 'public' AND table_name = 'budget_entries'
             AND column_name IN ('ownership', 'share_percent')
           ORDER BY column_name`,
-      );
-    const insertEntry = (): Promise<unknown> =>
-      ds.query(
-        `INSERT INTO budget_entries (user_id, category, name, amount)
-         VALUES ('u1', 'housing', 'Rent', 1200)`,
-      );
+    );
+
+  describe("AddBudgetEntryJointShare1795350000000 (E34 C1)", () => {
+    const NAME = "AddBudgetEntryJointShare1795350000000";
 
     it("adds ownership (sole) and a nullable share, and existing rows stay sole", async () => {
       await ds.runMigrations();
@@ -2093,12 +2118,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ]);
     });
   });
+  const rows = (): Promise<Array<unknown>> =>
+    ds.query(
+      "SELECT user_id, dashboard_widget_order, dashboard_widgets FROM user_profiles ORDER BY user_id",
+    );
+
   describe("ClearUnchosenSectionOrder1795500000000 (home section order)", () => {
     const NAME = "ClearUnchosenSectionOrder1795500000000";
-    const rows = (): Promise<Array<unknown>> =>
-      ds.query(
-        "SELECT user_id, dashboard_widget_order, dashboard_widgets FROM user_profiles ORDER BY user_id",
-      );
 
     it("up clears every saved section order and nothing else", async () => {
       await ds.runMigrations();
@@ -2214,12 +2240,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const rates = (): Promise<Array<unknown>> =>
+    ds.query(
+      "SELECT pension_percent::text AS own, pension_employer_percent::text AS employer FROM user_profiles",
+    );
+
   describe("WidenPensionPercentPrecision1795460000000 (owner item B)", () => {
     const NAME = "WidenPensionPercentPrecision1795460000000";
-    const rates = (): Promise<Array<unknown>> =>
-      ds.query(
-        "SELECT pension_percent::text AS own, pension_employer_percent::text AS employer FROM user_profiles",
-      );
 
     it("keeps four decimal places, and a second run changes nothing", async () => {
       await ds.runMigrations();
@@ -2244,10 +2271,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  // DropWellbeingAnswers1795760000000 removes both again; these tests check the add on its own.
+  const toBeforeDrop = () => undoThrough("DropWellbeingAnswers1795760000000");
+
   describe("AddWellbeingAnswers1795740000000 (E35 W5)", () => {
     const NAME = "AddWellbeingAnswers1795740000000";
-    // DropWellbeingAnswers1795760000000 removes both again; these tests check the add on its own.
-    const toBeforeDrop = () => undoThrough("DropWellbeingAnswers1795760000000");
 
     it("defaults the switch on, refuses an unknown feeling and a second row for a quarter", async () => {
       await ds.runMigrations();
@@ -2295,12 +2323,29 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  // The table's columns and every constraint (with its definition), and the switch column with
+  // its default: what AddWellbeingAnswers made and what this migration's down() must make again.
+  const wellbeingShape = async (): Promise<unknown> => ({
+    columns: await ds.query(
+      `SELECT table_name, column_name, data_type, character_maximum_length, is_nullable, column_default
+         FROM information_schema.columns
+         WHERE table_schema = 'public'
+           AND (table_name = 'wellbeing_answers' OR (table_name = 'user_profiles' AND column_name = 'wellbeing_questions'))
+         ORDER BY table_name, column_name`,
+    ),
+    constraints: await ds.query(
+      `SELECT conname, contype, pg_get_constraintdef(oid) AS def FROM pg_constraint
+         WHERE conrelid = 'wellbeing_answers'::regclass ORDER BY conname`,
+    ),
+  });
+
+  const switchColumn = (): Promise<Array<unknown>> =>
+    ds.query(
+      "SELECT column_name FROM information_schema.columns WHERE table_name = 'user_profiles' AND column_name = 'wellbeing_questions'",
+    );
+
   describe("DropWellbeingAnswers1795760000000 (wellbeing questions removed, 28 Nov 2026)", () => {
     const NAME = "DropWellbeingAnswers1795760000000";
-    const switchColumn = (): Promise<Array<unknown>> =>
-      ds.query(
-        "SELECT column_name FROM information_schema.columns WHERE table_name = 'user_profiles' AND column_name = 'wellbeing_questions'",
-      );
 
     it("drops the table with its stored answers and the switch column", async () => {
       await ds.runMigrations();
@@ -2317,22 +2362,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await switchColumn()).toEqual([]);
       // The profile itself stays.
       expect(await ds.query("SELECT user_id FROM user_profiles")).toEqual([{ user_id: "u1" }]);
-    });
-
-    // The table's columns and every constraint (with its definition), and the switch column with
-    // its default: what AddWellbeingAnswers made and what this migration's down() must make again.
-    const wellbeingShape = async (): Promise<unknown> => ({
-      columns: await ds.query(
-        `SELECT table_name, column_name, data_type, character_maximum_length, is_nullable, column_default
-         FROM information_schema.columns
-         WHERE table_schema = 'public'
-           AND (table_name = 'wellbeing_answers' OR (table_name = 'user_profiles' AND column_name = 'wellbeing_questions'))
-         ORDER BY table_name, column_name`,
-      ),
-      constraints: await ds.query(
-        `SELECT conname, contype, pg_get_constraintdef(oid) AS def FROM pg_constraint
-         WHERE conrelid = 'wellbeing_answers'::regclass ORDER BY conname`,
-      ),
     });
 
     it("down recreates the empty structure exactly as the add migration made it", async () => {
@@ -2412,14 +2441,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("PensionAnswersNullable1795480000000 (slice 6, owner decision 3)", () => {
-    const NAME = "PensionAnswersNullable1795480000000";
-    const answers = (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT user_id, pension_percent::text AS own, pension_employer_percent::text AS employer,
+  const answers = (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT user_id, pension_percent::text AS own, pension_employer_percent::text AS employer,
                 is_salary_sacrifice AS sacrifice
          FROM user_profiles ORDER BY user_id`,
-      );
+    );
+
+  describe("PensionAnswersNullable1795480000000 (slice 6, owner decision 3)", () => {
+    const NAME = "PensionAnswersNullable1795480000000";
 
     it("stores a new profile's pension answers as null, and a second run changes nothing", async () => {
       await ds.runMigrations();
@@ -2449,6 +2479,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const imageExists = async (): Promise<boolean> =>
+    (await ds.query("SELECT to_regclass('public.pension_rates_backfill') IS NOT NULL AS t"))[0].t;
+
+  const imageRows = async (): Promise<number> =>
+    (await ds.query("SELECT count(*)::int AS n FROM pension_rates_backfill"))[0].n;
+
   describe("ClearDefaultPensionRates1795480100000 (slice 6, owner decision 3)", () => {
     const NAME = "ClearDefaultPensionRates1795480100000";
     const answers = (): Promise<Array<unknown>> =>
@@ -2457,16 +2493,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
                 is_salary_sacrifice AS sacrifice
          FROM user_profiles ORDER BY user_id`,
       );
-    const imageRows = async (): Promise<number> =>
-      (await ds.query("SELECT count(*)::int AS n FROM pension_rates_backfill"))[0].n;
-    const imageExists = async (): Promise<boolean> =>
-      (await ds.query("SELECT to_regclass('public.pension_rates_backfill') IS NOT NULL AS t"))[0].t;
-    /** The migration with its clock set, so each side of the cutoff is tested without mocking time. */
-    const withClock = (now: string): ClearDefaultPensionRates1795480100000 => {
-      const migration = new ClearDefaultPensionRates1795480100000();
-      migration.now = new Date(now);
-      return migration;
-    };
     const BEFORE_CUTOFF = "2026-12-31T23:59:59Z";
 
     // Undone so its body can be run directly with a set clock (the chain's own run used the real date).
@@ -2551,15 +2577,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const loan = (userId: string, type: string, plan: string | null): Promise<unknown> =>
+    ds.query(
+      `INSERT INTO accounts (user_id, name, type, balance, student_loan_plan) VALUES ($1, 'Loan', $2, -1000, $3)`,
+      [userId, type, plan],
+    );
+
+  const plans = (): Promise<Array<unknown>> =>
+    ds.query("SELECT user_id, student_loan_plans FROM user_profiles ORDER BY user_id");
+
   describe("StudentLoanPlanToProfile1795480200000 (slice 6)", () => {
     const NAME = "StudentLoanPlanToProfile1795480200000";
-    const plans = (): Promise<Array<unknown>> =>
-      ds.query("SELECT user_id, student_loan_plans FROM user_profiles ORDER BY user_id");
-    const loan = (userId: string, type: string, plan: string | null): Promise<unknown> =>
-      ds.query(
-        `INSERT INTO accounts (user_id, name, type, balance, student_loan_plan) VALUES ($1, 'Loan', $2, -1000, $3)`,
-        [userId, type, plan],
-      );
 
     it("copies account plans into unanswered profiles only, in plan order, and a second run changes nothing", async () => {
       await ds.runMigrations();
@@ -2623,43 +2651,46 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("RemovePayeSalaryRecords1795480300000 (slice 6)", () => {
-    const NAME = "RemovePayeSalaryRecords1795480300000";
-    const salaries = (): Promise<Array<unknown>> =>
-      ds.query("SELECT user_id, annual_salary::text AS salary FROM user_profiles ORDER BY user_id");
-    const records = (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT id, user_id, type, source, category, name, amount::text AS amount, frequency,
+  const record = (
+    userId: string,
+    category: string,
+    name: string,
+    amount: number,
+    frequency: string,
+    date: string,
+    receipt: string | null = null,
+  ): Promise<unknown> =>
+    ds.query(
+      `INSERT INTO tax_records (user_id, type, source, category, name, amount, frequency, date, notes,
+                                  receipt_filename, receipt_mime_type, receipt_data, created_at)
+         VALUES ($1, 'income', 'paye', $2, $3, $4, $5, $6::text::date, 'note', $7, $8, $9, $6::text::timestamptz)`,
+      [
+        userId,
+        category,
+        name,
+        amount,
+        frequency,
+        date,
+        receipt ? "p60.pdf" : null,
+        receipt ? "application/pdf" : null,
+        receipt,
+      ],
+    );
+
+  const records = (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT id, user_id, type, source, category, name, amount::text AS amount, frequency,
                 date::text AS date, end_date::text AS end_date, notes,
                 created_at::text AS created_at, updated_at::text AS updated_at,
                 receipt_filename, receipt_mime_type, receipt_data
          FROM tax_records ORDER BY user_id, name`,
-      );
-    const record = (
-      userId: string,
-      category: string,
-      name: string,
-      amount: number,
-      frequency: string,
-      date: string,
-      receipt: string | null = null,
-    ): Promise<unknown> =>
-      ds.query(
-        `INSERT INTO tax_records (user_id, type, source, category, name, amount, frequency, date, notes,
-                                  receipt_filename, receipt_mime_type, receipt_data, created_at)
-         VALUES ($1, 'income', 'paye', $2, $3, $4, $5, $6::text::date, 'note', $7, $8, $9, $6::text::timestamptz)`,
-        [
-          userId,
-          category,
-          name,
-          amount,
-          frequency,
-          date,
-          receipt ? "p60.pdf" : null,
-          receipt ? "application/pdf" : null,
-          receipt,
-        ],
-      );
+    );
+
+  const salaries = (): Promise<Array<unknown>> =>
+    ds.query("SELECT user_id, annual_salary::text AS salary FROM user_profiles ORDER BY user_id");
+
+  describe("RemovePayeSalaryRecords1795480300000 (slice 6)", () => {
+    const NAME = "RemovePayeSalaryRecords1795480300000";
 
     const seed = async (): Promise<void> => {
       await ds.runMigrations();
@@ -2751,6 +2782,30 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const accountRow = async (id: string): Promise<Record<string, unknown>> =>
+    at(
+      await ds.query<Array<Record<string, unknown>>>(
+        `SELECT name, type, account_subtype, linked_account_id, repayment_type, balance::float AS balance,
+                  ownership, share_percent FROM accounts WHERE id = $1`,
+        [id],
+      ),
+      0,
+    );
+
+  const addAccount = async (
+    user: string,
+    name: string,
+    type: string,
+    balance: number,
+    createdAt = "2026-11-10T12:00:00Z",
+  ): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO accounts (user_id, name, type, balance, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [user, name, type, balance, createdAt],
+    );
+    return at(rows, 0).id;
+  };
+
   describe("system audit slice 4: accounts as the home for homes and loans", () => {
     const FIRST = "AddAccountLinkAndRepaymentType1795470000000";
     const LAST = "BackfillFirstHistoryRow1795470300000";
@@ -2759,28 +2814,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await ds.runMigrations();
       await undoThrough(FIRST);
     };
-    const addAccount = async (
-      user: string,
-      name: string,
-      type: string,
-      balance: number,
-      createdAt = "2026-11-10T12:00:00Z",
-    ): Promise<string> => {
-      const rows: Array<{ id: string }> = await ds.query(
-        `INSERT INTO accounts (user_id, name, type, balance, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-        [user, name, type, balance, createdAt],
-      );
-      return at(rows, 0).id;
-    };
-    const accountRow = async (id: string): Promise<Record<string, unknown>> =>
-      at(
-        await ds.query<Array<Record<string, unknown>>>(
-          `SELECT name, type, account_subtype, linked_account_id, repayment_type, balance::float AS balance,
-                  ownership, share_percent FROM accounts WHERE id = $1`,
-          [id],
-        ),
-        0,
-      );
 
     it("migration 1 adds the link with ON DELETE SET NULL and the repayment type CHECK; down drops both", async () => {
       await ds.runMigrations();
@@ -3119,6 +3152,29 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(left.map((r) => r.account_id).sort()).toEqual([added, recorded].sort());
     });
   });
+  const lineRow = async (id: string): Promise<Record<string, unknown>> =>
+    at(
+      await ds.query(
+        "SELECT amount::text AS amount, frequency, ownership, link_kind FROM budget_entries WHERE id = $1",
+        [id],
+      ),
+      0,
+    );
+
+  const line = async (
+    userId: string,
+    kind: string | null,
+    accountId: string | null,
+    category = kind === "debt" ? "debt" : "savings",
+  ): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO budget_entries (user_id, category, name, amount, is_income, is_essential, link_kind, link_account_id)
+         VALUES ($1, $2, 'Line', 0, false, false, $3, $4) RETURNING id`,
+      [userId, category, kind, accountId],
+    );
+    return at(rows, 0).id;
+  };
+
   describe("LinkBudgetLinesToAccounts1795490000000 (audit slice 5)", () => {
     const NAME = "LinkBudgetLinesToAccounts1795490000000";
     const account = async (
@@ -3145,27 +3201,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
       return at(rows, 0).id;
     };
-    const line = async (
-      userId: string,
-      kind: string | null,
-      accountId: string | null,
-      category = kind === "debt" ? "debt" : "savings",
-    ): Promise<string> => {
-      const rows: Array<{ id: string }> = await ds.query(
-        `INSERT INTO budget_entries (user_id, category, name, amount, is_income, is_essential, link_kind, link_account_id)
-         VALUES ($1, $2, 'Line', 0, false, false, $3, $4) RETURNING id`,
-        [userId, category, kind, accountId],
-      );
-      return at(rows, 0).id;
-    };
-    const lineRow = async (id: string): Promise<Record<string, unknown>> =>
-      at(
-        await ds.query(
-          "SELECT amount::text AS amount, frequency, ownership, link_kind FROM budget_entries WHERE id = $1",
-          [id],
-        ),
-        0,
-      );
 
     it("links a line to the same user's account only, one line per account, and a second run changes nothing", async () => {
       await ds.runMigrations();
@@ -3260,13 +3295,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ).rejects.toThrow(/check constraint/i);
     });
   });
+  const share = async (id: string) =>
+    at(
+      await ds.query("SELECT ownership, share_percent FROM budget_entries WHERE id = $1", [id]),
+      0,
+    );
+
+  const profile = (userId: string, status: string) =>
+    ds.query("INSERT INTO user_profiles (user_id, housing_status) VALUES ($1, $2)", [
+      userId,
+      status,
+    ]);
+
   describe("RentLinesWholeRent1795490100000 (audit slice 5, the housing line)", () => {
     const NAME = "RentLinesWholeRent1795490100000";
-    const profile = (userId: string, status: string) =>
-      ds.query("INSERT INTO user_profiles (user_id, housing_status) VALUES ($1, $2)", [
-        userId,
-        status,
-      ]);
     const line = async (
       userId: string,
       linkKind: string | null,
@@ -3280,11 +3322,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
       return at(rows, 0).id;
     };
-    const share = async (id: string) =>
-      at(
-        await ds.query("SELECT ownership, share_percent FROM budget_entries WHERE id = $1", [id]),
-        0,
-      );
 
     it("sets a renter's joint linked rent line to sole, keeps the rest, and a second run changes nothing", async () => {
       await ds.runMigrations();
@@ -3332,6 +3369,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const ownerKey = async (): Promise<Array<{ convalidated: boolean }>> =>
+    ds.query(
+      `SELECT convalidated FROM pg_constraint WHERE conname = '${OWNER_KEY}' AND conrelid = 'account_details'::regclass`,
+    );
+
+  const history = (accountId: string, userId: string, month = 1) =>
+    ds.query(
+      `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+         VALUES ($1, $2, 2026, $3, 100, make_date(2026, $3, 1), 'manual')`,
+      [accountId, userId, month],
+    );
+
   describe("AccountDetailsOwnerKey1795510000000 (audit slice 9, DB-14)", () => {
     const NAME = "AccountDetailsOwnerKey1795510000000";
     const account = async (userId: string): Promise<string> => {
@@ -3341,16 +3390,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
       return at(rows, 0).id;
     };
-    const history = (accountId: string, userId: string, month = 1) =>
-      ds.query(
-        `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
-         VALUES ($1, $2, 2026, $3, 100, make_date(2026, $3, 1), 'manual')`,
-        [accountId, userId, month],
-      );
-    const ownerKey = async (): Promise<Array<{ convalidated: boolean }>> =>
-      ds.query(
-        `SELECT convalidated FROM pg_constraint WHERE conname = '${OWNER_KEY}' AND conrelid = 'account_details'::regclass`,
-      );
 
     it("refuses a history row naming another user, cascades a delete, and a second run changes nothing", async () => {
       const logged = vi.spyOn(Logger.prototype, "log");
@@ -3414,6 +3453,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const check = (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT 1 FROM pg_constraint WHERE conname = '${ACCOUNT_TYPE_CHECK}' AND conrelid = 'accounts'::regclass`,
+    );
+
   describe("AccountTypeCheck1795510100000 (audit slice 9, DB-6)", () => {
     const NAME = "AccountTypeCheck1795510100000";
     const account = async (type: string): Promise<string> => {
@@ -3423,10 +3467,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
       return at(rows, 0).id;
     };
-    const check = (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT 1 FROM pg_constraint WHERE conname = '${ACCOUNT_TYPE_CHECK}' AND conrelid = 'accounts'::regclass`,
-      );
 
     it("accepts each of the eleven types, refuses any other spelling, and a second run changes nothing", async () => {
       await ds.runMigrations();
@@ -3501,6 +3541,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const imageTable = (): Promise<Array<unknown>> =>
+    ds.query(
+      "SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1",
+      [PROFILE_COLUMN_DROP_TABLE],
+    );
+
   describe("slice 9 profile column drops (audit slice 9, decision 12)", () => {
     const FIRST = at(DROPPED_PROFILE_COLUMNS, 0).migration;
     // A value other than the column's default for each dropped column, as Postgres prints it.
@@ -3539,11 +3585,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ds.query(
         `SELECT p.user_id, b.column_name, b.old_value FROM "${PROFILE_COLUMN_DROP_TABLE}" b
          JOIN user_profiles p ON p.id = b.profile_id ORDER BY p.user_id, b.column_name`,
-      );
-    const imageTable = (): Promise<Array<unknown>> =>
-      ds.query(
-        "SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1",
-        [PROFILE_COLUMN_DROP_TABLE],
       );
     // Undoes every drop, then stores one profile with every column set and one left at defaults.
     const seedBeforeDrops = async (): Promise<void> => {
@@ -3644,20 +3685,22 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const dismissed = async (userId: string): Promise<boolean> => {
+    const rows: Array<{ setup_checklist_dismissed: boolean }> = await ds.query(
+      "SELECT setup_checklist_dismissed FROM user_profiles WHERE user_id = $1",
+      [userId],
+    );
+    return at(rows, 0).setup_checklist_dismissed;
+  };
+
+  const dismissedColumn = async (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT data_type, is_nullable, column_default FROM information_schema.columns
+         WHERE table_name = 'user_profiles' AND column_name = 'setup_checklist_dismissed'`,
+    );
+
   describe("SetupChecklistDismissed1795500100000 (audit slice 8, decision 13)", () => {
     const NAME = "SetupChecklistDismissed1795500100000";
-    const dismissedColumn = async (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT data_type, is_nullable, column_default FROM information_schema.columns
-         WHERE table_name = 'user_profiles' AND column_name = 'setup_checklist_dismissed'`,
-      );
-    const dismissed = async (userId: string): Promise<boolean> => {
-      const rows: Array<{ setup_checklist_dismissed: boolean }> = await ds.query(
-        "SELECT setup_checklist_dismissed FROM user_profiles WHERE user_id = $1",
-        [userId],
-      );
-      return at(rows, 0).setup_checklist_dismissed;
-    };
 
     it("adds a not-null flag that reads false for every existing profile; a second run changes nothing", async () => {
       await ds.runMigrations();
@@ -3690,6 +3733,29 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const imageCount = async (): Promise<number> =>
+    (await ds.query("SELECT count(*)::int AS n FROM mortgage_repayment_type_backfill"))[0].n;
+
+  const types = (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT user_id, account_subtype, repayment_type FROM accounts
+         WHERE type = 'Mortgage' ORDER BY user_id, account_subtype NULLS FIRST, name`,
+    );
+
+  const mortgage = async (
+    user: string,
+    subtype: string | null,
+    repaymentType: string | null = null,
+    name = "Mortgage",
+  ): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO accounts (user_id, name, type, balance, account_subtype, repayment_type)
+         VALUES ($1, $2, 'Mortgage', -100000, $3, $4) RETURNING id`,
+      [user, name, subtype, repaymentType],
+    );
+    return at(rows, 0).id;
+  };
+
   describe("BackfillMortgageRepaymentType1795530000000 (slice 4 rule 4 again, residential)", () => {
     const NAME = "BackfillMortgageRepaymentType1795530000000";
     const profile = (user: string, mortgageType: string): Promise<unknown> =>
@@ -3697,26 +3763,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         user,
         mortgageType,
       ]);
-    const mortgage = async (
-      user: string,
-      subtype: string | null,
-      repaymentType: string | null = null,
-      name = "Mortgage",
-    ): Promise<string> => {
-      const rows: Array<{ id: string }> = await ds.query(
-        `INSERT INTO accounts (user_id, name, type, balance, account_subtype, repayment_type)
-         VALUES ($1, $2, 'Mortgage', -100000, $3, $4) RETURNING id`,
-        [user, name, subtype, repaymentType],
-      );
-      return at(rows, 0).id;
-    };
-    const types = (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT user_id, account_subtype, repayment_type FROM accounts
-         WHERE type = 'Mortgage' ORDER BY user_id, account_subtype NULLS FIRST, name`,
-      );
-    const imageCount = async (): Promise<number> =>
-      (await ds.query("SELECT count(*)::int AS n FROM mortgage_repayment_type_backfill"))[0].n;
 
     it("fills only a user's sole residential mortgage from the profile; a second run changes nothing", async () => {
       await ds.runMigrations();
@@ -3809,17 +3855,50 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const links = async (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT 'invoice' AS kind, user_id, tax_record_id AS link FROM invoices
+         UNION ALL SELECT 'entry', user_id, invoice_id FROM work_log_entries
+         ORDER BY kind, user_id, link`,
+    );
+
+  const ownerIndexes = async (): Promise<Array<string>> =>
+    (
+      await ds.query<Array<{ indexname: string }>>(
+        `SELECT indexname FROM pg_indexes WHERE indexname IN ($1, $2) ORDER BY indexname`,
+        [INVOICES_OWNER_INDEX, TAX_RECORDS_OWNER_INDEX],
+      )
+    ).map((r) => r.indexname);
+
+  const keys = async (): Promise<Array<{ conname: string; convalidated: boolean }>> =>
+    ds.query(
+      `SELECT conname, convalidated FROM pg_constraint
+          WHERE conrelid IN ('invoices'::regclass, 'work_log_entries'::regclass) AND contype = 'f'
+          ORDER BY conname`,
+    );
+
+  const entry = async (userId: string, invoiceId: string | null): Promise<string> =>
+    at<{ id: string }>(
+      await ds.query(
+        `INSERT INTO work_log_entries (user_id, date, description, hours_worked, hourly_rate, amount, invoice_id)
+           VALUES ($1, '2026-05-01', 'Work', 2, 50, 100, $2) RETURNING id`,
+        [userId, invoiceId],
+      ),
+      0,
+    ).id;
+
+  const taxRecord = async (userId: string): Promise<string> =>
+    at<{ id: string }>(
+      await ds.query(
+        `INSERT INTO tax_records (user_id, type, source, category, name, amount, date)
+           VALUES ($1, 'income', 'self-employed', 'Freelance / Invoice', 'Invoice', 100, '2026-05-01') RETURNING id`,
+        [userId],
+      ),
+      0,
+    ).id;
+
   describe("InvoiceOwnerKeys1795635000000 (audit follow-up, 22 November 2026)", () => {
     const NAME = "InvoiceOwnerKeys1795635000000";
-    const taxRecord = async (userId: string): Promise<string> =>
-      at<{ id: string }>(
-        await ds.query(
-          `INSERT INTO tax_records (user_id, type, source, category, name, amount, date)
-           VALUES ($1, 'income', 'self-employed', 'Freelance / Invoice', 'Invoice', 100, '2026-05-01') RETURNING id`,
-          [userId],
-        ),
-        0,
-      ).id;
     let invoiceSeq = 0;
     const invoice = async (userId: string, taxRecordId: string | null): Promise<string> =>
       at<{ id: string }>(
@@ -3830,34 +3909,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         ),
         0,
       ).id;
-    const entry = async (userId: string, invoiceId: string | null): Promise<string> =>
-      at<{ id: string }>(
-        await ds.query(
-          `INSERT INTO work_log_entries (user_id, date, description, hours_worked, hourly_rate, amount, invoice_id)
-           VALUES ($1, '2026-05-01', 'Work', 2, 50, 100, $2) RETURNING id`,
-          [userId, invoiceId],
-        ),
-        0,
-      ).id;
-    const keys = async (): Promise<Array<{ conname: string; convalidated: boolean }>> =>
-      ds.query(
-        `SELECT conname, convalidated FROM pg_constraint
-          WHERE conrelid IN ('invoices'::regclass, 'work_log_entries'::regclass) AND contype = 'f'
-          ORDER BY conname`,
-      );
-    const ownerIndexes = async (): Promise<Array<string>> =>
-      (
-        (await ds.query(
-          `SELECT indexname FROM pg_indexes WHERE indexname IN ($1, $2) ORDER BY indexname`,
-          [INVOICES_OWNER_INDEX, TAX_RECORDS_OWNER_INDEX],
-        )) as Array<{ indexname: string }>
-      ).map((r) => r.indexname);
-    const links = async (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT 'invoice' AS kind, user_id, tax_record_id AS link FROM invoices
-         UNION ALL SELECT 'entry', user_id, invoice_id FROM work_log_entries
-         ORDER BY kind, user_id, link`,
-      );
 
     it("on tables with rows: keeps every link, refuses another user's row, nulls only the link on delete, and a second run changes nothing", async () => {
       await ds.runMigrations();
@@ -3970,6 +4021,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const categoryOf = async (id: string): Promise<unknown> =>
+    at(
+      await ds.query<Array<{ category: string }>>(
+        "SELECT category FROM tax_records WHERE id = $1",
+        [id],
+      ),
+      0,
+    ).category;
+
   describe("InvoiceTaxRecordCategory1795640000000 (synced invoices counted in the estimate)", () => {
     const NAME = "InvoiceTaxRecordCategory1795640000000";
     const record = async (userId: string, category: string, name = "Invoice"): Promise<string> =>
@@ -3989,14 +4049,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         [userId, `INV-${String(++invoiceSeq).padStart(4, "0")}`, taxRecordId],
       );
     };
-    const categoryOf = async (id: string): Promise<unknown> =>
-      at(
-        await ds.query<Array<{ category: string }>>(
-          "SELECT category FROM tax_records WHERE id = $1",
-          [id],
-        ),
-        0,
-      ).category;
     const imageTable = async (): Promise<unknown> =>
       at(
         await ds.query<Array<{ t: string | null }>>("SELECT to_regclass($1) AS t", [
@@ -4075,21 +4127,30 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const linkOf = async (id: string) =>
+    at<{ account_id: string | null }>(
+      await ds.query("SELECT account_id FROM tax_records WHERE id = $1", [id]),
+      0,
+    ).account_id;
+
+  const indexes = async (): Promise<Array<string>> =>
+    (
+      await ds.query<Array<{ indexname: string }>>(
+        `SELECT indexname FROM pg_indexes WHERE tablename = 'tax_records' AND indexname = $1`,
+        [TAX_RECORD_ACCOUNT_OWNER_INDEX],
+      )
+    ).map((r) => r.indexname);
+
+  const key = (): Promise<Array<unknown>> =>
+    ds.query(`SELECT 1 FROM pg_constraint WHERE conname = '${TAX_RECORD_ACCOUNT_FOREIGN_KEY}'`);
+
+  const column = (): Promise<Array<unknown>> =>
+    ds.query(
+      "SELECT 1 FROM information_schema.columns WHERE table_name = 'tax_records' AND column_name = 'account_id'",
+    );
+
   describe("TaxRecordAccountLink1795550000000 (audit slice 7)", () => {
     const NAME = "TaxRecordAccountLink1795550000000";
-    const column = (): Promise<Array<unknown>> =>
-      ds.query(
-        "SELECT 1 FROM information_schema.columns WHERE table_name = 'tax_records' AND column_name = 'account_id'",
-      );
-    const key = (): Promise<Array<unknown>> =>
-      ds.query(`SELECT 1 FROM pg_constraint WHERE conname = '${TAX_RECORD_ACCOUNT_FOREIGN_KEY}'`);
-    const indexes = async (): Promise<Array<string>> =>
-      (
-        (await ds.query(
-          `SELECT indexname FROM pg_indexes WHERE tablename = 'tax_records' AND indexname = $1`,
-          [TAX_RECORD_ACCOUNT_OWNER_INDEX],
-        )) as Array<{ indexname: string }>
-      ).map((r) => r.indexname);
     const account = async (userId: string): Promise<string> =>
       at<{ id: string }>(
         await ds.query(
@@ -4108,11 +4169,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         ),
         0,
       ).id;
-    const linkOf = async (id: string) =>
-      at<{ account_id: string | null }>(
-        await ds.query("SELECT account_id FROM tax_records WHERE id = $1", [id]),
-        0,
-      ).account_id;
 
     it("adds the column, the owner key and its index, and a second run changes nothing", async () => {
       await ds.runMigrations();
@@ -4160,6 +4216,26 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const beforeImage = async (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT account_id, old_sole_or_joint, old_share_percent, new_share_percent FROM "${RENTAL_SHARE_BACKFILL_TABLE}" ORDER BY account_id`,
+    );
+
+  const property = async (
+    userId: string,
+    subtype: string,
+    ownership: string,
+    share: number | null,
+  ): Promise<string> =>
+    at<{ id: string }>(
+      await ds.query(
+        `INSERT INTO accounts (user_id, name, type, account_subtype, balance, currency, ownership, share_percent)
+           VALUES ($1, 'Property', 'Property', $2, 0, 'GBP', $3, $4) RETURNING id`,
+        [userId, subtype, ownership, share],
+      ),
+      0,
+    ).id;
+
   describe("RentalShareOntoPropertyAccounts1795550100000 (audit slice 7, decision 6)", () => {
     const NAME = "RentalShareOntoPropertyAccounts1795550100000";
     const profile = (userId: string, share: number) =>
@@ -4167,26 +4243,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         userId,
         share,
       ]);
-    const property = async (
-      userId: string,
-      subtype: string,
-      ownership: string,
-      share: number | null,
-    ): Promise<string> =>
-      at<{ id: string }>(
-        await ds.query(
-          `INSERT INTO accounts (user_id, name, type, account_subtype, balance, currency, ownership, share_percent)
-           VALUES ($1, 'Property', 'Property', $2, 0, 'GBP', $3, $4) RETURNING id`,
-          [userId, subtype, ownership, share],
-        ),
-        0,
-      ).id;
     const share = async (id: string) =>
       at(await ds.query("SELECT ownership, share_percent FROM accounts WHERE id = $1", [id]), 0);
-    const beforeImage = async (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT account_id, old_sole_or_joint, old_share_percent, new_share_percent FROM "${RENTAL_SHARE_BACKFILL_TABLE}" ORDER BY account_id`,
-      );
 
     it("gives a sole rental the profile's share, leaves the rest, and a second run changes nothing", async () => {
       await ds.runMigrations();
@@ -4454,14 +4512,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const pay = (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT user_id, annual_salary::text AS salary, monthly_take_home::text AS take_home
+         FROM user_profiles ORDER BY user_id`,
+    );
+
   describe("ClearTakeHomeSalaries1795530100000 (old onboarding wrote take-home x 12 as salary)", () => {
     const NAME = "ClearTakeHomeSalaries1795530100000";
     const BEFORE_CUTOFF = "2026-12-31T23:59:59Z";
-    const pay = (): Promise<Array<unknown>> =>
-      ds.query(
-        `SELECT user_id, annual_salary::text AS salary, monthly_take_home::text AS take_home
-         FROM user_profiles ORDER BY user_id`,
-      );
     const imageRows = async (): Promise<number> =>
       (await ds.query("SELECT count(*)::int AS n FROM take_home_salary_backfill"))[0].n;
     const imageExists = async (): Promise<boolean> =>

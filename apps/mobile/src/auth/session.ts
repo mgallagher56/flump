@@ -91,7 +91,7 @@ export interface SessionDeps {
 }
 
 export interface Session {
-  getState(): SessionState;
+  getState: () => SessionState;
   subscribe(listener: (state: SessionState) => void): () => void;
   /** On launch: use a stored refresh token if there is one. */
   restore(): Promise<void>;
@@ -102,7 +102,7 @@ export interface Session {
    * stay on screen. Signed in again on success; still offline on a network failure; ended only as
    * any refresh ends a session. Calls made while one runs share it. Never rejects.
    */
-  reconnect(): Promise<void>;
+  reconnect: () => Promise<void>;
   /**
    * The phone's connection dropped (E12 S7 follow-up): from signedIn only, the same offline state a
    * launch with no network gives. The access token leaves memory, so reads wait for a reconnect as

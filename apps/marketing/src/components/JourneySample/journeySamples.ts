@@ -46,6 +46,8 @@ export interface ChartPoint {
   readonly when: string;
 }
 
+const month = (annual: number | null | undefined) => (annual ?? 0) / 12;
+
 /**
  * Every figure the journey's samples show for one sample household. A missing account reads as
  * £0, and a figure the engine does not know is null.
@@ -99,7 +101,6 @@ export function sampleFiguresFor(fixture: Fixture) {
   const payslip = (() => {
     const salary = fixture.profile.annualSalary ?? 0;
     const takeHome = picture.takeHome.status === "known" ? picture.takeHome.value : null;
-    const month = (annual: number | null | undefined) => (annual ?? 0) / 12;
     const gross = salary / 12;
     const rows = [
       { id: "tax", label: "Income Tax", amount: month(takeHome?.incomeTax) },

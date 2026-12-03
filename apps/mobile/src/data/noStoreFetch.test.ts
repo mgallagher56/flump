@@ -35,7 +35,7 @@ describe("noStoreFetch", () => {
       newIdempotencyKey: () => "key_1",
     });
     await api.request("/accounts", {
-      schema: { safeParse: (v: unknown) => ({ success: true as const, data: v }) } as never,
+      schema: { safeParse: (v: unknown) => ({ success: true as const, data: v }) },
     });
     expect(base).toHaveBeenCalledTimes(1);
     expect(new Headers(base.mock.calls[0]?.[1]?.headers).get("Cache-Control")).toBe("no-store");

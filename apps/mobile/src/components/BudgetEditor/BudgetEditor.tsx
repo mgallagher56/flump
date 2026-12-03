@@ -31,11 +31,11 @@ export interface EditorSectionView {
 export interface BudgetEditorProps {
   /** Money in first, then the categories in the read view's order (`editorSections`). */
   sections: ReadonlyArray<EditorSectionView>;
-  onEdit(id: string): void;
-  onAdd(category: string): void;
+  onEdit: (id: string) => void;
+  onAdd: (category: string) => void;
   /** Opens web's Budget page, where linked and joint entries are changed for now. */
-  onOpenWebsite(): void;
-  onFinish(): void;
+  onOpenWebsite: () => void;
+  onFinish: () => void;
   /** Defaults to "budget-editor". */
   testID?: string;
 }

@@ -67,8 +67,8 @@ export interface AppLockDeps {
 }
 
 export interface AppLock {
-  getPhase(): AppLockPhase;
-  subscribe(listener: (phase: AppLockPhase) => void): () => void;
+  getPhase: () => AppLockPhase;
+  subscribe: (listener: (phase: AppLockPhase) => void) => () => void;
   /** Once, on a cold start: reads the flag. */
   start(): Promise<void>;
   /** Every AppState change: times the trips to the background. */

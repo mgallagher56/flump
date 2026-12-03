@@ -43,9 +43,10 @@ describe("checkPrBody on real past PRs", () => {
   });
 });
 
+const pad = (n: number) => `${GOOD}\n${"x".repeat(n - GOOD.length - 1)}`;
+
 describe("checkPrBody rules", () => {
   test("a body of exactly 1000 characters passes and 1001 fails", () => {
-    const pad = (n: number) => `${GOOD}\n${"x".repeat(n - GOOD.length - 1)}`;
     expect(bodyLength(pad(1000))).toBe(1000);
     expect(checkPrBody({ title: "t", body: pad(1000) })).toEqual([]);
     expect(checkPrBody({ title: "t", body: pad(1001) })[0]).toContain("1001 characters");
@@ -115,13 +116,13 @@ describe("checkPrBody rules", () => {
   });
 });
 
-describe("check-pr-body CLI", () => {
-  const run = (args: Array<string>, input: string) =>
-    spawnSync("bun", [join(import.meta.dir, "check-pr-body.ts"), ...args], {
-      input,
-      encoding: "utf8",
-    });
+const run = (args: Array<string>, input: string) =>
+  spawnSync("bun", [join(import.meta.dir, "check-pr-body.ts"), ...args], {
+    input,
+    encoding: "utf8",
+  });
 
+describe("check-pr-body CLI", () => {
   test("stdin from gh pr view: #890 exits 1 with the length message, #927 exits 0", () => {
     const bad = run(["-"], readFileSync(join(FIXTURES, "pr-890.json"), "utf8"));
     expect(bad.status).toBe(1);

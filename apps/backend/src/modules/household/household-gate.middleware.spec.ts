@@ -4,6 +4,18 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { describeException } from "../../contract/api-exception.filter";
 import { HouseholdGateMiddleware } from "./household-gate.middleware";
 
+const run = (method: string, originalUrl: string) => {
+  const next = vi.fn() as unknown as NextFunction & ReturnType<typeof vi.fn>;
+  const req = { method, originalUrl, url: "/household" } as Request;
+  let thrown: unknown = null;
+  try {
+    new HouseholdGateMiddleware().use(req, {} as Response, next);
+  } catch (error) {
+    thrown = error;
+  }
+  return { next, thrown };
+};
+
 describe("HouseholdGateMiddleware (E34 C3)", () => {
   const saved = process.env.HOUSEHOLD_ENABLED;
   afterEach(() => {
@@ -13,18 +25,6 @@ describe("HouseholdGateMiddleware (E34 C3)", () => {
       process.env.HOUSEHOLD_ENABLED = saved;
     }
   });
-
-  const run = (method: string, originalUrl: string) => {
-    const next = vi.fn() as unknown as NextFunction & ReturnType<typeof vi.fn>;
-    const req = { method, originalUrl, url: "/household" } as Request;
-    let thrown: unknown = null;
-    try {
-      new HouseholdGateMiddleware().use(req, {} as Response, next);
-    } catch (err) {
-      thrown = err;
-    }
-    return { next, thrown };
-  };
 
   it.each([undefined, "", "false", "1", "yes", "on", "truthy"])(
     "with HOUSEHOLD_ENABLED=%s, answers like a route that does not exist and stops",

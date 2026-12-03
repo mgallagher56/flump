@@ -170,7 +170,7 @@ export const JourneyStop: FC<JourneyStopProps> = ({
     ref,
     (kit, root) => {
       if (!live) {
-        return undefined;
+        return;
       }
       if (mode === "scroll") {
         return setUpScrollingStop(kit, root);
@@ -180,7 +180,7 @@ export const JourneyStop: FC<JourneyStopProps> = ({
       const pairEl = root.querySelector<HTMLElement>("[data-stop-pair]");
       const sampleRoot = root.querySelector<HTMLElement>("[data-sample]");
       if (!frame || !pairEl) {
-        return undefined;
+        return;
       }
       const next = root.nextElementSibling as HTMLElement | null;
       const nextIsStop = next?.hasAttribute("data-journey-stop") ?? false;

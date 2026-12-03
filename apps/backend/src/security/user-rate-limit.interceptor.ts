@@ -113,9 +113,9 @@ export class UserRateLimitInterceptor implements NestInterceptor {
     const windows = RATE_LIMIT_POLICIES[cls];
     try {
       return await this.shared.hit(key, windows);
-    } catch (err) {
-      const reason = err instanceof Error ? err.name : "error";
-      if (isMissingTableError(err)) {
+    } catch (error) {
+      const reason = error instanceof Error ? error.name : "error";
+      if (isMissingTableError(error)) {
         if (!this.warnedMissingTable) {
           this.warnedMissingTable = true;
           this.logger.warn("rate_limit_buckets is missing (unmigrated schema): limits in memory");

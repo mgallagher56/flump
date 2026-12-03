@@ -115,8 +115,8 @@ export function pressedColours(
   theme: Theme,
 ): { backgroundColor?: string; borderColor?: string } {
   return {
-    ...(pressed.fill ? { backgroundColor: theme.colors[pressed.fill] } : {}),
-    ...(pressed.edge ? { borderColor: theme.colors[pressed.edge] } : {}),
+    ...(pressed.fill && { backgroundColor: theme.colors[pressed.fill] }),
+    ...(pressed.edge && { borderColor: theme.colors[pressed.edge] }),
   };
 }
 

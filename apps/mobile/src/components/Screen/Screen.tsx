@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import type { ReactNode, Ref, RefObject } from "react";
+import type { ReactNode, Ref } from "react";
 import { RefreshControl, ScrollView, TextInput, View } from "react-native";
 import type {
   LayoutChangeEvent,
@@ -101,7 +101,7 @@ export function Screen({
       if (typeof scrollRef === "function") {
         scrollRef(node);
       } else if (scrollRef) {
-        (scrollRef as RefObject<ScrollViewInstance | null>).current = node;
+        scrollRef.current = node;
       }
     },
     [scrollRef],
@@ -178,7 +178,7 @@ export function Screen({
       return;
     }
     field.measureLayout(
-      content as never,
+      content,
       (_x, y, _w, height) => {
         const to = scrollToShowField({
           fieldY: y,

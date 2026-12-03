@@ -7,116 +7,152 @@ import { withManager } from "../../testing/with-manager";
 import { FinanceController } from "./finance.controller";
 import type { FinanceService } from "./finance.service";
 
-describe("FinanceController & FinanceService", () => {
-  const createMocks = () => {
-    const mockBankConnRepo = {
-      find: vi.fn().mockResolvedValue([]),
-      createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => [])),
-      findOne: vi.fn().mockResolvedValue(null),
-      create: vi.fn((data) => ({ ...data })),
-      save: vi.fn((data) => Promise.resolve({ id: "conn-1", ...data })),
-      remove: vi.fn().mockResolvedValue(undefined),
-    };
-    const mockAccountRepo = {
-      find: vi.fn().mockResolvedValue([]),
-      createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => [])),
-      findOne: vi.fn().mockResolvedValue(null),
-      create: vi.fn((data) => ({ id: "acc-1", ...data })),
-      save: vi.fn((data) =>
-        Promise.resolve(
-          Array.isArray(data)
-            ? data.map((d, i) => ({ id: `acc-${i}`, ...d }))
-            : { id: "acc-1", ...data },
-        ),
+const createScopedController = () => {
+  const accountRepo = createInMemoryRepository([
+    { id: "acc-A", userId: "userA", name: "Savings", type: "Saving", balance: "100" },
+  ]);
+  const transactionRepo = createInMemoryRepository([
+    { id: "tx-A", userId: "userA", accountId: "acc-A", amount: -5, description: "Coffee" },
+  ]);
+  const accountDetailRepo = createInMemoryRepository([
+    { id: "det-A", accountId: "acc-A", year: 2026, month: 1, value: "100" },
+  ]);
+  const bankConnRepo = createInMemoryRepository([
+    { id: "conn-A", userId: "userA", institutionId: "monzo", status: "connected" },
+  ]);
+  const profileRepo = createInMemoryRepository([{ userId: "userB", hasResetFinancialData: true }]);
+  withManager(accountRepo, {
+    Account: accountRepo,
+    AccountDetail: accountDetailRepo,
+    Transaction: transactionRepo,
+  });
+  const service = financeServiceWithIntake(
+    accountRepo,
+    accountDetailRepo,
+    bankConnRepo,
+    profileRepo,
+    { getProvider: vi.fn() },
+    { get: vi.fn() },
+  );
+  return {
+    controller: new FinanceController(service),
+    accountRepo,
+    accountDetailRepo,
+    transactionRepo,
+    bankConnRepo,
+  };
+};
+
+const createMocks = () => {
+  const mockBankConnRepo = {
+    find: vi.fn().mockResolvedValue([]),
+    createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => [])),
+    findOne: vi.fn().mockResolvedValue(null),
+    create: vi.fn((data) => ({ ...data })),
+    save: vi.fn((data) => Promise.resolve({ id: "conn-1", ...data })),
+    remove: vi.fn().mockResolvedValue(undefined),
+  };
+  const mockAccountRepo = {
+    find: vi.fn().mockResolvedValue([]),
+    createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => [])),
+    findOne: vi.fn().mockResolvedValue(null),
+    create: vi.fn((data) => ({ id: "acc-1", ...data })),
+    save: vi.fn((data) =>
+      Promise.resolve(
+        Array.isArray(data)
+          ? data.map((d, i) => ({ id: `acc-${i}`, ...d }))
+          : { id: "acc-1", ...data },
       ),
-      remove: vi.fn().mockResolvedValue(undefined),
-    };
-    const mockAccountDetailRepo = {
-      find: vi.fn().mockResolvedValue([]),
-      createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => [])),
-      findOne: vi.fn().mockResolvedValue(null),
-      create: vi.fn((data) => ({ ...data })),
-      count: vi.fn().mockResolvedValue(0),
-      upsert: vi.fn().mockResolvedValue(undefined),
-      save: vi.fn((data) => Promise.resolve(data)),
-      delete: vi.fn().mockResolvedValue(undefined),
-    };
-    const mockTransactionRepo = {
-      find: vi.fn().mockResolvedValue([]),
-      createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => [])),
-      findOne: vi.fn().mockResolvedValue(null),
-      create: vi.fn((data) => ({ id: "tx-1", ...data })),
-      save: vi.fn((data) => Promise.resolve(data)),
-      delete: vi.fn().mockResolvedValue(undefined),
-    };
-    const mockProfileRepo = {
-      findOne: vi.fn().mockResolvedValue(null),
-    };
-    const mockProvider = {
-      getAuthUrl: vi.fn().mockReturnValue("https://auth.example.com"),
-      exchangeCode: vi.fn().mockResolvedValue({
-        accessToken: "new_tok",
-        refreshToken: "new_ref",
-        expiresIn: 3600,
-      }),
-      fetchAccounts: vi.fn().mockResolvedValue([
-        {
-          externalAccountId: "ext-starling-1",
-          name: "Personal Current",
-          type: "Current",
-          balance: 1500,
-          currency: "GBP",
-        },
-      ]),
-      fetchTransactions: vi.fn().mockResolvedValue([
-        {
-          amount: -20,
-          description: "Coffee",
-          category: "Food",
-          timestamp: new Date("2026-01-01T10:00:00Z"),
-        },
-      ]),
-    };
-    const mockRegistry = {
-      getProvider: vi.fn().mockReturnValue(mockProvider),
-    };
-    const mockConfig = {
-      get: vi.fn().mockReturnValue(null),
-    };
-
-    const mockAuditInsert = vi.fn().mockResolvedValue(undefined);
-    withManager(mockAccountRepo, {
-      AuditEvent: { insert: mockAuditInsert },
-      Account: mockAccountRepo,
-      AccountDetail: mockAccountDetailRepo,
-      Transaction: mockTransactionRepo,
-    });
-    const service = financeServiceWithIntake(
-      mockAccountRepo,
-      mockAccountDetailRepo,
-      mockBankConnRepo,
-      mockProfileRepo,
-      mockRegistry,
-      mockConfig,
-    );
-
-    const controller = new FinanceController(service);
-
-    return {
-      controller,
-      service,
-      mockBankConnRepo,
-      mockAuditInsert,
-      mockAccountRepo,
-      mockAccountDetailRepo,
-      mockTransactionRepo,
-      mockProfileRepo,
-      mockProvider,
-      mockRegistry,
-      mockConfig,
-    };
+    ),
+    remove: vi.fn().mockResolvedValue(undefined),
+  };
+  const mockAccountDetailRepo = {
+    find: vi.fn().mockResolvedValue([]),
+    createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => [])),
+    findOne: vi.fn().mockResolvedValue(null),
+    create: vi.fn((data) => ({ ...data })),
+    count: vi.fn().mockResolvedValue(0),
+    upsert: vi.fn().mockResolvedValue(undefined),
+    save: vi.fn((data) => Promise.resolve(data)),
+    delete: vi.fn().mockResolvedValue(undefined),
+  };
+  const mockTransactionRepo = {
+    find: vi.fn().mockResolvedValue([]),
+    createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => [])),
+    findOne: vi.fn().mockResolvedValue(null),
+    create: vi.fn((data) => ({ id: "tx-1", ...data })),
+    save: vi.fn((data) => Promise.resolve(data)),
+    delete: vi.fn().mockResolvedValue(undefined),
+  };
+  const mockProfileRepo = {
+    findOne: vi.fn().mockResolvedValue(null),
+  };
+  const mockProvider = {
+    getAuthUrl: vi.fn().mockReturnValue("https://auth.example.com"),
+    exchangeCode: vi.fn().mockResolvedValue({
+      accessToken: "new_tok",
+      refreshToken: "new_ref",
+      expiresIn: 3600,
+    }),
+    fetchAccounts: vi.fn().mockResolvedValue([
+      {
+        externalAccountId: "ext-starling-1",
+        name: "Personal Current",
+        type: "Current",
+        balance: 1500,
+        currency: "GBP",
+      },
+    ]),
+    fetchTransactions: vi.fn().mockResolvedValue([
+      {
+        amount: -20,
+        description: "Coffee",
+        category: "Food",
+        timestamp: new Date("2026-01-01T10:00:00Z"),
+      },
+    ]),
+  };
+  const mockRegistry = {
+    getProvider: vi.fn().mockReturnValue(mockProvider),
+  };
+  const mockConfig = {
+    get: vi.fn().mockReturnValue(null),
   };
 
+  const mockAuditInsert = vi.fn().mockResolvedValue(undefined);
+  withManager(mockAccountRepo, {
+    AuditEvent: { insert: mockAuditInsert },
+    Account: mockAccountRepo,
+    AccountDetail: mockAccountDetailRepo,
+    Transaction: mockTransactionRepo,
+  });
+  const service = financeServiceWithIntake(
+    mockAccountRepo,
+    mockAccountDetailRepo,
+    mockBankConnRepo,
+    mockProfileRepo,
+    mockRegistry,
+    mockConfig,
+  );
+
+  const controller = new FinanceController(service);
+
+  return {
+    controller,
+    service,
+    mockBankConnRepo,
+    mockAuditInsert,
+    mockAccountRepo,
+    mockAccountDetailRepo,
+    mockTransactionRepo,
+    mockProfileRepo,
+    mockProvider,
+    mockRegistry,
+    mockConfig,
+  };
+};
+
+describe("FinanceController & FinanceService", () => {
   it("handles account CRUD without seeding", async () => {
     const { controller, mockAccountRepo, mockAccountDetailRepo, mockAuditInsert } = createMocks();
     const req = { user: { id: "u1" } };
@@ -270,44 +306,6 @@ describe("FinanceController & FinanceService", () => {
   describe("cross-user access (user B against user A's rows)", () => {
     const userA = { user: { id: "userA" } };
     const userB = { user: { id: "userB" } };
-
-    const createScopedController = () => {
-      const accountRepo = createInMemoryRepository([
-        { id: "acc-A", userId: "userA", name: "Savings", type: "Saving", balance: "100" },
-      ]);
-      const transactionRepo = createInMemoryRepository([
-        { id: "tx-A", userId: "userA", accountId: "acc-A", amount: -5, description: "Coffee" },
-      ]);
-      const accountDetailRepo = createInMemoryRepository([
-        { id: "det-A", accountId: "acc-A", year: 2026, month: 1, value: "100" },
-      ]);
-      const bankConnRepo = createInMemoryRepository([
-        { id: "conn-A", userId: "userA", institutionId: "monzo", status: "connected" },
-      ]);
-      const profileRepo = createInMemoryRepository([
-        { userId: "userB", hasResetFinancialData: true },
-      ]);
-      withManager(accountRepo, {
-        Account: accountRepo,
-        AccountDetail: accountDetailRepo,
-        Transaction: transactionRepo,
-      });
-      const service = financeServiceWithIntake(
-        accountRepo,
-        accountDetailRepo,
-        bankConnRepo,
-        profileRepo,
-        { getProvider: vi.fn() },
-        { get: vi.fn() },
-      );
-      return {
-        controller: new FinanceController(service),
-        accountRepo,
-        accountDetailRepo,
-        transactionRepo,
-        bankConnRepo,
-      };
-    };
 
     it("account: B gets not-found on get, update and delete of A's account, which is unchanged", async () => {
       const { controller, accountRepo, accountDetailRepo, transactionRepo } =

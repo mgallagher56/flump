@@ -15,7 +15,7 @@ export interface CurrencyInputProps {
    * Called on every change with the parsed amount, or `null` while the text is blank or invalid,
    * and the text as typed, so a form can tell blank from an amount it cannot read.
    */
-  onValueChange(value: number | null, text: string): void;
+  onValueChange: (value: number | null, text: string) => void;
   accessibilityLabel: string;
   accessibilityHint?: string;
   /** Defaults to true. */

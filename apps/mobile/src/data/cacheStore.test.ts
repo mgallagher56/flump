@@ -247,7 +247,9 @@ describe("wiping the cache", () => {
     const writing = cache.write(FIGURES, OWNER);
     const wiping = cache.wipe();
     // Let the write reach the file before releasing it.
-    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
     release();
     await Promise.all([writing, wiping]);
     expect(file.calls).toEqual(["write", "remove"]);

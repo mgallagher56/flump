@@ -99,6 +99,8 @@ afterEach(() => {
 const renderBand = (setup: Setup, label = "Band") =>
   render(<Band label={label} setup={setup} />, { container: main });
 
+const holder = (): HTMLElement => main.appendChild(document.createElement("div"));
+
 describe("useGsapMoment", () => {
   it("waits until the band is within one and a half screens before loading GSAP", async () => {
     const { kit, context, refresh } = makeKit();
@@ -218,7 +220,11 @@ describe("useGsapMoment", () => {
   it("never sets up a band unmounted while GSAP was loading", async () => {
     const { kit, context } = makeKit();
     let resolve: (value: GsapKit) => void = () => {};
-    gsapKit.load.mockReturnValue(new Promise<GsapKit>((r) => (resolve = r)));
+    gsapKit.load.mockReturnValue(
+      new Promise<GsapKit>((r) => {
+        resolve = r;
+      }),
+    );
     const setup = vi.fn<Setup>(() => undefined);
     const { unmount } = renderBand(setup);
     (FakeIntersectionObserver.instances[0] as FakeIntersectionObserver).report(true);
@@ -258,7 +264,6 @@ describe("useGsapMoment", () => {
     gsapKit.load.mockResolvedValue(kit);
     const first = vi.fn<Setup>(() => undefined);
     const second = vi.fn<Setup>(() => undefined);
-    const holder = (): HTMLElement => main.appendChild(document.createElement("div"));
     const firstBand = render(<Band label="First" setup={first} />, { container: holder() });
     render(<Band label="Second" setup={second} />, { container: holder() });
     for (const observer of FakeIntersectionObserver.instances) {

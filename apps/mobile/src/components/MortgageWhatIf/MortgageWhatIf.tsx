@@ -56,19 +56,19 @@ export interface MortgageWhatIfProps {
   values: MortgageScenarioValues;
   /** The saved figures, for "Changed from your saved figure". */
   saved: MortgageScenarioValues;
-  onChange<K extends keyof MortgageScenarioValues>(key: K, value: number): void;
+  onChange: <K extends keyof MortgageScenarioValues>(key: K, value: number) => void;
   mortgageType: RepaymentType;
   /** The fixed rate end the rate change compares from, or null (buy to let, or none saved). */
   fixEnd: FixedRateEndFact | null;
   /** The saved payment, while the zone's balance, rate and term are still the saved ones. */
   currentPayment: number | null;
   tool: MortgageTool;
-  onToolChange(tool: MortgageTool): void;
+  onToolChange: (tool: MortgageTool) => void;
   /** The rate change in points, or null while blank. */
   delta: number | null;
-  onDeltaChange(delta: number | null): void;
+  onDeltaChange: (delta: number | null) => void;
   /** Web's third tool, "Overpay or save", on the website for now. */
-  overpayOrSave: { label: string; accessibilityLabel?: string; onPress(): void };
+  overpayOrSave: { label: string; accessibilityLabel?: string; onPress: () => void };
   /** The month the yearly table counts from. */
   today: Date;
   /** Defaults to "mortgage-what-if". */

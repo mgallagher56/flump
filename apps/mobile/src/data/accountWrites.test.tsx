@@ -89,18 +89,18 @@ describe("account writes", () => {
   });
 });
 
-describe("useAccountWrites", () => {
-  function setUp(routes: Parameters<typeof fakeApi>[0]) {
-    const api = fakeApi(routes);
-    const queryClient = testQueryClient();
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <ApiProvider client={api.client} queryClient={queryClient}>
-        {children}
-      </ApiProvider>
-    );
-    return { api, queryClient, wrapper };
-  }
+function setUp(routes: Parameters<typeof fakeApi>[0]) {
+  const api = fakeApi(routes);
+  const queryClient = testQueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <ApiProvider client={api.client} queryClient={queryClient}>
+      {children}
+    </ApiProvider>
+  );
+  return { api, queryClient, wrapper };
+}
 
+describe("useAccountWrites", () => {
   it("a save that lands reads the accounts, their months and the check-ins again", async () => {
     const id = randomUUID();
     const { queryClient, wrapper } = setUp({ [`PATCH /accounts/${id}`]: () => saved(id) });

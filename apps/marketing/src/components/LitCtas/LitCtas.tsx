@@ -14,6 +14,10 @@ export interface PointerLight {
   readonly ty: number;
 }
 
+const round = (n: number) => Math.round(n * 100) / 100 + 0;
+
+const share = (n: number, of: number) => (of > 0 ? n / of - 0.5 : 0);
+
 /**
  * Prototype 11's pointer light for a button (its round three kit, from 1b): the light follows the
  * pointer, and the button leans towards it by up to 2px across and 1.5px down.
@@ -25,8 +29,6 @@ export function pointerLightAt(
 ): PointerLight {
   const x = clientX - box.left;
   const y = clientY - box.top;
-  const share = (n: number, of: number) => (of > 0 ? n / of - 0.5 : 0);
-  const round = (n: number) => Math.round(n * 100) / 100 + 0;
   return {
     lx: round(x),
     ly: round(y),

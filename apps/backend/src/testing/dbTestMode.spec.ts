@@ -36,8 +36,8 @@ describe("resolveDbTestMode", () => {
     let message = "";
     try {
       resolveDbTestMode({ REQUIRE_DB_TESTS: "1", TEST_DATABASE_URL: "" });
-    } catch (e) {
-      message = (e as Error).message;
+    } catch (error) {
+      message = (error as Error).message;
     }
     expect(message).not.toBe("");
     expect(message).not.toContain("postgres://");

@@ -224,7 +224,7 @@ export class InvoicingService {
     const row = await this.settingsRepository.findOne({ where: { userId } });
     return {
       settings: toInvoicingSettingsDto(row),
-      ...(row ? { updatedAt: row.updatedAt } : {}),
+      ...(row && { updatedAt: row.updatedAt }),
     };
   }
 

@@ -99,6 +99,10 @@ describe("E16 PR 12 page copy", () => {
   });
 });
 
+// Comments may name the old addresses (to say they redirect); code may not quote them.
+const withoutComments = (source: string) =>
+  source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/^\s*\/\/.*$/gm, "");
+
 /**
  * E42 PR 2 done criterion: no marketing source links to a calculator page or to /mcp. Both answer
  * 301 (server/redirects.ts), so a link to either would send every visitor through a redirect.
@@ -114,10 +118,6 @@ describe("no links to old addresses (E42)", () => {
         ? [full]
         : [];
     });
-
-  // Comments may name the old addresses (to say they redirect); code may not quote them.
-  const withoutComments = (source: string) =>
-    source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/^\s*\/\/.*$/gm, "");
 
   it("no source quotes a /tools or /mcp path", () => {
     const hits = sourceFiles(__dirname)

@@ -10,9 +10,9 @@ import { DevLinks } from "../DevLinks";
 
 export interface MoreProps {
   /** Opens a page from the list, by its key (`flump://page/<key>`). */
-  onOpenPage(key: string): void;
+  onOpenPage: (key: string) => void;
   /** Asks first (SessionGate's confirmation). */
-  onSignOut(): void;
+  onSignOut: () => void;
   /**
    * The pages the person has switched on (the profile's `enabledPages`). Missing until the profile
    * has been read, or when it cannot be: the default set, Self Assessment off.

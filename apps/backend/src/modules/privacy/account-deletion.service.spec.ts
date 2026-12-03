@@ -237,7 +237,7 @@ describe("AccountDeletionService", () => {
       new LoggingBankConsentRevoker(),
     );
     const error = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
-    const thrown = await service.deleteAccount("user_A").catch((e: unknown) => e);
+    const thrown = await service.deleteAccount("user_A").catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(ServiceUnavailableException);
     // N1: a stable code in the error envelope, and an operator log naming the variable only.
     expect((thrown as ServiceUnavailableException).getResponse()).toMatchObject({
@@ -355,13 +355,13 @@ describe("LoggingBankConsentRevoker", () => {
   });
 });
 
-describe("WorkOSIdentityAdapter.deleteUser", () => {
-  const adapterWith = (deleteUser: (id: string) => Promise<void>) => {
-    const adapter = new WorkOSIdentityAdapter({ get: () => undefined } as never);
-    (adapter as unknown as { client: unknown }).client = { userManagement: { deleteUser } };
-    return adapter;
-  };
+const adapterWith = (deleteUser: (id: string) => Promise<void>) => {
+  const adapter = new WorkOSIdentityAdapter({ get: () => undefined } as never);
+  (adapter as unknown as { client: unknown }).client = { userManagement: { deleteUser } };
+  return adapter;
+};
 
+describe("WorkOSIdentityAdapter.deleteUser", () => {
   it("treats a 404 as already deleted and rethrows anything else", async () => {
     const notFound = Object.assign(new Error("Not Found"), {
       status: 404,

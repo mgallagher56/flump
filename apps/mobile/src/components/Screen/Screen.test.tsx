@@ -18,6 +18,16 @@ interface Tree {
 
 const flat = (style: unknown) => StyleSheet.flatten(style as ViewStyle) as ViewStyle;
 
+const view = () => {
+  const [v] = (screen.toJSON() as unknown as Tree).children;
+  if (!v) {
+    throw new Error("expected the scroll view");
+  }
+  return v;
+};
+
+const scroller = () => (screen.toJSON() as unknown as Tree).children[0];
+
 describe("Screen", () => {
   it("fills the canvas colour of the theme", async () => {
     await render(
@@ -68,7 +78,7 @@ describe("Screen", () => {
     const listeners = new Map<string, (e: unknown) => void>();
     jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
       listeners.set(name, fn as (e: unknown) => void);
-      return { remove: jest.fn() } as never;
+      return { remove: jest.fn() };
     });
     await render(
       <ThemeProvider scheme="light">
@@ -77,7 +87,6 @@ describe("Screen", () => {
         </Screen>
       </ThemeProvider>,
     );
-    const scroller = () => (screen.toJSON() as unknown as Tree).children[0];
     // page.top.sm (20) below the content while the keyboard is closed.
     expect(flat(scroller()?.props.contentContainerStyle).paddingBottom).toBe(20);
     expect(scroller()?.props.keyboardShouldPersistTaps).toBe("handled");
@@ -95,7 +104,7 @@ describe("Screen", () => {
     const listeners = new Map<string, (e: unknown) => void>();
     jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
       listeners.set(name, fn as (e: unknown) => void);
-      return { remove: jest.fn() } as never;
+      return { remove: jest.fn() };
     });
     // The 0% date's year box near the end of a short form: 600 down, 56 high.
     jest.spyOn(TextInput.State, "currentlyFocusedInput").mockReturnValue({
@@ -145,7 +154,7 @@ describe("Screen", () => {
     const listeners = new Map<string, (e: unknown) => void>();
     jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
       listeners.set(name, fn as (e: unknown) => void);
-      return { remove: jest.fn() } as never;
+      return { remove: jest.fn() };
     });
     jest.spyOn(TextInput.State, "currentlyFocusedInput").mockReturnValue({
       measureLayout: (_to: unknown, done: (x: number, y: number, w: number, h: number) => void) =>
@@ -198,7 +207,7 @@ describe("Screen", () => {
     const listeners = new Map<string, (e: unknown) => void>();
     jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
       listeners.set(name, fn as (e: unknown) => void);
-      return { remove: jest.fn() } as never;
+      return { remove: jest.fn() };
     });
     jest.spyOn(TextInput.State, "currentlyFocusedInput").mockReturnValue({
       measureLayout: (_to: unknown, done: (x: number, y: number, w: number, h: number) => void) =>
@@ -216,13 +225,6 @@ describe("Screen", () => {
         </Screen>
       </ThemeProvider>,
     );
-    const view = () => {
-      const [v] = (screen.toJSON() as unknown as Tree).children;
-      if (!v) {
-        throw new Error("expected the scroll view");
-      }
-      return v;
-    };
     const scroller = ref.current as Record<string, unknown>;
     scroller.getInnerViewRef = () => ({});
     scroller.scrollTo = ({ y }: { y: number }) => {
@@ -259,7 +261,7 @@ describe("Screen", () => {
     const listeners = new Map<string, (e: unknown) => void>();
     jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
       listeners.set(name, fn as (e: unknown) => void);
-      return { remove: jest.fn() } as never;
+      return { remove: jest.fn() };
     });
     // The 0% date's year box, 1,500 points down the form and 56 high.
     // Measured against the scroll view's content, so y is the field's place in the whole form.
@@ -463,7 +465,7 @@ describe("Screen", () => {
     const listeners = new Map<string, (e: unknown) => void>();
     jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
       listeners.set(name, fn as (e: unknown) => void);
-      return { remove: jest.fn() } as never;
+      return { remove: jest.fn() };
     });
     const view = await render(
       <ThemeProvider scheme="light">
@@ -498,7 +500,7 @@ describe("Screen", () => {
     const listeners = new Map<string, (e: unknown) => void>();
     jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
       listeners.set(name, fn as (e: unknown) => void);
-      return { remove: jest.fn() } as never;
+      return { remove: jest.fn() };
     });
     const focused = {
       measureLayout: (_to: unknown, done: (x: number, y: number, w: number, h: number) => void) =>

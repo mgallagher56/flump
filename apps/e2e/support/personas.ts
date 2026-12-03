@@ -824,7 +824,7 @@ function planFor(persona: Persona, now: Date): SeedPlan {
     ({ monthlyChange: _change, fixedRateEndsInMonths, ...account }) => ({
       ...account,
       currency: "GBP",
-      ...(fixedRateEndsInMonths ? { fixedRateEndDate: monthEnd(now, fixedRateEndsInMonths) } : {}),
+      ...(fixedRateEndsInMonths && { fixedRateEndDate: monthEnd(now, fixedRateEndsInMonths) }),
     }),
   );
   const history = Array.from({ length: HISTORY_MONTHS }, (_, i) => {
@@ -898,7 +898,9 @@ export async function applyPersona(page: Page, name: PersonaName): Promise<Perso
         if (waitMs === null) {
           return response;
         }
-        await new Promise((resolve) => setTimeout(resolve, waitMs));
+        await new Promise((resolve) => {
+          setTimeout(resolve, waitMs);
+        });
         return fetch(`/api${path}`, init);
       };
       const call = async (path: string, method = "GET", body?: unknown, allow404 = false) => {
@@ -1021,6 +1023,18 @@ export function taxYearStart(now: Date): string {
   return `${beforeApril6 ? y - 1 : y}-04-06`;
 }
 
+const rows = (json: unknown): Array<Record<string, unknown>> =>
+  Array.isArray(json)
+    ? json
+    : ((
+        json as {
+          items?: Array<Record<string, unknown>>;
+          data?: Array<Record<string, unknown>>;
+        }
+      )?.items ??
+      (json as { data?: Array<Record<string, unknown>> })?.data ??
+      []);
+
 /**
  * Self Assessment records, the retirement plan, an AI connection and two imports (one committed,
  * one staged for review). Each is written only when missing, so a re-run adds nothing. The AI
@@ -1053,17 +1067,6 @@ async function seedExtras(extras: PersonaExtras): Promise<void> {
       const json = response.ok ? ((await response.json().catch(() => null)) as unknown) : null;
       return { json, etag: response.headers.get("etag") };
     };
-    const rows = (json: unknown): Array<Record<string, unknown>> =>
-      Array.isArray(json)
-        ? json
-        : ((
-            json as {
-              items?: Array<Record<string, unknown>>;
-              data?: Array<Record<string, unknown>>;
-            }
-          )?.items ??
-          (json as { data?: Array<Record<string, unknown>> })?.data ??
-          []);
 
     const records = rows((await call("/tax-records")).json);
     for (const record of s.extras.taxRecords) {

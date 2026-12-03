@@ -7,6 +7,9 @@ import type { McpTokenService } from "./mcp-token.service";
 import { McpController } from "./mcp.controller";
 import type { McpService } from "./mcp.service";
 
+const guardsOf = (method: keyof McpController) =>
+  Reflect.getMetadata("__guards__", McpController.prototype[method]) as Array<unknown>;
+
 describe("McpController", () => {
   const mockMcpService = {
     getHttpHandler: vi.fn().mockReturnValue({
@@ -132,7 +135,7 @@ describe("McpController", () => {
     );
     const err = await controller
       .createToken({ user: { id: "u_1" } }, { name: "x", expiryDays: null } as never)
-      .catch((e) => e);
+      .catch((error) => error);
     expect(err).toBeInstanceOf(BadRequestException);
     expect(err.getStatus()).toBe(400);
   });
@@ -148,9 +151,6 @@ describe("McpController", () => {
   });
 
   describe("guard wiring (E29-T8)", () => {
-    const guardsOf = (method: keyof McpController) =>
-      Reflect.getMetadata("__guards__", McpController.prototype[method]) as Array<unknown>;
-
     it("gates token creation and the context pack in order: kill switch, auth, allowlist", () => {
       const expected = [McpKillSwitchGuard, AuthGuard, McpAllowlistGuard];
       expect(guardsOf("createToken")).toEqual(expected);
@@ -201,25 +201,27 @@ describe("McpController", () => {
   });
 });
 
-describe("McpController GET /mcp/input", () => {
-  const token = (scopes: Array<string>) => ({
-    userId: "u_owner",
-    tokenId: "00000000-0000-4000-8000-000000000001",
-    scopes,
-    anonymizeInstitutions: true,
-    type: "pat" as const,
-  });
-  const build = () => {
-    const service = {
-      getInput: vi.fn().mockResolvedValue({ token: {}, input: {} }),
-      recordInputRead: vi.fn().mockResolvedValue(undefined),
-    };
-    const controller = new McpController(service as never, {} as never, {} as never);
-    return { controller, service, res: { setHeader: vi.fn() } };
+const build = () => {
+  const service = {
+    getInput: vi.fn().mockResolvedValue({ token: {}, input: {} }),
+    recordInputRead: vi.fn().mockResolvedValue(undefined),
   };
-  const request = (scopes: Array<string>) =>
-    ({ mcpToken: token(scopes), headers: { "user-agent": "flump-mcp-stdio" } }) as never;
+  const controller = new McpController(service as never, {} as never, {} as never);
+  return { controller, service, res: { setHeader: vi.fn() } };
+};
 
+const token = (scopes: Array<string>) => ({
+  userId: "u_owner",
+  tokenId: "00000000-0000-4000-8000-000000000001",
+  scopes,
+  anonymizeInstitutions: true,
+  type: "pat" as const,
+});
+
+const request = (scopes: Array<string>) =>
+  ({ mcpToken: token(scopes), headers: { "user-agent": "flump-mcp-stdio" } }) as never;
+
+describe("McpController GET /mcp/input", () => {
   it("is guarded by the PAT guard only: a session token cannot reach it", () => {
     const guards = Reflect.getMetadata("__guards__", McpController.prototype.getInput);
     expect(guards).toEqual([McpPatGuard]);

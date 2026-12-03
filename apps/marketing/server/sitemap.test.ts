@@ -80,10 +80,11 @@ describe("buildSitemap", () => {
   });
 });
 
-describe("canonicalLinkTag", () => {
-  const tag = (u: string) => canonicalLinkTag("https://flump.example", u);
-  const link = (p: string) => `<link rel="canonical" href="https://flump.example${p}" />`;
+const link = (p: string) => `<link rel="canonical" href="https://flump.example${p}" />`;
 
+const tag = (u: string) => canonicalLinkTag("https://flump.example", u);
+
+describe("canonicalLinkTag", () => {
   it("is empty without a valid https SITE_URL", () => {
     expect(canonicalLinkTag(undefined, "/pricing")).toBe("");
     expect(canonicalLinkTag("http://flump.example", "/pricing")).toBe("");

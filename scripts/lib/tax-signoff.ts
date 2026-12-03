@@ -64,7 +64,7 @@ export function parseTicked(sheet: string): Array<Ticked> {
         ruling = r[1].trim();
       }
     }
-    out.push({ id: m[1], ...(ruling ? { ruling } : {}) });
+    out.push({ id: m[1], ...(ruling && { ruling }) });
   }
   return out;
 }

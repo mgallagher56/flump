@@ -176,13 +176,14 @@ const VERBS: Record<number, Method> = {
   [RequestMethod.DELETE]: "DELETE",
 };
 
+const join2 = (a: string, b: string) =>
+  `/${[a, b]
+    .map((s) => s.replaceAll(/^\/+|\/+$/g, ""))
+    .filter(Boolean)
+    .join("/")}`.replaceAll(/:[A-Za-z_]+/g, ":p");
+
 function backendRoutes(): Array<{ method: Method; path: string }> {
   const controllers = moduleControllers(AppModule);
-  const join2 = (a: string, b: string) =>
-    `/${[a, b]
-      .map((s) => s.replaceAll(/^\/+|\/+$/g, ""))
-      .filter(Boolean)
-      .join("/")}`.replaceAll(/:[A-Za-z_]+/g, ":p");
   const routes: Array<{ method: Method; path: string }> = [];
   for (const controller of controllers) {
     const prefix = (Reflect.getMetadata(PATH_METADATA, controller) as string | undefined) ?? "/";

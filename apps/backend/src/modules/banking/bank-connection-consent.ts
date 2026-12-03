@@ -81,8 +81,8 @@ export async function revokeConnectionConsentDetailed(
       connection.accessToken,
       accessTokenAad(connection.id),
     );
-  } catch (err) {
-    logger.warn(`Consent revoke skipped, stored token unusable: ${safeErrorSummary(err)}`);
+  } catch (error) {
+    logger.warn(`Consent revoke skipped, stored token unusable: ${safeErrorSummary(error)}`);
     return { outcome: "failed", failure: "TOKEN_UNUSABLE" };
   }
 
@@ -91,9 +91,9 @@ export async function revokeConnectionConsentDetailed(
     let result: Awaited<ReturnType<typeof attempt>>;
     try {
       result = await attempt();
-    } catch (err) {
-      if (!isBankProviderError(err) || !err.retryable) {
-        throw err;
+    } catch (error) {
+      if (!isBankProviderError(error) || !error.retryable) {
+        throw error;
       }
       result = await attempt();
     }
@@ -103,11 +103,11 @@ export async function revokeConnectionConsentDetailed(
     }
     logger.log(`Consent revoke unsupported by ${connection.institutionId}`);
     return { outcome: "unsupported" };
-  } catch (err) {
-    logger.warn(`Consent revoke failed at ${connection.institutionId}: ${safeErrorSummary(err)}`);
-    const failure: ConsentRevokeFailure = isBankProviderError(err)
-      ? err.code
-      : err instanceof RevokeTimeoutError
+  } catch (error) {
+    logger.warn(`Consent revoke failed at ${connection.institutionId}: ${safeErrorSummary(error)}`);
+    const failure: ConsentRevokeFailure = isBankProviderError(error)
+      ? error.code
+      : error instanceof RevokeTimeoutError
         ? "REVOKE_TIMEOUT"
         : "UNEXPECTED";
     return { outcome: "failed", failure };
@@ -134,8 +134,8 @@ export async function revokeAllBankConsentsForUser(
   let rows: Array<BankConnection>;
   try {
     rows = await deps.connections.find({ where: { userId } });
-  } catch (err) {
-    logger.warn(`Consent revoke could not list connections: ${safeErrorSummary(err)}`);
+  } catch (error) {
+    logger.warn(`Consent revoke could not list connections: ${safeErrorSummary(error)}`);
     return summary;
   }
   for (const row of rows) {

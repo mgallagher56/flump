@@ -89,8 +89,8 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
         method,
         path,
         body: options.body,
-        ...(options.ifMatch ? { ifMatch: options.ifMatch } : {}),
-        ...(options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : {}),
+        ...(options.ifMatch && { ifMatch: options.ifMatch }),
+        ...(options.idempotencyKey && { idempotencyKey: options.idempotencyKey }),
       });
       const schema = REQUEST_SCHEMAS[routeShape(method, path)];
       if (schema && !schema.safeParse(options.body).success) {
@@ -103,7 +103,7 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
       const data = await route(options.body);
       // A route that answers nothing is an empty body: allowed only where the caller allows it.
       if (data === undefined && options.allowEmpty) {
-        return undefined;
+        return;
       }
       if (!options.schema) {
         return data;

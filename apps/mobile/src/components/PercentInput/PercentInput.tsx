@@ -11,7 +11,7 @@ export interface PercentInputProps {
   /** A percentage (4.5 for 4.5%), or `null` for blank. Blank is never 0. */
   value: number | null;
   /** Called on every change with the parsed percentage, or `null` while blank or invalid. */
-  onValueChange(value: number | null, text: string): void;
+  onValueChange: (value: number | null, text: string) => void;
   accessibilityLabel: string;
   accessibilityHint?: string;
   /** Decimal places allowed. Defaults to 2; 0 takes whole numbers only (a share). */

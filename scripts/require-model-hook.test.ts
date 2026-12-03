@@ -14,6 +14,9 @@ function runHook(tool_name: string, tool_input: Record<string, unknown>) {
   });
 }
 
+const start = (input: Record<string, unknown>) =>
+  runHook("mcp__ccd_session__start_session", { title: "Fix", prompt: "Fix it", ...input }).status;
+
 describe("require-model hook (AGENTS.md section 6)", () => {
   test("an Agent spawn with no model is blocked, and the message names the tiers", () => {
     const res = runHook("Agent", {
@@ -50,9 +53,6 @@ describe("require-model hook (AGENTS.md section 6)", () => {
   });
 
   test("start_session calls where model does not apply pass: fork, cloud, preset, offer", () => {
-    const start = (input: Record<string, unknown>) =>
-      runHook("mcp__ccd_session__start_session", { title: "Fix", prompt: "Fix it", ...input })
-        .status;
     expect(start({ context: "fork" })).toBe(0);
     expect(start({ target: "cloud" })).toBe(0);
     expect(start({ preset: "usual" })).toBe(0);

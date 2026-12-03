@@ -22,8 +22,8 @@ describe("ImportsAccessGuard", () => {
     try {
       guard.canActivate(ctx("someone"));
       expect.unreachable();
-    } catch (err) {
-      const body = (err as { getResponse: () => object }).getResponse();
+    } catch (error) {
+      const body = (error as { getResponse: () => object }).getResponse();
       expect(body).toEqual({ code: "not_found", message: "Not found" });
       expect(JSON.stringify(body)).not.toMatch(/AI|MCP/);
     }

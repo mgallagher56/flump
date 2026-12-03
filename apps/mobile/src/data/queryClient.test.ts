@@ -32,6 +32,14 @@ describe("shouldRetry", () => {
   });
 });
 
+function backendError(status: number, code?: string) {
+  const error = new BackendError("client", "/accounts", status);
+  if (code) {
+    error.code = code;
+  }
+  return error;
+}
+
 describe("a read answering 410 account_deleted", () => {
   // Cleared after each test, so no cache timer keeps Jest running.
   const clients: Array<QueryClient> = [];
@@ -53,14 +61,6 @@ describe("a read answering 410 account_deleted", () => {
       })
       .catch(() => undefined);
     return { onAccountDeleted, read };
-  }
-
-  function backendError(status: number, code?: string) {
-    const error = new BackendError("client", "/accounts", status);
-    if (code) {
-      error.code = code;
-    }
-    return error;
   }
 
   it("tells the session once, so the last step of the deletion shows", async () => {

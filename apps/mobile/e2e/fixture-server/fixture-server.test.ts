@@ -323,10 +323,10 @@ describe("WorkOS stand-in: code exchange", () => {
   });
 });
 
-describe("WorkOS stand-in: refresh", () => {
-  const refresh = (token: string) =>
-    authenticate({ grant_type: "refresh_token", refresh_token: token });
+const refresh = (token: string) =>
+  authenticate({ grant_type: "refresh_token", refresh_token: token });
 
+describe("WorkOS stand-in: refresh", () => {
   it("replaces the refresh token on use; the old one replays the same pair for 30 seconds, then is refused", async () => {
     const first = await signIn();
     const res = await refresh(first.refresh_token);
@@ -453,37 +453,37 @@ describe("where it listens", () => {
   });
 });
 
+const strip = (a: { name: string; balance: number }) => [a.name, a.balance];
+
+// The clock is 25 November 2026, 12:00 UTC, which is 12:00 in London (GMT since 25 October):
+// the current month is 2026-11, the previous 2026-10 and the one before 2026-09.
+async function signedIn() {
+  const { access_token } = await signIn();
+  return (path: string, init: RequestInit = {}) =>
+    fetch(url(path), {
+      ...init,
+      headers: {
+        authorization: `Bearer ${access_token}`,
+        "content-type": "application/json",
+        ...init.headers,
+      },
+    });
+}
+
+async function readAll(api: Awaited<ReturnType<typeof signedIn>>) {
+  const accounts = AccountListResponse.parse(await (await api("/v1/accounts")).json());
+  const details = AccountDetailListResponse.parse(await (await api("/v1/account-details")).json());
+  const checkIns = SnapshotCheckInsResponse.parse(
+    await (await api("/v1/snapshots/check-ins")).json(),
+  );
+  const id = (name: string) => accounts.find((a) => a.name === name)?.id ?? "";
+  return { accounts, details, checkIns, id };
+}
+
+const put = (api: Awaited<ReturnType<typeof signedIn>>, month: string, body: unknown) =>
+  api(`/v1/snapshots/${month}`, { method: "PUT", body: JSON.stringify(body) });
+
 describe("check-in routes (S3)", () => {
-  // The clock is 25 November 2026, 12:00 UTC, which is 12:00 in London (GMT since 25 October):
-  // the current month is 2026-11, the previous 2026-10 and the one before 2026-09.
-  async function signedIn() {
-    const { access_token } = await signIn();
-    return (path: string, init: RequestInit = {}) =>
-      fetch(url(path), {
-        ...init,
-        headers: {
-          authorization: `Bearer ${access_token}`,
-          "content-type": "application/json",
-          ...init.headers,
-        },
-      });
-  }
-
-  const put = (api: Awaited<ReturnType<typeof signedIn>>, month: string, body: unknown) =>
-    api(`/v1/snapshots/${month}`, { method: "PUT", body: JSON.stringify(body) });
-
-  async function readAll(api: Awaited<ReturnType<typeof signedIn>>) {
-    const accounts = AccountListResponse.parse(await (await api("/v1/accounts")).json());
-    const details = AccountDetailListResponse.parse(
-      await (await api("/v1/account-details")).json(),
-    );
-    const checkIns = SnapshotCheckInsResponse.parse(
-      await (await api("/v1/snapshots/check-ins")).json(),
-    );
-    const id = (name: string) => accounts.find((a) => a.name === name)?.id ?? "";
-    return { accounts, details, checkIns, id };
-  }
-
   it("serves six manual accounts in saved order, each with no details, ignoring the query", async () => {
     const api = await signedIn();
     const res = await api("/v1/accounts?details=none&limit=50");
@@ -741,7 +741,6 @@ describe("check-in routes (S3)", () => {
     await fetch(url("/__fixture/reset"), { method: "POST" });
     const again = await signedIn();
     const after = await readAll(again);
-    const strip = (a: { name: string; balance: number }) => [a.name, a.balance];
     expect(after.accounts.map(strip)).toEqual(before.accounts.map(strip));
     expect(after.accounts[0]?.id).not.toBe(before.accounts[0]?.id);
     expect(after.details).toHaveLength(9);
@@ -806,12 +805,13 @@ describe("check-in steps for the fixture", () => {
   });
 });
 
+const signOut = (token?: string) =>
+  fetch(url("/v1/session/sign-out"), {
+    method: "POST",
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
+
 describe("canned /v1: sign-out (E12 S2b)", () => {
-  const signOut = (token?: string) =>
-    fetch(url("/v1/session/sign-out"), {
-      method: "POST",
-      headers: token ? { authorization: `Bearer ${token}` } : {},
-    });
   const refresh = (token: string) =>
     authenticate({ grant_type: "refresh_token", refresh_token: token });
 
@@ -858,12 +858,12 @@ describe("WorkOS stand-in: max_age", () => {
   });
 });
 
-describe("fixture stats: waiting for a sign-out", () => {
-  const stats = (query = "") =>
-    fetch(url(`/__fixture/stats${query}`)).then(
-      async (r) => (await r.json()) as { signOuts: number },
-    );
+const stats = (query = "") =>
+  fetch(url(`/__fixture/stats${query}`)).then(
+    async (r) => (await r.json()) as { signOuts: number },
+  );
 
+describe("fixture stats: waiting for a sign-out", () => {
   it("with signOutsAtLeast, answers only once the sign-out has landed", async () => {
     const mine = await signIn();
     let answered = false;

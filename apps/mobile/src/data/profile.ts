@@ -82,7 +82,7 @@ export async function patchProfile(
     method: "PATCH",
     body,
     schema: AppProfile,
-    ...(ifMatch ? { ifMatch } : {}),
+    ...(ifMatch && { ifMatch }),
   });
 }
 

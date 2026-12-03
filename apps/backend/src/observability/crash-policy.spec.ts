@@ -43,7 +43,7 @@ describe("crash", () => {
 
   it("exits even when the flush hangs", async () => {
     vi.useFakeTimers();
-    const d = deps({ flush: () => new Promise<void>(() => undefined) });
+    const d = deps({ flush: () => new Promise<void>(() => {}) });
     const done = crash("uncaughtException", new Error("boom"), d);
     await vi.advanceTimersByTimeAsync(CRASH_FLUSH_TIMEOUT_MS + 600);
     await done;

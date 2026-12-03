@@ -83,6 +83,30 @@ const raw: BuildContextPackInput = {
   ],
 };
 
+const record = (id: string, category: string, name: string, amount: number, notes: string) => ({
+  id,
+  type: "income" as const,
+  source: "rental" as const,
+  category,
+  name,
+  amount,
+  frequency: "one-off" as const,
+  date: "2026-05-01",
+  endDate: null,
+  notes,
+});
+
+const entry = (id: string, category: string, name: string, amount: number, notes?: string) => ({
+  id,
+  category,
+  name,
+  amount,
+  frequency: "monthly",
+  isIncome: false,
+  isEssential: true,
+  notes: notes ?? null,
+});
+
 describe("toMcpInputWire", () => {
   it("matches the contract for an anonymised and a full-read token", () => {
     for (const anonymise of [true, false]) {
@@ -168,28 +192,6 @@ describe("toMcpInputWire", () => {
       "Flat 2 Example Road",
       "tenant Q Zebedee",
     ];
-    const entry = (id: string, category: string, name: string, amount: number, notes?: string) => ({
-      id,
-      category,
-      name,
-      amount,
-      frequency: "monthly",
-      isIncome: false,
-      isEssential: true,
-      notes: notes ?? null,
-    });
-    const record = (id: string, category: string, name: string, amount: number, notes: string) => ({
-      id,
-      type: "income" as const,
-      source: "rental" as const,
-      category,
-      name,
-      amount,
-      frequency: "one-off" as const,
-      date: "2026-05-01",
-      endDate: null,
-      notes,
-    });
     const sentinelRaw: BuildContextPackInput = {
       ...raw,
       accounts: [{ ...raw.accounts?.[0], name: "Barclays Joint 4471" }],
@@ -267,6 +269,12 @@ describe("toMcpInputWire", () => {
   });
 });
 
+const parse = (input: unknown) =>
+  McpInputResponse.safeParse({
+    token: { id: TOKEN_ID, scopes: ["mcp:read:anonymized"], anonymizeInstitutions: true },
+    input: JSON.parse(JSON.stringify(input)),
+  });
+
 describe("toMcpInputWire: joint shares and the saved retirement plan", () => {
   const ENTRY_ID = "6f1c6a4e-5b0e-4a63-9d0a-3f2f2a9d1c12";
   const JOINT_ID = "6f1c6a4e-5b0e-4a63-9d0a-3f2f2a9d1c13";
@@ -305,11 +313,6 @@ describe("toMcpInputWire: joint shares and the saved retirement plan", () => {
     retirementPlan: plan,
     birthYear: 1980,
   };
-  const parse = (input: unknown) =>
-    McpInputResponse.safeParse({
-      token: { id: TOKEN_ID, scopes: ["mcp:read:anonymized"], anonymizeInstitutions: true },
-      input: JSON.parse(JSON.stringify(input)),
-    });
 
   it("sends a joint account's ownership and share, and the saved plan and birth year", () => {
     for (const anonymise of [true, false]) {
@@ -412,6 +415,15 @@ describe("toMcpInputWire: joint shares and the saved retirement plan", () => {
   });
 });
 
+const token = (scopes: Array<McpScope>) =>
+  toMcpInputToken({
+    userId: "user_real",
+    tokenId: TOKEN_ID,
+    scopes,
+    anonymizeInstitutions: false,
+    type: "pat",
+  });
+
 describe("toMcpInputToken", () => {
   it("describes the token and never names its owner", () => {
     const token = toMcpInputToken({
@@ -430,14 +442,6 @@ describe("toMcpInputToken", () => {
   });
 
   it("reports a legacy row (flag off, no full-read scope) as anonymised", () => {
-    const token = (scopes: Array<McpScope>) =>
-      toMcpInputToken({
-        userId: "user_real",
-        tokenId: TOKEN_ID,
-        scopes,
-        anonymizeInstitutions: false,
-        type: "pat",
-      });
     expect(token(["mcp:read:anonymized"]).anonymizeInstitutions).toBe(true);
     expect(token(["mcp:read:full"]).anonymizeInstitutions).toBe(false);
   });

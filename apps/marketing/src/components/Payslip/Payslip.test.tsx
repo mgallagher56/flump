@@ -34,11 +34,7 @@ describe("unfoldMoment", () => {
   it("turns the lower third down, then the top third up, then draws the rule", () => {
     const { container } = render(slip);
     const fromTo = vi.fn();
-    const moved = unfoldMoment(
-      {} as GsapKit,
-      { fromTo } as unknown as MomentTimeline,
-      container as HTMLElement,
-    );
+    const moved = unfoldMoment({} as GsapKit, { fromTo } as unknown as MomentTimeline, container);
     const calls = fromTo.mock.calls as Array<[Element, Record<string, number>, unknown, number]>;
     const bottom = container.querySelector("[data-fold=bottom]");
     const top = container.querySelector("[data-fold=top]");

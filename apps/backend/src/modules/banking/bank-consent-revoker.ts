@@ -70,8 +70,8 @@ export class ProviderBankConsentRevoker implements BankConsentRevoker {
           institutions: [...new Set(rows.map((r) => r.institutionId))].sort(),
         }),
       );
-    } catch (err) {
-      this.logger.warn(`Bank consent revoke failed: ${safeErrorSummary(err)}`);
+    } catch (error) {
+      this.logger.warn(`Bank consent revoke failed: ${safeErrorSummary(error)}`);
     }
   }
 }

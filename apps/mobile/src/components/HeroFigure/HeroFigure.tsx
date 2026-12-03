@@ -22,7 +22,7 @@ export interface HeroChange {
 /** The one action shown with the empty prompt. */
 interface HeroAction {
   label: string;
-  onPress(): void;
+  onPress: () => void;
   testID?: string;
 }
 

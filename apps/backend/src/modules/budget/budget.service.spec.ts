@@ -30,7 +30,7 @@ const build = (
 const caught = (promise: Promise<unknown>) =>
   promise.then(
     () => null,
-    (e: unknown) => e,
+    (error: unknown) => error,
   );
 
 describe("BudgetService.addCustomCategory", () => {
@@ -133,18 +133,18 @@ describe("BudgetService savings and debt lines linked to an account", () => {
   });
 });
 
+const failingCreate = async (err: unknown) => {
+  const budget = createInMemoryRepository();
+  vi.spyOn(budget, "save").mockRejectedValue(err as never);
+  const { service } = build(budget);
+  return caught(service.createEntry(USER, spending));
+};
+
+/** A Postgres error as TypeORM wraps it: code and constraint on the driver error only. */
+const pg = (code: string, constraint?: string) =>
+  Object.assign(new Error("query failed"), { driverError: { code, constraint } });
+
 describe("BudgetService when a write hits the database's own guard", () => {
-  /** A Postgres error as TypeORM wraps it: code and constraint on the driver error only. */
-  const pg = (code: string, constraint?: string) =>
-    Object.assign(new Error("query failed"), { driverError: { code, constraint } });
-
-  const failingCreate = async (err: unknown) => {
-    const budget = createInMemoryRepository();
-    vi.spyOn(budget, "save").mockRejectedValue(err as never);
-    const { service } = build(budget);
-    return caught(service.createEntry(USER, spending as never));
-  };
-
   it("maps the one-line-per-fact index to a 400", async () => {
     expect(await failingCreate(pg("23505", LINK_KIND_UNIQUE_INDEX))).toBeInstanceOf(
       BadRequestException,

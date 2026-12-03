@@ -39,7 +39,7 @@ function textNodes(tree: unknown): Array<TextNode> {
 }
 
 const styleOf = (node: HostNode): TextStyle =>
-  (StyleSheet.flatten(node.props.style as TextStyle) ?? {}) as TextStyle;
+  StyleSheet.flatten(node.props.style as TextStyle) ?? {};
 
 async function textAt(ui: ReactElement, textScale: number): Promise<Array<TextNode>> {
   const view = await render(

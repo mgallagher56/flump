@@ -367,11 +367,12 @@ if (GROUP === "motion") {
   log("done motion");
 }
 
+const same = (a: string, c: string) => readFileSync(a).equals(readFileSync(c));
+
 // Reduced motion: two frames of each moving thing, and whether they are byte-identical.
 if (GROUP === "reduced") {
   const dir = join(OUT, "motion", "reduced");
   mkdirSync(dir, { recursive: true });
-  const same = (a: string, c: string) => readFileSync(a).equals(readFileSync(c));
   for (const t of THEMES) {
     const c = await b.newContext({
       reducedMotion: "reduce",

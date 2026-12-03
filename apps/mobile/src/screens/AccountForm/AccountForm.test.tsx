@@ -56,6 +56,8 @@ beforeAll(async () => {
   screen.unmount();
 }, 30_000);
 
+const shown = (id: string) => screen.queryByTestId(id) !== null;
+
 describe("AccountForm: add", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => {
@@ -78,7 +80,6 @@ describe("AccountForm: add", () => {
     await form(fakeApi(routes(household())), { kind: "add" });
     await choose("account-form-type", t);
     const set = accountFieldSet({ type: t, name: "", accountSubtype: "" });
-    const shown = (id: string) => screen.queryByTestId(id) !== null;
     expect(shown("account-form-kind")).toBe(set.kind !== null);
     expect(shown("account-form-rate")).toBe(set.interestRate !== null);
     expect(shown("account-form-monthly")).toBe(set.monthlyContribution !== null);

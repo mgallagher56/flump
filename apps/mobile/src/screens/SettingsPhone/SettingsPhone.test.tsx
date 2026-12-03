@@ -6,18 +6,18 @@ import type { ThemePreferenceStore } from "../../device/themePreference";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { SettingsPhone } from "./SettingsPhone";
 
+const checked = () =>
+  screen
+    .getAllByRole("radio")
+    .filter((r) => r.props.accessibilityState.checked)
+    .map((r) => r.props.accessibilityLabel);
+
 describe("SettingsPhone", () => {
   beforeEach(() => {
     jest.useRealTimers();
     jest.spyOn(Appearance, "setColorScheme").mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
-
-  const checked = () =>
-    screen
-      .getAllByRole("radio")
-      .filter((r) => r.props.accessibilityState.checked)
-      .map((r) => r.props.accessibilityLabel);
 
   it("three radio rows, System, Light and Dark, the stored one chosen and the choice stored", async () => {
     const store: ThemePreferenceStore = memoryThemePreferenceStore("dark");

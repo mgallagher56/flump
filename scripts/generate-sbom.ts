@@ -68,7 +68,7 @@ export function buildCycloneDxSbom(opts: {
         name: pkg.name,
         version: pkg.version,
         purl,
-        ...(pkg.license ? { licenses: [{ license: { id: pkg.license } }] } : {}),
+        ...(pkg.license && { licenses: [{ license: { id: pkg.license } }] }),
       };
     });
 
@@ -101,7 +101,7 @@ function readPackageJson(file: string): PackageRecord | null {
     }
     const license =
       typeof parsed.license === "string" && parsed.license.trim() ? parsed.license : undefined;
-    return { name: parsed.name, version: parsed.version, ...(license ? { license } : {}) };
+    return { name: parsed.name, version: parsed.version, ...(license && { license }) };
   } catch {
     return null;
   }

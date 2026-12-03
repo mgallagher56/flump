@@ -74,8 +74,8 @@ function harness(stored: string | null = null) {
   return { deps, tokens, order, clearCache, wipeDevice, refresh, exchangeCode, account, browser };
 }
 
-const UNREACHABLE: TokenResult = { ok: false, reason: "unavailable" } as TokenResult;
-const REJECTED: TokenResult = { ok: false, reason: "rejected" } as TokenResult;
+const UNREACHABLE: TokenResult = { ok: false, reason: "unavailable" };
+const REJECTED: TokenResult = { ok: false, reason: "rejected" };
 
 /** A launch with a stored token and no network: restoredOffline, nothing cleared. */
 async function offlineSession(h: ReturnType<typeof harness>) {
@@ -268,7 +268,9 @@ describe("quiet reconnect from restoredOffline", () => {
     const session = createSession(h.deps);
     await session.restore();
     session.deletionPending();
-    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
     expect(session.getState()).toEqual({ status: "deletionPending" });
     expect(h.clearCache).toHaveBeenCalledTimes(1);
   });

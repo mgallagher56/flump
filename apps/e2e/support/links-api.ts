@@ -32,7 +32,9 @@ export const pageApi = async <T = unknown>(
         ) => Promise<number | null>;
         const waitMs = await decide(method, path, response.headers.get("Retry-After"));
         if (waitMs !== null) {
-          await new Promise((resolve) => setTimeout(resolve, waitMs));
+          await new Promise((resolve) => {
+            setTimeout(resolve, waitMs);
+          });
           response = await fetch(`/api${path}`, init);
         }
       }

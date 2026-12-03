@@ -87,7 +87,7 @@ export function parseAllowlist(raw: unknown): Array<AllowEntry> {
         `openapi-breaking-allowlist.json entry ${i} needs string kind, where and reason`,
       );
     }
-    return { kind: e.kind as BreakingKind, where: e.where, reason: e.reason };
+    return { kind: e.kind, where: e.where, reason: e.reason };
   });
 }
 

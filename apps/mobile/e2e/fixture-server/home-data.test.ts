@@ -129,6 +129,12 @@ async function heroFor(data: "owner" | "renter" | "everything") {
   };
 }
 
+const field = (text: string, key: string) =>
+  new RegExp(`\\b${key}: ("[^"]*"|-?[\\d._]+)`)
+    .exec(text)?.[1]
+    ?.replaceAll('"', "")
+    .replace(NUMBER, (n) => n.replaceAll("_", ""));
+
 describe("Home's households", () => {
   it.each([
     ["RENTER", RENTER_ACCOUNTS],
@@ -143,11 +149,6 @@ describe("Home's households", () => {
     const objects = [...block.matchAll(/\{([^{}]*name: "[^"]+"[^{}]*)\}/g)].map((m) =>
       (m[1] ?? "").replaceAll(/\/\/[^\n]*/g, ""),
     );
-    const field = (text: string, key: string) =>
-      new RegExp(`\\b${key}: ("[^"]*"|-?[\\d._]+)`)
-        .exec(text)?.[1]
-        ?.replaceAll('"', "")
-        .replace(NUMBER, (n) => n.replaceAll("_", ""));
     const keys = [
       "name",
       "type",

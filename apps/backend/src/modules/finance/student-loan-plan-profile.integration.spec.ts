@@ -95,7 +95,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     it("a plan added to an existing loan account on edit writes it too", async () => {
       await insertProfile(null);
-      const created = await intake().createAccount(USER, loan as never);
+      const created = await intake().createAccount(USER, loan);
       expect(await storedPlans()).toBeNull();
       await intake().updateAccount(USER, created.id, { studentLoanPlan: "PLAN_5" } as never);
       expect(await storedPlans()).toBe("PLAN_5");
@@ -110,8 +110,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         studentLoanPlan: "PLAN_2",
       } as never);
       await ds.query("UPDATE user_profiles SET student_loan_plans = '' WHERE user_id = $1", [USER]);
-      await intake().updateAccount(USER, created.id, { balance: 39_000 } as never);
-      await intake().updateAccount(USER, created.id, { name: "Plan 2 loan" } as never);
+      await intake().updateAccount(USER, created.id, { balance: 39_000 });
+      await intake().updateAccount(USER, created.id, { name: "Plan 2 loan" });
       expect(await storedPlans()).toBe("");
     });
 
@@ -122,7 +122,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         type: "Loan",
         balance: 5000,
         currency: "GBP",
-      } as never);
+      });
       await intake().updateAccount(USER, created.id, {
         type: "Student Loan",
         studentLoanPlan: "PLAN_4",
@@ -136,7 +136,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ...loan,
         studentLoanPlan: "PLAN_2",
       } as never);
-      await intake().updateAccount(USER, created.id, { studentLoanPlan: null } as never);
+      await intake().updateAccount(USER, created.id, { studentLoanPlan: null });
       expect(await storedPlans()).toBe("PLAN_2");
     });
 

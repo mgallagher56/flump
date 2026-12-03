@@ -30,6 +30,39 @@ const createService = () => {
   return { service, accountRepo, transactionRepo, accountDetailRepo };
 };
 
+const createBankService = (seed: Array<Record<string, unknown>>) => {
+  const bankRepo = createInMemoryRepository(seed);
+  const provider = { fetchAccounts: vi.fn().mockResolvedValue([]) };
+  const service = financeServiceWithIntake(
+    {},
+    {},
+    bankRepo,
+    {},
+    { getProvider: vi.fn().mockReturnValue(provider) },
+    { get: vi.fn() },
+  );
+  return { service, bankRepo, provider };
+};
+
+const makeConn = (over: Record<string, unknown> = {}) => ({
+  id: "c1",
+  userId: "userA",
+  institutionId: "monzo",
+  institutionName: "Monzo Bank",
+  status: "connected",
+  authType: "token",
+  accessToken: BankSyncOrchestrator.encryptToken("tok"),
+  refreshToken: BankSyncOrchestrator.encryptToken("ref"),
+  expiresAt: null,
+  lastSyncedAt: new Date(),
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  ...over,
+});
+
+const order = (fn: { mock: { invocationCallOrder: Array<number> } }) =>
+  fn.mock.invocationCallOrder[0] ?? 0;
+
 describe("FinanceService", () => {
   describe("deleteAccount", () => {
     it("does not delete transactions for an account the caller does not own", async () => {
@@ -80,42 +113,12 @@ describe("FinanceService", () => {
       expect(auditInsert).toHaveBeenCalledWith(
         expect.objectContaining({ userId: "userA", action: "account.deleted" }),
       );
-      const order = (fn: { mock: { invocationCallOrder: Array<number> } }) =>
-        fn.mock.invocationCallOrder[0] ?? 0;
       expect(order(accountRepo.findOne)).toBeLessThan(order(transactionRepo.delete));
       expect(order(transactionRepo.delete)).toBeLessThan(order(accountRepo.remove));
     });
   });
   describe("bank connection responses", () => {
     const TOKEN_FIELDS = ["accessToken", "refreshToken", "userId"];
-    const makeConn = (over: Record<string, unknown> = {}) => ({
-      id: "c1",
-      userId: "userA",
-      institutionId: "monzo",
-      institutionName: "Monzo Bank",
-      status: "connected",
-      authType: "token",
-      accessToken: BankSyncOrchestrator.encryptToken("tok"),
-      refreshToken: BankSyncOrchestrator.encryptToken("ref"),
-      expiresAt: null,
-      lastSyncedAt: new Date(),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      ...over,
-    });
-    const createBankService = (seed: Array<Record<string, unknown>>) => {
-      const bankRepo = createInMemoryRepository(seed);
-      const provider = { fetchAccounts: vi.fn().mockResolvedValue([]) };
-      const service = financeServiceWithIntake(
-        {},
-        {},
-        bankRepo,
-        {},
-        { getProvider: vi.fn().mockReturnValue(provider) },
-        { get: vi.fn() },
-      );
-      return { service, bankRepo, provider };
-    };
 
     it("getBankConnections returns only the caller's rows without token fields", async () => {
       const { service } = createBankService([

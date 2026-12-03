@@ -174,7 +174,9 @@ async function walkFields(page: Page) {
       const beforeWin = window.scrollY;
       const beforeBox = box.scrollTop;
       field.focus();
-      await new Promise((r) => setTimeout(r, 120));
+      await new Promise((r) => {
+        setTimeout(r, 120);
+      });
       const r = field.getBoundingClientRect();
       const dy = Math.round(window.scrollY - beforeWin);
       const db = Math.round(box.scrollTop - beforeBox);
@@ -359,7 +361,9 @@ async function measureNavigation(run: Run) {
   try {
     await visit(run, "/");
     await run.page.route("**/*.data*", async (route) => {
-      await new Promise((r) => setTimeout(r, 2500));
+      await new Promise((r) => {
+        setTimeout(r, 2500);
+      });
       await route.continue();
     });
     await run.page

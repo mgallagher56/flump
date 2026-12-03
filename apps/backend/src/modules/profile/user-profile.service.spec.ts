@@ -9,6 +9,22 @@ import { EMAIL_LOOKUP_TIMEOUT_MS, UserProfileService } from "./user-profile.serv
 
 type DeleteRepo = { delete: Mock };
 
+const wrappedViolation = () => {
+  return Object.assign(new Error("duplicate key value violates unique constraint"), {
+    name: "QueryFailedError",
+    driverError: { code: "23505" },
+  });
+};
+
+const uniqueViolation = () => Object.assign(new Error("duplicate key"), { code: "23505" });
+
+const stored = () => ({
+  id: "profile-1",
+  userId: "user-123",
+  annualSalary: 40_000,
+  monthlyTakeHome: 2600,
+});
+
 describe("UserProfileService (Deep Module)", () => {
   let service: UserProfileService;
   let mockUserProfileRepo: { findOne: Mock; save: Mock; create: Mock; query: Mock };
@@ -504,13 +520,6 @@ describe("UserProfileService (Deep Module)", () => {
   });
 
   describe("a typed take-home never outlives a salary change (slice 6)", () => {
-    const stored = () => ({
-      id: "profile-1",
-      userId: "user-123",
-      annualSalary: 40_000,
-      monthlyTakeHome: 2600,
-    });
-
     it("clears the take-home when the salary is saved without one", async () => {
       mockUserProfileRepo.findOne.mockResolvedValue(stored());
       const result = await service.updateProfile("user-123", { annualSalary: 52_000 });
@@ -581,14 +590,6 @@ describe("UserProfileService (Deep Module)", () => {
   });
 
   describe("lazy profile creation", () => {
-    const uniqueViolation = () => Object.assign(new Error("duplicate key"), { code: "23505" });
-    const wrappedViolation = () => {
-      return Object.assign(new Error("duplicate key value violates unique constraint"), {
-        name: "QueryFailedError",
-        driverError: { code: "23505" },
-      });
-    };
-
     it("getProfile recovers when a concurrent request created the profile (err.code)", async () => {
       const existing = { id: "profile-9", userId: "user-123", currency: "GBP" };
       mockUserProfileRepo.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(existing);
@@ -716,7 +717,7 @@ describe("UserProfileService (Deep Module)", () => {
       Object.assign(new Error("secret@pii.com not found"), { code: "entity_not_found" }),
     );
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-    const err = await service.sendPasswordReset("user-123").catch((e) => e);
+    const err = await service.sendPasswordReset("user-123").catch((error) => error);
     expect(err).toBeInstanceOf(ServiceUnavailableException);
     expect(JSON.stringify(err.getResponse())).not.toContain("pii.com");
     const logged = warn.mock.calls.flat().join(" ");
@@ -1063,7 +1064,9 @@ describe("UserProfileService (Deep Module)", () => {
       try {
         // Late rejection after timeout must be caught cleanly.
         rejectLate(new Error(`late failure ${sampleEmail}`));
-        await new Promise((resolve) => setImmediate(resolve));
+        await new Promise((resolve) => {
+          setImmediate(resolve);
+        });
         expect(onUnhandled).not.toHaveBeenCalled();
       } finally {
         process.off("unhandledRejection", onUnhandled);

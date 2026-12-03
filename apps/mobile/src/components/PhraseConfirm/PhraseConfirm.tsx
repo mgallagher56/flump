@@ -23,8 +23,8 @@ export interface PhraseConfirmProps {
   /** What the last attempt came to. */
   message?: { text: string; tone: InlineAlertTone } | null;
   /** A follow-up the message offers, such as "Sign in again". */
-  action?: { label: string; onPress(): void; pending?: boolean } | null;
-  onConfirm(): void;
+  action?: { label: string; onPress: () => void; pending?: boolean } | null;
+  onConfirm: () => void;
   testID?: string;
 }
 

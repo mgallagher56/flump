@@ -61,9 +61,9 @@ export class SessionController {
     }
     try {
       await this.identity.revokeSession(sessionId);
-    } catch (err: unknown) {
+    } catch (error: unknown) {
       // The error class and leading phrase only: never the session id or the provider's body.
-      this.logger.warn(`session sign-out failed: ${safeErrorSummary(err)}`);
+      this.logger.warn(`session sign-out failed: ${safeErrorSummary(error)}`);
       throw signOutUnavailableException();
     }
     try {
@@ -71,8 +71,8 @@ export class SessionController {
       await this.dataSource.transaction((manager) =>
         recordAuditEvent(manager, { userId: req.user.id, action: "session.signed_out" }),
       );
-    } catch (err: unknown) {
-      this.logger.warn(`session sign-out audit failed: ${safeErrorSummary(err)}`);
+    } catch (error: unknown) {
+      this.logger.warn(`session sign-out audit failed: ${safeErrorSummary(error)}`);
       throw signOutUnavailableException();
     }
   }

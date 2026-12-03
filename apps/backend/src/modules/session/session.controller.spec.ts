@@ -44,7 +44,7 @@ const SAFE_REQUEST_ID = ["req", "signout", "1"].join("-");
 const UNAVAILABLE_MESSAGE = "We could not sign you out everywhere. Please try again shortly.";
 
 const reqWith = (sessionId?: string) =>
-  ({ user: { id: CALLER, ...(sessionId === undefined ? {} : { sessionId }) } }) as never;
+  ({ user: { id: CALLER, ...(sessionId !== undefined && { sessionId }) } }) as never;
 
 /** A DataSource whose transaction hands the audit helper a manager that records each insert. */
 function fakeDataSource() {
@@ -100,7 +100,7 @@ describe("SessionController.signOut (direct)", () => {
       status: 500,
     });
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    const err = await controller.signOut(reqWith(sid)).catch((e: unknown) => e);
+    const err = await controller.signOut(reqWith(sid)).catch((error: unknown) => error);
     expect(err).toBeInstanceOf(ServiceUnavailableException);
     expect((err as ServiceUnavailableException).getStatus()).toBe(503);
     expect((err as ServiceUnavailableException).getResponse()).toEqual({
@@ -117,7 +117,9 @@ describe("SessionController.signOut (direct)", () => {
   it("answers 503 when the audit row cannot be written, after the session was ended", async () => {
     db.insert.mockRejectedValueOnce(new Error("db down: detail"));
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    const err = await controller.signOut(reqWith(sampleSession("own"))).catch((e: unknown) => e);
+    const err = await controller
+      .signOut(reqWith(sampleSession("own")))
+      .catch((error: unknown) => error);
     expect(err).toBeInstanceOf(ServiceUnavailableException);
     expect((err as ServiceUnavailableException).getResponse()).toEqual({
       code: "service_unavailable",

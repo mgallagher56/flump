@@ -120,10 +120,10 @@ export function scrubTransaction(event: Json): Json | null {
     contexts: {
       trace: {
         ...pick(trace, TRACE_KEYS),
-        ...(Number.isInteger(status) ? { data: { "http.response.status_code": status } } : {}),
+        ...(Number.isInteger(status) && { data: { "http.response.status_code": status } }),
       },
     },
-    ...(isSafeRequestId(tags.request_id) ? { tags: { request_id: tags.request_id } } : {}),
+    ...(isSafeRequestId(tags.request_id) && { tags: { request_id: tags.request_id } }),
     spans: [],
   };
 }

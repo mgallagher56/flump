@@ -88,17 +88,43 @@ const ROUTES: Array<RouteCase> = [
 /** Headers that differ per request (ids, timing) and so are not compared. */
 const PER_REQUEST_HEADERS = new Set(["x-request-id", "date", "etag", "content-length"]);
 
+const rpcText = (res: request.Response): string => {
+  const raw = res.text.trim().startsWith("{")
+    ? res.text
+    : (res.text
+        .split("\n")
+        .find((l) => l.startsWith("data:"))
+        ?.slice(5) ?? "{}");
+  return raw;
+};
+
+const comparable = (res: request.Response, path: string) => ({
+  status: res.status,
+  body: sansRequestId(res.body),
+  headers: Object.fromEntries(
+    Object.entries(res.headers)
+      .filter(([name]) => !PER_REQUEST_HEADERS.has(name))
+      // The deprecation link names the requested path; compare it with the path taken out.
+      .map(([name, value]) => [name, String(value).split(path).join("<path>")]),
+  ),
+});
+
+/** The same request on a path no route has, with "household" renamed. */
+const unknownTwin = (path: string) => path.replace("/household", "/zzhousehold");
+
+const off = () => {
+  delete process.env.HOUSEHOLD_ENABLED;
+};
+
+const on = () => {
+  process.env.HOUSEHOLD_ENABLED = "true";
+};
+
 describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
   let h: AuthzHarness;
   const exercised = new Set<string>();
   const ran = (key: string, kind: "authn" | "idor" = "idor") => exercised.add(`${key}:${kind}`);
   const savedSwitch = process.env.HOUSEHOLD_ENABLED;
-  const on = () => {
-    process.env.HOUSEHOLD_ENABLED = "true";
-  };
-  const off = () => {
-    delete process.env.HOUSEHOLD_ENABLED;
-  };
   // A made-up test key, not a real secret: 40 characters, over the 32 the backend needs.
   const CLIENT_IP_KEY = "h".repeat(40);
 
@@ -183,20 +209,6 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
   };
 
   describe("with the switch off, every route is an unknown route", () => {
-    /** The same request on a path no route has, with "household" renamed. */
-    const unknownTwin = (path: string) => path.replace("/household", "/zzhousehold");
-
-    const comparable = (res: request.Response, path: string) => ({
-      status: res.status,
-      body: sansRequestId(res.body),
-      headers: Object.fromEntries(
-        Object.entries(res.headers)
-          .filter(([name]) => !PER_REQUEST_HEADERS.has(name))
-          // The deprecation link names the requested path; compare it with the path taken out.
-          .map(([name, value]) => [name, String(value).split(path).join("<path>")]),
-      ),
-    });
-
     it.each(ROUTES.flatMap((r) => ["", "/v1"].map((prefix) => [r.key, prefix, r] as const)))(
       "%s (prefix '%s'): signed in and signed out, identical to an unknown route",
       async (_key, prefix, route) => {
@@ -763,35 +775,28 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     });
   });
 
-  describe("AI connections see nothing new (G9)", () => {
-    const mcpCall = (pat: string, body: object) =>
-      request(h.app.getHttpServer())
-        .post("/mcp")
-        .set("Accept", "application/json, text/event-stream")
-        .set("Authorization", `Bearer ${pat}`)
-        .set("Content-Type", "application/json")
-        .send(body);
-    const rpcText = (res: request.Response): string => {
-      const raw = res.text.trim().startsWith("{")
-        ? res.text
-        : (res.text
-            .split("\n")
-            .find((l) => l.startsWith("data:"))
-            ?.slice(5) ?? "{}");
-      return raw;
-    };
-    const mint = async (token: string) => {
-      const res = await h.call("post", "/mcp-tokens", token, { name: "agent", expiryDays: 30 });
-      expect(res.status).toBe(201);
-      return res.body.rawToken as string;
-    };
-    const toolNames = async (pat: string): Promise<Array<string>> => {
-      const res = await mcpCall(pat, { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
-      expect(res.status).toBe(200);
-      const rpc = JSON.parse(rpcText(res)) as { result: { tools: Array<{ name: string }> } };
-      return rpc.result.tools.map((t) => t.name).sort();
-    };
+  const mint = async (token: string) => {
+    const res = await h.call("post", "/mcp-tokens", token, { name: "agent", expiryDays: 30 });
+    expect(res.status).toBe(201);
+    return res.body.rawToken as string;
+  };
 
+  const mcpCall = (pat: string, body: object) =>
+    request(h.app.getHttpServer())
+      .post("/mcp")
+      .set("Accept", "application/json, text/event-stream")
+      .set("Authorization", `Bearer ${pat}`)
+      .set("Content-Type", "application/json")
+      .send(body);
+
+  const toolNames = async (pat: string): Promise<Array<string>> => {
+    const res = await mcpCall(pat, { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
+    expect(res.status).toBe(200);
+    const rpc = JSON.parse(rpcText(res)) as { result: { tools: Array<{ name: string }> } };
+    return rpc.result.tools.map((t) => t.name).sort();
+  };
+
+  describe("AI connections see nothing new (G9)", () => {
     it("the tool list is the same with the switch on or off, and names no household", async () => {
       const pat = await mint(h.tokens.b);
       off();

@@ -26,7 +26,7 @@ async function refusal(values: Array<unknown>): Promise<{ error: unknown; starte
   const error = await service
     .upsertMonth("user-1", "2026-11", { values } as never, NOW)
     .then(() => null)
-    .catch((e: unknown) => e);
+    .catch((error: unknown) => error);
   return { error, started: dataSource.transaction.mock.calls.length > 0 };
 }
 
@@ -36,7 +36,7 @@ describe("SnapshotsService.upsertMonth input checks (E30)", () => {
     const error = await service
       .upsertMonth("user-1", "2026-11", { values: "1000" } as never, NOW)
       .then(() => null)
-      .catch((e: unknown) => e);
+      .catch((error: unknown) => error);
     expect(error).toBeInstanceOf(BadRequestException);
     expect((error as Error).message).toMatch(/array/);
     expect(dataSource.transaction).not.toHaveBeenCalled();
@@ -49,9 +49,9 @@ describe("SnapshotsService.upsertMonth input checks (E30)", () => {
       const { service, dataSource } = build();
       const values = [{ accountId: ACCOUNT, value: 1 }];
       const error = await service
-        .upsertMonth("user-1", key, { values } as never, NOW)
+        .upsertMonth("user-1", key, { values }, NOW)
         .then(() => null)
-        .catch((e: unknown) => e);
+        .catch((error: unknown) => error);
       return { error, started: dataSource.transaction.mock.calls.length > 0 };
     };
     const december = await month("2026-12");
@@ -135,7 +135,7 @@ describe("SnapshotsService.upsertMonth input checks (E30)", () => {
     const error = await service
       .upsertMonth("user-1", "2026-11", { values: [{ accountId: "not-a-uuid", value: 5 }] }, NOW)
       .then(() => null)
-      .catch((e: unknown) => e);
+      .catch((error: unknown) => error);
     expect(error).toBeInstanceOf(NotFoundException);
     expect(manager.find).not.toHaveBeenCalled();
     expect(manager.query).not.toHaveBeenCalled();

@@ -119,14 +119,14 @@ export interface CheckInFlow {
   finish(): Promise<boolean>;
   finishFailed: boolean;
   /** From the summary back to the cards ("Change a balance"). */
-  reopen(): void;
+  reopen: () => void;
   /** Anything was saved: the caller reads the saved data again when the check-in closes. */
   saved: boolean;
 }
 
 const omit = <T>(record: Readonly<Record<string, T>>, key: string): Record<string, T> => {
   if (!(key in record)) {
-    return record as Record<string, T>;
+    return record;
   }
   const next = { ...record };
   delete next[key];
@@ -324,7 +324,7 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
     if (!ok) {
       setFailed((f) => ({
         ...f,
-        ...Object.fromEntries(ids.map((id) => [id, { kind: "noChange" } as CheckInAnswer])),
+        ...Object.fromEntries(ids.map((id) => [id, { kind: "noChange" }])),
       }));
       setKept(null);
       return 0;

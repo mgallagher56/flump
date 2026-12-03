@@ -19,7 +19,7 @@ import { createStyles, skeletonHeights, stacks } from "./KpiStrip.styles";
 /** One action under a card or the strip's prompt (a link or a button). */
 interface KpiAction {
   label: string;
-  onPress(): void;
+  onPress: () => void;
   testID?: string;
 }
 

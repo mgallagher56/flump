@@ -9,7 +9,7 @@ import { createStyles } from "./TextField.styles";
 
 export interface TextFieldProps {
   value: string;
-  onChangeText(text: string): void;
+  onChangeText: (text: string) => void;
   /** The field's name: give it the same words as the FormField label above it. */
   accessibilityLabel: string;
   /** Called when focus leaves (a name saves then, as web's). */

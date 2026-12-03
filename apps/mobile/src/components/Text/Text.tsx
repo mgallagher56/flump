@@ -76,7 +76,7 @@ export function Text({
     fits && shrink < 1 && typeof base.fontSize === "number"
       ? {
           fontSize: base.fontSize * shrink,
-          ...(base.lineHeight === undefined ? {} : { lineHeight: base.lineHeight * shrink }),
+          ...(base.lineHeight !== undefined && { lineHeight: base.lineHeight * shrink }),
         }
       : null;
 

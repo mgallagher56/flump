@@ -8,9 +8,9 @@ import { StatusMessage } from "../StatusMessage";
 export interface LockedProps {
   /** `checking`: the flag is still being read on a cold start, so the cover shows with no words. */
   phase: "checking" | "locked" | "noScreenLock";
-  onUnlock(): void;
+  onUnlock: () => void;
   /** Asks first (SessionGate's confirmation). */
-  onSignOut(): void;
+  onSignOut: () => void;
 }
 
 /**

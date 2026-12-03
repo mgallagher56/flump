@@ -53,9 +53,9 @@ export interface UseAccountFormInput {
   /** Web's partner mode: ownership shows on sole and new accounts too. */
   partnerMode: boolean;
   /** After a save that landed. `notice`: what saved but left something out (web's toast). */
-  onSaved(notice?: string): void;
+  onSaved: (notice?: string) => void;
   /** After the account was deleted. */
-  onDeleted(): void;
+  onDeleted: () => void;
 }
 
 const asText = (value: number | null): string => (value === null ? "" : String(value));
@@ -255,9 +255,9 @@ export function useAccountForm({
       ...prev,
       type,
       accountSubtype: "",
-      ...(allowsNegative && prev.balance === "" && reparsed !== null
-        ? { balance: asText(reparsed) }
-        : {}),
+      ...(allowsNegative &&
+        prev.balance === "" &&
+        reparsed !== null && { balance: asText(reparsed) }),
     }));
     if (allowsNegative && reparsed !== null) {
       setBelowZero((prev) => {

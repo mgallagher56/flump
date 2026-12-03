@@ -33,6 +33,13 @@ vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
  */
 const dbMode = resolveDbTestMode(process.env);
 
+const newest = (
+  body: Array<{ id: string; details: Array<{ year: number; month: number; value: number }> }>,
+) => body.map((a) => [a.id, a.details.map((d) => `${d.year}-${d.month}:${d.value}`)]);
+
+const months = (body: Array<{ details: Array<{ year: number; month: number }> }>) =>
+  body.map((a) => a.details.map((d) => `${d.year}-${d.month}`));
+
 describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", () => {
   let h: AuthzHarness;
   const exercised = new Set<string>();
@@ -247,15 +254,13 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
           [accountId, USER_A, year, month, value],
         );
       }
-      const months = (body: Array<{ details: Array<{ year: number; month: number }> }>) =>
-        body.map((a) => a.details.map((d) => `${d.year}-${d.month}`));
 
       const all = await h.call("get", "/accounts", h.tokens.a);
       expect(all.status).toBe(200);
       const every = months(all.body)[0] ?? [];
       expect(every.slice(0, 2)).toEqual(["2024-1", "2024-6"]);
       expect(every.length).toBeGreaterThanOrEqual(2);
-      const newest = every[every.length - 1];
+      const newest = every.at(-1);
 
       const explicitAll = await h.call("get", "/accounts?details=all", h.tokens.a);
       expect(explicitAll.body).toEqual(all.body);
@@ -310,9 +315,6 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
           [id, USER_A, year, month, value],
         );
       }
-      const newest = (
-        body: Array<{ id: string; details: Array<{ year: number; month: number; value: number }> }>,
-      ) => body.map((a) => [a.id, a.details.map((d) => `${d.year}-${d.month}:${d.value}`)]);
 
       const both = await h.call("get", "/accounts?details=latest", h.tokens.a);
       expect(both.status).toBe(200);

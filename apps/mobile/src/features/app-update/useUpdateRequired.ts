@@ -9,7 +9,7 @@ import type { UpdateCheck } from "../../data/clientPolicy";
  */
 export function useUpdateRequired(check: UpdateCheck | undefined): {
   required: boolean;
-  recheck(): void;
+  recheck: () => void;
 } {
   const [required, setRequired] = useState(false);
   const latest = useRef(0);
