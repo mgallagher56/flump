@@ -20,11 +20,20 @@ export interface Pair {
   role: Role;
   /**
    * Surface (or bottom-up stack of translucent layers) that an rgba bg (or fg) is composited
-   * over. Defaults to surface.card.
+   * over. Defaults to surface.card. A layer may be a colour path at an alpha (`{ path, alpha }`):
+   * a gradient's corner, where `color-mix(in oklab, X n%, transparent)` is X at alpha n.
    */
-  under?: string | readonly string[];
+  under?: string | readonly (string | AlphaLayer)[];
   /** A translucent layer drawn over bg before measuring: a colour path at an alpha (a lit face). */
-  veil?: { path: string; alpha: number };
+  veil?: AlphaLayer;
+  /** The fg drawn at this opacity (an SVG `opacity`), composited over the measured bg. */
+  alpha?: number;
+}
+
+/** A colour path drawn at an alpha. */
+export interface AlphaLayer {
+  path: string;
+  alpha: number;
 }
 
 const RGBA = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/;
@@ -77,6 +86,12 @@ export function contrast(fg: string, bg: string, under: string): number {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
+/** A colour at `alpha` times its own alpha, as rgba. */
+function atAlpha(value: string, alpha: number): string {
+  const { rgb, alpha: own } = parseColor(value);
+  return `rgba(${rgb.join(",")},${own * alpha})`;
+}
+
 /** Contrast of a pair, given a resolver from a semantic path to a colour for a theme. */
 export function pairContrast(
   pair: Pair,
@@ -84,9 +99,13 @@ export function pairContrast(
   resolveColor: (path: string, theme: Theme) => string,
 ): number {
   const layers = Array.isArray(pair.under) ? pair.under : [pair.under ?? "surface.card"];
-  let under = resolveColor(layers[0], theme);
+  const layerColor = (layer: string | AlphaLayer): string =>
+    typeof layer === "string"
+      ? resolveColor(layer, theme)
+      : atAlpha(resolveColor(layer.path, theme), layer.alpha);
+  let under = layerColor(layers[0]);
   for (let i = 1; i < layers.length; i++) {
-    const rgb = toRgb(resolveColor(layers[i], theme), under);
+    const rgb = toRgb(layerColor(layers[i]), under);
     under = `rgb(${rgb.join(",")})`;
   }
   let bg = resolveColor(pair.bg, theme);
@@ -96,12 +115,18 @@ export function pairContrast(
     const { alpha } = pair.veil;
     bg = `rgb(${base.map((c, i) => veil[i as 0 | 1 | 2] * alpha + c * (1 - alpha)).join(",")})`;
   }
-  return contrast(resolveColor(pair.fg, theme), bg, under);
+  const fg = resolveColor(pair.fg, theme);
+  return contrast(pair.alpha === undefined ? fg : atAlpha(fg, pair.alpha), bg, under);
 }
 
 export function pairLabel(pair: Pair, theme: Theme): string {
   const veil = pair.veil ? ` under ${pair.veil.path} at ${pair.veil.alpha}` : "";
-  return `${pair.fg} on ${pair.bg}${veil} >= ${pair.min} (${pair.role}, ${theme})`;
+  const fg = pair.alpha === undefined ? pair.fg : `${pair.fg} at ${pair.alpha}`;
+  const layers = Array.isArray(pair.under) ? pair.under : [];
+  const over = layers.length
+    ? ` over ${layers.map((l) => (typeof l === "string" ? l : `${l.path} at ${l.alpha}`)).join(" + ")}`
+    : "";
+  return `${fg} on ${pair.bg}${over}${veil} >= ${pair.min} (${pair.role}, ${theme})`;
 }
 
 export const BOTH: Array<Theme> = ["light", "dark"];
@@ -249,6 +274,61 @@ export const POINTER_LIGHT_PAIRS: Array<Pair> = POINTER_LIGHT_GROUNDS.flatMap(
       role: "text",
     },
   ],
+);
+
+/**
+ * Home's trend bars (app redesign W2; NetWorthTrendBars `MARK_OPACITY`): the zero line, the
+ * missed-month dots and the earlier months' bars are `text.onHero` at 0.6 opacity on the hero, so
+ * each is a graphic that clears 3:1 (SC 1.4.11) in both themes over (a) the plain hero, (b) the
+ * hero under the figure grain's worst pixel and (c) the worst corner of `gradients.hero` under that
+ * grain. Grain is the top layer (grain.css), so it sits above the corner light.
+ *
+ * The corner light is `color-mix(in oklab, X n%, transparent)`: X itself at alpha n, which the
+ * browser composites over the hero in sRGB like any rgba layer, and a radial gradient is at full
+ * strength at its centre, the corner. Worst corner, per theme (dark marks on a mint fill in light,
+ * light marks on a dark card in Midnight; working at 0.6, sRGB blend then WCAG luminance):
+ * - Light: the far corner, `primary` (#0b6b5d) at 10%, darkens the mint under the dark marks:
+ *   hero + corner + grain is (99.4,194.7,173.9), L 0.4464; the mark (48.8,103.1,94.7), L 0.1119;
+ *   (0.4464+0.05)/(0.1119+0.05) = 3.07:1. The lit corner, `surface.card` at 30%, lightens it
+ *   instead: 3.47:1, so it is not the worst.
+ * - Dark: the lit corner, `primary` (#6fd0ba) at 12% then the card sheen (`text.onContrast`
+ *   #f8fcfa) at 2% at its start, lightens the card under the light marks: hero + corner + sheen +
+ *   grain is (52.7,67.1,70.2), L 0.0522; the mark (165.7,169.6,167.3), L 0.3948;
+ *   (0.3948+0.05)/(0.0522+0.05) = 4.35:1. The far corner is the plain hero, row (b).
+ * Plain hero: 3.26:1 light, 5.88:1 dark; with grain: 3.21:1 light, 5.42:1 dark.
+ */
+const TREND_MARK_OPACITY = 0.6;
+// Each ground is a bottom-up stack whose top layer is the pair's bg. `under` is always an array
+// so no row shares a key with an older pair in the W1 and main regression fixtures.
+const TREND_MARK_GROUNDS: { themes: Theme[]; bg: string; under: Pair["under"] }[] = [
+  { themes: BOTH, bg: "surface.hero", under: ["surface.hero"] },
+  { themes: BOTH, bg: "material.grain.figure", under: ["surface.hero"] },
+  {
+    themes: ["light"],
+    bg: "material.grain.figure",
+    under: ["surface.hero", { path: "primary", alpha: 0.1 }],
+  },
+  {
+    themes: ["dark"],
+    bg: "material.grain.figure",
+    under: [
+      "surface.hero",
+      { path: "primary", alpha: 0.12 },
+      { path: "text.onContrast", alpha: 0.02 },
+    ],
+  },
+];
+
+export const TREND_MARK_PAIRS: Pair[] = TREND_MARK_GROUNDS.map(
+  ({ themes, bg, under }): Pair => ({
+    fg: "text.onHero",
+    alpha: TREND_MARK_OPACITY,
+    bg,
+    under,
+    themes,
+    min: 3,
+    role: "graphic",
+  }),
 );
 
 export const PASSING_PAIRS: Array<Pair> = [
@@ -480,6 +560,7 @@ export const PASSING_PAIRS: Array<Pair> = [
         ]
       : [],
   ),
+  ...TREND_MARK_PAIRS,
 ];
 
 /** Known failures. Each row names the audit finding; fix the token then move the row to PASSING_PAIRS. */
