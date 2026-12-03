@@ -1,6 +1,6 @@
 import { StyleSheet, type TextStyle } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
-import { type TextStyleKey, textStyle } from "../../theme/textStyle";
+import { SHRINK_FLOOR, type TextStyleKey, textStyle } from "../../theme/textStyle";
 
 /**
  * `kpi`: a supporting figure (web's KpiCard value). `hero`: the one headline figure on the hero
@@ -47,10 +47,12 @@ function drawnSize(size: MoneySize, theme: Theme): number {
 
 /**
  * How far a figure that cannot fit on one line may shrink: down to the smallest numeric token
- * (`numeric.sm`), as a share of its own size. A figure at that size or under never shrinks.
+ * (`numeric.sm`), as a share of its own size, and never under SHRINK_FLOOR, so at 200% text a figure
+ * is never smaller than at the default size. A figure at that size or under never shrinks.
  */
 export function fitScale(size: MoneySize, theme: Theme): number {
-  return Math.min(1, (textStyle("numeric.sm").fontSize as number) / drawnSize(size, theme));
+  const toSmallest = (textStyle("numeric.sm").fontSize as number) / drawnSize(size, theme);
+  return Math.max(SHRINK_FLOOR, Math.min(1, toSmallest));
 }
 
 /** Always tabular, so columns of figures line up (AGENTS.md section 2). */

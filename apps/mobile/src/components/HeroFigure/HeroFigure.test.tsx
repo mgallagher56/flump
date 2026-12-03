@@ -63,7 +63,7 @@ describe("HeroFigure", () => {
     // points, weight 700, line 43.2 (device check, M1 step 5: the figure drew at 22).
     expect(textOf("£48,250")).toMatchObject({ fontSize: 36, fontWeight: "700", lineHeight: 43.2 });
     // At the largest text it shrinks to fit one line, never below numeric.sm (14 of 36).
-    expect(screen.getByText("£48,250").props.minimumFontScale).toBeCloseTo(14 / 36, 6);
+    expect(screen.getByText("£48,250").props.minimumFontScale).toBe(0.5);
     expect(textOf("£48,250").fontVariant).toEqual(["tabular-nums"]);
   });
 
