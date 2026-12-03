@@ -56,11 +56,9 @@ export const NotFoundForcedColours: Story = {
   play: async (context) => {
     await NotFound.play?.(context);
     const forced = window.matchMedia("(forced-colors: active)").matches;
-    const orb = context.canvasElement.querySelector(
-      '[data-orb-emphasis="still"]',
-    ) as HTMLElement | null;
+    const orb = context.canvasElement.querySelector<HTMLElement>('[data-orb-emphasis="still"]');
     await expect(orb).not.toBeNull();
-    await expect(getComputedStyle(orb as HTMLElement).display === "none").toBe(forced);
+    await expect(getComputedStyle(orb).display === "none").toBe(forced);
   },
 };
 
