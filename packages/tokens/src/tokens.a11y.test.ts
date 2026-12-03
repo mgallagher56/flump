@@ -1406,10 +1406,10 @@ describe("G14 pointer light contrast matrix", () => {
 // card, at each wash's peak and over the standard grain's worst pixel, both themes.
 // ---------------------------------------------------------------------------
 
-describe("W3 wash and translucent card contrast matrix", () => {
-  const grounds = (fg: string) =>
-    WASH_PAIRS.filter((p) => p.fg === fg).map((p) => [p.bg, p.under, p.min, p.themes]);
+const grounds = (fg: string) =>
+  WASH_PAIRS.filter((p) => p.fg === fg).map((p) => [p.bg, p.under, p.min, p.themes]);
 
+describe("W3 wash and translucent card contrast matrix", () => {
   it("covers every text on the onboarding page, art panel and terms welcome panel", () => {
     const artPanel = [
       "surface.canvas",

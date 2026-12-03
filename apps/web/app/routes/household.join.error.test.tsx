@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-const loaderData = vi.hoisted(() => ({ value: { outcome: "unusable" as string } }));
+const loaderData = vi.hoisted(() => ({ value: { outcome: "unusable" } }));
 
 vi.mock("react-router", async () => ({
   ...(await vi.importActual<object>("react-router")),

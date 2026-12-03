@@ -270,9 +270,9 @@ describe("<TermsAcceptanceScreen />", () => {
     }
     expect(welcome.querySelector("[data-orb-group]")).toBeNull();
 
-    const termsCard = document.querySelector(
+    const termsCard = document.querySelector<HTMLElement>(
       'section[aria-labelledby="terms-acceptance-heading"]',
-    ) as HTMLElement;
+    );
     expect(termsCard).not.toBeNull();
     expect([...termsCard.children].map((el) => el.tagName)).toEqual(["H1", "P", "P", "FORM", "P"]);
     expect(
@@ -313,7 +313,7 @@ describe("<TermsAcceptanceScreen />", () => {
       "By selecting Agree and continue, you agree to the terms of use (opens in a new tab).",
       "If you do not agree, you cannot use Flump. You can still download your data or delete your account.",
     ]);
-    const form = termsCard.querySelector("form") as HTMLFormElement;
+    const form = termsCard.querySelector("form");
     expect(form.getAttribute("method")?.toLowerCase()).toBe("post");
     expect(form.getAttribute("action")).toBe("/terms-acceptance");
     expect(
@@ -329,9 +329,9 @@ describe("<TermsAcceptanceScreen />", () => {
     ]);
     expect(
       within(termsCard)
-        .getAllByRole("button")
+        .getAllByRole<HTMLButtonElement>("button")
         .map((btn) => ({
-          type: (btn as HTMLButtonElement).type,
+          type: btn.type,
           name: btn.textContent,
         })),
     ).toEqual([{ type: "submit", name: "Agree and continue" }]);

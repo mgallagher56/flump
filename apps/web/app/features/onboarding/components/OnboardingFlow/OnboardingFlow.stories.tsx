@@ -24,7 +24,7 @@ export const Start: Story = {
     );
     // A framing panel never crops the picture (STYLE-GUIDE 8.3): nothing between the picture and
     // the page clips; only the orbs' own layer may.
-    const picture = panel.querySelector('svg[data-variant="document"]') as Element;
+    const picture = panel.querySelector<Element>('svg[data-variant="document"]');
     for (let el = picture.parentElement; el && el !== canvasElement; el = el.parentElement) {
       await expect(getComputedStyle(el).overflow).not.toMatch(/hidden|clip/);
     }

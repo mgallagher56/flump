@@ -122,6 +122,53 @@ const texts = (shapes: ReadonlyArray<DocumentShape>) =>
 const hasTag = (piece: DocumentPiece): boolean =>
   piece.shapes.some((shape) => shape.kind === "tag" || (shape.kind === "piece" && hasTag(shape)));
 
+const estimateTextWidth = (line: string, size: number, weight = 400): number => {
+  let units = 0;
+  for (const ch of line) {
+    if ("iIl1.,:;|!' -".includes(ch)) {
+      units += 0.28;
+    } else if ("WMm%&@£".includes(ch)) {
+      units += 0.7;
+    } else {
+      units += 0.52;
+    }
+  }
+  return units * size * (weight >= 600 ? 1.04 : 1);
+};
+
+type Box = { left: number; right: number; top: number; bottom: number };
+const textBox = (shape: Extract<DocumentShape, { kind: "text" }>): Box => {
+  const ascent = shape.size * 0.72;
+  const lastLine = shape.lines.at(-1) ?? "";
+  const descent = /[gjpqy]/.test(lastLine) ? shape.size * 0.2 : 0;
+  const lh = shape.lineHeight ?? Math.round(shape.size * DOCUMENT_SPACING.lineHeight);
+  const width = Math.max(
+    ...shape.lines.map((line) => estimateTextWidth(line, shape.size, shape.weight)),
+  );
+  const anchor = shape.anchor ?? "start";
+  const left =
+    anchor === "start" ? shape.x : anchor === "end" ? shape.x - width : shape.x - width / 2;
+  return {
+    left,
+    right: left + width,
+    top: shape.y - ascent,
+    bottom: shape.y + (shape.lines.length - 1) * lh + descent,
+  };
+};
+
+const tagBox = (shape: Extract<DocumentShape, { kind: "tag" }>): Box => ({
+  left: shape.anchor === "end" ? shape.x - EXAMPLE_TAG.width : shape.x,
+  right: shape.anchor === "end" ? shape.x : shape.x + EXAMPLE_TAG.width,
+  top: shape.y,
+  bottom: shape.y + EXAMPLE_TAG.height,
+});
+
+const boxGap = (a: Box, b: Box): number => {
+  const dx = Math.max(0, a.left - b.right, b.left - a.right);
+  const dy = Math.max(0, a.top - b.bottom, b.top - a.bottom);
+  return Math.max(dx, dy);
+};
+
 describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
   it("keeps the flat scenes as the default style", () => {
     const { container } = render(<Illustration scene="check-in" settle={false} />);
@@ -313,53 +360,6 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
       lineHeight: 1.3,
       overlapClear: 12,
     });
-
-    const estimateTextWidth = (line: string, size: number, weight = 400): number => {
-      let units = 0;
-      for (const ch of line) {
-        if ("iIl1.,:;|!' -".includes(ch)) {
-          units += 0.28;
-        } else if ("WMm%&@£".includes(ch)) {
-          units += 0.7;
-        } else {
-          units += 0.52;
-        }
-      }
-      return units * size * (weight >= 600 ? 1.04 : 1);
-    };
-
-    type Box = { left: number; right: number; top: number; bottom: number };
-    const textBox = (shape: Extract<DocumentShape, { kind: "text" }>): Box => {
-      const ascent = shape.size * 0.72;
-      const lastLine = shape.lines[shape.lines.length - 1] ?? "";
-      const descent = /[gjpqy]/.test(lastLine) ? shape.size * 0.2 : 0;
-      const lh = shape.lineHeight ?? Math.round(shape.size * DOCUMENT_SPACING.lineHeight);
-      const width = Math.max(
-        ...shape.lines.map((line) => estimateTextWidth(line, shape.size, shape.weight)),
-      );
-      const anchor = shape.anchor ?? "start";
-      const left =
-        anchor === "start" ? shape.x : anchor === "end" ? shape.x - width : shape.x - width / 2;
-      return {
-        left,
-        right: left + width,
-        top: shape.y - ascent,
-        bottom: shape.y + (shape.lines.length - 1) * lh + descent,
-      };
-    };
-
-    const tagBox = (shape: Extract<DocumentShape, { kind: "tag" }>): Box => ({
-      left: shape.anchor === "end" ? shape.x - EXAMPLE_TAG.width : shape.x,
-      right: shape.anchor === "end" ? shape.x : shape.x + EXAMPLE_TAG.width,
-      top: shape.y,
-      bottom: shape.y + EXAMPLE_TAG.height,
-    });
-
-    const boxGap = (a: Box, b: Box): number => {
-      const dx = Math.max(0, a.left - b.right, b.left - a.right);
-      const dy = Math.max(0, a.top - b.bottom, b.top - a.bottom);
-      return Math.max(dx, dy);
-    };
 
     for (const scene of documentScenes) {
       const pic = documentDefinitions[scene];
