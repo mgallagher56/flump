@@ -1,4 +1,3 @@
-import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
 import { Dimensions, StyleSheet, type ViewStyle } from "react-native";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -9,73 +8,166 @@ const HIDDEN = { includeHiddenElements: true } as const;
 const boxOf = (testID: string) =>
   StyleSheet.flatten(screen.getByTestId(testID, HIDDEN).props.style) as ViewStyle;
 
+/** React Native's Jest window has a font scale of 2; set the phone's text size for one test. */
+const textSize = (fontScale: number) =>
+  jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 800, scale: 2, fontScale });
+
 afterEach(() => jest.restoreAllMocks());
 
-describe("IconTile", () => {
-  it.each([
-    ["apricot", "surface.tint.apricot", "chart.debt"],
-    ["teal", "surface.tint.teal", "primary"],
-    ["sage", "surface.tint.sage", "chart.wealth"],
-    // Violet and rose are the orb's only (STYLE-GUIDE 2.7 MC1): neutral until the redesign.
-    ["violet", "surface.subtle", "text.secondary"],
-    ["rose", "surface.subtle", "text.secondary"],
-    ["sky", "surface.tint.sky", "chart.accentCyan"],
-    ["accent", "accent.subtle", "accent"],
-    ["neutral", "surface.subtle", "text.secondary"],
-  ] as const)("tone %s is %s with the glyph in %s, in each theme", async (tone, tint, glyph) => {
-    for (const [scheme, set] of [
-      ["light", light],
-      ["dark", dark],
-    ] as const) {
-      await render(
-        <ThemeProvider scheme={scheme}>
-          <IconTile testID="t" name="trending-down" tone={tone} />
-        </ThemeProvider>,
-      );
-      expect(boxOf("t").backgroundColor).toBe(set.colors[tint]);
-      expect(JSON.stringify(screen.toJSON())).toContain(JSON.stringify(set.colors[glyph]));
-    }
-  });
+interface HostNode {
+  type: string;
+  props: Record<string, unknown>;
+  children: HostNode[] | null;
+}
+function hostsOfType(type: string): HostNode[] {
+  const found: HostNode[] = [];
+  const walk = (node: HostNode) => {
+    if (node.type === type) found.push(node);
+    for (const child of node.children ?? []) walk(child);
+  };
+  walk(screen.toJSON() as unknown as HostNode);
+  return found;
+}
+/** react-native-svg hands a solid colour to native as an unsigned ARGB integer. */
+const brush = (hex: string) => ({
+  type: 0,
+  payload: (0xff000000 | Number.parseInt(hex.slice(1), 16)) >>> 0,
+});
+/** A gradient's stops carry the same integer, signed. */
+const signed = (hex: string) => 0xff000000 | Number.parseInt(hex.slice(1), 16) | 0;
 
-  it("debt's apricot tile uses no danger token", async () => {
+const ring = () => hostsOfType("RNSVGCircle")[1];
+const glyph = () => hostsOfType("RNSVGGroup").find((g) => g.props.strokeWidth !== undefined);
+
+describe("IconTile", () => {
+  // Inks copied from native.generated.ts (spec table 3.1), not read from the component.
+  it.each([
+    ["teal", "#0b6b5d", "#6fd0ba"],
+    ["sage", "#64885c", "#9ad0a0"],
+    ["apricot", "#c26a18", "#eda45f"],
+    ["sky", "#2f7fa0", "#6db5d6"],
+    ["accent", "#1d5f73", "#e3b5d1"],
+    ["neutral", "#0b6b5d", "#6fd0ba"],
+    // Held at the neutral ink: chart.series4 and 5 are orb-only on mobile (orbColours.ts).
+    ["violet", "#0b6b5d", "#6fd0ba"],
+    ["rose", "#0b6b5d", "#6fd0ba"],
+  ] as const)(
+    "tone %s inks the ring and glyph %s in light and %s in dark",
+    async (tone, lightInk, darkInk) => {
+      for (const [scheme, ink, opacity] of [
+        ["light", lightInk, 0.4],
+        ["dark", darkInk, 0.5],
+      ] as const) {
+        await render(
+          <ThemeProvider scheme={scheme}>
+            <IconTile testID="t" name="trending-down" tone={tone} />
+          </ThemeProvider>,
+        );
+        expect(ring()?.props).toMatchObject({ stroke: brush(ink), strokeOpacity: opacity });
+        expect(glyph()?.props.stroke).toEqual(brush(ink));
+      }
+    },
+  );
+
+  it("debt's apricot stamp uses no danger colour", async () => {
     await render(
       <ThemeProvider scheme="light">
         <IconTile testID="t" name="trending-down" tone="apricot" />
       </ThemeProvider>,
     );
     const json = JSON.stringify(screen.toJSON());
-    for (const token of [
-      "status.danger.text",
-      "status.danger.solid",
-      "status.danger.bg",
-    ] as const) {
-      expect(json).not.toContain(light.colors[token]);
+    // status.danger.text and .solid in light, as brushes.
+    for (const hex of ["#a13a2b", "#b64030"]) {
+      expect(json).not.toContain(String(brush(hex).payload));
     }
   });
 
   it.each([
+    [
+      "light",
+      "#f9fcfb",
+      "#f8fcfa",
+      "rgba(255, 255, 255, 0.8)",
+      "rgba(15, 42, 42, 0.16)",
+      "rgba(15, 42, 42, 0.18)",
+    ],
+    [
+      "dark",
+      "#3a414b",
+      "#2a3038",
+      "rgba(255, 255, 255, 0.12)",
+      "rgba(0, 0, 0, 0.4)",
+      "rgba(0, 0, 0, 0.4)",
+    ],
+  ] as const)(
+    "in %s, the paper runs from the highlight at 40%%/30%% to the paper at 70%%, with rim, press and drop",
+    async (scheme, highlight, paper, edge, press, shade) => {
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <IconTile testID="t" name="building-2" tone="teal" />
+        </ThemeProvider>,
+      );
+      expect(hostsOfType("RNSVGRadialGradient")[0]?.props).toMatchObject({
+        cx: 0.4,
+        cy: 0.3,
+        rx: Math.hypot(0.6, 0.7),
+        gradient: [0, signed(highlight), 0.7, signed(paper)],
+      });
+      expect(boxOf("t").boxShadow).toBe(
+        `inset 0 1px 0 0 ${edge}, inset 0 -2px 3px 0 ${press}, 0 1px 2px 0 ${shade}`,
+      );
+    },
+  );
+
+  it.each([
+    // size, glyph points before the 0.84 scale (the stamp sheet's rule).
     [40, 20],
-    [32, 16],
-    [24, 12],
-    [20, 10],
-    [16, 8],
-  ] as const)("a %d point tile is a circle with a %d point glyph", async (size, glyph) => {
-    jest
-      .spyOn(Dimensions, "get")
-      .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });
-    await render(
-      <ThemeProvider scheme="light">
-        <IconTile testID="t" name="building-2" tone="teal" size={size} />
-      </ThemeProvider>,
-    );
-    expect(boxOf("t")).toMatchObject({ width: size, height: size, borderRadius: 9999 });
-    // The tile's one child is the icon's own box.
-    const icon = (screen.toJSON() as unknown as { children: { props: { style: unknown } }[] })
-      .children[0];
-    expect(icon?.props.style).toEqual({ width: glyph, height: glyph });
-  });
+    [32, 19],
+    [24, 14],
+    [20, 16],
+    [16, 12],
+  ] as const)(
+    "a %d point stamp is a circle with the ring and a %d point glyph at 0.84",
+    async (size, points) => {
+      textSize(1);
+      await render(
+        <ThemeProvider scheme="light">
+          <IconTile testID="t" name="building-2" tone="teal" size={size} />
+        </ThemeProvider>,
+      );
+      expect(boxOf("t")).toMatchObject({ width: size, height: size, borderRadius: 9999 });
+      // Ring band 0.431W to 0.445W: its middle and its width (ruling 4: at every size).
+      expect(ring()?.props.r).toBeCloseTo(0.438 * size, 6);
+      expect(ring()?.props.strokeWidth).toBeCloseTo(0.014 * size, 6);
+      const drawn = points * 0.84;
+      const inset = (size - drawn) / 2;
+      expect(glyph()?.props.strokeWidth).toBe(2.1);
+      const matrix = glyph()?.props.matrix as number[];
+      expect(matrix[0]).toBeCloseTo(drawn / 24, 6);
+      expect(matrix[4]).toBeCloseTo(inset, 6);
+      expect(matrix[5]).toBeCloseTo(inset, 6);
+    },
+  );
+
+  it.each([
+    [1.5, 60],
+    [2, 80],
+    [3, 80],
+  ])(
+    "grows with the text size: at %d times a 40 point stamp is %d, never more than double",
+    async (scale, side) => {
+      textSize(scale);
+      await render(
+        <ThemeProvider scheme="light">
+          <IconTile testID="t" name="building-2" tone="teal" />
+        </ThemeProvider>,
+      );
+      expect(boxOf("t")).toMatchObject({ width: side, height: side });
+    },
+  );
 
   it("defaults to 40 points and is hidden from screen readers", async () => {
+    textSize(1);
     await render(
       <ThemeProvider scheme="light">
         <IconTile testID="t" name="building-2" tone="teal" />
@@ -89,18 +181,17 @@ describe("IconTile", () => {
   });
 
   it.each(Object.entries(iconTileStates))(
-    "%s keeps its glyph inside the tile at 200%% text",
+    "%s keeps its glyph inside the ring at 200%% text",
     async (_name, props) => {
       await render(
-        <ThemeProvider scheme="light" textScale={2}>
+        <ThemeProvider scheme="dark" textScale={2}>
           <IconTile testID="t" {...props} />
         </ThemeProvider>,
       );
-      const side = "size" in props ? props.size : 40;
-      const icon = (screen.toJSON() as unknown as { children: { props: { style: ViewStyle } }[] })
-        .children[0];
-      // The glyph is half the tile and grows with the text to at most double: the tile's own size.
-      expect(icon?.props.style.width).toBeLessThanOrEqual(side);
+      const side = boxOf("t").width as number;
+      const drawn = ((glyph()?.props.matrix as number[] | undefined)?.[0] ?? Number.NaN) * 24;
+      expect(drawn).toBeLessThan((ring()?.props.r as number) * 2);
+      expect(side).toBeLessThanOrEqual(("size" in props ? props.size : 40) * 2);
     },
   );
 });
