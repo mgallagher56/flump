@@ -1,7 +1,9 @@
 /**
  * The offline cache's AES-256-GCM is expo-crypto's native module in the installed version (owner's
  * condition for the sealed file, 27 November 2026): CryptoKit on iOS and javax.crypto on Android,
- * not a JavaScript cipher and not a new dependency.
+ * not a JavaScript cipher and not a new dependency. Re-pinned on 3 December 2026 with the owner's
+ * approval after a security review; 58.0.9 differs from 58.0.8 only in the Android decrypt output
+ * length fix.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,7 +16,7 @@ describe("expo-crypto's AES", () => {
     const declared = JSON.parse(readFileSync(join(__dirname, "../../package.json"), "utf8"))
       .dependencies["expo-crypto"];
     expect(JSON.parse(read("package.json")).version).toBe(declared);
-    expect(declared).toBe("58.0.8");
+    expect(declared).toBe("58.0.9");
   });
 
   it("calls the native ExpoCryptoAES module from JavaScript", () => {
