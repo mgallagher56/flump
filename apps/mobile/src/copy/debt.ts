@@ -81,10 +81,13 @@ export const PROMO_REVERT_ASSUMED_LINE = `After a 0% deal ends we assume ${new I
   { maximumFractionDigits: 2 },
 ).format(ASSUMED_PROMO_REVERT_APR_PCT)}% APR, as no rate for after the deal is saved.`;
 
-/** Web's `DebtAccountsList`. */
+/**
+ * Web's `DebtAccountsList`. The sentence differs on purpose: the whole row is the edit link on
+ * mobile, with no Edit control to select (coordinator, 3 Dec 2026; CROSS-PLATFORM, deviation C4).
+ */
 export const LIST = {
   title: "Your debts",
-  description: "Select edit on a debt to see or change its rate and minimum payment.",
+  description: "Select a debt to see or change its rate and minimum payment.",
   rateNotAdded: "Rate not added",
   showAll: "Show all debts",
   hideRest: "Hide the rest",

@@ -4,7 +4,7 @@ import type { SectionHeaderProps } from "./SectionHeader";
 export const sectionHeaderStates = {
   withTile: {
     title: "Your debts",
-    description: "Select edit on a debt to see or change its rate and minimum payment.",
+    description: "Select a debt to see or change its rate and minimum payment.",
     tile: { name: "trending-down", tone: "apricot" },
   },
   accounts: {

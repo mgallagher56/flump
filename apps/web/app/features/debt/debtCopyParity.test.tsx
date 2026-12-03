@@ -118,7 +118,12 @@ describe("the mobile Debt screen says what web's Debt page says", () => {
   it("Your debts: the heading, the sentence, the row detail and the drawer", async () => {
     const m = await load();
     expect(list).toContain(`title="${m.LIST.title}"`);
-    expect(list).toContain(`description="${m.LIST.description}"`);
+    // Mobile's row is the edit link, with no Edit control, so its sentence names the debt instead
+    // (coordinator, 3 Dec 2026; deviation C4). Web keeps its own.
+    expect(list).toContain(
+      'description="Select edit on a debt to see or change its rate and minimum payment."',
+    );
+    expect(m.LIST.description).toBe("Select a debt to see or change its rate and minimum payment.");
     expect(list).toContain(`<span>${m.LIST.rateNotAdded}</span>`);
     expect(list).toContain(`closedLabel="${m.LIST.showAll}"`);
     expect(list).toContain(`openLabel="${m.LIST.hideRest}"`);

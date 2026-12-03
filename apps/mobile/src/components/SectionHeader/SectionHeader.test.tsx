@@ -37,7 +37,7 @@ describe("SectionHeader", () => {
     );
     expect(screen.getByRole("header", { name: "Your debts" })).toBeOnTheScreen();
     expect(
-      screen.getByText("Select edit on a debt to see or change its rate and minimum payment."),
+      screen.getByText("Select a debt to see or change its rate and minimum payment."),
     ).toBeOnTheScreen();
   });
 
