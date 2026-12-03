@@ -458,8 +458,8 @@ describe("NetWorthTrendBars", () => {
         );
 
         if (bars.length >= 2 && delta) {
-          const prevBar = bars.at(-2)!;
-          const lastBar = bars.at(-1)!;
+          const prevBar = bars.at(-2);
+          const lastBar = bars.at(-1);
           if (delta.direction === "flat") {
             expect(delta.text).toMatch(/^Same as /);
             expect(lastBar.getAttribute("height")).toBe(prevBar.getAttribute("height"));

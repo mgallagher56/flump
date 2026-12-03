@@ -118,8 +118,8 @@ export const Real: Story = {
     await expect(bars.filter((b) => b.getAttribute("opacity") === "1")).toHaveLength(1);
     await expect(canvas.getAllByText("November 2026, the latest: £641,700")[0]).toBeInTheDocument();
     // Beside the figure on a wide card.
-    const plot = canvasElement.querySelector("svg[aria-hidden='true']") as SVGElement;
-    const figure = canvas.getAllByText("£641,700")[0] as HTMLElement;
+    const plot = canvasElement.querySelector("svg[aria-hidden='true']");
+    const figure = canvas.getAllByText("£641,700")[0];
     await expect(plot.getBoundingClientRect().top).toBeLessThan(
       figure.getBoundingClientRect().bottom,
     );
@@ -210,7 +210,7 @@ export const Phone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const plot = canvasElement.querySelector("svg[aria-hidden='true']") as SVGElement;
-    const figure = canvas.getAllByText("£641,700")[0] as HTMLElement;
+    const figure = canvas.getAllByText("£641,700")[0];
     await expect(plot.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       figure.getBoundingClientRect().bottom,
     );
@@ -222,7 +222,7 @@ export const ForcedColours: Story = {
   args: { trend: REAL },
   parameters: { chromatic: { forcedColors: "active" } },
   play: async ({ canvasElement }) => {
-    const plot = canvasElement.querySelector("svg[aria-hidden='true']") as SVGElement;
+    const plot = canvasElement.querySelector("svg[aria-hidden='true']");
     await expect(plot.getAttribute("class")).toContain("forced-color-adjust_none");
     for (const bar of barsIn(canvasElement)) {
       await expect(bar.getAttribute("class")).toContain("highContrast:c_CanvasText");
