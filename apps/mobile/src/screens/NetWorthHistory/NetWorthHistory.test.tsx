@@ -20,6 +20,20 @@ const NO_WEB_APP: NetWorthHistoryWebLinks = {
 
 const ON_WEBSITE = "Adding earlier months is on the Flump website for now.";
 
+/** Every test id on screen, in the order drawn. */
+function idsInOrder(): string[] {
+  const ids: string[] = [];
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== "object") return;
+    const n = node as { props?: { testID?: string }; children?: unknown[] };
+    if (n.props?.testID) ids.push(n.props.testID);
+    for (const child of n.children ?? []) walk(child);
+  };
+  const json = screen.toJSON();
+  for (const root of Array.isArray(json) ? json : [json]) walk(root);
+  return ids;
+}
+
 async function history(api: ReturnType<typeof fakeApi>, links = LINKS) {
   const props = { onSignOut: jest.fn(), onOpenCheckIn: jest.fn(), onAddAccount: jest.fn() };
   const { ui } = withApi(
@@ -85,6 +99,36 @@ describe("NetWorthHistory", () => {
       "November 2026, £231,400, Carried forward",
     );
     expect(screen.queryByTestId("history-few-months")).toBeNull();
+  });
+
+  it("opens as the prototype: web's line, the one primary check-in above the hero once the chart shows, the chart section's tile", async () => {
+    await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
+    await screen.findByTestId("history-hero");
+    expect(screen.getByTestId("history-description")).toHaveTextContent(
+      "Your net worth, recorded once a month.",
+    );
+    const order = ["history-description", "history-check-in", "history-hero", "history-chart"];
+    expect(idsInOrder().filter((id) => order.includes(id))).toEqual(order);
+    expect(screen.getAllByTestId("history-check-in")).toHaveLength(1);
+    expect(
+      screen.getByTestId("history-chart-section-tile", { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Net worth over time" })).toBeOnTheScreen();
+  });
+
+  it("before the chart, the check-in follows the third-check-in prompt instead", async () => {
+    await history(
+      fakeApi(
+        routes(
+          household([
+            { name: "Current account", type: "Current", balance: 900, sep: 700, oct: 800 },
+          ]),
+        ),
+      ),
+    );
+    await screen.findByTestId("history-few-months");
+    const order = ["history-description", "history-hero", "history-few-months", "history-check-in"];
+    expect(idsInOrder().filter((id) => order.includes(id))).toEqual(order);
   });
 
   it("not checked in this month: the button starts the check-in", async () => {
