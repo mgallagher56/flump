@@ -21,11 +21,11 @@ import type { RatchetCounts } from "./lib/lint-ratchet";
 
 const repoRoot = resolve(import.meta.dir, "..");
 const baselinePath = resolve(import.meta.dir, "lint-ratchet-baseline.json");
-const tsc = resolve(repoRoot, "node_modules/.bin/tsc");
+const tsrs = resolve(repoRoot, "node_modules/.bin/tsrs");
 
 function listProject(project: string): Promise<Array<string>> {
   return new Promise((done, fail) => {
-    const child = spawn(tsc, ["-p", project, "--listFilesOnly"], { cwd: repoRoot });
+    const child = spawn(tsrs, ["-p", project, "--listFilesOnly"], { cwd: repoRoot });
     let out = "";
     child.stdout.on("data", (chunk: Buffer) => {
       out += chunk.toString();
@@ -33,7 +33,7 @@ function listProject(project: string): Promise<Array<string>> {
     child.on("error", fail);
     child.on("close", (code) => {
       if (code !== 0) {
-        fail(new Error(`tsc --listFilesOnly -p ${project} exited ${code}`));
+        fail(new Error(`tsrs --listFilesOnly -p ${project} exited ${code}`));
       } else {
         done(coveredFiles(out, dirname(project), repoRoot));
       }

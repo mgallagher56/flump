@@ -21,7 +21,7 @@
     }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsrs",
     "lint": "vp check .",
     "check-types": "tsrs --noEmit",
     "test": "vp test run && bun test ./src/fixtures.bun.test.ts",

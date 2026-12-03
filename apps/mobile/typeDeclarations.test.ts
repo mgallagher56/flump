@@ -9,11 +9,11 @@ import { dirname, join } from "node:path";
  */
 
 const appRoot = __dirname;
-const tsc = join(dirname(require.resolve("typescript/package.json")), "bin", "tsc");
+const tsrs = join(dirname(require.resolve("tsrs/package.json")), "bin", "tsrs");
 
-/** Every file the mobile program loads, with the reasons tsc gives for loading it. */
+/** Every file the mobile program loads, with the reasons tsrs gives for loading it. */
 function explainFiles(): Map<string, Array<string>> {
-  const run = spawnSync(process.execPath, [tsc, "-p", appRoot, "--explainFiles", "--noEmit"], {
+  const run = spawnSync(process.execPath, [tsrs, "-p", appRoot, "--explainFiles", "--noEmit"], {
     cwd: appRoot,
     encoding: "utf8",
     // The explanation runs to several megabytes; the 1 MB default would cut it short.
@@ -21,7 +21,7 @@ function explainFiles(): Map<string, Array<string>> {
   });
   // A type error is check-types' business; here only a run that never finished is a failure.
   if (run.error || run.status === null) {
-    throw new Error(`tsc did not finish: ${run.error ?? run.signal}`);
+    throw new Error(`tsrs did not finish: ${run.error ?? run.signal}`);
   }
   const files = new Map<string, Array<string>>();
   let current: Array<string> | undefined;
