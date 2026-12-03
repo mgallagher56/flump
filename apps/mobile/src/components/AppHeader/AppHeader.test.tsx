@@ -1,5 +1,5 @@
 import { dark, light, spacing } from "@flump/tokens/native";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { StyleSheet, type ViewStyle } from "react-native";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -107,19 +107,39 @@ describe("AppHeader", () => {
   it.each([
     ["light", light],
     ["dark", dark],
-  ] as const)("%s: sits on the canvas with a border below", async (scheme, set) => {
+  ] as const)(
+    "%s: sits on the canvas with a border under the buttons, the title below it",
+    async (scheme, set) => {
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <AppHeader title="Home" />
+        </ThemeProvider>,
+      );
+      const bar = StyleSheet.flatten(
+        (screen.toJSON() as unknown as { props: { style: ViewStyle } }).props.style,
+      );
+      expect(bar).toMatchObject({ backgroundColor: set.colors["surface.canvas"] });
+      expect(StyleSheet.flatten(screen.getByTestId("header-bar").props.style)).toMatchObject({
+        borderBottomWidth: 1,
+        borderBottomColor: set.colors.border,
+      });
+      // The title is outside the bordered row, so the border runs between the buttons and it.
+      expect(within(screen.getByTestId("header-bar")).queryByRole("header")).toBeNull();
+      expect(screen.getByRole("header", { name: "Home" })).toBeOnTheScreen();
+    },
+  );
+
+  it("draws the title at web's pageTitle size on a phone: 32 bold, line height 36.8", async () => {
+    // pageTitle at 390 points: clamp(2rem, 1.45rem + 1.8vw, 3rem) is 32; 32 x 1.15 = 36.8;
+    // 32 x -0.02em = -0.64 (packages/tokens typography.ts).
     await render(
-      <ThemeProvider scheme={scheme}>
-        <AppHeader title="Home" />
+      <ThemeProvider scheme="light">
+        <AppHeader title="Accounts" onOpenMenu={() => {}} />
       </ThemeProvider>,
     );
-    const bar = StyleSheet.flatten(
-      (screen.toJSON() as unknown as { props: { style: ViewStyle } }).props.style,
-    );
-    expect(bar).toMatchObject({
-      backgroundColor: set.colors["surface.canvas"],
-      borderBottomColor: set.colors.border,
-    });
+    expect(
+      StyleSheet.flatten(screen.getByRole("header", { name: "Accounts" }).props.style),
+    ).toMatchObject({ fontSize: 32, fontWeight: "700", lineHeight: 36.8, letterSpacing: -0.64 });
   });
 
   it.each(Object.entries(appHeaderStates))("%s holds at 200%% text", async (_name, props) => {
