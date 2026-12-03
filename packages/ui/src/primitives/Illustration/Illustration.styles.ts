@@ -119,6 +119,17 @@ export const documentRecipe = cva({
     height: "auto",
     flexShrink: 0,
     overflow: "visible",
+    "&[data-scene-settle]": {
+      _motionSafe: {
+        "html:not([data-motion=reduce]) &": {
+          animationName: "slideUp",
+          animationDuration: "scene",
+          animationTimingFunction: "settle",
+          animationFillMode: "both",
+        },
+      },
+      _motionReduce: { animation: "none" },
+    },
     // Forced colours (Windows contrast themes) may leave SVG fills as authored, so the system pair
     // is set on everything: every shape on Canvas with a CanvasText edge, every word in CanvasText,
     // no shadows. A coloured band under light words can then never survive under CanvasText.

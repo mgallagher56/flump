@@ -44,6 +44,11 @@ export interface DocumentIllustrationProps extends CommonProps {
    * tabs. Marketing home page only (UX-GUIDELINES MK5).
    */
   palette?: DocumentPalette;
+  /**
+   * Settle animation on first view (EmptyState and check-in summary). Defaults to false so
+   * marketing and error pictures stay still.
+   */
+  settle?: boolean;
 }
 
 export type IllustrationProps = FlatIllustrationProps | DocumentIllustrationProps;
@@ -75,6 +80,7 @@ const DocumentIllustration: FC<DocumentIllustrationProps> = ({
   size = "md",
   id,
   palette = "app",
+  settle = false,
 }) => {
   const picture = documentDefinitions[scene];
   return (
@@ -82,6 +88,7 @@ const DocumentIllustration: FC<DocumentIllustrationProps> = ({
       id={id}
       data-testid={id}
       data-scene={scene}
+      data-scene-settle={settle ? "" : undefined}
       data-variant="document"
       data-palette={palette === "orb" ? "orb" : undefined}
       aria-hidden="true"
