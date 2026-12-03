@@ -87,7 +87,7 @@ describe("Text", () => {
     expect(title.numberOfLines).toBe(2);
     expect(title.adjustsFontSizeToFit).toBe(true);
     // fontSizes.sm (14) over pageTitle's 32 on a phone.
-    expect(title.minimumFontScale).toBe(0.4375);
+    expect(title.minimumFontScale).toBe(0.5);
     expect(title.maxFontSizeMultiplier).toBeUndefined();
     const name = screen.getByTestId("name").props;
     expect(name.numberOfLines).toBe(3);

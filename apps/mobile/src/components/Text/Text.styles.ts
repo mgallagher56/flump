@@ -2,7 +2,7 @@ import type { ColorKey } from "@flump/tokens/native";
 import type { ReactNode } from "react";
 import { StyleSheet, type TextStyle } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
-import { type TextStyleKey, textStyle } from "../../theme/textStyle";
+import { SHRINK_FLOOR, type TextStyleKey, textStyle } from "../../theme/textStyle";
 
 /** The same colour names as the web `Text` (packages/ui Text.styles.ts), each a token. */
 const TEXT_COLORS = {
@@ -71,6 +71,6 @@ export function wholeWordsFit(
   return {
     numberOfLines: words,
     adjustsFontSizeToFit: true,
-    minimumFontScale: Math.min(1, theme.fontSizes.sm / size),
+    minimumFontScale: Math.max(SHRINK_FLOOR, Math.min(1, theme.fontSizes.sm / size)),
   };
 }
