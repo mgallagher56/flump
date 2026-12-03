@@ -1,16 +1,5 @@
 import { cva } from "@repo/ui/styled-system/css";
-import { navPillCurrent } from "~/components/navigation/navPill.styles";
-
-/**
- * Hover in the drawer is a fill only (coordinator ruling, 3 Dec 2026): surface.subtle under
- * text.primary, a proven pair in both themes, with no edge, outline or mint ink, so it never reads
- * as the current tile's raised pill. The top bar keeps the lighter pill.
- */
-const drawerFillHover = {
-  "@media (hover: hover)": {
-    "&:not([aria-current='page']):hover": { bg: "surface.subtle", color: "text.primary" },
-  },
-} as const;
+import { navDrawerFillHover, navPillCurrent } from "~/components/navigation/navPill.styles";
 
 export const footerRow = cva({
   base: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "3" },
@@ -37,7 +26,10 @@ export const footerGridLabel = cva({
   base: { minWidth: 0, overflowWrap: "break-word" },
 });
 
-/** A footer destination: a small bordered tile on the canvas, 44px tall. */
+/**
+ * A footer destination: a small bordered tile on the canvas, 50px tall as the prototype's (12px
+ * above and below the 24px stamp), never under the 44px target.
+ */
 export const footerGridLink = cva({
   base: {
     display: "flex",
@@ -46,7 +38,7 @@ export const footerGridLink = cva({
     minHeight: "11",
     minWidth: 0,
     px: "2.5",
-    py: "2",
+    py: "3",
     borderRadius: "lg",
     borderWidth: "1px",
     borderStyle: "solid",
@@ -61,7 +53,7 @@ export const footerGridLink = cva({
       outlineColor: "border.focusRing",
       outlineOffset: "2px",
     },
-    ...drawerFillHover,
+    ...navDrawerFillHover,
   },
   variants: {
     active: {
@@ -71,9 +63,12 @@ export const footerGridLink = cva({
   },
 });
 
-/** The sign-out form sits apart at the drawer's foot, below the footer set. */
+/**
+ * The sign-out form sits apart at the drawer's foot, the footer's own 12px gap below the footer
+ * set, as close under the tiles as the prototype's Sign out.
+ */
 export const signOutForm = cva({
-  base: { display: "flex", width: "100%", margin: "0", marginTop: "2" },
+  base: { display: "flex", width: "100%", margin: "0" },
 });
 
 /** Sign out: a quiet full-width row with its stamp, 48px tall as before, never drawn as current. */
@@ -98,7 +93,7 @@ export const signOutButton = cva({
       outlineColor: "border.focusRing",
       outlineOffset: "2px",
     },
-    ...drawerFillHover,
+    ...navDrawerFillHover,
   },
 });
 
