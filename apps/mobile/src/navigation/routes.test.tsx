@@ -237,6 +237,15 @@ describe("the signed-in routes", () => {
     expect(tab(name).props.accessibilityState).toMatchObject({ selected: true });
   });
 
+  it.each([
+    ["/accounts", "Your accounts"],
+    ["/page/mortgage", "Your mortgage"],
+    ["/page/debt", "Cards and loans"],
+  ])("%s carries web's page title in the header, said once", async (url, title) => {
+    await openApp(url);
+    expect(await screen.findAllByRole("header", { name: title })).toHaveLength(1);
+  });
+
   it("flump://page/pension opens the Pension page", async () => {
     const { router } = await openApp("/page/pension");
     expect(router.getPathname()).toBe("/page/pension");

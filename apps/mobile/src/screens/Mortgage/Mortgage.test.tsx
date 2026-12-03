@@ -156,7 +156,8 @@ describe("Mortgage", () => {
         "mortgage-cost",
       ];
       expect(testIdsInOrder().filter((id) => order.includes(id))).toEqual(order);
-      expect(screen.getByRole("header", { name: "Your mortgage" })).toBeOnTheScreen();
+      // The title is the header's page title (AppHeader), not repeated in the page.
+      expect(screen.queryByRole("header", { name: "Your mortgage" })).toBeNull();
     });
   });
 
