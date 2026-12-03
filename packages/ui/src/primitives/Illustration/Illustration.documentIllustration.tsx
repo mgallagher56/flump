@@ -1,11 +1,7 @@
 import type { FC } from "react";
+import { DOCUMENT_GRID_WIDTH, documentDefinitions } from "./Illustration.documents";
+import type { DocumentPalette, DocumentScene } from "./Illustration.documents";
 import { DocumentShapeList } from "./Illustration.documentShapes";
-import {
-  DOCUMENT_GRID_WIDTH,
-  type DocumentPalette,
-  type DocumentScene,
-  documentDefinitions,
-} from "./Illustration.documents";
 import { documentRecipe } from "./Illustration.styles";
 
 /** `DocumentIllustration`'s props: `Illustration`'s document props without `variant`. */

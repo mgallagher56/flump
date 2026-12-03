@@ -59,7 +59,9 @@ const expectQuietDataRows = async (canvasElement: HTMLElement, sections: number)
   for (const header of headers) {
     await expect(getComputedStyle(header).borderBottomWidth).toBe("0px");
   }
-  for (const tile of tiles) await expect(getComputedStyle(tile).display).toBe("none");
+  for (const tile of tiles) {
+    await expect(getComputedStyle(tile).display).toBe("none");
+  }
   const column = stack.getBoundingClientRect().width;
   for (const card of cards) {
     await expect(card.getBoundingClientRect().width).toBeLessThan(column);
