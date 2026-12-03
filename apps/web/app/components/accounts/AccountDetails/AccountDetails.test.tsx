@@ -170,6 +170,19 @@ describe("<AccountDetails />", () => {
     expect(queryByTitle("Delete 2023")).toBeNull();
     expect(mocks.mockFetcherSubmit).not.toHaveBeenCalled();
   });
+
+  test("renders the empty state with the onboarding document picture and no corner orbs", () => {
+    const saved = mocks.mockAccountDetails;
+    mocks.mockAccountDetails = [];
+    try {
+      const { container } = customRender(<AccountDetails />);
+      const svg = container.querySelector('svg[data-variant="document"]');
+      expect(svg?.getAttribute("data-scene")).toBe("onboarding");
+      expect(container.querySelectorAll("[data-orb-tone]")).toHaveLength(0);
+    } finally {
+      mocks.mockAccountDetails = saved;
+    }
+  });
 });
 
 describe("estimated return from recorded balances", () => {

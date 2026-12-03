@@ -91,6 +91,7 @@ const AccountDetails: FC = () => {
           <EmptyState
             description={BALANCE_HISTORY_COPY.emptyDescription}
             headingLevel="h3"
+            orbs={false}
             scene="onboarding"
             title={BALANCE_HISTORY_COPY.emptyTitle}
           />
