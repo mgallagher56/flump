@@ -543,6 +543,40 @@ describe("selectNetWorthTrend fitted, zero-line and today's bar (W2 A3, G7, Q3, 
     ).toBeNull();
   });
 
+  it("reports level only on the fitted scale, never on a zero-line trend whose months are close", () => {
+    // Legacy call, 1,000, 1,010, 1,020: not flat, so drawn. Scale zero-line (not fitted).
+    // Spread 20 < max(100, 1,020 * 0.005 = 5.1) would count as level, but level is a fitted-scale
+    // idea, so it stays false. Range 0 to 1,020: 1,000 / 1,020 = 98.039... -> 98.04,
+    // 1,010 / 1,020 = 99.019... -> 99.02, 100. fittedHeight equals height on zero-line.
+    const legacy = selectNetWorthTrend([
+      rec("2026-09", 1000),
+      rec("2026-10", 1010),
+      rec("2026-11", 1020),
+    ]);
+    expect(legacy?.scale).toBe("zero-line");
+    expect(legacy?.level).toBe(false);
+    expect(legacy?.bars.map((b) => [b.height, b.fittedHeight])).toEqual([
+      [98.04, 98.04],
+      [99.02, 99.02],
+      [100, 100],
+    ]);
+
+    // Fitted call, every month below zero: -50, -20, -10. Not all > 0, so zero-line.
+    // Spread 40 < max(100, 50 * 0.005, 10 * 0.005) would count as level; level stays false.
+    // Range -50 to 0 (span 50): heights 50/50 = 100, 20/50 = 40, 10/50 = 20.
+    const negative = selectNetWorthTrend(
+      [rec("2026-09", -50), rec("2026-10", -20), rec("2026-11", -10)],
+      { fitted: true },
+    );
+    expect(negative?.scale).toBe("zero-line");
+    expect(negative?.level).toBe(false);
+    expect(negative?.bars.map((b) => [b.height, b.fittedHeight])).toEqual([
+      [100, 100],
+      [40, 40],
+      [20, 20],
+    ]);
+  });
+
   it("formats Today's bar line consistently for web and mobile (G8, Q3)", () => {
     expect(formatTrendTodayLine("£641,700")).toBe("Today: £641,700");
     expect(formatTrendTodayLine("minus £6,400")).toBe("Today: minus £6,400");
