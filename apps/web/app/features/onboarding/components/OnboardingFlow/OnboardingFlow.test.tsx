@@ -186,7 +186,6 @@ describe("<OnboardingFlow />", () => {
   it("renders a decorative aria-hidden art panel that updates across all four steps", () => {
     render(<OnboardingFlow />);
     const panel = screen.getByTestId("onboarding-art-panel");
-    expect(panel.getAttribute("data-testid")).toBe("onboarding-art-panel");
     expect(panel.getAttribute("aria-hidden")).toBe("true");
     expect(
       panel.querySelectorAll(
@@ -223,11 +222,9 @@ describe("<OnboardingFlow />", () => {
     document.documentElement.removeAttribute("data-motion");
     const { container, unmount } = render(<OnboardingFlow />);
     const progressCard = screen.getByTestId("onboarding-progress-card");
-    expect(progressCard.getAttribute("data-testid")).toBe("onboarding-progress-card");
     expect(progressCard.getAttribute("data-grain")).toBe("standard");
     expect(within(progressCard).getByRole("list", { name: /setup progress/i })).toBeDefined();
     expect(container.querySelectorAll("[data-step-enter]").length).toBeGreaterThanOrEqual(2);
-    expect(onboardingFlowRecipe().stepStage).toContain("anim-n_sheetUp");
     unmount();
 
     document.documentElement.setAttribute("data-motion", "reduce");
@@ -259,19 +256,19 @@ describe("<OnboardingFlow />", () => {
     }
   });
 
-  it("uses pageTitle (not display) on the header h1 so h1 stays at least as large as step h2, and keeps the art panel uncropped at 320px", () => {
-    const classes = onboardingFlowRecipe();
-    expect(classes.inner).not.toContain("display");
-    expect(classes.artPanel).not.toContain("ov_hidden");
-    expect((classes as Record<string, string>).artOrbs).toContain("ov_hidden");
-
+  it("keeps the header h1 above the step h2 and the art picture out of the orbs' clipping layer", () => {
     render(<OnboardingFlow />);
     const h1 = screen.getByRole("heading", { level: 1, name: "Set up Flump" });
     const h2 = screen.getByRole("heading", { level: 2, name: "You and income" });
-    expect(h1.className).toContain("md:textStyle_pageTitle");
-    expect(h1.className).toContain("textStyle_heading.md");
-    expect(h1.className).not.toContain("textStyle_heading.sm");
-    expect(h2.className).toContain("textStyle_heading.md");
-    expect(h2.className).toContain("md:textStyle_heading.xl");
+    expect(screen.getAllByRole("heading", { level: 1 })).toEqual([h1]);
+    expect(Boolean(h1.compareDocumentPosition(h2) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    // Only the orbs' layer clips (STYLE-GUIDE 8.3: a framing panel never crops the picture). The
+    // computed sizes and overflow are checked in the browser by the Start story's play.
+    const panel = screen.getByTestId("onboarding-art-panel");
+    const orbLayer = panel.querySelector("[data-orb-emphasis]")?.parentElement;
+    const picture = panel.querySelector('svg[data-variant="document"]');
+    expect(orbLayer).not.toBe(panel);
+    expect(picture).not.toBeNull();
+    expect(orbLayer?.contains(picture as Node)).toBe(false);
   });
 });

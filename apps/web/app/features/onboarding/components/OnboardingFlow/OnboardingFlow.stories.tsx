@@ -13,16 +13,25 @@ type Story = StoryObj<typeof OnboardingFlow>;
 export const Start: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const panel = canvas.getAllByTestId("onboarding-art-panel")[0] as HTMLElement;
+    const panel = canvas.getByTestId("onboarding-art-panel");
     await expect(panel.getAttribute("aria-hidden")).toBe("true");
     await expect(panel.querySelector('svg[data-scene="feature-pay"]')).not.toBeNull();
-    await userEvent.click(canvas.getAllByRole("button", { name: "£45,000" })[0] as HTMLElement);
-    await userEvent.selectOptions(
-      canvas.getAllByLabelText(/where do you pay tax/i)[0] as HTMLElement,
-      "ENGLAND",
+    // The header h1 is never smaller than the step's h2 (pageTitle against heading.xl from md).
+    const h1 = canvas.getByRole("heading", { level: 1, name: "Set up Flump" });
+    const h2 = canvas.getByRole("heading", { level: 2, name: "You and income" });
+    await expect(Number.parseFloat(getComputedStyle(h1).fontSize)).toBeGreaterThanOrEqual(
+      Number.parseFloat(getComputedStyle(h2).fontSize),
     );
-    await userEvent.click(canvas.getAllByRole("button", { name: /^next/i })[0] as HTMLElement);
-    await expect(canvas.getAllByRole("heading", { level: 2, name: /housing/i })[0]).toBeVisible();
+    // A framing panel never crops the picture (STYLE-GUIDE 8.3): nothing between the picture and
+    // the page clips; only the orbs' own layer may.
+    const picture = panel.querySelector('svg[data-variant="document"]') as Element;
+    for (let el = picture.parentElement; el && el !== canvasElement; el = el.parentElement) {
+      await expect(getComputedStyle(el).overflow).not.toMatch(/hidden|clip/);
+    }
+    await userEvent.click(canvas.getByRole("button", { name: "£45,000" }));
+    await userEvent.selectOptions(canvas.getByLabelText(/where do you pay tax/i), "ENGLAND");
+    await userEvent.click(canvas.getByRole("button", { name: /^next/i }));
+    await expect(canvas.getByRole("heading", { level: 2, name: /housing/i })).toBeVisible();
     await expect(panel.querySelector('svg[data-scene="feature-budget"]')).not.toBeNull();
   },
 };
@@ -38,9 +47,7 @@ export const StartForcedColours: Story = {
   play: async (context) => {
     await Start.play?.(context);
     const forced = window.matchMedia("(forced-colors: active)").matches;
-    const panel = within(context.canvasElement).getAllByTestId(
-      "onboarding-art-panel",
-    )[0] as HTMLElement;
+    const panel = within(context.canvasElement).getByTestId("onboarding-art-panel");
     for (const orb of panel.querySelectorAll<HTMLElement>("[data-orb-emphasis]")) {
       await expect(getComputedStyle(orb).display === "none").toBe(forced);
     }
