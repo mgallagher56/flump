@@ -51,6 +51,11 @@
       "import": "./dist/home-strip-entry.js",
       "default": "./src/home-strip-entry.ts"
     },
+    "./disclaimers": {
+      "types": "./dist/disclaimers.d.ts",
+      "import": "./dist/disclaimers.js",
+      "default": "./src/disclaimers.ts"
+    },
     "./session-presence": {
       "types": "./dist/session-presence.d.ts",
       "import": "./dist/session-presence.js",
