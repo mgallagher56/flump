@@ -1,4 +1,5 @@
 import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
+import { DOCUMENT_GRID_WIDTH, documentDefinitions } from "@repo/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -10,6 +11,8 @@ import type { CheckInSheetProps } from "./CheckInSheet";
 const CURRENT = "a0000000-0000-4000-8000-000000000001";
 const MORTGAGE = "a0000000-0000-4000-8000-000000000003";
 const BANK = "a0000000-0000-4000-8000-000000000004";
+/** The check-in calendar's height in the approved prototype (08bdad7c5), in document grid units. */
+const PROTOTYPE_CHECK_IN_PICTURE_HEIGHT = 228;
 
 const accounts = [
   { id: CURRENT, name: "Current account", type: "Current", balance: 1500 },
@@ -505,10 +508,29 @@ describe("CheckInSheet", () => {
     });
   });
 
-  it("frames the first-step check-in illustration without extra vertical padding", () => {
+  it("at 390 keeps the sheet's top edge, title, Keep button and step counter where the prototype puts them", () => {
+    // The phone sheet rises from the bottom and is as tall as its content, so everything above the
+    // picture sits as high as the picture area is tall. The approved prototype (08bdad7c5) drew a
+    // 228-unit calendar at 280px wide; today's calendar is 220 units, so the scene adds the
+    // difference under the picture (never above it, where the prototype puts it straight under
+    // the buttons).
+    phoneWidth();
     setup();
     const scene = document.querySelector("[data-checkin-scene]") as HTMLElement;
     expect(scene).not.toBeNull();
-    expect(scene.className.split(" ")).not.toContain("py_2");
+    const classes = scene.className.split(" ");
+    const SPACING_PX: Record<string, number> = { "0": 0, "1": 4, "1.5": 6, "2": 8, "2.5": 10 };
+    const padding = (side: "pt" | "pb"): number => {
+      const token = classes.find((c) => c.startsWith(`${side}_`))?.slice(side.length + 1) ?? "0";
+      return SPACING_PX[token] ?? Number.NaN;
+    };
+    expect(classes.some((c) => c.startsWith("py_"))).toBe(false);
+    expect(padding("pt")).toBe(0);
+    const pictureWidth = 280;
+    const pictureHeight =
+      (documentDefinitions["check-in"].height * pictureWidth) / DOCUMENT_GRID_WIDTH;
+    const prototypeHeight =
+      (PROTOTYPE_CHECK_IN_PICTURE_HEIGHT * pictureWidth) / DOCUMENT_GRID_WIDTH;
+    expect(Math.abs(pictureHeight + padding("pb") - prototypeHeight)).toBeLessThan(1);
   });
 });

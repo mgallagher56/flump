@@ -4,8 +4,16 @@ export const checkInIntro = cva({
   base: { margin: 0, textStyle: "body.sm", color: "text.secondary" },
 });
 
+/**
+ * The picture under the first step. On a phone the sheet rises from the bottom as tall as its
+ * content, so this area's height sets where the sheet's top edge, title, Keep button and step
+ * counter sit. Today's calendar is 220 grid units against the approved prototype's 228 (7.5px at
+ * 280px), so 8px under the picture keeps them where the prototype puts them; none above it, so the
+ * picture still starts straight under the buttons.
+ */
 export const checkInScene = cva({
   base: {
+    paddingBottom: "2",
     position: "relative",
     display: "flex",
     justifyContent: "center",
