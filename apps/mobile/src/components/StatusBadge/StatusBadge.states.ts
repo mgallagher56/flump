@@ -4,4 +4,5 @@ import type { StatusBadgeProps } from "./StatusBadge";
 export const statusBadgeStates = {
   neutral: { label: "Left out of net worth" },
   info: { label: "Calculated", tone: "info" },
+  withIcon: { label: "Illustration, not saved", icon: "circle-dashed" },
 } satisfies Record<string, StatusBadgeProps>;

@@ -49,6 +49,24 @@ describe("StatusBadge", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("draws a mark before the words only when given one, hidden from screen readers", async () => {
+    const view = await render(
+      <ThemeProvider scheme="light">
+        <StatusBadge label="Illustration, not saved" icon="circle-dashed" testID="b" />
+      </ThemeProvider>,
+    );
+    const mark = screen.getByTestId("b-icon", { includeHiddenElements: true });
+    expect(mark.props.importantForAccessibility).toBe("no-hide-descendants");
+    expect(screen.queryByTestId("b-icon")).toBeNull();
+    expect(boxOf().flexDirection).toBe("row");
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <StatusBadge label="Illustration, not saved" testID="b" />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("b-icon", { includeHiddenElements: true })).toBeNull();
+  });
+
   it.each(Object.entries(statusBadgeStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<StatusBadge {...props} />);
   });

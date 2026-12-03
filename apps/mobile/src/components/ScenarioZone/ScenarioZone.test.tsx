@@ -1,4 +1,3 @@
-import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet, type ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -90,14 +89,38 @@ describe("ScenarioZone", () => {
     expect(screen.getAllByTestId("scenario-zone-notice")).toHaveLength(1);
   });
 
+  // Expected edges copied from native.generated.ts (border.input, border.strong).
   it.each([
-    ["light", light],
-    ["dark", dark],
-  ] as const)("sits on the card surface with the section border in %s", async (scheme, tokens) => {
-    await draw(scenarioZoneStates.open, scheme);
-    const box = StyleSheet.flatten(screen.getByTestId("scenario-zone").props.style) as ViewStyle;
-    expect(box.backgroundColor).toBe(tokens.colors["surface.card"]);
-    expect(box.borderColor).toBe(tokens.colors["border.section"]);
+    ["light", "#5e837a", "#678a82"],
+    ["dark", "#737c88", "#7a8390"],
+  ] as const)(
+    "in %s, the dashed illustration card: no fill, a dashed %s edge, 24 point corners",
+    async (scheme, edge, pill) => {
+      await draw(scenarioZoneStates.closed, scheme);
+      const box = StyleSheet.flatten(screen.getByTestId("scenario-zone").props.style) as ViewStyle;
+      expect(box).toMatchObject({
+        borderWidth: 1,
+        borderStyle: "dashed",
+        borderColor: edge,
+        borderRadius: 24,
+        padding: 16,
+      });
+      // The canvas shows through: never a card or hero fill, and no shadow.
+      expect(box.backgroundColor).toBeUndefined();
+      expect(box.boxShadow).toBeUndefined();
+      const toggle = StyleSheet.flatten(
+        screen.getByTestId("scenario-zone-toggle").props.style,
+      ) as ViewStyle;
+      expect(toggle).toMatchObject({ borderWidth: 1, borderColor: pill, borderRadius: 12 });
+    },
+  );
+
+  it("the chip carries its dashed ring, which is never read", async () => {
+    await draw(scenarioZoneStates.closed);
+    expect(screen.getByText("Illustration, not saved")).toBeOnTheScreen();
+    const mark = screen.getByTestId("scenario-zone-badge-icon", { includeHiddenElements: true });
+    expect(mark.props.importantForAccessibility).toBe("no-hide-descendants");
+    expect(screen.queryByTestId("scenario-zone-badge-icon")).toBeNull();
   });
 
   it("held open by the screen: a link elsewhere opens it, and the toggle says so back", async () => {

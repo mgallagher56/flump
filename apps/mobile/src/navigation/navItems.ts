@@ -34,7 +34,8 @@ export type IconName =
   | "monitor"
   | "sun"
   | "moon"
-  | "info";
+  | "info"
+  | "circle-dashed";
 
 export interface TabItem {
   /** Web's key. */

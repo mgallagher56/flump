@@ -54,8 +54,9 @@ export interface ScenarioZoneProps {
 }
 
 /**
- * The one home for a what-if on a screen, as web's `ScenarioZone`: a heading with the "Illustration,
- * not saved" badge, the saved figures it starts from, the inputs, the outcome and the projection
+ * The one home for a what-if on a screen, as web's `ScenarioZone`: the dashed illustration card (no
+ * fill, a dashed `border.input` edge, 24 point corners), a heading with the "Illustration, not
+ * saved" chip and its dashed ring, the saved figures it starts from, the inputs, the outcome and the projection
  * notice. Nothing in it saves or sends anything, and there is no "apply". It opens and closes with
  * no animation, so there is nothing for Reduce Motion to stop.
  */
@@ -97,10 +98,17 @@ export function ScenarioZone({
   return (
     <View style={styles.base} testID={testID}>
       <View style={styles.header}>
-        <Text accessibilityRole="header" textStyle="heading.sm" testID={`${testID}-title`}>
-          {title}
-        </Text>
-        <StatusBadge label={SCENARIO.badge} testID={`${testID}-badge`} />
+        <View style={styles.titleRow}>
+          <Text
+            accessibilityRole="header"
+            textStyle="heading.sm"
+            style={styles.title}
+            testID={`${testID}-title`}
+          >
+            {title}
+          </Text>
+          <StatusBadge label={SCENARIO.badge} icon="circle-dashed" testID={`${testID}-badge`} />
+        </View>
         <Text
           textStyle="body.sm"
           color="secondary"
@@ -118,7 +126,7 @@ export function ScenarioZone({
             style={styles.toggle}
             onPress={toggle}
           >
-            <Text textStyle="label.md" style={styles.toggleLabel}>
+            <Text textStyle="label.sm" style={styles.toggleLabel}>
               {open ? hideLabel : showLabel}
             </Text>
             <View style={open ? styles.up : styles.down}>
