@@ -1,5 +1,5 @@
-import { Button, Illustration } from "@repo/ui";
-import type { IllustrationScene } from "@repo/ui";
+import { Button, Card, Illustration, OrbImage } from "@repo/ui";
+import type { DocumentScene } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { useEffect, useRef } from "react";
 import type { FC } from "react";
@@ -11,6 +11,7 @@ import {
   errorStateContainer,
   errorStateHeading,
   errorStateIllustration,
+  errorStateOrb,
   errorStateReport,
   errorStateStatus,
 } from "./RouteErrorState.styles";
@@ -35,7 +36,7 @@ export interface RouteErrorStateProps {
 interface Copy {
   heading: string;
   body: string;
-  scene: IllustrationScene;
+  scene: DocumentScene;
 }
 
 const GENERIC: Copy = {
@@ -56,7 +57,7 @@ function copyFor(kind: RouteErrorStateProps["kind"]): Copy {
       return {
         heading: "You do not have access to this page",
         body: "Your account cannot open this page. If that looks wrong, contact support.",
-        scene: "not-found",
+        scene: "not-found-app",
       };
     case "not-invited":
       return {
@@ -68,7 +69,7 @@ function copyFor(kind: RouteErrorStateProps["kind"]): Copy {
       return {
         heading: "We cannot find that page",
         body: "The page may have moved, or the link may be out of date.",
-        scene: "not-found",
+        scene: "not-found-app",
       };
     case "rate-limited":
       return {
@@ -124,9 +125,17 @@ export const RouteErrorState: FC<RouteErrorStateProps> = ({
     kind !== "not-invited";
 
   return (
-    <section className={cx(errorStateContainer(), className)} id="route-error-state">
+    <Card
+      as="section"
+      className={cx(errorStateContainer(), className)}
+      grain="standard"
+      id="route-error-state"
+      padding="none"
+      radius="tray"
+    >
+      <OrbImage className={errorStateOrb()} emphasis="still" size={44} tone="sky" />
       <div className={errorStateIllustration()}>
-        <Illustration scene={copy.scene} size="sm" />
+        <Illustration scene={copy.scene} size="sm" variant="document" />
       </div>
       <Heading ref={headingRef} className={errorStateHeading()} tabIndex={-1}>
         {copy.heading}
@@ -176,6 +185,6 @@ export const RouteErrorState: FC<RouteErrorStateProps> = ({
           </a>
         ) : null}
       </div>
-    </section>
+    </Card>
   );
 };

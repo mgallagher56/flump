@@ -42,6 +42,17 @@ export const Retrying: Story = {
 
 export const NotFound: Story = {
   args: { kind: "not-found", primaryHref: "/app/accounts", primaryLabel: "Back to accounts" },
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector('svg[data-scene="not-found-app"]');
+    await expect(svg).not.toBeNull();
+    await expect(svg?.hasAttribute("data-scene-settle")).toBe(false);
+    await expect(canvasElement.querySelector('[data-orb-emphasis="still"]')).not.toBeNull();
+  },
+};
+
+export const NotFoundForcedColours: Story = {
+  args: { kind: "not-found", primaryHref: "/app/accounts", primaryLabel: "Back to accounts" },
+  parameters: { forcedColors: "active" },
 };
 
 export const Unauthorised: Story = {

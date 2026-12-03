@@ -2,6 +2,7 @@ import { cva } from "@repo/ui/styled-system/css";
 
 export const errorStateContainer = cva({
   base: {
+    position: "relative",
     display: "flex",
     flexDirection: "column",
     alignItems: "flex-start",
@@ -10,12 +11,15 @@ export const errorStateContainer = cva({
     width: "100%",
     marginX: "auto",
     p: { base: "20px", md: "28px" },
-    backgroundColor: "surface.card",
-    borderRadius: "xl",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "border",
-    boxShadow: "card",
+  },
+});
+
+export const errorStateOrb = cva({
+  base: {
+    position: "absolute",
+    top: "6",
+    right: "6",
+    pointerEvents: "none",
   },
 });
 
