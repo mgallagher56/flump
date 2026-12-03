@@ -77,17 +77,19 @@ describe("FigureWorking", () => {
     expect(bodyStyle.fontVariantNumeric).toBe("tabular-nums");
   });
 
-  it("renders a native button that supports Enter/Space activation, closes on Escape and returns focus to trigger", async () => {
+  it("is a native button, so Enter and Space reach the browser's own activation; Escape closes and returns focus", async () => {
+    // happy-dom has no keyboard activation for buttons and this package has no user-event, so the
+    // real Enter and Space opening is checked with user-event in apps/web
+    // (SavingsSummaryCards.test.tsx) and in this primitive's WithWorking story play.
     render(<FigureWorking working={netWorthWorking} />);
     const trigger = screen.getByRole("button", { name: "How net worth is worked out" });
     expect(trigger.tagName).toBe("BUTTON");
     expect(trigger.getAttribute("type")).toBe("button");
 
     trigger.focus();
-    const enterAllowed = fireEvent.keyDown(trigger, { key: "Enter" });
-    const spaceAllowed = fireEvent.keyDown(trigger, { key: " " });
-    expect(enterAllowed).toBe(true);
-    expect(spaceAllowed).toBe(true);
+    // Nothing cancels the keys, so the browser's default (click) is kept.
+    expect(fireEvent.keyDown(trigger, { key: "Enter" })).toBe(true);
+    expect(fireEvent.keyDown(trigger, { key: " " })).toBe(true);
 
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "How this is worked out" });
