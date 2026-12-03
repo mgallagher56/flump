@@ -2,12 +2,12 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const ROOT = new URL("../../../../..", import.meta.url).pathname;
 
-function walk(dir: string): string[] {
-  const out: string[] = [];
+function walk(dir: string): Array<string> {
+  const out: Array<string> = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === "node_modules" || entry.name === "styled-system" || entry.name === "dist") {
       continue;

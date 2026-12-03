@@ -141,7 +141,7 @@ describe("the mobile Home hero says what web's Home says", () => {
       expect(mobile.missedLine(missed)).toBe(missedLine(missed));
     }
     // W2 G8 adds Today: £... via shared formatTrendTodayLine (mobile M2 will import it from @flump/finance-engine/net-worth).
-    expect(todayLine(641700)).toBe(formatTrendTodayLine("£641,700"));
+    expect(todayLine(641_700)).toBe(formatTrendTodayLine("£641,700"));
     expect(todayLine(-6400)).toBe(formatTrendTodayLine("minus £6,400"));
   });
 

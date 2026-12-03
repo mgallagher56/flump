@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { usePointerLight } from "./usePointerLight";
 
 interface MockQueries {
@@ -14,9 +14,12 @@ function mockMedia(initial: MockQueries) {
     configurable: true,
     value: (query: string) => ({
       get matches() {
-        if (query.includes("prefers-reduced-motion")) return state.reduced;
-        if (query.includes("hover: hover") && query.includes("pointer: fine"))
+        if (query.includes("prefers-reduced-motion")) {
+          return state.reduced;
+        }
+        if (query.includes("hover: hover") && query.includes("pointer: fine")) {
           return state.fineHover;
+        }
         return false;
       },
       addEventListener: (_: string, fn: () => void) => {
@@ -32,7 +35,9 @@ function mockMedia(initial: MockQueries) {
   const update = (next: Partial<MockQueries>) => {
     Object.assign(state, next);
     for (const set of listeners.values()) {
-      for (const fn of [...set]) fn();
+      for (const fn of [...set]) {
+        fn();
+      }
     }
   };
   return Object.assign(update, {

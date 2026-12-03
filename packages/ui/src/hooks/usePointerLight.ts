@@ -22,7 +22,9 @@ export function usePointerLight<T extends HTMLElement>({
   const [el, setEl] = useState<T | null>(null);
 
   useEffect(() => {
-    if (!el || !enabled || reduced || typeof window.matchMedia !== "function") return;
+    if (!el || !enabled || reduced || typeof window.matchMedia !== "function") {
+      return;
+    }
     const mql = window.matchMedia("(hover: hover) and (pointer: fine)");
     let on = false;
     let raf = 0;
@@ -40,16 +42,24 @@ export function usePointerLight<T extends HTMLElement>({
     };
     const paint = () => {
       raf = 0;
-      if (!ev) return;
+      if (!ev) {
+        return;
+      }
       const r = el.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) return;
+      if (r.width <= 0 || r.height <= 0) {
+        return;
+      }
       set(pct(ev.clientX - r.left, r.width), pct(ev.clientY - r.top, r.height));
-      if (!el.dataset.pointerLit) el.dataset.pointerLit = "true";
+      if (!el.dataset.pointerLit) {
+        el.dataset.pointerLit = "true";
+      }
     };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "touch") {
         ev = e;
-        if (!raf) raf = requestAnimationFrame(paint);
+        if (!raf) {
+          raf = requestAnimationFrame(paint);
+        }
       }
     };
     const detach = () => {
@@ -58,7 +68,9 @@ export function usePointerLight<T extends HTMLElement>({
       clear();
     };
     const sync = () => {
-      if (mql.matches === on) return;
+      if (mql.matches === on) {
+        return;
+      }
       on = mql.matches;
       if (on) {
         el.addEventListener("pointermove", move, { passive: true });
@@ -71,7 +83,9 @@ export function usePointerLight<T extends HTMLElement>({
     mql.addEventListener("change", sync);
     return () => {
       mql.removeEventListener("change", sync);
-      if (on) detach();
+      if (on) {
+        detach();
+      }
     };
   }, [el, enabled, reduced]);
 
