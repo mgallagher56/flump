@@ -59,10 +59,15 @@ export const WidgetCard: FC<WidgetCardProps> = ({ id, title, icon, label, figure
     <section
       aria-labelledby={titleId}
       className={widgetCard({ colour, interactive: !sample })}
+      data-card=""
+      data-elevation={sample ? "resting" : "interactive"}
       data-grain="figure"
+      data-material="plain"
       data-pointer-light={sample ? undefined : ""}
+      data-radius="card"
       data-section-card={id}
       data-section-colour={colour}
+      data-surface="default"
       data-testid={cardId}
       id={cardId}
       ref={lightRef}

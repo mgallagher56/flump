@@ -1,4 +1,6 @@
+import { appLookRule } from "@repo/ui/testing/app-look";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { CheckInRow, checkInLine, monthName } from "./CheckInRow";
@@ -115,15 +117,29 @@ describe("CheckInRow", () => {
     );
   });
 
-  it("uses surface.card and standard grain with fine-pointer light, cleared on leave", () => {
+  it("uses app-look card attributes with standard grain, no overlay lift, and tracks fine-pointer light", () => {
     mockMedia(true, false);
     renderRow({ currentMonth: "2026-11", lastCheckInMonth: "2026-10" });
     const row = screen.getByTestId("monthly-check-in-card");
+    expect(row.getAttribute("data-card")).toBe("");
     expect(row.getAttribute("data-grain")).toBe("standard");
+    expect(row.getAttribute("data-material")).toBe("plain");
+    expect(row.getAttribute("data-elevation")).toBe("resting");
+    expect(row.getAttribute("data-radius")).toBe("card");
+    expect(row.getAttribute("data-surface")).toBeNull();
     expect(row.getAttribute("data-pointer-light")).toBe("");
-    expect(row.className).toContain("bdr_panel");
-    expect(row.className).toContain("bx-sh_depth");
-    expect(row.className).toContain("highContrast:bg-i_none");
+
+    expect(
+      appLookRule(
+        ':is(div, section, article, aside, li)[data-card]:where([data-grain="standard"][data-material="plain"]) {',
+      )["background-image"],
+    ).toBe("var(--grain-standard, none), var(--gradients-sheen)");
+    expect(row.className).not.toContain("--colors-text-secondary");
+    expect(row.className).toMatch(/forced-colors:_none/);
+    expect(row.className).toContain("highContrast:[&[data-card]]:bg-i_none");
+    expect(row.className).toContain("highContrast:[&[data-card]]:bx-sh_none");
+    expect(row.className).toContain("[@media_print]:[&[data-card]]:bg-i_none");
+    expect(row.className).toContain("before:highContrast:d_none");
 
     row.getBoundingClientRect = () => BOX as DOMRect;
     fireEvent(
@@ -143,6 +159,27 @@ describe("CheckInRow", () => {
     fireEvent(row, new PointerEvent("pointerleave", { bubbles: true, pointerType: "mouse" }));
     expect(row.dataset.pointerLit).toBeUndefined();
     expect(row.style.getPropertyValue("--light-x")).toBe("");
+  });
+
+  it("shows the still top-centre focus light when keyboard-focused without a pointer", async () => {
+    mockMedia(false, true);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderRow({ currentMonth: "2026-11", lastCheckInMonth: "2026-10" });
+    const row = screen.getByTestId("monthly-check-in-card");
+    const link = screen.getByRole("link", { name: "Start monthly check-in" });
+
+    await user.tab();
+    expect(document.activeElement).toBe(link);
+    expect(row.dataset.pointerLit).toBeUndefined();
+    expect(row.className).toContain("--light-x_50%");
+    expect(row.className).toContain("--light-y_0%");
+    expect(row.className).toContain(
+      "[@media_screen_and_(forced-colors:_none)]:[&:has(:focus-visible)]:before:op_1",
+    );
+    expect(row.matches(":has(:focus)")).toBe(true);
+    if (link.matches(":focus-visible")) {
+      expect(row.matches(":has(:focus-visible)")).toBe(true);
+    }
   });
 
   it("ignores touch/coarse pointers and reduced motion", () => {

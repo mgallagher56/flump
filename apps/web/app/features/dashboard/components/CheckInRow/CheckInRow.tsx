@@ -48,8 +48,12 @@ export const CheckInRow: FC<CheckInRowProps> = (props) => {
     <section
       aria-labelledby={headingId}
       className={row()}
+      data-card=""
+      data-elevation="resting"
       data-grain="standard"
+      data-material="plain"
       data-pointer-light=""
+      data-radius="card"
       data-testid="monthly-check-in-card"
       id="monthly-check-in-card"
       ref={lightRef}
