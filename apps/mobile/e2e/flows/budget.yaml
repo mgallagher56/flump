@@ -23,8 +23,12 @@ appId: app.flump.mobile
     id: "budget-figures-money-in"
 - assertVisible:
     id: "budget-figures-going-out"
-- assertVisible:
-    id: "budget-equation"
+# M1's taller cards put it under the fold on CI's 320 x 640 dp emulator: scroll to it.
+- scrollUntilVisible:
+    element:
+      id: "budget-equation"
+    direction: DOWN
+    timeout: 15000
 - takeScreenshot: budget-renter-${THEME}
 - scrollUntilVisible:
     element:

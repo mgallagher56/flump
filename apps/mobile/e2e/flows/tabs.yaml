@@ -89,8 +89,14 @@ appId: app.flump.mobile
     id: "tab-home"
 - extendedWaitUntil:
     visible:
-      id: "check-in-row-action"
+      id: "home-hero"
     timeout: 30000
+# M1's taller cards put it under the fold on CI's 320 x 640 dp emulator: scroll to it.
+- scrollUntilVisible:
+    element:
+      id: "check-in-row-action"
+    direction: DOWN
+    timeout: 15000
 # A link the app does not know lands on the app's own page, never Expo Router's, with one way back.
 - openLink: flump://nope
 - extendedWaitUntil:
@@ -103,5 +109,10 @@ appId: app.flump.mobile
     id: "page-not-found-action"
 - extendedWaitUntil:
     visible:
-      id: "check-in-row-action"
+      id: "home-hero"
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "check-in-row-action"
+    direction: DOWN
+    timeout: 15000

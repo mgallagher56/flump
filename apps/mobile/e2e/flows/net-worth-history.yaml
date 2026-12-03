@@ -20,8 +20,12 @@ appId: app.flump.mobile
     visible:
       id: "history-hero"
     timeout: 30000
-- assertVisible:
-    id: "history-chart-summary"
+# M1's taller cards put it under the fold on CI's 320 x 640 dp emulator: scroll to it.
+- scrollUntilVisible:
+    element:
+      id: "history-chart-summary"
+    direction: DOWN
+    timeout: 15000
 - assertNotVisible:
     id: "history-few-months"
 - takeScreenshot: history-owner-${THEME}

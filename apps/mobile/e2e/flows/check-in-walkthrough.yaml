@@ -8,12 +8,15 @@ appId: app.flump.mobile
     env:
       SCENARIO: "{}"
 - runFlow: ../subflows/launch-signed-out.yaml
-- runFlow:
-    file: ../subflows/sign-in.yaml
-    env:
-      AFTER: "Start monthly check-in"
+- runFlow: ../subflows/sign-in-to-home.yaml
 - assertVisible:
     id: "home-hero"
+# M1's taller cards put it under the fold on CI's 320 x 640 dp emulator: scroll to it.
+- scrollUntilVisible:
+    element:
+      text: "Start monthly check-in"
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: "check-in-row-action"
 - extendedWaitUntil:
