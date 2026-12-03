@@ -16,7 +16,10 @@ export const emptyStateRecipe = sva({
     root: {
       position: "relative",
       isolation: "isolate",
-      overflow: "hidden",
+      // Clips the corner orbs, which show from md only. Below md nothing needs clipping, and a
+      // 280px picture's shadow can reach within 4px of a 288px panel at 320, so the panel never
+      // crops the picture there (STYLE-GUIDE 8.3).
+      overflow: { base: "visible", md: "hidden" },
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
