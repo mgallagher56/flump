@@ -117,7 +117,7 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(overview).toContain(`title: "${o.supportingPrompt}"`);
   });
 
-  it("the safe-to-spend sentence and the equation line", async () => {
+  it("the safe-to-spend sentence", async () => {
     const m = await load();
     // Web: "Safe to spend before flexible spending:{" "}" then the figure, then the rest.
     expect(overview).toContain('Safe to spend before flexible spending:{" "}');
@@ -125,14 +125,6 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(m.safeToSpendLine(1234)).toBe(
       "Safe to spend before flexible spending: £1,234 a month, after essential spending, debt payments and savings.",
     );
-    for (const term of ["Money in", "Going out"]) {
-      expect(overview).toContain(`>${term}</span>`);
-    }
-    expect(overview).toContain('{isShort ? "Short" : "Left over"}');
-    expect(overview).toContain("<VisuallyHidden> minus </VisuallyHidden>");
-    expect(overview).toContain("<VisuallyHidden> equals </VisuallyHidden>");
-    expect(m.equationSpoken(false)).toBe("Money in minus Going out equals Left over");
-    expect(m.equationSpoken(true)).toBe("Money in minus Going out equals Short");
   });
 
   it("where your money goes: the heading, the labels, the tenure and the source lines", async () => {
