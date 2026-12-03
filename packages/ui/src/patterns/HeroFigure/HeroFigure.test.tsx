@@ -271,4 +271,29 @@ describe("HeroFigure surface (G1; app redesign 2.3)", () => {
       "background-color": "var(--colors-surface-overlay)",
     });
   });
+
+  it("renders FigureWorking when passed and takes precedence over free-text explain", () => {
+    render(
+      <HeroFigure
+        explain="Fallback text"
+        label="Net worth"
+        value={641700}
+        working={{
+          kind: "sum",
+          figureLabel: "net worth",
+          parts: [
+            { labelKey: "own", label: "what you own", sign: "+", amount: 952650 },
+            { labelKey: "owe", label: "what you owe", sign: "-", amount: 310950 },
+          ],
+          total: 641700,
+        }}
+      />,
+    );
+    const btn = screen.getByRole("button", { name: "How net worth is worked out" });
+    expect(screen.queryByRole("button", { name: "About Net worth" })).toBeNull();
+    fireEvent.click(btn);
+    expect(screen.getByRole("dialog", { name: "How this is worked out" }).textContent).toContain(
+      "£641,700",
+    );
+  });
 });

@@ -1,0 +1,55 @@
+import { cva } from "../../../styled-system/css";
+
+/**
+ * Compact inline stamp trigger layered on `IconButton` (ghost, sm), matching `InfoTip`.
+ * Uses `&&` so sizing overrides the base button recipe, while `HeroFigure`'s high-specificity
+ * hero-ink rule still applies on `surface.hero`.
+ */
+export const figureWorkingTriggerRecipe = cva({
+  base: {
+    verticalAlign: "middle",
+    borderRadius: "full",
+    flexShrink: "0",
+    "&&": {
+      width: "6",
+      height: "6",
+      padding: "0",
+      minWidth: "0",
+      minHeight: "0",
+      color: "text.muted",
+    },
+    "&&:hover": { color: "text.primary" },
+    "&&[data-state='open']": { color: "primary", backgroundColor: "primary.subtle" },
+    "@media (pointer: coarse)": {
+      "&&": {
+        width: "touch",
+        height: "touch",
+        minWidth: "touch",
+        minHeight: "touch",
+        margin: "-10px",
+      },
+    },
+    _highContrast: {
+      "&&": {
+        color: "ButtonText",
+        backgroundColor: "Canvas",
+      },
+      "&&[data-state='open']": {
+        color: "HighlightText",
+        backgroundColor: "Highlight",
+      },
+      "&&:focus-visible": {
+        outlineColor: "Highlight",
+      },
+    },
+  },
+});
+
+export const figureWorkingBodyRecipe = cva({
+  base: {
+    margin: "0",
+    textStyle: "body.sm",
+    color: "text.secondary",
+    fontVariantNumeric: "tabular-nums",
+  },
+});
