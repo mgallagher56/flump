@@ -11,6 +11,9 @@ const base = {
   studentLoan: 0,
 };
 
+// The engine's monthly parts, as `selectTakeHome` returns them in `monthlyParts`.
+const baseParts = monthlyPayParts(base);
+
 const openDetails = () => fireEvent.click(screen.getByRole("button", { name: "Show details" }));
 
 describe("monthlyPayParts", () => {
@@ -57,7 +60,7 @@ describe("monthlyPayParts", () => {
 
 describe("<TakeHomeBreakdown />", () => {
   it("keeps the table behind Show details, with the take-home row, a month, in whole pounds", () => {
-    render(<TakeHomeBreakdown {...base} />);
+    render(<TakeHomeBreakdown parts={baseParts} />);
     expect(screen.queryByRole("table")).toBeNull();
     openDetails();
     const table = screen.getByRole("table", { name: "Where your pay goes each month" });
@@ -73,14 +76,33 @@ describe("<TakeHomeBreakdown />", () => {
     expect(table.textContent).not.toMatch(/£[\d,]+\.\d{2}/);
   });
 
+  it("shows the engine's monthly parts as given, working nothing out itself (Law 16)", () => {
+    render(
+      <TakeHomeBreakdown
+        parts={{
+          incomeTax: 455,
+          nationalInsurance: 196,
+          pension: 175,
+          studentLoan: 95,
+          takeHome: 2579,
+        }}
+      />,
+    );
+    openDetails();
+    const table = screen.getByRole("table", { name: "Where your pay goes each month" });
+    for (const shown of ["£455", "£196", "£175", "£95", "£2,579"]) {
+      expect(table.textContent).toContain(shown);
+    }
+  });
+
   it("adds a student loan row only when there is a repayment", () => {
-    render(<TakeHomeBreakdown {...base} studentLoan={1400} />);
+    render(<TakeHomeBreakdown parts={monthlyPayParts({ ...base, studentLoan: 1400 })} />);
     openDetails();
     expect(screen.getByRole("rowheader", { name: "Student loan" })).toBeDefined();
   });
 
   it("shows no bar, heading or figure until the details are opened", () => {
-    const { container } = render(<TakeHomeBreakdown {...base} />);
+    const { container } = render(<TakeHomeBreakdown parts={baseParts} />);
     expect(screen.queryByTestId("pay-bar")).toBeNull();
     expect(screen.queryByRole("heading")).toBeNull();
     expect(container.textContent).not.toMatch(/£/);
@@ -88,7 +110,7 @@ describe("<TakeHomeBreakdown />", () => {
   });
 
   it("puts the details slot inside the disclosure, under the table", () => {
-    render(<TakeHomeBreakdown {...base} details={<p>details here</p>} />);
+    render(<TakeHomeBreakdown details={<p>details here</p>} parts={baseParts} />);
     expect(screen.queryByText("details here")).toBeNull();
     openDetails();
     expect(screen.getByText("details here")).toBeDefined();
