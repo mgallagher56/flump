@@ -20,6 +20,7 @@ import { useNavigate } from "react-router";
 import UserAvatar from "~/components/navigation/UserAvatar";
 import { AgeAndPaySection } from "~/features/settings/components/AgeAndPaySection";
 import { CheckInDaySetting } from "~/features/settings/components/CheckInDaySetting";
+import { MotionSetting } from "~/features/settings/components/MotionSetting";
 import { NetWorthChoices } from "~/features/settings/components/NetWorthChoices";
 import { fieldGrid, sectionCard, statusText, tabGrid } from "~/features/settings/settings.styles";
 import { useUserProfile } from "~/hooks/useUserProfile";
@@ -289,6 +290,7 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
 
   return (
     <div className={tabGrid()} id="settings-profile-tab" data-testid="settings-profile-tab">
+      <MotionSetting />
       <PageSection
         description="Your name and profile picture."
         headingId="your-details-heading"
