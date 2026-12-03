@@ -13,5 +13,7 @@ export const iconTileStates = {
   neutral: { name: "file-text", tone: "neutral" },
   small: { name: "trending-down", tone: "apricot", size: 24 },
   seal: { name: "house", tone: "neutral", size: 32 },
+  /** A tab bar seal at rest: the label's text.secondary ink. */
+  restingSeal: { name: "wallet", tone: "secondary", size: 32 },
   smallest: { name: "building-2", tone: "teal", size: 16 },
 } satisfies Record<string, IconTileProps>;

@@ -1,6 +1,9 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
 
+/** Each tab's stamp (spec 2.12): web's 32px seal, `IconTile`'s bottom bar size. */
+export const SEAL_SIZE = 32 as const;
+
 /** Web's bottom bar label: `label.sm`, semibold. */
 export const LABEL_STYLE = "label.sm" as const;
 
@@ -176,8 +179,9 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["1"],
       borderRadius: theme.radii.full,
     },
-    // The current tab: web's `primary.subtle` pill with `primary` text, a shape as well as a colour.
-    selected: { backgroundColor: theme.colors["primary.subtle"] },
+    // The current tab: web's `primary.subtle` pill with `primary` text, a shape as well as a colour,
+    // raised with the nav pill's lit rim, primary edge and drop (spec 2.11, shared with the top bar).
+    selected: { backgroundColor: theme.colors["primary.subtle"], boxShadow: theme.shadows.navPill },
     label: { color: theme.colors["text.secondary"], fontWeight: "600", textAlign: "center" },
     labelSelected: { color: theme.colors.primary },
     // Hidden measuring column: absolutely placed with an unconstrained width so each label

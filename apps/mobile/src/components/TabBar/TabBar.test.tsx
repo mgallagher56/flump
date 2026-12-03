@@ -45,6 +45,29 @@ const rows = () =>
       .map((tab) => tab.props.testID as string),
   }));
 
+interface HostNode {
+  type: string;
+  props: Record<string, unknown>;
+  children: HostNode[] | null;
+}
+/** The host nodes of a type under the node with this test id, in the rendered tree. */
+function hostsUnder(testID: string, type: string): HostNode[] {
+  const found: HostNode[] = [];
+  const walk = (node: HostNode, inside: boolean) => {
+    const here = inside || node.props?.testID === testID;
+    if (here && node.type === type) found.push(node);
+    for (const child of node.children ?? []) if (typeof child === "object") walk(child, here);
+  };
+  const root = screen.toJSON() as unknown as HostNode | HostNode[];
+  for (const node of Array.isArray(root) ? root : [root]) walk(node, false);
+  return found;
+}
+/** react-native-svg hands a solid colour to native as an unsigned ARGB integer. */
+const brush = (hex: string) => ({
+  type: 0,
+  payload: (0xff000000 | Number.parseInt(hex.slice(1), 16)) >>> 0,
+});
+
 // The first render of both icon and scroll variants loads React Native's Svg and ScrollView
 // modules, which on a cold Jest cache took several seconds inside the test body. Warming both
 // once here keeps every test under its 5 s budget.
@@ -124,6 +147,61 @@ describe("TabBar", () => {
       // Both pairs are in the shared contrast matrix (packages/tokens/src/contrast.ts).
     },
   );
+
+  it.each([
+    // Copied from native.generated.ts: primary, text.secondary, and the navPill shadow.
+    [
+      "light",
+      "#0b6b5d",
+      "#2f4a4a",
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 6px -2px rgba(15, 42, 42, 0.18)",
+    ],
+    [
+      "dark",
+      "#6fd0ba",
+      "#cdd1d7",
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px color-mix(in oklab, #6fd0ba 18%, transparent), 0 2px 6px -2px rgba(0, 0, 0, 0.18)",
+    ],
+  ] as const)(
+    "%s: every glyph sits in a 32 point stamp; the current tab's is the seal in primary %s, the rest in text.secondary %s, on the raised pill",
+    async (scheme, primary, secondary, pill) => {
+      await renderBar("accounts", scheme);
+      const ringOf = (key: string) => hostsUnder(`tab-${key}-icon`, "RNSVGCircle")[1]?.props;
+      const glyphOf = (key: string) =>
+        hostsUnder(`tab-${key}-icon`, "RNSVGGroup").find((g) => g.props.strokeWidth !== undefined)
+          ?.props.stroke;
+      expect(ringOf("accounts")).toMatchObject({ stroke: brush(primary) });
+      expect(glyphOf("accounts")).toEqual(brush(primary));
+      for (const key of ["home", "budget", "taxAndPay", "more"]) {
+        expect(ringOf(key)).toMatchObject({ stroke: brush(secondary) });
+        expect(glyphOf(key)).toEqual(brush(secondary));
+      }
+      // The full stamp at 32 points (the test's text size is 1): the seal's box and its paper.
+      expect(
+        flat<ViewStyle>(
+          screen.getByTestId("tab-accounts-icon", { includeHiddenElements: true }).props.style,
+        ),
+      ).toMatchObject({ width: 32, height: 32 });
+      expect(
+        flat<ViewStyle>(screen.getByRole("tab", { name: "Accounts" }).props.style),
+      ).toMatchObject({ boxShadow: pill });
+      expect(
+        flat<ViewStyle>(screen.getByRole("tab", { name: "Home" }).props.style).boxShadow,
+      ).toBeUndefined();
+    },
+  );
+
+  it("the stamps are ornaments: hidden from screen readers, the label names the tab", async () => {
+    await renderBar("accounts");
+    for (const item of TABS) {
+      const seal = screen.getByTestId(`tab-${item.key}-icon`, { includeHiddenElements: true });
+      expect([
+        seal.props.accessibilityElementsHidden,
+        seal.props.importantForAccessibility,
+      ]).toEqual([true, "no-hide-descendants"]);
+    }
+    expect(screen.queryAllByTestId(/^tab-.+-icon$/)).toHaveLength(0);
+  });
 
   it("shows an icon on every tab at the normal size, and none at 200% text", async () => {
     const svgs = () => screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenElements: true });
