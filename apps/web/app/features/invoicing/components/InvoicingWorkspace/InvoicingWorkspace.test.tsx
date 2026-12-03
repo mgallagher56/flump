@@ -1,5 +1,6 @@
 import type { InvoiceDto, InvoicingSettingsDto, WorkLogEntryDto } from "@flump/api-contract";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { InvoicingWorkspace } from "./InvoicingWorkspace";
 
@@ -396,6 +397,52 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       window.print = origPrint;
       URL.createObjectURL = origCreateObjectUrl;
       URL.revokeObjectURL = origRevokeObjectUrl;
+    }
+  });
+
+  it("applies every work-log filter option the select renders", async () => {
+    const user = userEvent.setup();
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+      />,
+    );
+    const filter = screen.getByLabelText<HTMLSelectElement>("Filter entries");
+    const options = Array.from(filter.querySelectorAll("option"), (o) => o.value);
+    // Rows each filter leaves: the fixture has two unbilled entries and one billed one.
+    const expectedRows = new Map([
+      [
+        "all",
+        [
+          "work-log-row-22222222-2222-4222-8222-222222222201",
+          "work-log-row-22222222-2222-4222-8222-222222222202",
+          "work-log-row-22222222-2222-4222-8222-222222222203",
+        ],
+      ],
+      [
+        "unbilled",
+        [
+          "work-log-row-22222222-2222-4222-8222-222222222201",
+          "work-log-row-22222222-2222-4222-8222-222222222202",
+        ],
+      ],
+      ["billed", ["work-log-row-22222222-2222-4222-8222-222222222203"]],
+    ]);
+    expect(options).toHaveLength(expectedRows.size);
+    // Starts on the first option, so each pick below is a change the handler sees.
+    expect(filter.value).toBe(options[0]);
+    for (const value of [...options.slice(1), ...options.slice(0, 1)]) {
+      await user.selectOptions(filter, value);
+      expect(filter.value).toBe(value);
+      const rows = screen
+        .queryAllByTestId(/^work-log-row-/)
+        .map((row) => row.getAttribute("data-testid"))
+        .toSorted();
+      expect(rows).toEqual(expectedRows.get(value));
     }
   });
 });
