@@ -1,6 +1,12 @@
 import { dark, light, spacing } from "@flump/tokens/native";
-import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import {
+  AccessibilityInfo,
+  Dimensions,
+  StyleSheet,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -144,5 +150,51 @@ describe("AppHeader", () => {
 
   it.each(Object.entries(appHeaderStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<AppHeader {...props} />);
+  });
+  describe("the area's orbs beside the title", () => {
+    const phone = (fontScale: number) =>
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
+    beforeEach(() => {
+      jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
+      jest.spyOn(AccessibilityInfo, "isHighTextContrastEnabled").mockResolvedValue(false);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const draw = async (props: Parameters<typeof AppHeader>[0]) => {
+      await render(
+        <ThemeProvider scheme="light">
+          <AppHeader {...props} />
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+    };
+    const titleStyle = (name: string) =>
+      StyleSheet.flatten(screen.getByRole("header", { name }).props.style) as TextStyle;
+
+    it("at the normal text size: three orbs, and the title stops 112 points short of them", async () => {
+      phone(1);
+      await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
+      expect(screen.getByTestId("header-orbs", { includeHiddenElements: true })).toBeTruthy();
+      expect(screen.queryByTestId("header-orbs")).toBeNull();
+      expect(titleStyle("Accounts").paddingRight).toBe(112);
+    });
+
+    it("at large text the title takes their room, as web hides them under 16rem", async () => {
+      phone(1.5);
+      await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
+      expect(screen.queryByTestId("header-orbs", { includeHiddenElements: true })).toBeNull();
+      expect(titleStyle("Accounts").paddingRight).toBeUndefined();
+    });
+
+    it("none in Settings, and none where no area is given", async () => {
+      phone(1);
+      await draw({ title: "Settings", onBack: () => {}, orbArea: "settings" });
+      expect(screen.queryByTestId("header-orbs", { includeHiddenElements: true })).toBeNull();
+      expect(titleStyle("Settings").paddingRight).toBeUndefined();
+      await draw({ title: "Budget", onOpenMenu: () => {} });
+      expect(screen.queryByTestId("header-orbs", { includeHiddenElements: true })).toBeNull();
+    });
   });
 });

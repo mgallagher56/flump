@@ -2,6 +2,7 @@ import { Tabs } from "expo-router";
 import { AppHeader } from "../../../src/components/AppHeader";
 import { TabBar } from "../../../src/components/TabBar";
 import { TABS } from "../../../src/navigation/navItems";
+import { orbAreaFor } from "../../../src/navigation/orbArea";
 import { useTheme } from "../../../src/theme/ThemeProvider";
 
 const MORE_ROUTE = "more";
@@ -20,6 +21,7 @@ export default function TabsLayout() {
         header: ({ options }) => (
           <AppHeader
             title={options.title ?? ""}
+            orbArea={orbAreaFor(route.name)}
             onOpenMenu={
               route.name === MORE_ROUTE ? undefined : () => navigation.navigate(MORE_ROUTE)
             }
