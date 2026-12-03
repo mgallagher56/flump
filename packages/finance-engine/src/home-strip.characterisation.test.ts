@@ -86,6 +86,892 @@ const INCOME = {
 };
 
 /**
+ * The three fields W5 added to the picture (`budget.value.workings`, `takeHome.value.workings` and
+ * `takeHome.value.monthlyParts`), pinned from the engine as they are. Every figure the strip read
+ * before W5 is unchanged; these only sit beside them.
+ *
+ * The employee's month in parts: Income Tax 361 + National Insurance 156 + pension 150 + take-home
+ * 2,333 = 3,000, the pay before tax (36,000 / 12).
+ */
+const EMPLOYEE_MONTHLY_PARTS = {
+  incomeTax: 361,
+  nationalInsurance: 156,
+  pension: 150,
+  studentLoan: 0,
+  takeHome: 2333,
+};
+
+/** The employee's take-home workings at 2026/27 rates (W5). */
+const EMPLOYEE_TAKE_HOME_WORKINGS = {
+  takeHome: {
+    kind: "sum",
+    figureLabel: "take-home pay",
+    parts: [
+      {
+        labelKey: "gross",
+        label: "pay before tax",
+        sign: "+",
+        amount: 3000,
+      },
+      {
+        labelKey: "taxAndNi",
+        label: "tax and National Insurance",
+        sign: "-",
+        amount: 517,
+      },
+      {
+        labelKey: "pensionAndLoan",
+        label: "pension",
+        sign: "-",
+        amount: 150,
+      },
+    ],
+    total: 2333,
+    resultLabel: "take-home pay a month",
+    notes: ["At 2026/27 UK rates."],
+  },
+  payBeforeTax: {
+    kind: "formula",
+    figureLabel: "monthly pay before tax",
+    sentence: "£36,000 saved salary before tax divided by 12 = £3,000 a month.",
+    total: 3000,
+    showPence: false,
+  },
+  secondCard: {
+    kind: "sum",
+    figureLabel: "tax and National Insurance",
+    parts: [
+      {
+        labelKey: "incomeTax",
+        label: "Income Tax",
+        sign: "+",
+        amount: 361,
+      },
+      {
+        labelKey: "nationalInsurance",
+        label: "National Insurance",
+        sign: "+",
+        amount: 156,
+      },
+    ],
+    total: 517,
+    resultLabel: "a month",
+    notes: ["At 2026/27 UK rates."],
+  },
+  thirdCard: {
+    kind: "formula",
+    figureLabel: "pension",
+    sentence:
+      "5% employee pension contribution before tax (£1,800 a year) divided by 12 = £150 a month.",
+    total: 150,
+  },
+};
+
+/** The same workings at 2027/28 rates, standing in for a later year (W5). */
+const LATER_YEAR_TAKE_HOME_WORKINGS = {
+  takeHome: {
+    kind: "sum",
+    figureLabel: "take-home pay",
+    parts: [
+      {
+        labelKey: "gross",
+        label: "pay before tax",
+        sign: "+",
+        amount: 3000,
+      },
+      {
+        labelKey: "taxAndNi",
+        label: "tax and National Insurance",
+        sign: "-",
+        amount: 517,
+      },
+      {
+        labelKey: "pensionAndLoan",
+        label: "pension",
+        sign: "-",
+        amount: 150,
+      },
+    ],
+    total: 2333,
+    resultLabel: "take-home pay a month",
+    notes: ["At 2027/28 UK rates."],
+  },
+  payBeforeTax: {
+    kind: "formula",
+    figureLabel: "monthly pay before tax",
+    sentence: "£36,000 saved salary before tax divided by 12 = £3,000 a month.",
+    total: 3000,
+    showPence: false,
+  },
+  secondCard: {
+    kind: "sum",
+    figureLabel: "tax and National Insurance",
+    parts: [
+      {
+        labelKey: "incomeTax",
+        label: "Income Tax",
+        sign: "+",
+        amount: 361,
+      },
+      {
+        labelKey: "nationalInsurance",
+        label: "National Insurance",
+        sign: "+",
+        amount: 156,
+      },
+    ],
+    total: 517,
+    resultLabel: "a month",
+    notes: ["At 2027/28 UK rates."],
+  },
+  thirdCard: {
+    kind: "formula",
+    figureLabel: "pension",
+    sentence:
+      "5% employee pension contribution before tax (£1,800 a year) divided by 12 = £150 a month.",
+    total: 150,
+  },
+};
+
+/** The same workings at 2027/28 rates, with the Plan 1 notice (W5). */
+const PLAN_1_TAKE_HOME_WORKINGS = {
+  takeHome: {
+    kind: "sum",
+    figureLabel: "take-home pay",
+    parts: [
+      {
+        labelKey: "gross",
+        label: "pay before tax",
+        sign: "+",
+        amount: 3000,
+      },
+      {
+        labelKey: "taxAndNi",
+        label: "tax and National Insurance",
+        sign: "-",
+        amount: 517,
+      },
+      {
+        labelKey: "pensionAndLoan",
+        label: "pension",
+        sign: "-",
+        amount: 150,
+      },
+    ],
+    total: 2333,
+    resultLabel: "take-home pay a month",
+    notes: [
+      "At 2027/28 UK rates.",
+      "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.",
+    ],
+  },
+  payBeforeTax: {
+    kind: "formula",
+    figureLabel: "monthly pay before tax",
+    sentence: "£36,000 saved salary before tax divided by 12 = £3,000 a month.",
+    total: 3000,
+    showPence: false,
+  },
+  secondCard: {
+    kind: "sum",
+    figureLabel: "tax and National Insurance",
+    parts: [
+      {
+        labelKey: "incomeTax",
+        label: "Income Tax",
+        sign: "+",
+        amount: 361,
+      },
+      {
+        labelKey: "nationalInsurance",
+        label: "National Insurance",
+        sign: "+",
+        amount: 156,
+      },
+    ],
+    total: 517,
+    resultLabel: "a month",
+    notes: [
+      "At 2027/28 UK rates.",
+      "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.",
+    ],
+  },
+  thirdCard: {
+    kind: "formula",
+    figureLabel: "pension",
+    sentence:
+      "5% employee pension contribution before tax (£1,800 a year) divided by 12 = £150 a month.",
+    total: 150,
+  },
+};
+
+/** The self-employed take-home a month in parts (W5). */
+const SELF_EMPLOYED_MONTHLY_PARTS = {
+  incomeTax: 457,
+  nationalInsurance: 137,
+  pension: 0,
+  studentLoan: 0,
+  takeHome: 2739,
+};
+
+/** The self-employed take-home workings (W5). */
+const SELF_EMPLOYED_TAKE_HOME_WORKINGS = {
+  takeHome: {
+    kind: "sum",
+    figureLabel: "take-home pay",
+    parts: [
+      {
+        labelKey: "gross",
+        label: "pay before tax",
+        sign: "+",
+        amount: 3333,
+      },
+      {
+        labelKey: "incomeTax",
+        label: "Income Tax",
+        sign: "-",
+        amount: 457,
+      },
+      {
+        labelKey: "nationalInsurance",
+        label: "Class 4 National Insurance",
+        sign: "-",
+        amount: 137,
+      },
+    ],
+    total: 2739,
+    resultLabel: "take-home pay a month",
+    notes: ["At 2026/27 UK rates."],
+  },
+  payBeforeTax: {
+    kind: "formula",
+    figureLabel: "monthly pay before tax",
+    sentence: "£40,000 saved salary before tax divided by 12 = £3,333 a month.",
+    total: 3333,
+    showPence: false,
+  },
+  secondCard: {
+    kind: "formula",
+    figureLabel: "Income Tax",
+    sentence: "Income Tax of £5,486 a year divided by 12 = £457 a month.",
+    total: 457,
+    notes: ["At 2026/27 UK rates."],
+  },
+  thirdCard: {
+    kind: "formula",
+    figureLabel: "National Insurance",
+    sentence: "Class 4 National Insurance of £1,646 a year divided by 12 = £137 a month.",
+    total: 137,
+    notes: ["At 2026/27 UK rates."],
+  },
+};
+
+/** The budget workings for the typed income row with the four spending rows (W5). */
+const TYPED_INCOME_BUDGET_WORKINGS = {
+  surplus: {
+    kind: "sum",
+    figureLabel: "left over each month",
+    parts: [
+      {
+        labelKey: "moneyIn",
+        label: "money in",
+        sign: "+",
+        amount: 2085,
+      },
+      {
+        labelKey: "goingOut",
+        label: "going out",
+        sign: "-",
+        amount: 1440,
+      },
+    ],
+    total: 645,
+    resultLabel: "left over each month",
+    notes: [
+      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+    ],
+  },
+  shortfall: null,
+  income: {
+    kind: "sum",
+    figureLabel: "money in each month",
+    parts: [
+      {
+        labelKey: "row-income",
+        label: "Salary after tax",
+        sign: "+",
+        amount: 2085,
+      },
+    ],
+    total: 2085,
+    resultLabel: "money in each month",
+  },
+  goingOut: {
+    kind: "sum",
+    figureLabel: "going out each month",
+    parts: [
+      {
+        labelKey: "essentials",
+        label: "essential bills and debt",
+        sign: "+",
+        amount: 1200,
+      },
+      {
+        labelKey: "discretionary",
+        label: "other spending",
+        sign: "+",
+        amount: 90,
+      },
+      {
+        labelKey: "savings",
+        label: "planned savings",
+        sign: "+",
+        amount: 150,
+      },
+    ],
+    total: 1440,
+    resultLabel: "going out each month",
+  },
+  outgoings: {
+    kind: "sum",
+    figureLabel: "spending each month",
+    parts: [
+      {
+        labelKey: "essentials",
+        label: "essential bills and debt",
+        sign: "+",
+        amount: 1200,
+      },
+      {
+        labelKey: "discretionary",
+        label: "other spending",
+        sign: "+",
+        amount: 90,
+      },
+    ],
+    total: 1290,
+    resultLabel: "spending each month",
+    notes: ["Planned savings in your budget are not counted here."],
+  },
+};
+
+/** The same budget read through the linked row from a typed take-home (W5). */
+const TYPED_TAKE_HOME_BUDGET_WORKINGS = {
+  surplus: {
+    kind: "sum",
+    figureLabel: "left over each month",
+    parts: [
+      {
+        labelKey: "moneyIn",
+        label: "money in",
+        sign: "+",
+        amount: 2085,
+      },
+      {
+        labelKey: "goingOut",
+        label: "going out",
+        sign: "-",
+        amount: 1440,
+      },
+    ],
+    total: 645,
+    resultLabel: "left over each month",
+    notes: [
+      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+    ],
+  },
+  shortfall: null,
+  income: {
+    kind: "sum",
+    figureLabel: "money in each month",
+    parts: [
+      {
+        labelKey: "linked:take-home",
+        label: "Take-home pay",
+        sign: "+",
+        amount: 2085,
+      },
+    ],
+    total: 2085,
+    resultLabel: "money in each month",
+  },
+  goingOut: {
+    kind: "sum",
+    figureLabel: "going out each month",
+    parts: [
+      {
+        labelKey: "essentials",
+        label: "essential bills and debt",
+        sign: "+",
+        amount: 1200,
+      },
+      {
+        labelKey: "discretionary",
+        label: "other spending",
+        sign: "+",
+        amount: 90,
+      },
+      {
+        labelKey: "savings",
+        label: "planned savings",
+        sign: "+",
+        amount: 150,
+      },
+    ],
+    total: 1440,
+    resultLabel: "going out each month",
+  },
+  outgoings: {
+    kind: "sum",
+    figureLabel: "spending each month",
+    parts: [
+      {
+        labelKey: "essentials",
+        label: "essential bills and debt",
+        sign: "+",
+        amount: 1200,
+      },
+      {
+        labelKey: "discretionary",
+        label: "other spending",
+        sign: "+",
+        amount: 90,
+      },
+    ],
+    total: 1290,
+    resultLabel: "spending each month",
+    notes: ["Planned savings in your budget are not counted here."],
+  },
+};
+
+/** The budget workings for the linked take-home of 2,333 (W5). */
+const LINKED_BUDGET_WORKINGS = {
+  surplus: {
+    kind: "sum",
+    figureLabel: "left over each month",
+    parts: [
+      {
+        labelKey: "moneyIn",
+        label: "money in",
+        sign: "+",
+        amount: 2333,
+      },
+      {
+        labelKey: "goingOut",
+        label: "going out",
+        sign: "-",
+        amount: 1440,
+      },
+    ],
+    total: 893,
+    resultLabel: "left over each month",
+    notes: [
+      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+    ],
+  },
+  shortfall: null,
+  income: {
+    kind: "sum",
+    figureLabel: "money in each month",
+    parts: [
+      {
+        labelKey: "linked:take-home",
+        label: "Take-home pay",
+        sign: "+",
+        amount: 2333,
+      },
+    ],
+    total: 2333,
+    resultLabel: "money in each month",
+  },
+  goingOut: {
+    kind: "sum",
+    figureLabel: "going out each month",
+    parts: [
+      {
+        labelKey: "essentials",
+        label: "essential bills and debt",
+        sign: "+",
+        amount: 1200,
+      },
+      {
+        labelKey: "discretionary",
+        label: "other spending",
+        sign: "+",
+        amount: 90,
+      },
+      {
+        labelKey: "savings",
+        label: "planned savings",
+        sign: "+",
+        amount: 150,
+      },
+    ],
+    total: 1440,
+    resultLabel: "going out each month",
+  },
+  outgoings: {
+    kind: "sum",
+    figureLabel: "spending each month",
+    parts: [
+      {
+        labelKey: "essentials",
+        label: "essential bills and debt",
+        sign: "+",
+        amount: 1200,
+      },
+      {
+        labelKey: "discretionary",
+        label: "other spending",
+        sign: "+",
+        amount: 90,
+      },
+    ],
+    total: 1290,
+    resultLabel: "spending each month",
+    notes: ["Planned savings in your budget are not counted here."],
+  },
+};
+
+/** The budget workings for the self-employed linked take-home of 2,739 (W5). */
+const SELF_EMPLOYED_BUDGET_WORKINGS = {
+  surplus: {
+    kind: "sum",
+    figureLabel: "left over each month",
+    parts: [
+      {
+        labelKey: "moneyIn",
+        label: "money in",
+        sign: "+",
+        amount: 2739,
+      },
+      {
+        labelKey: "goingOut",
+        label: "going out",
+        sign: "-",
+        amount: 1440,
+      },
+    ],
+    total: 1299,
+    resultLabel: "left over each month",
+    notes: [
+      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+    ],
+  },
+  shortfall: null,
+  income: {
+    kind: "sum",
+    figureLabel: "money in each month",
+    parts: [
+      {
+        labelKey: "linked:take-home",
+        label: "Take-home pay",
+        sign: "+",
+        amount: 2739,
+      },
+    ],
+    total: 2739,
+    resultLabel: "money in each month",
+  },
+  goingOut: {
+    kind: "sum",
+    figureLabel: "going out each month",
+    parts: [
+      {
+        labelKey: "essentials",
+        label: "essential bills and debt",
+        sign: "+",
+        amount: 1200,
+      },
+      {
+        labelKey: "discretionary",
+        label: "other spending",
+        sign: "+",
+        amount: 90,
+      },
+      {
+        labelKey: "savings",
+        label: "planned savings",
+        sign: "+",
+        amount: 150,
+      },
+    ],
+    total: 1440,
+    resultLabel: "going out each month",
+  },
+  outgoings: {
+    kind: "sum",
+    figureLabel: "spending each month",
+    parts: [
+      {
+        labelKey: "essentials",
+        label: "essential bills and debt",
+        sign: "+",
+        amount: 1200,
+      },
+      {
+        labelKey: "discretionary",
+        label: "other spending",
+        sign: "+",
+        amount: 90,
+      },
+    ],
+    total: 1290,
+    resultLabel: "spending each month",
+    notes: ["Planned savings in your budget are not counted here."],
+  },
+};
+
+/** The linked budget workings with the Plan 1 notice (W5). */
+const PLAN_1_BUDGET_WORKINGS = {
+  surplus: {
+    kind: "sum",
+    figureLabel: "left over each month",
+    parts: [
+      {
+        labelKey: "moneyIn",
+        label: "money in",
+        sign: "+",
+        amount: 2333,
+      },
+      {
+        labelKey: "goingOut",
+        label: "going out",
+        sign: "-",
+        amount: 1440,
+      },
+    ],
+    total: 893,
+    resultLabel: "left over each month",
+    notes: [
+      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+      "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.",
+    ],
+  },
+  shortfall: null,
+  income: {
+    kind: "sum",
+    figureLabel: "money in each month",
+    parts: [
+      {
+        labelKey: "linked:take-home",
+        label: "Take-home pay",
+        sign: "+",
+        amount: 2333,
+      },
+    ],
+    total: 2333,
+    resultLabel: "money in each month",
+    notes: [
+      "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.",
+    ],
+  },
+  goingOut: {
+    kind: "sum",
+    figureLabel: "going out each month",
+    parts: [
+      {
+        labelKey: "essentials",
+        label: "essential bills and debt",
+        sign: "+",
+        amount: 1200,
+      },
+      {
+        labelKey: "discretionary",
+        label: "other spending",
+        sign: "+",
+        amount: 90,
+      },
+      {
+        labelKey: "savings",
+        label: "planned savings",
+        sign: "+",
+        amount: 150,
+      },
+    ],
+    total: 1440,
+    resultLabel: "going out each month",
+  },
+  outgoings: {
+    kind: "sum",
+    figureLabel: "spending each month",
+    parts: [
+      {
+        labelKey: "essentials",
+        label: "essential bills and debt",
+        sign: "+",
+        amount: 1200,
+      },
+      {
+        labelKey: "discretionary",
+        label: "other spending",
+        sign: "+",
+        amount: 90,
+      },
+    ],
+    total: 1290,
+    resultLabel: "spending each month",
+    notes: ["Planned savings in your budget are not counted here."],
+  },
+};
+
+/** The budget workings with income only (W5). */
+const INCOME_ONLY_BUDGET_WORKINGS = {
+  surplus: {
+    kind: "sum",
+    figureLabel: "left over each month",
+    parts: [
+      {
+        labelKey: "moneyIn",
+        label: "money in",
+        sign: "+",
+        amount: 2085,
+      },
+      {
+        labelKey: "goingOut",
+        label: "going out",
+        sign: "-",
+        amount: 0,
+      },
+    ],
+    total: 2085,
+    resultLabel: "left over each month",
+    notes: [
+      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+    ],
+  },
+  shortfall: null,
+  income: {
+    kind: "sum",
+    figureLabel: "money in each month",
+    parts: [
+      {
+        labelKey: "row-income",
+        label: "Salary after tax",
+        sign: "+",
+        amount: 2085,
+      },
+    ],
+    total: 2085,
+    resultLabel: "money in each month",
+  },
+  goingOut: {
+    kind: "sum",
+    figureLabel: "going out each month",
+    parts: [],
+    total: 0,
+    resultLabel: "going out each month",
+  },
+  outgoings: {
+    kind: "sum",
+    figureLabel: "spending each month",
+    parts: [],
+    total: 0,
+    resultLabel: "spending each month",
+    notes: ["Planned savings in your budget are not counted here."],
+  },
+};
+
+/** The budget workings when spending is over income (W5). */
+const SHORT_BUDGET_WORKINGS = {
+  surplus: {
+    kind: "sum",
+    figureLabel: "short each month",
+    parts: [
+      {
+        labelKey: "moneyIn",
+        label: "money in",
+        sign: "+",
+        amount: 2085,
+      },
+      {
+        labelKey: "goingOut",
+        label: "going out",
+        sign: "-",
+        amount: 2100,
+      },
+    ],
+    total: -15,
+    resultLabel: "each month",
+    notes: [
+      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+    ],
+  },
+  shortfall: {
+    kind: "sum",
+    figureLabel: "short each month",
+    parts: [
+      {
+        labelKey: "goingOut",
+        label: "going out",
+        sign: "+",
+        amount: 2100,
+      },
+      {
+        labelKey: "moneyIn",
+        label: "money in",
+        sign: "-",
+        amount: 2085,
+      },
+    ],
+    total: 15,
+    resultLabel: "short each month",
+    notes: [
+      "Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+    ],
+  },
+  income: {
+    kind: "sum",
+    figureLabel: "money in each month",
+    parts: [
+      {
+        labelKey: "row-income",
+        label: "Salary after tax",
+        sign: "+",
+        amount: 2085,
+      },
+    ],
+    total: 2085,
+    resultLabel: "money in each month",
+  },
+  goingOut: {
+    kind: "sum",
+    figureLabel: "going out each month",
+    parts: [
+      {
+        labelKey: "essentials",
+        label: "essential bills and debt",
+        sign: "+",
+        amount: 1950,
+      },
+      {
+        labelKey: "savings",
+        label: "planned savings",
+        sign: "+",
+        amount: 150,
+      },
+    ],
+    total: 2100,
+    resultLabel: "going out each month",
+  },
+  outgoings: {
+    kind: "sum",
+    figureLabel: "spending each month",
+    parts: [
+      {
+        labelKey: "essentials",
+        label: "essential bills and debt",
+        sign: "+",
+        amount: 1950,
+      },
+    ],
+    total: 1950,
+    resultLabel: "spending each month",
+    notes: ["Planned savings in your budget are not counted here."],
+  },
+};
+
+/**
  * The employee's take-home in 2026/27. Pension 5% of 36,000 = 1,800 (net pay). Taxable
  * 36,000 - 1,800 - 12,570 = 21,630, tax 4,326. NI (36,000 - 12,570) x 8% = 1,874.40.
  * Take-home 36,000 - 1,800 - 4,326 - 1,874.40 = 27,999.60: 28,000 a year, 2,333 a month.
@@ -100,6 +986,8 @@ const EMPLOYEE_TAKE_HOME_VALUE = {
   pension: 1800,
   taxYear: "2026/27",
   region: "ENGLAND_NI_WALES",
+  workings: EMPLOYEE_TAKE_HOME_WORKINGS,
+  monthlyParts: EMPLOYEE_MONTHLY_PARTS,
 };
 const EMPLOYEE_TAKE_HOME = {
   status: "known",
@@ -124,11 +1012,17 @@ const TYPED_INCOME_BUDGET = {
     debtPayments: 0,
     hasIncome: true,
     hasEssentials: true,
+    workings: TYPED_INCOME_BUDGET_WORKINGS,
   },
 };
 
 /** The linked take-home of 2,333 with the same spending: 2,333 - 1,200 - 90 - 150 = 893. */
-const LINKED_BUDGET_VALUE = { ...TYPED_INCOME_BUDGET.value, income: 2333, surplus: 893 };
+const LINKED_BUDGET_VALUE = {
+  ...TYPED_INCOME_BUDGET.value,
+  income: 2333,
+  surplus: 893,
+  workings: LINKED_BUDGET_WORKINGS,
+};
 
 describe("the strip's figures from the picture (characterisation)", () => {
   it("an employee with a linked take-home row", () => {
@@ -158,7 +1052,12 @@ describe("the strip's figures from the picture (characterisation)", () => {
       budget: {
         status: "known",
         provenance: "derived",
-        value: { ...LINKED_BUDGET_VALUE, income: 2739, surplus: 1299 },
+        value: {
+          ...LINKED_BUDGET_VALUE,
+          income: 2739,
+          surplus: 1299,
+          workings: SELF_EMPLOYED_BUDGET_WORKINGS,
+        },
       },
       takeHome: {
         status: "known",
@@ -173,6 +1072,8 @@ describe("the strip's figures from the picture (characterisation)", () => {
           pension: 0,
           taxYear: "2026/27",
           region: "ENGLAND_NI_WALES",
+          workings: SELF_EMPLOYED_TAKE_HOME_WORKINGS,
+          monthlyParts: SELF_EMPLOYED_MONTHLY_PARTS,
         },
       },
       totalDebt: null,
@@ -187,7 +1088,10 @@ describe("the strip's figures from the picture (characterisation)", () => {
         budgetEntries: [TAKE_HOME_ROW, ...SPENDING],
       }),
     ).toEqual({
-      budget: TYPED_INCOME_BUDGET,
+      budget: {
+        ...TYPED_INCOME_BUDGET,
+        value: { ...TYPED_INCOME_BUDGET.value, workings: TYPED_TAKE_HOME_BUDGET_WORKINGS },
+      },
       takeHome: {
         status: "known",
         provenance: "user",
@@ -231,6 +1135,7 @@ describe("the strip's figures from the picture (characterisation)", () => {
           debtPayments: 0,
           hasIncome: true,
           hasEssentials: false,
+          workings: INCOME_ONLY_BUDGET_WORKINGS,
         },
       },
       takeHome: EMPLOYEE_TAKE_HOME,
@@ -256,6 +1161,7 @@ describe("the strip's figures from the picture (characterisation)", () => {
           debtPayments: 0,
           hasIncome: true,
           hasEssentials: true,
+          workings: SHORT_BUDGET_WORKINGS,
         },
       },
       takeHome: EMPLOYEE_TAKE_HOME,
@@ -340,13 +1246,17 @@ describe("the strip's figures from the picture (characterisation)", () => {
         status: "known",
         provenance: "assumption",
         assumptions: [notice],
-        value: LINKED_BUDGET_VALUE,
+        value: { ...LINKED_BUDGET_VALUE, workings: PLAN_1_BUDGET_WORKINGS },
       },
       takeHome: {
         status: "known",
         provenance: "assumption",
         assumptions: [notice],
-        value: { ...EMPLOYEE_TAKE_HOME_VALUE, taxYear: "2027/28" },
+        value: {
+          ...EMPLOYEE_TAKE_HOME_VALUE,
+          taxYear: "2027/28",
+          workings: PLAN_1_TAKE_HOME_WORKINGS,
+        },
       },
       totalDebt: null,
     });
@@ -371,7 +1281,11 @@ describe("the strip's figures from the picture (characterisation)", () => {
       takeHome: {
         status: "known",
         provenance: "derived",
-        value: { ...EMPLOYEE_TAKE_HOME_VALUE, taxYear: "2027/28" },
+        value: {
+          ...EMPLOYEE_TAKE_HOME_VALUE,
+          taxYear: "2027/28",
+          workings: LATER_YEAR_TAKE_HOME_WORKINGS,
+        },
       },
       totalDebt: null,
     });
