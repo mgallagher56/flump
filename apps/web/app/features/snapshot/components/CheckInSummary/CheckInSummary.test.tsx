@@ -72,9 +72,11 @@ describe("CheckInSummary", () => {
     setup();
     const block = screen.getByTestId("checkin-net-worth");
     expect(block.textContent).toBe("Net worth£231,400Up £1,250 on October 2026.");
-    // Mint in light and its own Midnight value from one semantic token: never the page's hero
-    // fill (ui-laws: HeroFigure only) and no theme override in feature code.
-    expect(block.className).toContain("bg_primary.subtle");
+    // Solid mint in light and the Midnight overlay step from one semantic token, surface.mintCard
+    // (coordinator sign-off, 3 Dec 2026): never the page's hero fill (ui-laws: HeroFigure only),
+    // not the paler primary.subtle, and no theme override in feature code.
+    expect(block.className).toContain("bg_surface.mintCard");
+    expect(block.className).not.toContain("primary.subtle");
     expect(block.className).not.toContain("surface.hero");
     expect(block.className.split(" ").some((c) => c.startsWith("dark:"))).toBe(false);
     // Left-aligned with no visible border, as the prototype draws it (r4 section 9).
@@ -83,6 +85,10 @@ describe("CheckInSummary", () => {
     expect(block.className).toContain("bd-c_transparent");
     const figure = screen.getByText("£231,400");
     expect(figure.className).toContain("textStyle_numeric.kpi");
+    // The inks whose pairs on surface.mintCard the contrast matrix proves (MINT_CARD_PAIRS).
+    expect(figure.className).toContain("c_text.primary");
+    expect(screen.getByText("Net worth").className).toContain("c_text.secondary");
+    expect(screen.getByText("Up £1,250 on October 2026.").className).toContain("c_text.secondary");
     for (const el of document.querySelectorAll('[class*="textStyle_numeric"]')) {
       if (el !== figure) expect(el.className).not.toContain("numeric.kpi");
     }

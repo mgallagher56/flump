@@ -40,12 +40,40 @@ const meta: Meta<typeof CheckInSummary> = {
 export default meta;
 type Story = StoryObj<typeof CheckInSummary>;
 
+/** The colour a token paints, read from a probe in the story's own theme scope. */
+const paintOf = (scope: HTMLElement, className: string, prop: "backgroundColor" | "color") => {
+  const probe = document.createElement("div");
+  probe.className = className;
+  scope.append(probe);
+  const value = getComputedStyle(probe)[prop];
+  probe.remove();
+  return value;
+};
+
 export const Saved: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("£3,360 to £3,413")).toBeDefined();
     await expect(canvas.getByText("£231,400")).toBeDefined();
     await expect(canvas.getByText("Up £1,250 on October 2026.")).toBeDefined();
+    // Net worth sits on the solid mint card (surface.mintCard: mint in light, the overlay step in
+    // Midnight), not the paler primary.subtle, with the inks its contrast rows prove.
+    const card = canvas.getAllByTestId("checkin-net-worth")[0];
+    if (!card) throw new Error("Net worth card missing");
+    const cardFill = getComputedStyle(card).backgroundColor;
+    await expect(cardFill).toBe(
+      paintOf(canvasElement, css({ bg: "surface.mintCard" }), "backgroundColor"),
+    );
+    await expect(cardFill).not.toBe(
+      paintOf(canvasElement, css({ bg: "primary.subtle" }), "backgroundColor"),
+    );
+    const primaryInk = paintOf(canvasElement, css({ color: "text.primary" }), "color");
+    const secondaryInk = paintOf(canvasElement, css({ color: "text.secondary" }), "color");
+    await expect(getComputedStyle(canvas.getByText("£231,400")).color).toBe(primaryInk);
+    await expect(getComputedStyle(within(card).getByText("Net worth")).color).toBe(secondaryInk);
+    await expect(getComputedStyle(canvas.getByText("Up £1,250 on October 2026.")).color).toBe(
+      secondaryInk,
+    );
     await userEvent.click(canvas.getByRole("button", { name: "Done" }));
     await expect(args.onDone).toHaveBeenCalled();
   },
