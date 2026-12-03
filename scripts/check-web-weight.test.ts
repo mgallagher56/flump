@@ -296,10 +296,18 @@ describe("the committed baseline file", () => {
     }
   });
 
-  it("gives every route W1's budgets: 3 KB script and 6 KB CSS, gzipped", () => {
+  it("gives every route W1's budgets, 3 KB script and 6 KB CSS, plus the signed raises", () => {
     expect(W1_BUDGET).toEqual({ firstLoadJsGzip: 3072, cssGzip: 6144 });
+    // Raised by the coordinator on 3 Dec 2026 (PR 1023): the shared engine chunk grew 321 bytes
+    // with the Class 4 annual maximum, so +350 bytes of script on every route; the two Self
+    // Assessment routes also carry its explanatory line, +450. CSS unchanged.
+    const selfAssessment = ["routes/app.self-assessment", "routes/app.self-assessment_.$source"];
     for (const [id, entry] of Object.entries(committed.routes)) {
-      expect([id, entry.budget]).toEqual([id, W1_BUDGET]);
+      const raise = selfAssessment.includes(id) ? 450 : 350;
+      expect([id, entry.budget]).toEqual([
+        id,
+        { firstLoadJsGzip: W1_BUDGET.firstLoadJsGzip + raise, cssGzip: W1_BUDGET.cssGzip },
+      ]);
     }
   });
 });
