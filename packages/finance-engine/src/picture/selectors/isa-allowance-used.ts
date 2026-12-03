@@ -1,6 +1,7 @@
 import { type FigureWorking, formatWorkingPounds } from "../../figure-working.js";
 import { ISA_ACCOUNT_SUBTYPES } from "../../joint-share.js";
 import { getUkTaxYearRules, resolveUkTaxYear } from "../../uk-tax-year.js";
+import { UnsupportedUkTaxYearError } from "../../uk-tax-year-calendar.js";
 
 /** The account fields the ISA estimate reads. */
 export interface IsaAllowanceAccount {
@@ -51,6 +52,20 @@ export function isaAllowanceFor(asOf: Date = new Date()): number {
   return getUkTaxYearRules(resolveUkTaxYear(undefined, asOf)).isaAllowance;
 }
 
+/**
+ * The allowance for `asOf`, or null when the date is in a year with no rules (before the earliest
+ * supported year). With no saving there is nothing to cap, so the picture still builds, as it did
+ * before the working existed; a saving in such a year still throws, as `estimateIsaUsed` always did.
+ */
+function knownIsaAllowanceFor(asOf: Date): number | null {
+  try {
+    return isaAllowanceFor(asOf);
+  } catch (error) {
+    if (error instanceof UnsupportedUkTaxYearError) return null;
+    throw error;
+  }
+}
+
 const ISA_WORKING_NOTES = ["Lump sums, transfers and Junior ISAs are not counted."];
 
 /**
@@ -64,19 +79,22 @@ export function selectIsaAllowanceDetails(
   const monthly = accounts
     .filter((acc) => isAdultIsaAccount(acc))
     .reduce((sum, acc) => sum + (Number(acc.monthlyContribution) || 0), 0);
-  const allowance = isaAllowanceFor(today);
   if (!(monthly > 0)) {
+    const known = knownIsaAllowanceFor(today);
+    const allowanceText =
+      known === null ? "annual allowance" : `${formatWorkingPounds(known)} annual allowance`;
     return {
       used: null,
       working: {
         kind: "formula",
         figureLabel: "paid into ISAs this tax year",
-        sentence: `No regular monthly saving is set on your adult ISA accounts, so nothing is counted against the ${formatWorkingPounds(allowance)} annual allowance.`,
+        sentence: `No regular monthly saving is set on your adult ISA accounts, so nothing is counted against the ${allowanceText}.`,
         total: 0,
         notes: ISA_WORKING_NOTES,
       },
     };
   }
+  const allowance = isaAllowanceFor(today);
   const months = monthsIntoTaxYear(today);
   const raw = Math.round(monthly * months);
   const used = Math.min(allowance, raw);
