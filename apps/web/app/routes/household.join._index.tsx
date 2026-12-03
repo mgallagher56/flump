@@ -3,7 +3,7 @@ import {
   HouseholdInvitationPreviewResponse,
   HouseholdResponse,
 } from "@flump/api-contract";
-import { Button, Card, EmptyState, Heading, Illustration, PageBody } from "@repo/ui";
+import { Button, Card, EmptyState, Heading, PageBody } from "@repo/ui";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import {
   data,
@@ -185,7 +185,8 @@ export default function HouseholdJoinRoute() {
           description={copy.description}
           headingLevel="h1"
           id="household-join-outcome"
-          illustration={<Illustration scene="empty-accounts" size="sm" />}
+          orbs={false}
+          scene="empty-accounts"
           title={copy.title}
         />
       </PageBody>

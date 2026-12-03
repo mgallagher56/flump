@@ -18,7 +18,6 @@ import {
   CollapsibleDrawer,
   EmptyState,
   Icon,
-  Illustration,
   KpiCard,
   KpiStrip,
   PageBody,
@@ -317,7 +316,7 @@ const TaxSourceContainer: FC = () => {
             action={addButtons}
             description="Add income or an expense and it will appear here."
             headingLevel="h3"
-            illustration={<Illustration scene="empty-accounts" size="sm" />}
+            scene="empty-accounts"
             size="sm"
             title={`No records for ${taxYear}`}
           />

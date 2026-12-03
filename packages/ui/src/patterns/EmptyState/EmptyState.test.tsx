@@ -155,7 +155,7 @@ describe("EmptyState area document pictures and quiet corner orbs (A11)", () => 
     ["savings", "empty-savings"],
     ["debt", "empty-debt"],
     ["pension", "empty-pension"],
-    ["budget", "onboarding"],
+    ["budget", "feature-budget"],
   ] as const)(
     "renders the %s area document picture %s when inside OrbAreaProvider",
     (area, scene) => {
@@ -171,6 +171,74 @@ describe("EmptyState area document pictures and quiet corner orbs (A11)", () => 
       expect(svg?.getAttribute("aria-hidden")).toBe("true");
     },
   );
+
+  it.each(["pay", "mortgage", "settings", "onboarding", "other"] as const)(
+    "renders no automatic picture or orbs for %s without a dedicated picture",
+    (area) => {
+      const { container } = render(
+        <OrbAreaProvider value={area}>
+          <EmptyState title="Nothing yet" />
+        </OrbAreaProvider>,
+      );
+      expect(container.querySelector("#empty-state-illustration")).toBeNull();
+      expect(container.querySelectorAll("[data-orb-emphasis]")).toHaveLength(0);
+    },
+  );
+
+  it("omits automatic pictures and corner orbs at size sm", () => {
+    const { container, rerender } = render(
+      <OrbAreaProvider value="debt">
+        <EmptyState size="sm" title="Nothing yet" />
+      </OrbAreaProvider>,
+    );
+    expect(container.querySelector("#empty-state-illustration")).toBeNull();
+    expect(container.querySelectorAll("[data-orb-emphasis]")).toHaveLength(0);
+
+    rerender(
+      <OrbAreaProvider value="debt">
+        <EmptyState scene="empty-accounts" size="sm" title="Nothing yet" />
+      </OrbAreaProvider>,
+    );
+    expect(container.querySelector('svg[data-scene="empty-accounts"]')).not.toBeNull();
+    expect(container.querySelectorAll("[data-orb-emphasis]")).toHaveLength(0);
+  });
+
+  it("keys settle by area so pages sharing a scene settle independently", () => {
+    const first = render(
+      <OrbAreaProvider value="accounts">
+        <EmptyState scene="empty-accounts" title="Accounts" />
+      </OrbAreaProvider>,
+    );
+    expect(
+      first.container
+        .querySelector('svg[data-scene="empty-accounts"]')
+        ?.getAttribute("data-scene-settle"),
+    ).toBe("");
+    first.unmount();
+
+    const second = render(
+      <OrbAreaProvider value="pay">
+        <EmptyState scene="empty-accounts" title="Pay" />
+      </OrbAreaProvider>,
+    );
+    expect(
+      second.container
+        .querySelector('svg[data-scene="empty-accounts"]')
+        ?.getAttribute("data-scene-settle"),
+    ).toBe("");
+    second.unmount();
+
+    const repeat = render(
+      <OrbAreaProvider value="pay">
+        <EmptyState scene="empty-accounts" title="Pay" />
+      </OrbAreaProvider>,
+    );
+    expect(
+      repeat.container
+        .querySelector('svg[data-scene="empty-accounts"]')
+        ?.hasAttribute("data-scene-settle"),
+    ).toBe(false);
+  });
 
   it("settles the document picture once per visit and stays still on repeat or reduced motion", () => {
     const { container, unmount } = render(
