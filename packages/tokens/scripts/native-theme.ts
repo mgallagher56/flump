@@ -220,24 +220,13 @@ function nativeTextStyle(style: TextStyleValue) {
 const COLOR_MIX = /color-mix\([^()]*(?:\([^()]*\)[^()]*)*\)/g;
 const TRANSPARENT_MIX = /^color-mix\(in \w+, #([0-9a-f]{6}) ([\d.]+)%, transparent\)$/i;
 
-const FRACTIONAL_RGBA = /rgba\(([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+)\)/g;
-
 /**
  * Every `color-mix(in <space>, #rrggbb P%, transparent)` in a value as `rgba(r, g, b, P/100)`, for
  * the native output only: React Native cannot parse color-mix. Mixing a colour with transparent
  * keeps the colour and scales its alpha, in any space. Any other mix is an error, so a new form
- * cannot slip through. The web output keeps the color-mix as authored. An rgba with fractional
- * channels (an exact mix, such as primary.subtleHover) gets whole channels, as native expects.
+ * cannot slip through. The web output keeps the color-mix as authored.
  */
 export function toNativeColour(value: string): string {
-  return replaceMixes(value).replace(
-    FRACTIONAL_RGBA,
-    (_, r, g, b, a) =>
-      `rgba(${[r, g, b].map((c: string) => Math.round(Number(c))).join(", ")}, ${a})`,
-  );
-}
-
-function replaceMixes(value: string): string {
   return value.replace(COLOR_MIX, (mix) => {
     const [, hex, percent] = TRANSPARENT_MIX.exec(mix) ?? [];
     if (!hex || !percent) {
