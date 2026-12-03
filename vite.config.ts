@@ -1,12 +1,14 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
-import lint from "./.oxlintrc.json" with { type: "json" };
+import oxlintrc from "./.oxlintrc.json" with { type: "json" };
 import { COUNTED_ROOTS } from "./scripts/lib/explicit-any";
 import { RATCHET_ENV, ratchetOverride } from "./scripts/lib/lint-ratchet";
+import { typedOxlintrc } from "./scripts/lib/oxlintrc";
 
 // `FLUMP_LINT_RATCHET=1` is set only by the ratchet checks (scripts/check-lint-ratchet.ts and
 // scripts/backend-laws/check-explicit-any.ts): it leaves the ratcheted rules on so they can count.
 const ratchet = process.env[RATCHET_ENV] === "1";
+const lint = typedOxlintrc(oxlintrc);
 
 // Vite+ (Vite+ migration, 3 Dec 2026): Oxfmt formats, Oxlint lints, Turbo still runs the tasks.
 // The lint rules live in .oxlintrc.json (the Biome rule table in docs/audit/plans maps each one).
@@ -38,7 +40,15 @@ export default defineConfig({
   lint: {
     extends: [cloudflare],
     env: cloudflare.env,
-    ignorePatterns: cloudflare.ignorePatterns,
+    // Templates for other places, which cannot be linted or type-checked where they sit
+    // (coordinator signatures, 3 Dec 2026): the new-component skill's placeholders (`__Name__`),
+    // whose imports resolve only once copied into a package (R3), and the deep-modules skill's
+    // dependency-cruiser config, whose type import names a package this repo does not install.
+    ignorePatterns: [
+      ...cloudflare.ignorePatterns,
+      ".claude/skills/new-component/templates/**",
+      ".agents/skills/setup-ts-deep-modules/dependency-cruiser.config.cjs",
+    ],
     ...lint,
     overrides: [
       ...lint.overrides,

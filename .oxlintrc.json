@@ -566,7 +566,8 @@
         "jest/no-duplicate-hooks": "error",
         "jest/no-export": "error",
         "jest/no-identical-title": "warn",
-        "jest/no-focused-tests": "warn"
+        "jest/no-focused-tests": "warn",
+        "eslint/no-template-curly-in-string": "off"
       }
     },
     {
