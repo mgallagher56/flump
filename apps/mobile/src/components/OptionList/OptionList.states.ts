@@ -46,4 +46,15 @@ export const optionListStates = {
     disabled: true,
     onChange: noop,
   },
+  /** Segmented: the mortgage page's property type, web's segmented tabs. */
+  segmented: {
+    label: "Property type",
+    options: [
+      { value: "residential", label: "Residential" },
+      { value: "btl", label: "Buy to let" },
+    ],
+    value: "residential",
+    variant: "segmented",
+    onChange: noop,
+  },
 } satisfies Record<string, OptionListProps<string>>;

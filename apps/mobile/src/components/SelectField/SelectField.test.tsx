@@ -204,3 +204,19 @@ describe("SelectField", () => {
     await expectHoldsAtDoubleText(<SelectField {...props} />);
   });
 });
+
+// inputInset, copied from native.generated.ts (W1 elevation.ts, app redesign 2.8).
+const INPUT_INSET = {
+  light: "inset 0 1px 2px 0 rgba(15, 42, 42, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.48)",
+  dark: "inset 0 1px 2px 0 rgba(0, 0, 0, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06)",
+} as const;
+
+describe("SelectField depth", () => {
+  it.each(["light", "dark"] as const)(
+    "%s: the row is pressed in with the inputInset shadow",
+    async (scheme) => {
+      await render(renderSelect({}, scheme).ui);
+      expect(StyleSheet.flatten(row().props.style).boxShadow).toBe(INPUT_INSET[scheme]);
+    },
+  );
+});

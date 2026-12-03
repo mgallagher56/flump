@@ -25,14 +25,21 @@ export interface OptionListProps<T extends string> {
   busy?: boolean;
   /** Nothing can be saved now (offline): every option is off, the choice shown as it was. */
   disabled?: boolean;
+  /**
+   * `list` (default): a radio row per option. `segmented`: the options side by side in a sunken
+   * track with the chosen one raised, web's segmented `Tabs` look (spec 2.6) with the same radio
+   * roles, for a short choice that switches the page's view (Residential and Buy to let).
+   */
+  variant?: "list" | "segmented";
   /** Each option's test id is `<testID>-<value>`. */
   testID?: string;
 }
 
 /**
- * One choice from a short list, as a radio group: each option a row at least 48 high with its
- * state and its place in the list. It changes nothing itself: the caller saves and passes the
- * saved value back.
+ * One choice from a short list, as a radio group: each option at least 48 high with its state and
+ * its place in the list, as a row with a radio mark (the chosen mark raised with web's
+ * `radioChecked` depth) or as a segment of a sunken track. It changes nothing itself: the caller
+ * saves and passes the saved value back.
  */
 export function OptionList<T extends string>({
   label,
@@ -42,10 +49,12 @@ export function OptionList<T extends string>({
   onChange,
   busy = false,
   disabled = false,
+  variant = "list",
   testID,
 }: OptionListProps<T>) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const segmented = variant === "segmented";
   return (
     <View
       accessibilityRole="radiogroup"
@@ -59,38 +68,55 @@ export function OptionList<T extends string>({
           {hint}
         </Text>
       ) : null}
-      {options.map((option, index) => {
-        const chosen = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="radio"
-            accessibilityLabel={option.label}
-            accessibilityHint={tabPosition(index + 1, options.length)}
-            accessibilityState={{ checked: chosen }}
-            busy={busy}
-            disabled={disabled}
-            testID={testID ? `${testID}-${option.value}` : undefined}
-            // Press feedback as the Button's: iOS dims, Android draws a ripple.
-            android_ripple={{ color: theme.colors["surface.subtle"] }}
-            style={({ pressed }) => [styles.option, pressedStyle(pressed, Platform.OS)]}
-            onPress={() => {
-              if (!chosen && !disabled) onChange(option.value);
-            }}
-          >
-            <View
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={[styles.ring, chosen ? styles.ringChosen : null]}
+      <View
+        testID={testID ? `${testID}-track` : undefined}
+        style={segmented ? styles.track : styles.rows}
+      >
+        {options.map((option, index) => {
+          const chosen = option.value === value;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="radio"
+              accessibilityLabel={option.label}
+              accessibilityHint={tabPosition(index + 1, options.length)}
+              accessibilityState={{ checked: chosen }}
+              busy={busy}
+              disabled={disabled}
+              testID={testID ? `${testID}-${option.value}` : undefined}
+              // Press feedback as the Button's: iOS dims, Android draws a ripple.
+              android_ripple={{ color: theme.colors["surface.subtle"] }}
+              style={({ pressed }) => [
+                segmented ? styles.segment : styles.option,
+                segmented && chosen ? styles.segmentChosen : null,
+                pressedStyle(pressed, Platform.OS),
+              ]}
+              onPress={() => {
+                if (!chosen && !disabled) onChange(option.value);
+              }}
             >
-              {chosen ? <View testID={`option-dot-${option.value}`} style={styles.dot} /> : null}
-            </View>
-            <Text style={styles.label} color={disabled ? "muted" : "primary"}>
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+              {segmented ? null : (
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  testID={`option-ring-${option.value}`}
+                  style={[styles.ring, chosen ? styles.ringChosen : null]}
+                >
+                  {chosen ? (
+                    <View testID={`option-dot-${option.value}`} style={styles.dot} />
+                  ) : null}
+                </View>
+              )}
+              <Text
+                style={segmented ? styles.segmentLabel : styles.label}
+                color={disabled ? "muted" : segmented && !chosen ? "muted" : "primary"}
+              >
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
