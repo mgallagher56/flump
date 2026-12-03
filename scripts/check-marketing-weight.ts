@@ -99,8 +99,20 @@ function allFiles(dir: string, prefix = ""): Array<string> {
 
 const allJs = (dir: string) => allFiles(dir).filter((rel) => /\.m?js$/.test(rel));
 
-/** Vite's content hash in an emitted file name (`[name]-[hash].[ext]`). */
-const CONTENT_HASH = /^[\w-]{8}$/;
+/** The characters of Vite's content hash in an emitted file name (`[name]-[hash].[ext]`). */
+const HASH_CHARACTERS = new Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-");
+/** Eight characters, each a word character or a hyphen. */
+function isContentHash(text: string): boolean {
+  if (text.length !== 8) {
+    return false;
+  }
+  for (const character of text) {
+    if (!HASH_CHARACTERS.has(character)) {
+      return false;
+    }
+  }
+  return true;
+}
 /** An emitted file name with a hash, when the build gives no chunk name for it. */
 const HASHED_FILE = /^(.+)-([\w-]{8})(\.[a-z\d]+)$/i;
 const TEXT_FILE = /\.(?:m?js|css)$/;
@@ -109,7 +121,7 @@ const TEXT_FILE = /\.(?:m?js|css)$/;
 function placeholderName(file: string, name: string): string | undefined {
   const ext = extname(file);
   const hash = file.slice(name.length + 1, file.length - ext.length);
-  return file.startsWith(`${name}-`) && CONTENT_HASH.test(hash)
+  return file.startsWith(`${name}-`) && isContentHash(hash)
     ? `${name}-${"_".repeat(hash.length)}${ext}`
     : undefined;
 }

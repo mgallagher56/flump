@@ -25,11 +25,11 @@ function resolve(value: string): string {
     return value;
   }
   const scale = (colors as Record<string, Record<string, { value: string }>>)[name];
-  const token = scale?.[step];
-  if (token === undefined) {
+  const colour = scale?.[step];
+  if (colour === undefined) {
     throw new Error(`no colour token ${name}.${step}`);
   }
-  return token.value;
+  return colour.value;
 }
 
 describe("VisuallyHidden Primitive", () => {
