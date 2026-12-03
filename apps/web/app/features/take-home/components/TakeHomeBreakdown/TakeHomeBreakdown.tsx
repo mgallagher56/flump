@@ -1,4 +1,4 @@
-import { monthlyPayParts, type PayFigures, type PayPartKey } from "@flump/finance-engine";
+import type { MonthlyPayParts, PayPartKey } from "@flump/finance-engine";
 import { CollapsibleDrawer, Money, Table, TBody, Td, THead, Th, Tr, useTableSort } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { cardBody, drawerBody, takeHomeRow } from "./TakeHomeBreakdown.styles";
@@ -12,7 +12,12 @@ export const PAY_PART_LABELS: Record<PayPartKey, string> = {
   takeHome: "Take-home pay",
 };
 
-export interface TakeHomeBreakdownProps extends PayFigures {
+export interface TakeHomeBreakdownProps {
+  /**
+   * The engine's monthly parts (`selectTakeHome`'s `monthlyParts`), from the same call as the
+   * cards and workings (Law 16). Nothing is worked out here.
+   */
+  parts: MonthlyPayParts;
   /** Extra content for the quiet "Show details" disclosure, under the table. */
   details?: ReactNode;
 }
@@ -29,8 +34,7 @@ const TABLE_ORDER: readonly PayPartKey[] = [
  * Every part of the pay, a month, behind one quiet "Show details" disclosure under the KPI strip.
  * The strip already splits the monthly pay, so nothing here is shown until it is opened.
  */
-export const TakeHomeBreakdown: FC<TakeHomeBreakdownProps> = ({ details, ...figures }) => {
-  const parts = monthlyPayParts(figures);
+export const TakeHomeBreakdown: FC<TakeHomeBreakdownProps> = ({ details, parts }) => {
   const rows = TABLE_ORDER.filter((k) => k === "takeHome" || parts[k] > 0);
   // Sorting only: five rows at most, in the order pay is taken, so no filter.
   const { sortedRows, getSortProps } = useTableSort({

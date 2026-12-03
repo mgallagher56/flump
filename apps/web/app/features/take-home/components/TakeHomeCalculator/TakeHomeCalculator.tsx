@@ -252,7 +252,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   const shareNotTakenHome = salary > 0 ? (salary - v.annual) / salary : 0;
   const payAfterPension = Math.max(0, salary - v.pension);
   // The engine's own monthly parts and card totals, from the same call as the workings (Law 16):
-  // nothing is re-worked or added up here.
+  // nothing is re-worked or added up here, pay before tax and the details table included.
   const parts = v.monthlyParts;
   const taxAndNi = v.workings.secondCard.total ?? null;
   const pensionAndLoan = v.workings.thirdCard.total ?? 0;
@@ -281,7 +281,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       key="pay-before-tax"
       label="Monthly pay before tax"
       subtext="Your saved salary, a month"
-      value={Math.round(salary / 12)}
+      value={v.workings.payBeforeTax.total ?? null}
       valueFormat={{ fractionDigits: 0 }}
       working={v.workings.payBeforeTax}
     />
@@ -373,15 +373,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
           the hero, so the strip explains itself. */}
       <KpiStrip items={[payBeforeTaxCard, secondCard, thirdCard]} />
 
-      <TakeHomeBreakdown
-        details={details}
-        incomeTax={v.incomeTax}
-        nationalInsurance={v.nationalInsurance}
-        pension={v.pension}
-        salary={salary}
-        studentLoan={v.studentLoan}
-        takeHome={v.annual}
-      />
+      <TakeHomeBreakdown details={details} parts={parts} />
 
       <ScenarioZone
         announcement={

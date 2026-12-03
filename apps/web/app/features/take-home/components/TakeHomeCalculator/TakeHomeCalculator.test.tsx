@@ -1,3 +1,4 @@
+import * as financeEngine from "@flump/finance-engine";
 import { findFigures } from "@repo/ui/testing";
 import { fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
@@ -9,6 +10,12 @@ import { TakeHomeCalculator } from "./TakeHomeCalculator";
 
 // The real router: the saved profile is the root loader's (audit slice 8), and links render as links.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
+
+// A pass-through, so a test can stand in for the engine's result and prove the page reads it.
+vi.mock("@flump/finance-engine", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@flump/finance-engine")>();
+  return { ...actual, selectTakeHome: vi.fn(actual.selectTakeHome) };
+});
 
 const scenarioSpy = vi.hoisted(() => vi.fn());
 vi.mock("../NextPoundExplorer", async (importOriginal) => {
@@ -103,6 +110,42 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     expect(hero(container)?.textContent).toContain("£2,579");
     fireEvent.click(getByRole("button", { name: "How tax and National Insurance is worked out" }));
     expect((await findByRole("dialog")).textContent).toMatch(/=\s*equals\s+£651 a month\./);
+  });
+
+  test("pay before tax and the details table read the engine's result, never work it out again (Law 16)", async () => {
+    // Stand-in values the page could only show by reading them from the engine's result.
+    const actual =
+      await vi.importActual<typeof import("@flump/finance-engine")>("@flump/finance-engine");
+    vi.mocked(financeEngine.selectTakeHome).mockImplementation((...args) => {
+      const real = actual.selectTakeHome(...args);
+      if (real.status !== "known" || real.value.basis !== "worked-out") return real;
+      return {
+        ...real,
+        value: {
+          ...real.value,
+          monthlyParts: { ...real.value.monthlyParts, nationalInsurance: 777 },
+          workings: {
+            ...real.value.workings,
+            payBeforeTax: { ...real.value.workings.payBeforeTax, total: 2999 },
+          },
+        },
+      };
+    });
+    try {
+      const { container, getByRole } = customRender(
+        <TakeHomeCalculator initialSalary={32000} onApplyIncrease={vi.fn()} />,
+        withProfile(),
+      );
+      const values = [...container.querySelectorAll("[data-kpi-value]")].map(
+        (el) => el.textContent,
+      );
+      expect(values[0]).toBe("£2,999");
+      fireEvent.click(getByRole("button", { name: "Show details" }));
+      const table = getByRole("table", { name: "Where your pay goes each month" });
+      expect(table.textContent).toContain("£777");
+    } finally {
+      vi.mocked(financeEngine.selectTakeHome).mockImplementation(actual.selectTakeHome);
+    }
   });
 
   test("includes the saved student loan in the third KPI and as its own row", () => {
