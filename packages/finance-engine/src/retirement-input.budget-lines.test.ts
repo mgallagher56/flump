@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import type { RawAccount } from "./portfolio.js";
 import { calculateTargetFromBudgetLines } from "./retirement.js";

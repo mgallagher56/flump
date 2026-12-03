@@ -1,6 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AUDIT_TOOL_NAME, primitiveAuditName, scopesUsedFor, withPrimitiveAudit } from "./audit.js";
 import { RAW_INPUT_AUDIT_NAME } from "./auth/scopes.js";
 import type { VerifiedToken } from "./auth/token-verifier.js";

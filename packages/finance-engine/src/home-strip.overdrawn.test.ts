@@ -9,7 +9,7 @@
  * path (the picture's `consumerDebtTotal` into `selectHomeStrip`) and mobile's
  * (`selectHomeStripFromRows`) give the same card.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { selectAccountGroups } from "./account-balance.js";
 import { selectHomeStrip, selectHomeStripFromRows } from "./home-strip.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { NetWorthBasisLine, type NetWorthBasisLineProps } from "./NetWorthBasisLine";
 
 // The shared setup renders Link as bare text; these tests check the real link targets.

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { calculateTaxTrapRelief } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { formatTrapRate, getKnownTrapRegion, getTaxTrapCopy } from "./taxTrapCopy";
 
 describe("taxTrapCopy", () => {

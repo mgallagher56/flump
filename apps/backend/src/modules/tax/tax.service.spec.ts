@@ -1,6 +1,6 @@
 import { decryptReceiptData, encryptReceiptData, isEncryptedToken } from "@flump/banking/server";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
 import { annualRecordEndDate, MAX_BULK_TAX_RECORDS, TaxService } from "./tax.service";
 

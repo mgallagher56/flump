@@ -1,6 +1,6 @@
 import type { BetaMemberDto } from "@flump/api-contract";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { MemberList } from "./MemberList";
 
 const MEMBERS: BetaMemberDto[] = [

@@ -1,7 +1,7 @@
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH } from "@flump/api-contract";
 import { BUDGET_ACCOUNT_LINK_CATEGORY } from "@flump/finance-engine";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { LINK_KIND_UNIQUE_INDEX } from "../../migrations/AddBudgetEntryLinkKind1795440000000";
 import {
   LINK_ACCOUNT_FOREIGN_KEY,

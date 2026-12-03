@@ -1,6 +1,6 @@
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "@flump/api-contract";
 import { BadRequestException, Logger, ServiceUnavailableException } from "@nestjs/common";
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite-plus/test";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { at } from "../../testing/must";
 import { DATA_LOCK_STATEMENT } from "../privacy/user-data-lock";

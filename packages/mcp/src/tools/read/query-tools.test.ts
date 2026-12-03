@@ -5,7 +5,7 @@ import {
   type ProfileFacts,
   type TaxRecord,
 } from "@flump/finance-engine";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../../auth/token-verifier.js";
 import { collectToolOutputViolations } from "../../policy/output-policy.js";
 import { inMemoryQueries } from "../../provider/in-memory.js";

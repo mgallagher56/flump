@@ -4,7 +4,7 @@
  * Contrast for the materials is in the shared matrix (contrast.ts, MC3).
  */
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { parseColor, type Rgb } from "./contrast.js";
 import {
   durations,

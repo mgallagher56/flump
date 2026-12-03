@@ -1,7 +1,7 @@
 import { BackendError } from "@flump/api-client";
 import { UpsertSnapshotResponse } from "@flump/api-contract";
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const apiFetch = vi.fn();
 const toast = vi.fn();

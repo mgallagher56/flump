@@ -1,5 +1,5 @@
 import { BadRequestException, PreconditionFailedException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { RetirementController } from "./retirement.controller";
 import { RetirementService } from "./retirement.service";

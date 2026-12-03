@@ -3,7 +3,7 @@
  * A fixed seed keeps CI deterministic.
  */
 import fc from "fast-check";
-import { describe, it } from "vitest";
+import { describe, it } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { PortfolioSnapshot, type RawAccount } from "./portfolio.js";
 import { type SnapshotRow, selectNetWorthSeries } from "./snapshots.js";

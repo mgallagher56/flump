@@ -1,6 +1,6 @@
 import { compareAvalancheAndSnowball, type DebtItem } from "@flump/finance-engine";
 import { fireEvent, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import { monthLabel, PayExtraTool, type PayExtraToolProps } from "./PayExtraTool";
 

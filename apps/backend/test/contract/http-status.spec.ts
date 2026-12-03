@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { allRoutes, findRoute, successStatusOf } from "@flump/api-contract";
 import { RequestMethod } from "@nestjs/common";
 import { HTTP_CODE_METADATA, METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { AppModule } from "../../src/app.module";
 import { moduleControllers } from "../../src/testing/module-controllers";
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { checkInDateForMonth, isCheckInDue, nextCheckInDate } from "./check-in-day.js";
 
 // Every case passes `today` explicitly, so nothing here reads the real clock.

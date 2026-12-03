@@ -1,6 +1,6 @@
 // @vitest-environment node
 import type { Request, Response } from "express";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { rateLimit } from "./rateLimit";
 
 function run(handler: ReturnType<typeof rateLimit>, ip: string | undefined) {

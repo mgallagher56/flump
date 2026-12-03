@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { SavingsPensionPreview } from "./SavingsPensionPreview";
 
 // Worked by hand from the sample households (packages/finance-engine/src/sample-households.ts and

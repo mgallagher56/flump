@@ -5,7 +5,7 @@
  * (PLAN.md, BE-08) adds fast-check here alongside the existing seeded sweeps.
  */
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   getRecordAnnualTotalForTaxYear,
   getTaxYearForRecordDate,

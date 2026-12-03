@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { getTaxFeatureVerification } from "./tax-year-verification.js";
 import { selectUkWhatIfVectors, type UkWhatIfVector } from "./test-vectors/uk-whatif.vectors.js";
 import { SUPPORTED_UK_TAX_YEARS, type UkStudentLoanPlan, type UkTaxRegion } from "./types.js";

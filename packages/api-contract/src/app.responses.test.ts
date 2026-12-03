@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { HealthResponse, ReadinessResponse } from "./domains/app.js";
 import { checkAgainst } from "./validate.js";
 

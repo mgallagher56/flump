@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as entry from "./accounts-entry.js";
 
 /** Every module a file reaches through value imports and re-exports (type-only ones are erased). */

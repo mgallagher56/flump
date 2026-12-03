@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { manyRecords, taxRecordsFixture } from "../../__fixtures__/taxRecords";
 import { TAX_RECORDS_PAGE_SIZE, TaxRecordsTable } from "./TaxRecordsTable";
 

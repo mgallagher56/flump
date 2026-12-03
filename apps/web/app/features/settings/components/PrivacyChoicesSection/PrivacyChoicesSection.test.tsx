@@ -1,6 +1,6 @@
 import { OPTIONAL_STORAGE_KEY, STORAGE_PREFERENCE_LABEL } from "@repo/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { PrivacyChoicesSection } from "./PrivacyChoicesSection";
 
 vi.mock("react-router", () => ({

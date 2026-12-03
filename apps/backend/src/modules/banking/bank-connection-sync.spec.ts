@@ -1,7 +1,7 @@
 import { createCipheriv, createHash, randomBytes } from "node:crypto";
 import { BankAuthExpiredError, BankSyncOrchestrator } from "@flump/banking/server";
 import type { DataSource } from "typeorm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BankConnection } from "../../entities/bank-connection.entity";
 import {
   accessTokenAad,

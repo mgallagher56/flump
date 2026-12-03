@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; the loader needs the real exports.
 vi.mock("react-router", async () => await vi.importActual("react-router"));

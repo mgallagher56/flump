@@ -1,5 +1,5 @@
 import type { QueryRunner } from "typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   AddProfileCheckInDay1795400000000,
   CHECK_IN_DAY_CONSTRAINT,

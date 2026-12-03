@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { ADVICE_PATTERNS, findAdviceHits } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 /**
  * Claims regression guard (E7 T14, marketing only). Each phrase maps to a row in

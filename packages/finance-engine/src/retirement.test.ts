@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { findAdviceHits } from "./compliance/advice-lexicon.js";
 import {
   calculateEvenRealDrawdown,

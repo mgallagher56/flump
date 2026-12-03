@@ -1,5 +1,5 @@
 import { ACCOUNT_EXPORT_SECTIONS } from "@flump/api-contract";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { EXPORT_SECTION_KIND } from "./account-export.service";
 import { USER_DATA_REGISTRY } from "./user-data-registry";
 

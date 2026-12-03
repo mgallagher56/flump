@@ -1,7 +1,7 @@
 import { cleanup, waitFor } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 import type { ReactNode } from "react";
-import { beforeEach, vi } from "vitest";
+import { beforeEach, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import AddEditAccountsDialogBtn from "./AddEditAccountsDialog";
 

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { TOOL_SLUGS } from "../toolCatalog";
 import { getToolGuide, TOOL_GUIDES } from "../toolGuides";
 import { ToolGuide } from "./ToolGuide";

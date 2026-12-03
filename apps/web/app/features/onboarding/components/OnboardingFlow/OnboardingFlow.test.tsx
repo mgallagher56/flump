@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { MISSING_GROSS_ERROR, MISSING_REGION_ERROR } from "../IncomeStep";
 import { OnboardingFlow } from "./OnboardingFlow";
 import { onboardingFlowRecipe } from "./OnboardingFlow.styles";

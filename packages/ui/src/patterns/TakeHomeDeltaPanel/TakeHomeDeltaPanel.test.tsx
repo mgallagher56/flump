@@ -1,6 +1,6 @@
 import { ADVICE_PATTERNS } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { allCopyStrings, chartSummary, DELTA_PANEL_COPY, thresholdLabel } from "./copy";
 import { TakeHomeDeltaPanel, type TakeHomeDeltaPanelProps } from "./TakeHomeDeltaPanel";
 

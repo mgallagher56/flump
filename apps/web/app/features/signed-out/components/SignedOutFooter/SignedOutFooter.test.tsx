@@ -1,7 +1,7 @@
 import { companyLine } from "@flump/business-details";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { SUPPORT_EMAIL } from "~/utils/support";
 import { SignedOutFooter } from "./SignedOutFooter";
 

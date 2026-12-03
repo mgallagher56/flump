@@ -12,7 +12,7 @@ import {
 } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import {

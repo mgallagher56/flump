@@ -15,7 +15,7 @@ import {
   UnsupportedMediaTypeException,
 } from "@nestjs/common";
 import { QueryFailedError } from "typeorm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { reportException } from "../observability/report";
 import { rejectRateLimited } from "../security/rate-limit.http";
 import {

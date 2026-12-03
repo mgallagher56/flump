@@ -1,6 +1,6 @@
 import type { CreateAccountRequest } from "@flump/api-contract";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { createInMemoryRepository, fakeListQueryBuilder } from "../../testing/in-memory-repository";
 import { withManager } from "../../testing/with-manager";

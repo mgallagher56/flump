@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { Logger } from "@nestjs/common";
 import { DataSource, type DataSourceOptions } from "typeorm";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import {
   DROPPED_PROFILE_COLUMNS,

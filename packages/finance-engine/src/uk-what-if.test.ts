@@ -10,7 +10,7 @@
  *   above). High Income Child Benefit Charge from 60,000 to 80,000 of adjusted net income (GOV.UK
  *   "High Income Child Benefit Charge", from 6 April 2024).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { UkIncomeScenario } from "./uk-take-home.js";
 import { getUkIncomeThresholds } from "./uk-tax-thresholds.js";
 import { getUkTaxYearRules } from "./uk-tax-year.js";

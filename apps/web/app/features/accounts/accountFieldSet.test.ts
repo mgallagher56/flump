@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { accountFieldSet, changedFields } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 describe("accountFieldSet", () => {
   it("gives a credit card a rate, a minimum payment, the credit fields and joint ownership", () => {

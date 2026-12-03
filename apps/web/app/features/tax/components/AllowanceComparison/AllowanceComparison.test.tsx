@@ -4,7 +4,7 @@ import {
   type TaxRecordFields,
 } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { AllowanceComparison } from "./AllowanceComparison";
 
 const selfEmployed = (grossIncome: number, recordedExpenses: number) =>

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { BackendError } from "~/services/backend-error";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));

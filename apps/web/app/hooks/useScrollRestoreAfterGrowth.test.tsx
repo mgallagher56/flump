@@ -6,7 +6,7 @@ import {
   RouterProvider,
   useNavigate,
 } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useScrollRestoreAfterGrowth } from "./useScrollRestoreAfterGrowth";
 
 /** A fake document scroller: the browser clamps any offset to the page's current height. */

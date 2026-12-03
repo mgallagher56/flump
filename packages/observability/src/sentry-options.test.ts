@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { assertSafeOptions, PRIVATE_DATA_COLLECTION } from "./sentry-options.js";
 
 const safe = {

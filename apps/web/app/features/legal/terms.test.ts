@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isUpcoming, longDate, safeNext, type TermsStatus, termsAsk, termsHeading } from "./terms";
 
 const page = (version: string, changed = false) => ({

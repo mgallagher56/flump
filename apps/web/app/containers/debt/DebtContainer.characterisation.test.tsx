@@ -1,6 +1,6 @@
 import { formatPayoffDuration, interestInFirstYear } from "@flump/finance-engine";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { buildDebtInputs } from "~/features/debt/utils/debtInputs";
 import type { BudgetEntry } from "~/types/budget";
 import { buildWorkspacePicture } from "~/utils/financialPicture";

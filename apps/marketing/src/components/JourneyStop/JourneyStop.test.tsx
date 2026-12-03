@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import type { useGsapMoment } from "../../motion/useGsapMoment";
 import { STOP_ARRIVE_EVENT } from "../HomeStopControl";

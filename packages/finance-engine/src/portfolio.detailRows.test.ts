@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
 
 /** Rows arrive from the database and from the web as loosely typed values. */

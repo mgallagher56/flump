@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { assertProductionEnv } from "./requiredEnv";
 
 describe("assertProductionEnv without NODE_ENV", () => {

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { sentrySourceMaps, sentryUploadConfigured } from "./sentrySourceMaps";
 
 const FULL = { SENTRY_AUTH_TOKEN: "sntrys_test", SENTRY_ORG: "flump", SENTRY_PROJECT: "web" };

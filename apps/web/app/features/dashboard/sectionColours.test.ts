@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { ICON_TILE_DOMAIN_TONE } from "@repo/ui";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { SECTION_COLOURS, SECTION_TILE_TONE } from "./sectionColours";
 import { SECTION_PRIORITY } from "./sectionOrder";
 

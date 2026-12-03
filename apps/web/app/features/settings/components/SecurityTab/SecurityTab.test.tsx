@@ -1,7 +1,7 @@
 import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SecurityTab } from "./SecurityTab";
 
 // The admin section renders a router link; the global setup stubs parts of react-router.

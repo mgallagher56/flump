@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { redactAccountNumbers, scrubInstitutionNames } from "./anonymise.js";
 
 describe("scrubInstitutionNames maps every listed look-alike letter to Latin", () => {

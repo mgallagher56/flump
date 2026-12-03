@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { BRAND_BOOK_FILE, brandBookRouter, stampScriptNonce } from "./brandBook";
 import { copyBrandBook } from "./copyBrandBook";
 import { buildSitemap, canonicalPath } from "./sitemap";

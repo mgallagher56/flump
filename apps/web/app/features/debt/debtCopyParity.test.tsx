@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { PayExtraOutcome } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ESTIMATE_EXPLAIN, PROMO_REVERT_ASSUMED_LINE } from "./components/DebtSummary/DebtSummary";
 
 /**

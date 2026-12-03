@@ -1,7 +1,7 @@
 import { SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
 import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { chart } from "../DrawnLineChart/DrawnLineChart.styles";
 import type { JourneyStopKey } from "../JourneyStop/journeyStops";
 import { panel } from "../Payslip/Payslip.styles";

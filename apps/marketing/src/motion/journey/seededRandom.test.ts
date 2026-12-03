@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { mulberry32, SCENE_SEEDS } from "./seededRandom";
 
 const take = (seed: number, n: number) => {

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { nearDataAxis } from "./yAxisTicks";
 
 // niceStep (from @repo/ui) rounds a raw step up to 1, 2, 2.5, 5 or 10 times a power of ten.

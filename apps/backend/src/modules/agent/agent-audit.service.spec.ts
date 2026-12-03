@@ -1,6 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import type { Repository } from "typeorm";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { decodeCursor, encodeCursor, type KeyColumn } from "../../contract/pagination";
 import type { AgentAuditEvent } from "../../entities/agent-audit-event.entity";
 import { AgentAuditService } from "./agent-audit.service";

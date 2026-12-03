@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { taxRecord } from "./picture/__fixtures__/builders.js";
 import type { TaxRecord } from "./tax-calculator.js";
 import {

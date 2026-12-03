@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 describe("migration file names", () => {
   it("end in their 13-digit timestamp, otherwise the migrations glob ignores them", () => {

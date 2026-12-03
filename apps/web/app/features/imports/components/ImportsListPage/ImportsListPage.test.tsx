@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { BATCH_LIST, STAGED_BATCH } from "../../fixtures";
 import { ImportsListPage } from "./ImportsListPage";
 

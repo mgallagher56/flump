@@ -1,6 +1,6 @@
 // @vitest-environment node
 // happy-dom drops Set-Cookie on Headers and Response, so use the native Node classes.
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { applyRefreshedCookies } from "~/security/session-cookies.server";
 import { getAuthSession, requireAccessToken } from "./auth.server";
 

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import express from "express";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { listen, resolvePort } from "./listen";
 
 describe("resolvePort bounds", () => {

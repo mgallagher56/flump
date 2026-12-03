@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { selectNetWorthChange } from "./net-worth-change.js";
 
 const rec = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { assertEnvelopeClean, runEnvelopeScenario } from "../support/sentry-envelope";
 
 describe("Sentry envelope (real SDK, local sink)", () => {

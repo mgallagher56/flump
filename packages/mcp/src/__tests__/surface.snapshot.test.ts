@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { connectTestClient, detectDefaultLeaks, type TestHarness } from "../testing/client.js";
 import { emptyUser, mortgageAndIsa, renterWithUnknownAprCard } from "../testing/personas.js";
 import { MINIMAL_TOOL_ARGS } from "../testing/tool-args.js";

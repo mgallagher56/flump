@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { DEV_CORS_ORIGINS, resolveCorsOrigins } from "./cors.config";
 
 describe("resolveCorsOrigins", () => {

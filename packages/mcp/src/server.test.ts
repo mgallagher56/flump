@@ -1,6 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { type CreateMcpServerOptions, createFlumpMcpServer } from "./server.js";
 import { TEST_TOKEN } from "./testing/client.js";
 import { createFakeProvider } from "./testing/fake-provider.js";

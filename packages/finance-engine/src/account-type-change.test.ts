@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   DEBT_ACCOUNT_TYPES,
   OVERDRAWABLE_ACCOUNT_TYPES,

@@ -1,6 +1,6 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mockNavigate = vi.hoisted(() => vi.fn());
 const mockSubmit = vi.hoisted(() => vi.fn());

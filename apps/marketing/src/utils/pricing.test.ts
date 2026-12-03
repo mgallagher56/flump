@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { BUSINESS_DETAILS, formatPrice } from "@flump/business-details";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { PRICE_NOT_SET, PRICING, pricingFrom } from "./pricing";
 
 describe("PRICING (E16 D10 b)", () => {

@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { AccountExportDocument } from "@flump/api-contract";
 import { In } from "typeorm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Account } from "../../src/entities/account.entity";
 import { BudgetEntry } from "../../src/entities/budget-entry.entity";
 import { TaxRecord } from "../../src/entities/tax-record.entity";

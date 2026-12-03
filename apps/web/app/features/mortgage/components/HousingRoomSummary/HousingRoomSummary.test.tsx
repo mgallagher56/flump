@@ -1,6 +1,6 @@
 import { figureKnown, figureUnknown, type HousingRoom } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { HousingRoomSummary } from "./HousingRoomSummary";
 
 const knownRoomValue: HousingRoom = {

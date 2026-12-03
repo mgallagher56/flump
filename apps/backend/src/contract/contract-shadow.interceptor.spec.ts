@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { randomUUID } from "node:crypto";
 import { Logger } from "@nestjs/common";
 import { of } from "rxjs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { UserProfile } from "../entities/user-profile.entity";
 import { formatProfileRow, PROFILE_UPDATE_DEFAULTS } from "../modules/profile/profile-view";
 import { at } from "../testing/must";

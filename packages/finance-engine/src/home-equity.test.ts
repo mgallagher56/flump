@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { estimateHomeEquity, isResidentialHomeAccount, pickHomeProperty } from "./home-equity.js";
 
 describe("estimateHomeEquity", () => {

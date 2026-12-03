@@ -11,7 +11,7 @@ import { TaxRatesStatusBanner, type TaxRatesStatusBannerProps } from "@repo/ui";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   ADD_AN_ESTIMATE,
   CHANGE_WHAT_COUNTS,

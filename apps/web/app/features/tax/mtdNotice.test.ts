@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { checkMtdQualifyingIncome, type TaxRecordFields } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { mtdNoticeCopy, mtdNoticePosition } from "./mtdNotice";
 
 const record = (fields: Partial<TaxRecordFields>): TaxRecordFields => ({

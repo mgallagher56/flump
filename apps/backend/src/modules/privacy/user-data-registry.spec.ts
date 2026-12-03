@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "@flump/api-contract";
 import { getMetadataArgsStorage } from "typeorm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ENTITIES } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";

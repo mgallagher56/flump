@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { TABLE_FILTER_ALL, useTableFilter } from "./useTableFilter";
 
 const ROWS = [

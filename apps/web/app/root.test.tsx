@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 import { createRoutesStub, data, Link, Outlet } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; the root boundary needs the real router.
 vi.mock("react-router", async () => await vi.importActual("react-router"));

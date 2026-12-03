@@ -1,5 +1,5 @@
 import { Logger } from "@nestjs/common";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   CHECK_INTERVAL_MS,
   FIRST_CHECK_DELAY_MS,

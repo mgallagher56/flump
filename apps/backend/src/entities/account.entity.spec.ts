@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { ACCOUNT_TYPES } from "@flump/api-contract";
 import { getMetadataArgsStorage } from "typeorm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ACCOUNT_TYPES_AT_1795510100000 } from "../migrations/AccountTypeCheck1795510100000";
 import { Account } from "./account.entity";
 

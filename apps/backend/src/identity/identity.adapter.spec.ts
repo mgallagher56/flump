@@ -1,5 +1,5 @@
 import { ConfigService } from "@nestjs/config";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { InMemoryIdentityAdapter, WorkOSIdentityAdapter } from "./identity.adapter";
 
 // A placeholder key shape, built at runtime; the client is never contacted (calls are stubbed).

@@ -1,5 +1,5 @@
 import { profileFactsFromProfile, userProfileToSavedBaseline } from "@flump/finance-engine";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { GOLDEN_TASKS } from "../../evals/golden-tasks.js";
 import { collectToolOutputViolations } from "../../policy/output-policy.js";
 import { connectTestClient, TEST_TOKEN, type TestHarness } from "../../testing/client.js";

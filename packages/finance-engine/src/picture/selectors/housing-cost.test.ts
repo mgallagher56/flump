@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { calculateMonthlyMortgagePayment } from "../../mortgage.js";
 import { PortfolioSnapshot, type RawAccount } from "../../portfolio.js";
 import { type Figure, figureKnown, figureUnknown, isFigureKnown } from "../figure.js";

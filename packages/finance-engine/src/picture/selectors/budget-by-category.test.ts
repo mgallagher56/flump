@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { isFigureKnown } from "../figure.js";
 import { selectBudgetByCategory } from "./budget-by-category.js";

@@ -1,5 +1,5 @@
 import { NestFactory } from "@nestjs/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { AUTH_MODE, AuthModule } from "./auth.module";
 import { DevBypassVerifier } from "./dev-bypass.verifier";
 import { TOKEN_VERIFIER } from "./token-verifier";

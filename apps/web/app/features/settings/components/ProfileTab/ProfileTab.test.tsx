@@ -1,6 +1,6 @@
 import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
 import * as avatarUtils from "~/utils/avatar";
 import { PROFILE_SAVE_FAILED, PROFILE_SAVED_MESSAGE, ProfileTab } from "./ProfileTab";

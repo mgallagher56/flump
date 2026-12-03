@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_PREVIEW_CAPTION, PreviewFrame } from "./PreviewFrame";
 
 describe("PreviewFrame", () => {

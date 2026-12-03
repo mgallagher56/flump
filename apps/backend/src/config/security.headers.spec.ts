@@ -1,7 +1,7 @@
 import { Controller, Get, type INestApplication, Module } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applySecurity } from "./security.config";
 
 @Controller()

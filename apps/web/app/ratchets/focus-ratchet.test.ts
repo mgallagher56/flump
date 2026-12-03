@@ -1,7 +1,7 @@
 // @vitest-environment node
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 
 // Every `outline: "none"` in a Panda css() block must come with an explicit focus style within
 // WINDOW lines (the unlayered focus rule in index.css is only a safety net). Dialog and modal

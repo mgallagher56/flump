@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { errorResult, FlumpToolError, internalErrorBody } from "./errors.js";
 
 describe("FlumpToolError", () => {

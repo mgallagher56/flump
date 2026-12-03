@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { mailto, SIGNUP_MODE, signInHref, signupCta } from "./site";
 
 describe("site settings", () => {

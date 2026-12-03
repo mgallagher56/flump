@@ -38,7 +38,7 @@ interface Keyboard {
  */
 const getKeyboard = async (): Promise<Keyboard> => {
   try {
-    const { userEvent: real } = (await import("vitest/browser")) as unknown as {
+    const { userEvent: real } = (await import("vite-plus/test/browser")) as unknown as {
       userEvent: { keyboard: (text: string) => Promise<void>; tab: () => Promise<void> };
     };
     return { real: true, tab: () => real.tab(), press: (key) => real.keyboard(key) };

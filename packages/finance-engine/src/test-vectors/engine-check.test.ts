@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { ENGINE_CHECK_KINDS, runEngineCheck } from "./engine-check.js";
 import { selectUkTaxVectors, UK_TAX_VECTORS, type UkTaxVector } from "./uk-tax.vectors.js";
 

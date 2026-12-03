@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { type EntryContext, RouterContextProvider } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { nonceContext } from "./security/csp.server";
 
 vi.mock("react-router", async () => ({

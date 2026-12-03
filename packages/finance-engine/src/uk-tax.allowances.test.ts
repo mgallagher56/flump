@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { calculateUkTax } from "./uk-tax.js";
 
 // Every case names the 2025/26 tax year. Figures from GOV.UK Income Tax rates and Personal

@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { HELP_LINE_URL, HELP_LINE_WORDING_APPROVED, SharingHelpLine } from "./SharingHelpLine";
 
 describe("<SharingHelpLine />", () => {

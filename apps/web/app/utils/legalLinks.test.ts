@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const root = vi.hoisted(() => ({ data: undefined as unknown }));
 vi.mock("react-router", () => ({ useRouteLoaderData: () => root.data }));

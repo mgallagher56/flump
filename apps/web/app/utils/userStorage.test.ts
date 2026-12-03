@@ -1,5 +1,5 @@
 import { ONBOARDING_SEED_STORAGE_KEY, setStorageDriver } from "@flump/finance-engine";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { FINANCIAL_BASELINE_STORAGE_KEY } from "~/state/baseline.store";
 import { RUNWAY_STORAGE_KEY } from "./runwayStorage";
 import { clearUserStorage, USER_STORAGE_KEYS, watchLogoutForms } from "./userStorage";

@@ -1,5 +1,5 @@
 import { UK_EWNI_INCOME_TAX } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { TAKE_HOME_PAIR_AMBIGUOUS_UP_TO } from "./ClearTakeHomeSalaries1795530100000";
 
 describe("ClearTakeHomeSalaries threshold", () => {

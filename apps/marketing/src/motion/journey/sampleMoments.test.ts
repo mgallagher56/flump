@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../loadGsapKit";
 import { MOMENT_END, type MomentTimeline, type SampleMoment } from "../moments/arrive";
 import { SAMPLE_MOMENTS } from "./sampleMoments";

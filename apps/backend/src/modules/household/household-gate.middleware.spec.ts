@@ -1,6 +1,6 @@
 import { NotFoundException } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { describeException } from "../../contract/api-exception.filter";
 import { HouseholdGateMiddleware } from "./household-gate.middleware";
 

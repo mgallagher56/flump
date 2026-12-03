@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import sirv from "sirv";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { securityTxtRouter } from "./ops";
 import { buildSecurityTxt, normaliseSecurityContact } from "./security";
 

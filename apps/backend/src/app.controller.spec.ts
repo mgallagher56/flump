@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { readClientPolicy } from "./config/client-policy.config";

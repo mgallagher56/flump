@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { visuallyHiddenRecipe } from "../primitives/VisuallyHidden/VisuallyHidden.styles";
 import { countFigures, countNotSet, expectPageRules, findFigures } from "./pageRules";
 

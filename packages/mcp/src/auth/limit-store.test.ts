@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isMissingTableError, type LimitWindow, MemoryLimitStore } from "./limit-store.js";
 
 const MINUTE: LimitWindow = { limit: 1, windowMs: 60_000 };

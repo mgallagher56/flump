@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, test, vi } from "vitest";
+import { afterEach, describe, expect, it, test, vi } from "vite-plus/test";
 import {
   authHeader,
   DEV_ACCESS_TOKEN,

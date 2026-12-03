@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { DashboardPreview } from "./DashboardPreview";
 
 // Worked by hand from the persona fixtures (packages/finance-engine/src/picture/__fixtures__/personas).

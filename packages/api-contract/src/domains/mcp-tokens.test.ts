@@ -1,5 +1,5 @@
 import { SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { McpTaxYear } from "./mcp-tokens.js";
 
 describe("McpTaxYear", () => {

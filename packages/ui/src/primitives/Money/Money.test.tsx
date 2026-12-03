@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { formatMoney, formatNumber, Money, Num } from "./Money";
 
 const text = (container: HTMLElement) => container.textContent;

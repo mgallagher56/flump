@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { ExpireLegacyMcpTokens1794355700000 } from "./ExpireLegacyMcpTokens1794355700000";
 
 describe("ExpireLegacyMcpTokens", () => {

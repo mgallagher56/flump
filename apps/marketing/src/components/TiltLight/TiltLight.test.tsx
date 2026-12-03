@@ -1,6 +1,6 @@
 import { act, render } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { TiltLight } from "./TiltLight";
 
 const stubMotion = (reduce: boolean) =>

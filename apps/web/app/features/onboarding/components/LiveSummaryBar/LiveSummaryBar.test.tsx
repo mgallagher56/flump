@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
 import { INITIAL_VALUES, type OnboardingValues } from "../../types";
 import { LiveSummaryBar } from "./LiveSummaryBar";

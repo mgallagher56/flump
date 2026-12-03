@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { BackendError } from "@flump/api-client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   CONFLICT_MESSAGE,
   CONFLICT_STATUS,

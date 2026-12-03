@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { connectTestClient, type TestHarness } from "../../testing/client.js";
 import { SEEDED_BATCH_ID } from "../../testing/fake-imports.js";
 import { emptyUser } from "../../testing/personas.js";

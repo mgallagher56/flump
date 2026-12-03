@@ -1,5 +1,5 @@
 import { Logger } from "@nestjs/common";
-import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
+import { afterEach, describe, expect, it, type Mock, vi } from "vite-plus/test";
 import { encodeCursor } from "../../contract/pagination";
 import { fakeBetaMembership } from "../../testing/fake-beta-membership";
 import { fakeTermsAcceptance } from "../../testing/fake-terms-acceptance";

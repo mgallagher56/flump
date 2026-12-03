@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isStrictEnv, resolveDbConfig, resolvePoolConfig } from "./db.config";
 
 const remoteUrl = "postgres://u:p@db.example.com/x";

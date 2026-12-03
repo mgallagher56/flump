@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { connectTestClient, type TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 import { MCP_IMPORT_STATUSES, type McpImportBatch } from "../../types.js";
