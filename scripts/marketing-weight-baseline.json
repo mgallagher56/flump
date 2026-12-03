@@ -3,8 +3,8 @@
   "pages": {
     "HomePage": {
       "baseline": {
-        "firstLoadJsGzip": 236083,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 235243,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
@@ -15,8 +15,8 @@
     },
     "FeaturesIndexPage": {
       "baseline": {
-        "firstLoadJsGzip": 158337,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 157601,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
@@ -27,8 +27,8 @@
     },
     "AreaPage": {
       "baseline": {
-        "firstLoadJsGzip": 215609,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 214569,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
@@ -39,8 +39,8 @@
     },
     "AiConnectionPage": {
       "baseline": {
-        "firstLoadJsGzip": 218693,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 217787,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
@@ -51,8 +51,8 @@
     },
     "PreviewPage": {
       "baseline": {
-        "firstLoadJsGzip": 208466,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 207656,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
@@ -63,8 +63,8 @@
     },
     "PricingPage": {
       "baseline": {
-        "firstLoadJsGzip": 145686,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 145108,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
@@ -75,8 +75,8 @@
     },
     "SecurityPage": {
       "baseline": {
-        "firstLoadJsGzip": 154166,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 153574,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
@@ -87,8 +87,8 @@
     },
     "ContactPage": {
       "baseline": {
-        "firstLoadJsGzip": 147037,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 146450,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
@@ -99,8 +99,8 @@
     },
     "NotFoundPage": {
       "baseline": {
-        "firstLoadJsGzip": 151903,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 151348,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
@@ -111,8 +111,8 @@
     },
     "PrivacyPage": {
       "baseline": {
-        "firstLoadJsGzip": 144121,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 143638,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
@@ -123,8 +123,8 @@
     },
     "TermsPage": {
       "baseline": {
-        "firstLoadJsGzip": 142732,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 142242,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
@@ -135,8 +135,8 @@
     },
     "CookiesPage": {
       "baseline": {
-        "firstLoadJsGzip": 143021,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 142513,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
@@ -147,8 +147,8 @@
     },
     "AccessibilityPage": {
       "baseline": {
-        "firstLoadJsGzip": 140737,
-        "cssGzip": 32094,
+        "firstLoadJsGzip": 140256,
+        "cssGzip": 32005,
         "lazyJsGzip": 0
       },
       "budget": {
