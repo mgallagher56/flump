@@ -436,14 +436,18 @@ describe("all FigureWorking builders beside real engine functions", () => {
       studentLoan: 230,
       takeHome: 3400,
     });
+    // F1: the engine moved −£1 onto Income Tax (852.67 would round to 853). Every sum that
+    // contains it says so, in the same words as the Income Tax line.
+    const movedTax =
+      "Income Tax of £10,232 a year is £853 a month \u2212 £1 rounding = £852 a month. Rounded so the monthly parts add up to pay before tax.";
     expect(expectSumMatches(th60.value.workings.takeHome, 3400).text).toBe(
-      "£5,000 pay before tax \u2212 £1,120 tax and National Insurance \u2212 £480 pension and student loan = £3,400 take-home pay a month. At 2026/27 UK rates.",
+      `£5,000 pay before tax \u2212 £1,120 tax and National Insurance \u2212 £480 pension and student loan = £3,400 take-home pay a month. At 2026/27 UK rates. ${movedTax}`,
     );
     expect(formatFigureWorking(th60.value.workings.payBeforeTax).text).toBe(
       "£60,000 saved salary before tax divided by 12 = £5,000 a month.",
     );
     expect(expectSumMatches(th60.value.workings.secondCard, 1120).text).toBe(
-      "£852 Income Tax + £268 National Insurance = £1,120 a month. At 2026/27 UK rates.",
+      `£852 Income Tax + £268 National Insurance = £1,120 a month. At 2026/27 UK rates. ${movedTax}`,
     );
     expect(expectSumMatches(th60.value.workings.thirdCard, 480).text).toBe(
       "£250 pension + £230 student loan = £480 a month. At 2026/27 UK rates.",
@@ -506,6 +510,31 @@ describe("all FigureWorking builders beside real engine functions", () => {
       );
       assertPayFormulaArithmetic(second.text, 7);
     }
+
+    // F7: self-employed, no pension or loan. The hero names Class 4 National Insurance, as its
+    // card does. Profit £30,000: Income Tax (30,000 − 12,570) × 20% = 3,486, £291 a month (290.5);
+    // Class 4 (30,000 − 12,570) × 6% = 1,045.80, £87 a month (87.15). 2,500 − 291 − 87 = 2,122.
+    const thSelf = selectTakeHome(
+      {
+        annualSalary: 30000,
+        employmentType: "self-employed",
+        pensionPercent: 0,
+        isSalarySacrifice: null,
+        taxRegion: "ENGLAND_NI_WALES",
+        studentLoanPlans: [],
+        monthlyTakeHome: null,
+      },
+      { taxYear: "2026/27" },
+    );
+    if (!isFigureKnown(thSelf) || thSelf.value.basis !== "worked-out") {
+      throw new Error("expected a worked-out take-home");
+    }
+    expect(expectSumMatches(thSelf.value.workings.takeHome, 2122).text).toBe(
+      "£2,500 pay before tax \u2212 £291 Income Tax \u2212 £87 Class 4 National Insurance = £2,122 take-home pay a month. At 2026/27 UK rates.",
+    );
+    expect(formatFigureWorking(thSelf.value.workings.thirdCard).text).toContain(
+      "Class 4 National Insurance of £1,046 a year",
+    );
 
     // Case D: £60,000, 5% relief-at-source, no student loan -> net deduction is £2,400/yr = £200/mo
     const thRas = selectTakeHome(
