@@ -276,7 +276,6 @@ describe("web to backend route inventory", () => {
   });
 
   it("normalises template and query paths", () => {
-    // oxlint-disable-next-line eslint/no-template-curly-in-string -- a template-literal source string, not a template
     expect(normalisePath('/accounts/${encodeURIComponent(String(id ?? ""))}/details?x=1')).toBe(
       "/accounts/:p/details",
     );

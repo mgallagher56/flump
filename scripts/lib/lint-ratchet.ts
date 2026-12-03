@@ -50,7 +50,17 @@ const TYPE_AWARE: Array<RatchetRule> = [
   typed("no-floating-promises", { fixInSource: true }),
   typed("no-misused-promises", { fixInSource: true }),
   typed("use-unknown-in-catch-callback-variable"),
-  typed("only-throw-error"),
+  // React Router's control flow throws a Response (`redirect()`, `new Response()`) or `data()`'s
+  // DataWithResponseInit, as its docs prescribe: those two types only (R1, coordinator signature,
+  // 3 Dec 2026).
+  typed("only-throw-error", {
+    options: {
+      allow: [
+        { from: "lib", name: "Response" },
+        { from: "package", package: "react-router", name: "DataWithResponseInit" },
+      ],
+    },
+  }),
   typed("require-array-sort-compare"),
   typed("no-misused-spread"),
   typed("await-thenable"),
@@ -149,15 +159,21 @@ export function ratchetOverride(enabled: boolean): {
 }
 
 /**
- * The tsconfigs `bun run check-types` checks, one per project: the files they list are the ones
- * the type-aware rules count on. `lint-ratchet.test.ts` keeps this in step with the workspaces.
+ * The type-checked tsconfigs, one per project: those `bun run check-types` checks, plus the root's,
+ * scripts/ and its value-map fixtures, which only the lint's type check (`typeCheck` in
+ * vite.config.ts) covers. The files they list are the ones the type-aware rules count on.
+ * `lint-ratchet.test.ts` keeps this in step with the workspaces.
  */
 export const TYPECHECKED_PROJECTS = [
+  "tsconfig.json",
+  "scripts/tsconfig.json",
+  "scripts/__fixtures__/value-map/tsconfig.json",
   "apps/backend/tsconfig.json",
   "apps/backend/tsconfig.test.json",
   "apps/e2e/tsconfig.json",
   "apps/marketing/tsconfig.app.json",
   "apps/marketing/tsconfig.node.json",
+  "apps/marketing/tsconfig.scripts.json",
   "apps/mobile/tsconfig.json",
   "apps/web/tsconfig.json",
   "packages/api-client/tsconfig.json",
@@ -179,7 +195,8 @@ export const TYPECHECKED_PROJECTS = [
  */
 export function coveredFiles(listing: string, projectDir: string, repoRoot: string): Array<string> {
   const prefix = `${repoRoot.replace(/\/$/, "")}/`;
-  const dir = `${projectDir.replace(/\/$/, "")}/`;
+  // The root project's folder is the whole repo: every file under it is its own.
+  const dir = projectDir === "." ? "" : `${projectDir.replace(/\/$/, "")}/`;
   const out: Array<string> = [];
   for (const line of listing.split("\n")) {
     const path = line.trim();
