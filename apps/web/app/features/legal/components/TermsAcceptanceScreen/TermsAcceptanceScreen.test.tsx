@@ -226,4 +226,46 @@ describe("<TermsAcceptanceScreen />", () => {
     expect(form?.getAttribute("action")).toBe("/logout");
     expect(form?.getAttribute("method")).toBe("post");
   });
+
+  it("renders a hidden decorative welcome panel without changing the terms card accessibility tree", async () => {
+    setup({ next: "/app/budget" });
+    const welcome = await screen.findByTestId("terms-welcome-panel");
+    expect(welcome.getAttribute("aria-hidden")).toBe("true");
+    expect(
+      welcome.querySelectorAll(
+        'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      ),
+    ).toHaveLength(0);
+    expect(welcome.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0);
+    expect(
+      welcome.querySelector('svg[data-variant="document"][data-scene="onboarding"]'),
+    ).not.toBeNull();
+    const orbs = [...welcome.querySelectorAll("[data-orb-tone]")];
+    expect(orbs.map((el) => el.getAttribute("data-orb-tone"))).toEqual([
+      "sky",
+      "violet",
+      "teal",
+      "rose",
+    ]);
+    expect(welcome.querySelector("[data-orb-group]")).toBeNull();
+
+    const termsCard = document.querySelector('section[aria-labelledby="terms-acceptance-heading"]');
+    expect(termsCard).not.toBeNull();
+    expect(within(termsCard as HTMLElement).getByRole("heading", { level: 1 })).toHaveProperty(
+      "textContent",
+      "Please read and agree to our terms",
+    );
+    expect(
+      (termsCard?.querySelector('input[name="termsVersion"]') as HTMLInputElement)?.value,
+    ).toBe("0.1");
+    expect(
+      (termsCard?.querySelector('input[name="privacyNoticeVersion"]') as HTMLInputElement)?.value,
+    ).toBe("0.2");
+    expect((termsCard?.querySelector('input[name="next"]') as HTMLInputElement)?.value).toBe(
+      "/app/budget",
+    );
+    expect(
+      within(termsCard as HTMLElement).getByRole("button", { name: "Agree and continue" }),
+    ).toBeTruthy();
+  });
 });

@@ -1,12 +1,150 @@
 import { cva } from "@repo/ui/styled-system/css";
 
+const DESKTOP_TERMS = "@media (min-width: 62rem)";
+
 export const screenWrap = cva({
   base: {
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
-    gap: "6",
-    paddingY: { base: "10", md: "16" },
+    gap: "4",
+    paddingY: { base: "6", md: "10" },
+    [DESKTOP_TERMS]: {
+      display: "grid",
+      gridTemplateColumns: "minmax(0, 1fr) minmax(0, 560px)",
+      gridTemplateAreas: '"art card" "art data" "art out"',
+      columnGap: "14",
+      rowGap: "4",
+      alignItems: "start",
+      maxWidth: "1120px",
+      marginInline: "auto",
+      paddingTop: "6",
+      paddingBottom: "16",
+    },
+  },
+});
+
+export const welcomePanel = cva({
+  base: {
+    display: "grid",
+    position: "relative",
+    width: "100%",
+    maxWidth: "36rem",
+    minHeight: "0",
+    padding: "24px 20px",
+    borderRadius: "tray",
+    isolation: "isolate",
+    overflow: "hidden",
+    backgroundColor: "surface.canvas",
+    backgroundImage:
+      "var(--grain-standard, none), radial-gradient(120% 120% at 0% 0%, color-mix(in oklab, var(--colors-primary) 14%, transparent), transparent 60%)",
+    alignContent: "center",
+    justifyItems: "start",
+    gap: "4.5",
+    [DESKTOP_TERMS]: {
+      gridArea: "art",
+      maxWidth: "none",
+      minHeight: "360px",
+      padding: "40px 32px",
+    },
+    _highContrast: {
+      backgroundImage: "none",
+      borderWidth: "1px",
+      borderStyle: "solid",
+      borderColor: "CanvasText",
+    },
+    _print: { backgroundImage: "none" },
+  },
+});
+
+export const welcomeKicker = cva({
+  base: {
+    textStyle: "pageTitle",
+    margin: 0,
+    maxWidth: "14ch",
+    color: "text.primary",
+  },
+});
+
+export const welcomeLead = cva({
+  base: {
+    margin: 0,
+    maxWidth: "34ch",
+    textStyle: "body.lg",
+    color: "text.secondary",
+  },
+});
+
+export const welcomePicture = cva({
+  base: {
+    display: "none",
+    [DESKTOP_TERMS]: {
+      display: "block",
+      width: "min(280px, 100%)",
+      rotate: "-2deg",
+      marginTop: "2",
+    },
+  },
+});
+
+export const welcomeOrbs = cva({
+  base: {
+    position: "absolute",
+    width: "112px",
+    height: "56px",
+    top: "14px",
+    right: "14px",
+    zIndex: -1,
+    pointerEvents: "none",
+    "& > span": { position: "absolute" },
+    [DESKTOP_TERMS]: {
+      top: "auto",
+      bottom: "36px",
+      right: "28px",
+      width: "220px",
+      height: "128px",
+      scale: "0.72",
+      transformOrigin: "100% 100%",
+    },
+    _highContrast: { display: "none" },
+    _print: { display: "none" },
+  },
+});
+
+export const welcomeOrb1 = cva({
+  base: {
+    "--orb-size": "48px",
+    right: "22px",
+    top: "0",
+    [DESKTOP_TERMS]: { "--orb-size": "92px", right: "44px", top: "8px" },
+  },
+});
+
+export const welcomeOrb2 = cva({
+  base: {
+    "--orb-size": "24px",
+    right: "0",
+    top: "30px",
+    [DESKTOP_TERMS]: { "--orb-size": "40px", right: "0", top: "78px" },
+  },
+});
+
+export const welcomeOrb3 = cva({
+  base: {
+    "--orb-size": "16px",
+    right: "80px",
+    top: "34px",
+    [DESKTOP_TERMS]: { "--orb-size": "26px", right: "160px", top: "74px" },
+  },
+});
+
+export const welcomeOrb4 = cva({
+  base: {
+    display: "none",
+    "--orb-size": "16px",
+    right: "150px",
+    top: "14px",
+    [DESKTOP_TERMS]: { display: "block" },
   },
 });
 
@@ -17,11 +155,13 @@ export const screenCard = cva({
     gap: "4",
     width: "100%",
     maxWidth: "36rem",
+    padding: "7",
+    [DESKTOP_TERMS]: { gridArea: "card", maxWidth: "none" },
   },
 });
 
 export const heading = cva({
-  base: { textStyle: "heading.lg", color: "text.primary", margin: 0 },
+  base: { textStyle: "heading.xl", color: "text.primary", margin: 0 },
 });
 
 export const copy = cva({
@@ -52,5 +192,28 @@ export const legalLink = cva({
 export const srOnly = cva({ base: { srOnly: true } });
 
 export const dataStack = cva({
-  base: { display: "flex", flexDirection: "column", gap: "6", width: "100%", maxWidth: "36rem" },
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "4",
+    width: "100%",
+    maxWidth: "36rem",
+    [DESKTOP_TERMS]: { gridArea: "data", maxWidth: "none" },
+    '& section > [id$="-header"]': {
+      borderBottomWidth: "0",
+      paddingBottom: "1",
+      marginBottom: "0",
+    },
+    "& [data-tile-tone]": { display: "none" },
+    "& h2": { textStyle: "heading.sm" },
+    "& [data-card]": { width: "fit-content", padding: "10px 12px" },
+  },
+});
+
+export const logoutForm = cva({
+  base: {
+    width: "100%",
+    maxWidth: "36rem",
+    [DESKTOP_TERMS]: { gridArea: "out", maxWidth: "none" },
+  },
 });

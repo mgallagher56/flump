@@ -1,4 +1,4 @@
-import { Button, ButtonLink, Card, InlineAlert, PageBody } from "@repo/ui";
+import { Button, ButtonLink, Card, Illustration, InlineAlert, OrbImage, PageBody } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { Form } from "react-router";
 import {
@@ -18,9 +18,19 @@ import {
   dataStack,
   heading,
   legalLink,
+  logoutForm,
   screenCard,
   screenWrap,
   srOnly,
+  welcomeKicker,
+  welcomeLead,
+  welcomeOrb1,
+  welcomeOrb2,
+  welcomeOrb3,
+  welcomeOrb4,
+  welcomeOrbs,
+  welcomePanel,
+  welcomePicture,
 } from "./TermsAcceptanceScreen.styles";
 
 export type TermsAcceptanceError = "changed" | "failed";
@@ -104,12 +114,28 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
 
   return (
     <PageBody>
-      <div className={screenWrap()} id="terms-acceptance" data-testid="terms-acceptance">
+      <div className={screenWrap()} id="terms-acceptance">
+        <div aria-hidden="true" className={welcomePanel()} id="terms-welcome-panel">
+          <span className={welcomeOrbs()}>
+            <OrbImage className={welcomeOrb1()} emphasis="full" tone="sky" />
+            <OrbImage className={welcomeOrb2()} emphasis="full" tone="violet" />
+            <OrbImage className={welcomeOrb3()} emphasis="full" tone="teal" />
+            <OrbImage className={welcomeOrb4()} emphasis="full" tone="rose" />
+          </span>
+          <p className={welcomeKicker()}>Welcome to Flump</p>
+          <p className={welcomeLead()}>
+            Your money, in one clear picture. First the agreement, then four short steps.
+          </p>
+          <span className={welcomePicture()}>
+            <Illustration scene="onboarding" size="md" variant="document" />
+          </span>
+        </div>
         <Card
           grain="standard"
           as="section"
           aria-labelledby="terms-acceptance-heading"
           className={screenCard()}
+          radius="tray"
         >
           <h1 className={heading()} id="terms-acceptance-heading">
             {termsHeading(status)}
@@ -174,7 +200,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
         {upcoming ? null : (
           // The page has no account menu, so the way out is here (root.tsx clears this browser's
           // storage for any form posting to /logout).
-          <form action="/logout" method="post">
+          <form action="/logout" className={logoutForm()} method="post">
             <Button type="submit" variant="ghost">
               Sign out
             </Button>
