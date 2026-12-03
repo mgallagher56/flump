@@ -29,7 +29,7 @@
   "scripts": {
     "build": "tsrs -p tsconfig.build.json",
     "generate:tokens": "bun scripts/build-native-tokens.ts",
-    "lint": "vp check .",
+    "lint": "bun ../../scripts/lint.ts .",
     "check-types": "tsrs --noEmit",
     "test": "vp test run",
     "test:coverage": "vp test run --coverage"

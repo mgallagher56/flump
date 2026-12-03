@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import cloudflare from "@cloudflare/oxlint-config";
+import { buildTypedPackages, LINT_PREBUILD } from "./lib/typed-packages";
 
 /**
  * Group A: rules whose fix is safe. catch-error-name and prefer-dom-node-append were in the group
@@ -100,6 +101,12 @@ if (import.meta.main) {
     }
   } finally {
     rmSync(configPath, { force: true });
+  }
+  // The final check type-checks, so it needs what the lint's type check reads (as bun run lint).
+  const prebuilt = buildTypedPackages(repoRoot, LINT_PREBUILD);
+  if (!prebuilt.ok) {
+    console.error(`lint:fix: the ${prebuilt.failed} step before the type check failed`);
+    process.exit(2);
   }
   if (files.length === 0) {
     run(["fmt"]);

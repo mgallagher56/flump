@@ -9,7 +9,7 @@
     "start": "node dist/main",
     "start:dev": "NODE_ENV=development bun --watch src/main.ts",
     "start:prod": "node dist/main",
-    "lint": "vp check .",
+    "lint": "bun ../../scripts/lint.ts .",
     "test": "vp test run",
     "test:coverage": "vp test run --coverage",
     "check-types": "tsrs --noEmit && tsrs --noEmit -p tsconfig.test.json",

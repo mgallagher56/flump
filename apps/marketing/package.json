@@ -10,7 +10,7 @@
     "build:client": "vp build --outDir dist/client",
     "build:server": "vp build --ssr src/entry-server.tsx --outDir dist/server",
     "build:brand-book": "bun server/copyBrandBook.ts",
-    "lint": "vp check .",
+    "lint": "bun ../../scripts/lint.ts .",
     "format": "vp fmt .",
     "test": "vp test run",
     "test:coverage": "vp test run --coverage",
