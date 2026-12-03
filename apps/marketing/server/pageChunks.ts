@@ -9,6 +9,8 @@
 /** The part of a Vite manifest entry this module reads. */
 export interface ManifestChunk {
   readonly file: string;
+  readonly name?: string;
+  readonly src?: string;
   readonly imports?: ReadonlyArray<string>;
   readonly dynamicImports?: ReadonlyArray<string>;
   readonly css?: ReadonlyArray<string>;
