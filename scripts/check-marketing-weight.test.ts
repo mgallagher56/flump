@@ -16,9 +16,8 @@ import {
   NO_SCENE_PAGES,
   reachableHolding,
   THREE_MARKER,
-  type WeightBaseline,
-  type WeightFile,
 } from "./check-marketing-weight";
+import type { WeightBaseline, WeightFile } from "./check-marketing-weight";
 
 describe("firstLoadAssets", () => {
   it("reads the module entry, modulepreloads and stylesheets, and leaves the rest", () => {
@@ -41,7 +40,9 @@ describe("firstLoadAssets", () => {
 describe("measureClientBuild", () => {
   let dir = "";
   afterEach(() => {
-    if (dir) rmSync(dir, { recursive: true, force: true });
+    if (dir) {
+      rmSync(dir, { recursive: true, force: true });
+    }
     dir = "";
   });
 

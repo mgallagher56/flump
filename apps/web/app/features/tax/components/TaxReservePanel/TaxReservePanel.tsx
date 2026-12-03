@@ -1,8 +1,5 @@
-import {
-  getLatestSupportedUkTaxYear,
-  getUkTaxYearRules,
-  type TaxCalculationResult,
-} from "@flump/finance-engine";
+import { getLatestSupportedUkTaxYear, getUkTaxYearRules } from "@flump/finance-engine";
+import type { TaxCalculationResult } from "@flump/finance-engine";
 import {
   Button,
   Card,
@@ -54,7 +51,7 @@ export interface TaxReservePanelProps {
    * The share each rental property gives the rental records, read from Accounts (owner decision
    * 6). Shown read-only under the rental line; the share is changed on Accounts only.
    */
-  rentalShares?: readonly { accountId: string; name: string; sharePercent: number }[];
+  rentalShares?: ReadonlyArray<{ accountId: string; name: string; sharePercent: number }>;
   onSave: () => void;
   saving: boolean;
 }

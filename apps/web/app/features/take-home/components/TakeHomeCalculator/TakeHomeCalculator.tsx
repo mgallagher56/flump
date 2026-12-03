@@ -1,11 +1,11 @@
 import {
   getUkTaxYearContext,
   isFigureKnown,
-  type MissingKey,
   profileFactsFromProfile,
   selectTakeHome,
   studentLoanThresholdNotPublishedNotice,
 } from "@flump/finance-engine";
+import type { MissingKey } from "@flump/finance-engine";
 import {
   ButtonLink,
   DELTA_PANEL_COPY,
@@ -19,11 +19,13 @@ import {
   Tabs,
   TaxRatesStatusBanner,
 } from "@repo/ui";
-import { type FC, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FC } from "react";
 import { Link, useInRouterContext } from "react-router";
 import TaxEstimateNote from "~/components/tax/TaxEstimateNote";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { type UserProfile, useUserProfile } from "~/hooks/useUserProfile";
+import { useUserProfile } from "~/hooks/useUserProfile";
+import type { UserProfile } from "~/hooks/useUserProfile";
 import { NextPoundExplorer, useNextPoundScenario } from "../NextPoundExplorer";
 import { PayRiseTool } from "../PayRiseTool";
 import { monthlyPayParts, TakeHomeBreakdown } from "../TakeHomeBreakdown";
@@ -60,7 +62,7 @@ const percentFormat = new Intl.NumberFormat("en-GB", {
   maximumFractionDigits: 0,
 });
 
-const listWords = (words: string[]): string =>
+const listWords = (words: Array<string>): string =>
   words.length <= 1
     ? (words[0] ?? "")
     : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
@@ -116,7 +118,9 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   const [tool, setTool] = useState("pay-rise");
 
   const monthlyIncrease = useMemo(() => {
-    if (!isFigureKnown(saved) || salaryIncrease <= 0) return 0;
+    if (!isFigureKnown(saved) || salaryIncrease <= 0) {
+      return 0;
+    }
     const raised = selectTakeHome(facts, {
       taxYear,
       overrides: { annualSalary: savedSalary + salaryIncrease },
