@@ -59,11 +59,11 @@ function treeText(): string {
   const seen = new WeakSet<object>();
   return JSON.stringify(screen.toJSON(), (key, value: unknown) => {
     if (key === "refreshControl" || key === "_owner") {
-      return undefined;
+      return;
     }
     if (value && typeof value === "object") {
       if (seen.has(value)) {
-        return undefined;
+        return;
       }
       seen.add(value);
     }
@@ -179,7 +179,14 @@ describe("Mortgage", () => {
       let answer: (rows: unknown) => void = () => undefined;
       const h = ownerHousehold();
       await mortgage(
-        fakeApi(routes(h, { "GET /accounts": () => new Promise((r) => (answer = r)) })),
+        fakeApi(
+          routes(h, {
+            "GET /accounts": () =>
+              new Promise((r) => {
+                answer = r;
+              }),
+          }),
+        ),
       );
       await settle();
       expect(screen.queryByTestId("mortgage-hero-loading")).toBeNull();

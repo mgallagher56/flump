@@ -162,7 +162,7 @@ describe("McpAllowlistGuard without a signed-in user", () => {
       NODE_ENV: "production",
       MCP_ALLOWED_USER_IDS: "owner",
       MCP_OPEN_ACCESS: "",
-    } as NodeJS.ProcessEnv;
+    };
     try {
       expect(() => new McpAllowlistGuard().canActivate(ctx())).toThrow(NotFoundException);
     } finally {

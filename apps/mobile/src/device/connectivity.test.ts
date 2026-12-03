@@ -20,23 +20,23 @@ describe("onlineFrom", () => {
   });
 });
 
-describe("createConnectivity", () => {
-  function fakeNetwork(first: { isConnected?: boolean; isInternetReachable?: boolean }) {
-    let push: (state: { isConnected?: boolean; isInternetReachable?: boolean }) => void = () => {};
-    const remove = jest.fn();
-    return {
-      remove,
-      push: (s: { isConnected?: boolean; isInternetReachable?: boolean }) => push(s),
-      network: {
-        getNetworkStateAsync: jest.fn(async () => first),
-        addNetworkStateListener: jest.fn((listener: typeof push) => {
-          push = listener;
-          return { remove };
-        }),
-      },
-    };
-  }
+function fakeNetwork(first: { isConnected?: boolean; isInternetReachable?: boolean }) {
+  let push: (state: { isConnected?: boolean; isInternetReachable?: boolean }) => void = () => {};
+  const remove = jest.fn();
+  return {
+    remove,
+    push: (s: { isConnected?: boolean; isInternetReachable?: boolean }) => push(s),
+    network: {
+      getNetworkStateAsync: jest.fn(async () => first),
+      addNetworkStateListener: jest.fn((listener: typeof push) => {
+        push = listener;
+        return { remove };
+      }),
+    },
+  };
+}
 
+describe("createConnectivity", () => {
   it("tells the listener the state on subscribe, then each change, once per change", async () => {
     const fake = fakeNetwork({ isConnected: true, isInternetReachable: true });
     const listener = jest.fn();

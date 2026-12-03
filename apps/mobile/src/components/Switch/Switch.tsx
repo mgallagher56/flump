@@ -12,7 +12,7 @@ export interface SwitchProps {
   label: string;
   value: boolean;
   /** Called with the new value when pressed. */
-  onValueChange(next: boolean): void;
+  onValueChange: (next: boolean) => void;
   /** Help under the label, also read as the switch's hint. */
   hint?: string;
   /** Saving: announced as busy (not disabled), and presses are ignored until it clears. */

@@ -43,14 +43,14 @@ describe("isBankConnectionAllowed", () => {
   });
 });
 
+const ctx = (userId: string) =>
+  ({ switchToHttp: () => ({ getRequest: () => ({ user: { id: userId } }) }) }) as never;
+
 describe("BankConnectionsEnabledGuard", () => {
   const original = { ...process.env };
   afterEach(() => {
     process.env = { ...original };
   });
-
-  const ctx = (userId: string) =>
-    ({ switchToHttp: () => ({ getRequest: () => ({ user: { id: userId } }) }) }) as never;
 
   it("answers 404 feature_disabled in production for non-allowlisted users", () => {
     process.env.NODE_ENV = "production";
@@ -62,9 +62,11 @@ describe("BankConnectionsEnabledGuard", () => {
     try {
       guard.canActivate(ctx("stranger"));
       expect.unreachable();
-    } catch (err) {
-      expect(err).toBeInstanceOf(NotFoundException);
-      expect((err as NotFoundException).getResponse()).toMatchObject({ error: "feature_disabled" });
+    } catch (error) {
+      expect(error).toBeInstanceOf(NotFoundException);
+      expect((error as NotFoundException).getResponse()).toMatchObject({
+        error: "feature_disabled",
+      });
     }
   });
 });

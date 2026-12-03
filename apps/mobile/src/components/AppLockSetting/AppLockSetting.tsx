@@ -17,7 +17,7 @@ export interface AppLockSettingProps {
   /** What went wrong with the last change. */
   message?: string | null;
   /** Asks to change; the caller asks the phone to confirm first. */
-  onChange(next: boolean): void;
+  onChange: (next: boolean) => void;
 }
 
 /**

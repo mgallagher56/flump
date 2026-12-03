@@ -1,7 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { assertLaunchReady } from "@flump/business-details";
 import express from "express";
 // Type only: vite is a devDependency, loaded lazily in development so the production image
@@ -160,16 +159,16 @@ async function createServer() {
         .status(status ?? 200)
         .set({ "Content-Type": "text/html" })
         .end(html);
-    } catch (e: any) {
+    } catch (error: any) {
       try {
         if (!isProd && vite) {
-          vite.ssrFixStacktrace(e);
+          vite.ssrFixStacktrace(error);
         }
       } catch (traceError) {
         // oxlint-disable-next-line eslint/no-console -- server log: stderr is the marketing server's log channel.
         console.error("Failed to fix stacktrace:", traceError);
       }
-      res.status(500).type("text/plain").end(genericServerError(e));
+      res.status(500).type("text/plain").end(genericServerError(error));
     }
   });
 

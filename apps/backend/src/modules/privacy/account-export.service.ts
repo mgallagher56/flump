@@ -264,7 +264,7 @@ export class AccountExportService {
     if (shape === "object") {
       const row = await repo.findOne({ where: { userId }, select, order });
       if (row) {
-        await onRow(exportRow(table, row as Record<string, unknown>));
+        await onRow(exportRow(table, row));
       }
       return;
     }
@@ -272,7 +272,7 @@ export class AccountExportService {
     for (let skip = 0; ; skip += batchSize) {
       const rows = await repo.find({ where: { userId }, select, order, skip, take: batchSize });
       for (const row of rows) {
-        await onRow(exportRow(table, row as Record<string, unknown>));
+        await onRow(exportRow(table, row));
       }
       if (rows.length < batchSize) {
         break;

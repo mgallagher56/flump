@@ -204,8 +204,8 @@ describe("parseBackendEnv", () => {
     const error = (() => {
       try {
         parseBackendEnv({ DATABASE_URL: `${canary}@nowhere` });
-      } catch (e) {
-        return e as Error;
+      } catch (error) {
+        return error as Error;
       }
     })();
     expect(error?.name).toBe("EnvValidationError");

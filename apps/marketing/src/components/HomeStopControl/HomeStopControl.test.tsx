@@ -63,13 +63,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const at = (top: number) => [
+  { top: -500, line: 1 / 3 },
+  { top, line: 1 / 3 },
+];
+
 describe("currentStopIndex", () => {
   // Header 64, viewport 900: the default line is 64 + 900 / 3 = 364.
   it("makes a stop current once its top reaches the header plus a third of the screen", () => {
-    const at = (top: number) => [
-      { top: -500, line: 1 / 3 },
-      { top, line: 1 / 3 },
-    ];
     expect(currentStopIndex(at(364), 64, 900)).toBe(1);
     expect(currentStopIndex(at(365), 64, 900)).toBe(0);
   });
@@ -98,6 +99,20 @@ describe("holdAction", () => {
     expect(holdAction({ y: 0, top: 436, stopped: false })).toBe("stay");
   });
 });
+
+/** Makes the page scroll: each stop's top moves up as `scrollY` grows from `base`. */
+const scrollable = (base: Array<number>) => {
+  let y = 0;
+  vi.spyOn(window, "scrollY", "get").mockImplementation(() => y);
+  document.querySelectorAll<HTMLElement>("[data-home-section]").forEach((stop, i) => {
+    stop.getBoundingClientRect = () => ({ top: (base[i] ?? 0) - y }) as DOMRect;
+  });
+  const scrollTo = vi.fn((options: ScrollToOptions) => {
+    y = options.top ?? y;
+  });
+  vi.stubGlobal("scrollTo", scrollTo);
+  return { scrollTo, setY: (next: number) => (y = next) };
+};
 
 describe("HomeStopControl", () => {
   it("renders nothing in the server HTML, where the scroll position is unknown", () => {
@@ -161,20 +176,6 @@ describe("HomeStopControl", () => {
   });
 
   describe("holding a smooth move in place", () => {
-    /** Makes the page scroll: each stop's top moves up as `scrollY` grows from `base`. */
-    const scrollable = (base: Array<number>) => {
-      let y = 0;
-      vi.spyOn(window, "scrollY", "get").mockImplementation(() => y);
-      document.querySelectorAll<HTMLElement>("[data-home-section]").forEach((stop, i) => {
-        stop.getBoundingClientRect = () => ({ top: (base[i] ?? 0) - y }) as DOMRect;
-      });
-      const scrollTo = vi.fn((options: ScrollToOptions) => {
-        y = options.top ?? y;
-      });
-      vi.stubGlobal("scrollTo", scrollTo);
-      return { scrollTo, setY: (next: number) => (y = next) };
-    };
-
     /** Renders, sets the header to 64px and moves to the second stop (436: its top 500 less 64). */
     const moveToSecond = (base = [0, 500, 1400]) => {
       stubMotion(false);

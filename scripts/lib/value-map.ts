@@ -564,12 +564,14 @@ function linksView(map: ValueMap): string {
   return out;
 }
 
+const label = (text: string) => text.replaceAll('"', "'");
+
+const node = (id: string) => id.replaceAll(/[^a-zA-Z0-9]/g, "_");
+
 function connections(map: ValueMap): string {
   let out = `${VIEW_HEADER}# Value map: connections\n\n`;
   out +=
     "One diagram per area. A solid arrow means the page or tool writes the value. A dotted arrow means it reads the value or shows the figure. A thick arrow means a figure is built from a fact.\n";
-  const node = (id: string) => id.replaceAll(/[^a-zA-Z0-9]/g, "_");
-  const label = (text: string) => text.replaceAll('"', "'");
   for (const area of new Set([...map.facts, ...map.figures].map((v) => v.area))) {
     const facts = map.facts.filter((f) => f.area === area);
     const figures = map.figures.filter((f) => f.area === area);

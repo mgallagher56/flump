@@ -77,9 +77,7 @@ export function ownerHousehold(
     undefined,
     OWNER_BUDGET,
   );
-  const accounts = h.accounts.map((a) =>
-    a.type === "Mortgage" ? ({ ...a, ...MORTGAGE_EXTRA } as Account) : a,
-  );
+  const accounts = h.accounts.map((a) => (a.type === "Mortgage" ? { ...a, ...MORTGAGE_EXTRA } : a));
   return {
     ...h,
     accounts: extra.accounts ? extra.accounts(accounts) : accounts,

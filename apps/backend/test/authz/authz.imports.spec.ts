@@ -36,6 +36,25 @@ const months = (n: number): Array<string> =>
 let keySeq = 0;
 const key = () => `test-key-${++keySeq}-${Date.now()}`;
 
+const body = (value: number) => ({
+  idempotencyKey: key(),
+  accounts: [{ ref: "isa", name: "x", type: "Saving" }],
+  balances: [{ accountRef: "isa", month: "2020-01", value }],
+});
+
+const accountsOf = (from: number, n: number) =>
+  Array.from({ length: n }, (_, i) => ({ ref: `a${from + i}`, name: "x", type: "Saving" }));
+
+const simple = (overrides: object = {}) => ({
+  idempotencyKey: key(),
+  accounts: [{ ref: "isa", name: "Secret ISA name", type: "Saving" }],
+  balances: [
+    { accountRef: "isa", month: "2020-01", value: 1000 },
+    { accountRef: "isa", month: "2020-02", value: 1100 },
+  ],
+  ...overrides,
+});
+
 describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", () => {
   let h: AuthzHarness;
   const exercised = new Set<string>();
@@ -74,16 +93,6 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     exercised.add("POST /imports/:id/revert");
     return h.call("post", `/imports/${id}/revert`, token, {});
   };
-
-  const simple = (overrides: object = {}) => ({
-    idempotencyKey: key(),
-    accounts: [{ ref: "isa", name: "Secret ISA name", type: "Saving" }],
-    balances: [
-      { accountRef: "isa", month: "2020-01", value: 1000 },
-      { accountRef: "isa", month: "2020-02", value: 1100 },
-    ],
-    ...overrides,
-  });
 
   beforeAll(async () => {
     h = await bootAuthzHarness();
@@ -675,8 +684,6 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
   });
 
   it("caps accounts at 200 per batch across chunks, and refuses out-of-range details", async () => {
-    const accountsOf = (from: number, n: number) =>
-      Array.from({ length: n }, (_, i) => ({ ref: `a${from + i}`, name: "x", type: "Saving" }));
     const first = await stage(h.tokens.a, {
       idempotencyKey: key(),
       accounts: accountsOf(0, 150),
@@ -813,11 +820,6 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
   });
 
   it("overwrites an earlier batch's agent row without a tick, and revert gives it back", async () => {
-    const body = (value: number) => ({
-      idempotencyKey: key(),
-      accounts: [{ ref: "isa", name: "x", type: "Saving" }],
-      balances: [{ accountRef: "isa", month: "2020-01", value }],
-    });
     const one = await stage(h.tokens.a, body(1000));
     await commit(h.tokens.a, one.body.batchId, { accountMap: { isa: accountA } });
     const two = await stage(h.tokens.a, body(2000));

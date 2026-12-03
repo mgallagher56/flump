@@ -61,8 +61,8 @@ async function signedIn() {
       method: init.method ?? "GET",
       headers: {
         authorization: `Bearer ${access_token}`,
-        ...(init.body === undefined ? {} : { "content-type": "application/json" }),
-        ...(init.ifMatch ? { "if-match": init.ifMatch } : {}),
+        ...(init.body !== undefined && { "content-type": "application/json" }),
+        ...(init.ifMatch && { "if-match": init.ifMatch }),
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });

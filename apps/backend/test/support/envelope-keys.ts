@@ -38,7 +38,7 @@ export function assertNoLeakedKeys(envelopes: Array<string>): void {
     if ("trace" in header) {
       throw new Error("envelope header carries a dynamic sampling context");
     }
-    const sdkKeys = Object.keys((header.sdk ?? {}) as Record<string, unknown>).sort();
+    const sdkKeys = Object.keys(header.sdk ?? {}).sort();
     if (sdkKeys.join() !== "name,version") {
       throw new Error(`envelope sdk header has unexpected keys: ${sdkKeys.join()}`);
     }

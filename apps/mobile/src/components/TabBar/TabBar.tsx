@@ -31,7 +31,7 @@ export interface TabBarProps {
   items: ReadonlyArray<TabBarItem>;
   /** The current tab's key. */
   activeKey: string;
-  onSelect(key: string): void;
+  onSelect: (key: string) => void;
 }
 
 function EdgeFade({
@@ -119,11 +119,11 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
 
   const measuredLabelWidths = useMemo(() => {
     if (measured.key !== measureKey) {
-      return undefined;
+      return;
     }
     const widths = items.map((item) => measured.widths[item.key]);
     if (widths.some((w): w is undefined => w === undefined || w <= 0)) {
-      return undefined;
+      return;
     }
     return widths as Array<number>;
   }, [items, measureKey, measured]);

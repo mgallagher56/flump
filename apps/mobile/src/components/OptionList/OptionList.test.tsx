@@ -7,6 +7,14 @@ import { ThemeProvider } from "../../theme/ThemeProvider";
 import { OptionList } from "./OptionList";
 import { optionListStates } from "./OptionList.states";
 
+const labelColour = (text: string) =>
+  (StyleSheet.flatten(screen.getByText(text).props.style) as { color?: string }).color;
+
+const styleOf = (testID: string) =>
+  StyleSheet.flatten(
+    screen.getByTestId(testID, { includeHiddenElements: true }).props.style,
+  ) as ViewStyle;
+
 describe("OptionList", () => {
   beforeEach(() => jest.useRealTimers());
 
@@ -134,10 +142,6 @@ describe("OptionList", () => {
       textMuted: "#a9afb9",
     },
   } as const;
-  const styleOf = (testID: string) =>
-    StyleSheet.flatten(
-      screen.getByTestId(testID, { includeHiddenElements: true }).props.style,
-    ) as ViewStyle;
 
   it.each(["light", "dark"] as const)(
     "%s: the chosen radio mark is raised with radioChecked; the others are flat",
@@ -176,8 +180,6 @@ describe("OptionList", () => {
       });
       const other = styleOf("type-btl");
       expect([other.backgroundColor, other.boxShadow]).toEqual([undefined, undefined]);
-      const labelColour = (text: string) =>
-        (StyleSheet.flatten(screen.getByText(text).props.style) as { color?: string }).color;
       expect(labelColour("Residential")).toBe(t.textPrimary);
       expect(labelColour("Buy to let")).toBe(t.textMuted);
       // No radio marks in a segmented track: the raised segment is the mark.

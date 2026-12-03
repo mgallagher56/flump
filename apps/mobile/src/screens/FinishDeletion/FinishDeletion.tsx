@@ -11,7 +11,7 @@ import { useDeletionFlow } from "../../features/account-data/useAccountData";
  * not, after `identity_pending` or any 410 `account_deleted`. It replaces the signed-in shell, in
  * web's `FinishDeletionPanel` words, and repeats the (safe to repeat) delete request.
  */
-export function FinishDeletion({ onSignOut }: { onSignOut(): void }) {
+export function FinishDeletion({ onSignOut }: { onSignOut: () => void }) {
   const flow = useDeletionFlow("finish");
   return (
     <Screen testID="finish-deletion">

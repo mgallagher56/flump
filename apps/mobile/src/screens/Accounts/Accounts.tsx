@@ -33,20 +33,20 @@ export interface AccountsWebLinks {
 }
 
 export interface AccountsProps {
-  onSignOut(): void;
+  onSignOut: () => void;
   marketingOrigin: string;
   links: AccountsWebLinks;
-  onOpenAccount(id: string): void;
+  onOpenAccount: (id: string) => void;
   /** Opens the add form (E12 S8). */
-  onAddAccount(): void;
+  onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does: a home, your own estimate. */
-  onAddEstimate(): void;
+  onAddEstimate: () => void;
   /** A save that went through but left something out, said once at the top (web's toast). */
   notice?: string | null;
-  onOpenHistory(): void;
-  onOpenCheckIn(): void;
+  onOpenHistory: () => void;
+  onOpenCheckIn: () => void;
   /** Opens the app's net worth choices (Settings, Profile, E12 S9). */
-  onChangeWhatCounts(): void;
+  onChangeWhatCounts: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }

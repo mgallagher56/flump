@@ -73,9 +73,9 @@ describe.skipIf(dbMode === "skip")("production-shaped environment (real Postgres
     return res;
   };
   const bucketKeys = async (): Promise<Array<string>> =>
-    (
-      (await h.dataSource.query(`SELECT key FROM rate_limit_buckets`)) as Array<{ key: string }>
-    ).map((row) => row.key);
+    (await h.dataSource.query<Array<{ key: string }>>(`SELECT key FROM rate_limit_buckets`)).map(
+      (row) => row.key,
+    );
   const budgetRows = () => h.dataSource.getRepository(BudgetEntry).countBy({ userId: USER_A });
 
   beforeAll(async () => {

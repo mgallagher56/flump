@@ -48,7 +48,9 @@ async function runTrace(env: Record<string, string>): Promise<Array<string>> {
     }
     await Sentry.close(2000);
     registerReporter(undefined);
-    await new Promise<void>((resolve) => sink.close(() => resolve()));
+    await new Promise<void>((resolve) => {
+      sink.close(() => resolve());
+    });
   }
 }
 

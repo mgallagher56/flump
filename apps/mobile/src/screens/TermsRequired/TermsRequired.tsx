@@ -17,7 +17,7 @@ export interface TermsRequiredProps {
   /** The website, where the terms are read and agreed. */
   marketingOrigin: string;
   /** Checks again, once the person has agreed on the website. */
-  onRetry(): void;
+  onRetry: () => void;
   /** Left out where the screen shows inside a signed-in screen that has its own way out. */
   onSignOut?: () => void;
   /** Opens "Delete your account" (E12 S9); with it, "Download your data" shows too. */

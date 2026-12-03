@@ -16,6 +16,12 @@ const KEYS = [
   "BANKING_TOKEN_ENCRYPTION_KEYS",
 ] as const;
 
+const keyWarnings = (warn: { mock: { calls: Array<Array<unknown>> } }) =>
+  warn.mock.calls.map(([m]) => String(m)).filter((m) => m.includes("BANKING_TOKEN_ENCRYPTION"));
+
+const compile = () =>
+  NestFactory.createApplicationContext(AppConfigModule, { logger: false, abortOnError: false });
+
 describe("AppConfigModule banking key format warning", () => {
   const saved: Record<string, string | undefined> = {};
   beforeEach(() => {
@@ -36,11 +42,6 @@ describe("AppConfigModule banking key format warning", () => {
       }
     }
   });
-
-  const compile = () =>
-    NestFactory.createApplicationContext(AppConfigModule, { logger: false, abortOnError: false });
-  const keyWarnings = (warn: { mock: { calls: Array<Array<unknown>> } }) =>
-    warn.mock.calls.map(([m]) => String(m)).filter((m) => m.includes("BANKING_TOKEN_ENCRYPTION"));
 
   it("a 32-character passphrase boots and warns once, naming the variable only", async () => {
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);

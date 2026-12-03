@@ -26,7 +26,7 @@ export interface AccountDataActions {
 }
 
 /** "Download your data": the section's state and its one action. */
-export function useExportData(): { state: ExportState; download(): void; available: boolean } {
+export function useExportData(): { state: ExportState; download: () => void; available: boolean } {
   const app = useSession();
   const [state, setState] = useState<ExportState>("idle");
   const inFlight = useRef(false);
@@ -70,7 +70,7 @@ export interface DeletionFlow {
   message: { text: string; tone: "danger" | "info" } | null;
   /** "Sign in again", offered after a 403 `recent_login_required`. */
   action: { label: string; onPress(): void; pending: boolean } | null;
-  confirm(): void;
+  confirm: () => void;
 }
 
 const WORDS: Record<

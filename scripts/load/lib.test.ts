@@ -192,22 +192,23 @@ describe("load smoke workflow", () => {
   });
 });
 
-describe("termsAgreementFor", () => {
-  const doc = (version: string) => ({
-    version,
-    updated: "25 November 2026",
-    effectiveFrom: "2026-11-25",
-    path: "/terms",
-    changed: false,
-  });
-  const status = (agreed: boolean) => ({
-    required: !agreed,
-    agreed,
-    firstTime: !agreed,
-    terms: doc("3.0"),
-    privacyNotice: doc("2.1"),
-  });
+const doc = (version: string) => ({
+  version,
+  updated: "25 November 2026",
+  effectiveFrom: "2026-11-25",
+  path: "/terms",
+  changed: false,
+});
 
+const status = (agreed: boolean) => ({
+  required: !agreed,
+  agreed,
+  firstTime: !agreed,
+  terms: doc("3.0"),
+  privacyNotice: doc("2.1"),
+});
+
+describe("termsAgreementFor", () => {
   test("sends the newest versions the status lists when they are not agreed", () => {
     expect(termsAgreementFor(status(false))).toEqual({
       termsVersion: "3.0",

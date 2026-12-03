@@ -28,7 +28,7 @@ export interface SelectFieldProps<T extends string> {
   options: ReadonlyArray<Option<T>>;
   value: T;
   /** Called with the option chosen in the sheet; not called for the one already chosen. */
-  onChange(value: T): void;
+  onChange: (value: T) => void;
   /** Defaults to true. */
   editable?: boolean;
   /**

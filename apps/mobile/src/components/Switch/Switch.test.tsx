@@ -85,13 +85,13 @@ function layoutSnapshot(tree: HostNode | Array<HostNode> | null) {
   if (!words || !control) {
     throw new Error("Expected words and control columns inside Switch row");
   }
-  const rowStyle = (StyleSheet.flatten(root.props?.style as ViewStyle) ?? {}) as ViewStyle;
-  const wordsStyle = (StyleSheet.flatten(words.props?.style as ViewStyle) ?? {}) as ViewStyle;
-  const controlStyle = (StyleSheet.flatten(control.props?.style as ViewStyle) ?? {}) as ViewStyle;
+  const rowStyle = StyleSheet.flatten(root.props?.style as ViewStyle) ?? {};
+  const wordsStyle = StyleSheet.flatten(words.props?.style as ViewStyle) ?? {};
+  const controlStyle = StyleSheet.flatten(control.props?.style as ViewStyle) ?? {};
   const controlChildren = (control.children ?? [])
     .filter((c): c is HostNode => typeof c !== "string")
     .map((child) => {
-      const s = (StyleSheet.flatten(child.props?.style as ViewStyle) ?? {}) as ViewStyle;
+      const s = StyleSheet.flatten(child.props?.style as ViewStyle) ?? {};
       return {
         type: child.type,
         position: s.position,
@@ -262,7 +262,7 @@ describe("Switch", () => {
         }
       }
     };
-    walk(view.toJSON() as HostNode | Array<HostNode> | null);
+    walk(view.toJSON());
     expect([...hostTypes].filter((type) => /switch/i.test(type))).toEqual([]);
     const switches = screen.getAllByRole("switch", { includeHiddenElements: true });
     expect(switches).toHaveLength(1);
@@ -517,7 +517,7 @@ describe("Switch", () => {
         </ThemeProvider>,
       );
 
-      const idleLayout = layoutSnapshot(view.toJSON() as HostNode | Array<HostNode> | null);
+      const idleLayout = layoutSnapshot(view.toJSON());
       expect(idleLayout.controlChildren).toHaveLength(2);
       for (const child of idleLayout.controlChildren) {
         expect(typeof child.width).toBe("number");

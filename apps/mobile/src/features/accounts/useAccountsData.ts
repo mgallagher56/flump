@@ -67,7 +67,7 @@ function notReady(checkIn: CheckInDataState) {
 
 export function useAccountsList(now: () => Date = () => new Date()): {
   state: AccountsListState;
-  refresh(): Promise<void>;
+  refresh: () => Promise<void>;
 } {
   const { checkIn, ready, accounts, details, homeValue, refresh } = useReadyRows(now);
   const list = useMemo(
@@ -83,7 +83,7 @@ export function useAccountsList(now: () => Date = () => new Date()): {
 export function useAccountDetail(
   id: string,
   now: () => Date = () => new Date(),
-): { state: AccountDetailState; refresh(): Promise<void> } {
+): { state: AccountDetailState; refresh: () => Promise<void> } {
   const { checkIn, ready, accounts, details, refresh } = useReadyRows(now);
   const detail = useMemo(
     () =>
@@ -97,7 +97,7 @@ export function useAccountDetail(
 
 export function useNetWorthHistory(now: () => Date = () => new Date()): {
   state: NetWorthHistoryState;
-  refresh(): Promise<void>;
+  refresh: () => Promise<void>;
 } {
   const { checkIn, ready, accounts, details, refresh } = useReadyRows(now);
   const history = useMemo(

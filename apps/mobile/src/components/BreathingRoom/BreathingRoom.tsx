@@ -47,9 +47,9 @@ export interface BreathingRoomProps {
   /** How many spending rows count (the engine's count). */
   counted: number;
   /** Saves one entry's Essential flag. Rejects or resolves false on failure. */
-  onSetEssential(id: string, isEssential: boolean): Promise<unknown>;
+  onSetEssential: (id: string, isEssential: boolean) => Promise<unknown>;
   /** Opens where the savings accounts are listed (the app's Accounts tab). */
-  onViewSavings(): void;
+  onViewSavings: () => void;
   /** Defaults to "breathing-room". */
   testID?: string;
 }

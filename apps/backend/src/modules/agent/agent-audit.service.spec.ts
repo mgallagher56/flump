@@ -83,21 +83,22 @@ describe("AgentAuditService argument fingerprints", () => {
   });
 });
 
+const stored = async (over: Record<string, unknown>) => {
+  const { service, insert } = make();
+  await service.record({
+    userId: "u1",
+    toolName: "x",
+    outcome: "ok",
+    latencyMs: 1,
+    responseBytes: 1,
+    ...over,
+  } as never);
+  return insert.mock.calls[0]?.[0] as Record<string, unknown>;
+};
+
 describe("AgentAuditService keeps well-formed identifiers", () => {
   const UUID = "0b6f4e1a-9c2d-4e3f-a1b2-c3d4e5f60712";
   const HEX = "0123456789abcdef".repeat(4);
-  const stored = async (over: Record<string, unknown>) => {
-    const { service, insert } = make();
-    await service.record({
-      userId: "u1",
-      toolName: "x",
-      outcome: "ok",
-      latencyMs: 1,
-      responseBytes: 1,
-      ...over,
-    } as never);
-    return insert.mock.calls[0]?.[0] as Record<string, unknown>;
-  };
 
   it("stores a real token id, tool name, scopes, error code and fingerprint as given", async () => {
     const row = await stored({
@@ -128,43 +129,43 @@ describe("AgentAuditService keeps well-formed identifiers", () => {
   });
 });
 
-describe("AgentAuditService.listForToken (E17 re-plan PR D)", () => {
-  const row = (i: number) => ({
-    id: `0b6f4e1a-9c2d-4e3f-a1b2-c3d4e5f6071${i}`,
-    userId: "u1",
-    tokenId: "t1",
-    clientName: null,
-    toolName: "list_accounts",
-    scopesUsed: ["mcp:read:anonymized"],
-    outcome: "ok",
-    errorCode: null,
-    latencyMs: 5,
-    responseBytes: 100,
-    argsFingerprint: "f".repeat(64),
-    createdAt: new Date(Date.UTC(2026, 10, 14, 10, 0, 10 - i)),
+const row = (i: number) => ({
+  id: `0b6f4e1a-9c2d-4e3f-a1b2-c3d4e5f6071${i}`,
+  userId: "u1",
+  tokenId: "t1",
+  clientName: null,
+  toolName: "list_accounts",
+  scopesUsed: ["mcp:read:anonymized"],
+  outcome: "ok",
+  errorCode: null,
+  latencyMs: 5,
+  responseBytes: 100,
+  argsFingerprint: "f".repeat(64),
+  createdAt: new Date(Date.UTC(2026, 10, 14, 10, 0, 10 - i)),
+});
+
+/** A chainable stand-in for TypeORM's query builder that records each call. */
+const builder = (rows: Array<ReturnType<typeof row>>) => {
+  const calls: Array<[string, Array<unknown>]> = [];
+  const qb: Record<string, unknown> = {};
+  for (const m of ["where", "andWhere", "addSelect", "orderBy", "addOrderBy", "limit"]) {
+    qb[m] = (...args: Array<unknown>) => {
+      calls.push([m, args]);
+      return qb;
+    };
+  }
+  qb.getRawAndEntities = async () => ({
+    entities: rows,
+    // The keyset columns as Postgres returns them: the timestamp at microsecond precision.
+    raw: rows.map((r) => ({
+      __keyset_0: `${r.createdAt.toISOString().slice(0, 23)}000`,
+      __keyset_1: r.id,
+    })),
   });
+  return { repo: { createQueryBuilder: () => qb }, calls };
+};
 
-  /** A chainable stand-in for TypeORM's query builder that records each call. */
-  const builder = (rows: Array<ReturnType<typeof row>>) => {
-    const calls: Array<[string, Array<unknown>]> = [];
-    const qb: Record<string, unknown> = {};
-    for (const m of ["where", "andWhere", "addSelect", "orderBy", "addOrderBy", "limit"]) {
-      qb[m] = (...args: Array<unknown>) => {
-        calls.push([m, args]);
-        return qb;
-      };
-    }
-    qb.getRawAndEntities = async () => ({
-      entities: rows,
-      // The keyset columns as Postgres returns them: the timestamp at microsecond precision.
-      raw: rows.map((r) => ({
-        __keyset_0: `${r.createdAt.toISOString().slice(0, 23)}000`,
-        __keyset_1: r.id,
-      })),
-    });
-    return { repo: { createQueryBuilder: () => qb }, calls };
-  };
-
+describe("AgentAuditService.listForToken (E17 re-plan PR D)", () => {
   it("filters by user and token, returns one page and the next cursor, never the fingerprint", async () => {
     const { repo, calls } = builder([row(0), row(1), row(2)]);
     const service = new AgentAuditService(repo as never);

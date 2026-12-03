@@ -30,7 +30,9 @@ for (const path of ["/", "/pricing"]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     await page.route(/\.woff2(\?|$)/, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, FONT_DELAY_MS));
+      await new Promise((resolve) => {
+        setTimeout(resolve, FONT_DELAY_MS);
+      });
       await route.continue();
     });
     await page.addInitScript(() => {
@@ -81,7 +83,10 @@ for (const path of ["/", "/pricing"]) {
       )
       .toBe(true);
     await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     );
     const { shift, sources } = await page.evaluate(() => {
       const w = window as unknown as Record<string, unknown>;

@@ -101,8 +101,8 @@ export class UserProfileService implements ProfileLifecycle {
         select: { id: true, institutionId: true, authType: true },
       });
       await this.bankConsentRevoker.revokeAll(userId, connections ?? []);
-    } catch (err) {
-      this.logger.warn(`Bank consent revoke warning: ${safeErrorSummary(err)}`);
+    } catch (error) {
+      this.logger.warn(`Bank consent revoke warning: ${safeErrorSummary(error)}`);
     }
   }
 
@@ -134,13 +134,13 @@ export class UserProfileService implements ProfileLifecycle {
       return await this.userProfileRepository.save(
         this.userProfileRepository.create({ ...defaults, userId }),
       );
-    } catch (err) {
-      if (!isUniqueViolation(err)) {
-        throw err;
+    } catch (error) {
+      if (!isUniqueViolation(error)) {
+        throw error;
       }
       const winner = await this.userProfileRepository.findOne({ where: { userId } });
       if (!winner) {
-        throw err;
+        throw error;
       }
       return winner;
     }
@@ -218,8 +218,8 @@ export class UserProfileService implements ProfileLifecycle {
         }),
       ]);
       return resolved?.trim() || null;
-    } catch (err: unknown) {
-      this.logger.warn(`Account email lookup failed: ${emailLookupErrorSummary(err)}`);
+    } catch (error: unknown) {
+      this.logger.warn(`Account email lookup failed: ${emailLookupErrorSummary(error)}`);
       return null;
     } finally {
       clearTimeout(timer);
@@ -267,9 +267,9 @@ export class UserProfileService implements ProfileLifecycle {
     if (!wasOnboarded && saved.onboardingCompleted) {
       try {
         await writeOnboardingSnapshot(this.accountRepository, this.accountDetailRepository, userId);
-      } catch (err: unknown) {
+      } catch (error: unknown) {
         // The profile is already saved; a missed first snapshot is recoverable in the check-in.
-        this.logger.warn(`First snapshot warning: ${safeErrorSummary(err)}`);
+        this.logger.warn(`First snapshot warning: ${safeErrorSummary(error)}`);
       }
     }
 
@@ -286,8 +286,8 @@ export class UserProfileService implements ProfileLifecycle {
             ? (body.lastName ?? undefined)
             : profile.lastName || undefined,
         );
-      } catch (err: unknown) {
-        this.logger.warn(`Identity name sync warning: ${safeErrorSummary(err)}`);
+      } catch (error: unknown) {
+        this.logger.warn(`Identity name sync warning: ${safeErrorSummary(error)}`);
       }
     }
 
@@ -476,9 +476,10 @@ export class UserProfileService implements ProfileLifecycle {
         // CASCADE never fires: clear this user's rows here, so no rollback can bring back
         // financial data the user reset (security review, slice 6).
         for (const table of PROFILE_BEFORE_IMAGE_TABLES) {
-          const [exists] = (await profileRepo.query("SELECT to_regclass($1) AS t", [
-            `public.${table}`,
-          ])) as Array<{ t: string | null }>;
+          const [exists] = await profileRepo.query<Array<{ t: string | null }>>(
+            "SELECT to_regclass($1) AS t",
+            [`public.${table}`],
+          );
           if (exists?.t) {
             await profileRepo.query(`DELETE FROM "${table}" WHERE "profile_id" = $1`, [profile.id]);
           }
@@ -611,11 +612,11 @@ export class UserProfileService implements ProfileLifecycle {
         return fail();
       }
       await this.identityAdapter.sendPasswordReset(email);
-    } catch (err: unknown) {
-      if (err instanceof ServiceUnavailableException) {
-        throw err;
+    } catch (error: unknown) {
+      if (error instanceof ServiceUnavailableException) {
+        throw error;
       }
-      const e = err as { name?: string; code?: string } | null;
+      const e = error as { name?: string; code?: string } | null;
       this.logger.warn(
         `Password reset failed: ${e?.name ?? "Error"}${e?.code ? ` (${e.code})` : ""}`,
       );

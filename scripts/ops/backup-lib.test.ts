@@ -236,14 +236,14 @@ describe("names and listings", () => {
   });
 });
 
-describe("fingerprints", () => {
-  const t = (table: string, rows: number, checksum = "1:2"): TableFingerprint => ({
-    schema: "public",
-    table,
-    rows,
-    checksum,
-  });
+const t = (table: string, rows: number, checksum = "1:2"): TableFingerprint => ({
+  schema: "public",
+  table,
+  rows,
+  checksum,
+});
 
+describe("fingerprints", () => {
   test("tableFingerprintSql quotes identifiers", () => {
     expect(tableFingerprintSql("public", 'we"ird')).toContain('FROM ONLY "public"."we""ird" AS t');
   });
@@ -306,16 +306,16 @@ describe("fingerprints", () => {
   });
 });
 
-describe("CLI refusals (no database, no tools)", () => {
-  const cli = (script: string, args: Array<string>, env: Record<string, string>) => {
-    const proc = Bun.spawnSync(["bun", resolve(import.meta.dir, script), ...args], {
-      env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...env },
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    return { exitCode: proc.exitCode, out: proc.stdout.toString() + proc.stderr.toString() };
-  };
+const cli = (script: string, args: Array<string>, env: Record<string, string>) => {
+  const proc = Bun.spawnSync(["bun", resolve(import.meta.dir, script), ...args], {
+    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...env },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  return { exitCode: proc.exitCode, out: proc.stdout.toString() + proc.stderr.toString() };
+};
 
+describe("CLI refusals (no database, no tools)", () => {
   test("backup-run.ts exits 2 without encryption keys and never prints the URL", () => {
     const r = cli("backup-run.ts", [], { DATABASE_URL: PROD, BACKUP_DESTINATION: "file:///tmp/x" });
     expect(r.exitCode).toBe(2);

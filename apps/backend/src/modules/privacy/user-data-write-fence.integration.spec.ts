@@ -41,6 +41,27 @@ import { UserDataWriteFence, UserDataWriteFenceInterceptor } from "./user-data-w
 const USER_A = ["fence", "person", "a"].join("-");
 const USER_B = ["fence", "person", "b"].join("-");
 
+const gate = () => {
+  let open!: () => void;
+  const opened = new Promise<void>((r) => {
+    open = r;
+  });
+  return { open, opened };
+};
+
+/** Runs `handler` as a signed-in request of `userId` that has already passed the AuthGuard. */
+const asRequest = <T>(userId: string, handler: () => Promise<T>): Promise<T> => {
+  const context = {
+    getType: () => "http",
+    switchToHttp: () => ({ getRequest: () => ({ user: { id: userId } }) }),
+  };
+  return lastValueFrom(
+    new UserDataWriteFenceInterceptor().intercept(context as never, {
+      handle: () => defer(handler),
+    }),
+  ) as Promise<T>;
+};
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "user-data write fence (real Postgres)",
   () => {
@@ -98,19 +119,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       vi.restoreAllMocks();
     });
 
-    /** Runs `handler` as a signed-in request of `userId` that has already passed the AuthGuard. */
-    const asRequest = <T>(userId: string, handler: () => Promise<T>): Promise<T> => {
-      const context = {
-        getType: () => "http",
-        switchToHttp: () => ({ getRequest: () => ({ user: { id: userId } }) }),
-      };
-      return lastValueFrom(
-        new UserDataWriteFenceInterceptor().intercept(context as never, {
-          handle: () => defer(handler),
-        }),
-      ) as Promise<T>;
-    };
-
     const budgetLine = (userId: string, name: string) =>
       ds.getRepository(BudgetEntry).create({ userId, category: "food", name, amount: 1 });
 
@@ -119,15 +127,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     /** Resolves once a backend is waiting for an advisory lock (the erasure behind a write). */
     const advisoryLockWaiter = async () => {
       for (let i = 0; i < 200; i++) {
-        const [row] = (await ds.query(
+        const [row] = await ds.query<Array<{ n: number }>>(
           `SELECT count(*)::int AS n FROM pg_locks
            WHERE locktype = 'advisory' AND NOT granted
              AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
-        )) as Array<{ n: number }>;
+        );
         if ((row?.n ?? 0) > 0) {
           return;
         }
-        await new Promise((r) => setTimeout(r, 10));
+        await new Promise((r) => {
+          setTimeout(r, 10);
+        });
       }
       throw new Error("nothing waited for the user-data lock");
     };
@@ -232,13 +242,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     it("refuses a write at once while the erasure waits, even one whose own request holds the lock", async () => {
-      const gate = () => {
-        let open!: () => void;
-        const opened = new Promise<void>((r) => {
-          open = r;
-        });
-        return { open, opened };
-      };
       const firstHolds = gate();
       const erasureQueued = gate();
       const releaseFirst = gate();
@@ -258,7 +261,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           .save(budgetLine(USER_A, "second"))
           .then(
             () => "saved",
-            (err: unknown) => err,
+            (error: unknown) => error,
           );
         const waitedMs = Date.now() - started;
         releaseFirst.open();

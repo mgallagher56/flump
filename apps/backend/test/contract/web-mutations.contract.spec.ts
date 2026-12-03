@@ -69,6 +69,13 @@ const asStored = <T extends Record<string, unknown>>(body: T, type?: unknown): T
     ? { ...body, balance: storedBalance(String(body.type ?? type), body.balance) }
     : body;
 
+const expect2xx = (res: request.Response, what: string) => {
+  expect(res.status, `${what}: ${res.status} ${JSON.stringify(res.body)}`).toBeGreaterThanOrEqual(
+    200,
+  );
+  expect(res.status, `${what}: ${res.status} ${JSON.stringify(res.body)}`).toBeLessThan(300);
+};
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "web mutations contract (real Postgres)",
   () => {
@@ -165,14 +172,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     const send = (method: "post" | "patch" | "delete", path: string, body?: object) => {
       const req = api()[method](path).set(AUTH);
       return body ? req.send(body) : req;
-    };
-
-    const expect2xx = (res: request.Response, what: string) => {
-      expect(
-        res.status,
-        `${what}: ${res.status} ${JSON.stringify(res.body)}`,
-      ).toBeGreaterThanOrEqual(200);
-      expect(res.status, `${what}: ${res.status} ${JSON.stringify(res.body)}`).toBeLessThan(300);
     };
 
     describe("decimal columns (E21 numeric transformer, audit B-05)", () => {
@@ -340,21 +339,22 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
     });
 
-    describe("history rows from account writes (E23 D22; system audit slice 4)", () => {
-      const createCheckInAccounts = async () => {
-        const ids: Array<string> = [];
-        for (const account of CHECK_IN_ACCOUNTS) {
-          const created = await send("post", "/accounts", account);
-          expect2xx(created, "POST /accounts");
-          ids.push(created.body.id as string);
-        }
-        return ids;
-      };
-      const history = () =>
-        dataSource.query(
-          "SELECT account_id, year, month, value::float AS value FROM account_details ORDER BY account_id",
-        );
+    const history = () =>
+      dataSource.query(
+        "SELECT account_id, year, month, value::float AS value FROM account_details ORDER BY account_id",
+      );
 
+    const createCheckInAccounts = async () => {
+      const ids: Array<string> = [];
+      for (const account of CHECK_IN_ACCOUNTS) {
+        const created = await send("post", "/accounts", account);
+        expect2xx(created, "POST /accounts");
+        ids.push(created.body.id as string);
+      }
+      return ids;
+    };
+
+    describe("history rows from account writes (E23 D22; system audit slice 4)", () => {
       it("creating an account writes its first history row for this month (L05)", async () => {
         const ids = await createCheckInAccounts();
         const rows = await history();

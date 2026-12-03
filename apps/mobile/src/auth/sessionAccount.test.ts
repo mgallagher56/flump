@@ -133,33 +133,33 @@ describe("the device wipe", () => {
   });
 });
 
-describe("the shell never shows between a lock clear and the session's end", () => {
-  /** A real app lock, on and locked, whose clear is the device wipe (as `authDeps.ts`). */
-  async function lockedLock(h: H) {
-    const values = new Map([[DEVICE_LOCK_KEY, "on"]]);
-    const screenCapture = { prevent: jest.fn(async () => {}), allow: jest.fn(async () => {}) };
-    const lock = createAppLock({
-      auth: {
-        getEnrolledLevelAsync: async () => 3,
-        authenticateAsync: async () => ({ success: true }),
-      },
-      store: {
-        getItemAsync: async (key) => values.get(key) ?? null,
-        setItemAsync: async (key, value) => void values.set(key, value),
-        deleteItemAsync: async (key) => void values.delete(key),
-      },
-      screenCapture,
-      accessible: 0,
-      now: () => 0,
-      isExempt: () => false,
-      prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
-    });
-    h.wipeDevice.mockImplementation(() => lock.clear());
-    await lock.start();
-    expect(lock.getPhase()).toBe("locked");
-    return { lock, values, screenCapture };
-  }
+/** A real app lock, on and locked, whose clear is the device wipe (as `authDeps.ts`). */
+async function lockedLock(h: H) {
+  const values = new Map([[DEVICE_LOCK_KEY, "on"]]);
+  const screenCapture = { prevent: jest.fn(async () => {}), allow: jest.fn(async () => {}) };
+  const lock = createAppLock({
+    auth: {
+      getEnrolledLevelAsync: async () => 3,
+      authenticateAsync: async () => ({ success: true }),
+    },
+    store: {
+      getItemAsync: async (key) => values.get(key) ?? null,
+      setItemAsync: async (key, value) => void values.set(key, value),
+      deleteItemAsync: async (key) => void values.delete(key),
+    },
+    screenCapture,
+    accessible: 0,
+    now: () => 0,
+    isExempt: () => false,
+    prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+  });
+  h.wipeDevice.mockImplementation(() => lock.clear());
+  await lock.start();
+  expect(lock.getPhase()).toBe("locked");
+  return { lock, values, screenCapture };
+}
 
+describe("the shell never shows between a lock clear and the session's end", () => {
   it.each([
     [
       "a rejected refresh",

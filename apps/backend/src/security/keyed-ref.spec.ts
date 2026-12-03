@@ -101,15 +101,15 @@ describe("root secret handling", () => {
   });
 });
 
-describe("deployed environment with no key (process-local root)", () => {
-  // A fresh module per test: the per-process root and its one log line are module state.
-  async function freshModule() {
-    vi.resetModules();
-    const errors = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
-    const mod = await import("./keyed-ref.js");
-    return { mod, errors };
-  }
+// A fresh module per test: the per-process root and its one log line are module state.
+async function freshModule() {
+  vi.resetModules();
+  const errors = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+  const mod = await import("./keyed-ref.js");
+  return { mod, errors };
+}
 
+describe("deployed environment with no key (process-local root)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });

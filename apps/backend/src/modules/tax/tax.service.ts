@@ -126,7 +126,7 @@ const pickTaxRecordFields = (body: Partial<TaxRecord> | undefined): Partial<TaxR
     picked.receiptMimeType = null;
     picked.receiptFilename = null;
   }
-  return picked as Partial<TaxRecord>;
+  return picked;
 };
 
 const ACCOUNT_LINK_MESSAGE = "Choose one of your accounts that fits this income source";
@@ -356,8 +356,8 @@ export class TaxService {
       if (picked.length === 0) {
         return [];
       }
-      const saved = await records.save(records.create(picked)).catch((err: unknown) => {
-        throw accountLinkWriteError(err);
+      const saved = await records.save(records.create(picked)).catch((error: unknown) => {
+        throw accountLinkWriteError(error);
       });
       return saved.map(toTaxRecordResponse);
     });
@@ -434,16 +434,16 @@ export class TaxService {
         .set({
           receiptData: encryptReceiptData(plaintext, id),
           updatedAt: () => '"updated_at"',
-        } as never)
+        })
         .where(`"id" = :id AND "user_id" = :userId AND "receipt_data" = :plaintext`, {
           id,
           userId,
           plaintext,
         })
         .execute();
-    } catch (err) {
+    } catch (error) {
       this.logger.warn(
-        `Could not encrypt a legacy plaintext receipt on read: ${err instanceof Error ? err.name : "unknown error"}`,
+        `Could not encrypt a legacy plaintext receipt on read: ${error instanceof Error ? error.name : "unknown error"}`,
       );
     }
   }
@@ -460,8 +460,8 @@ export class TaxService {
       picked.receiptData = encryptReceiptData(picked.receiptData, id);
     }
     const record = this.taxRecordRepository.create(picked);
-    const saved = await this.taxRecordRepository.save(record).catch((err: unknown) => {
-      throw accountLinkWriteError(err);
+    const saved = await this.taxRecordRepository.save(record).catch((error: unknown) => {
+      throw accountLinkWriteError(error);
     });
     return toTaxRecordResponse(saved);
   }
@@ -500,8 +500,8 @@ export class TaxService {
           await this.assertAccountLinks(userId, [record]);
         }
         withAnnualEndDate(record);
-        return repository.save(record).catch((err: unknown) => {
-          throw accountLinkWriteError(err);
+        return repository.save(record).catch((error: unknown) => {
+          throw accountLinkWriteError(error);
         });
       },
     );

@@ -10,7 +10,7 @@ export interface ErrorStateProps {
   heading: string;
   /** What it means and what to do next. Never WorkOS's or the server's own text. */
   body: string;
-  onRetry(): void;
+  onRetry: () => void;
   /** Defaults to "Try again". */
   retryLabel?: string;
   testID?: string;

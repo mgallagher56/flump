@@ -10,6 +10,8 @@ import { closeCard, closeGlass, closePicture, closeText, closeTitle } from "./Ho
 
 const TITLE_ID = "home-cta-title";
 
+const at = (i: number) => STACK_SCATTER[i] ?? { x: 0, y: 0, rotation: 0 };
+
 /**
  * The card rises, then the stack's pieces gather into their pile (prototype 10's `closingMoment`),
  * once, by time. Never scrubbed, as prototype 10's was: this is the last band, so a scrubbed run
@@ -29,7 +31,6 @@ export function closeMoment({ gsap }: GsapKit, root: HTMLElement): undefined {
   if (stack && pieces?.length) {
     // The pieces sit in a scaled layer: prototype 10's screen offsets, in the layer's own pixels.
     const scale = Number.parseFloat(getComputedStyle(stack).getPropertyValue("--stack-scale")) || 1;
-    const at = (i: number) => STACK_SCATTER[i] ?? { x: 0, y: 0, rotation: 0 };
     timeline.from(
       pieces,
       {

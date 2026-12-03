@@ -95,7 +95,7 @@ export async function patchAccount(
     method: "PATCH",
     body: UpdateAccountRequest.parse(body),
     schema: SavedAccount,
-    ...(ifMatch ? { ifMatch } : {}),
+    ...(ifMatch && { ifMatch }),
   });
 }
 

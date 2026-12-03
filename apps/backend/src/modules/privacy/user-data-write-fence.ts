@@ -164,12 +164,12 @@ export class UserDataWriteFence implements EntitySubscriberInterface {
       if (await this.deletion.isErasedForWrite(userId, runner.manager)) {
         throw accountDeletedException();
       }
-    } catch (err) {
+    } catch (error) {
       // Roll back here, which frees the lock: not every TypeORM caller rolls back when
       // startTransaction throws (query builders with useTransaction do not). A later rollback by
       // the caller then fails with "not started", which TypeORM ignores.
       await runner.rollbackTransaction().catch(() => undefined);
-      throw err;
+      throw error;
     }
     fenced.set(runner, request);
     request.held += 1;

@@ -122,10 +122,10 @@ describe("legScope: what one theme's leg of the job runs", () => {
   });
 });
 
-describe("jobText: the part of the workflow this job depends on", () => {
-  const workflow = (header: string, mine: string, other: string) =>
-    `name: CI\non:\n  ${header}\njobs:\n  lint:\n    runs-on: ${other}\n  mobile-e2e-android:\n    runs-on: ${mine}\n  mobile-e2e-android-result:\n    needs: ${mine}\n  docker-build:\n    runs-on: ${other}\n`;
+const workflow = (header: string, mine: string, other: string) =>
+  `name: CI\non:\n  ${header}\njobs:\n  lint:\n    runs-on: ${other}\n  mobile-e2e-android:\n    runs-on: ${mine}\n  mobile-e2e-android-result:\n    needs: ${mine}\n  docker-build:\n    runs-on: ${other}\n`;
 
+describe("jobText: the part of the workflow this job depends on", () => {
   test("changes with this job's block or the workflow header", () => {
     const base = jobText(workflow("push", "a", "a"));
     expect(jobText(workflow("push", "b", "a"))).not.toBe(base);

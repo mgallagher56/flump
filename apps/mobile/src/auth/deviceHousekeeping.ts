@@ -9,10 +9,10 @@
  */
 
 export interface HousekeepingDeps {
-  sweepExports(): Promise<void>;
+  sweepExports: () => Promise<void>;
   /** The phone's HTTP cache, which kept API answers before E12 S7 (`httpCacheSweep.ts`). */
-  sweepHttpCache?(): Promise<void>;
-  clearLock(): Promise<void>;
+  sweepHttpCache?: () => Promise<void>;
+  clearLock: () => Promise<void>;
   /** iOS only: the Keychain wipe after a reinstall (`reinstall.ts`). */
   reinstallWipe?: () => Promise<void>;
 }

@@ -73,7 +73,7 @@ export class McpController {
   async getInput(@Req() req: PatAuthenticatedRequest, @Res({ passthrough: true }) res: Response) {
     const token = req.mcpToken;
     const userAgent = req.headers["user-agent"];
-    const caller = { token, ...(typeof userAgent === "string" ? { clientName: userAgent } : {}) };
+    const caller = { token, ...(typeof userAgent === "string" && { clientName: userAgent }) };
     res.setHeader("Cache-Control", "no-store");
     if (!hasScopes(token.scopes, RAW_INPUT_SCOPES)) {
       await this.mcpService.recordInputRead(caller, { outcome: "denied", startedAt: Date.now() });

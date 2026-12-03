@@ -74,13 +74,12 @@ export class McpService {
       // E20-N18: the kill switch is read per request; origins are read once at boot.
       isEnabled: () => readMcpAccessConfig(process.env).enabled,
       allowedOrigins: readMcpAccessConfig(process.env).allowedOrigins,
-      ...(this.limitStore ? { limitStore: this.limitStore } : {}),
+      ...(this.limitStore && { limitStore: this.limitStore }),
       tokenStore: this.tokenService,
       // Defence in depth: the dev bypass token is never emitted in a production-like process,
       // even if authMode were somehow "dev" (resolveAuthMode already refuses that at boot).
-      ...(authMode === "dev" && !isProductionLike(process.env)
-        ? { devToken: DEV_BYPASS_TOKEN, devUserId: DEV_USER.id }
-        : {}),
+      ...(authMode === "dev" &&
+        !isProductionLike(process.env) && { devToken: DEV_BYPASS_TOKEN, devUserId: DEV_USER.id }),
       expectedAudience: this.configService.get<string>("MCP_AUDIENCE") || "flump-mcp",
       authServerUrl: this.configService.get<string>("AUTH_SERVER_URL") || "https://api.workos.com",
       logger: this.mcpLogger,
@@ -114,8 +113,8 @@ export class McpService {
           }),
         { waitForLock: true },
       );
-    } catch (err) {
-      this.logger.error(`mcp_audit_write_failed: ${err instanceof Error ? err.name : "error"}`);
+    } catch (error) {
+      this.logger.error(`mcp_audit_write_failed: ${error instanceof Error ? error.name : "error"}`);
     }
   }
 
@@ -134,7 +133,7 @@ export class McpService {
     await this.recordAudit(caller, {
       tool: RAW_INPUT_AUDIT_NAME,
       outcome: result.outcome,
-      ...(result.outcome === "denied" ? { errorCode: "INSUFFICIENT_SCOPE" } : {}),
+      ...(result.outcome === "denied" && { errorCode: "INSUFFICIENT_SCOPE" }),
       durationMs: Date.now() - result.startedAt,
       responseBytes: result.responseBytes ?? 0,
       scopesUsed: required.filter((s) => caller.token.scopes.includes(s)),
@@ -166,9 +165,9 @@ export class McpService {
         responseBytes: Buffer.byteLength(JSON.stringify(body)),
       });
       return body;
-    } catch (err) {
+    } catch (error) {
       await this.recordInputRead(caller, { outcome: "error", startedAt });
-      throw err;
+      throw error;
     }
   }
 

@@ -173,7 +173,7 @@ export function baselineTable(baseline: InteractionBaseline): string {
     "| Flow | Run | Clicks or taps | Keystrokes | Tab hops | Transitions (routes + dialogs) |",
     "| --- | --- | ---: | ---: | ---: | ---: |",
   ];
-  for (const [key, { title, runs }] of sortedFlows(baseline)) {
+  for (const [, { title, runs }] of sortedFlows(baseline)) {
     for (const mode of RUN_MODES) {
       const c = runs[mode];
       if (!c) {

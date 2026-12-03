@@ -231,10 +231,10 @@ describe("heroStart", () => {
   });
 });
 
-describe("hero bubbles", () => {
-  const wide = (d: keyof typeof HERO_BUBBLES) =>
-    HERO_BUBBLES[d].filter((s) => s.show === "wide").length;
+const wide = (d: keyof typeof HERO_BUBBLES) =>
+  HERO_BUBBLES[d].filter((s) => s.show === "wide").length;
 
+describe("hero bubbles", () => {
   it("offers three densities, each adding to the last, and the page uses medium", () => {
     // Prototype 11 had two in the two columns; light adds about three, medium five, fuller eight.
     expect([wide("light"), wide("medium"), wide("fuller")]).toEqual([5, 7, 10]);
@@ -314,9 +314,9 @@ function stubObserver() {
   return { report, disconnect };
 }
 
-describe("heroAssembly", () => {
-  const mountHero = () => renderHero().getByTestId("home-hero");
+const mountHero = () => renderHero().getByTestId("home-hero");
 
+describe("heroAssembly", () => {
   it("ends the run on its last figure, after the flights begin", () => {
     expect(ASSEMBLY_UNITS).toBeCloseTo(7.9);
     expect(FLIGHTS_START).toBe(0.8);

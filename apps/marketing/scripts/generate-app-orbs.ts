@@ -103,7 +103,7 @@ export function orbInputs(): OrbInputs {
   }
   return {
     sceneVersion: ORB_SCENE_VERSION,
-    canvas: both(semanticTokens.colors.surface.canvas as TokenValue),
+    canvas: both(semanticTokens.colors.surface.canvas),
     tones,
   };
 }

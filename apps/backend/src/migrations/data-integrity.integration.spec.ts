@@ -93,40 +93,41 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         [accountId, user],
       );
 
-    describe(FK_MIGRATION, () => {
-      const columnType = async (table: string): Promise<string> =>
-        (
-          await ds.query(
-            `SELECT data_type FROM information_schema.columns
-           WHERE table_name = $1 AND column_name = 'account_id'`,
-            [table],
-          )
-        )[0].data_type;
-      const foreignKeys = async (): Promise<Array<{ name: string; valid: boolean; def: string }>> =>
-        ds.query(
-          `SELECT conname AS name, convalidated AS valid, pg_get_constraintdef(oid) AS def
+    /** Pre-migration fixtures: kept rows, plus one orphan of each kind per table. */
+    const seed = async () => {
+      const a = await insertAccount(OWNER_A);
+      const b = await insertAccount(OWNER_B);
+      await insertDetail(a, OWNER_A, 1);
+      await insertDetail(a.toUpperCase(), OWNER_A, 2); // a uuid in upper case still names `a`
+      await insertDetail("legacy-1", OWNER_A, 3); // not a uuid
+      await insertDetail(MISSING, OWNER_A, 4); // account deleted without its history
+      await insertDetail(b, OWNER_A, 5); // another user's account
+      await insertDetail(b, OWNER_B, 6);
+      await insertTransaction(a, OWNER_A);
+      await insertTransaction("legacy-2", OWNER_A);
+      await insertTransaction(MISSING, OWNER_A);
+      await insertTransaction(b, OWNER_A);
+      await insertTransaction(b, OWNER_B);
+      return { a, b };
+    };
+
+    const foreignKeys = async (): Promise<Array<{ name: string; valid: boolean; def: string }>> =>
+      ds.query(
+        `SELECT conname AS name, convalidated AS valid, pg_get_constraintdef(oid) AS def
          FROM pg_constraint WHERE conname IN ('FK_account_details_account', 'FK_transactions_account')
          ORDER BY conname`,
-        );
+      );
 
-      /** Pre-migration fixtures: kept rows, plus one orphan of each kind per table. */
-      const seed = async () => {
-        const a = await insertAccount(OWNER_A);
-        const b = await insertAccount(OWNER_B);
-        await insertDetail(a, OWNER_A, 1);
-        await insertDetail(a.toUpperCase(), OWNER_A, 2); // a uuid in upper case still names `a`
-        await insertDetail("legacy-1", OWNER_A, 3); // not a uuid
-        await insertDetail(MISSING, OWNER_A, 4); // account deleted without its history
-        await insertDetail(b, OWNER_A, 5); // another user's account
-        await insertDetail(b, OWNER_B, 6);
-        await insertTransaction(a, OWNER_A);
-        await insertTransaction("legacy-2", OWNER_A);
-        await insertTransaction(MISSING, OWNER_A);
-        await insertTransaction(b, OWNER_A);
-        await insertTransaction(b, OWNER_B);
-        return { a, b };
-      };
+    const columnType = async (table: string): Promise<string> =>
+      (
+        await ds.query(
+          `SELECT data_type FROM information_schema.columns
+           WHERE table_name = $1 AND column_name = 'account_id'`,
+          [table],
+        )
+      )[0].data_type;
 
+    describe(FK_MIGRATION, () => {
       it("reports orphans, deletes them, converts to uuid and adds validated cascading keys", async () => {
         await ds.runMigrations();
         await undoThrough(FK_MIGRATION);
@@ -228,18 +229,19 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
     });
 
-    describe(TAX_MIGRATION, () => {
-      const insertTax = (date: string, endDate: string | null, frequency = "annual") =>
-        ds.query(
-          `INSERT INTO tax_records (user_id, type, source, category, name, amount, frequency, date, end_date)
-         VALUES ($1, 'income', 'paye', 'salary', $2, 100, $3, $4, $5)`,
-          [OWNER_A, `${frequency} ${date} ${endDate}`, frequency, date, endDate],
-        );
-      const endDates = async (): Promise<Array<{ name: string; end: string | null }>> =>
-        ds.query(
-          `SELECT name, to_char(end_date, 'YYYY-MM-DD') AS "end" FROM tax_records ORDER BY name`,
-        );
+    const endDates = async (): Promise<Array<{ name: string; end: string | null }>> =>
+      ds.query(
+        `SELECT name, to_char(end_date, 'YYYY-MM-DD') AS "end" FROM tax_records ORDER BY name`,
+      );
 
+    const insertTax = (date: string, endDate: string | null, frequency = "annual") =>
+      ds.query(
+        `INSERT INTO tax_records (user_id, type, source, category, name, amount, frequency, date, end_date)
+         VALUES ($1, 'income', 'paye', 'salary', $2, 100, $3, $4, $5)`,
+        [OWNER_A, `${frequency} ${date} ${endDate}`, frequency, date, endDate],
+      );
+
+    describe(TAX_MIGRATION, () => {
       it("moves annual records dated 1-5 April to the tax year ending that 5 April; down() restores", async () => {
         await ds.runMigrations();
         await undoThrough(TAX_MIGRATION);
@@ -266,20 +268,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
     });
 
-    describe(TZ_MIGRATION, () => {
-      const naiveColumns = async (): Promise<Array<string>> =>
-        (
-          await ds.query(
-            `SELECT table_name || '.' || column_name AS c FROM information_schema.columns
+    const fileNode = async (table: string): Promise<number> =>
+      (await ds.query("SELECT relfilenode::int AS n FROM pg_class WHERE relname = $1", [table]))[0]
+        .n;
+
+    const naiveColumns = async (): Promise<Array<string>> =>
+      (
+        await ds.query(
+          `SELECT table_name || '.' || column_name AS c FROM information_schema.columns
            WHERE table_schema = 'public' AND data_type = 'timestamp without time zone'
            ORDER BY 1`,
-          )
-        ).map((r: { c: string }) => r.c);
-      const fileNode = async (table: string): Promise<number> =>
-        (
-          await ds.query("SELECT relfilenode::int AS n FROM pg_class WHERE relname = $1", [table])
-        )[0].n;
+        )
+      ).map((r: { c: string }) => r.c);
 
+    describe(TZ_MIGRATION, () => {
       it("leaves no timestamp without a time zone, keeps every instant as UTC and rewrites no table", async () => {
         await ds.runMigrations();
         expect(await naiveColumns()).toEqual([]);
@@ -316,18 +318,19 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
     });
 
-    describe("deleteAccount runs in one transaction (E1 D-06)", () => {
-      const service = () =>
-        new AccountIntakeService(
-          ds.getRepository(Account),
-          ds.getRepository(AccountDetail),
-          ds.getRepository(BankConnection),
-        );
-      const children = async (id: string) => ({
-        details: await count("account_details WHERE account_id = $1", [id]),
-        transactions: await count("transactions WHERE account_id = $1", [id]),
-      });
+    const children = async (id: string) => ({
+      details: await count("account_details WHERE account_id = $1", [id]),
+      transactions: await count("transactions WHERE account_id = $1", [id]),
+    });
 
+    const service = () =>
+      new AccountIntakeService(
+        ds.getRepository(Account),
+        ds.getRepository(AccountDetail),
+        ds.getRepository(BankConnection),
+      );
+
+    describe("deleteAccount runs in one transaction (E1 D-06)", () => {
       it("deletes the account with its history and transactions, leaving no orphans", async () => {
         await ds.runMigrations();
         const a = await insertAccount(OWNER_A);

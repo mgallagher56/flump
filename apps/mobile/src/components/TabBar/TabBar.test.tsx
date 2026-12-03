@@ -90,6 +90,14 @@ beforeAll(async () => {
   jest.restoreAllMocks();
 }, 30_000);
 
+const svgs = () => screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenElements: true });
+
+const glyphOf = (key: string) =>
+  hostsUnder(`tab-${key}-icon`, "RNSVGGroup").find((g) => g.props.strokeWidth !== undefined)?.props
+    .stroke;
+
+const ringOf = (key: string) => hostsUnder(`tab-${key}-icon`, "RNSVGCircle")[1]?.props;
+
 describe("TabBar", () => {
   beforeEach(() => {
     phone();
@@ -177,10 +185,6 @@ describe("TabBar", () => {
     "%s: every glyph sits in a 32 point stamp; the current tab's is the seal in primary %s, the rest in text.secondary %s, on the raised pill",
     async (scheme, primary, secondary, pill) => {
       await renderBar("accounts", scheme);
-      const ringOf = (key: string) => hostsUnder(`tab-${key}-icon`, "RNSVGCircle")[1]?.props;
-      const glyphOf = (key: string) =>
-        hostsUnder(`tab-${key}-icon`, "RNSVGGroup").find((g) => g.props.strokeWidth !== undefined)
-          ?.props.stroke;
       expect(ringOf("accounts")).toMatchObject({ stroke: brush(primary) });
       expect(glyphOf("accounts")).toEqual(brush(primary));
       for (const key of ["home", "budget", "taxAndPay", "more"]) {
@@ -218,7 +222,6 @@ describe("TabBar", () => {
   });
 
   it("shows an icon on every tab at the normal size, and none at 200% text", async () => {
-    const svgs = () => screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenElements: true });
     await renderBar("home", "light", 1);
     expect(svgs()).toHaveLength(5);
     await renderBar("home", "light", 2);

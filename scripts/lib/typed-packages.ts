@@ -101,7 +101,7 @@ const LINT_PREBUILD_OUTPUTS = [
 
 /** Inside a Turbo task (`turbo run lint`), where a nested Turbo run would race the outer one. */
 export const insideTurboTask = (env: NodeJS.ProcessEnv = process.env) =>
-  env["TURBO_HASH"] !== undefined;
+  env.TURBO_HASH !== undefined;
 
 /**
  * For the editing paths (lint-staged, the edit hook): the pre-build, only when one of its outputs

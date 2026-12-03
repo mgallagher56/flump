@@ -227,16 +227,16 @@ describe("resolveDbConfig", () => {
   });
 });
 
-describe("resolvePoolConfig", () => {
-  const poolError = (env: Record<string, string>): string => {
-    try {
-      resolvePoolConfig(env);
-    } catch (error) {
-      return (error as Error).message;
-    }
-    throw new Error("expected resolvePoolConfig to throw");
-  };
+const poolError = (env: Record<string, string>): string => {
+  try {
+    resolvePoolConfig(env);
+  } catch (error) {
+    return (error as Error).message;
+  }
+  throw new Error("expected resolvePoolConfig to throw");
+};
 
+describe("resolvePoolConfig", () => {
   it("uses the conservative defaults when unset or empty", () => {
     expect(resolvePoolConfig({})).toEqual(
       resolvePoolConfig({ DB_POOL_MAX: "", DB_LOCK_TIMEOUT_MS: " " }),

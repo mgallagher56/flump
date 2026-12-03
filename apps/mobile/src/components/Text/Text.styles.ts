@@ -52,7 +52,7 @@ export function scaledTextStyle(key: TextStyleKey, theme: Theme): TextStyle {
   return {
     ...base,
     fontSize: (base.fontSize as number) * theme.textScale,
-    ...(base.lineHeight === undefined ? {} : { lineHeight: base.lineHeight * theme.textScale }),
+    ...(base.lineHeight !== undefined && { lineHeight: base.lineHeight * theme.textScale }),
   };
 }
 

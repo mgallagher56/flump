@@ -89,8 +89,9 @@ test("pacing starts with room left for a link spec, inside the backend's limit",
   expect(READ_LIMIT - PACE_AT).toBeGreaterThanOrEqual(100);
 });
 
+const refusal = (line: string) => ({ at: 1, line, perUser: line.includes("userRef=") });
+
 test("a refused read fails the run unless a seeding retry accounts for it", () => {
-  const refusal = (line: string) => ({ at: 1, line, perUser: line.includes("userRef=") });
   const refusals = [
     refusal("ratelimit_exceeded route=GET /accounts userRef=ab retryAfter=3"),
     refusal("ratelimit_exceeded route=POST /budget-entries userRef=ab retryAfter=3"),

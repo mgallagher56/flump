@@ -47,11 +47,30 @@ afterEach(() => {
 
 /** The one 410 every unusable link gets, saying nothing of why. */
 async function expectUnusable(promise: Promise<unknown>) {
-  const err: unknown = await promise.catch((e) => e);
+  const err: unknown = await promise.catch((error) => error);
   expect(err).toBeInstanceOf(GoneException);
   expect((err as GoneException).getStatus()).toBe(410);
   expect((err as GoneException).getResponse()).toMatchObject({ error: "invite_unusable" });
 }
+
+/** Answers a redeem whose UPDATE claims `claimed` (empty: no row). */
+const claimAnswer =
+  (claimed: Array<{ id: string }>): Query =>
+  async (sql) => {
+    if (sql.startsWith("SELECT pg_advisory_xact_lock")) {
+      return [];
+    }
+    if (sql.includes('FROM "beta_members"')) {
+      return [];
+    }
+    if (sql.startsWith('UPDATE "beta_invites"')) {
+      return [claimed, claimed.length];
+    }
+    if (sql.startsWith('INSERT INTO "beta_members"')) {
+      return [];
+    }
+    throw new Error(`unexpected query: ${sql}`);
+  };
 
 describe("BetaInvitesService.redeem", () => {
   it("refuses a token of the wrong shape with the one 410, without opening a transaction", async () => {
@@ -106,25 +125,6 @@ describe("BetaInvitesService.redeem", () => {
     expect(inserted).toEqual([["user_new", "invite-1"]]);
   });
 
-  /** Answers a redeem whose UPDATE claims `claimed` (empty: no row). */
-  const claimAnswer =
-    (claimed: Array<{ id: string }>): Query =>
-    async (sql) => {
-      if (sql.startsWith("SELECT pg_advisory_xact_lock")) {
-        return [];
-      }
-      if (sql.includes('FROM "beta_members"')) {
-        return [];
-      }
-      if (sql.startsWith('UPDATE "beta_invites"')) {
-        return [claimed, claimed.length];
-      }
-      if (sql.startsWith('INSERT INTO "beta_members"')) {
-        return [];
-      }
-      throw new Error(`unexpected query: ${sql}`);
-    };
-
   it("an admin is already a member: no transaction, the link is left alone", async () => {
     inviteOnly();
     const { ds, transaction } = fakeDataSource(claimAnswer([{ id: "invite-1" }]));
@@ -170,18 +170,18 @@ describe("BetaInvitesService.redeem", () => {
   });
 });
 
-describe("BetaInvitesService.createInvite", () => {
-  /** The INSERT answers one row, as RETURNING does. */
-  const created = () =>
-    fakeDataSource(async (_sql, params) => [
-      {
-        id: "invite-1",
-        label: (params?.[1] as string | null) ?? null,
-        created_at: new Date("2026-11-20T10:00:00Z"),
-        expires_at: new Date("2026-12-04T10:00:00Z"),
-      },
-    ]);
+/** The INSERT answers one row, as RETURNING does. */
+const created = () =>
+  fakeDataSource(async (_sql, params) => [
+    {
+      id: "invite-1",
+      label: (params?.[1] as string | null) ?? null,
+      created_at: new Date("2026-11-20T10:00:00Z"),
+      expires_at: new Date("2026-12-04T10:00:00Z"),
+    },
+  ]);
 
+describe("BetaInvitesService.createInvite", () => {
   it("returns the link's times as ISO strings", async () => {
     const { ds } = created();
     const res = await new BetaInvitesService(ds).createInvite("user_admin", "Sam");

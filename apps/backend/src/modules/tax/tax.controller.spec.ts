@@ -26,6 +26,14 @@ import { TaxService } from "./tax.service";
 const taxController = (taxRepo: unknown, _profileRepo?: unknown) =>
   new TaxController(new TaxService(taxRepo as never, createInMemoryRepository() as never));
 
+const setup = () => {
+  const victim = { id: "r-A", userId: "userA", name: "Rent", amount: 100, endDate: null };
+  const own = { id: "r-B", userId: "userB", name: "Mine", amount: 5, endDate: null };
+  const taxRepo = createInMemoryRepository([victim, own]);
+  const controller = taxController(withManager(taxRepo), {});
+  return { victim, own, taxRepo, controller, userB: { user: { id: "userB" } } };
+};
+
 describe("TaxController", () => {
   it("should be defined", () => {
     expect(TaxController).toBeDefined();
@@ -162,14 +170,6 @@ describe("TaxController", () => {
   });
 
   describe("tax record writes ignore client-supplied ids and ownership", () => {
-    const setup = () => {
-      const victim = { id: "r-A", userId: "userA", name: "Rent", amount: 100, endDate: null };
-      const own = { id: "r-B", userId: "userB", name: "Mine", amount: 5, endDate: null };
-      const taxRepo = createInMemoryRepository([victim, own]);
-      const controller = taxController(withManager(taxRepo), {});
-      return { victim, own, taxRepo, controller, userB: { user: { id: "userB" } } };
-    };
-
     it("createTaxRecord: B posting A's id leaves A's row unchanged and gets a fresh row", async () => {
       const { victim, taxRepo, controller, userB } = setup();
 
@@ -340,16 +340,25 @@ describe("TaxController annual record end date (E23 D16)", () => {
   });
 });
 
-describe("TaxController receipt validation (E20-N14)", () => {
-  const makeController = () => {
-    const repo = {
-      create: vi.fn((r) => r),
-      save: vi.fn((r) => Promise.resolve(r)),
-      findOne: vi.fn().mockResolvedValue({ id: "r1", userId: "u1" }),
-      update: vi.fn(),
-    };
-    return { repo, controller: taxController(withManager(repo), {}) };
+const read = async (file: StreamableFile): Promise<Buffer> => {
+  const chunks: Array<Buffer> = [];
+  for await (const chunk of file.getStream()) {
+    chunks.push(Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
+};
+
+const makeController = () => {
+  const repo = {
+    create: vi.fn((r) => r),
+    save: vi.fn((r) => Promise.resolve(r)),
+    findOne: vi.fn().mockResolvedValue({ id: "r1", userId: "u1" }),
+    update: vi.fn(),
   };
+  return { repo, controller: taxController(withManager(repo), {}) };
+};
+
+describe("TaxController receipt validation (E20-N14)", () => {
   const req = { user: { id: "u1" } };
   const base = {
     name: "x",
@@ -508,13 +517,6 @@ describe("TaxController receipt validation (E20-N14)", () => {
     };
     const userA = { user: { id: "userA" } };
     const userB = { user: { id: "userB" } };
-    const read = async (file: StreamableFile): Promise<Buffer> => {
-      const chunks: Array<Buffer> = [];
-      for await (const chunk of file.getStream()) {
-        chunks.push(Buffer.from(chunk));
-      }
-      return Buffer.concat(chunks);
-    };
 
     it("lists and details never expose receiptData but flag hasReceipt", async () => {
       const repo = createInMemoryRepository([
@@ -687,6 +689,15 @@ describe("TaxController receipt validation (E20-N14)", () => {
   });
 });
 
+/** Mimics an insert: generated columns filled, unset nullable columns left undefined. */
+const saveLikeInsert = (r: Record<string, unknown>) => ({
+  ...r,
+  id: "00000000-0000-4000-8000-0000000000aa",
+  frequency: r.frequency ?? "one-off",
+  createdAt: new Date("2025-04-06T10:00:00Z"),
+  updatedAt: new Date("2025-04-06T10:00:00Z"),
+});
+
 describe("TaxController response shape (E21)", () => {
   const req = { user: { id: "00000000-0000-4000-8000-000000000001" } };
   const base = {
@@ -697,14 +708,6 @@ describe("TaxController response shape (E21)", () => {
     source: "paye" as const,
     category: "paye_bonus",
   };
-  /** Mimics an insert: generated columns filled, unset nullable columns left undefined. */
-  const saveLikeInsert = (r: Record<string, unknown>) => ({
-    ...r,
-    id: "00000000-0000-4000-8000-0000000000aa",
-    frequency: r.frequency ?? "one-off",
-    createdAt: new Date("2025-04-06T10:00:00Z"),
-    updatedAt: new Date("2025-04-06T10:00:00Z"),
-  });
 
   it("returns every nullable key as null on create and bulk, matching TaxRecordDto", async () => {
     const repo = {

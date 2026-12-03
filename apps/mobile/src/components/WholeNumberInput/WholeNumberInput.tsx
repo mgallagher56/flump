@@ -11,7 +11,7 @@ export interface WholeNumberInputProps {
   /** A whole number, 0 or more, or `null` for blank. Blank is never 0. */
   value: number | null;
   /** Called on every change with the parsed number, or `null` while blank or invalid. */
-  onValueChange(value: number | null, text: string): void;
+  onValueChange: (value: number | null, text: string) => void;
   accessibilityLabel: string;
   accessibilityHint?: string;
   /** A word after the number, such as "years". Screen readers skip it: the label says it. */

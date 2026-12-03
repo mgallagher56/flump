@@ -158,13 +158,13 @@ export class FinanceService {
       // bank-access consent (M-PRIV3) commit together, before the sync verifies the token.
       const id = await this.bankConnectionRepository.manager.transaction(async (m) => {
         // One connection per user and bank (unique index): a double-clicked connect reuses it.
-        const [row] = (await m.query(
+        const [row] = await m.query<Array<{ id: string }>>(
           `INSERT INTO "bank_connections" ("user_id", "institution_id", "institution_name", "status", "auth_type")
            VALUES ($1, $2, $3, 'connected', 'token')
            ON CONFLICT ("user_id", "institution_id") DO UPDATE SET "updated_at" = now()
            RETURNING "id"`,
           [userId, institutionId, institutionName],
-        )) as Array<{ id: string }>;
+        );
         const connectionId = (row as { id: string }).id;
         // The token is bound to the row id (AAD), so it is written once the id is known.
         await m.getRepository(BankConnection).update(
@@ -301,11 +301,11 @@ export class FinanceService {
       });
       outcome = await sync.writeAccounts(id, userId, providerAccounts);
       status = outcome.total > 0 && outcome.updated === 0 ? "error" : "connected";
-    } catch (err) {
-      this.logger.error(`Bank sync failed: ${safeErrorSummary(err)}`);
-      status = needsReconnect(err) ? "needs_reconnect" : "error";
-      if (err instanceof ConnectionNeedsReconnectError) {
-        judged = err.judged;
+    } catch (error) {
+      this.logger.error(`Bank sync failed: ${safeErrorSummary(error)}`);
+      status = needsReconnect(error) ? "needs_reconnect" : "error";
+      if (error instanceof ConnectionNeedsReconnectError) {
+        judged = error.judged;
       }
     } finally {
       try {
@@ -316,8 +316,8 @@ export class FinanceService {
         if (!(await sync.recordStatus(id, userId, lease.id, status, judged))) {
           status = "error";
         }
-      } catch (err) {
-        this.logger.error(`Bank sync status not saved: ${safeErrorSummary(err)}`);
+      } catch (error) {
+        this.logger.error(`Bank sync status not saved: ${safeErrorSummary(error)}`);
       } finally {
         await sync.release(id, lease.id);
       }

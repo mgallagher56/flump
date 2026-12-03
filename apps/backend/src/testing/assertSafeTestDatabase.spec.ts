@@ -64,8 +64,8 @@ describe("assertSafeTestDatabase", () => {
       let message = "";
       try {
         assertSafeTestDatabase(url, {});
-      } catch (e) {
-        message = (e as Error).message;
+      } catch (error) {
+        message = (error as Error).message;
       }
       expect(message).not.toBe("");
       expect(message).not.toContain("s3cret");

@@ -232,7 +232,10 @@ async function hasFocus(target: Locator): Promise<boolean> {
 /** Two animation frames: effects that run on focus have rendered. */
 async function nextFrames(page: Page): Promise<void> {
   await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
 }
 

@@ -59,6 +59,8 @@ const VALUES = [500, -500, 0.01, -0.01, 0, 123_456.78];
 const expected = (type: string, value: number): number =>
   LIABILITY.has(type) && value !== 0 ? -Math.abs(value) : value;
 
+const stamp = (m: MigrationClass) => Number(m.name.match(/(\d{13})$/)?.[1] ?? 0);
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "liability sign rule (real Postgres)",
   () => {
@@ -107,7 +109,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
      * left before AccountIdForeignKeys1794358200000 deletes orphan history (such as "legacy-1").
      */
     const runMigrationsThroughRule = async (): Promise<void> => {
-      const stamp = (m: MigrationClass) => Number(m.name.match(/(\d{13})$/)?.[1] ?? 0);
       const upTo = new DataSource({
         ...options,
         migrations: migrations.filter((m) => stamp(m) <= 1_794_358_050_000),
@@ -193,30 +194,30 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ds.getRepository(BankConnection),
       );
 
-    describe("backfill migration", () => {
-      const seedMixedSigns = async () => {
-        const card = await insertAccount("Credit Card", 500);
-        const mortgage = await insertAccount("Mortgage", -200_000);
-        const studentLoan = await insertAccount("Student Loan", 42_000);
-        const overdraft = await insertAccount("Overdraft", 0);
-        const current = await insertAccount("Current", -150);
-        const saving = await insertAccount("Saving", 3000);
-        await insertDetail(card, 9, 450);
-        await insertDetail(card, 10, -480);
-        await insertDetail(mortgage, 10, -200_500);
-        await insertDetail(studentLoan, 8, 41_000);
-        await insertDetail(studentLoan, 9, 41_500);
-        await insertDetail(current, 10, -150);
-        await insertDetail(saving, 10, 3000);
-        // A history row whose account id names no account (legacy text id): never touched.
-        await ds.query(
-          `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+    const seedMixedSigns = async () => {
+      const card = await insertAccount("Credit Card", 500);
+      const mortgage = await insertAccount("Mortgage", -200_000);
+      const studentLoan = await insertAccount("Student Loan", 42_000);
+      const overdraft = await insertAccount("Overdraft", 0);
+      const current = await insertAccount("Current", -150);
+      const saving = await insertAccount("Saving", 3000);
+      await insertDetail(card, 9, 450);
+      await insertDetail(card, 10, -480);
+      await insertDetail(mortgage, 10, -200_500);
+      await insertDetail(studentLoan, 8, 41_000);
+      await insertDetail(studentLoan, 9, 41_500);
+      await insertDetail(current, 10, -150);
+      await insertDetail(saving, 10, 3000);
+      // A history row whose account id names no account (legacy text id): never touched.
+      await ds.query(
+        `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
          VALUES ('legacy-1', $1, 2026, 10, 75, '2026-10-31', 'manual')`,
-          [USER],
-        );
-        return { card, mortgage, studentLoan, overdraft, current, saving };
-      };
+        [USER],
+      );
+      return { card, mortgage, studentLoan, overdraft, current, saving };
+    };
 
+    describe("backfill migration", () => {
       it("re-signs only positive liability rows, records a before-image and logs the plan's counts", async () => {
         await migrateToBeforeRule();
         const ids = await seedMixedSigns();
@@ -393,7 +394,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
               name: "A",
               type,
               balance: value,
-            } as never);
+            });
             expect(await balanceOf(created.id), `${type} ${value}`).toBe(expected(type, value));
           }
         }
@@ -405,7 +406,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         for (const type of ALL_TYPES) {
           const id = await insertAccount(type, 0);
           for (const value of VALUES) {
-            await svc.updateAccount(USER, id, { balance: value } as never);
+            await svc.updateAccount(USER, id, { balance: value });
             expect(await balanceOf(id), `${type} ${value}`).toBe(expected(type, value));
             expect((await historyOf(id)).at(-1)).toBe(expected(type, value));
           }
@@ -418,27 +419,27 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         const id = await insertAccount("Saving", 800);
         await insertDetail(id, 8, 700);
         await insertDetail(id, 9, -5);
-        await svc.updateAccount(USER, id, { type: "Credit Card" } as never);
+        await svc.updateAccount(USER, id, { type: "Credit Card" });
         expect(await balanceOf(id)).toBe(-800);
         expect(await historyOf(id)).toEqual([-700, -5]);
 
         // A debt that becomes a current account keeps its sign (CH-4): a current account can be
         // overdrawn, so -800 is an overdrawn balance and the months stay as they are.
-        await svc.updateAccount(USER, id, { type: "Current" } as never);
+        await svc.updateAccount(USER, id, { type: "Current" });
         expect(await balanceOf(id)).toBe(-800);
         expect(await historyOf(id)).toEqual([-700, -5]);
 
         // A debt that becomes a saving flips positive (CH-4): a saving cannot be overdrawn, so
         // the amounts are money held. Back to Credit Card first (already negative, no change),
         // then Saving: -800 -> 800, history -700, -5 -> 700, 5.
-        await svc.updateAccount(USER, id, { type: "Credit Card" } as never);
+        await svc.updateAccount(USER, id, { type: "Credit Card" });
         expect(await balanceOf(id)).toBe(-800);
-        await svc.updateAccount(USER, id, { type: "Saving" } as never);
+        await svc.updateAccount(USER, id, { type: "Saving" });
         expect(await balanceOf(id)).toBe(800);
         expect(await historyOf(id)).toEqual([700, 5]);
 
         // Type and balance together: the balance follows the new type.
-        await svc.updateAccount(USER, id, { type: "Student Loan", balance: 30_000 } as never);
+        await svc.updateAccount(USER, id, { type: "Student Loan", balance: 30_000 });
         expect(await balanceOf(id)).toBe(-30_000);
         expect(await wrongSignRows()).toBe(0);
       });

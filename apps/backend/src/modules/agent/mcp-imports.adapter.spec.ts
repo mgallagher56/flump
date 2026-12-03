@@ -61,9 +61,9 @@ const code = async (p: Promise<unknown>) => {
   try {
     await p;
     return "resolved";
-  } catch (err) {
-    expect(err).toBeInstanceOf(FlumpToolError);
-    return (err as FlumpToolError).code;
+  } catch (error) {
+    expect(error).toBeInstanceOf(FlumpToolError);
+    return (error as FlumpToolError).code;
   }
 };
 
@@ -104,10 +104,10 @@ describe("McpImportsAdapter (E17 re-plan PR D)", () => {
     try {
       await adapter.stageImport(
         STAGER,
-        input({ balances: [{ accountRef: "acc1", month: "2026-13", value: 1 }] }) as never,
+        input({ balances: [{ accountRef: "acc1", month: "2026-13", value: 1 }] }),
       );
-    } catch (e) {
-      err = e as FlumpToolError;
+    } catch (error) {
+      err = error as FlumpToolError;
     }
     expect(err?.code).toBe("INVALID_ARGUMENT");
     expect(err?.toBody().field).toBe("balances.0.month");
@@ -123,8 +123,8 @@ describe("McpImportsAdapter (E17 re-plan PR D)", () => {
     let err: FlumpToolError | undefined;
     try {
       await adapter.stageImport(STAGER, input());
-    } catch (e) {
-      err = e as FlumpToolError;
+    } catch (error) {
+      err = error as FlumpToolError;
     }
     expect(err?.code).toBe("RATE_LIMITED");
     expect(err?.toBody()).toMatchObject({ retryable: true });
@@ -171,7 +171,7 @@ describe("McpImportsAdapter (E17 re-plan PR D)", () => {
   ])("maps the write fence's %s to UNAVAILABLE, retryable %s", async (thrown, retryable) => {
     const { adapter, imports } = make();
     imports.stage.mockRejectedValueOnce(thrown);
-    const err = await adapter.stageImport(STAGER, input()).catch((e: unknown) => e);
+    const err = await adapter.stageImport(STAGER, input()).catch((error: unknown) => error);
     expect(err).toBeInstanceOf(FlumpToolError);
     expect((err as FlumpToolError).toBody()).toMatchObject({ code: "UNAVAILABLE", retryable });
   });

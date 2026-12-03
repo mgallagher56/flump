@@ -92,14 +92,14 @@ export interface BudgetWebLinks {
 
 export interface BudgetProps {
   /** Sign out, offered by the terms screen. */
-  onSignOut(): void;
+  onSignOut: () => void;
   /** The website, for the terms screen. */
   marketingOrigin: string;
   links: BudgetWebLinks;
   /** Opens the app's Accounts tab, where the savings accounts are listed (S6). */
-  onOpenAccounts(): void;
+  onOpenAccounts: () => void;
   /** Opens the app's Mortgage screen, which a mortgage holder's housing row leads to (S11). */
-  onOpenMortgage(): void;
+  onOpenMortgage: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -173,9 +173,9 @@ function Body({
   data: Exclude<BudgetDataState, { status: "notSetUp" }>;
   skeleton: boolean;
   links: BudgetWebLinks;
-  onOpenAccounts(): void;
-  onOpenMortgage(): void;
-  onMessage(): void;
+  onOpenAccounts: () => void;
+  onOpenMortgage: () => void;
+  onMessage: () => void;
 }) {
   if (data.status === "error") {
     // Never "No budget yet" or £0 for a failed read; out of step never blames the connection.
@@ -241,10 +241,10 @@ function Ready({
 }: {
   data: ReadyData;
   links: BudgetWebLinks;
-  onOpenAccounts(): void;
-  onOpenMortgage(): void;
+  onOpenAccounts: () => void;
+  onOpenMortgage: () => void;
   /** A new toast or error sits at the top of the page: bring it into view (as the account form). */
-  onMessage(): void;
+  onMessage: () => void;
 }) {
   const { page, saved, housingStatus, customCategories } = data;
   const writes = useBudgetWrites();
@@ -477,10 +477,10 @@ function Editor({
   onFinish,
 }: {
   data: ReadyData;
-  onEdit(id: string, row: AppBudgetEntry): void;
-  onAdd(category: string): void;
-  onOpenWebsite(): void;
-  onFinish(): void;
+  onEdit: (id: string, row: AppBudgetEntry) => void;
+  onAdd: (category: string) => void;
+  onOpenWebsite: () => void;
+  onFinish: () => void;
 }) {
   const { page, saved, customCategories } = data;
   // Taken once on opening, so a section never jumps while it is being filled in (web's rule).
@@ -563,8 +563,8 @@ function EntrySheet({
   /** The connection dropped: the form stays with what was typed, and nothing is sent. */
   offline: boolean;
   categories: ReadonlyArray<string>;
-  onClose(): void;
-  onDone(message: string): void;
+  onClose: () => void;
+  onDone: (message: string) => void;
 }) {
   const writes = useBudgetWrites();
   const reduceMotion = useReduceMotion();
@@ -633,7 +633,7 @@ function EntrySheet({
       frequency: values.frequency,
       category: values.category,
       isEssential: stillIncome ? true : values.isEssential,
-      ...(stillIncome !== wasIncome ? { isIncome: stillIncome } : {}),
+      ...(stillIncome !== wasIncome && { isIncome: stillIncome }),
     });
     finish(result, EDITOR.saveFailed, EDITOR.saved);
   };

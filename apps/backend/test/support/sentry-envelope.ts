@@ -61,7 +61,9 @@ export async function startSink(): Promise<{
       res.end("{}");
     });
   });
-  await new Promise<void>((resolve) => sink.listen(0, "127.0.0.1", resolve));
+  await new Promise<void>((resolve) => {
+    sink.listen(0, "127.0.0.1", resolve);
+  });
   return { envelopes, sink, port: (sink.address() as AddressInfo).port };
 }
 
@@ -79,7 +81,9 @@ export async function runUnhardenedEnvelope(): Promise<Array<string>> {
     return envelopes;
   } finally {
     await Sentry.close(2000);
-    await new Promise<void>((resolve) => sink.close(() => resolve()));
+    await new Promise<void>((resolve) => {
+      sink.close(() => resolve());
+    });
   }
 }
 
@@ -132,7 +136,9 @@ export async function runEnvelopeScenario(
       Logger.overrideLogger(previousLogger);
     }
     await Sentry.close(2000);
-    await new Promise<void>((resolve) => sink.close(() => resolve()));
+    await new Promise<void>((resolve) => {
+      sink.close(() => resolve());
+    });
   }
 }
 
@@ -172,10 +178,10 @@ export function assertEnvelopeClean(result: EnvelopeResult, expectedMessage = WI
 export function assertNestLoggerRestored(): void {
   let out = "";
   const original = process.stdout.write;
-  process.stdout.write = ((chunk: unknown) => {
+  process.stdout.write = (chunk: unknown) => {
     out += String(chunk);
     return true;
-  }) as typeof process.stdout.write;
+  };
   try {
     new Logger("EnvelopeLoggerCheck").log("logger-restored-check");
   } finally {

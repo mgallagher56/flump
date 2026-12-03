@@ -107,27 +107,27 @@ describe("requestContextMiddleware", () => {
   });
 });
 
-describe("requestContextMiddleware lifecycle (fake req/res)", () => {
-  function run(route: unknown, events: Array<"finish" | "close">, statusCode = 200) {
-    const spy = vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
-    const res = Object.assign(new EventEmitter(), {
-      statusCode,
-      setHeader: () => undefined,
-    });
-    const req = {
-      method: "GET",
-      headers: {},
-      route: route === undefined ? undefined : { path: route as string },
-    };
-    requestContextMiddleware(req, res, () => undefined);
-    for (const e of events) {
-      res.emit(e);
-    }
-    const calls = spy.mock.calls.map((c) => c[0] as Record<string, unknown>);
-    spy.mockRestore();
-    return calls;
+function run(route: unknown, events: Array<"finish" | "close">, statusCode = 200) {
+  const spy = vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+  const res = Object.assign(new EventEmitter(), {
+    statusCode,
+    setHeader: () => undefined,
+  });
+  const req = {
+    method: "GET",
+    headers: {},
+    route: route === undefined ? undefined : { path: route as string },
+  };
+  requestContextMiddleware(req, res, () => undefined);
+  for (const e of events) {
+    res.emit(e);
   }
+  const calls = spy.mock.calls.map((c) => c[0] as Record<string, unknown>);
+  spy.mockRestore();
+  return calls;
+}
 
+describe("requestContextMiddleware lifecycle (fake req/res)", () => {
   it("logs one aborted line when the client closes before finish", () => {
     const calls = run("/accounts/:id", ["close"]);
     expect(calls).toHaveLength(1);

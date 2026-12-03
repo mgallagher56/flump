@@ -43,15 +43,17 @@ describe.skipIf(dbMode === "skip")("erasure write fence end to end (real Postgre
   /** Resolves once `n` backends of this database wait for an advisory lock. */
   const lockWaiters = async (n: number) => {
     for (let i = 0; i < 500; i++) {
-      const [row] = (await h.dataSource.query(
+      const [row] = await h.dataSource.query<Array<{ n: number }>>(
         `SELECT count(*)::int AS n FROM pg_locks
          WHERE locktype = 'advisory' AND NOT granted
            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
-      )) as Array<{ n: number }>;
+      );
       if ((row?.n ?? 0) >= n) {
         return;
       }
-      await new Promise((r) => setTimeout(r, 10));
+      await new Promise((r) => {
+        setTimeout(r, 10);
+      });
     }
     throw new Error(`fewer than ${n} backends waited for the user-data lock`);
   };

@@ -14,7 +14,7 @@ type SettingsPageKey = (typeof SETTINGS_PAGES)[number]["key"];
 
 export interface SettingsProps {
   /** Opens a Settings page (`/settings/<key>`). */
-  onOpen(key: SettingsPageKey): void;
+  onOpen: (key: SettingsPageKey) => void;
 }
 
 /**

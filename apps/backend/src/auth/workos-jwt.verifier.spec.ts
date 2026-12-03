@@ -206,15 +206,15 @@ describe("WorkOsJwtVerifier pinned issuer", { timeout: 15_000 }, () => {
   });
 });
 
-describe("WorkOsJwtVerifier client_id check", { timeout: 15_000 }, () => {
-  async function make() {
-    const t = await createTestJwks();
-    return {
-      t,
-      verifier: new WorkOsJwtVerifier({ jwks: t.jwks, issuer: t.issuer, clientId: "client_x" }),
-    };
-  }
+async function make() {
+  const t = await createTestJwks();
+  return {
+    t,
+    verifier: new WorkOsJwtVerifier({ jwks: t.jwks, issuer: t.issuer, clientId: "client_x" }),
+  };
+}
 
+describe("WorkOsJwtVerifier client_id check", { timeout: 15_000 }, () => {
   it("passes a numeric auth_time through as authTime and ignores any other type", async () => {
     const { t, verifier } = await make();
     await expect(

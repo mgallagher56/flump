@@ -12,7 +12,7 @@ import { ApiProvider } from "../data/ApiProvider";
 import { sweepExports } from "../data/exportData";
 import type { ExportFiles } from "../data/exportData";
 import { testQueryClient } from "../data/fakeApi";
-import type { TokenResult, WorkosClient } from "../data/workos";
+import type { TokenResult } from "../data/workos";
 import { DEVICE_LOCK_KEY, THEME_KEY } from "../device/storageKeys";
 import { readQuery } from "./authorizeUrl";
 import { createDeviceHousekeeping } from "./deviceHousekeeping";
@@ -45,7 +45,7 @@ function memoryFiles(): ExportFiles & { files: Set<string> } {
     readText: async () => "",
     move: async () => {},
     remove: async (uri) => {
-      for (const file of [...files]) {
+      for (const file of files) {
         if (file.startsWith(uri)) {
           files.delete(file);
         }
@@ -104,7 +104,7 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
     workos: {
       exchangeCode: async (): Promise<TokenResult> => ({ ok: true, tokens }),
       refresh: async (): Promise<TokenResult> => ({ ok: true, tokens }),
-    } as WorkosClient,
+    },
     tokens: createTokenStore(secure, 0),
     openBrowser: async (url) => ({
       type: "success",

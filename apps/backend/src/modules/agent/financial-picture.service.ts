@@ -3,9 +3,7 @@ import type {
   TaxRecord as EngineTaxRecord,
   LoadedFinancialPicture,
   PictureRowSource,
-  RawAccount,
   RawAccountDetail,
-  UserProfileData,
 } from "@flump/finance-engine";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -64,9 +62,8 @@ export class FinancialPictureService {
   /** The row source for one user. Every method reads that user's rows only. */
   sourceFor(userId: string): PictureRowSource<BudgetEntry> {
     return {
-      profile: async () =>
-        wireProfile(await this.userProfileService.getProfile(userId)) as Partial<UserProfileData>,
-      accounts: async () => (await this.financeService.getAccounts(userId)) as Array<RawAccount>,
+      profile: async () => wireProfile(await this.userProfileService.getProfile(userId)),
+      accounts: async () => await this.financeService.getAccounts(userId),
       accountDetails: async () =>
         (await this.financeService.getAccountDetails(userId)) as unknown as Array<RawAccountDetail>,
       // Whole entities: the context pack keeps `notes`, which the picture itself never reads.

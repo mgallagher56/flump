@@ -43,19 +43,19 @@ export interface HomeWebLinks {
 
 export interface HomeProps {
   /** Sign out, offered by the terms screen; otherwise it lives in the More list (S4). */
-  onSignOut(): void;
+  onSignOut: () => void;
   /** The website, for the terms screen. */
   marketingOrigin: string;
   links: HomeWebLinks;
-  onOpenCheckIn(): void;
+  onOpenCheckIn: () => void;
   /** Net worth history (S6), opened from the trend bars and the link under them. */
-  onOpenHistory(): void;
+  onOpenHistory: () => void;
   /** Opens the app's net worth choices (Settings, Profile, E12 S9). */
-  onChangeWhatCounts(): void;
+  onChangeWhatCounts: () => void;
   /** Opens the add form (E12 S8). */
-  onAddAccount(): void;
+  onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
-  onAddEstimate(): void;
+  onAddEstimate: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -126,14 +126,14 @@ function HomeBody({
   home: HomeDataState;
   checkIn: CheckInDataState;
   links: HomeWebLinks;
-  onOpenCheckIn(): void;
-  onOpenHistory(): void;
-  onRefresh(): Promise<void>;
-  onChangeWhatCounts(): void;
+  onOpenCheckIn: () => void;
+  onOpenHistory: () => void;
+  onRefresh: () => Promise<void>;
+  onChangeWhatCounts: () => void;
   /** Opens the add form (E12 S8). */
-  onAddAccount(): void;
+  onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
-  onAddEstimate(): void;
+  onAddEstimate: () => void;
   now: () => Date;
 }) {
   // Nothing for 200 ms, then blocks the hero's and the strip's size for at least 400 ms, on one
@@ -215,7 +215,6 @@ function Strip({
 /** The hero and its one line, or what stands in for them while loading or after a failed read. */
 function NetWorth({
   home,
-  links,
   skeleton,
   onOpenHistory,
   onChangeWhatCounts,
@@ -225,12 +224,12 @@ function NetWorth({
   home: Exclude<HomeDataState, { status: "notSetUp" }>;
   links: HomeWebLinks;
   skeleton: boolean;
-  onOpenHistory(): void;
-  onChangeWhatCounts(): void;
+  onOpenHistory: () => void;
+  onChangeWhatCounts: () => void;
   /** Opens the add form (E12 S8). */
-  onAddAccount(): void;
+  onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
-  onAddEstimate(): void;
+  onAddEstimate: () => void;
 }) {
   // Saved figures shown offline (E12 S7): adding writes, so no way in is offered.
   const offline = useContext(ShellContext)?.offline ?? false;
@@ -329,7 +328,7 @@ function CheckInRow({
   now,
 }: {
   data: CheckInDataState;
-  onOpen(): void;
+  onOpen: () => void;
   now: () => Date;
 }) {
   const row = checkInRow(data, londonToday(now()));

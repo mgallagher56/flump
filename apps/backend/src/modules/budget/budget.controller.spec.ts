@@ -24,6 +24,14 @@ const budgetController = (
     new BudgetService(budgetRepo as never, profileRepo as never, accountRepo as never),
   );
 
+// Ids built at runtime: sample values, never real ones.
+const id = (label: string) => `00000000-0000-4000-8000-${label.padStart(12, "0")}`;
+
+const entryController = (rows: Array<Record<string, unknown>> = []) => {
+  const budgetRepo = createInMemoryRepository(rows);
+  return { budgetRepo, controller: budgetController(budgetRepo, createInMemoryRepository()) };
+};
+
 describe("BudgetController", () => {
   it("should be defined", () => {
     expect(BudgetController).toBeDefined();
@@ -173,10 +181,6 @@ describe("BudgetController", () => {
 
   describe("joint marker and share (E34 C1)", () => {
     const req = { user: { id: "u1" } };
-    const entryController = (rows: Array<Record<string, unknown>> = []) => {
-      const budgetRepo = createInMemoryRepository(rows);
-      return { budgetRepo, controller: budgetController(budgetRepo, createInMemoryRepository()) };
-    };
 
     it("stores a savings entry as not essential when the flag is left out (owner item 28)", async () => {
       const { controller } = entryController();
@@ -483,8 +487,6 @@ describe("BudgetController", () => {
 
   describe("lines linked to an account (audit slice 5)", () => {
     const me = { user: { id: "u1" } };
-    // Ids built at runtime: sample values, never real ones.
-    const id = (label: string) => `00000000-0000-4000-8000-${label.padStart(12, "0")}`;
     const MY_SAVER = id("1");
     const MY_LOAN = id("2");
     const THEIR_SAVER = id("3");

@@ -50,25 +50,25 @@ function build(mode: "workos" | "dev") {
   return new McpService(nothing, nothing, config as never, mode, nothing, nothing);
 }
 
+const make = (record = vi.fn().mockResolvedValue(undefined)) => {
+  const audit = { record, fingerprint: vi.fn().mockReturnValue("a".repeat(64)) };
+  const adapter = { stageImport: vi.fn(), getImportStatus: vi.fn() };
+  const config = { get: vi.fn().mockReturnValue(undefined) };
+  const service = new McpService(
+    {} as never,
+    {} as never,
+    config as never,
+    "workos",
+    audit as never,
+    adapter as never,
+  );
+  return { service, audit, adapter, options: at(handlerOptions, 0) };
+};
+
 describe("McpService audit and staging wiring (E17 re-plan PR D)", () => {
   beforeEach(() => {
     handlerOptions.length = 0;
   });
-
-  const make = (record = vi.fn().mockResolvedValue(undefined)) => {
-    const audit = { record, fingerprint: vi.fn().mockReturnValue("a".repeat(64)) };
-    const adapter = { stageImport: vi.fn(), getImportStatus: vi.fn() };
-    const config = { get: vi.fn().mockReturnValue(undefined) };
-    const service = new McpService(
-      {} as never,
-      {} as never,
-      config as never,
-      "workos",
-      audit as never,
-      adapter as never,
-    );
-    return { service, audit, adapter, options: at(handlerOptions, 0) };
-  };
 
   it("hands the handler the shared rate-limit store for both MCP limiters (BE-07, M10)", () => {
     const store = { hit: vi.fn(), peek: vi.fn(), reset: vi.fn(), refund: vi.fn() };
@@ -79,7 +79,7 @@ describe("McpService audit and staging wiring (E17 re-plan PR D)", () => {
       "workos",
       {} as never,
       {} as never,
-      store as never,
+      store,
     );
     expect(at(handlerOptions, 0).limitStore).toBe(store);
     handlerOptions.length = 0;
@@ -290,6 +290,10 @@ describe("McpService dev token wiring", () => {
   });
 });
 
+const caller = (anonymizeInstitutions: boolean, scopes: Array<string>) => ({
+  token: { userId: "user_real", tokenId: "tok-1", scopes, anonymizeInstitutions, type: "pat" },
+});
+
 describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do", () => {
   const raw: BuildContextPackInput = {
     baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "user_real" },
@@ -314,9 +318,6 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
     );
     return { service, agentData };
   };
-  const caller = (anonymizeInstitutions: boolean, scopes: Array<string>) => ({
-    token: { userId: "user_real", tokenId: "tok-1", scopes, anonymizeInstitutions, type: "pat" },
-  });
 
   it("a legacy row with the flag off but only the anonymised scope gets no real name or type", async () => {
     const { service, agentData } = make();
@@ -443,14 +444,7 @@ describe("McpService.getContextPack for a brand-new user", () => {
     const retirementPlans = memoryRepo();
 
     const config = { get: vi.fn().mockReturnValue(undefined) };
-    const finance = financeServiceWithIntake(
-      accounts as never,
-      details as never,
-      connections as never,
-      profiles as never,
-      {} as never,
-      config as never,
-    );
+    const finance = financeServiceWithIntake(accounts, details, connections, profiles, {}, config);
     const profileService = new UserProfileService(
       profiles as never,
       accounts as never,

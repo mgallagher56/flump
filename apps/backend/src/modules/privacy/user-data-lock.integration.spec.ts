@@ -18,6 +18,13 @@ const POOL_STATEMENT_MS = 400;
 // Made-up id, built at runtime.
 const USER = ["lock", "person"].join("-");
 
+const settings = async (m: EntityManager) =>
+  (
+    await m.query<Array<{ lock: string; statement: string }>>(
+      `SELECT current_setting('lock_timeout') AS "lock", current_setting('statement_timeout') AS "statement"`,
+    )
+  )[0];
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "lockUserData wait (real Postgres)",
   () => {
@@ -66,13 +73,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await holding;
       return { release, done };
     };
-
-    const settings = async (m: EntityManager) =>
-      (
-        (await m.query(
-          `SELECT current_setting('lock_timeout') AS "lock", current_setting('statement_timeout') AS "statement"`,
-        )) as Array<{ lock: string; statement: string }>
-      )[0];
 
     it("waits past the pool's lock and statement limits for a write in flight, then restores them", async () => {
       expect(USER_DATA_LOCK_WAIT_MS).toBe(30_000);

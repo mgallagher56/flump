@@ -54,7 +54,7 @@ export interface CheckInProps {
   marketingOrigin: string;
   /** The website's setup page, for a person who has not finished setting up. */
   setUp: WebLink;
-  onClose(): void;
+  onClose: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -126,7 +126,7 @@ function Walkthrough({
   inputs: CheckInInputs;
   offline: boolean;
   marketingOrigin: string;
-  onClose(): void;
+  onClose: () => void;
 }) {
   const saver = useSaveCheckIn(inputs.month);
   const flow = useCheckInFlow(inputs, saver);

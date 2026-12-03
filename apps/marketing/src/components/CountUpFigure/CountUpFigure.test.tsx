@@ -33,12 +33,12 @@ describe("figure formats", () => {
   });
 });
 
-describe("countUpMoment", () => {
-  const figure = () => {
-    const { container } = render(<CountUpFigure format="gbp" from={100} value={1000} />);
-    return container.querySelector<HTMLElement>("[data-count]") as HTMLElement;
-  };
+const figure = () => {
+  const { container } = render(<CountUpFigure format="gbp" from={100} value={1000} />);
+  return container.querySelector<HTMLElement>("[data-count]") as HTMLElement;
+};
 
+describe("countUpMoment", () => {
   it("counts the hidden digits from their start to the value on the calm ease, writing each frame", () => {
     const el = figure();
     const fromTo = vi.fn();

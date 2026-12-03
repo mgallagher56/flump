@@ -166,7 +166,7 @@ describe("AccountExportService CSV export (E19 portability)", () => {
     const service = new AccountExportService(dataSource as never);
 
     await expect(
-      service.writeCsvExport("user-1", () => new Promise(() => undefined), {
+      service.writeCsvExport("user-1", () => new Promise(() => {}), {
         section: "accounts",
         deadlineMs: 10,
       }),
@@ -285,18 +285,20 @@ describe("AccountExportService JSON envelope", () => {
   });
 });
 
-describe("AccountExportService linked budget lines", () => {
-  const budgetRow = (over: Record<string, unknown>) => ({
-    id: "00000000-0000-4000-8000-0000000000b1",
-    category: "income",
-    name: "Pay",
-    amount: 0,
-    frequency: "monthly",
-    isIncome: true,
-    linkKind: null,
-    ...over,
-  });
+const cells = (line = "") => line.split(",");
 
+const budgetRow = (over: Record<string, unknown>) => ({
+  id: "00000000-0000-4000-8000-0000000000b1",
+  category: "income",
+  name: "Pay",
+  amount: 0,
+  frequency: "monthly",
+  isIncome: true,
+  linkKind: null,
+  ...over,
+});
+
+describe("AccountExportService linked budget lines", () => {
   it("exports a linked line with no amount and its link kind, and an ordinary line as stored", async () => {
     const { dataSource } = createMockDataSource({
       rowsByEntity: {
@@ -324,7 +326,6 @@ describe("AccountExportService linked budget lines", () => {
       { section: "budgetEntries" },
     );
     const [header, linked] = csv.join("").split(/\r?\n/);
-    const cells = (line = "") => line.split(",");
     const amountAt = cells(header).indexOf("amount");
     expect(cells(linked)[amountAt]).toBe("");
     expect(cells(linked)[cells(header).indexOf("linkKind")]).toBe("take_home");

@@ -37,7 +37,7 @@ describe("ClearUnchosenSectionOrder1795500000000", () => {
       "SELECT pg_advisory_xact_lock($1)",
       "SET LOCAL lock_timeout = '10s'",
     ]);
-    expect(sql[sql.length - 1]).toBe(CLEAR_UNCHOSEN_SECTION_ORDER_SQL);
+    expect(sql.at(-1)).toBe(CLEAR_UNCHOSEN_SECTION_ORDER_SQL);
     // Only that one column, and only rows that still hold an order.
     expect(CLEAR_UNCHOSEN_SECTION_ORDER_SQL).toContain(
       `UPDATE "user_profiles" SET "dashboard_widget_order" = NULL`,

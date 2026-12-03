@@ -69,6 +69,8 @@ function makePageEntry(yaml: string, overrides: Partial<FmPageEntry> = {}): FmPa
   };
 }
 
+const identity = (_name: string, text: string) => text;
+
 describe("functionality-map", () => {
   const valueMap: ValueMapRefs = parseValueMapRefs(VALID_VALUE_MAP_YAML);
   const retirementRoute = ["apps/web/app/routes/app.retirement.tsx"];
@@ -362,7 +364,6 @@ sections:
       "| `retirement-income` | `web.retirement.hero` | web/retirement | `/app/retirement` |",
     );
 
-    const identity = (_name: string, text: string) => text;
     expect(staleFunctionalityViews([page], index, (name) => views[name] ?? null, identity)).toEqual(
       [],
     );

@@ -98,14 +98,23 @@ async function openLocked(initialUrl: string) {
   return { app, router };
 }
 
+/** Away for the lock's time, then Unlock. */
+async function timedLockThenUnlock() {
+  await appState("background");
+  clock += LOCK_AFTER_MS;
+  await appState("active");
+  expect(screen.getByText(LOCKED.heading)).toBeOnTheScreen();
+  await act(async () => fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock })));
+}
+
 describe("app lock with the signed-in routes", () => {
   beforeEach(() => {
     jest.useRealTimers();
     appStateListeners = [];
     clock = 1_000_000;
     jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
-      appStateListeners.push(handler as (next: AppStateStatus) => void);
-      return { remove: () => undefined } as ReturnType<typeof AppState.addEventListener>;
+      appStateListeners.push(handler);
+      return { remove: () => undefined };
     });
   });
   afterEach(() => jest.restoreAllMocks());
@@ -118,7 +127,10 @@ describe("app lock with the signed-in routes", () => {
     expect(router.getPathname()).toBe("/settings/data");
     let share: (outcome: "shared") => void = () => undefined;
     app.accountData.exportData.mockImplementationOnce(
-      () => new Promise((resolve) => (share = resolve)),
+      () =>
+        new Promise((resolve) => {
+          share = resolve;
+        }),
     );
     await act(async () => fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button })));
     // The share sheet is up: the app leaves the foreground, then comes back when it closes.
@@ -150,15 +162,6 @@ describe("app lock with the signed-in routes", () => {
     expect(router.getPathname()).toBe("/settings/phone");
     expect(screen.getByRole("switch", { name: "App lock" })).toBeOnTheScreen();
   });
-
-  /** Away for the lock's time, then Unlock. */
-  async function timedLockThenUnlock() {
-    await appState("background");
-    clock += LOCK_AFTER_MS;
-    await appState("active");
-    expect(screen.getByText(LOCKED.heading)).toBeOnTheScreen();
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock })));
-  }
 
   it("a page opened from More comes back on its stack: Back goes to Settings, then More with the tab bar", async () => {
     const { router } = await openLocked("/more");

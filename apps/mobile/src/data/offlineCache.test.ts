@@ -66,7 +66,10 @@ const allSavedAt = (savedAt: number, data: Partial<Record<Name, unknown>> = {}) 
   Object.fromEntries(NAMES.map((n) => [n, { savedAt, data: n in data ? data[n] : ANSWERS[n] }]));
 
 /** Lets the save chain run. */
-const settle = () => new Promise((resolve) => setImmediate(resolve));
+const settle = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 beforeEach(() => {
   jest.useFakeTimers({ doNotFake: ["setImmediate", "nextTick"] });

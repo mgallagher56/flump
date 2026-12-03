@@ -116,11 +116,11 @@ export class PgRateLimitStore implements SharedRateLimitStore {
         await runner.rollbackTransaction();
       }
       return decision;
-    } catch (err) {
+    } catch (error) {
       if (runner.isTransactionActive) {
         await runner.rollbackTransaction().catch(() => undefined);
       }
-      throw err;
+      throw error;
     } finally {
       await runner.release();
     }
@@ -152,8 +152,8 @@ export class PgRateLimitStore implements SharedRateLimitStore {
   async sweep(): Promise<void> {
     try {
       await this.dataSource.query(SWEEP_SQL);
-    } catch (err) {
-      this.logger.warn(`rate_limit_sweep_failed: ${err instanceof Error ? err.name : "error"}`);
+    } catch (error) {
+      this.logger.warn(`rate_limit_sweep_failed: ${error instanceof Error ? error.name : "error"}`);
     }
   }
 }
@@ -202,6 +202,6 @@ function summarise(results: ReadonlyArray<[RateLimitWindow, HitRow]>): RateLimit
   return {
     allowed: true,
     retryAfterSeconds: 0,
-    ...(Number.isFinite(remaining) ? { remaining } : {}),
+    ...(Number.isFinite(remaining) && { remaining }),
   };
 }

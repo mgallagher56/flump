@@ -174,7 +174,6 @@ import { createHeroOrbScene } from "./heroOrbScene";
 
 type Callback = (entries: Array<{ isIntersecting: boolean }>) => void;
 let onScreen: Callback | undefined;
-let resized: (() => void) | undefined;
 let frames: Array<FrameRequestCallback> = [];
 
 const box = (left: number, top: number, width: number, height: number) =>
@@ -237,9 +236,6 @@ beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
-      constructor(callback: () => void) {
-        resized = callback;
-      }
       observe() {}
       disconnect() {}
     },

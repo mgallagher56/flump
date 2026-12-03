@@ -50,8 +50,8 @@ function capture() {
     chunks.push(String(chunk));
     return true;
   };
-  vi.spyOn(process.stdout, "write").mockImplementation(sink as never);
-  vi.spyOn(process.stderr, "write").mockImplementation(sink as never);
+  vi.spyOn(process.stdout, "write").mockImplementation(sink);
+  vi.spyOn(process.stderr, "write").mockImplementation(sink);
   return () => chunks.join("");
 }
 
@@ -69,6 +69,14 @@ const MODES: Array<[string, Record<string, string>]> = [
   ["json", { LOG_FORMAT: "json" }],
   ["text", { LOG_FORMAT: "text" }],
 ];
+
+const count = (fn: () => void): number => {
+  const out = capture();
+  fn();
+  const n = out().split("\n").length;
+  vi.restoreAllMocks();
+  return n;
+};
 
 describe("ScrubbingConsoleLogger through a Nest app", () => {
   afterEach(() => {
@@ -510,14 +518,6 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
   });
 
   describe("no-stack output matches the stock logger", () => {
-    const count = (fn: () => void): number => {
-      const out = capture();
-      fn();
-      const n = out().split("\n").length;
-      vi.restoreAllMocks();
-      return n;
-    };
-
     it("error('m') and error(new Error()) print no extra line", () => {
       const stock = new ConsoleLogger({ colors: false });
       const ours = createAppLogger({ LOG_FORMAT: "text" });

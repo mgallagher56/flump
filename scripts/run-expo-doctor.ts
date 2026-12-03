@@ -241,8 +241,9 @@ export function judgeSdkVersions(
   return { ok: true, reasons: [], warnings };
 }
 
+const fail = (reason: string): DoctorVerdict => ({ ok: false, reasons: [reason] });
+
 function judgeDuplicates(output: string): DoctorVerdict {
-  const fail = (reason: string): DoctorVerdict => ({ ok: false, reasons: [reason] });
   const headers = output
     .split("\n")
     .filter((line) => line.startsWith("Found duplicates for ")).length;
@@ -304,7 +305,7 @@ export function judge(
   return {
     ok: reasons.length === 0,
     reasons,
-    ...(warnings.length > 0 ? { warnings } : {}),
+    ...(warnings.length > 0 && { warnings }),
   };
 }
 

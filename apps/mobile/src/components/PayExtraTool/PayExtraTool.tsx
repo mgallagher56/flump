@@ -31,9 +31,9 @@ export interface PayExtraToolProps {
   startBalance: number;
   /** The typed extra payment, or null while blank. */
   extra: number | null;
-  onExtraChange(value: number | null): void;
+  onExtraChange: (value: number | null) => void;
   order: PayoffOrder;
-  onOrderChange(order: PayoffOrder): void;
+  onOrderChange: (order: PayoffOrder) => void;
   /** What the budget leaves over each month, or null with no budget income. */
   monthlySurplus: number | null;
   /** What that figure leaves out, said under it. */

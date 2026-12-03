@@ -73,20 +73,20 @@ describe("AgentDataService.getUserFinancialData never exposes receipts (E20-N16,
   });
 });
 
-describe("AgentDataService.getUserFinancialData profile facts (E23)", () => {
-  function serviceWith(profile: Record<string, unknown>) {
-    return agentData(
-      { find: vi.fn(async () => []) } as never,
-      { find: vi.fn(async () => []) } as never,
-      {} as never,
-      { getAccounts: async () => [], getAccountDetails: async () => [] } as never,
-      { getProfile: async () => profile } as never,
-      {} as never,
-      {} as never,
-      { findOne: async () => null } as never,
-    );
-  }
+function serviceWith(profile: Record<string, unknown>) {
+  return agentData(
+    { find: vi.fn(async () => []) } as never,
+    { find: vi.fn(async () => []) } as never,
+    {} as never,
+    { getAccounts: async () => [], getAccountDetails: async () => [] } as never,
+    { getProfile: async () => profile } as never,
+    {} as never,
+    {} as never,
+    { findOne: async () => null } as never,
+  );
+}
 
+describe("AgentDataService.getUserFinancialData profile facts (E23)", () => {
   it("passes saved facts through without the baseline's defaults", async () => {
     const data = await serviceWith({}).getUserFinancialData("u1");
     expect(data.profileFacts).toEqual({
@@ -283,42 +283,42 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
   });
 });
 
-describe("AgentDataService ranged MCP reads (E17 re-plan PR B, unit)", () => {
-  function build(query = vi.fn(async (): Promise<Array<unknown>> => [])) {
-    const qb = {
-      select: vi.fn().mockReturnThis(),
-      where: vi.fn().mockReturnThis(),
-      andWhere: vi.fn().mockReturnThis(),
-      orderBy: vi.fn().mockReturnThis(),
-      getMany: vi.fn(async () => []),
-    };
-    const accountFind = vi.fn(async () => [
-      {
-        id: "a1",
-        name: "n",
-        type: "Mortgage",
-        balance: "10.5",
-        interestRate: null,
-        monthlyContribution: "3",
-        termMonths: 12,
-        fixedRateEndDate: null,
-        currency: "GBP",
-        isCurrent: null,
-      },
-    ]);
-    const service = agentData(
-      {} as never,
-      { createQueryBuilder: () => qb } as never,
-      {} as never,
-      {} as never,
-      { getProfile: async () => ({}) } as never,
-      { find: accountFind } as never,
-      { query } as never,
-      {} as never,
-    );
-    return { service, query, qb, accountFind };
-  }
+function build(query = vi.fn(async (): Promise<Array<unknown>> => [])) {
+  const qb = {
+    select: vi.fn().mockReturnThis(),
+    where: vi.fn().mockReturnThis(),
+    andWhere: vi.fn().mockReturnThis(),
+    orderBy: vi.fn().mockReturnThis(),
+    getMany: vi.fn(async () => []),
+  };
+  const accountFind = vi.fn(async () => [
+    {
+      id: "a1",
+      name: "n",
+      type: "Mortgage",
+      balance: "10.5",
+      interestRate: null,
+      monthlyContribution: "3",
+      termMonths: 12,
+      fixedRateEndDate: null,
+      currency: "GBP",
+      isCurrent: null,
+    },
+  ]);
+  const service = agentData(
+    {} as never,
+    { createQueryBuilder: () => qb } as never,
+    {} as never,
+    {} as never,
+    { getProfile: async () => ({}) } as never,
+    { find: accountFind } as never,
+    { query } as never,
+    {} as never,
+  );
+  return { service, query, qb, accountFind };
+}
 
+describe("AgentDataService ranged MCP reads (E17 re-plan PR B, unit)", () => {
   it("binds the user id as $1 and never queries for an empty or inverted range", async () => {
     const { service, query } = build();
     expect(await service.getAccountSnapshots("u1", { from: "2025-06", to: "2025-01" })).toEqual([]);
@@ -531,6 +531,9 @@ describe("AgentDataService.getAccounts carries joint ownership (E34)", () => {
   });
 });
 
+const optionsOf = (find: ReturnType<typeof vi.fn>) =>
+  (find.mock.calls[0] as unknown as [Record<string, unknown>])[0];
+
 describe("AgentDataService.queryTransactions", () => {
   function build(rows: Array<Record<string, unknown>> = []) {
     const find = vi.fn(async () => rows);
@@ -546,8 +549,6 @@ describe("AgentDataService.queryTransactions", () => {
     );
     return { service, find };
   }
-  const optionsOf = (find: ReturnType<typeof vi.fn>) =>
-    (find.mock.calls[0] as unknown as [Record<string, unknown>])[0];
 
   it("reads only the caller's transactions, newest first, 30 by default", async () => {
     const { service, find } = build();

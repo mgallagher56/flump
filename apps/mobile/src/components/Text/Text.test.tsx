@@ -12,6 +12,8 @@ import { breaksInsideWord, wholeWordsFloor } from "./Text.styles";
 const styleOf = (testID: string) =>
   StyleSheet.flatten(screen.getByTestId(testID).props.style) as TextStyle;
 
+const title = () => screen.getByTestId("title");
+
 describe("Text", () => {
   it("defaults to body.md in the primary text colour", async () => {
     await render(
@@ -82,7 +84,6 @@ describe("Text", () => {
         </Text>
       </ThemeProvider>,
     );
-    const title = () => screen.getByTestId("title");
     const size = () => (StyleSheet.flatten(title().props.style) as TextStyle).fontSize;
     expect(title().props.numberOfLines).toBeUndefined();
     expect(title().props.adjustsFontSizeToFit).toBeUndefined();

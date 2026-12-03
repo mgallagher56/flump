@@ -10,7 +10,7 @@ beforeEach(() => {
   appStateListener = undefined;
   remove.mockClear();
   jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
-    appStateListener = listener as (state: AppStateStatus) => void;
+    appStateListener = listener;
     return { remove } as unknown as ReturnType<typeof AppState.addEventListener>;
   });
 });
@@ -55,7 +55,12 @@ describe("useUpdateRequired", () => {
 
   it("a late answer from an earlier check never overwrites a newer one", async () => {
     const answers: Array<(value: boolean) => void> = [];
-    const check = jest.fn(() => new Promise<boolean>((resolve) => answers.push(resolve)));
+    const check = jest.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          answers.push(resolve);
+        }),
+    );
     const { result } = await renderHook(() => useUpdateRequired(check));
     await act(async () => result.current.recheck());
     await act(async () => answers[1]?.(false));

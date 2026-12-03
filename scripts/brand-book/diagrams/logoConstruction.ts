@@ -1,6 +1,8 @@
 import { colorVar } from "../tokens";
 import type { BrandTokens } from "../tokens";
 
+const toneColor = (tone: "teal" | "sky" | "violet" | "rose") => colorVar(`logo.${tone}`);
+
 export function renderLogoConstructionDiagram(tokens: BrandTokens): string {
   const { orbs, floor, floorLayout } = tokens.logo;
   const f = floorLayout(floor);
@@ -12,8 +14,6 @@ export function renderLogoConstructionDiagram(tokens: BrandTokens): string {
   const clearSpace = markBox * 0.5;
   const ox = 300;
   const oy = 124;
-
-  const toneColor = (tone: "teal" | "sky" | "violet" | "rose") => colorVar(`logo.${tone}`);
 
   const orbCircles = orbs
     .map((orb) => {

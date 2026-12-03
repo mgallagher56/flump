@@ -43,6 +43,17 @@ const recordBody = (name: string, extra: object = {}) => ({
   ...extra,
 });
 
+const rentBody = (name: string, accountId: string) => ({
+  type: "income",
+  source: "rental",
+  category: "rental_income",
+  name,
+  amount: 1200,
+  frequency: "monthly",
+  date: "2025-04-06",
+  accountId,
+});
+
 describe.skipIf(dbMode === "skip")("authz: tax controller (real Postgres)", () => {
   let h: AuthzHarness;
   const exercised = new Set<string>();
@@ -318,29 +329,18 @@ describe.skipIf(dbMode === "skip")("authz: tax controller (real Postgres)", () =
     });
   });
 
-  describe("accountId links (slice 7)", () => {
-    const rentBody = (name: string, accountId: string) => ({
-      type: "income",
-      source: "rental",
-      category: "rental_income",
-      name,
-      amount: 1200,
-      frequency: "monthly",
-      date: "2025-04-06",
-      accountId,
+  const rentalAccount = async (token: string) => {
+    const res = await h.call("post", "/accounts", token, {
+      name: "Let flat",
+      type: "Property",
+      accountSubtype: "rental",
+      balance: 250_000,
     });
+    expect(res.status).toBe(201);
+    return res.body.id as string;
+  };
 
-    const rentalAccount = async (token: string) => {
-      const res = await h.call("post", "/accounts", token, {
-        name: "Let flat",
-        type: "Property",
-        accountSubtype: "rental",
-        balance: 250_000,
-      });
-      expect(res.status).toBe(201);
-      return res.body.id as string;
-    };
-
+  describe("accountId links (slice 7)", () => {
     it("A links a record to A's own rental account (control)", async () => {
       const mine = await rentalAccount(h.tokens.a);
       const res = await h.call("post", "/tax-records", h.tokens.a, rentBody("A rent", mine));

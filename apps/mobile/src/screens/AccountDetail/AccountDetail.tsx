@@ -9,7 +9,6 @@ import {
 } from "@flump/finance-engine/accounts";
 import { useContext, useMemo } from "react";
 import type { ReactNode } from "react";
-import { Linking } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure";
@@ -37,7 +36,6 @@ import {
   SHOW_DATA,
 } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
-import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useAccountWrites } from "../../data/accountWrites";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
@@ -60,7 +58,7 @@ const MIN_ACCOUNT_POINTS = 2;
 
 export interface AccountDetailProps {
   id: string;
-  onSignOut(): void;
+  onSignOut: () => void;
   marketingOrigin: string;
   links: {
     setUp: WebLink;
@@ -69,13 +67,13 @@ export interface AccountDetailProps {
    * Opens the app's page that owns this account's detail (web's `ownerPageFor`): the Mortgage
    * screen for a mortgage, Cards and loans for a debt or student loan (E12 S11).
    */
-  onOpenOwnerPage(page: "mortgage" | "debts"): void;
+  onOpenOwnerPage: (page: "mortgage" | "debts") => void;
   /** Back to the accounts list, from "We cannot find that account." */
-  onBackToAccounts(): void;
+  onBackToAccounts: () => void;
   /** Opens the edit form, where delete sits too (E12 S8). */
-  onEdit(): void;
+  onEdit: () => void;
   /** The header for the account's name (the route's `Stack.Screen`). */
-  header?(title: string): ReactNode;
+  header?: (title: string) => ReactNode;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -195,7 +193,7 @@ function Loaded({
   onOpenOwnerPage,
 }: {
   detail: Detail;
-  onEdit(): void;
+  onEdit: () => void;
   onOpenOwnerPage: AccountDetailProps["onOpenOwnerPage"];
 }) {
   const { account, hero, owed } = detail;

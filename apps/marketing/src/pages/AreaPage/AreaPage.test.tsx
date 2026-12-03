@@ -75,9 +75,9 @@ describe.each(MONEY_AREAS.map((area) => [area.name, area] as const))("AreaPage: 
   });
 });
 
-describe("AreaPage samples (D6)", () => {
-  const byKey = (key: MoneyArea["key"]) => MONEY_AREAS.find((a) => a.key === key) as MoneyArea;
+const byKey = (key: MoneyArea["key"]) => MONEY_AREAS.find((a) => a.key === key) as MoneyArea;
 
+describe("AreaPage samples (D6)", () => {
   it("shows the sample dashboard on Accounts and breathing room on Budget", () => {
     const { unmount } = renderArea(byKey("accounts"));
     expect(document.getElementById("feature-dashboard-preview")).not.toBeNull();

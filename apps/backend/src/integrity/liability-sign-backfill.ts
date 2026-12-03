@@ -57,9 +57,10 @@ export async function planLiabilitySignBackfill(runner: SqlRunner): Promise<Liab
   return { accounts, accountDetails, users: owners?.users ?? 0 };
 }
 
+const total = (rows: Array<{ rows: number }>) => rows.reduce((n, r) => n + r.rows, 0);
+
 /** One line per non-zero count, for the migration log and the dry run. */
 export function describeLiabilitySignPlan(plan: LiabilitySignPlan): string {
-  const total = (rows: Array<{ rows: number }>) => rows.reduce((n, r) => n + r.rows, 0);
   const lines = [
     `accounts: ${total(plan.accounts)} row(s)`,
     ...plan.accounts.map((r) => `  ${r.type}: ${r.rows}`),

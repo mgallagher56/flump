@@ -94,10 +94,11 @@ export function readMetrics(page: Page): Promise<DomMetrics> {
         node = node.parentElement
       ) {
         const style = getComputedStyle(node);
-        if (parseFloat(style.borderTopLeftRadius) <= 0) {
+        if (Number.parseFloat(style.borderTopLeftRadius) <= 0) {
           continue;
         }
-        const bordered = parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none";
+        const bordered =
+          Number.parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none";
         const shadowed = style.boxShadow !== "none";
         const filled =
           style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent";

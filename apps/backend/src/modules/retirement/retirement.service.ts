@@ -94,7 +94,7 @@ function presentFields(input: UpsertRetirementPlanRequest): Partial<PlanFields> 
       patch[field] = input[field];
     }
   }
-  return patch as Partial<PlanFields>;
+  return patch;
 }
 
 function formatFields(userId: string, row: PlanFields) {
@@ -188,11 +188,11 @@ export class RetirementService {
         throw preconditionFailed();
       }
       return view(await this.createPlan(userId, patch));
-    } catch (err) {
-      if (isAgeCheckViolation(err)) {
+    } catch (error) {
+      if (isAgeCheckViolation(error)) {
         throw new BadRequestException(AGE_ORDER_MESSAGE);
       }
-      throw err;
+      throw error;
     }
   }
 
@@ -248,13 +248,13 @@ export class RetirementService {
       return await this.retirementPlanRepository.save(
         this.retirementPlanRepository.create({ userId, ...fields }),
       );
-    } catch (err) {
-      if (!isUniqueViolation(err)) {
-        throw err;
+    } catch (error) {
+      if (!isUniqueViolation(error)) {
+        throw error;
       }
       const winner = await this.updateExisting(userId, patch, undefined);
       if (!winner) {
-        throw err;
+        throw error;
       }
       return winner;
     }

@@ -14,6 +14,9 @@ const KEYS = [
   "BANKING_TOKEN_ENCRYPTION_KEY",
 ] as const;
 
+const compile = () =>
+  NestFactory.createApplicationContext(AppConfigModule, { logger: false, abortOnError: false });
+
 describe("AppConfigModule", () => {
   const saved: Record<string, string | undefined> = {};
   beforeEach(() => {
@@ -32,9 +35,6 @@ describe("AppConfigModule", () => {
       }
     }
   });
-
-  const compile = () =>
-    NestFactory.createApplicationContext(AppConfigModule, { logger: false, abortOnError: false });
 
   it("rejects boot in a strict env missing the banking key, naming it", async () => {
     process.env.NODE_ENV = "production";

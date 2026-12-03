@@ -91,9 +91,10 @@ describe("turbo cache lines", () => {
   });
 });
 
+const row = (text: string) => `job\t🗂️ Cache Playwright browsers\t2026-11-19T12:44:13Z ${text}`;
+
 describe("playwright cache step", () => {
   test("hit, miss and absent", () => {
-    const row = (text: string) => `job\t🗂️ Cache Playwright browsers\t2026-11-19T12:44:13Z ${text}`;
     expect(
       playwrightCacheState(row("Cache hit occurred on the primary key x, not saving cache.")),
     ).toBe("hit");
@@ -129,8 +130,9 @@ function job(
   };
 }
 
+const t = (s: number) => new Date(Date.UTC(2026, 10, 19, 12, 0, s)).toISOString();
+
 describe("run summary", () => {
-  const t = (s: number) => new Date(Date.UTC(2026, 10, 19, 12, 0, s)).toISOString();
   const runs = [
     {
       id: 1,

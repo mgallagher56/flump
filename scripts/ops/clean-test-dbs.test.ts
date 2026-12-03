@@ -78,7 +78,7 @@ function run(args: Array<string>, env: Record<string, string | undefined> = {}, 
   }
   const proc = Bun.spawnSync([BASH, SCRIPT, ...args], {
     cwd,
-    env: merged as Record<string, string>,
+    env: merged,
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -287,6 +287,12 @@ describe("clean-test-dbs.sh without Docker", () => {
   });
 });
 
+const refused = (result: ReturnType<typeof run>, ...calls: Array<string>) => {
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr).toContain("refusing");
+  expect(rawCalls()).toEqual(calls);
+};
+
 describe("clean-test-dbs.sh acts only on the local OrbStack Docker", () => {
   test("sends every daemon call to the OrbStack socket by --host, after reading the orbstack context", () => {
     setup([["c1", "flump-live-pg", "test-db", live]], [["v1", "test-db", live]]);
@@ -306,11 +312,6 @@ describe("clean-test-dbs.sh acts only on the local OrbStack Docker", () => {
     expect(removals()).toEqual(["rm -fv c1", "rm -fv c1"]);
   });
 
-  const refused = (result: ReturnType<typeof run>, ...calls: Array<string>) => {
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain("refusing");
-    expect(rawCalls()).toEqual(calls);
-  };
   const inspect = "context inspect orbstack --format {{.Endpoints.docker.Host}}";
 
   test.each([

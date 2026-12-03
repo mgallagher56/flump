@@ -716,7 +716,7 @@ export class AccountIntakeService implements IAccountIntake {
     userId: string,
     body: CreateMortgageWithPropertyDto,
   ): Promise<MortgageWithProperty> {
-    const mortgageBody = (body?.mortgage ?? {}) as CreateMortgageWithPropertyDto["mortgage"];
+    const mortgageBody = body?.mortgage ?? {};
     const propertyBody = body?.property;
     if (!propertyBody || typeof propertyBody !== "object") {
       throw new BadRequestException("property is required");

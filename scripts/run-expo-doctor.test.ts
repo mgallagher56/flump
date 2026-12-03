@@ -164,6 +164,14 @@ const allFresh = times({
   "expo-router@58.0.33": RELEASED,
 });
 
+const both = (second: string) =>
+  duplicates(second)
+    .replace("19/20 checks passed. 1 checks failed.", "18/20 checks passed. 2 checks failed.")
+    .replace(
+      "1 checks failed, indicating",
+      `\u2716 ${SDK_VERSION_CHECK}\n\n${MINOR}\n1 packages out of date.\n2 checks failed, indicating`,
+    );
+
 describe("the SDK version check's cooling-off", () => {
   test("reads the minor and patch rows", () => {
     expect(sdkMismatches(fresh)).toEqual({
@@ -278,13 +286,6 @@ expo             ~58.1.0   58.1.0-canary
   });
 
   test("a fresh release beside same-version duplicates passes; beside a version split it fails", () => {
-    const both = (second: string) =>
-      duplicates(second)
-        .replace("19/20 checks passed. 1 checks failed.", "18/20 checks passed. 2 checks failed.")
-        .replace(
-          "1 checks failed, indicating",
-          `\u2716 ${SDK_VERSION_CHECK}\n\n${MINOR}\n1 packages out of date.\n2 checks failed, indicating`,
-        );
     const one = times({ "expo@58.1.0": RELEASED });
     expect(judge(both("58.0.26"), 1, { published: one, now: NOW }).ok).toBe(true);
     expect(judge(both("58.0.25"), 1, { published: one, now: NOW })).toEqual({
@@ -297,12 +298,13 @@ expo             ~58.1.0   58.1.0-canary
   });
 });
 
+const pkg = (router: string, exclude: unknown, extra: Record<string, unknown> = {}) => ({
+  dependencies: { "expo-router": router },
+  expo: { doctor: { reactNativeDirectoryCheck: { exclude, ...extra } } },
+});
+
 describe("the React Native Directory check's one skipped package", () => {
   const MASKED = "@react-native-masked-view/masked-view";
-  const pkg = (router: string, exclude: unknown, extra: Record<string, unknown> = {}) => ({
-    dependencies: { "expo-router": router },
-    expo: { doctor: { reactNativeDirectoryCheck: { exclude, ...extra } } },
-  });
 
   test("allows masked-view alone while expo-router still depends on it", () => {
     expect(DIRECTORY_EXCLUDES).toEqual([MASKED]);

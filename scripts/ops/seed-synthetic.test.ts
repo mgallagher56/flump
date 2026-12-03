@@ -72,6 +72,34 @@ describe("argument and persona validation (no database)", () => {
   });
 });
 
+const snapshot = async (client: PgClient) => {
+  const out: Record<string, Array<unknown>> = {};
+  for (const table of USER_DATA_TABLES) {
+    // Drop generated ids and timestamps: they differ between runs by design.
+    // The columns dropped below; every other column passes through in `rest`.
+    const { rows } = await client.query<{
+      id?: unknown;
+      created_at?: unknown;
+      updated_at?: unknown;
+      last_active_at?: unknown;
+      account_id?: unknown;
+    }>(`SELECT * FROM "${table}"`);
+    out[table] = rows
+      .map((row) => {
+        const { id, created_at, updated_at, last_active_at, account_id, ...rest } = row;
+        return JSON.stringify(rest);
+      })
+      .sort();
+  }
+  return out;
+};
+
+const count = async (client: PgClient, table: string) =>
+  Number(
+    firstRow((await client.query<{ n: unknown }>(`SELECT count(*)::int AS n FROM "${table}"`)).rows)
+      .n,
+  );
+
 describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migrations)", () => {
   let originalComment = "";
   let databaseName = "";
@@ -82,35 +110,6 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
         comment === null ? "NULL" : `'${comment.replaceAll("'", "''")}'`
       }`,
     );
-
-  const count = async (client: PgClient, table: string) =>
-    Number(
-      firstRow(
-        (await client.query<{ n: unknown }>(`SELECT count(*)::int AS n FROM "${table}"`)).rows,
-      ).n,
-    );
-
-  const snapshot = async (client: PgClient) => {
-    const out: Record<string, Array<unknown>> = {};
-    for (const table of USER_DATA_TABLES) {
-      // Drop generated ids and timestamps: they differ between runs by design.
-      // The columns dropped below; every other column passes through in `rest`.
-      const { rows } = await client.query<{
-        id?: unknown;
-        created_at?: unknown;
-        updated_at?: unknown;
-        last_active_at?: unknown;
-        account_id?: unknown;
-      }>(`SELECT * FROM "${table}"`);
-      out[table] = rows
-        .map((row) => {
-          const { id, created_at, updated_at, last_active_at, account_id, ...rest } = row;
-          return JSON.stringify(rest);
-        })
-        .sort();
-    }
-    return out;
-  };
 
   // The schema is rebuilt with EVERY migration (the same discovery the backend migration suite
   // uses), so a column rename or a new NOT NULL column makes this fail in CI.

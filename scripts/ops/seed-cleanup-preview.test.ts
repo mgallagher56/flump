@@ -87,6 +87,14 @@ describe("seed-cleanup-preview (SQL generation)", () => {
   });
 });
 
+const parse = (out: string, key: string): number => {
+  const line = out.split("\n").find((l) => l.startsWith(`${key}|`));
+  if (!line) {
+    throw new Error(`missing ${key} in preview output`);
+  }
+  return Number(line.split("|")[1]);
+};
+
 describe.skipIf(!DB_TESTS_ENABLED)("seed-cleanup-preview (real Postgres)", () => {
   let fingerprints: Array<string> = [];
   let previewOut = "";
@@ -110,10 +118,10 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-cleanup-preview (real Postgres)", () =>
 
       // Nest's Logger writes the migration's "Removed seeded example data" line to stdout.
       const originalWrite = process.stdout.write.bind(process.stdout);
-      const spy = spyOn(process.stdout, "write").mockImplementation(((chunk: unknown) => {
+      const spy = spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => {
         logged += String(chunk).replaceAll(ANSI, "");
         return true;
-      }) as typeof process.stdout.write);
+      });
       try {
         await runInTransaction(client, new RemoveSeededExampleData1794355400000(fingerprints));
       } finally {
@@ -152,13 +160,6 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-cleanup-preview (real Postgres)", () =>
     });
   });
 
-  const parse = (out: string, key: string): number => {
-    const line = out.split("\n").find((l) => l.startsWith(`${key}|`));
-    if (!line) {
-      throw new Error(`missing ${key} in preview output`);
-    }
-    return Number(line.split("|")[1]);
-  };
   const loggedCount = (label: string): number => {
     const match = logged.match(new RegExp(`${label}=(\\d+)`));
     if (!match) {
@@ -185,8 +186,9 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-cleanup-preview (real Postgres)", () =>
     );
   });
 
+  const deleted = (table: string) => defined(countsBefore[table]) - defined(countsAfter[table]);
+
   test("preview counts equal the actual row deltas", () => {
-    const deleted = (table: string) => defined(countsBefore[table]) - defined(countsAfter[table]);
     expect(deleted("tax_records")).toBe(
       loggedCount("taxRecords") + parse(previewOut, "mockIdentityRows.tax_records"),
     );

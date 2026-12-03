@@ -77,7 +77,7 @@ export interface ThemeProviderProps {
 /** The person's choice and the one way to change it, for the header button and Settings. */
 export interface ThemeChoice {
   readonly preference: ThemePreference;
-  setPreference(preference: ThemePreference): void;
+  setPreference: (preference: ThemePreference) => void;
 }
 
 const ThemeChoiceContext = createContext<ThemeChoice | null>(null);

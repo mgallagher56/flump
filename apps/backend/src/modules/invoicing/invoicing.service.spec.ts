@@ -15,6 +15,37 @@ const T1 = new Date("2026-11-21T11:00:00.000Z");
 
 type FindOpts = { where: Record<string, unknown>; lock?: { mode: string } };
 
+// Use plain array filtering in listWorkLogs / listInvoices while keeping claimVersion working
+const wrapForList = <T extends Record<string, unknown>>(repo: T): T =>
+  new Proxy(repo, {
+    get(target, prop, receiver) {
+      if (prop === "createQueryBuilder") {
+        const stack = new Error().stack ?? "";
+        if (stack.includes("listWorkLogs") || stack.includes("listInvoices")) {
+          return;
+        }
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+
+const matchesWhere = <T extends Record<string, unknown>>(
+  row: T,
+  where: Record<string, unknown>,
+): boolean =>
+  Object.entries(where).every(([key, expected]) => {
+    if (
+      expected &&
+      typeof expected === "object" &&
+      "_type" in (expected as Record<string, unknown>) &&
+      (expected as { _type?: string })._type === "in"
+    ) {
+      const values = (expected as unknown as { _value: Array<unknown> })._value;
+      return values.includes(row[key]);
+    }
+    return row[key] === expected;
+  });
+
 function createInMemoryHarness() {
   const settingsRows: Array<InvoicingSettings> = [];
   const workLogRows: Array<WorkLogEntry> = [];
@@ -23,23 +54,6 @@ function createInMemoryHarness() {
   const rowLocks = new Map<string, Promise<void>>();
   let seq = 1;
   const nextUuid = () => `00000000-0000-4000-8000-${String(seq++).padStart(12, "0")}`;
-
-  const matchesWhere = <T extends Record<string, unknown>>(
-    row: T,
-    where: Record<string, unknown>,
-  ): boolean =>
-    Object.entries(where).every(([key, expected]) => {
-      if (
-        expected &&
-        typeof expected === "object" &&
-        "_type" in (expected as Record<string, unknown>) &&
-        (expected as { _type?: string })._type === "in"
-      ) {
-        const values = (expected as unknown as { _value: Array<unknown> })._value;
-        return values.includes(row[key]);
-      }
-      return row[key] === expected;
-    });
 
   const makeRepo = <T extends { id: string; userId: string; createdAt: Date; updatedAt: Date }>(
     target: unknown,
@@ -235,20 +249,6 @@ function createInMemoryHarness() {
   const workLogRepo = makeRepo<WorkLogEntry>(WorkLogEntry, workLogRows);
   const invoiceRepo = makeRepo<Invoice>(Invoice, invoiceRows, true);
   const taxRecordRepo = makeRepo<TaxRecord>(TaxRecord, taxRecordRows);
-
-  // Use plain array filtering in listWorkLogs / listInvoices while keeping claimVersion working
-  const wrapForList = <T extends Record<string, unknown>>(repo: T): T =>
-    new Proxy(repo, {
-      get(target, prop, receiver) {
-        if (prop === "createQueryBuilder") {
-          const stack = new Error().stack ?? "";
-          if (stack.includes("listWorkLogs") || stack.includes("listInvoices")) {
-            return undefined;
-          }
-        }
-        return Reflect.get(target, prop, receiver);
-      },
-    });
 
   const service = new InvoicingService(
     settingsRepo as never,

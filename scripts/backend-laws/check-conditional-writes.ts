@@ -53,9 +53,10 @@ function callArguments(source: string, open: number): string {
   return source.slice(open + 1);
 }
 
+const blank = (text: string) => text.replaceAll(/[^\n]/g, " ");
+
 /** Blanks comments and import declarations, keeping every line break so line numbers hold. */
 function withoutCommentsAndImports(source: string): string {
-  const blank = (text: string) => text.replaceAll(/[^\n]/g, " ");
   return source
     .replaceAll(/^import\s[\s\S]*?\sfrom\s*["'][^"']+["'];?/gm, blank)
     .replaceAll(/\/\*[\s\S]*?\*\//g, blank)
@@ -200,11 +201,12 @@ export interface ConditionalWritesInput {
   controllers: ReadonlyArray<string>;
 }
 
+const conditional = (route: RouteLike) => route.etag === "conditional";
+
 /** The law's failures, one line each. Empty when it holds. */
 export function checkConditionalWrites(input: ConditionalWritesInput): Array<string> {
   const { routes, unconditional, webWrites, controllers } = input;
   const errors: Array<string> = [];
-  const conditional = (route: RouteLike) => route.etag === "conditional";
   const updates = routes.filter((r) => r.method === "PATCH" || r.method === "PUT");
 
   for (const route of updates) {

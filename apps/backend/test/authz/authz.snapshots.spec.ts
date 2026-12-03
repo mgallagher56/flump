@@ -33,6 +33,11 @@ const dbMode = resolveDbTestMode(process.env);
 const PAST = "2001-02";
 const THIS_MONTH = monthKey(londonYearMonth());
 
+const pause = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
 describe.skipIf(dbMode === "skip")("authz: snapshots controller (real Postgres)", () => {
   let h: AuthzHarness;
   const exercised = new Set<string>();
@@ -411,10 +416,9 @@ describe.skipIf(dbMode === "skip")("authz: snapshots controller (real Postgres)"
     expect(rows[0]?.asOfDate).toBe("2001-02-10");
   });
 
-  describe("If-Match (BE-16, audit M7)", () => {
-    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-    const storedValue = async (accountId: string) => Number((await rowsFor(accountId))[0]?.value);
+  const storedValue = async (accountId: string) => Number((await rowsFor(accountId))[0]?.value);
 
+  describe("If-Match (BE-16, audit M7)", () => {
     it("answers with the ETag of the rows it wrote", async () => {
       const res = await put(PAST, h.tokens.a, {
         values: [

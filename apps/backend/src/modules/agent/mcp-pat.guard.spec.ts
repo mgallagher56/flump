@@ -52,10 +52,10 @@ describe("McpPatGuard", () => {
   ])(
     "refuses with the handler's %i, its headers and no token on the request",
     async (status, body, headers, code) => {
-      const { guard } = guardWith({ ok: false, status, body, ...(headers ? { headers } : {}) });
+      const { guard } = guardWith({ ok: false, status, body, ...(headers && { headers }) });
       const req: { mcpToken?: unknown } = {};
       const setHeader = vi.fn();
-      const err = await guard.canActivate(contextFor(req, { setHeader })).catch((e) => e);
+      const err = await guard.canActivate(contextFor(req, { setHeader })).catch((error) => error);
       expect(err).toBeInstanceOf(HttpException);
       expect((err as HttpException).getStatus()).toBe(status);
       const response = (err as HttpException).getResponse() as { error?: string; message: string };

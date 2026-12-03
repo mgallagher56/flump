@@ -12,7 +12,7 @@ export interface ThemeCycleButtonProps {
   /** The current choice. */
   preference: ThemePreference;
   /** Called with the next choice in web's order: System, Light, Dark, then System. */
-  onChange(next: ThemePreference): void;
+  onChange: (next: ThemePreference) => void;
   testID?: string;
 }
 

@@ -209,7 +209,10 @@ const MOTE_FRAGMENT = /* glsl */ `
 `;
 
 /** One task's yield, so set-up steps never join into one long task. */
-const nextTask = () => new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+const nextTask = () =>
+  new Promise<void>((resolve) => {
+    window.setTimeout(resolve, 0);
+  });
 
 /** Resolves a CSS colour (any syntax the browser knows) to sRGB through a 1px canvas. */
 function toColour(css: string, ctx: CanvasRenderingContext2D | null, out = new Color()): Color {
@@ -303,7 +306,7 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
   const canvas = renderer.domElement;
   canvas.setAttribute("aria-hidden", "true");
   canvas.dataset.journeyCanvas = "";
-  container.appendChild(canvas);
+  container.append(canvas);
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 200);
   scene.add(camera);

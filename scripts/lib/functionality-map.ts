@@ -114,13 +114,11 @@ export function parseFmIndex(text: string): FmIndex {
     excluded_routes: Array.isArray(parsed.excluded_routes)
       ? (parsed.excluded_routes as Array<FmExcludedRoute>)
       : [],
-    ...(parsed.unmapped_allowlist !== undefined
-      ? {
-          unmapped_allowlist: Array.isArray(parsed.unmapped_allowlist)
-            ? (parsed.unmapped_allowlist as Array<string>)
-            : [],
-        }
-      : {}),
+    ...(parsed.unmapped_allowlist !== undefined && {
+      unmapped_allowlist: Array.isArray(parsed.unmapped_allowlist)
+        ? (parsed.unmapped_allowlist as Array<string>)
+        : [],
+    }),
   };
 }
 
@@ -131,15 +129,15 @@ export function parseFmPage(text: string): FmPage {
     (k) => !(FM_PAGE_KEYS as ReadonlyArray<string>).includes(k),
   );
   return {
-    id: (parsed.id ?? "") as string,
+    id: parsed.id ?? "",
     app: (parsed.app ?? "") as FmApp,
-    route: (parsed.route ?? "") as string,
-    title: (parsed.title ?? "") as string,
+    route: parsed.route ?? "",
+    title: parsed.title ?? "",
     auth: (parsed.auth ?? "") as FmAuthMode,
-    purpose: (parsed.purpose ?? "") as string,
-    route_file: (parsed.route_file ?? "") as string,
+    purpose: parsed.purpose ?? "",
+    route_file: parsed.route_file ?? "",
     sections: Array.isArray(parsed.sections) ? parsed.sections : [],
-    ...(unknownKeys.length > 0 ? { unknown_keys: unknownKeys } : {}),
+    ...(unknownKeys.length > 0 && { unknown_keys: unknownKeys }),
   };
 }
 

@@ -78,20 +78,20 @@ describe("the app's orb images", () => {
   });
 });
 
-describe("readWebpInfo", () => {
-  const riff = (chunk: string, body: Array<number>) =>
-    new Uint8Array([
-      ...Buffer.from("RIFF"),
-      0,
-      0,
-      0,
-      0,
-      ...Buffer.from("WEBP"),
-      ...Buffer.from(chunk),
-      ...body,
-      ...new Array(30).fill(0),
-    ]);
+const riff = (chunk: string, body: Array<number>) =>
+  new Uint8Array([
+    ...Buffer.from("RIFF"),
+    0,
+    0,
+    0,
+    0,
+    ...Buffer.from("WEBP"),
+    ...Buffer.from(chunk),
+    ...body,
+    ...new Array(30).fill(0),
+  ]);
 
+describe("readWebpInfo", () => {
   test("reads a VP8X header's size and alpha flag", () => {
     // Flags 0x10 (alpha), reserved 3 bytes, width - 1 = 255, height - 1 = 127 (24-bit little endian).
     const head = [18, 0, 0, 0, 0x10, 0, 0, 0, 255, 0, 0, 127, 0, 0];

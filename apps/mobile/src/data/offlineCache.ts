@@ -93,6 +93,59 @@ export interface OfflineCache {
 const keyOf = (key: QueryKey) => JSON.stringify(key);
 const CACHED_KEYS = new Map(READ_NAMES.map((name) => [keyOf(CACHED_READS[name].key), name]));
 
+/** Each read parsed as a live answer is, or null when any is missing, too old or out of step. */
+function usableReads(
+  envelope: Envelope,
+  now: number,
+): Map<ReadName, { savedAt: number; data: unknown }> | null {
+  const out = new Map<ReadName, { savedAt: number; data: unknown }>();
+  for (const name of READ_NAMES) {
+    const saved = envelope.reads[name];
+    if (typeof saved !== "object" || saved === null) {
+      return null;
+    }
+    const { savedAt } = saved;
+    if (typeof savedAt !== "number" || !Number.isFinite(savedAt)) {
+      return null;
+    }
+    if (savedAt > now + CLOCK_SKEW_MS || now - savedAt > MAX_AGE_MS) {
+      return null;
+    }
+    const parsed = parseResponse(CACHED_READS[name].schema as never, saved.data) as {
+      success: boolean;
+      data?: unknown;
+    };
+    if (!parsed.success) {
+      return null;
+    }
+    out.set(name, { savedAt, data: parsed.data });
+  }
+  return out;
+}
+
+function parseEnvelope(text: string): Envelope | null {
+  try {
+    const value: unknown = JSON.parse(text);
+    if (typeof value !== "object" || value === null) {
+      return null;
+    }
+    const { format, seenAt, reads } = value as {
+      format?: unknown;
+      seenAt?: unknown;
+      reads?: unknown;
+    };
+    if (format !== CACHE_FORMAT || typeof reads !== "object" || reads === null) {
+      return null;
+    }
+    if (typeof seenAt !== "number" || !Number.isFinite(seenAt)) {
+      return null;
+    }
+    return { format, seenAt, reads };
+  } catch {
+    return null;
+  }
+}
+
 export function createOfflineCache(deps: {
   store: CacheStore;
   now(): number;
@@ -115,59 +168,6 @@ export function createOfflineCache(deps: {
     }
     highWater = Math.max(highWater, now);
     return highWater;
-  }
-
-  function parseEnvelope(text: string): Envelope | null {
-    try {
-      const value: unknown = JSON.parse(text);
-      if (typeof value !== "object" || value === null) {
-        return null;
-      }
-      const { format, seenAt, reads } = value as {
-        format?: unknown;
-        seenAt?: unknown;
-        reads?: unknown;
-      };
-      if (format !== CACHE_FORMAT || typeof reads !== "object" || reads === null) {
-        return null;
-      }
-      if (typeof seenAt !== "number" || !Number.isFinite(seenAt)) {
-        return null;
-      }
-      return { format, seenAt, reads: reads as Envelope["reads"] };
-    } catch {
-      return null;
-    }
-  }
-
-  /** Each read parsed as a live answer is, or null when any is missing, too old or out of step. */
-  function usableReads(
-    envelope: Envelope,
-    now: number,
-  ): Map<ReadName, { savedAt: number; data: unknown }> | null {
-    const out = new Map<ReadName, { savedAt: number; data: unknown }>();
-    for (const name of READ_NAMES) {
-      const saved = envelope.reads[name];
-      if (typeof saved !== "object" || saved === null) {
-        return null;
-      }
-      const { savedAt } = saved;
-      if (typeof savedAt !== "number" || !Number.isFinite(savedAt)) {
-        return null;
-      }
-      if (savedAt > now + CLOCK_SKEW_MS || now - savedAt > MAX_AGE_MS) {
-        return null;
-      }
-      const parsed = parseResponse(CACHED_READS[name].schema as never, saved.data) as {
-        success: boolean;
-        data?: unknown;
-      };
-      if (!parsed.success) {
-        return null;
-      }
-      out.set(name, { savedAt, data: parsed.data });
-    }
-    return out;
   }
 
   async function restore(

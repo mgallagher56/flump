@@ -90,6 +90,35 @@ beforeAll(async () => {
   screen.unmount();
 }, 30_000);
 
+const choices = () => screen.getAllByRole("radio").map((r) => r.props.accessibilityLabel as string);
+
+/** The renter with the card payment and the savings read from their accounts. */
+function linkedHousehold(savingsAccount: "kept" | "removed" = "kept") {
+  const seeds = RENTER_BUDGET.map((row) =>
+    row.name === "Credit card payment"
+      ? { ...row, category: "debt", linkKind: "debt" as const }
+      : row.name === "Easy access savings"
+        ? { ...row, linkKind: "savings" as const }
+        : row,
+  );
+  const h = renterHousehold(seeds);
+  const idOf = (name: string) => h.accounts.find((a) => a.name === name)?.id ?? "";
+  const gone = "0b0b0b0b-0000-4000-8000-000000000000";
+  return {
+    ...h,
+    budgetEntries: h.budgetEntries.map((r) =>
+      r.name === "Credit card payment"
+        ? { ...r, linkAccountId: idOf("Credit card") }
+        : r.name === "Easy access savings"
+          ? {
+              ...r,
+              linkAccountId: savingsAccount === "kept" ? idOf("Easy access savings") : gone,
+            }
+          : r,
+    ),
+  };
+}
+
 describe("Budget", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -156,7 +185,14 @@ describe("Budget", () => {
       let answer: (rows: unknown) => void = () => undefined;
       const h = renterHousehold();
       await budget(
-        fakeApi(routes(h, { "GET /budget-entries": () => new Promise((r) => (answer = r)) })),
+        fakeApi(
+          routes(h, {
+            "GET /budget-entries": () =>
+              new Promise((r) => {
+                answer = r;
+              }),
+          }),
+        ),
       );
       await settle();
       expect(screen.queryByTestId("budget-hero-loading")).toBeNull();
@@ -318,33 +354,6 @@ describe("Budget", () => {
   });
 
   describe("states the device check could not reach", () => {
-    /** The renter with the card payment and the savings read from their accounts. */
-    function linkedHousehold(savingsAccount: "kept" | "removed" = "kept") {
-      const seeds = RENTER_BUDGET.map((row) =>
-        row.name === "Credit card payment"
-          ? { ...row, category: "debt", linkKind: "debt" as const }
-          : row.name === "Easy access savings"
-            ? { ...row, linkKind: "savings" as const }
-            : row,
-      );
-      const h = renterHousehold(seeds);
-      const idOf = (name: string) => h.accounts.find((a) => a.name === name)?.id ?? "";
-      const gone = "0b0b0b0b-0000-4000-8000-000000000000";
-      return {
-        ...h,
-        budgetEntries: h.budgetEntries.map((r) =>
-          r.name === "Credit card payment"
-            ? { ...r, linkAccountId: idOf("Credit card") }
-            : r.name === "Easy access savings"
-              ? {
-                  ...r,
-                  linkAccountId: savingsAccount === "kept" ? idOf("Easy access savings") : gone,
-                }
-              : r,
-        ),
-      };
-    }
-
     it("debt and savings lines linked to accounts read them, say so, and stay read only", async () => {
       await budget(fakeApi(routes(linkedHousehold())));
       // The card's monthly payment (60) and the savings' monthly saving (150) stand in for the
@@ -558,8 +567,6 @@ describe("Budget", () => {
       await budget(fakeApi(routes(renterHousehold())));
       await screen.findByLabelText(HERO);
       const u = user();
-      const choices = () =>
-        screen.getAllByRole("radio").map((r) => r.props.accessibilityLabel as string);
       await u.press(screen.getByRole("button", { name: "Edit budget" }));
       await u.press(screen.getByRole("button", { name: "Add to bills" }));
       const adding = choices().filter((c) => !/Monthly|Weekly|Yearly/.test(c));
@@ -746,7 +753,7 @@ describe("Budget", () => {
       const listeners = new Map<string, (event: unknown) => void>();
       jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
         listeners.set(name, fn as (event: unknown) => void);
-        return { remove: () => listeners.delete(name) } as ReturnType<typeof Keyboard.addListener>;
+        return { remove: () => listeners.delete(name) };
       });
       await budget(fakeApi(routes(renterHousehold())));
       await screen.findByLabelText(HERO);

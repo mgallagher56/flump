@@ -50,7 +50,7 @@ function pgQueryRunner(client: PgClient) {
       driver: { escape: (name: string) => `"${name}"` },
     },
     async query(sql: string, params?: Array<unknown>) {
-      return (await client.query(sql, params as Array<unknown>)).rows;
+      return (await client.query(sql, params)).rows;
     },
     async hasTable(name: string) {
       const result = await client.query(

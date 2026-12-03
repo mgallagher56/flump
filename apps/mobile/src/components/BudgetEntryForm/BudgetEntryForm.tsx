@@ -41,7 +41,7 @@ export interface BudgetEntryFormProps {
    * still be changed, Save and Delete are off, and one line says saving needs a connection.
    */
   offline?: boolean;
-  onSave(values: ValidEntryValues): void;
+  onSave: (values: ValidEntryValues) => void;
   /** Every press of Save, before the checks: the screen clears the last save's error. */
   onTry?: () => void;
   /**
@@ -52,7 +52,7 @@ export interface BudgetEntryFormProps {
   checkAmount?: (value: number | null, text: string) => string | null;
   /** A Save refused for a field: the screen brings the top of the form, with its alert, into view. */
   onInvalid?: () => void;
-  onCancel(): void;
+  onCancel: () => void;
   /** Edit only: asks to delete the entry (the screen confirms first). */
   onDelete?: () => void;
   /** Defaults to "budget-entry-form". */

@@ -123,7 +123,10 @@ async function defaultRun(): Promise<SignInCheckReport> {
     tokens: createTokenStore(SecureStore, SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY),
     workos: createWorkosClient(config.auth),
     checkAccountWith: (token) => checkAccountWithToken(config.api.apiBaseUrl, token),
-    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    wait: (ms) =>
+      new Promise((resolve) => {
+        setTimeout(resolve, ms);
+      }),
     endServerSession: createServerSignOut(config.api.apiBaseUrl),
   });
 }

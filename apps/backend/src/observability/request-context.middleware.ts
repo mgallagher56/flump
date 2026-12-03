@@ -65,7 +65,7 @@ function handle(
       route,
       status: res.statusCode,
       durationMs: Math.round(Number(process.hrtime.bigint() - start) / 1e5) / 10,
-      ...(aborted ? { aborted: true } : {}),
+      ...(aborted && { aborted: true }),
     });
   };
   // Bound so the access line is written inside this request's context (the socket emits these

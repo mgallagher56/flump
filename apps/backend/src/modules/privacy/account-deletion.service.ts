@@ -104,11 +104,11 @@ export class AccountDeletionService implements ErasedAccountCheck {
     if (this.erasedCache.has(userId)) {
       return true;
     }
-    const [row] = (await manager.query(
+    const [row] = await manager.query<Array<{ isolation: string; erased: boolean }>>(
       `SELECT current_setting('transaction_isolation') AS "isolation",
               EXISTS (SELECT 1 FROM "account_deletion_tombstones" WHERE "subject_hash" = $1) AS "erased"`,
       [tombstoneSubjectHash(this.key, userId)],
-    )) as Array<{ isolation: string; erased: boolean }>;
+    );
     if (row?.isolation !== "read committed") {
       throw new Error("The user-data write fence needs READ COMMITTED");
     }
@@ -290,8 +290,8 @@ export class AccountDeletionService implements ErasedAccountCheck {
     // finishes the job, so this answers 200 identity_pending rather than an error.
     try {
       await this.identity.deleteUser(userId);
-    } catch (err) {
-      this.logger.warn(`account_deleted identity removal pending: ${safeErrorSummary(err)}`);
+    } catch (error) {
+      this.logger.warn(`account_deleted identity removal pending: ${safeErrorSummary(error)}`);
       return { status: "identity_pending" };
     }
 
@@ -309,8 +309,8 @@ export class AccountDeletionService implements ErasedAccountCheck {
         select: { id: true, institutionId: true, authType: true },
       });
       await this.bankConsentRevoker.revokeAll(userId, connections);
-    } catch (err) {
-      this.logger.warn(`Bank consent revoke warning: ${safeErrorSummary(err)}`);
+    } catch (error) {
+      this.logger.warn(`Bank consent revoke warning: ${safeErrorSummary(error)}`);
     }
   }
 }

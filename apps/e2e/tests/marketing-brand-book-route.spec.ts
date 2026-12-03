@@ -28,10 +28,11 @@ test("the page answers 200 with the noindex header and meta tag", async ({ reque
   expect(res.headers()["cache-control"]).toBe("no-store");
 });
 
+const withoutNonce = (csp: string) => csp.replace(/'nonce-[^']+'/, "'nonce-X'");
+
 test("the page has the site's unchanged CSP and every script carries that request's nonce", async ({
   request,
 }) => {
-  const withoutNonce = (csp: string) => csp.replace(/'nonce-[^']+'/, "'nonce-X'");
   const home = await request.get(`${MARKETING_URL}/`);
   const book = await request.get(BOOK);
   const csp = book.headers()["content-security-policy"] ?? "";

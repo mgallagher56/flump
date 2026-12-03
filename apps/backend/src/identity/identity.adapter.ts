@@ -82,8 +82,8 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
         firstName: firstName || undefined,
         lastName: lastName || undefined,
       });
-    } catch (err) {
-      this.logger.warn(`WorkOS name sync warning: ${safeErrorSummary(err)}`);
+    } catch (error) {
+      this.logger.warn(`WorkOS name sync warning: ${safeErrorSummary(error)}`);
     }
   }
 
@@ -94,11 +94,11 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
     try {
       const user = await this.client.userManagement.getUser(userId);
       return user?.email ?? null;
-    } catch (err: unknown) {
-      if (isIdentityNotFound(err)) {
+    } catch (error: unknown) {
+      if (isIdentityNotFound(error)) {
         return null;
       }
-      throw err;
+      throw error;
     }
   }
 
@@ -112,11 +112,11 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
         return null;
       }
       return { email: user.email, name: joinName(user.firstName, user.lastName) };
-    } catch (err: unknown) {
-      if (isIdentityNotFound(err)) {
+    } catch (error: unknown) {
+      if (isIdentityNotFound(error)) {
         return null;
       }
-      throw err;
+      throw error;
     }
   }
 
@@ -141,11 +141,11 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
     }
     try {
       await this.client.userManagement.deleteUser(userId);
-    } catch (err: unknown) {
-      if (isIdentityNotFound(err)) {
+    } catch (error: unknown) {
+      if (isIdentityNotFound(error)) {
         return;
       }
-      throw err;
+      throw error;
     }
   }
 
@@ -159,11 +159,11 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
     }
     try {
       await this.client.userManagement.revokeSession({ sessionId });
-    } catch (err: unknown) {
-      if (isIdentityNotFound(err)) {
+    } catch (error: unknown) {
+      if (isIdentityNotFound(error)) {
         return;
       }
-      throw err;
+      throw error;
     }
   }
 }

@@ -47,7 +47,12 @@ describe("BreathingRoom", () => {
 
   it("the drawer says what it counts; a switch saves the entry's Essential flag", async () => {
     let finish: (v?: unknown) => void = () => undefined;
-    const onSetEssential = jest.fn(() => new Promise((resolve) => (finish = resolve)));
+    const onSetEssential = jest.fn(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
     await draw({ ...breathingRoomStates.renter, onSetEssential });
     expect(screen.getByText("1 account, 2 of 3 spending entries")).toBeOnTheScreen();
     const user = userEvent.setup();

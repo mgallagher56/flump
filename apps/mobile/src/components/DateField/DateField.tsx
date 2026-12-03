@@ -30,7 +30,7 @@ export interface DateFieldProps {
   /** "YYYY-MM-DD", or "" for no date. A new value from outside replaces what is typed. */
   value: string;
   /** Called on every change. */
-  onValueChange(next: DateFieldChange): void;
+  onValueChange: (next: DateFieldChange) => void;
   /** Shows "Clear", which empties the boxes, for an optional date. */
   clearable?: boolean;
   /** Defaults to true. */

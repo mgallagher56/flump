@@ -2,6 +2,14 @@ import type { EntityManager } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
 import { writeSnapshotRows } from "./snapshot-write";
 
+const row = (accountId: string, month: number) => ({
+  accountId,
+  year: 2026,
+  month,
+  value: 100,
+  asOfDate: `2026-${String(month).padStart(2, "0")}-01`,
+});
+
 /**
  * System audit slice 9 (DB-12 item 4, backend-2026-11 L13): a snapshot write moves every touched
  * account's balance in one UPDATE, however many rows and accounts it writes, never one per row.
@@ -29,13 +37,6 @@ describe("writeSnapshotRows balance update", () => {
         return [];
       },
     } as unknown as EntityManager;
-    const row = (accountId: string, month: number) => ({
-      accountId,
-      year: 2026,
-      month,
-      value: 100,
-      asOfDate: `2026-${String(month).padStart(2, "0")}-01`,
-    });
 
     const written = await writeSnapshotRows(
       manager,

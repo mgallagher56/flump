@@ -38,7 +38,10 @@ async function scrollThrough(page: Page): Promise<void> {
   const notReady = await page.evaluate(async (motion) => {
     const atFoot = () =>
       window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const frame = () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
     const waitingStops = () =>
       Array.from(document.querySelectorAll<HTMLElement>("#journey [data-journey-stop]")).filter(
         (stop) => {
@@ -394,6 +397,10 @@ function pieceBoxes() {
   });
 }
 
+// Within a pixel of where the CSS drew each piece.
+const near = (a: Array<Array<number>>, b: Array<Array<number>>) =>
+  a.every((box, i) => box.every((v, j) => Math.abs(v - (b[i]?.[j] ?? Number.NaN)) <= 1));
+
 test.describe("marketing home: the hero's start state (owner, 28 Nov 2026)", () => {
   for (const [width, height] of [
     [1440, 900],
@@ -520,9 +527,6 @@ test.describe("marketing home: the hero's start state (owner, 28 Nov 2026)", () 
         };
       });
       expect(painted).toBeTruthy();
-      // Within a pixel of where the CSS drew each piece.
-      const near = (a: Array<Array<number>>, b: Array<Array<number>>) =>
-        a.every((box, i) => box.every((v, j) => Math.abs(v - (b[i]?.[j] ?? Number.NaN)) <= 1));
       expect(
         near(painted as Array<Array<number>>, taken as Array<Array<number>>),
         JSON.stringify({ painted, taken }),
@@ -1304,6 +1308,23 @@ test.describe("marketing home: controls", () => {
   });
 });
 
+/** Every part of stop `k` shows whole: nothing faded or hidden. */
+const expectWhole = async (page: Page, k: number) => {
+  const parts = await page
+    .locator("#journey [data-journey-stop]")
+    .nth(k)
+    .locator("h2, p, [data-stop-side], [data-stop-pair]")
+    .evaluateAll(
+      (els, shownSrc) =>
+        els.map((el) => (new Function(`return ${shownSrc}`)() as typeof shownInJourney)(el)),
+      shownInJourney.toString(),
+    );
+  expect(parts.length).toBeGreaterThan(0);
+  for (const part of parts) {
+    expect(part).toEqual({ opacity: 1, hidden: false });
+  }
+};
+
 test.describe("marketing home: journey stops that scroll with the page (?stops=scroll, owner, 28 Nov 2026)", () => {
   // The second journey mode: each stop's cards scroll in from below with the page, hold centred in
   // the window for a set run of scroll, then scroll out at the top. No fade and no timed
@@ -1342,7 +1363,10 @@ test.describe("marketing home: journey stops that scroll with the page (?stops=s
         if (to !== undefined) {
           window.scrollTo({ top: to, behavior: "instant" });
         }
-        const drawn = () => new Promise((resolve) => requestAnimationFrame(resolve));
+        const drawn = () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(resolve);
+          });
         await drawn();
         await drawn();
         const r = pair.getBoundingClientRect();
@@ -1374,23 +1398,6 @@ test.describe("marketing home: journey stops that scroll with the page (?stops=s
       expect(at.bottom, label).toBeGreaterThan(at.orbTop - 20);
     } else {
       expect(at.top, label).toBeLessThan(at.header + 42);
-    }
-  };
-
-  /** Every part of stop `k` shows whole: nothing faded or hidden. */
-  const expectWhole = async (page: Page, k: number) => {
-    const parts = await page
-      .locator("#journey [data-journey-stop]")
-      .nth(k)
-      .locator("h2, p, [data-stop-side], [data-stop-pair]")
-      .evaluateAll(
-        (els, shownSrc) =>
-          els.map((el) => (new Function(`return ${shownSrc}`)() as typeof shownInJourney)(el)),
-        shownInJourney.toString(),
-      );
-    expect(parts.length).toBeGreaterThan(0);
-    for (const part of parts) {
-      expect(part).toEqual({ opacity: 1, hidden: false });
     }
   };
 
@@ -1596,15 +1603,15 @@ test.describe("marketing home: receding scene", () => {
   }
 });
 
-test.describe("marketing home: page length (MK11)", () => {
-  /** The page's length after a full scroll, back at the top, with every pin and band laid out. */
-  async function lengthAfterScroll(page: Page): Promise<number> {
-    await scrollThrough(page);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(500);
-    return page.evaluate(() => document.documentElement.scrollHeight);
-  }
+/** The page's length after a full scroll, back at the top, with every pin and band laid out. */
+async function lengthAfterScroll(page: Page): Promise<number> {
+  await scrollThrough(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(500);
+  return page.evaluate(() => document.documentElement.scrollHeight);
+}
 
+test.describe("marketing home: page length (MK11)", () => {
   for (const width of [390, 1440] as const) {
     test(`at ${width}px the page is as long on arrival as after a full scroll`, async ({
       browser,

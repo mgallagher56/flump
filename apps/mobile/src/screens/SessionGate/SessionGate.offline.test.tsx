@@ -133,8 +133,8 @@ beforeEach(() => {
   jest.useFakeTimers();
   appStateListeners = [];
   jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
-    appStateListeners.push(handler as (next: AppStateStatus) => void);
-    return { remove: () => undefined } as ReturnType<typeof AppState.addEventListener>;
+    appStateListeners.push(handler);
+    return { remove: () => undefined };
   });
 });
 afterEach(() => {
@@ -181,6 +181,13 @@ describe("a cold start with no connection", () => {
   });
 });
 
+const appState = (next: AppStateStatus) =>
+  act(async () => {
+    for (const listener of appStateListeners) {
+      listener(next);
+    }
+  });
+
 describe("the app lock and the cache", () => {
   let lockClock = 0;
   function lockWith(over: { pending?: boolean; level?: number }) {
@@ -206,13 +213,6 @@ describe("the app lock and the cache", () => {
     });
     return lock;
   }
-
-  const appState = (next: AppStateStatus) =>
-    act(async () => {
-      for (const listener of appStateListeners) {
-        listener(next);
-      }
-    });
 
   it.each([
     ["checking", { pending: true }],
@@ -384,33 +384,33 @@ describe("the age limit while on screen", () => {
   });
 });
 
-describe("coming back online", () => {
-  async function offlineWithFigures() {
-    const { store, h } = savedStore(NOW_MS - HOUR);
-    const cache: OfflineCache = createOfflineCache({ store, now: () => NOW_MS, owner: OWNER });
-    const app = fakeApp({ status: "restoredOffline" }, { offlineCache: cache });
-    // Offline first: every read fails; the same routes answer once the session is back.
-    let online = false;
-    const live = fakeApi(
-      Object.fromEntries(
-        Object.entries(routes(h)).map(([route, answer]) => [
-          route,
-          (body: unknown) => (online ? answer(body) : fail("unauthorised")),
-        ]),
-      ),
-    );
-    const rendered = await start(app, live);
-    expect(await screen.findByLabelText(TOTAL)).toBeOnTheScreen();
-    return {
-      app,
-      live,
-      ...rendered,
-      goOnline: () => {
-        online = true;
-      },
-    };
-  }
+async function offlineWithFigures() {
+  const { store, h } = savedStore(NOW_MS - HOUR);
+  const cache: OfflineCache = createOfflineCache({ store, now: () => NOW_MS, owner: OWNER });
+  const app = fakeApp({ status: "restoredOffline" }, { offlineCache: cache });
+  // Offline first: every read fails; the same routes answer once the session is back.
+  let online = false;
+  const live = fakeApi(
+    Object.fromEntries(
+      Object.entries(routes(h)).map(([route, answer]) => [
+        route,
+        (body: unknown) => (online ? answer(body) : fail("unauthorised")),
+      ]),
+    ),
+  );
+  const rendered = await start(app, live);
+  expect(await screen.findByLabelText(TOTAL)).toBeOnTheScreen();
+  return {
+    app,
+    live,
+    ...rendered,
+    goOnline: () => {
+      online = true;
+    },
+  };
+}
 
+describe("coming back online", () => {
   it("Try again reconnects quietly: the figures stay while it runs", async () => {
     const { app } = await offlineWithFigures();
     let finish: () => void = () => {};
@@ -477,40 +477,40 @@ describe("coming back online", () => {
   });
 });
 
-describe("an account's page from saved figures", () => {
-  async function accountPage(status: "restoredOffline" | "signedIn") {
-    const { store, h } = savedStore(NOW_MS - HOUR);
-    const cache = createOfflineCache({ store, now: () => NOW_MS, owner: OWNER });
-    const app = fakeApp({ status }, { offlineCache: cache });
-    const id = h.accounts[0]?.id ?? "";
-    await render(
-      <ThemeProvider scheme="light">
-        <SessionProvider app={app.app}>
-          <ApiProvider
-            client={(status === "signedIn" ? fakeApi(routes(h)) : offlineApi()).client}
-            queryClient={testQueryClient()}
-          >
-            <SessionGate>
-              <OfflineReading now={() => NOW_MS}>
-                <AccountDetail
-                  id={id}
-                  onSignOut={jest.fn()}
-                  marketingOrigin="https://m.test.invalid"
-                  links={{ setUp: LINKS.setUp }}
-                  onBackToAccounts={jest.fn()}
-                  onEdit={jest.fn()}
-                  onOpenOwnerPage={jest.fn()}
-                  now={NOW}
-                />
-              </OfflineReading>
-            </SessionGate>
-          </ApiProvider>
-        </SessionProvider>
-      </ThemeProvider>,
-    );
-    expect(await screen.findByTestId("account-detail-hero")).toBeOnTheScreen();
-  }
+async function accountPage(status: "restoredOffline" | "signedIn") {
+  const { store, h } = savedStore(NOW_MS - HOUR);
+  const cache = createOfflineCache({ store, now: () => NOW_MS, owner: OWNER });
+  const app = fakeApp({ status }, { offlineCache: cache });
+  const id = h.accounts[0]?.id ?? "";
+  await render(
+    <ThemeProvider scheme="light">
+      <SessionProvider app={app.app}>
+        <ApiProvider
+          client={(status === "signedIn" ? fakeApi(routes(h)) : offlineApi()).client}
+          queryClient={testQueryClient()}
+        >
+          <SessionGate>
+            <OfflineReading now={() => NOW_MS}>
+              <AccountDetail
+                id={id}
+                onSignOut={jest.fn()}
+                marketingOrigin="https://m.test.invalid"
+                links={{ setUp: LINKS.setUp }}
+                onBackToAccounts={jest.fn()}
+                onEdit={jest.fn()}
+                onOpenOwnerPage={jest.fn()}
+                now={NOW}
+              />
+            </OfflineReading>
+          </SessionGate>
+        </ApiProvider>
+      </SessionProvider>
+    </ThemeProvider>,
+  );
+  expect(await screen.findByTestId("account-detail-hero")).toBeOnTheScreen();
+}
 
+describe("an account's page from saved figures", () => {
   it("offline: no quick balance update and no Edit, since both write", async () => {
     await accountPage("restoredOffline");
     expect(screen.getByTestId("saved-figures-notice")).toBeOnTheScreen();
@@ -525,67 +525,67 @@ describe("an account's page from saved figures", () => {
   });
 });
 
+/** The renter's budget, sealed an hour ago, as the cache holds it. */
+function savedBudget() {
+  const h = renterHousehold();
+  const savedAt = NOW_MS - HOUR;
+  const data = {
+    accounts: h.accounts,
+    accountDetails: h.details,
+    userProfile: h.profile,
+    checkIns: h.checkIns,
+    budgetEntries: h.budgetEntries,
+  };
+  const text = JSON.stringify({
+    format: CACHE_FORMAT,
+    seenAt: savedAt,
+    reads: Object.fromEntries(
+      Object.entries(data).map(([name, value]) => [name, { savedAt, data: value }]),
+    ),
+  });
+  const store: CacheStore = {
+    read: jest.fn(async () => text),
+    write: jest.fn(async () => {}),
+    wipe: jest.fn(async () => true),
+  };
+  return { store, h };
+}
+
+async function budgetPage(status: "restoredOffline" | "signedIn") {
+  const { store, h } = savedBudget();
+  const cache = createOfflineCache({ store, now: () => NOW_MS, owner: OWNER });
+  const app = fakeApp({ status }, { offlineCache: cache });
+  const api = status === "signedIn" ? fakeApi(routes(h)) : offlineApi();
+  await render(
+    <ThemeProvider scheme="light">
+      <SessionProvider app={app.app}>
+        <ApiProvider client={api.client} queryClient={testQueryClient()}>
+          <SessionGate>
+            <OfflineReading now={() => NOW_MS}>
+              <Budget
+                onSignOut={jest.fn()}
+                marketingOrigin="https://m.test.invalid"
+                links={{
+                  setUp: LINKS.setUp,
+                  budget: LINKS.setUp,
+                  salary: LINKS.setUp,
+                }}
+                onOpenAccounts={jest.fn()}
+                onOpenMortgage={jest.fn()}
+                now={NOW}
+              />
+            </OfflineReading>
+          </SessionGate>
+        </ApiProvider>
+      </SessionProvider>
+    </ThemeProvider>,
+  );
+  // The renter by hand (plan 9.8b): 2,085 in; 1,615 + 195 + 150 = 1,960 out; 125 left over.
+  expect(await screen.findByLabelText(/^Left over each month, £125, /)).toBeOnTheScreen();
+  return api;
+}
+
 describe("the Budget from saved figures (E12 S10)", () => {
-  /** The renter's budget, sealed an hour ago, as the cache holds it. */
-  function savedBudget() {
-    const h = renterHousehold();
-    const savedAt = NOW_MS - HOUR;
-    const data = {
-      accounts: h.accounts,
-      accountDetails: h.details,
-      userProfile: h.profile,
-      checkIns: h.checkIns,
-      budgetEntries: h.budgetEntries,
-    };
-    const text = JSON.stringify({
-      format: CACHE_FORMAT,
-      seenAt: savedAt,
-      reads: Object.fromEntries(
-        Object.entries(data).map(([name, value]) => [name, { savedAt, data: value }]),
-      ),
-    });
-    const store: CacheStore = {
-      read: jest.fn(async () => text),
-      write: jest.fn(async () => {}),
-      wipe: jest.fn(async () => true),
-    };
-    return { store, h };
-  }
-
-  async function budgetPage(status: "restoredOffline" | "signedIn") {
-    const { store, h } = savedBudget();
-    const cache = createOfflineCache({ store, now: () => NOW_MS, owner: OWNER });
-    const app = fakeApp({ status }, { offlineCache: cache });
-    const api = status === "signedIn" ? fakeApi(routes(h)) : offlineApi();
-    await render(
-      <ThemeProvider scheme="light">
-        <SessionProvider app={app.app}>
-          <ApiProvider client={api.client} queryClient={testQueryClient()}>
-            <SessionGate>
-              <OfflineReading now={() => NOW_MS}>
-                <Budget
-                  onSignOut={jest.fn()}
-                  marketingOrigin="https://m.test.invalid"
-                  links={{
-                    setUp: LINKS.setUp,
-                    budget: LINKS.setUp,
-                    salary: LINKS.setUp,
-                  }}
-                  onOpenAccounts={jest.fn()}
-                  onOpenMortgage={jest.fn()}
-                  now={NOW}
-                />
-              </OfflineReading>
-            </SessionGate>
-          </ApiProvider>
-        </SessionProvider>
-      </ThemeProvider>,
-    );
-    // The renter by hand (plan 9.8b): 2,085 in; 1,615 + 195 + 150 = 1,960 out; 125 left over.
-    expect(await screen.findByLabelText(/^Left over each month, £125, /)).toBeOnTheScreen();
-    return api;
-  }
-
   it("offline: the saved figures with their age, and no Edit budget, editor or switch", async () => {
     const api = await budgetPage("restoredOffline");
     expect(screen.getByTestId("saved-figures-notice")).toBeOnTheScreen();
@@ -615,21 +615,30 @@ describe("the Budget from saved figures (E12 S10)", () => {
   });
 });
 
-describe("the connection drops mid-session (E12 S7 follow-up)", () => {
-  /** The phone's connection signal, pushed by the test. */
-  function phoneNetwork() {
-    let listener: ((online: boolean) => void) | null = null;
-    const connectivity: Connectivity = {
-      subscribe: (next) => {
-        listener = next;
-        return () => {
-          listener = null;
-        };
-      },
-    };
-    return { connectivity, push: (online: boolean) => act(async () => listener?.(online)) };
-  }
+/** Edit budget, Add to bills, and a name and amount typed but not saved. */
+async function typeUnsavedEntry() {
+  await fireEvent.press(screen.getByRole("button", { name: "Edit budget" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Add to bills" }));
+  await fireEvent.changeText(screen.getByLabelText(/^Name/), "Water");
+  await fireEvent.changeText(screen.getByLabelText(/^Amount/), "25");
+  await settle();
+}
 
+/** The phone's connection signal, pushed by the test. */
+function phoneNetwork() {
+  let listener: ((online: boolean) => void) | null = null;
+  const connectivity: Connectivity = {
+    subscribe: (next) => {
+      listener = next;
+      return () => {
+        listener = null;
+      };
+    },
+  };
+  return { connectivity, push: (online: boolean) => act(async () => listener?.(online)) };
+}
+
+describe("the connection drops mid-session (E12 S7 follow-up)", () => {
   /** Signed in and online, on the Budget, with figures sealed an hour ago as reads do. */
   async function onlineBudget({ file = true, cacheBuilt = true } = {}) {
     // The live reads happen now, so their own time is NOW_MS.
@@ -692,15 +701,6 @@ describe("the connection drops mid-session (E12 S7 follow-up)", () => {
     );
     expect(await screen.findByLabelText(/^Left over each month, £125, /)).toBeOnTheScreen();
     return { app, net, store, post };
-  }
-
-  /** Edit budget, Add to bills, and a name and amount typed but not saved. */
-  async function typeUnsavedEntry() {
-    await fireEvent.press(screen.getByRole("button", { name: "Edit budget" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Add to bills" }));
-    await fireEvent.changeText(screen.getByLabelText(/^Name/), "Water");
-    await fireEvent.changeText(screen.getByLabelText(/^Amount/), "25");
-    await settle();
   }
 
   it("at once shows the start-up offline state: the notice with the age, no editing", async () => {
