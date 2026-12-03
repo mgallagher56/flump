@@ -118,27 +118,6 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
   return (
     <PageBody>
       <div className={screenWrap({ split })} data-testid="terms-acceptance" id="terms-acceptance">
-        {split ? (
-          <div
-            className={welcomePanel()}
-            data-testid="terms-welcome-panel"
-            id="terms-welcome-panel"
-          >
-            <span aria-hidden="true" className={welcomeOrbs()}>
-              <OrbImage className={welcomeOrb1()} emphasis="full" tone="sky" />
-              <OrbImage className={welcomeOrb2()} emphasis="full" tone="violet" />
-              <OrbImage className={welcomeOrb3()} emphasis="full" tone="teal" />
-              <OrbImage className={welcomeOrb4()} emphasis="full" tone="rose" />
-            </span>
-            <p className={welcomeKicker()}>Welcome to Flump</p>
-            <p className={welcomeLead()}>
-              Your money, in one clear picture. First the agreement, then four short steps.
-            </p>
-            <span aria-hidden="true" className={welcomePicture()}>
-              <Illustration scene="onboarding" size="md" variant="document" />
-            </span>
-          </div>
-        ) : null}
         <Card
           grain="standard"
           as="section"
@@ -205,6 +184,27 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
             </p>
           )}
         </Card>
+        {split ? (
+          <div
+            className={welcomePanel()}
+            data-testid="terms-welcome-panel"
+            id="terms-welcome-panel"
+          >
+            <span aria-hidden="true" className={welcomeOrbs()}>
+              <OrbImage className={welcomeOrb1()} emphasis="full" tone="sky" />
+              <OrbImage className={welcomeOrb2()} emphasis="full" tone="violet" />
+              <OrbImage className={welcomeOrb3()} emphasis="full" tone="teal" />
+              <OrbImage className={welcomeOrb4()} emphasis="full" tone="rose" />
+            </span>
+            <p className={welcomeKicker()}>Welcome to Flump</p>
+            <p className={welcomeLead()}>
+              Your money, in one clear picture. First the agreement, then four short steps.
+            </p>
+            <span aria-hidden="true" className={welcomePicture()}>
+              <Illustration scene="onboarding" size="md" variant="document" />
+            </span>
+          </div>
+        ) : null}
         {upcoming ? null : (
           <DataActions download={download} offerDownload={offerDownload} split={split} />
         )}

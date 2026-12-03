@@ -34,6 +34,8 @@ export const screenWrap = cva({
 
 export const welcomePanel = cva({
   base: {
+    // Visual-only placement above the terms card on phones; DOM order stays terms-first for screen readers.
+    order: -1,
     display: "grid",
     position: "relative",
     width: "100%",
@@ -51,6 +53,7 @@ export const welcomePanel = cva({
     justifyItems: "start",
     gap: "4.5",
     [DESKTOP_TERMS]: {
+      order: 0,
       gridArea: "art",
       maxWidth: "none",
       minHeight: "360px",
