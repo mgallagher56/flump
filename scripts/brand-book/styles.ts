@@ -28,6 +28,12 @@ function renderThemeVars(
     `  --scene-ground: ${mode === "light" ? colors["surface.sunken"] : colors["surface.subtle"]};`,
   );
   lines.push(`  --scene-apricot-op: ${mode === "light" ? "0.5" : "0.3"};`);
+  lines.push(`  --grain-standard: var(--grain-standard-${mode});`);
+  lines.push(`  --grain-figure: var(--grain-figure-${mode});`);
+  for (const tone of ["sky", "teal", "violet", "rose"]) {
+    lines.push(`  --app-orb-${tone}: var(--app-orb-${tone}-${mode});`);
+  }
+  lines.push(`  --stamp-ring: ${mode === "light" ? "40%" : "50%"};`);
   lines.push(`  --doc-shadow-op: ${mode === "light" ? "0.14" : "0.6"};`);
   lines.push(
     `  --orb-light: ${mode === "light" ? colors["surface.card"] : colors["text.onContrast"]};`,
@@ -65,6 +71,16 @@ function renderStaticVars(tokens: BrandTokens): string {
   }
   for (const [key, value] of Object.entries(native.zIndex)) {
     lines.push(`  --z-${toCssIdent(key)}: ${value};`);
+  }
+  const { grain, orbs } = tokens.appLookAssets;
+  for (const theme of ["light", "dark"] as const) {
+    lines.push(
+      `  --grain-standard-${theme}: url(data:image/webp;base64,${grain.standard[theme]});`,
+    );
+    lines.push(`  --grain-figure-${theme}: url(data:image/webp;base64,${grain.figure[theme]});`);
+    for (const [tone, pair] of Object.entries(orbs)) {
+      lines.push(`  --app-orb-${tone}-${theme}: url(data:image/webp;base64,${pair[theme]});`);
+    }
   }
 
   lines.push(`  --font-heading: ${authored.fontFamilies.heading};`);
@@ -1453,6 +1469,164 @@ code {
   color: ${colorVar("primary")};
 }
 
+/* The app look (W1): stamps on the area tiles, grain swatches and a page header with orbs. */
+.stamp-look span[data-tile-tone] {
+  border-width: 0;
+  border-radius: 9999px;
+  color: var(--stamp-ink);
+  background:
+    radial-gradient(circle, transparent 0 60%, color-mix(in oklab, currentColor var(--stamp-ring), transparent) 61% 63%, transparent 64%),
+    radial-gradient(circle at 40% 30%, ${colorVar("material.stamp.highlight")}, ${colorVar("material.stamp.paper")} 70%);
+  box-shadow:
+    inset 0 1px 0 0 ${colorVar("material.stamp.edge")},
+    inset 0 -2px 3px 0 ${colorVar("material.stamp.press")},
+    0 1px 2px 0 ${colorVar("material.stamp.shade")};
+}
+.stamp-look span[data-tile-tone] > svg {
+  scale: 0.84;
+  stroke-width: 2.1;
+  filter: drop-shadow(0 1px 0 ${colorVar("material.stamp.glint")});
+}
+.stamp-look [data-tile-tone="teal"] { --stamp-ink: ${colorVar("chart.series1")}; }
+.stamp-look [data-tile-tone="sage"] { --stamp-ink: ${colorVar("chart.series2")}; }
+.stamp-look [data-tile-tone="apricot"] { --stamp-ink: ${colorVar("chart.series3")}; }
+.stamp-look [data-tile-tone="violet"] { --stamp-ink: ${colorVar("chart.series4")}; }
+.stamp-look [data-tile-tone="rose"] { --stamp-ink: ${colorVar("chart.series5")}; }
+.stamp-look [data-tile-tone="sky"] { --stamp-ink: ${colorVar("chart.series6")}; }
+.stamp-look [data-tile-tone="accent"] { --stamp-ink: ${colorVar("accent")}; }
+
+.grain-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: var(--space-4);
+}
+.grain-swatch {
+  min-height: 140px;
+  border: 1px solid ${colorVar("border")};
+  border-radius: var(--radius-panel);
+  background-color: ${colorVar("surface.card")};
+  background-repeat: repeat;
+  background-size: 160px 160px;
+  padding: var(--space-4);
+  display: grid;
+  align-content: end;
+  gap: 2px;
+}
+.grain-swatch-standard { background-image: var(--grain-standard); }
+.grain-swatch-figure { background-image: var(--grain-figure); }
+.grain-swatch-none { background-image: none; }
+
+.app-header-mock {
+  position: relative;
+  container-type: inline-size;
+  background-color: ${colorVar("surface.canvas")};
+  border: 1px solid ${colorVar("border")};
+  border-radius: var(--radius-card);
+  padding: var(--space-5);
+  min-height: 160px;
+  display: grid;
+  align-content: center;
+  gap: var(--space-1);
+  overflow: hidden;
+}
+.app-header-mock-title {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 1.45rem + 1.8vw, 3rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: ${colorVar("text.primary")};
+  margin: 0;
+  padding-right: 240px;
+  text-wrap: balance;
+}
+.app-header-mock-lead {
+  color: ${colorVar("text.secondary")};
+  margin: 0;
+  max-width: 44ch;
+  padding-right: 240px;
+}
+.app-header-mock-orbs {
+  position: absolute;
+  right: var(--space-5);
+  top: 50%;
+  width: 220px;
+  height: 128px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.app-header-mock-phone {
+  max-width: 375px;
+  min-height: 0;
+  padding: var(--space-4) var(--space-3);
+  align-content: start;
+}
+.app-header-mock-phone .app-header-mock-title {
+  font-size: 2rem;
+  padding-right: 112px;
+}
+.app-header-mock-phone .app-header-mock-lead { padding-right: 112px; }
+@media (max-width: ${bpMd}) {
+  .app-header-figure-wide { display: none; }
+}
+@container (max-width: 519px) {
+  .app-header-mock .app-header-mock-title { font-size: 2rem; padding-right: 112px; }
+  .app-header-mock .app-header-mock-lead { padding-right: 112px; }
+  .app-header-mock .app-header-mock-orbs { top: var(--space-4); right: var(--space-3); width: 112px; height: 56px; translate: none; }
+  .app-header-mock .app-orb-1 { --orb-size: 48px; right: 22px; top: 0; --orb-dx: -5px; --orb-dy: 3px; }
+  .app-header-mock .app-orb-2 { --orb-size: 24px; top: 30px; --orb-dx: -6px; --orb-dy: -5px; }
+  .app-header-mock .app-orb-3 { --orb-size: 16px; right: 80px; top: 34px; --orb-dx: 7px; --orb-dy: -4px; }
+  .app-header-mock .app-orb-4 { display: none; }
+}
+.app-header-mock-phone .app-header-mock-orbs {
+  top: var(--space-4);
+  right: var(--space-3);
+  width: 112px;
+  height: 56px;
+  translate: none;
+}
+.app-orb {
+  position: absolute;
+  width: var(--orb-size);
+  aspect-ratio: 1;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+.app-orb-sky { background-image: var(--app-orb-sky); }
+.app-orb-teal { background-image: var(--app-orb-teal); }
+.app-orb-violet { background-image: var(--app-orb-violet); }
+.app-orb-rose { background-image: var(--app-orb-rose); }
+.app-orb-1 { --orb-size: 92px; right: 44px; top: 8px; --orb-dx: -10px; --orb-dy: 6px; --orb-ds: 1.025; }
+.app-orb-2 { --orb-size: 40px; right: 0; top: 78px; --orb-dx: -14px; --orb-dy: -10px; --orb-ds: 1.04; animation-delay: calc(var(--duration-drift) * -0.075); }
+.app-orb-3 { --orb-size: 26px; right: 160px; top: 74px; --orb-dx: 16px; --orb-dy: -9px; --orb-ds: 1.05; animation-delay: calc(var(--duration-drift) * -0.13125); }
+.app-orb-4 { --orb-size: 16px; right: 150px; top: 14px; --orb-dx: 12px; --orb-dy: 11px; --orb-ds: 1.04; animation-delay: calc(var(--duration-drift) * -0.0375); }
+.app-header-mock-phone .app-orb-1 { --orb-size: 48px; right: 22px; top: 0; --orb-dx: -5px; --orb-dy: 3px; }
+.app-header-mock-phone .app-orb-2 { --orb-size: 24px; top: 30px; --orb-dx: -6px; --orb-dy: -5px; }
+.app-header-mock-phone .app-orb-3 { --orb-size: 16px; right: 80px; top: 34px; --orb-dx: 7px; --orb-dy: -4px; }
+.app-header-mock-phone .app-orb-4 { display: none; }
+.app-header-mock-drift .app-orb {
+  animation: appOrbDrift var(--duration-drift) var(--easing-drift) infinite both;
+}
+@keyframes appOrbDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(var(--orb-dx), var(--orb-dy), 0) scale(var(--orb-ds)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-header-mock-drift .app-orb { animation: none !important; }
+}
+:root[data-motion="reduce"] .app-header-mock-drift .app-orb { animation: none !important; }
+@media (forced-colors: active) {
+  .stamp-look span[data-tile-tone] {
+    background: none;
+    box-shadow: none;
+    border: 1px solid CanvasText;
+    color: CanvasText;
+  }
+  .stamp-look span[data-tile-tone] > svg { filter: none; }
+  .grain-swatch { background-image: none; }
+  .app-header-mock-orbs { display: none; }
+}
+
 .specimen-sheet {
   background-color: ${colorVar("surface.card")};
   border: 1px solid ${colorVar("border")};
@@ -1650,9 +1824,15 @@ code {
   gap: var(--space-4);
 }
 
+@media (min-width: ${bpMd}) {
+  .tier-strip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: ${bpLg}) {
   .tier-strip-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

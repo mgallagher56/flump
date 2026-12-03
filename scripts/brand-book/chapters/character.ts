@@ -44,7 +44,7 @@ export function renderCharacterChapter(_tokens: BrandTokens): string {
               In light mode, Mint pairs a pale mint canvas with deep-green ink and charcoal primary buttons. In dark mode, Midnight steps cool charcoal surfaces lighter toward the viewer, with mint headline figures and warm apricot for borrowing.
             </p>
             <p class="prose">
-              The marketing site adds lit glass orbs, paper documents and unhurried scenes. Inside the web and phone apps, surfaces stay quiet so people can read their own numbers without distraction.
+              The marketing site adds lit glass orbs, paper documents and unhurried scenes. Inside the web app, a still grain, pressed stamps and pictured orbs give surfaces some texture, while every figure stays on a calm, readable card so people can read their own numbers without distraction.
             </p>
           </div>
           <div class="grid-2">

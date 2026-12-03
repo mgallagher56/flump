@@ -35,6 +35,15 @@ export function renderTypographyChapter(tokens: BrandTokens): string {
       wide: true,
     },
     {
+      role: "Page title",
+      family: "heading",
+      fontSizeCss: authored.webTextStyles.pageTitle.value.fontSize,
+      weight: authored.webTextStyles.pageTitle.value.fontWeight,
+      lineHeight: authored.webTextStyles.pageTitle.value.lineHeight,
+      use: "App page title, at the display size, still the largest text on the page",
+      sampleText: "Your mortgage",
+    },
+    {
       role: "Headline figure",
       family: "body",
       fontSizeCss: authored.webTextStyles.numeric.hero.value.fontSize,
@@ -53,15 +62,6 @@ export function renderTypographyChapter(tokens: BrandTokens): string {
       tabular: true,
       use: "Calculated answer inside a section (Example household)",
       sampleText: "£21,000",
-    },
-    {
-      role: "Page title",
-      family: "heading",
-      fontSizeCss: authored.webTextStyles.heading.xl.value.fontSize,
-      weight: authored.webTextStyles.heading.xl.value.fontWeight,
-      lineHeight: authored.webTextStyles.heading.xl.value.lineHeight,
-      use: "Top page heading",
-      sampleText: "Your mortgage",
     },
     {
       role: "Summary card figure",

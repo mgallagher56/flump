@@ -23,6 +23,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
   const pendingDelayMs = numFmt.format(parseMs(primitiveDurations.pendingDelay.value));
   const countMs = parseMs(marketingDurations.count.value);
   const maxBarMs = parseMs(marketingDurations.hero.value);
+  const driftSeconds = numFmt.format(parseMs(primitiveDurations.drift.value) / 1000);
 
   const openerVisual = `<div class="opener-open-visual">
     ${renderDesktopScreenOnly({
@@ -276,9 +277,9 @@ export function renderMotionChapter(tokens: BrandTokens): string {
     <div class="spread">
       <div class="spread-inner">
         <div class="editorial-copy">
-          <h3 class="sub-title">Three motion tiers inside the apps</h3>
+          <h3 class="sub-title">Motion tiers inside the apps</h3>
           <p class="prose">
-            Loading indicators wait ${pendingDelayMs} milliseconds before appearing so quick responses never flicker. Once a person's figures are on screen, nothing moves them unexpectedly.
+            Loading indicators wait ${pendingDelayMs} milliseconds before appearing so quick responses never flicker. Once a person's figures are on screen, nothing moves them unexpectedly. Beside the three tiers sits one ambient item: the slow drift of the orbs in page headers.
           </p>
         </div>
         <div class="tier-strip-grid">
@@ -288,6 +289,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
             <p class="prose">Changes no layout, timing or reading order.</p>
             <ul class="plain-list">
               <li>Glass card surfaces on cards holding no figure</li>
+              <li>The still grain, the stamps and the lit edges of cards and buttons</li>
               <li>Still document pictures</li>
               <li>Crisp focus rings and quiet hover lights</li>
             </ul>
@@ -303,6 +305,15 @@ export function renderMotionChapter(tokens: BrandTokens): string {
               <li>Onboarding step entrances and setup progress</li>
             </ul>
             <div>${renderUiStatusBadgesSpecimen()}</div>
+          </article>
+
+          <article class="tier-card tier-card-muted">
+            <span class="chapter-kicker">Ambient</span>
+            <h4 class="card-title">One item only</h4>
+            <p class="prose">Decorative, slow and away from data and controls, with a Pause motion button.</p>
+            <ul class="plain-list">
+              <li>The orbs in page headers drifting over ${driftSeconds} seconds</li>
+            </ul>
           </article>
 
           <article class="tier-card tier-card-stop">
@@ -321,7 +332,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
 
     <div class="spread spread-subtle">
       <div class="spread-inner">
-        <div class="grid-2">
+        <div class="grid-3">
           <article class="card">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
               <h3 class="card-title">Where figures may move</h3>
@@ -333,15 +344,25 @@ export function renderMotionChapter(tokens: BrandTokens): string {
           </article>
 
           <article class="card">
+            <h3 class="card-title">The orbs' drift and "Pause motion"</h3>
+            <p class="prose">
+              The web app has one motion that runs on its own: the orbs in a page header drift a few pixels towards the middle of their group and back, growing by 2.5 to 5%, over ${driftSeconds} seconds with a soft ease in and out. Each orb is on its own phase, and only their position and size change, so nothing on the page moves with them. Wherever orbs move, the top bar's first action is a "Pause motion" button. Pressing it returns the orbs to rest, shows its state to screen readers and is remembered on the device, as the theme is, under the same choice as the website's "Reduce motion". Between 1024 and 1279 pixels wide it shows as a 44 pixel icon button that keeps the same name, so the navigation still fits.
+            </p>
+            <p class="prose">
+              The orbs also stand still while they are off screen or the tab is hidden. When the device asks for reduced motion they rest from the start and the button is not shown, since there is nothing to pause.
+            </p>
+          </article>
+
+          <article class="card">
             <h3 class="card-title">Reduced motion and the "Reduce motion" switch</h3>
             <p class="prose">
-              When reduced motion is active, transitions become instant or short fades and ambient scenes stop. The marketing site renders its finished still state in HTML first and never loads heavy animation scripts under reduced motion. Every marketing page also has a "Reduce motion" switch in its header: it gives the same still site, stops any scene that would move for more than 5 seconds, and is remembered across pages and visits.
+              When reduced motion is active, transitions become instant or short fades, ambient scenes stop and the app's orbs rest. The marketing site renders its finished still state in HTML first and never loads heavy animation scripts under reduced motion. Every marketing page also has a "Reduce motion" switch in its header: it gives the same still site, stops any scene that would move for more than 5 seconds, and is remembered across pages and visits.
             </p>
           </article>
         </div>
       </div>
     </div>
 
-    ${renderProvenanceComment("STYLE-GUIDE 11, 11.1, 11.2; UX-GUIDELINES 12, 12.1, 12.2; packages/tokens/src/motion.ts")}
+    ${renderProvenanceComment("STYLE-GUIDE 11, 11.1, 11.2; UX-GUIDELINES M5, 12, 12.1, 12.2, AT8; W1 deviations 6, 7 and 8a; packages/tokens/src/motion.ts; OrbGroup.styles.ts; useAmbientMotion")}
   </section>`;
 }

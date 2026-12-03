@@ -154,7 +154,7 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
           <div class="editorial-copy">
             <h3 class="sub-title">Corner radii</h3>
             <p class="prose">
-              A nested shape always uses a smaller corner radius than the container around it, stepping smoothly from 24 pixel trays down to 4 pixel table tags. The marketing site has two softer card radii of its own: 20 pixels for its fact, depth and AI panels and 28 pixels for the closing showcase card. Both halve on compact screens.
+              A nested shape always uses a smaller corner radius than the container around it, stepping smoothly from 24 pixel trays down to 4 pixel table tags. In the web app, cards with grain and summary cards take the 20 pixel panel corner, and the hero block, dialogs and sheets take the 24 pixel tray on all four corners, even where a sheet meets the edge of the screen. The marketing site uses the panel for its fact, depth and AI panels and has a 28 pixel showcase corner for its closing card. Both halve on compact screens.
             </p>
           </div>
           ${renderRadiusScaleDiagram(tokens)}
@@ -170,6 +170,9 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
             <p class="prose">
               Light mode shadows use a faint deep-green ink tint rather than cold grey-blue. Dark mode separates layers through stepped charcoal surfaces, crisp edges and subtle top highlights.
             </p>
+            <p class="prose">
+              In the web app a medium depth adds lit top edges and a faint sheen from the top corner of cards, buttons, tabs and the top bar, with a lit corner and a soft mint glow on the hero. Grain is a material, not a level: it never changes a surface's shadow, and it never goes on the canvas or on the panel of a dialog, sheet, popover or toast.
+            </p>
           </div>
           <div class="shadow-tray">
             <div class="shadow-stack">
@@ -180,6 +183,6 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
       </div>
     </div>
 
-    ${renderProvenanceComment("STYLE-GUIDE 4, 5, 6; packages/tokens/src/index.ts, layout.ts, elevation.ts, breakpoints.ts")}
+    ${renderProvenanceComment("STYLE-GUIDE 4, 5 (app radii, W1), 6 (grain is a material), rule C6; packages/tokens/src/index.ts, layout.ts, elevation.ts, breakpoints.ts")}
   </section>`;
 }

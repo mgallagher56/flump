@@ -136,7 +136,7 @@ export function renderRadiusScaleDiagram(tokens: BrandTokens): string {
   return `<figure class="diagram-figure" data-diagram="radius-scale">
     <svg class="diagram-svg-wide" viewBox="0 0 680 456" role="img" aria-labelledby="diag-rad-title diag-rad-desc">
       <title id="diag-rad-title">Nested corner radii</title>
-      <desc id="diag-rad-desc">Concentric rounded shapes from 24 pixel trays down to 4 pixel tags, with square 0 pixel and full pill shapes beside them, and the marketing site's 20 pixel panel and 28 pixel showcase cards below.</desc>
+      <desc id="diag-rad-desc">Concentric rounded shapes from 24 pixel trays down to 4 pixel tags, with square 0 pixel and full pill shapes beside them, and the 20 pixel panel and the marketing site's 28 pixel showcase card below.</desc>
       <rect x="1" y="1" width="678" height="454" rx="14" fill="${colorVar("surface.subtle")}" stroke="${colorVar("border")}"/>
       ${wideShapes}
       <rect x="448" y="24" width="208" height="124" rx="14" fill="${colorVar("surface.card")}" stroke="${colorVar("border")}"/>
@@ -159,7 +159,7 @@ export function renderRadiusScaleDiagram(tokens: BrandTokens): string {
     </svg>
     <svg class="diagram-svg-narrow" viewBox="0 0 320 486" role="img" aria-labelledby="diag-rad-n-title diag-rad-n-desc">
       <title id="diag-rad-n-title">Nested corner radii</title>
-      <desc id="diag-rad-n-desc">Concentric rounded shapes from 24 pixel trays down to 4 pixel tags, with square and pill shapes below, then the marketing site's panel and showcase cards.</desc>
+      <desc id="diag-rad-n-desc">Concentric rounded shapes from 24 pixel trays down to 4 pixel tags, with square and pill shapes below, then the panel card and the marketing site's showcase card.</desc>
       <rect x="1" y="1" width="318" height="484" rx="12" fill="${colorVar("surface.subtle")}" stroke="${colorVar("border")}"/>
       <text x="18" y="26" fill="${colorVar("text.primary")}" font-family="var(--font-heading)" font-size="12.5" font-weight="700">Nested corner scale</text>
       ${narrowShapes}
@@ -175,7 +175,7 @@ export function renderRadiusScaleDiagram(tokens: BrandTokens): string {
       <text x="235" y="445" text-anchor="middle" fill="${colorVar("text.primary")}" font-family="var(--font-body)" font-size="12" font-weight="600">Showcase ${r.showcase}px</text>
     </svg>
     <figcaption class="diagram-caption">
-      A nested shape always uses a smaller corner radius than the container around it, stepping cleanly from 24 pixels down to 4. The marketing site adds two softer card radii of its own: 20 pixel panels and a 28 pixel showcase card.
+      A nested shape always uses a smaller corner radius than the container around it, stepping cleanly from 24 pixels down to 4. Softer card radii sit beside them: the 20 pixel panel for app cards and marketing panels, and the marketing site's 28 pixel showcase card.
     </figcaption>
   </figure>`;
 }
