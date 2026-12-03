@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { AccessibilityInfo, Image, type LayoutChangeEvent, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Image, type LayoutChangeEvent, View } from "react-native";
+import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme } from "../../theme/ThemeProvider";
 import {
   createStyles,
@@ -13,57 +14,6 @@ export interface GrainLayerProps {
   /** Defaults to `standard`; `figure` is the fainter tile for a card holding a headline figure. */
   strength?: GrainStrength;
   testID?: string;
-}
-
-/**
- * True when the phone asks for plainer surfaces: Reduce transparency or Increase contrast on iOS,
- * High contrast text on Android (the native match for web's forced colours and `prefers-contrast`,
- * G1). Read once and heard on change. Starts
- * true, so a person with the setting on never sees the grain flash before the answer arrives. The
- * header orbs (`OrbGroup`) go with the grain under the same settings.
- */
-export function usePlainSurfaces(): boolean {
-  const [reduceTransparency, setReduceTransparency] = useState<boolean | null>(null);
-  const [highContrast, setHighContrast] = useState<boolean | null>(null);
-  const [darkerColours, setDarkerColours] = useState<boolean | null>(null);
-  useEffect(() => {
-    let live = true;
-    const settle = (set: (on: boolean) => void) => (on: boolean) => {
-      if (live) set(on);
-    };
-    // A platform without the setting answers false; a failed read keeps the grain off.
-    AccessibilityInfo.isReduceTransparencyEnabled().then(
-      settle(setReduceTransparency),
-      settle(() => setReduceTransparency(true)),
-    );
-    AccessibilityInfo.isHighTextContrastEnabled().then(
-      settle(setHighContrast),
-      settle(() => setHighContrast(true)),
-    );
-    AccessibilityInfo.isDarkerSystemColorsEnabled().then(
-      settle(setDarkerColours),
-      settle(() => setDarkerColours(true)),
-    );
-    const transparency = AccessibilityInfo.addEventListener(
-      "reduceTransparencyChanged",
-      settle(setReduceTransparency),
-    );
-    const contrast = AccessibilityInfo.addEventListener(
-      "highTextContrastChanged",
-      settle(setHighContrast),
-    );
-    const darker = AccessibilityInfo.addEventListener(
-      "darkerSystemColorsChanged",
-      settle(setDarkerColours),
-    );
-    return () => {
-      live = false;
-      transparency.remove();
-      contrast.remove();
-      darker.remove();
-    };
-  }, []);
-  return reduceTransparency !== false || highContrast !== false || darkerColours !== false;
 }
 
 /**

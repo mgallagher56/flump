@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Image, View } from "react-native";
+import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme } from "../../theme/ThemeProvider";
-import { usePlainSurfaces } from "../GrainLayer/GrainLayer";
 import {
   createStyles,
   ORB_IMAGES,
@@ -21,8 +21,8 @@ export interface OrbGroupProps {
 /**
  * The page title's orbs (A4, G6; web's `OrbGroup` and `OrbImage`, spec 4): three on a phone, top
  * right beside the title, each W1's orb image for the area's tone and the theme. Decoration only:
- * no touches, hidden from screen readers, and gone under Reduce transparency and High contrast
- * text, as the grain is. They rest: web's drift is not built here. Nothing in Settings.
+ * no touches, hidden from screen readers, and gone under Reduce transparency, Increase contrast
+ * and High contrast text, as the grain is (`usePlainSurfaces`). They rest: web's drift is not built here. Nothing in Settings.
  */
 export function OrbGroup({ area, testID = "orb-group" }: OrbGroupProps) {
   const theme = useTheme();
