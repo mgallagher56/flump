@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { MOTION_STORAGE_KEY } from "../../apps/marketing/src/motion/motionScript";
+import { MOTION_STORAGE_KEY } from "../../packages/ui/src/hooks/motionScript";
 import {
   marketingDurations,
   marketingEasings,
