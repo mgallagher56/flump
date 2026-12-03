@@ -20,6 +20,17 @@ import {
 } from "./check-web-weight";
 import type { RouteManifest, WeightBaseline, WeightFile } from "./check-web-weight";
 
+/** Routes whose first-load script budget the Vite+ migration raised by 100 bytes (PR 1022). */
+const VITE_PLUS_RAISED = new Set([
+  "routes/app.profile",
+  "routes/app.budget",
+  "routes/app.debt",
+  "routes/app.savings",
+  "routes/app.mortgage",
+  "routes/app.self-assessment",
+  "routes/app.self-assessment_.$source",
+]);
+
 const manifest: RouteManifest = {
   entry: {
     module: "/assets/entry.client-a.js",
@@ -302,13 +313,38 @@ describe("the committed baseline file", () => {
     // Raised by the coordinator on 3 Dec 2026 (PR 1023): the shared engine chunk grew 321 bytes
     // with the Class 4 annual maximum, so +350 bytes of script on every route; the two Self
     // Assessment routes also carry its explanatory line, +450. CSS unchanged.
-    const selfAssessment = ["routes/app.self-assessment", "routes/app.self-assessment_.$source"];
+    const selfAssessment = new Set([
+      "routes/app.self-assessment",
+      "routes/app.self-assessment_.$source",
+    ]);
     for (const [id, entry] of Object.entries(committed.routes)) {
-      const raise = selfAssessment.includes(id) ? 450 : 350;
+      const raise = (selfAssessment.has(id) ? 450 : 350) + (VITE_PLUS_RAISED.has(id) ? 100 : 0);
       expect([id, entry.budget]).toEqual([
         id,
         { firstLoadJsGzip: W1_BUDGET.firstLoadJsGzip + raise, cssGzip: W1_BUDGET.cssGzip },
       ]);
+    }
+  });
+
+  it("records the signed first-load script ceilings", () => {
+    // Signed by the coordinator on 3 Dec 2026 (PR 1022): +100 bytes on seven routes, as the
+    // migration's autofix output is 44 to 115 bytes heavier per route than main.
+    const ceilings = {
+      "routes/app.profile": 433_517,
+      "routes/app.budget": 439_998,
+      "routes/app.debt": 569_844,
+      "routes/app.savings": 564_607,
+      "routes/app.self-assessment_.$source": 461_606,
+      "routes/app.self-assessment": 457_437,
+      "routes/app.mortgage": 584_586,
+    };
+    expect(new Set(Object.keys(ceilings))).toEqual(VITE_PLUS_RAISED);
+    for (const [id, ceiling] of Object.entries(ceilings)) {
+      const entry = committed.routes[id];
+      expect([
+        id,
+        (entry?.baseline.firstLoadJsGzip ?? 0) + (entry?.budget.firstLoadJsGzip ?? 0),
+      ]).toEqual([id, ceiling]);
     }
   });
 });

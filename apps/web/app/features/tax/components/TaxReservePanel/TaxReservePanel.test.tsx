@@ -29,6 +29,20 @@ const setup = (
   return { ...props, ...view };
 };
 
+/** A self-employed record for the 2026/27 tax year. */
+const selfEmployedRec = (category: string, amount: number) => ({
+  id: category,
+  type: category === "self_employed_income" ? ("income" as const) : ("expense" as const),
+  source: "self-employed" as const,
+  category,
+  name: category,
+  amount,
+  frequency: "annual" as const,
+  date: "2026-04-06",
+  endDate: "2027-04-05",
+  notes: null,
+});
+
 describe("TaxReservePanel", () => {
   it("lists the workings ending in the estimated bill, in whole pounds", () => {
     const { container } = setup();
@@ -155,21 +169,9 @@ describe("TaxReservePanel", () => {
     // 2026/27: salary 60,000; self-employed income 42,000, costs 2,000, profit 40,000. Class 1 at
     // 8%: (50,270 - 12,570) x 8% = 3,016, more than Step 2 (37,700 x 6% = 2,262), so Step 4 is nil.
     // Maximum: (40,000 - 12,570) x 2% = 548.60, shown as £549. Before: 27,430 x 6% = 1,645.80, £1,646.
-    const rec = (category: string, amount: number) => ({
-      id: category,
-      type: category === "self_employed_income" ? ("income" as const) : ("expense" as const),
-      source: "self-employed" as const,
-      category,
-      name: category,
-      amount,
-      frequency: "annual" as const,
-      date: "2026-04-06",
-      endDate: "2027-04-05",
-      notes: null,
-    });
     const result = calculateUKTax(
       "2026/27",
-      [rec("self_employed_income", 42_000), rec("office_costs", 2000)],
+      [selfEmployedRec("self_employed_income", 42_000), selfEmployedRec("office_costs", 2000)],
       60_000,
       100,
     );
