@@ -342,10 +342,13 @@ describe("the committed baseline file", () => {
     expect(budget("PreviewPage")).toEqual(family(13_406, 80_000));
     expect(budget("PricingPage")).toEqual(family(14, 80_000));
     expect(budget("NotFoundPage")).toEqual(family(47, 80_000));
-    expect(budget("PrivacyPage")).toEqual(family(29, 0));
-    expect(budget("TermsPage")).toEqual(family(18, 0));
-    expect(budget("CookiesPage")).toEqual(family(29, 0));
-    expect(budget("AccessibilityPage")).toEqual(family(13, 0));
+    // Raised by the coordinator on 3 Dec 2026 (PR 1024, app redesign W4: the shared motion hook):
+    // ceilings measured plus 100 bytes, privacy 144,342, terms 142,944, cookies 143,236 and
+    // accessibility 140,957.
+    expect(budget("PrivacyPage")).toEqual(family(221, 0));
+    expect(budget("TermsPage")).toEqual(family(212, 0));
+    expect(budget("CookiesPage")).toEqual(family(215, 0));
+    expect(budget("AccessibilityPage")).toEqual(family(220, 0));
     // Raised for dependency drift (PR 995, the December non-major updates; signed by the
     // coordinator): every page's first-load script grew by 476 to 490 bytes, about 200 of them
     // react-router 7.18.7's redirect target check, to first-load ceilings of features index
