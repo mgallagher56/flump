@@ -197,7 +197,7 @@ export const getBudgetSummary = defineFlumpTool({
             essential: c.essential,
           })),
         ),
-        ...(detail ? { entries: detail } : {}),
+        ...(detail && { entries: detail }),
       },
       provenance: { totals: "budget_entries" },
       missing,

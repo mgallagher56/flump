@@ -112,9 +112,10 @@ describe("E15 self-hosted fonts", () => {
   });
 });
 
+const read = (rel: string) => readFileSync(path.resolve(__dirname, "..", rel), "utf8");
+
 describe("E16 light card separation", () => {
   it("Card, KpiCard, Table and CollapsibleDrawer draw their outer edge in border (border.DEFAULT)", () => {
-    const read = (rel: string) => readFileSync(path.resolve(__dirname, "..", rel), "utf8");
     for (const rel of [
       "primitives/Card/Card.styles.ts",
       "primitives/KpiCard/KpiCard.styles.ts",

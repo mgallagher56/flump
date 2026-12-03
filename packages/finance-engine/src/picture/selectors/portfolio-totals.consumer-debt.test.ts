@@ -3,8 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { PortfolioSnapshot } from "../../portfolio.js";
 import { selectConsumerDebtTotal } from "./portfolio-totals.js";
 
-const snap = (accounts: Array<Record<string, unknown>>) =>
-  new PortfolioSnapshot(accounts as never, []);
+const snap = (accounts: Array<Record<string, unknown>>) => new PortfolioSnapshot(accounts, []);
 const CARD = { id: "card", name: "Card", type: "Credit Card", balance: 1800 };
 
 describe("selectConsumerDebtTotal", () => {

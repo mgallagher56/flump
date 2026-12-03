@@ -22,7 +22,7 @@ function setup(overrides: Partial<Parameters<typeof createApiClient>[0]> = {}) {
   const client = createApiClient({
     baseUrl: "https://api.example.test/",
     getAccessToken: () => "tok",
-    fetch: fetchMock as unknown as typeof fetch,
+    fetch: fetchMock,
     ...overrides,
   });
   return { fetchMock, client };
@@ -98,7 +98,7 @@ describe("request core", () => {
       fetchMock.mockResolvedValueOnce(
         respond(status, JSON.stringify({ message: "Weak password" })),
       );
-      const err = (await call(client, "/x").catch((e) => e)) as BackendError;
+      const err = (await call(client, "/x").catch((error) => error)) as BackendError;
       expect(err.detail).toBe("Weak password");
       expect(err.message).not.toContain("Weak password");
     }
@@ -109,7 +109,7 @@ describe("request core", () => {
     fetchMock.mockResolvedValueOnce(respond(400, "not json"));
     fetchMock.mockResolvedValueOnce(respond(400, JSON.stringify({ message: 5 })));
     for (let i = 0; i < 2; i++) {
-      const err = (await call(client, "/x").catch((e) => e)) as BackendError;
+      const err = (await call(client, "/x").catch((error) => error)) as BackendError;
       expect(err.detail).toBeUndefined();
     }
   });
@@ -118,7 +118,7 @@ describe("request core", () => {
     const { client, fetchMock } = setup();
     for (const status of [401, 403, 500, 503]) {
       fetchMock.mockResolvedValueOnce(respond(status, JSON.stringify({ message: "Secret" })));
-      const err = (await call(client, "/x").catch((e) => e)) as BackendError;
+      const err = (await call(client, "/x").catch((error) => error)) as BackendError;
       expect(err.detail).toBeUndefined();
     }
   });
@@ -148,7 +148,7 @@ describe("request core", () => {
   it("maps malformed JSON to bad-response without carrying the body", async () => {
     const { client, fetchMock } = setup();
     fetchMock.mockResolvedValue(respond(200, "<html>secret</html>"));
-    const err = (await call(client, "/x").catch((e) => e)) as BackendError;
+    const err = (await call(client, "/x").catch((error) => error)) as BackendError;
     expect(err.kind).toBe("bad-response");
     expect(err.cause).toBeUndefined();
     expect(JSON.stringify(err)).not.toContain("secret");
@@ -169,7 +169,7 @@ describe("request core", () => {
     fetchMock.mockResolvedValueOnce(
       new Response('{"n":"secret"}', { status: 200, headers: { "x-request-id": "req-9" } }),
     );
-    const err = (await client.request("/x", { schema }).catch((e) => e)) as BackendError;
+    const err = (await client.request("/x", { schema }).catch((error) => error)) as BackendError;
     expect(err.kind).toBe("bad-response");
     expect(err.requestId).toBe("req-9");
     expect(err.issuePaths).toEqual(["n"]);
@@ -206,7 +206,7 @@ describe("request core", () => {
       vi.useFakeTimers();
       const { client, fetchMock } = setup();
       fetchMock.mockImplementation(hang);
-      const result = call(client, "/x").catch((e) => e);
+      const result = call(client, "/x").catch((error) => error);
       await vi.advanceTimersByTimeAsync(14_999);
       expect(firstCall(fetchMock.mock.calls)[1].signal.aborted).toBe(false);
       await vi.advanceTimersByTimeAsync(2);
@@ -219,7 +219,7 @@ describe("request core", () => {
       vi.useFakeTimers();
       const { client, fetchMock } = setup({ timeoutMs: 100 });
       fetchMock.mockImplementation(hang);
-      const result = call(client, "/x").catch((e) => e);
+      const result = call(client, "/x").catch((error) => error);
       await vi.advanceTimersByTimeAsync(101);
       expect(((await result) as BackendError).kind).toBe("unavailable");
     });
@@ -229,7 +229,7 @@ describe("request core", () => {
       const controller = new AbortController();
       const reason = new DOMException("Aborted", "AbortError");
       fetchMock.mockImplementation(hang);
-      const result = call(client, "/x", { signal: controller.signal }).catch((e) => e);
+      const result = call(client, "/x", { signal: controller.signal }).catch((error) => error);
       await Promise.resolve();
       await Promise.resolve();
       controller.abort(reason);
@@ -249,24 +249,24 @@ describe("request core", () => {
   });
 });
 
+function tokenStore() {
+  let token = "old";
+  return {
+    get: () => token,
+    set: (t: string) => {
+      token = t;
+    },
+  };
+}
+
+function bearerAwareFetch(fetchMock: ReturnType<typeof vi.fn>) {
+  fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+    const auth = (init.headers as Record<string, string>).Authorization;
+    return auth === "Bearer new" ? respond(200, '{"ok":true}') : respond(401);
+  });
+}
+
 describe("401 single-flight refresh", () => {
-  function tokenStore() {
-    let token = "old";
-    return {
-      get: () => token,
-      set: (t: string) => {
-        token = t;
-      },
-    };
-  }
-
-  function bearerAwareFetch(fetchMock: ReturnType<typeof vi.fn>) {
-    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
-      const auth = (init.headers as Record<string, string>).Authorization;
-      return auth === "Bearer new" ? respond(200, '{"ok":true}') : respond(401);
-    });
-  }
-
   it("calls onUnauthorised once for ten concurrent 401s and retries with the new token", async () => {
     const store = tokenStore();
     let release!: () => void;
@@ -354,7 +354,7 @@ describe("401 single-flight refresh", () => {
     ]) {
       const { client, fetchMock } = setup({ onUnauthorised });
       fetchMock.mockResolvedValue(respond(401));
-      const err = (await call(client, "/x").catch((e) => e)) as BackendError;
+      const err = (await call(client, "/x").catch((error) => error)) as BackendError;
       expect(err.kind).toBe("unavailable");
       expect(fetchMock).toHaveBeenCalledTimes(1);
     }
@@ -377,7 +377,7 @@ describe("401 single-flight refresh", () => {
     const { client, fetchMock } = setup({ onUnauthorised });
     fetchMock.mockResolvedValue(respond(401));
     for (let i = 0; i < 2; i++) {
-      const err = (await call(client, "/x").catch((e) => e)) as BackendError;
+      const err = (await call(client, "/x").catch((error) => error)) as BackendError;
       expect(err.kind).toBe("unavailable");
     }
     expect(onUnauthorised).toHaveBeenCalledTimes(2);
@@ -386,7 +386,7 @@ describe("401 single-flight refresh", () => {
   it("reports unavailable without a 401 status when refresh is retryable", async () => {
     const { client, fetchMock } = setup({ onUnauthorised: async () => "retryable" });
     fetchMock.mockResolvedValue(respond(401));
-    const err = (await call(client, "/x").catch((e) => e)) as BackendError;
+    const err = (await call(client, "/x").catch((error) => error)) as BackendError;
     expect(err.kind).toBe("unavailable");
     expect(err.status).toBeUndefined();
   });
@@ -397,7 +397,7 @@ describe("401 single-flight refresh", () => {
         throw new Error("keychain");
       },
     });
-    const err = (await call(client, "/x").catch((e) => e)) as BackendError;
+    const err = (await call(client, "/x").catch((error) => error)) as BackendError;
     expect(err).toBeInstanceOf(BackendError);
     expect(err.kind).toBe("unavailable");
     expect(fetchMock).not.toHaveBeenCalled();
@@ -414,7 +414,7 @@ describe("401 single-flight refresh", () => {
       },
     });
     fetchMock.mockResolvedValue(respond(401));
-    const err = (await call(client, "/x").catch((e) => e)) as BackendError;
+    const err = (await call(client, "/x").catch((error) => error)) as BackendError;
     expect(err).toBeInstanceOf(BackendError);
     expect(err.kind).toBe("unavailable");
   });
@@ -431,7 +431,7 @@ describe("401 single-flight refresh", () => {
       onUnauthorised: async () => "refreshed",
     });
     fetchMock.mockResolvedValue(respond(401));
-    const err = (await call(client, "/x").catch((e) => e)) as BackendError;
+    const err = (await call(client, "/x").catch((error) => error)) as BackendError;
     expect(err.kind).toBe("unavailable");
   });
 
@@ -442,7 +442,7 @@ describe("401 single-flight refresh", () => {
       onUnauthorised: () => new Promise<never>(() => {}),
     });
     fetchMock.mockResolvedValue(respond(401));
-    const pending = call(client, "/x").catch((e) => e);
+    const pending = call(client, "/x").catch((error) => error);
     await vi.advanceTimersByTimeAsync(200);
     const err = (await pending) as BackendError;
     vi.useRealTimers();
@@ -456,8 +456,10 @@ describe("401 single-flight refresh", () => {
       onUnauthorised: () => new Promise<never>(() => {}),
     });
     fetchMock.mockResolvedValue(respond(401));
-    const pending = call(client, "/x", { signal: controller.signal }).catch((e) => e);
-    await new Promise((r) => setTimeout(r, 10));
+    const pending = call(client, "/x", { signal: controller.signal }).catch((error) => error);
+    await new Promise((r) => {
+      setTimeout(r, 10);
+    });
     const reason = new Error("caller-abort");
     controller.abort(reason);
     expect(await pending).toBe(reason);
@@ -473,7 +475,9 @@ describe("401 single-flight refresh", () => {
       },
     });
     fetchMock.mockResolvedValue(respond(401));
-    expect(await call(client, "/x", { signal: controller.signal }).catch((e) => e)).toBe(reason);
+    expect(await call(client, "/x", { signal: controller.signal }).catch((error) => error)).toBe(
+      reason,
+    );
   });
 
   it("is unauthorised without an onUnauthorised handler", async () => {
@@ -592,8 +596,9 @@ describe("client header and policy", () => {
   });
 });
 
+const min = (minVersion: string) => ({ minVersion });
+
 describe("isBelowMin", () => {
-  const min = (minVersion: string) => ({ minVersion });
   it.each([
     ["1.9.0", "1.10.0", true],
     ["1.10.0", "1.9.0", false],
@@ -676,7 +681,7 @@ describe("request headers and retries", () => {
         throw keychain;
       },
     });
-    const err = (await call(client, "/x").catch((e) => e)) as BackendError;
+    const err = (await call(client, "/x").catch((error) => error)) as BackendError;
     expect(err.kind).toBe("unavailable");
     expect(err.cause).toBe(keychain);
   });
@@ -691,7 +696,9 @@ describe("request headers and retries", () => {
       controller.abort(reason);
       return respond(401);
     });
-    expect(await call(client, "/x", { signal: controller.signal }).catch((e) => e)).toBe(reason);
+    expect(await call(client, "/x", { signal: controller.signal }).catch((error) => error)).toBe(
+      reason,
+    );
     expect(onUnauthorised).not.toHaveBeenCalled();
   });
 

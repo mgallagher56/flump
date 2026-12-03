@@ -83,13 +83,13 @@ export const stageImport = defineFlumpTool({
     const imports = requireImports(ctx);
     // Copy listed fields only, so nothing unexpected reaches the backend.
     const payload: McpStageImportInput = {
-      ...(input.batchId ? { batchId: input.batchId } : {}),
+      ...(input.batchId && { batchId: input.batchId }),
       idempotencyKey: input.idempotencyKey,
       accounts: input.accounts.map((a) => ({
         ref: a.ref,
         name: a.name,
         type: a.type,
-        ...(a.details ? { details: { ...a.details } } : {}),
+        ...(a.details && { details: { ...a.details } }),
       })),
       balances: input.balances.map((b) => ({
         accountRef: b.accountRef,

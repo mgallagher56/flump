@@ -27,6 +27,21 @@ const enter = (input: HTMLElement, value: string) => {
   fireEvent.blur(input);
 };
 
+const engineStart = () =>
+  compareAvalancheAndSnowball(
+    STARTING_DEBTS.map((d) => ({
+      id: d.id,
+      name: d.kind ?? d.id,
+      type: d.type,
+      balance: d.balance ?? 0,
+      apr: d.apr ?? 0,
+      minimumPayment: d.minimum ?? 0,
+    })),
+    75,
+  );
+
+const toggle = () => screen.getByRole("button", { name: "Change the debt details" });
+
 describe("DebtSnowballCalculator", () => {
   it("starts from examples where the two methods give different answers (engine check)", () => {
     const engine = compareAvalancheAndSnowball(
@@ -332,7 +347,7 @@ describe("DebtSnowballCalculator", () => {
     fireEvent.click(screen.getByRole("button", { name: DEBT_SNOWBALL_COPY.add }));
     enter(debtGroup(/^Debt 4$/).getByLabelText(DEBT_SNOWBALL_COPY.balance), "700");
     expect(
-      (debtGroup(/Debt 2/).getByLabelText(DEBT_SNOWBALL_COPY.balance) as HTMLInputElement).value,
+      debtGroup(/Debt 2/).getByLabelText<HTMLInputElement>(DEBT_SNOWBALL_COPY.balance).value,
     ).toBe("1,500");
     fireEvent.click(screen.getByRole("button", { name: "Continue to sign up" }));
     // £4,500 credit card + £1,500 personal loan + £0 (Debt 3, empty) + £700 (Debt 4) = £6,700.
@@ -343,7 +358,7 @@ describe("DebtSnowballCalculator", () => {
     render(<DebtSnowballCalculator />);
     openDebt(1);
     const card = debtGroup(/Debt 1/);
-    const field = (label: string) => card.getByLabelText(label) as HTMLInputElement;
+    const field = (label: string) => card.getByLabelText<HTMLInputElement>(label);
     enter(field(DEBT_SNOWBALL_COPY.minimum), "150");
     expect(field(DEBT_SNOWBALL_COPY.minimum).value).toBe("150");
     enter(field(DEBT_SNOWBALL_COPY.rate), "19.9");
@@ -392,20 +407,6 @@ describe("DebtSnowballCalculator", () => {
   });
 
   describe("short form (E42 section 4.4)", () => {
-    const engineStart = () =>
-      compareAvalancheAndSnowball(
-        STARTING_DEBTS.map((d) => ({
-          id: d.id,
-          name: d.kind ?? d.id,
-          type: d.type,
-          balance: d.balance ?? 0,
-          apr: d.apr ?? 0,
-          minimumPayment: d.minimum ?? 0,
-        })),
-        75,
-      );
-    const toggle = () => screen.getByRole("button", { name: "Change the debt details" });
-
     it("shows only the two example balances and the extra payment on first view", () => {
       render(<DebtSnowballCalculator shortForm />);
       expect(screen.getByRole("group", { name: "Example debt 1: credit card" })).toBeDefined();

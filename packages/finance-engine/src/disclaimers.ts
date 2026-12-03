@@ -30,9 +30,12 @@ const regulatoryStatusError = (): never => {
 };
 
 /** Placeholder for regulatory-status wording. Any use throws, so it cannot ship by accident. */
-export const REGULATORY_STATUS: string = new Proxy({} as object, {
-  get: regulatoryStatusError,
-  has: regulatoryStatusError,
-  ownKeys: regulatoryStatusError,
-  getPrototypeOf: regulatoryStatusError,
-}) as unknown as string;
+export const REGULATORY_STATUS: string = new Proxy(
+  {},
+  {
+    get: regulatoryStatusError,
+    has: regulatoryStatusError,
+    ownKeys: regulatoryStatusError,
+    getPrototypeOf: regulatoryStatusError,
+  },
+) as unknown as string;

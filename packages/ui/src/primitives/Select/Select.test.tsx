@@ -21,9 +21,7 @@ describe("Select", () => {
       "Weekly",
       "Yearly",
     ]);
-    expect((screen.getByRole("option", { name: "Yearly" }) as HTMLOptionElement).disabled).toBe(
-      true,
-    );
+    expect(screen.getByRole<HTMLOptionElement>("option", { name: "Yearly" }).disabled).toBe(true);
   });
 
   it("calls onChange with the chosen value", () => {
@@ -31,12 +29,12 @@ describe("Select", () => {
     render(<Select aria-label="Frequency" onChange={onChange} options={options} />);
     fireEvent.change(screen.getByLabelText("Frequency"), { target: { value: "weekly" } });
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect((screen.getByLabelText("Frequency") as HTMLSelectElement).value).toBe("weekly");
+    expect(screen.getByLabelText<HTMLSelectElement>("Frequency").value).toBe("weekly");
   });
 
   it("marks invalid and supports disabled", () => {
     render(<Select aria-label="Frequency" disabled invalid options={options} />);
-    const select = screen.getByLabelText("Frequency") as HTMLSelectElement;
+    const select = screen.getByLabelText<HTMLSelectElement>("Frequency");
     expect(select.getAttribute("aria-invalid")).toBe("true");
     expect(select.disabled).toBe(true);
   });

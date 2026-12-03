@@ -3,6 +3,13 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { SimulatorSplitLayout } from "./SimulatorSplitLayout";
 
+const renderWithHeight = (height: number) => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    () => ({ height }) as DOMRect,
+  );
+  return render(<SimulatorSplitLayout content={<div>Chart</div>} controls={<div>Controls</div>} />);
+};
+
 describe("SimulatorSplitLayout Pattern", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -125,15 +132,6 @@ describe("SimulatorSplitLayout Pattern", () => {
   });
 
   describe("sticky only when the column fits the viewport", () => {
-    const renderWithHeight = (height: number) => {
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-        () => ({ height }) as DOMRect,
-      );
-      return render(
-        <SimulatorSplitLayout content={<div>Chart</div>} controls={<div>Controls</div>} />,
-      );
-    };
-
     afterEach(() => {
       vi.restoreAllMocks();
     });
@@ -249,62 +247,62 @@ describe("SimulatorSplitLayout Pattern", () => {
   });
 });
 
+const sheet = ({
+  open,
+  id,
+  label,
+  children,
+}: {
+  open: boolean;
+  id: string;
+  label: string;
+  children: React.ReactNode;
+}) => (
+  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a stand-in for a dialog component passed through the slot.
+  <div aria-label={label} data-open={String(open)} id={id} role="dialog">
+    {children}
+  </div>
+);
+
+/** A matchMedia stand-in whose answer the test can change, telling listeners as a browser would. */
+const stubMedia = (initial: boolean) => {
+  let matches = initial;
+  const listeners = new Set<() => void>();
+  vi.stubGlobal("matchMedia", () => ({
+    get matches() {
+      return matches;
+    },
+    addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+    removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+  }));
+  return {
+    set: (next: boolean) => {
+      matches = next;
+      act(() => {
+        for (const fn of listeners) {
+          fn();
+        }
+      });
+    },
+    listeners,
+  };
+};
+
+const layout = (extra: Partial<React.ComponentProps<typeof SimulatorSplitLayout>> = {}) => (
+  <SimulatorSplitLayout
+    content={<div>Chart</div>}
+    controls={<div>Controls</div>}
+    summary="Outcome"
+    renderControlsContainer={sheet}
+    {...extra}
+  />
+);
+
 describe("SimulatorSplitLayout layout switching and measuring", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
-
-  const sheet = ({
-    open,
-    id,
-    label,
-    children,
-  }: {
-    open: boolean;
-    id: string;
-    label: string;
-    children: React.ReactNode;
-  }) => (
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a stand-in for a dialog component passed through the slot.
-    <div aria-label={label} data-open={String(open)} id={id} role="dialog">
-      {children}
-    </div>
-  );
-
-  const layout = (extra: Partial<React.ComponentProps<typeof SimulatorSplitLayout>> = {}) => (
-    <SimulatorSplitLayout
-      content={<div>Chart</div>}
-      controls={<div>Controls</div>}
-      summary="Outcome"
-      renderControlsContainer={sheet}
-      {...extra}
-    />
-  );
-
-  /** A matchMedia stand-in whose answer the test can change, telling listeners as a browser would. */
-  const stubMedia = (initial: boolean) => {
-    let matches = initial;
-    const listeners = new Set<() => void>();
-    vi.stubGlobal("matchMedia", () => ({
-      get matches() {
-        return matches;
-      },
-      addEventListener: (_: string, fn: () => void) => listeners.add(fn),
-      removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
-    }));
-    return {
-      set: (next: boolean) => {
-        matches = next;
-        act(() => {
-          for (const fn of listeners) {
-            fn();
-          }
-        });
-      },
-      listeners,
-    };
-  };
 
   it("moves the controls into the custom container when the screen narrows, and back", () => {
     const media = stubMedia(true);
@@ -354,15 +352,6 @@ describe("SimulatorSplitLayout layout switching and measuring", () => {
   });
 
   describe("fit at the edges", () => {
-    const renderWithHeight = (height: number) => {
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-        () => ({ height }) as DOMRect,
-      );
-      return render(
-        <SimulatorSplitLayout content={<div>Chart</div>} controls={<div>Controls</div>} />,
-      );
-    };
-
     it("keeps a 16px gap below the header: a column 8px short of the full height scrolls", () => {
       // 700 tall window, no header offset, 16px gap: 684px available, so a 692px column does not fit.
       vi.stubGlobal("innerHeight", 700);

@@ -3,6 +3,26 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { controlProps, FormField } from "../FormField";
 import { DatePicker } from "./DatePicker";
 
+const openPicker = (props: Partial<Parameters<typeof DatePicker>[0]> = {}) => {
+  const onValueChange = vi.fn();
+  render(
+    <DatePicker aria-label="Date" onValueChange={onValueChange} value="2026-11-16" {...props} />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /^Date/ }));
+  return { onValueChange, grid: screen.getByRole("table") };
+};
+
+const year = (label: string) => screen.getByRole<HTMLButtonElement>("button", { name: label });
+
+const tabStops = () => screen.getByRole("table").querySelectorAll("button[tabindex='0']");
+
+const headingText = () => {
+  const grid = screen.getByRole("table");
+  return document.getElementById(grid.getAttribute("aria-labelledby") as string)?.textContent;
+};
+
+const focused = () => document.activeElement as HTMLElement;
+
 describe("DatePicker", () => {
   it("formats a selected ISO date in UK format and shows placeholder when empty", () => {
     const { rerender } = render(<DatePicker aria-label="End date" value="" />);
@@ -62,25 +82,15 @@ describe("DatePicker", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /^Date/ }));
-    expect((screen.getByRole("button", { name: "9 Nov 2026" }) as HTMLButtonElement).disabled).toBe(
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "9 Nov 2026" }).disabled).toBe(
       true,
     );
-    expect(
-      (screen.getByRole("button", { name: "21 Nov 2026" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "21 Nov 2026" }).disabled).toBe(
+      true,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(onValueChange).toHaveBeenCalledWith("");
   });
-
-  const openPicker = (props: Partial<Parameters<typeof DatePicker>[0]> = {}) => {
-    const onValueChange = vi.fn();
-    render(
-      <DatePicker aria-label="Date" onValueChange={onValueChange} value="2026-11-16" {...props} />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: /^Date/ }));
-    return { onValueChange, grid: screen.getByRole("table") };
-  };
-  const focused = () => document.activeElement as HTMLElement;
 
   it("is a table of days with one tab stop and focus on the selected day when it opens", () => {
     const { grid } = openPicker();
@@ -163,29 +173,21 @@ describe("DatePicker", () => {
   it("disables years and months outside min and max", () => {
     openPicker({ min: "2025-03-10", max: "2027-06-01" });
     fireEvent.click(screen.getByRole("button", { name: /^Choose year/ }));
-    const year = (label: string) =>
-      screen.getByRole("button", { name: label }) as HTMLButtonElement;
     expect(year("2024").disabled).toBe(true);
     expect(year("2025").disabled).toBe(false);
     expect(year("2027").disabled).toBe(false);
     expect(year("2016").disabled).toBe(true);
-    expect(
-      (screen.getByRole("button", { name: "Previous years" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-    expect((screen.getByRole("button", { name: "Next years" }) as HTMLButtonElement).disabled).toBe(
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Previous years" }).disabled).toBe(
+      true,
+    );
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Next years" }).disabled).toBe(
       true,
     );
     fireEvent.click(year("2025"));
     fireEvent.click(screen.getByRole("button", { name: /^Choose month/ }));
-    expect((screen.getByRole("button", { name: "Feb" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Mar" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Feb" }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Mar" }).disabled).toBe(false);
   });
-
-  const tabStops = () => screen.getByRole("table").querySelectorAll("button[tabindex='0']");
-  const headingText = () => {
-    const grid = screen.getByRole("table");
-    return document.getElementById(grid.getAttribute("aria-labelledby") as string)?.textContent;
-  };
 
   it("clamps to min when a year is picked whose month is before min", () => {
     // Viewing January 2026 with min 10 Mar 2025. Picking 2025 would keep January, giving
@@ -272,18 +274,18 @@ describe("DatePicker", () => {
       expect(focused().getAttribute("aria-label")).toBe("18 Nov 2026");
       // The day before 1 Nov is 31 Oct, which is before min 15 Nov, so the previous month is off.
       expect(
-        (screen.getByRole("button", { name: "Previous month" }) as HTMLButtonElement).disabled,
+        screen.getByRole<HTMLButtonElement>("button", { name: "Previous month" }).disabled,
       ).toBe(true);
       // ArrowUp is 18 - 7 = 11 Nov, before min, so it clamps to 15 Nov.
       fireEvent.keyDown(focused(), { key: "ArrowUp" });
       expect(focused().getAttribute("aria-label")).toBe("15 Nov 2026");
       for (let day = 1; day <= 14; day += 1) {
-        const button = screen.getByRole("button", { name: `${day} Nov 2026` }) as HTMLButtonElement;
+        const button = screen.getByRole<HTMLButtonElement>("button", { name: `${day} Nov 2026` });
         expect(button.disabled).toBe(true);
       }
-      expect(
-        (screen.getByRole("button", { name: "15 Nov 2026" }) as HTMLButtonElement).disabled,
-      ).toBe(false);
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: "15 Nov 2026" }).disabled).toBe(
+        false,
+      );
     } finally {
       vi.useRealTimers();
     }
@@ -332,6 +334,8 @@ describe("DatePicker values that are not a real date", () => {
   });
 });
 
+const tabStop = () => screen.getByRole("table").querySelector("button[tabindex='0']");
+
 describe("DatePicker calendar details", () => {
   const open = (props: Partial<Parameters<typeof DatePicker>[0]> = {}) => {
     const onValueChange = vi.fn();
@@ -342,14 +346,11 @@ describe("DatePicker calendar details", () => {
     fireEvent.click(trigger);
     return { onValueChange, trigger };
   };
-  const button = (name: string | RegExp) =>
-    screen.getByRole("button", { name }) as HTMLButtonElement;
+  const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
   const heading = () => {
     const live = document.querySelector("[aria-live='polite']");
     return live?.textContent;
   };
-  const focused = () => document.activeElement as HTMLElement;
-
   it("names the month button by the full month and shows the weekdays Monday first", () => {
     open();
     expect(button("Choose month, November").textContent).toBe("November");
@@ -386,7 +387,6 @@ describe("DatePicker calendar details", () => {
 
   it("moves the tab stop to a day of the month that takes focus, but not to a day outside it", () => {
     open();
-    const tabStop = () => screen.getByRole("table").querySelector("button[tabindex='0']");
     // November 2026 starts on a Sunday, so the grid opens on Monday 26 Oct 2026.
     fireEvent.focus(button("26 Oct 2026"));
     expect(tabStop()?.getAttribute("aria-label")).toBe("16 Nov 2026, selected");

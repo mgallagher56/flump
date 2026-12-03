@@ -86,7 +86,7 @@ describe("SliderField Primitive", () => {
         onChange={vi.fn()}
       />,
     );
-    expect((screen.getByLabelText("Price input") as HTMLInputElement).value).toBe("£250,000");
+    expect(screen.getByLabelText<HTMLInputElement>("Price input").value).toBe("£250,000");
     rerender(
       <SliderField
         format="percent"
@@ -98,7 +98,7 @@ describe("SliderField Primitive", () => {
         onChange={vi.fn()}
       />,
     );
-    expect((screen.getByLabelText("Price input") as HTMLInputElement).value).toBe("4.5%");
+    expect(screen.getByLabelText<HTMLInputElement>("Price input").value).toBe("4.5%");
   });
 
   it("keeps an empty pill empty and never calls onChange with 0", () => {
@@ -114,7 +114,7 @@ describe("SliderField Primitive", () => {
         onClear={handleClear}
       />,
     );
-    const input = screen.getByLabelText("Rate input") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Rate input");
     expect(input.value).toBe("");
     expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toBe("Not set");
     fireEvent.focus(input);
@@ -235,7 +235,7 @@ describe("SliderField Primitive", () => {
         onChange={vi.fn()}
       />,
     );
-    const input = screen.getByLabelText("Property price input") as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Property price input");
     expect(input.value).toBe("1,250,000");
     // "1,250,000" is 9 characters; one more of room makes 10. No fixed width caps it.
     expect(input.size).toBe(10);
@@ -310,7 +310,7 @@ describe("SliderField Primitive", () => {
 
   it("renders the track fill with the element (no effect needed)", () => {
     render(<SliderField label="Rate" max={100} min={0} value={25} onChange={vi.fn()} />);
-    const slider = screen.getByRole("slider") as HTMLInputElement;
+    const slider = screen.getByRole<HTMLInputElement>("slider");
     expect(slider.style.getPropertyValue("--slider-fill")).toBe("25%");
   });
 
@@ -343,7 +343,7 @@ describe("SliderField Primitive", () => {
 });
 
 describe("SliderField entry and edges", () => {
-  const pill = (label = "Rate") => screen.getByLabelText(`${label} input`) as HTMLInputElement;
+  const pill = (label = "Rate") => screen.getByLabelText<HTMLInputElement>(`${label} input`);
 
   it("parses grouped numbers and pence, and rejects malformed grouping", () => {
     expect(parseSliderEntry("2.55")).toBe(2.55);
@@ -378,14 +378,14 @@ describe("SliderField entry and edges", () => {
     // Range 10 to 110 is 100 wide; 35 is 25 above min, so 25%.
     render(<SliderField label="Rate" max={110} min={10} value={35} onChange={vi.fn()} />);
     expect(
-      (screen.getByRole("slider") as HTMLInputElement).style.getPropertyValue("--slider-fill"),
+      screen.getByRole<HTMLInputElement>("slider").style.getPropertyValue("--slider-fill"),
     ).toBe("25%");
   });
 
   it("fills nothing when min and max are the same", () => {
     render(<SliderField label="Rate" max={10} min={10} value={10} onChange={vi.fn()} />);
     expect(
-      (screen.getByRole("slider") as HTMLInputElement).style.getPropertyValue("--slider-fill"),
+      screen.getByRole<HTMLInputElement>("slider").style.getPropertyValue("--slider-fill"),
     ).toBe("0%");
   });
 
@@ -437,14 +437,18 @@ describe("SliderField entry and edges", () => {
     const input = pill();
     input.focus();
     fireEvent.focus(input);
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
     expect(input.selectionStart).toBe(0);
     expect(input.selectionEnd).toBe(2);
 
     fireEvent.blur(input);
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: "3", selectionStart: 1, selectionEnd: 1 } });
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
     expect(input.selectionStart).toBe(1);
   });
 

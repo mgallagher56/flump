@@ -51,8 +51,8 @@ export class McpRateLimiter {
         windows,
         now,
       );
-    } catch (err) {
-      if (isMissingTableError(err)) {
+    } catch (error) {
+      if (isMissingTableError(error)) {
         if (!this.missingTable) {
           this.logger.warn(
             "MCP limit store table is missing (unmigrated schema): limits in memory",
@@ -61,7 +61,7 @@ export class McpRateLimiter {
         this.missingTable = true;
         decision = await this.fallback.hit(`mcp:${key}`, windows, now);
       } else {
-        this.logger.error(`MCP rate-limit store failed, allowing the request: ${errorName(err)}`);
+        this.logger.error(`MCP rate-limit store failed, allowing the request: ${errorName(error)}`);
         return { allowed: true, limit: this.minute.limit, remaining: 0, resetSeconds: 60 };
       }
     }

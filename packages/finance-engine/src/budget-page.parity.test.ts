@@ -26,16 +26,16 @@ function bothPaths(rows: Rows, today: string) {
   vi.setSystemTime(new Date(today));
   const picture = buildFinancialPicture(
     financialPictureInputFromRows({
-      profile: rows.profile as never,
-      accounts: rows.accounts as never,
+      profile: rows.profile,
+      accounts: rows.accounts,
       accountDetails: rows.details as never,
       budgetEntries: rows.budgetEntries,
     }),
     { asOf: new Date(today) },
   );
   const phone = selectBudgetPageFromRows({
-    profile: rows.profile as never,
-    accounts: rows.accounts as never,
+    profile: rows.profile,
+    accounts: rows.accounts,
     details: rows.details as never,
     budgetEntries: rows.budgetEntries,
     today: new Date(today),
@@ -79,8 +79,8 @@ describe("phone equals web: the engine's persona fixtures", () => {
     expectSameFigures(
       {
         profile: persona.profile as unknown as Record<string, unknown>,
-        accounts: persona.accounts as Array<Record<string, unknown>>,
-        details: persona.details as Array<Record<string, unknown>>,
+        accounts: persona.accounts,
+        details: persona.details,
         budgetEntries: persona.budget as unknown as Array<Record<string, unknown>>,
       },
       "2026-11-27T12:00:00Z",

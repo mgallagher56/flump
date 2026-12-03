@@ -182,11 +182,13 @@ describe("scrubBreadcrumb", () => {
   });
 });
 
+const secret = (n: number) => "Pw!z9.".repeat(n);
+
+const clean = (url: string) => scrubEvent({ request: { url } })?.request?.url;
+
 // Long values are built at runtime. Each secret mixes in punctuation so no run of it is long enough
 // for the generic long-token rule to hide it: only removing it by position keeps it out.
 describe("long values are cleaned before they are cut to length", () => {
-  const secret = (n: number) => "Pw!z9.".repeat(n);
-
   it("drops URL userinfo that runs past the 2,048-character URL limit", () => {
     const url = `https://user:${secret(400)}@host.test/p`; // userinfo of about 2,400 characters
     const out = scrubEvent({ request: { url } })?.request?.url ?? "";
@@ -225,7 +227,6 @@ describe("long values are cleaned before they are cut to length", () => {
   });
 
   it("leaves ordinary URLs as they were, apart from userinfo, query and hash", () => {
-    const clean = (url: string) => scrubEvent({ request: { url } })?.request?.url;
     expect(clean("https://api.example.test/v1/accounts")).toBe(
       "https://api.example.test/v1/accounts",
     );

@@ -66,7 +66,9 @@ type AttemptOutcome =
   | { kind: "network"; cause: unknown };
 
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 /** `Retry-After` as milliseconds: delta-seconds or an HTTP date. Undefined when absent or junk. */
@@ -130,14 +132,14 @@ async function attempt(
     }
     const text = await res.text();
     return { kind: "response", response: { status: res.status, headers: res.headers, text } };
-  } catch (cause) {
+  } catch (error) {
     if (deadline?.aborted) {
       return { kind: "deadline" };
     }
     if (controller.signal.aborted) {
       return { kind: "timeout" };
     }
-    return { kind: "network", cause };
+    return { kind: "network", cause: error };
   } finally {
     clearTimeout(timer);
     deadline?.removeEventListener("abort", onDeadline);

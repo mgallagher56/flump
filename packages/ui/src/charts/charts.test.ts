@@ -85,9 +85,9 @@ describe("formatAxisCurrency", () => {
   });
 });
 
-describe("capSeriesWithOther", () => {
-  const mk = (...values: Array<number>) => values.map((value, i) => ({ label: `s${i}`, value }));
+const mk = (...values: Array<number>) => values.map((value, i) => ({ label: `s${i}`, value }));
 
+describe("capSeriesWithOther", () => {
   it("returns a copy unchanged when within the cap", () => {
     const items = mk(3, 2, 1);
     const result = capSeriesWithOther(items);

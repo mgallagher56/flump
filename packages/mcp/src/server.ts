@@ -63,10 +63,10 @@ export function createFlumpMcpServer(options: CreateMcpServerOptions): McpServer
   const context: McpServerContext = {
     token: options.token,
     dataProvider: options.dataProvider,
-    ...(options.imports ? { imports: options.imports } : {}),
-    ...(options.audit ? { audit: options.audit } : {}),
-    ...(options.fingerprintArgs ? { fingerprintArgs: options.fingerprintArgs } : {}),
-    ...(options.logger ? { logger: options.logger } : {}),
+    ...(options.imports && { imports: options.imports }),
+    ...(options.audit && { audit: options.audit }),
+    ...(options.fingerprintArgs && { fingerprintArgs: options.fingerprintArgs }),
+    ...(options.logger && { logger: options.logger }),
     authorize: (requirement) => hasScopes(options.token.scopes, requirement),
   };
 

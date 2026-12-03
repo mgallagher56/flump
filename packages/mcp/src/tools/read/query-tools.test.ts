@@ -149,7 +149,7 @@ const persona: BuildContextPackInput = {
     // Student loan rows never enter history.
     row(ID.student, 2025, 1, 30_000),
   ],
-  taxRecords: TAX_RECORDS as never,
+  taxRecords: TAX_RECORDS,
   budgetEntries: [],
 };
 
@@ -697,7 +697,7 @@ describe("query reads (re-plan PR B)", () => {
           date: "2025-06-01",
         }),
       ];
-      const sav = await connectTestClient({ ...persona, taxRecords: records as never });
+      const sav = await connectTestClient({ ...persona, taxRecords: records });
       try {
         const e = (await sav.callJson("get_tax_year_position", { taxYear: "2025/26" })) as Env;
         const i = e.result.income;

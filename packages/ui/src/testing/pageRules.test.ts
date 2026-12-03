@@ -6,7 +6,7 @@ const roots: Array<HTMLElement> = [];
 const dom = (html: string): HTMLElement => {
   const root = document.createElement("div");
   root.innerHTML = html;
-  document.body.appendChild(root);
+  document.body.append(root);
   roots.push(root);
   return root;
 };
@@ -214,9 +214,9 @@ describe("countNotSet", () => {
   });
 });
 
-describe("expectPageRules", () => {
-  const page = (body: string) => dom(`<h1>Your money</h1>${body}`);
+const page = (body: string) => dom(`<h1>Your money</h1>${body}`);
 
+describe("expectPageRules", () => {
   it("passes a page within budget", () => {
     const root = page(
       '<div data-tone="hero">£48,250</div><p>£320 left over</p><p role="note" data-notice="projection">Projection</p>',

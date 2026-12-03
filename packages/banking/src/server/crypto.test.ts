@@ -34,8 +34,8 @@ function legacyEncrypt(plaintext: string, secret: string): string {
 function messageOf(fn: () => unknown): string {
   try {
     fn();
-  } catch (e) {
-    return (e as Error).message;
+  } catch (error) {
+    return (error as Error).message;
   }
   throw new Error("expected function to throw");
 }

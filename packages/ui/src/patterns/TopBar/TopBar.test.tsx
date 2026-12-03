@@ -245,14 +245,18 @@ describe("TopBar", () => {
   });
 });
 
-describe("TopBar flyout edges", () => {
-  const openPlan = () => {
-    render(<TopBar activeKey="pension" items={sampleNavItems} />);
-    const trigger = screen.getByRole("button", { name: "Plan" });
-    fireEvent.click(trigger);
-    return trigger;
-  };
+const openPlan = () => {
+  render(<TopBar activeKey="pension" items={sampleNavItems} />);
+  const trigger = screen.getByRole("button", { name: "Plan" });
+  fireEvent.click(trigger);
+  return trigger;
+};
 
+// No empty badge pill either.
+const hasBadge = (link: HTMLElement) =>
+  Array.from(link.querySelectorAll("span")).some((s) => s.className === topBarBadge());
+
+describe("TopBar flyout edges", () => {
   it("stays open on a pointer down inside the group", () => {
     const trigger = openPlan();
     fireEvent.pointerDown(screen.getByRole("link", { name: /Forecast/ }));
@@ -314,9 +318,6 @@ describe("TopBar flyout edges", () => {
       "Debt and borrowing2",
     );
     expect(screen.getByRole("link", { name: "Saving" }).textContent).toBe("Saving");
-    // No empty badge pill either.
-    const hasBadge = (link: HTMLElement) =>
-      Array.from(link.querySelectorAll("span")).some((s) => s.className === topBarBadge());
     expect(hasBadge(screen.getByRole("link", { name: "Saving" }))).toBe(false);
     expect(hasBadge(screen.getByRole("link", { name: /Debt and borrowing/ }))).toBe(true);
   });

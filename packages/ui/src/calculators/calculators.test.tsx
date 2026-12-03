@@ -12,6 +12,10 @@ import {
   ZeroPercentCliffCalculator,
 } from "./index";
 
+const clearSeed = () => {
+  localStorage.removeItem(ONBOARDING_SEED_STORAGE_KEY);
+};
+
 describe("UI Calculators", () => {
   describe("DebtSnowballCalculator", () => {
     it("renders and handles the extra payment, a debt field and the CTA", () => {
@@ -166,10 +170,6 @@ describe("UI Calculators", () => {
       ["ZeroPercentCliffCalculator", ZeroPercentCliffCalculator],
     ] as const;
 
-    const clearSeed = () => {
-      localStorage.removeItem(ONBOARDING_SEED_STORAGE_KEY);
-    };
-
     beforeEach(clearSeed);
     afterEach(clearSeed);
 
@@ -212,7 +212,7 @@ describe("UI Calculators", () => {
 
     it.each(sliders)("%s keeps the value moved to on %s", (_name, Calculator, label, value) => {
       render(<Calculator persistSeed={false} />);
-      const slider = screen.getByRole("slider", { name: label }) as HTMLInputElement;
+      const slider = screen.getByRole<HTMLInputElement>("slider", { name: label });
       fireEvent.change(slider, { target: { value } });
       expect(slider.value).toBe(value);
     });

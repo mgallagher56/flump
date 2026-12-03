@@ -91,9 +91,9 @@ export class FailedAuthLimiter {
     }
     try {
       return await op(this.store);
-    } catch (err) {
-      if (!isMissingTableError(err)) {
-        throw err;
+    } catch (error) {
+      if (!isMissingTableError(error)) {
+        throw error;
       }
       this.missingTable = true;
       this.logger.warn("MCP limit store table is missing (unmigrated schema): limits in memory");
@@ -112,8 +112,8 @@ export class FailedAuthLimiter {
       return d.allowed
         ? { blocked: false, retryAfterSeconds: 0 }
         : { blocked: true, retryAfterSeconds: d.retryAfterSeconds };
-    } catch (err) {
-      this.logStoreFailure(", refusing", err);
+    } catch (error) {
+      this.logStoreFailure(", refusing", error);
       return { blocked: true, retryAfterSeconds: FAIL_CLOSED_RETRY_SECONDS };
     }
   }
@@ -125,8 +125,8 @@ export class FailedAuthLimiter {
   async forgive(rawIp: string, now?: number): Promise<void> {
     try {
       await this.run((s) => s.refund(failKey(normalizeIpKey(rawIp)), this.window, now));
-    } catch (err) {
-      this.logStoreFailure(" on refund", err);
+    } catch (error) {
+      this.logStoreFailure(" on refund", error);
     }
   }
 
@@ -150,8 +150,8 @@ export class FailedAuthLimiter {
           await s.reset(failKey(key), this.window);
         }
       });
-    } catch (err) {
-      this.logStoreFailure(" on success", err);
+    } catch (error) {
+      this.logStoreFailure(" on success", error);
     }
   }
 }

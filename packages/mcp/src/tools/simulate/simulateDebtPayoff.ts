@@ -89,7 +89,7 @@ function toRows(
   const rows: Array<z.infer<typeof scheduleRow>> = [];
   for (let i = 0; i < schedule.length; i += 12) {
     const chunk = schedule.slice(i, i + 12);
-    const last = chunk[chunk.length - 1];
+    const last = chunk.at(-1);
     if (!last) {
       continue;
     }

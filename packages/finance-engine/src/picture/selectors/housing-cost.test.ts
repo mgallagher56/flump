@@ -171,7 +171,7 @@ describe("selectHousingCost: mortgage", () => {
     // The profile's old mortgage answer is no longer read (system audit leftovers, item 3), so a
     // profile that once said interest-only does not stop the estimate for an account with no type.
     const legacy = { ...facts({ housingStatus: "mortgage" }), mortgageType: "interest-only" };
-    const fig = run(legacy as ProfileFacts, takeHome(3000), [mortgage({ repaymentType: null })]);
+    const fig = run(legacy, takeHome(3000), [mortgage({ repaymentType: null })]);
     // Worked by hand: 200,000 at 4.5% over 300 months is 200,000 x 0.00555832478 = 1,111.66
     // (the payment per pound borrowed is worked in the joint-share test above).
     expect(fig).toMatchObject({

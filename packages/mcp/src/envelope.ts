@@ -87,7 +87,7 @@ export function buildEnvelope<R>(output: ToolOutput<R>, now: Date = new Date()):
     schemaVersion: ENVELOPE_SCHEMA_VERSION,
     asOf: output.asOf ?? now.toISOString(),
     currency: "GBP",
-    ...(output.taxYear === undefined ? {} : { taxYear: output.taxYear }),
+    ...(output.taxYear !== undefined && { taxYear: output.taxYear }),
     result: output.result,
     provenance: {
       ...(output.provenance ?? {}),
@@ -95,8 +95,8 @@ export function buildEnvelope<R>(output: ToolOutput<R>, now: Date = new Date()):
     },
     assumptions: output.assumptions ?? [],
     missing: output.missing ?? [],
-    ...(output.verification === undefined ? {} : { verification: output.verification }),
-    ...(output.notice === undefined ? {} : { notice: output.notice }),
+    ...(output.verification !== undefined && { verification: output.verification }),
+    ...(output.notice !== undefined && { notice: output.notice }),
     truncated: false,
     nextCursor: output.nextCursor ?? null,
   };

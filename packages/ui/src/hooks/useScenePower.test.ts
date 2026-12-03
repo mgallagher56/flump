@@ -86,6 +86,13 @@ describe("decideScenePower", () => {
   });
 });
 
+const canvas = (context: object | null) => ({
+  getContext: (kind: string) => (kind === "webgl" ? context : null),
+});
+
+const doc = (context: object | null) =>
+  ({ createElement: () => canvas(context) }) as unknown as Document;
+
 describe("readDeviceHints and hasWebgl", () => {
   it("reads the navigator's hints and leaves missing ones unknown", () => {
     expect(
@@ -102,11 +109,6 @@ describe("readDeviceHints and hasWebgl", () => {
   it("finds WebGL from a canvas, releases the probe, and is false without one or on a throw", () => {
     let released = 0;
     const gl = { getExtension: () => ({ loseContext: () => released++ }) };
-    const canvas = (context: object | null) => ({
-      getContext: (kind: string) => (kind === "webgl" ? context : null),
-    });
-    const doc = (context: object | null) =>
-      ({ createElement: () => canvas(context) }) as unknown as Document;
     expect(hasWebgl(doc(gl))).toBe(true);
     expect(released).toBe(1);
     expect(hasWebgl(doc(null))).toBe(false);
@@ -120,21 +122,27 @@ describe("readDeviceHints and hasWebgl", () => {
   });
 });
 
-describe("createFrameRateCheck", () => {
-  /** Ticks at a steady rate for `ms`, from `start`; returns the verdicts and the end time. */
-  function run(check: ReturnType<typeof createFrameRateCheck>, fps: number, ms: number, start = 0) {
-    const verdicts = [];
-    const step = 1000 / fps;
-    let now = start;
-    for (; now <= start + ms; now += step) {
-      const v = check.tick(now);
-      if (v) {
-        verdicts.push(v.kind);
-      }
+/** Ticks at a steady rate for `ms`, from `start`; returns the verdicts and the end time. */
+function run(check: ReturnType<typeof createFrameRateCheck>, fps: number, ms: number, start = 0) {
+  const verdicts = [];
+  const step = 1000 / fps;
+  let now = start;
+  for (; now <= start + ms; now += step) {
+    const v = check.tick(now);
+    if (v) {
+      verdicts.push(v.kind);
     }
-    return { verdicts, end: now };
   }
+  return { verdicts, end: now };
+}
 
+/** A check whose page visibility the test sets. */
+function withVisibility() {
+  const page = { hidden: false };
+  return { page, check: createFrameRateCheck({ isHidden: () => page.hidden }) };
+}
+
+describe("createFrameRateCheck", () => {
   it("settles at 60 fps after the first two-second window", () => {
     expect(run(createFrameRateCheck(), 60, 4500).verdicts).toEqual(["settled"]);
   });
@@ -159,12 +167,6 @@ describe("createFrameRateCheck", () => {
     // Ten seconds hidden, then steady frames again: still fast.
     expect(run(check, 60, 2500, 11_000).verdicts).toEqual(["settled"]);
   });
-
-  /** A check whose page visibility the test sets. */
-  function withVisibility() {
-    const page = { hidden: false };
-    return { page, check: createFrameRateCheck({ isHidden: () => page.hidden }) };
-  }
 
   it("ignores frames ticked while the page is hidden, however slow", () => {
     const { page, check } = withVisibility();

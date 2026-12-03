@@ -62,6 +62,8 @@ const HELD_FLAT_NOTE = "of today's net worth";
 const shape = (a: Env["assumptions"]) =>
   a.map(({ field, value, source }) => ({ field, value, source }));
 
+const hasNote = (e: Env, text: string) => e.result.notes.some((n) => n.includes(text));
+
 describe("project_net_worth behaviour", () => {
   let h: TestHarness | undefined;
   afterEach(async () => {
@@ -310,7 +312,6 @@ describe("project_net_worth behaviour", () => {
   });
 
   describe("notes on what the estimate leaves out", () => {
-    const hasNote = (e: Env, text: string) => e.result.notes.some((n) => n.includes(text));
     const notCounted = { countProperty: false, countStudentLoan: false };
 
     it("notes a home left out of net worth by the user's choice", async () => {

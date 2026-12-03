@@ -4,19 +4,18 @@ import { focusWithoutJump, useDialogFocusReturn } from "./useDialogFocusReturn";
 
 const makeButton = (box: { top: number; height: number }) => {
   const button = document.createElement("button");
-  document.body.appendChild(button);
-  button.getBoundingClientRect = () =>
-    ({
-      top: box.top,
-      bottom: box.top + box.height,
-      left: 16,
-      right: 116,
-      width: 100,
-      height: box.height,
-      x: 16,
-      y: box.top,
-      toJSON: () => ({}),
-    }) as DOMRect;
+  document.body.append(button);
+  button.getBoundingClientRect = () => ({
+    top: box.top,
+    bottom: box.top + box.height,
+    left: 16,
+    right: 116,
+    width: 100,
+    height: box.height,
+    x: 16,
+    y: box.top,
+    toJSON: () => ({}),
+  });
   const scrollIntoView = vi.fn();
   button.scrollIntoView = scrollIntoView;
   return { button, scrollIntoView };
@@ -52,29 +51,28 @@ describe("focusWithoutJump (phone audit P12)", () => {
   });
 });
 
-describe("focusWithoutJump edges", () => {
-  // The test window is 1024 x 768.
-  const place = (box: { top: number; left: number; width: number; height: number }) => {
-    const button = document.createElement("button");
-    document.body.appendChild(button);
-    button.getBoundingClientRect = () =>
-      ({
-        top: box.top,
-        left: box.left,
-        bottom: box.top + box.height,
-        right: box.left + box.width,
-        width: box.width,
-        height: box.height,
-        x: box.left,
-        y: box.top,
-        toJSON: () => ({}),
-      }) as DOMRect;
-    const scrollIntoView = vi.fn();
-    button.scrollIntoView = scrollIntoView;
-    focusWithoutJump(button);
-    return scrollIntoView.mock.calls.length > 0;
-  };
+// The test window is 1024 x 768.
+const place = (box: { top: number; left: number; width: number; height: number }) => {
+  const button = document.createElement("button");
+  document.body.append(button);
+  button.getBoundingClientRect = () => ({
+    top: box.top,
+    left: box.left,
+    bottom: box.top + box.height,
+    right: box.left + box.width,
+    width: box.width,
+    height: box.height,
+    x: box.left,
+    y: box.top,
+    toJSON: () => ({}),
+  });
+  const scrollIntoView = vi.fn();
+  button.scrollIntoView = scrollIntoView;
+  focusWithoutJump(button);
+  return scrollIntoView.mock.calls.length > 0;
+};
 
+describe("focusWithoutJump edges", () => {
   it.each([
     ["touching the top left corner", { top: 0, left: 0, width: 100, height: 40 }],
     // Bottom 728 + 40 = 768 and right 924 + 100 = 1024: on the edges, still in view.
@@ -95,7 +93,7 @@ describe("focusWithoutJump edges", () => {
 
   it("focuses without an error where scrollIntoView does not exist", () => {
     const button = document.createElement("button");
-    document.body.appendChild(button);
+    document.body.append(button);
     Object.defineProperty(button, "scrollIntoView", { value: undefined });
     // Laid out below the 768px window, so it would need scrolling if it could be.
     button.getBoundingClientRect = () =>
@@ -105,24 +103,34 @@ describe("focusWithoutJump edges", () => {
   });
 });
 
-describe("useDialogFocusReturn", () => {
-  const closeEvent = () => new Event("close", { cancelable: true });
-  const setUp = (returnFocusTo?: () => HTMLElement | null) =>
-    renderHook(() => useDialogFocusReturn(returnFocusTo)).result.current;
+const closeEvent = () => new Event("close", { cancelable: true });
 
+const setUp = (returnFocusTo?: () => HTMLElement | null) =>
+  renderHook(() => useDialogFocusReturn(returnFocusTo)).result.current;
+
+const openThenRemoveOpener = (handlers: ReturnType<typeof setUp>) => {
+  const opener = document.createElement("button");
+  document.body.append(opener);
+  opener.focus();
+  handlers.onOpenAutoFocus();
+  opener.remove();
+  (document.activeElement as HTMLElement | null)?.blur();
+};
+
+describe("useDialogFocusReturn", () => {
   it("does not fail when the last pointer target has no focusable ancestor", () => {
     const handlers = setUp();
     const plain = document.createElement("div");
-    document.body.appendChild(plain);
+    document.body.append(plain);
     fireEvent.pointerDown(plain);
     expect(() => handlers.onOpenAutoFocus()).not.toThrow();
   });
 
   it("takes over the close focus and lands on returnFocusTo when nothing was focused", () => {
     const target = document.createElement("button");
-    document.body.appendChild(target);
+    document.body.append(target);
     const plain = document.createElement("div");
-    document.body.appendChild(plain);
+    document.body.append(plain);
     fireEvent.pointerDown(plain);
     const handlers = setUp(() => target);
     handlers.onOpenAutoFocus();
@@ -134,24 +142,15 @@ describe("useDialogFocusReturn", () => {
 
   it("does not jump to the main landmark when there was never an opener", () => {
     const main = document.createElement("main");
-    document.body.appendChild(main);
+    document.body.append(main);
     const plain = document.createElement("div");
-    document.body.appendChild(plain);
+    document.body.append(plain);
     fireEvent.pointerDown(plain);
     const handlers = setUp();
     handlers.onOpenAutoFocus();
     handlers.onCloseAutoFocus(closeEvent());
     expect(document.activeElement).not.toBe(main);
   });
-
-  const openThenRemoveOpener = (handlers: ReturnType<typeof setUp>) => {
-    const opener = document.createElement("button");
-    document.body.appendChild(opener);
-    opener.focus();
-    handlers.onOpenAutoFocus();
-    opener.remove();
-    (document.activeElement as HTMLElement | null)?.blur();
-  };
 
   it("does not fail when the opener is gone and the page has no main landmark", () => {
     const handlers = setUp();
@@ -162,7 +161,7 @@ describe("useDialogFocusReturn", () => {
   it("focuses the main landmark without scrolling and keeps a tabindex it already had", () => {
     const main = document.createElement("main");
     main.setAttribute("tabindex", "0");
-    document.body.appendChild(main);
+    document.body.append(main);
     const focus = vi.spyOn(main, "focus");
     const handlers = setUp();
     openThenRemoveOpener(handlers);

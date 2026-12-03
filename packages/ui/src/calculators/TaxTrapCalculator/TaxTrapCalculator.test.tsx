@@ -280,11 +280,12 @@ describe("TaxTrapCalculator", () => {
   });
 });
 
-describe("TaxTrapCalculator inputs and figures", () => {
-  const nextRow = () =>
-    screen.getByRole("row", { name: new RegExp(TAX_TRAP_COPY.factNextThousand) }).textContent;
-  const slider = (name: string) => screen.getByRole("slider", { name }) as HTMLInputElement;
+const nextRow = () =>
+  screen.getByRole("row", { name: new RegExp(TAX_TRAP_COPY.factNextThousand) }).textContent;
 
+const slider = (name: string) => screen.getByRole<HTMLInputElement>("slider", { name });
+
+describe("TaxTrapCalculator inputs and figures", () => {
   it("uses a supported tax year it is given, and the rates year for one it does not know", () => {
     const now = new Date(Date.UTC(2026, 5, 1));
     const { unmount } = render(<TaxTrapCalculator now={now} taxYear="2025/26" />);
@@ -357,9 +358,9 @@ describe("TaxTrapCalculator inputs and figures", () => {
 
   it("offers both regions", () => {
     render(<TaxTrapCalculator taxYear="2026/27" />);
-    const options = [
-      ...(screen.getByLabelText(TAX_TRAP_COPY.region) as HTMLSelectElement).options,
-    ].map((o) => [o.value, o.textContent]);
+    const options = [...screen.getByLabelText<HTMLSelectElement>(TAX_TRAP_COPY.region).options].map(
+      (o) => [o.value, o.textContent],
+    );
     expect(options).toEqual([
       ["ENGLAND_NI_WALES", "England, Wales or Northern Ireland"],
       ["SCOTLAND", "Scotland"],

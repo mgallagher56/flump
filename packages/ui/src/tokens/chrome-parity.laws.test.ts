@@ -46,6 +46,9 @@ const SITE_HEADER_FILES = [
   "apps/marketing/src/components/Header/Header.styles.ts",
 ];
 
+const fill = (css: string | undefined, cls: string) =>
+  new RegExp(`\\.${cls}\\{fill:(#[0-9a-f]{6})`).exec(css ?? "")?.[1];
+
 describe("Shared chrome law (marketing and web)", () => {
   describe("logo", () => {
     it("neither app defines its own logo component or text wordmark", () => {
@@ -177,8 +180,6 @@ describe("Shared chrome law (marketing and web)", () => {
       const svg = read("apps/web/public/favicon.svg").toLowerCase();
       const [base, dark] = svg.split("@media (prefers-color-scheme:dark)");
       expect(dark, "dark variant").toBeDefined();
-      const fill = (css: string | undefined, cls: string) =>
-        new RegExp(`\\.${cls}\\{fill:(#[0-9a-f]{6})`).exec(css ?? "")?.[1];
       const pins = [
         ["v", "logo.violet"],
         ["s", "logo.sky"],

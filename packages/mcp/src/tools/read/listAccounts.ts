@@ -81,17 +81,13 @@ export const listAccounts = defineFlumpTool({
         sharePercent: a.sharePercent,
         isLiability: a.isLiability,
         interestRatePct: a.interestRateKnown ? a.interestRate : null,
-        ...(a.category === "debt"
-          ? { aprStatus: a.interestRateKnown ? ("known" as const) : ("unknown" as const) }
-          : {}),
-        ...(a.category === "mortgages" ? mortgageDetails(stored.get(a.id)) : {}),
-        ...(a.category === "pensions"
-          ? {
-              monthlyContributionGbp: a.monthlyContributionKnown
-                ? round2(a.monthlyContribution)
-                : null,
-            }
-          : {}),
+        ...(a.category === "debt" && {
+          aprStatus: a.interestRateKnown ? ("known" as const) : ("unknown" as const),
+        }),
+        ...(a.category === "mortgages" && mortgageDetails(stored.get(a.id))),
+        ...(a.category === "pensions" && {
+          monthlyContributionGbp: a.monthlyContributionKnown ? round2(a.monthlyContribution) : null,
+        }),
       }));
     const unknownDebt = rows.filter((r) => r.aprStatus === "unknown");
     const debtMissing: Array<Missing> = [];

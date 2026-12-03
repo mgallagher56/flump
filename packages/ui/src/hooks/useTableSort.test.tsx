@@ -253,7 +253,7 @@ describe("useTableSort with Th", () => {
     fireEvent.click(screen.getByRole("button", { name: "Amount" }));
     expect(amount.getAttribute("aria-sort")).toBe("descending");
     const rows = screen.getAllByRole("row");
-    expect(rows[rows.length - 1]?.textContent).toContain("Not set");
+    expect(rows.at(-1)?.textContent).toContain("Not set");
   });
 });
 

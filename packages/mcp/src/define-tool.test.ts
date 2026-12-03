@@ -378,9 +378,7 @@ describe("defineFlumpTool scopes and hooks", () => {
 
   it("refuses update({ callback }) because it would bypass the scope check", async () => {
     const { registered } = await connect(def());
-    expect(() => registered.update({ callback: (() => ({ content: [] })) as never })).toThrow(
-      /bypass/,
-    );
+    expect(() => registered.update({ callback: () => ({ content: [] }) })).toThrow(/bypass/);
   });
 
   it("audits ok calls and errors raised inside run(), without arguments or results", async () => {

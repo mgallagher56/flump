@@ -8,7 +8,6 @@
  * No arithmetic lives here: each vector's input goes to the engine and the result is compared with
  * the vector's expected value by `runUkTaxVectors`.
  */
-import type { UkTaxYear } from "../types.js";
 import { calculateEmployerNISavings, calculateUkTax } from "../uk-tax.js";
 import { runUkTaxVectors, UK_TAX_VECTORS } from "./uk-tax.vectors.js";
 import type { UkTaxVector, UkTaxVectorKind, UkTaxVectorRunResult } from "./uk-tax.vectors.js";
@@ -26,7 +25,7 @@ const isCheckedKind = (kind: UkTaxVectorKind): kind is EngineCheckKind =>
   (ENGINE_CHECK_KINDS as ReadonlyArray<UkTaxVectorKind>).includes(kind);
 
 function evaluate(vector: UkTaxVector): number {
-  const taxYear = vector.taxYear as UkTaxYear;
+  const taxYear = vector.taxYear;
   switch (vector.kind) {
     // An income tax vector is a Gift Aid vector with no gift.
     case "incomeTax":

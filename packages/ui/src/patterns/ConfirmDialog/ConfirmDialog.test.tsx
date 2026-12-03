@@ -32,6 +32,35 @@ function setup(overrides: Partial<ConfirmDialogProps> = {}) {
   return { onOpenChange, onConfirm };
 }
 
+/**
+ * jsdom never scrolls, so the spy stands in for a browser that scrolls the dialog to the
+ * focused button: it records which button took focus and sets the dialog's scrollTop to 120.
+ * The dialog must then put it back to 0.
+ */
+const spyOnFocus = () => {
+  let scrollTop = 0;
+  const focused: Array<string> = [];
+  const focus = vi.spyOn(HTMLButtonElement.prototype, "focus").mockImplementation(function (
+    this: HTMLButtonElement,
+  ) {
+    focused.push(this.textContent ?? "");
+    const dialog = this.closest<HTMLElement>('[role="alertdialog"]');
+    if (dialog && !Object.hasOwn(dialog, "scrollTop")) {
+      Object.defineProperty(dialog, "scrollTop", {
+        configurable: true,
+        get: () => scrollTop,
+        set: (value: number) => {
+          scrollTop = value;
+        },
+      });
+    }
+    scrollTop = 120;
+  });
+  return { focus, focused, scrollTop: () => scrollTop };
+};
+
+const press = () => fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Enter" });
+
 describe("ConfirmDialog", () => {
   it("renders role alertdialog named by the title", () => {
     setup();
@@ -95,7 +124,7 @@ describe("ConfirmDialog", () => {
 
   it("returns focus to the element that opened it when closed", async () => {
     const opener = document.createElement("button");
-    document.body.appendChild(opener);
+    document.body.append(opener);
     opener.focus();
     const props: ConfirmDialogProps = {
       scope: "single",
@@ -268,7 +297,6 @@ describe("ConfirmDialog", () => {
     };
     const { rerender } = render(<ConfirmDialog {...props} />);
     arm();
-    const press = () => fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Enter" });
     press();
     rerender(<ConfirmDialog {...props} pending />);
     rerender(<ConfirmDialog {...props} pending={false} />);
@@ -289,20 +317,16 @@ describe("ConfirmDialog", () => {
 
   it("disables both buttons while pending", () => {
     setup({ pending: true });
-    expect((screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled).toBe(
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Cancel" }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Delete year" }).disabled).toBe(
       true,
     );
-    expect(
-      (screen.getByRole("button", { name: "Delete year" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
   });
 
   it("can keep the confirm button focusable while pending", () => {
     const { onConfirm } = setup({ pending: true, keepFocusWhilePending: true });
-    expect((screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
-    const confirm = screen.getByRole("button", { name: "Delete year" }) as HTMLButtonElement;
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Cancel" }).disabled).toBe(true);
+    const confirm = screen.getByRole<HTMLButtonElement>("button", { name: "Delete year" });
     expect(confirm.disabled).toBe(false);
     expect(confirm.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(confirm);
@@ -321,9 +345,9 @@ describe("ConfirmDialog", () => {
 
   it("requires matching text (case-insensitive) before confirming", () => {
     const { onConfirm } = setup({ requireText: "RESET", confirmLabel: "Reset" });
-    const confirm = screen.getByRole("button", { name: "Reset" }) as HTMLButtonElement;
+    const confirm = screen.getByRole<HTMLButtonElement>("button", { name: "Reset" });
     expect(confirm.disabled).toBe(true);
-    const input = screen.getByRole("textbox") as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("textbox");
     fireEvent.change(input, { target: { value: "rese" } });
     expect(confirm.disabled).toBe(true);
     fireEvent.change(input, { target: { value: "reset" } });
@@ -345,15 +369,11 @@ describe("ConfirmDialog", () => {
     };
     const { rerender } = render(<ConfirmDialog {...props} />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "RESET" } });
-    expect((screen.getByRole("button", { name: "Reset" }) as HTMLButtonElement).disabled).toBe(
-      false,
-    );
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Reset" }).disabled).toBe(false);
     rerender(<ConfirmDialog {...props} open={false} />);
     rerender(<ConfirmDialog {...props} open />);
-    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("");
-    expect((screen.getByRole("button", { name: "Reset" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe("");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Reset" }).disabled).toBe(true);
   });
 
   const dangerBg = css({ bg: "status.danger.solid" });
@@ -380,33 +400,6 @@ describe("ConfirmDialog", () => {
   });
 
   describe("opens at its title, without scrolling the dialog (P09)", () => {
-    /**
-     * jsdom never scrolls, so the spy stands in for a browser that scrolls the dialog to the
-     * focused button: it records which button took focus and sets the dialog's scrollTop to 120.
-     * The dialog must then put it back to 0.
-     */
-    const spyOnFocus = () => {
-      let scrollTop = 0;
-      const focused: Array<string> = [];
-      const focus = vi.spyOn(HTMLButtonElement.prototype, "focus").mockImplementation(function (
-        this: HTMLButtonElement,
-      ) {
-        focused.push(this.textContent ?? "");
-        const dialog = this.closest<HTMLElement>('[role="alertdialog"]');
-        if (dialog && !Object.hasOwn(dialog, "scrollTop")) {
-          Object.defineProperty(dialog, "scrollTop", {
-            configurable: true,
-            get: () => scrollTop,
-            set: (value: number) => {
-              scrollTop = value;
-            },
-          });
-        }
-        scrollTop = 120;
-      });
-      return { focus, focused, scrollTop: () => scrollTop };
-    };
-
     it("single: Confirm takes focus with preventScroll and the dialog is back at the top", () => {
       const spy = spyOnFocus();
       setup({ scope: "single" });
@@ -526,7 +519,6 @@ describe("ConfirmDialog keyboard edges", () => {
     };
     const { rerender } = render(<ConfirmDialog {...props} />);
     arm();
-    const press = () => fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Enter" });
     press();
     rerender(<ConfirmDialog {...props} error="Couldn't delete" />);
     press();
@@ -547,7 +539,6 @@ describe("ConfirmDialog keyboard edges", () => {
     };
     const { rerender } = render(<ConfirmDialog {...props} />);
     arm();
-    const press = () => fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Enter" });
     press();
     rerender(<ConfirmDialog {...props} error={undefined} />);
     press();
@@ -556,7 +547,7 @@ describe("ConfirmDialog keyboard edges", () => {
 
   it("ignores spaces and case at both ends of the typed text and the text asked for", () => {
     const { onConfirm } = setup({ requireText: "Delete ", confirmLabel: "Remove" });
-    const confirm = screen.getByRole("button", { name: "Remove" }) as HTMLButtonElement;
+    const confirm = screen.getByRole<HTMLButtonElement>("button", { name: "Remove" });
     fireEvent.change(screen.getByRole("textbox"), { target: { value: " DELETE  " } });
     expect(confirm.disabled).toBe(false);
     fireEvent.click(confirm);
@@ -633,7 +624,7 @@ describe("ConfirmDialog keyboard edges", () => {
 
   it("with keepFocusWhilePending, enables Confirm when idle and the text matches, and not before", () => {
     setup({ keepFocusWhilePending: true, requireText: "DELETE", confirmLabel: "Delete" });
-    const confirm = screen.getByRole("button", { name: "Delete" }) as HTMLButtonElement;
+    const confirm = screen.getByRole<HTMLButtonElement>("button", { name: "Delete" });
     expect(confirm.disabled).toBe(true);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "delete" } });
     expect(confirm.disabled).toBe(false);

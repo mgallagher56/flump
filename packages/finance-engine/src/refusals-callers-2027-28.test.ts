@@ -320,7 +320,7 @@ describe("budget totals say what the linked take-home leaves out (review finding
             frequency: "monthly",
             isIncome: true,
             isEssential: false,
-          } as never,
+          },
         ],
         [LOAN_LEFT_OUT],
       ),

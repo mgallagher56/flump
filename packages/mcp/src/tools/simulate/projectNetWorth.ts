@@ -180,8 +180,7 @@ export const projectNetWorth = defineFlumpTool({
         }
       } else {
         saving = 0;
-        missing.push(...missingLinkedLines(m.picture.budgetRows, m.picture.takeHome));
-        missing.push({
+        missing.push(...missingLinkedLines(m.picture.budgetRows, m.picture.takeHome), {
           field: "monthlySavingGbp",
           why: "No income entry in the budget and no monthly saving supplied, so zero saving was used.",
           askUser: "What monthly saving would you like the estimate to use?",
@@ -269,7 +268,7 @@ export const projectNetWorth = defineFlumpTool({
     const startingNetWorth = round2(nw.netWorth);
     const heldFlat = round2(startingNetWorth - forecast.startingNetWorthGbp);
     const at = (v: number) => round2(v + heldFlat);
-    const last = forecast.trajectory[forecast.trajectory.length - 1];
+    const last = forecast.trajectory.at(-1);
     const notes = [
       ...earlyNotes,
       ...netWorthBasisLeavesOutNotes(m.basis, m.netWorthLeavesOut),
@@ -299,15 +298,13 @@ export const projectNetWorth = defineFlumpTool({
           year: t.year,
           baselineNetWorthGbp: at(t.baselineNetWorthGbp),
           scenarioNetWorthGbp: at(t.scenarioNetWorthGbp),
-          ...(detailed
-            ? {
-                cashGbp: t.cashBalanceGbp,
-                investmentsGbp: t.isaBalanceGbp,
-                pensionGbp: t.pensionBalanceGbp,
-                propertyEquityGbp: t.propertyEquityGbp,
-                debtGbp: t.debtBalanceGbp,
-              }
-            : {}),
+          ...(detailed && {
+            cashGbp: t.cashBalanceGbp,
+            investmentsGbp: t.isaBalanceGbp,
+            pensionGbp: t.pensionBalanceGbp,
+            propertyEquityGbp: t.propertyEquityGbp,
+            debtGbp: t.debtBalanceGbp,
+          }),
         })),
         notes,
       },

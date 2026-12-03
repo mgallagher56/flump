@@ -516,12 +516,12 @@ export function selectMortgagePage(input: MortgagePageInput): MortgagePage {
   const savedPropertyValue = homeRow
     ? Math.max(0, wholeSnapshot.getLatestBalance(String(homeRow.id)))
     : 0;
-  const mortgageSharePercent = isJointAccount(selectedMortgageRow as AccountShareInput | null)
-    ? resolveAccountSharePercent(selectedMortgageRow as AccountShareInput)
+  const mortgageSharePercent = isJointAccount(selectedMortgageRow)
+    ? resolveAccountSharePercent(selectedMortgageRow)
     : null;
   const homeSharePercent = homeRow
-    ? isJointAccount(homeRow as AccountShareInput)
-      ? resolveAccountSharePercent(homeRow as AccountShareInput)
+    ? isJointAccount(homeRow)
+      ? resolveAccountSharePercent(homeRow)
       : null
     : mortgageSharePercent;
   const mortgageType: RepaymentType =
@@ -641,7 +641,7 @@ export function selectMortgagePage(input: MortgagePageInput): MortgagePage {
     heroIsPayment: storedPayment > 0,
     heroSubline:
       fixEndText ?? (isBtl ? `Buy to let, ${typeText.toLowerCase()}` : `${typeText} mortgage`),
-    jointBalance: isJointAccount(selectedAccount as AccountShareInput | null),
+    jointBalance: isJointAccount(selectedAccount),
     homeEquity:
       savedPropertyValue > 0 && !homeAmbiguous
         ? {
@@ -654,7 +654,7 @@ export function selectMortgagePage(input: MortgagePageInput): MortgagePage {
     lastUpdated: mortgageLastUpdated({
       savedAt: input.savedAt ?? null,
       selectedAccountId,
-      details: details as ReadonlyArray<{ accountId?: unknown; year: number; month: number }>,
+      details,
       profileUpdatedAt: profile.updatedAt ?? null,
     }),
   };

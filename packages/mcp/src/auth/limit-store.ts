@@ -103,7 +103,7 @@ export class MemoryLimitStore implements LimitStore {
     return {
       allowed: true,
       retryAfterSeconds: 0,
-      ...(Number.isFinite(remaining) ? { remaining } : {}),
+      ...(Number.isFinite(remaining) && { remaining }),
     };
   }
 

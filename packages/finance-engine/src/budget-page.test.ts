@@ -86,8 +86,8 @@ function page(
 ) {
   return selectBudgetPageFromRows({
     budgetEntries,
-    profile: (extra.profile ?? null) as never,
-    accounts: (extra.accounts ?? []) as never,
+    profile: extra.profile ?? null,
+    accounts: extra.accounts ?? [],
     details: [],
     today: extra.today ?? NOV_2026,
   });
@@ -645,7 +645,7 @@ describe("the breathing room illustration", () => {
   // The saved figure for these rows: cash 2,000 + 8,000 = 10,000; essentials 1,000 + 500 + debt
   // 250 = 1,750; 10,000 / 1,750 = 5.714..., 5.7 months.
   const saved = page(
-    entries.map(({ linked: _l, ...e }) => e).filter((e) => e.id !== "pay") as never,
+    entries.map(({ linked: _l, ...e }) => e).filter((e) => e.id !== "pay"),
     { accounts },
   ).monthsOfCover;
 
@@ -836,7 +836,7 @@ describe("selectBudgetPageFromRows", () => {
         { id: "food", category: "pets", name: "Food", amount: 15 },
       ],
       profile: { customBudgetCategories: ["pets", 7] } as never,
-      accounts: accounts as never,
+      accounts,
       details: null,
       today: NOV_2026,
     });
@@ -978,7 +978,7 @@ describe("edges the mutation run asked for", () => {
         { id: "t", category: "travel", name: "Train", amount: 30 },
         { id: "p", category: "pets", name: "Vet", amount: 30 },
       ],
-      profile: { customBudgetCategories: ["pets", "travel"] } as never,
+      profile: { customBudgetCategories: ["pets", "travel"] },
       today: NOV_2026,
     });
     expect(result.basis.drawOn.map((d) => [d.account.name, d.balance])).toEqual([["", 75]]);

@@ -56,7 +56,9 @@ export const ErrorPersists: Story = {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Save" }));
     const list = await body.findByRole("list", { name: "Notifications" });
     // Longer than the 5 s auto-dismiss of other tones would need; error toasts stay put.
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 600);
+    });
     await expect(list).toHaveTextContent("Could not save your changes");
   },
 };

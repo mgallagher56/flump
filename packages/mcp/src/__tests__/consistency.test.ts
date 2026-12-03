@@ -158,6 +158,8 @@ interface Envelope<T> {
   assumptions: Array<{ reason?: string }>;
 }
 
+const month = (p: { month: string }) => p.month;
+
 describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as const)))(
   "persona %s under %o: MCP net worth matches the picture",
   (name, basis) => {
@@ -198,7 +200,6 @@ describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as cons
 
     it("get_financial_snapshot: net worth, totals and leave-out list", async () => {
       const p = picture();
-      const round2 = (n: number) => Math.round(n * 100) / 100;
       const e = (await h.callJson("get_financial_snapshot")) as Envelope<{
         netWorthGbp: number;
         assetsGbp: number;
@@ -222,11 +223,10 @@ describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as cons
         basis,
       ).leftOut;
       const first = history[0];
-      const last = history[history.length - 1];
+      const last = history.at(-1);
       if (!first || !last) {
         return;
       }
-      const month = (p: { month: string }) => p.month;
       const e = (await h.callJson("get_balance_history", {
         from: month(first),
         to: month(last),
@@ -378,7 +378,6 @@ describe.each(NAMES)("persona %s: AI read tools match the loaded picture", (name
       startingNetWorthGbp: number;
       points: Array<{ year: number; baselineNetWorthGbp: number }>;
     }>;
-    const round2 = (n: number) => Math.round(n * 100) / 100;
     expect(e.result.startingNetWorthGbp).toBe(round2(picture.netWorth.netWorth));
     expect(e.result.points[0]?.baselineNetWorthGbp).toBe(round2(picture.netWorth.netWorth));
   });
@@ -588,6 +587,9 @@ function linkedInput(annualSalary: number | null) {
   } as Parameters<typeof connectTestClient>[0];
 }
 
+const reasons = (e: { assumptions: Array<{ reason?: string }> }) =>
+  e.assumptions.map((a) => a.reason);
+
 describe("linked budget lines: the AI tools count the saved fact, never the stored £0", () => {
   let h: TestHarness;
   afterEach(async () => h?.close());
@@ -624,8 +626,6 @@ describe("linked budget lines: the AI tools count the saved fact, never the stor
       h = await connectTestClient(input);
       const notice =
         "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.";
-      const reasons = (e: { assumptions: Array<{ reason?: string }> }) =>
-        e.assumptions.map((a) => a.reason);
       const b = (await h.callJson("get_budget_summary")) as Envelope<BudgetResult>;
       expect(b.result.monthlyIncomeGbp).not.toBeNull();
       expect(reasons(b)).toContain(notice);

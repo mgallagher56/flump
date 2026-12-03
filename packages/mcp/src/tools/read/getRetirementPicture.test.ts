@@ -84,7 +84,7 @@ describe("get_retirement_picture: missing details", () => {
         target: null,
         statePensionAge: null,
         statePensionAnnualForecastGbp: null,
-      } as never,
+      },
     });
     expect(e.missing.map((m) => m.field)).toEqual([
       "statePensionAge",
@@ -143,6 +143,13 @@ describe("get_retirement_picture: the saved plan", () => {
   });
 });
 
+/** "YYYY-MM" year and month, `back` months before this month. */
+const monthsAgo = (back: number) => {
+  const d = new Date();
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, 1));
+  return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1 };
+};
+
 describe("get_retirement_picture: monthly series", () => {
   // A fixed mid-month clock (only Date is faked), so the months below and the tool's own idea of
   // "this month" cannot fall either side of a month boundary.
@@ -150,13 +157,6 @@ describe("get_retirement_picture: monthly series", () => {
     vi.useFakeTimers({ now: new Date("2026-11-15T12:00:00.000Z"), toFake: ["Date"] }),
   );
   afterEach(() => vi.useRealTimers());
-
-  /** "YYYY-MM" year and month, `back` months before this month. */
-  const monthsAgo = (back: number) => {
-    const d = new Date();
-    const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, 1));
-    return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1 };
-  };
 
   it("starts with no change, then gives each month's change from the one before", async () => {
     const e = await picture({
@@ -192,11 +192,12 @@ describe("get_retirement_picture: monthly series", () => {
   });
 });
 
+const ctxFor = (data: BuildContextPackInput): McpServerContext => ({
+  token: FULL,
+  dataProvider: createFakeProvider(data),
+});
+
 describe("runRetirementPlan: rates when the plan cannot run", () => {
-  const ctxFor = (data: BuildContextPackInput): McpServerContext => ({
-    token: FULL,
-    dataProvider: createFakeProvider(data),
-  });
   // No birth year, so the engine cannot run the plan and the tool reports the rates itself.
   const noBirthYear = { ...saver, birthYear: undefined };
 

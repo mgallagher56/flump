@@ -171,7 +171,7 @@ describe("retirement MCP tools read the saved plan", () => {
     h = await connectTestClient(
       {
         ...saver,
-        retirementPlan: { ...(saver.retirementPlan as object), statePensionAge: null } as never,
+        retirementPlan: { ...(saver.retirementPlan as object), statePensionAge: null },
       },
       { token: FULL },
     );
@@ -184,6 +184,15 @@ describe("retirement MCP tools read the saved plan", () => {
   });
 });
 
+const facts = (over: Record<string, unknown>) => ({
+  ...saver,
+  profileFacts: {
+    ...profileFactsFromProfile(null),
+    employmentType: "employed" as const,
+    ...over,
+  },
+});
+
 describe("get_retirement_picture and a pension rate with no salary (leftovers, item 1)", () => {
   let h: TestHarness | undefined;
   afterEach(async () => {
@@ -192,14 +201,6 @@ describe("get_retirement_picture and a pension rate with no salary (leftovers, i
   });
 
   it("asks for the salary when a workplace rate is saved without one, and not otherwise", async () => {
-    const facts = (over: Record<string, unknown>) => ({
-      ...saver,
-      profileFacts: {
-        ...profileFactsFromProfile(null),
-        employmentType: "employed" as const,
-        ...over,
-      },
-    });
     const asks = async (input: BuildContextPackInput) => {
       h = await connectTestClient(input, { token: FULL });
       const e = (await h.callJson("get_retirement_picture", {})) as Env;

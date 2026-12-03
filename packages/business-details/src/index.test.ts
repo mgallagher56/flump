@@ -46,6 +46,12 @@ describe("BUSINESS_DETAILS", () => {
   });
 });
 
+// The documented stand-ins: an all-zero company number, an RFC 2606 `.invalid` mailbox, and
+// "to be confirmed" wording. A field holding one must be flagged, or the launch guard would
+// let it through. Once the owner replaces a value, its check simply no longer applies.
+const isStandIn = (value: string) =>
+  /^0+$/.test(value) || value.endsWith(".invalid") || /to be confirmed/i.test(value);
+
 describe("BUSINESS_DETAILS shape for the launch guard", () => {
   const stringKeys = (Object.keys(BUSINESS_DETAILS) as Array<keyof BusinessDetails>).filter(
     (key) => key !== "price",
@@ -57,21 +63,16 @@ describe("BUSINESS_DETAILS shape for the launch guard", () => {
     for (const key of stringKeys) {
       const field = BUSINESS_DETAILS[key];
       expect(typeof field.value, key).toBe("string");
-      expect((field.value as string).length, key).toBeGreaterThan(0);
+      expect(field.value.length, key).toBeGreaterThan(0);
       expect(typeof field.isPlaceholder, key).toBe("boolean");
     }
     expect(typeof BUSINESS_DETAILS.price.isPlaceholder).toBe("boolean");
   });
 
   it("flags any value that is still a stand-in as a placeholder", () => {
-    // The documented stand-ins: an all-zero company number, an RFC 2606 `.invalid` mailbox, and
-    // "to be confirmed" wording. A field holding one must be flagged, or the launch guard would
-    // let it through. Once the owner replaces a value, its check simply no longer applies.
-    const isStandIn = (value: string) =>
-      /^0+$/.test(value) || value.endsWith(".invalid") || /to be confirmed/i.test(value);
     for (const key of stringKeys) {
       const field = BUSINESS_DETAILS[key];
-      if (isStandIn(field.value as string)) {
+      if (isStandIn(field.value)) {
         expect(field.isPlaceholder, key).toBe(true);
       }
     }

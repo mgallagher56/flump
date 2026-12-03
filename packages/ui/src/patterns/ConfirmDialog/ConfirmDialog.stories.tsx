@@ -162,7 +162,9 @@ export const EnterConfirms: Story = {
     await userEvent.click(open);
     await screen.findByRole("alertdialog");
     // Enter waits out the arming delay after opening, so a double press cannot confirm.
-    await new Promise((resolve) => setTimeout(resolve, CONFIRM_ARMING_DELAY_MS + 50));
+    await new Promise((resolve) => {
+      setTimeout(resolve, CONFIRM_ARMING_DELAY_MS + 50);
+    });
     await userEvent.keyboard("{Enter}");
     await expect(args.onConfirm).toHaveBeenCalledTimes(1);
   },

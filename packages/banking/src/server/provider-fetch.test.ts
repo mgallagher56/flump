@@ -65,7 +65,7 @@ function scripted(steps: Array<Step>) {
       text: () => Promise.resolve(step.body ?? ""),
     } as unknown as Response);
   };
-  return { impl: impl as typeof fetch, calls };
+  return { impl, calls };
 }
 
 const ctx = { provider: "testbank", operation: "fetch thing" };
@@ -317,7 +317,7 @@ describe("providerFetchJson", () => {
       "https://bank/token",
       {},
       { ...ctx, fetchImpl: impl },
-    ).catch((e: unknown) => e as Error);
+    ).catch((error: unknown) => error as Error);
     expect(error).toBeInstanceOf(BankMalformedResponseError);
     expect((error as Error).cause).toBeUndefined();
     expect((error as Error).message).not.toContain("tok_secret");
@@ -489,7 +489,7 @@ describe("providerFetchJson malformed details", () => {
   it("names the provider, the status and the body as the bad field", async () => {
     const { impl } = scripted([{ status: 200, body: "<html>" }]);
     const error = await providerFetchJson("https://bank/x", {}, { ...ctx, fetchImpl: impl }).catch(
-      (e: unknown) => e as BankMalformedResponseError,
+      (error: unknown) => error as BankMalformedResponseError,
     );
     expect(error).toMatchObject({ provider: "testbank", operation: "fetch thing", status: 200 });
     expect((error as Error).message).toContain("(body)");

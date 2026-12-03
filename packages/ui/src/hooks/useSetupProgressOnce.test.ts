@@ -81,7 +81,8 @@ describe("useSetupProgressOnce", () => {
   it("keeps the server-painted length on a server-rendered page and records it as seen", () => {
     mockMatchMedia(false);
     storeStepCount(2);
-    const container = document.body.appendChild(document.createElement("div"));
+    const container = document.createElement("div");
+    document.body.append(container);
 
     const { result } = renderHook(() => useSetupProgressOnce(3), {
       container,
@@ -101,7 +102,8 @@ describe("useSetupProgressOnce", () => {
 
   it("fills when the ring mounts on the client after hydration", () => {
     mockMatchMedia(false);
-    const container = document.body.appendChild(document.createElement("div"));
+    const container = document.createElement("div");
+    document.body.append(container);
     renderHook(() => useSetupProgressOnce(2), { container, hydrate: true });
     expect(getStoredStepCount()).toBe(2);
 

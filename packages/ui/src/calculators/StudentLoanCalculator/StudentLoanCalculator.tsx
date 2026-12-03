@@ -168,7 +168,7 @@ export const StudentLoanCalculator: FC<StudentLoanCalculatorProps> = ({
     };
     // The seed reader normalises the plan spelling (normalizeStudentLoanPlan).
     if (persistSeed) {
-      persistOnboardingSeed(payload as unknown as OnboardingSeedPayload);
+      persistOnboardingSeed(payload);
     }
     if (onSaveAndContinue) {
       onSaveAndContinue(payload);

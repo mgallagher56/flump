@@ -78,10 +78,8 @@ describe("uk-tax module", () => {
     });
 
     it("still throws for an explicitly passed unsupported year", () => {
-      expect(() => calculateTaxTrapRelief(110_000, "2028/29" as UkTaxYear)).toThrow(
-        UnsupportedUkTaxYearError,
-      );
-      expect(() => analyzeTaxTrap(110_000, "ENGLAND_NI_WALES", "2028/29" as UkTaxYear)).toThrow(
+      expect(() => calculateTaxTrapRelief(110_000, "2028/29")).toThrow(UnsupportedUkTaxYearError);
+      expect(() => analyzeTaxTrap(110_000, "ENGLAND_NI_WALES", "2028/29")).toThrow(
         UnsupportedUkTaxYearError,
       );
     });
@@ -532,9 +530,7 @@ describe("uk-tax module", () => {
       const vectors = selectUkTaxVectors({ kind: "incomeTax", region: "ENGLAND_NI_WALES" });
       const res = runUkTaxVectors(
         vectors,
-        (v) =>
-          tax((v.input as { grossIncome: number }).grossIncome, v.taxYear as UkTaxYear)
-            .incomeTaxGbp,
+        (v) => tax((v.input as { grossIncome: number }).grossIncome, v.taxYear).incomeTaxGbp,
       );
       expect(res.checked).toBeGreaterThan(20);
       expect(res.failures).toEqual([]);
@@ -544,7 +540,7 @@ describe("uk-tax module", () => {
       const vectors = selectUkTaxVectors({ kind: "giftAid", region: "ENGLAND_NI_WALES" });
       const res = runUkTaxVectors(vectors, (v) => {
         const i = v.input as { grossIncome: number; giftAidNet: number };
-        return tax(i.grossIncome, v.taxYear as UkTaxYear, i.giftAidNet).incomeTaxGbp;
+        return tax(i.grossIncome, v.taxYear, i.giftAidNet).incomeTaxGbp;
       });
       // 16: the 14 vectors for 2020/21 to 2026/27 plus two for 2027/28
       // (ewni.giftAid.2027-28.60000.net1000 and ewni.giftAid.2027-28.110000.net1000).
@@ -566,9 +562,7 @@ describe("uk-tax module", () => {
       const vectors = selectUkTaxVectors({ kind: "incomeTax", region: "SCOTLAND" });
       const res = runUkTaxVectors(
         vectors,
-        (v) =>
-          scot((v.input as { grossIncome: number }).grossIncome, v.taxYear as UkTaxYear)
-            .incomeTaxGbp,
+        (v) => scot((v.input as { grossIncome: number }).grossIncome, v.taxYear).incomeTaxGbp,
       );
       expect(res.checked).toBeGreaterThanOrEqual(37);
       expect(res.failures).toEqual([]);
@@ -722,7 +716,7 @@ describe("Scottish Gift Aid band extension vectors (s.414(2)(b))", () => {
       const i = v.input as { grossIncome: number; giftAidNet: number };
       return calculateUkTax({
         grossSalary: i.grossIncome,
-        taxYear: v.taxYear as UkTaxYear,
+        taxYear: v.taxYear,
         region: "SCOTLAND",
         giftAidContributionsGbp: i.giftAidNet,
       }).incomeTaxGbp;

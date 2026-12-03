@@ -201,21 +201,23 @@ export async function runRetirementPlan(
   if (plan) {
     const region =
       plan.tax.region === "SCOTLAND" ? "Scotland" : "England, Wales and Northern Ireland";
-    assumptions.push({
-      field: "incomeTax",
-      value: `${plan.tax.taxYear} allowances and bands, ${region}`,
-      source: plan.tax.regionAssumed ? "default" : "user_profile",
-      reason: plan.tax.refusal
-        ? `${plan.tax.refusal.notice} Income figures are before tax and after-tax figures are null.`
-        : `Income tax on pension withdrawals and the State Pension uses the ${plan.tax.taxYear} allowances and bands for every year, in today's money.${plan.tax.regionAssumed ? " No tax region is saved, so England, Wales and Northern Ireland bands are assumed." : ""} ${plan.tax.withdrawalMethod === "lumpSum" ? "A tax-free lump sum at retirement (25% of the pension pot, at most the lump sum allowance), then the rest taxed." : "25% of each pension withdrawal is tax-free until the lump sum allowance is used, then the rest is taxed."}`,
-    });
-    assumptions.push({
-      field: "untaxedWithdrawals",
-      value: "ISA, general investment and cash savings withdrawals",
-      source: "default",
-      reason:
-        "Not taxed in this estimate. Capital gains tax, dividend tax and tax on savings interest are not included.",
-    });
+    assumptions.push(
+      {
+        field: "incomeTax",
+        value: `${plan.tax.taxYear} allowances and bands, ${region}`,
+        source: plan.tax.regionAssumed ? "default" : "user_profile",
+        reason: plan.tax.refusal
+          ? `${plan.tax.refusal.notice} Income figures are before tax and after-tax figures are null.`
+          : `Income tax on pension withdrawals and the State Pension uses the ${plan.tax.taxYear} allowances and bands for every year, in today's money.${plan.tax.regionAssumed ? " No tax region is saved, so England, Wales and Northern Ireland bands are assumed." : ""} ${plan.tax.withdrawalMethod === "lumpSum" ? "A tax-free lump sum at retirement (25% of the pension pot, at most the lump sum allowance), then the rest taxed." : "25% of each pension withdrawal is tax-free until the lump sum allowance is used, then the rest is taxed."}`,
+      },
+      {
+        field: "untaxedWithdrawals",
+        value: "ISA, general investment and cash savings withdrawals",
+        source: "default",
+        reason:
+          "Not taxed in this estimate. Capital gains tax, dividend tax and tax on savings interest are not included.",
+      },
+    );
   }
   if (built.ok && built.retirementAgeAdjusted) {
     assumptions.push({

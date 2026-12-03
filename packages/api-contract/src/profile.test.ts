@@ -49,6 +49,11 @@ const RETIRED_PART_THREE_FIELDS: Record<string, unknown> = {
   hasSecondIncome: true,
 };
 
+const order = (dashboardWidgetOrder: unknown) =>
+  UpdateProfileRequest.safeParse({ dashboardWidgetOrder }).success;
+
+const avatar = (avatarUrl: string) => UpdateProfileRequest.safeParse({ avatarUrl }).success;
+
 describe("UpdateProfileRequest", () => {
   it.each(Object.entries(RETIRED_PART_THREE_FIELDS))(
     "refuses %s as an unknown key now the one-release grace is over",
@@ -86,7 +91,6 @@ describe("UpdateProfileRequest", () => {
   });
 
   it("accepts https and image data-URL avatars, rejects other schemes", () => {
-    const avatar = (avatarUrl: string) => UpdateProfileRequest.safeParse({ avatarUrl }).success;
     expect(avatar("https://example.com/a.png")).toBe(true);
     expect(avatar("data:image/png;base64,AAAA")).toBe(true);
     expect(avatar("http://example.com/a.png")).toBe(false);
@@ -96,7 +100,6 @@ describe("UpdateProfileRequest", () => {
 
   it("takes an avatar only when the value starts with https:// or an image data URL", () => {
     // The rule is "an https URL or a png, jpeg or webp data URL": the scheme must lead the value.
-    const avatar = (avatarUrl: string) => UpdateProfileRequest.safeParse({ avatarUrl }).success;
     expect(avatar("javascript:alert(1)//https://example.com")).toBe(false);
     expect(avatar("x-data:image/png;base64,AAAA")).toBe(false);
   });
@@ -107,8 +110,6 @@ describe("UpdateProfileRequest", () => {
   });
 
   it("takes a section order of known sections, each once, and rejects anything else", () => {
-    const order = (dashboardWidgetOrder: unknown) =>
-      UpdateProfileRequest.safeParse({ dashboardWidgetOrder }).success;
     expect(order([])).toBe(true);
     expect(order(["tax", "debt", "accounts"])).toBe(true);
     expect(order(["debt", "mortgage", "savings", "pension", "tax", "budget", "accounts"])).toBe(

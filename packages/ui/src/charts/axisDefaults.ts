@@ -48,7 +48,7 @@ const tickFormatter = (year: MonthTickYear): Intl.DateTimeFormat => {
   if (!formatter) {
     formatter = new Intl.DateTimeFormat("en-GB", {
       month: "short",
-      ...(year === "none" ? {} : { year }),
+      ...(year !== "none" && { year }),
       timeZone: "UTC",
     });
     tickFormatters.set(year, formatter);

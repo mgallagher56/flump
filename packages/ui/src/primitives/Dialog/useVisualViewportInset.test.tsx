@@ -150,8 +150,8 @@ describe("useVisualViewportInset", () => {
       dialog = document.createElement("div");
       dialog.setAttribute("role", "dialog");
       input = document.createElement("input");
-      dialog.appendChild(input);
-      document.body.appendChild(dialog);
+      dialog.append(input);
+      document.body.append(dialog);
       scroll = vi.fn<Element["scrollIntoView"]>();
       input.scrollIntoView = scroll;
       input.focus();
@@ -177,7 +177,7 @@ describe("useVisualViewportInset", () => {
 
     it("leaves the field alone when focus has moved on by then", () => {
       const other = document.createElement("input");
-      dialog.appendChild(other);
+      dialog.append(other);
       const { unmount } = renderHook(() => useVisualViewportInset(true));
       act(openKeyboard);
       other.focus();
@@ -197,7 +197,7 @@ describe("useVisualViewportInset", () => {
 
   it("leaves a focused field outside any dialog where it is", () => {
     const input = document.createElement("input");
-    document.body.appendChild(input);
+    document.body.append(input);
     const scroll = vi.fn();
     input.scrollIntoView = scroll;
     input.focus();

@@ -13,6 +13,13 @@ const pounds = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
 const openMoreOptions = () =>
   fireEvent.click(screen.getByRole("button", { name: MORTGAGE_ISA_COPY.moreOptions }));
 
+const explainer = () => {
+  fireEvent.click(screen.getByRole("button", { name: MORTGAGE_ISA_COPY.explainerTitle }));
+  return screen.getByText(new RegExp(MORTGAGE_ISA_COPY.explainer.slice(0, 30))).textContent;
+};
+
+const line = () => screen.getByTestId("mortgage-isa-assumptions").textContent;
+
 describe("MortgageVsIsaCalculator", () => {
   it("leads with the difference between the two options, then each option, for the defaults", () => {
     render(<MortgageVsIsaCalculator />);
@@ -137,10 +144,6 @@ describe("MortgageVsIsaCalculator", () => {
   });
 
   it("says the mortgage is paid off sooner only when something is overpaid", () => {
-    const explainer = () => {
-      fireEvent.click(screen.getByRole("button", { name: MORTGAGE_ISA_COPY.explainerTitle }));
-      return screen.getByText(new RegExp(MORTGAGE_ISA_COPY.explainer.slice(0, 30))).textContent;
-    };
     const { unmount } = render(<MortgageVsIsaCalculator />);
     expect(screen.getByText(MORTGAGE_ISA_COPY.kpiInterestSavedSubtext)).toBeDefined();
     expect(explainer()).toMatch(/^Overpaying pays the mortgage off .+ sooner/);
@@ -264,7 +267,6 @@ describe("MortgageVsIsaCalculator", () => {
 
     it("states both assumptions under the result and updates them as the sliders move", () => {
       render(<MortgageVsIsaCalculator shortForm />);
-      const line = () => screen.getByTestId("mortgage-isa-assumptions").textContent;
       expect(line()).toBe("Assumes ISA growth of 7% a year and 20 years left on the mortgage.");
       fireEvent.click(screen.getByRole("button", { name: "Change the mortgage details" }));
       fireEvent.change(slider(MORTGAGE_ISA_COPY.isaGrowth), { target: { value: "5.25" } });
