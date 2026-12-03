@@ -2,6 +2,7 @@ import { render } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { StyleSheet, type TextStyle } from "react-native";
 import { ThemeProvider } from "../theme/ThemeProvider";
+import { SHRINK_FLOOR } from "../theme/textStyle";
 
 /** A host node as `screen.toJSON()` returns it. */
 interface HostNode {
@@ -52,6 +53,24 @@ export interface DoubleTextOptions {
  * height; nothing truncates unless the state asks to (a text that shrinks to fit its lines does not); and at the normal scale nothing turns the
  * system text size off or caps it below 200%. How it looks on a real phone is checked by hand.
  */
+/**
+ * A line limit is clipping unless the text shrinks to fit it instead (a figure kept on one line,
+ * `wholeWords`), with a floor of at least SHRINK_FLOOR (0.5), so at 200% text it is never smaller
+ * than at the default size. Plain `numberOfLines`, a shrink with no floor and a floor under 0.5 fail.
+ */
+export function lineLimitHolds(props: {
+  numberOfLines?: number;
+  adjustsFontSizeToFit?: boolean;
+  minimumFontScale?: number;
+}): boolean {
+  if ((props.numberOfLines ?? 0) === 0) return true;
+  return (
+    props.adjustsFontSizeToFit === true &&
+    typeof props.minimumFontScale === "number" &&
+    props.minimumFontScale >= SHRINK_FLOOR
+  );
+}
+
 export async function expectHoldsAtDoubleText(
   ui: ReactElement,
   { truncates = false }: DoubleTextOptions = {},
@@ -73,11 +92,7 @@ export async function expectHoldsAtDoubleText(
     const after = styleOf(node);
     expect(after.fontSize).toBe((before.fontSize as number) * 2);
     if (before.lineHeight !== undefined) expect(after.lineHeight).toBe(before.lineHeight * 2);
-    // A line limit is clipping unless the text shrinks to fit it instead (a figure kept on one
-    // line, `wholeWords`): those still follow the text size and only shrink what cannot fit.
-    if (!truncates && node.props.adjustsFontSizeToFit !== true) {
-      expect(node.props.numberOfLines ?? 0).toBe(0);
-    }
+    if (!truncates) expect(lineLimitHolds(node.props)).toBe(true);
     for (const ancestor of ancestors) {
       const box = styleOf(ancestor);
       expect({ type: ancestor.type, height: box.height, maxHeight: box.maxHeight }).toEqual({

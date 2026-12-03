@@ -41,3 +41,10 @@ export function textStyle(key: TextStyleKey): TextStyle {
   const { fontFamily: _role, ...style } = textStyles[key];
   return style as TextStyle;
 }
+
+/**
+ * The least a text kept to its lines may shrink (`minimumFontScale`): half its drawn size, so at 200%
+ * text it is never smaller than at the default size (coordinator, 3 Dec 2026). Where that is not
+ * enough, the text wraps instead.
+ */
+export const SHRINK_FLOOR = 0.5;
