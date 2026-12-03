@@ -205,6 +205,19 @@ describe("CheckInStep", () => {
       }
     });
 
+    it("hovers Update and No change on primary.subtleHover and still moves the border to primary", () => {
+      for (const emphasis of ["update", "secondary"] as const) {
+        const outline = (
+          checkInButton.raw({ emphasis, isDisabled: false }) as Record<string, unknown>
+        )["&[data-variant='outline']"] as { _enabled?: { _hover?: Record<string, string> } };
+        // raw() writes the bg shorthand out as background.
+        expect(outline._enabled?._hover, emphasis).toMatchObject({
+          background: "primary.subtleHover",
+          borderColor: "primary",
+        });
+      }
+    });
+
     it("sets its padding, radius and weight only on the outline button, where they beat Button's own", () => {
       const raw = checkInButton.raw({ emphasis: "update", isDisabled: false }) as Record<
         string,
