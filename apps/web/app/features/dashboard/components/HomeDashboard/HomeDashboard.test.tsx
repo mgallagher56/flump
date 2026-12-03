@@ -250,16 +250,20 @@ describe("HomeDashboard", () => {
   });
 
   it("draws the trend bars inside the hero beside the figure, and none without a trend", () => {
-    const trend = selectNetWorthTrend([
-      { month: "2026-09", netWorth: 48_800, allCarried: false },
-      { month: "2026-10", netWorth: 49_680, allCarried: false },
-      { month: "2026-11", netWorth: 50_000, allCarried: false },
-    ]);
+    const trend = selectNetWorthTrend(
+      [
+        { month: "2026-09", netWorth: 48800, allCarried: false },
+        { month: "2026-10", netWorth: 49680, allCarried: false },
+        { month: "2026-11", netWorth: 50000, allCarried: false },
+      ],
+      { fitted: true },
+    );
     const { unmount } = renderDashboard({ ...noDebt, netWorthTrend: trend });
     const hero = screen.getByTestId("hero-figure");
     const bars = within(hero).getByTestId("net-worth-trend");
     expect(bars.querySelectorAll("rect")).toHaveLength(3);
     expect(within(bars).getByText("November 2026, the latest: £50,000")).toBeDefined();
+    expect(within(bars).queryByText(/^Today:/)).toBeNull();
     // The one delta stays; the bars add no second change figure.
     expect(hero.textContent).toMatch(/since October/);
     unmount();
@@ -268,12 +272,36 @@ describe("HomeDashboard", () => {
     expect(screen.getByTestId("hero-figure").textContent).not.toContain("check-in");
   });
 
+  it("shows equal last two bars and Today: figure when this month has no check-in and is unchanged", () => {
+    const trend = selectNetWorthTrend(
+      [
+        { month: "2026-09", netWorth: 48800, allCarried: false },
+        { month: "2026-10", netWorth: 50000, allCarried: false },
+      ],
+      { fitted: true, now: { month: "2026-11", netWorth: 50000 } },
+    );
+    renderDashboard({
+      ...noDebt,
+      netWorthPrior: { month: "2026-10", netWorth: 50000 },
+      netWorthTrend: trend,
+    });
+    const hero = screen.getByTestId("hero-figure");
+    expect(hero.textContent).toContain("Same as October");
+    const rects = [...within(hero).getByTestId("net-worth-trend").querySelectorAll("rect")];
+    expect(rects).toHaveLength(3);
+    expect(rects[1]?.getAttribute("height")).toBe(rects[2]?.getAttribute("height"));
+    expect(within(hero).getByText("Today: £50,000")).toBeDefined();
+  });
+
   it("drops the trend bars when net worth is unknown", () => {
-    const trend = selectNetWorthTrend([
-      { month: "2026-09", netWorth: 1, allCarried: false },
-      { month: "2026-10", netWorth: 2, allCarried: false },
-      { month: "2026-11", netWorth: 3, allCarried: false },
-    ]);
+    const trend = selectNetWorthTrend(
+      [
+        { month: "2026-09", netWorth: 1, allCarried: false },
+        { month: "2026-10", netWorth: 2, allCarried: false },
+        { month: "2026-11", netWorth: 3, allCarried: false },
+      ],
+      { fitted: true },
+    );
     renderDashboard({
       ...noDebt,
       checklistProps: { ...noDebt.checklistProps, hasAccounts: false },
