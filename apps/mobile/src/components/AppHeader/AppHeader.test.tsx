@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Screen } from "../Screen";
 import { Text } from "../Text";
@@ -167,10 +168,10 @@ describe("AppHeader", () => {
         <AppHeader title="Your accounts" onOpenMenu={() => {}} />
       </ThemeProvider>,
     );
-    const title = screen.getByRole("header", { name: "Your accounts" }).props;
-    expect(title.numberOfLines).toBe(2);
-    expect(title.adjustsFontSizeToFit).toBe(true);
-    expect(title.maxFontSizeMultiplier).toBeUndefined();
+    expect(
+      screen.getByRole("header", { name: "Your accounts" }).props.maxFontSizeMultiplier,
+    ).toBeUndefined();
+    await expectWholeWords(() => screen.getByRole("header", { name: "Your accounts" }), 0.5);
   });
 
   it.each(Object.entries(appHeaderStates))("%s holds at 200%% text", async (_name, props) => {
