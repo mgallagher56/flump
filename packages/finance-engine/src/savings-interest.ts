@@ -6,17 +6,19 @@
  * depends on the person's other income (Personal Savings Allowance and the starting rate for
  * savings). Tax on savings interest is not estimated here, so every figure is before tax.
  */
-import { applyAccountShare, isIsaAccount } from "./joint-share.js";
-import type { AccountOwnership } from "./joint-share.js";
+import {
+  type FigureWorking,
+  type FigureWorkingPart,
+  formatWorkingPounds,
+} from "./figure-working.js";
+import { type AccountOwnership, applyAccountShare, isIsaAccount } from "./joint-share.js";
 
 /**
  * The monthly rate that compounds to the given AER over 12 months: (1 + AER/100)^(1/12) − 1,
  * as a fraction. 0 for a rate of 0 or less, or one that is not a number.
  */
 export function monthlyRateFromAer(aerPct: number): number {
-  if (!Number.isFinite(aerPct) || aerPct <= 0) {
-    return 0;
-  }
+  if (!Number.isFinite(aerPct) || aerPct <= 0) return 0;
   return (1 + aerPct / 100) ** (1 / 12) - 1;
 }
 
@@ -34,9 +36,7 @@ export function interestOverNext12MonthsAtAer(
   aerPct: number,
   monthly: number,
 ): number {
-  if (!Number.isFinite(aerPct) || aerPct <= 0) {
-    return 0;
-  }
+  if (!Number.isFinite(aerPct) || aerPct <= 0) return 0;
   const start = Number.isFinite(balance) && balance > 0 ? balance : 0;
   const saving = Number.isFinite(monthly) && monthly > 0 ? monthly : 0;
   const r = monthlyRateFromAer(aerPct);
@@ -78,12 +78,12 @@ export interface SavingsInterestEstimate {
   accountsCounted: number;
   /** Savings accounts left out because no rate is set: never counted as 0%. */
   accountsWithoutRate: number;
+  /** Explained-figure working built from the same per-account interest run. */
+  working: FigureWorking;
 }
 
 const toNumber = (value: unknown): number | null => {
-  if (value === null || value === undefined || value === "") {
-    return null;
-  }
+  if (value === null || value === undefined || value === "") return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 };
@@ -97,37 +97,129 @@ const isCashSavings = (account: SavingsInterestAccount): boolean => account.type
  * account's own "interest over 12 months"). Null when no cash savings account has a rate.
  */
 export function estimateSavingsInterestNext12Months(
-  accounts: ReadonlyArray<SavingsInterestAccount>,
+  accounts: readonly SavingsInterestAccount[],
 ): SavingsInterestEstimate | null {
   let isa = 0;
   let outsideIsa = 0;
   let accountsCounted = 0;
   let accountsWithoutRate = 0;
-  for (const account of accounts) {
-    if (!isCashSavings(account)) {
-      continue;
-    }
+  const parts: FigureWorkingPart[] = [];
+  let singleAccount: {
+    name: string;
+    balance: number;
+    rate: number;
+    monthly: number;
+    interest: number;
+  } | null = null;
+
+  for (let i = 0; i < accounts.length; i += 1) {
+    const account = accounts[i];
+    if (!account || !isCashSavings(account)) continue;
     const rate = toNumber(account.interestRate);
     if (rate === null) {
       accountsWithoutRate += 1;
       continue;
     }
-    const interest = interestOverNext12MonthsAtAer(
-      toNumber(account.balance) ?? 0,
-      rate,
-      applyAccountShare(toNumber(account.monthlyContribution) ?? 0, account),
-    );
+    const balance = toNumber(account.balance) ?? 0;
+    const monthlyAtShare = applyAccountShare(toNumber(account.monthlyContribution) ?? 0, account);
+    const interest = interestOverNext12MonthsAtAer(balance, rate, monthlyAtShare);
     accountsCounted += 1;
-    if (isIsaAccount(account)) {
-      isa += interest;
-    } else {
-      outsideIsa += interest;
+    const name = account.name || "Savings account";
+    parts.push({ labelKey: `acc_${i}`, label: name, sign: "+", amount: interest });
+    if (accountsCounted === 1) {
+      singleAccount = { name, balance, rate, monthly: monthlyAtShare, interest };
     }
+    if (isIsaAccount(account)) isa += interest;
+    else outsideIsa += interest;
   }
-  if (accountsCounted === 0) {
-    return null;
+  if (accountsCounted === 0) return null;
+
+  const total = isa + outsideIsa;
+  const taxNotes: string[] = [
+    "Assumes each rate stays the same and monthly savings go in at the end of the month.",
+  ];
+  if (isa > 0 && outsideIsa > 0) {
+    taxNotes.push(
+      `${formatWorkingPounds(Math.round(isa))} is tax-free ISA interest and ${formatWorkingPounds(Math.round(total) - Math.round(isa))} is outside an ISA before tax.`,
+    );
+  } else if (isa > 0) {
+    taxNotes.push("Interest in an ISA is tax-free.");
+  } else {
+    taxNotes.push(
+      "Figures are before tax; whether you pay tax on interest depends on your other income.",
+    );
   }
-  return { total: isa + outsideIsa, isa, outsideIsa, accountsCounted, accountsWithoutRate };
+  if (accountsWithoutRate > 0) {
+    taxNotes.push("Accounts without an interest rate are not counted.");
+  }
+
+  const working: FigureWorking =
+    accountsCounted === 1 && singleAccount
+      ? {
+          kind: "formula",
+          figureLabel: "interest over the next 12 months",
+          sentence: `${singleAccount.rate}% AER on ${formatWorkingPounds(singleAccount.balance)} in ${singleAccount.name}${singleAccount.monthly > 0 ? ` with ${formatWorkingPounds(singleAccount.monthly)} a month` : ""} = ${formatWorkingPounds(total)} over 12 months.`,
+          total,
+          notes: taxNotes,
+        }
+      : {
+          kind: "sum",
+          figureLabel: "interest over the next 12 months",
+          parts,
+          total,
+          resultLabel: "over the next 12 months",
+          notes: taxNotes,
+        };
+
+  return { total, isa, outsideIsa, accountsCounted, accountsWithoutRate, working };
+}
+
+/**
+ * The user's share of what goes into these accounts each month together with a working built
+ * from the same loop. Null total/working when no account stores a monthly saving.
+ */
+export function totalMonthlySavingWithWorking(
+  accounts: readonly (SavingsInterestAccount & { id?: string | null })[],
+): { total: number | null; working: FigureWorking | null } {
+  let total = 0;
+  let stored = 0;
+  let omitted = 0;
+  let hasJoint = false;
+  const parts: FigureWorkingPart[] = [];
+  for (let i = 0; i < accounts.length; i += 1) {
+    const account = accounts[i];
+    if (!account) continue;
+    const monthly = toNumber(account.monthlyContribution);
+    if (monthly === null) {
+      omitted += 1;
+      continue;
+    }
+    stored += 1;
+    const share = applyAccountShare(monthly, account);
+    total += share;
+    parts.push({
+      labelKey: account.id ?? `acc_${i}`,
+      label: account.name || "Savings account",
+      sign: "+",
+      amount: share,
+    });
+    if (account.ownership === "joint") hasJoint = true;
+  }
+  if (stored === 0) return { total: null, working: null };
+  const notes: string[] = [];
+  if (hasJoint) notes.push("Joint accounts count your share only.");
+  if (omitted > 0) notes.push("Accounts with no monthly saving set are not counted.");
+  return {
+    total,
+    working: {
+      kind: "sum",
+      figureLabel: "saved each month",
+      parts,
+      total,
+      resultLabel: "saved each month",
+      notes: notes.length > 0 ? notes : undefined,
+    },
+  };
 }
 
 /**
@@ -136,37 +228,23 @@ export function estimateSavingsInterestNext12Months(
  * Null when no account stores a monthly saving, so "not set" is never shown as £0.
  */
 export function totalMonthlySavingAtShare(
-  accounts: ReadonlyArray<SavingsInterestAccount>,
+  accounts: readonly SavingsInterestAccount[],
 ): number | null {
-  let total = 0;
-  let stored = 0;
-  for (const account of accounts) {
-    const monthly = toNumber(account.monthlyContribution);
-    if (monthly === null) {
-      continue;
-    }
-    stored += 1;
-    total += applyAccountShare(monthly, account);
-  }
-  return stored === 0 ? null : total;
+  return totalMonthlySavingWithWorking(accounts).total;
 }
 
 /**
  * Rate weighted by balance over the accounts that store one (a simple mean when those balances
  * are all 0), or null when none does. Used only to seed a what-if forecast, never as a headline.
  */
-export function balanceWeightedRate(
-  accounts: ReadonlyArray<SavingsInterestAccount>,
-): number | null {
+export function balanceWeightedRate(accounts: readonly SavingsInterestAccount[]): number | null {
   const rated = accounts
     .map((a) => ({
       rate: toNumber(a.interestRate),
       balance: Math.max(0, toNumber(a.balance) ?? 0),
     }))
     .filter((a): a is { rate: number; balance: number } => a.rate !== null);
-  if (rated.length === 0) {
-    return null;
-  }
+  if (rated.length === 0) return null;
   const totalBalance = rated.reduce((sum, a) => sum + a.balance, 0);
   if (totalBalance > 0) {
     return rated.reduce((sum, a) => sum + a.balance * a.rate, 0) / totalBalance;

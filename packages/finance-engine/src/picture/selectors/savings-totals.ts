@@ -1,3 +1,4 @@
+import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
 import type { PortfolioSnapshot, ResolvedAccount } from "../../portfolio.js";
 
 /** Saving and Investment accounts in total. Pounds, plain numbers (not a Figure). */
@@ -13,6 +14,7 @@ export interface SavingsTotals {
    * any counted account has no saved rate: an unknown rate is not 0%.
    */
   weightedRate: number | null;
+  working: FigureWorking;
 }
 
 /** The stored account types the Savings page and the Dashboard list as savings. */
@@ -31,11 +33,26 @@ export function selectSavingsTotals(snapshot: PortfolioSnapshot): SavingsTotals 
   const accounts = snapshot.getResolvedAccounts().filter((a) => SAVINGS_TYPES.has(a.rawType));
   const balance = accounts.reduce((sum, a) => sum + a.nominalBalance, 0);
   const monthlyContributions = accounts.reduce((sum, a) => sum + a.monthlyContribution, 0);
+  const parts: FigureWorkingPart[] = accounts.map((a) => ({
+    labelKey: a.id,
+    label: a.name,
+    sign: "+",
+    amount: a.nominalBalance,
+  }));
+  const hasJoint = accounts.some((a) => a.sharePercent < 100);
   return {
     balance,
     monthlyContributions,
     accountCount: accounts.length,
     weightedRate: weightedRateOf(accounts, balance),
+    working: {
+      kind: "sum",
+      figureLabel: "total savings",
+      parts,
+      total: balance,
+      resultLabel: "in savings in total",
+      notes: hasJoint ? ["Joint accounts count your share only."] : undefined,
+    },
   };
 }
 

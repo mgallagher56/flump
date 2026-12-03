@@ -1,3 +1,5 @@
+import type { FigureWorking } from "./figure-working.js";
+import { joinNetWorthLeftOut, type NetWorthLeftOut } from "./net-worth-basis.js";
 import type { NetWorthPoint } from "./snapshots.js";
 
 /**
@@ -32,6 +34,8 @@ export interface RecordedMonthComparison {
   netWorthChange: number;
   /** True when `previousMonth` is the calendar month immediately before `month`. */
   consecutive: boolean;
+  /** Explained-figure working built from the same recorded-month comparison. */
+  working: FigureWorking;
 }
 
 export interface RecordedMonthComparisonResult {
@@ -48,7 +52,14 @@ export type RecordedMonthPoint = Pick<NetWorthPoint, "month" | "netWorth" | "all
 
 const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
-const MONTH_NAME = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
+let monthNameFormatter: Intl.DateTimeFormat | null = null;
+
+function monthNameFormat(): Intl.DateTimeFormat {
+  if (!monthNameFormatter) {
+    monthNameFormatter = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
+  }
+  return monthNameFormatter;
+}
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
@@ -64,7 +75,7 @@ function index(p: { year: number; month: number }): number {
 function named(key: string, p: { year: number; month: number }): ComparedMonth {
   return {
     key,
-    name: MONTH_NAME.format(new Date(Date.UTC(p.year, p.month - 1, 1))),
+    name: monthNameFormat().format(new Date(Date.UTC(p.year, p.month - 1, 1))),
     year: p.year,
   };
 }
@@ -83,6 +94,7 @@ function named(key: string, p: { year: number; month: number }): ComparedMonth {
 export function selectRecordedMonthComparison(
   series: ReadonlyArray<RecordedMonthPoint>,
   currentMonth: string,
+  leftOut: readonly NetWorthLeftOut[] = [],
 ): RecordedMonthComparisonResult {
   const current = parse(currentMonth);
   if (!current) {
@@ -107,20 +119,55 @@ export function selectRecordedMonthComparison(
   const previous = months.at(-2);
   const currentMonthRecorded = latest?.idx === currentIdx;
 
+  let comparison: RecordedMonthComparison | null = null;
+  if (latest && previous) {
+    const month = named(latest.point.month, latest.parsed);
+    const previousMonth = named(previous.point.month, previous.parsed);
+    const netWorth = latest.point.netWorth;
+    const previousNetWorth = previous.point.netWorth;
+    const netWorthChange = round2(netWorth - previousNetWorth) || 0;
+    const consecutive = latest.idx - previous.idx === 1;
+    const joinedLeftOut = joinNetWorthLeftOut(leftOut);
+    const notes: string[] = [];
+    if (!consecutive) notes.push("Months without a recorded check-in in between are skipped.");
+    if (joinedLeftOut) {
+      notes.push(`Accounts you have chosen not to count (${joinedLeftOut}) are left out.`);
+    }
+    comparison = {
+      month,
+      previousMonth,
+      netWorth,
+      previousNetWorth,
+      netWorthChange,
+      consecutive,
+      working: {
+        kind: "sum",
+        figureLabel: "net worth change",
+        parts: [
+          {
+            labelKey: "latest",
+            label: `in ${month.name} ${month.year}`,
+            sign: "+",
+            amount: netWorth,
+          },
+          {
+            labelKey: "previous",
+            label: `in ${previousMonth.name} ${previousMonth.year}`,
+            sign: "-",
+            amount: previousNetWorth,
+          },
+        ],
+        total: netWorthChange,
+        signDisplay: "always",
+        notes: notes.length > 0 ? notes : undefined,
+      },
+    };
+  }
+
   return {
     currentMonth: named(currentMonth, current),
     currentMonthRecorded,
     recordedMonths: months.length,
-    comparison:
-      latest && previous
-        ? {
-            month: named(latest.point.month, latest.parsed),
-            previousMonth: named(previous.point.month, previous.parsed),
-            netWorth: latest.point.netWorth,
-            previousNetWorth: previous.point.netWorth,
-            netWorthChange: round2(latest.point.netWorth - previous.point.netWorth) || 0,
-            consecutive: latest.idx - previous.idx === 1,
-          }
-        : null,
+    comparison,
   };
 }

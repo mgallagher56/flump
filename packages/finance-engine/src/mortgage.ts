@@ -1,3 +1,5 @@
+import type { FigureWorking, FigureWorkingPart } from "./figure-working.js";
+import type { PortfolioSnapshot } from "./portfolio.js";
 import type {
   LtvMilestone,
   MortgageAmortizationResult,
@@ -808,5 +810,29 @@ export function compareMortgageOverpayVsSave(
     difference,
     isOverpayBetter,
     actualHorizon: horizonYears,
+  };
+}
+
+/** Working for Home's Mortgage card ("Mortgage balance"). */
+export function buildMortgageBalanceWorking(
+  snapshot: Pick<PortfolioSnapshot, "getAccountsByCategory" | "getTotalMortgageBalance">,
+): FigureWorking | null {
+  const mortgages = snapshot.getAccountsByCategory("mortgages");
+  const total = snapshot.getTotalMortgageBalance();
+  if (mortgages.length === 0 || total <= 0) return null;
+  const parts: FigureWorkingPart[] = mortgages.map((m) => ({
+    labelKey: m.id,
+    label: m.name,
+    sign: "+",
+    amount: m.nominalBalance,
+  }));
+  const hasJoint = mortgages.some((m) => m.sharePercent < 100);
+  return {
+    kind: "sum",
+    figureLabel: "mortgage balance",
+    parts,
+    total,
+    resultLabel: "owed on your mortgages",
+    notes: hasJoint ? ["Joint accounts count your share only."] : undefined,
   };
 }

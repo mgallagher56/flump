@@ -1,10 +1,21 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
+import { breathingRoomPhrase } from "../../breathing-room-wording.js";
+import {
+  type FigureWorking,
+  type FigureWorkingPart,
+  formatWorkingPounds,
+} from "../../figure-working.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
-import { figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
-import type { Figure } from "../figure.js";
+import { type Figure, figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
 import { selectBudgetTotals } from "./budget-totals.js";
-import { essentialCommitments } from "./commitments.js";
-import type { EssentialCommitments } from "./commitments.js";
+import { type EssentialCommitments, essentialCommitments } from "./commitments.js";
+import { ESTIMATED_MINIMUMS_NOTE } from "./safe-to-spend.js";
+
+export interface MonthsOfCoverWorkings {
+  months: FigureWorking;
+  liquidCash: FigureWorking;
+  monthlyEssentials: FigureWorking;
+}
 
 export interface MonthsOfCover {
   /** Liquid cash over monthly essential commitments, to one decimal place. */
@@ -17,7 +28,11 @@ export interface MonthsOfCover {
    */
   monthlyEssentials: number;
   commitments: EssentialCommitments;
+  workings: MonthsOfCoverWorkings;
 }
+
+const LIQUID_CASH_NOTE =
+  "Current and savings accounts count at your share. Investments, pensions and overdrawn accounts are left out.";
 
 /**
  * The one place the ratio is worked out and rounded (one decimal place). The saved figure and any
@@ -25,9 +40,7 @@ export interface MonthsOfCover {
  * saved figure. Returns null when there is nothing to pay each month: never infinity.
  */
 export function monthsOfCoverFor(moneyToDrawOn: number, monthlyEssentials: number): number | null {
-  if (!(monthlyEssentials > 0)) {
-    return null;
-  }
+  if (!(monthlyEssentials > 0)) return null;
   return Math.round((Math.max(0, moneyToDrawOn) / monthlyEssentials) * 10) / 10;
 }
 
@@ -36,29 +49,100 @@ export function monthsOfCoverFor(moneyToDrawOn: number, monthlyEssentials: numbe
  * commitments if income stopped. Saved data only: no account preference, no scenario inputs.
  */
 export function selectMonthsOfCover(
-  budget: ReadonlyArray<BudgetEntryItem>,
+  budget: readonly BudgetEntryItem[],
   snapshot: PortfolioSnapshot,
 ): Figure<MonthsOfCover> {
   // Income plays no part in months of cover, so a take-home line that is Not set does not make it
   // unknown. A Not set housing line still does: housing is an essential.
   const totals = selectBudgetTotals(budget.filter((row) => !(row.notSet && row.isIncome)));
-  if (!isFigureKnown(totals)) {
-    return figureUnknown(["budget"], "not-set");
-  }
+  if (!isFigureKnown(totals)) return figureUnknown(["budget"], "not-set");
   // No essential spending entered (or only £0 suggestions): unknown, never "infinite". The same
   // rule as safe to spend, so the two figures are known or unknown together.
-  if (!totals.value.hasEssentials) {
-    return figureUnknown(["budgetEssentials"], "not-set");
-  }
+  if (!totals.value.hasEssentials) return figureUnknown(["budgetEssentials"], "not-set");
   const commitments = essentialCommitments(budget, snapshot);
   const liquidCash = snapshot.getTotalLiquidCash();
   // An essential savings row is a saving the person would keep paying, so it is covered too.
   const monthlyEssentials =
     Math.round((commitments.total + commitments.essentialSavings) * 100) / 100;
+  const months = monthsOfCoverFor(liquidCash, monthlyEssentials) ?? 0;
+
+  const liquidParts: FigureWorkingPart[] = snapshot
+    .getResolvedAccounts()
+    .filter((a) => (a.category === "cash" || a.category === "savings") && a.nominalBalance > 0)
+    .map((a) => ({
+      labelKey: a.id,
+      label: a.name,
+      sign: "+",
+      amount: a.nominalBalance,
+    }));
+
+  const essParts: FigureWorkingPart[] = [];
+  if (commitments.essentialsExcludingDebt > 0) {
+    essParts.push({
+      labelKey: "essentials",
+      label: "essential bills",
+      sign: "+",
+      amount: commitments.essentialsExcludingDebt,
+    });
+  }
+  if (commitments.debtCommitment > 0) {
+    essParts.push({
+      labelKey: "debt",
+      label: "debt minimum payments",
+      sign: "+",
+      amount: commitments.debtCommitment,
+    });
+  }
+  if (commitments.essentialSavings > 0) {
+    essParts.push({
+      labelKey: "essentialSavings",
+      label: "essential savings",
+      sign: "+",
+      amount: commitments.essentialSavings,
+    });
+  }
+
+  const essNotes: string[] = [];
+  if (commitments.minimumsEstimated && commitments.debtCommitment === commitments.accountMinimums) {
+    essNotes.push(ESTIMATED_MINIMUMS_NOTE);
+  }
+  if (
+    commitments.debtCommitment > 0 &&
+    commitments.debtCommitment === commitments.accountMinimums &&
+    commitments.budgetDebtPayments > 0
+  ) {
+    essNotes.push("Debt minimums count once between your budget and debt accounts.");
+  }
+
   return figureKnown<MonthsOfCover>({
-    months: monthsOfCoverFor(liquidCash, monthlyEssentials) ?? 0,
+    months,
     liquidCash,
     monthlyEssentials,
     commitments,
+    workings: {
+      months: {
+        kind: "formula",
+        figureLabel: "breathing room",
+        sentence: `${formatWorkingPounds(liquidCash)} savings divided by ${formatWorkingPounds(monthlyEssentials)} essential spending a month = ${breathingRoomPhrase(months)}.`,
+        total: months,
+        notes: [LIQUID_CASH_NOTE],
+      },
+      liquidCash: {
+        kind: "sum",
+        figureLabel: "your savings",
+        parts: liquidParts,
+        total: liquidCash,
+        resultLabel: "to draw on",
+        notes: [LIQUID_CASH_NOTE],
+      },
+      monthlyEssentials: {
+        kind: "sum",
+        figureLabel: "essential spending each month",
+        parts: essParts,
+        total: monthlyEssentials,
+        resultLabel: "in essential spending each month",
+        notes: essNotes.length > 0 ? essNotes : undefined,
+      },
+    },
   });
 }

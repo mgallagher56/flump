@@ -1,54 +1,54 @@
 import type { BudgetEntryItem } from "../ai-context-pack.js";
+import type { FigureWorking } from "../figure-working.js";
+import { buildMortgageBalanceWorking } from "../mortgage.js";
 import { netWorthBasisFromProfile } from "../net-worth-basis.js";
-import { PortfolioSnapshot } from "../portfolio.js";
-import type { RawAccount, RawAccountDetail } from "../portfolio.js";
+import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "../portfolio.js";
 import type { UserProfileData } from "../profile.js";
 import type { TaxRecord } from "../tax-calculator.js";
 import type { UkTaxYear } from "../types.js";
+import { selectPensionPotsTotal } from "../workplace-pension.js";
 import { selectBudgetFigures } from "./budget-figures.js";
-import { budgetEntryFromRow } from "./budget-rows.js";
-import type { BudgetRowLike } from "./budget-rows.js";
+import { type BudgetRowLike, budgetEntryFromRow } from "./budget-rows.js";
 import type { Figure } from "./figure.js";
-import { profileFactsFromProfile } from "./input.js";
-import type { FinancialPictureInput } from "./input.js";
+import { type FinancialPictureInput, profileFactsFromProfile } from "./input.js";
 
 export { type BudgetRowLike, budgetEntryFromRow };
 
-import { findBudgetAccountLinkOffers } from "./selectors/account-link-offers.js";
-import type { BudgetAccountLinkOffer } from "./selectors/account-link-offers.js";
-import type { BudgetTotals } from "./selectors/budget-totals.js";
-import { selectDebtSummary } from "./selectors/debt-summary.js";
-import type { DebtSummary } from "./selectors/debt-summary.js";
-import { selectEstimatedTaxDue } from "./selectors/estimated-tax-due.js";
-import type { EstimatedTaxDue } from "./selectors/estimated-tax-due.js";
 import {
+  type BudgetAccountLinkOffer,
+  findBudgetAccountLinkOffers,
+} from "./selectors/account-link-offers.js";
+import type { BudgetTotals } from "./selectors/budget-totals.js";
+import { type DebtSummary, selectDebtSummary } from "./selectors/debt-summary.js";
+import { type EstimatedTaxDue, selectEstimatedTaxDue } from "./selectors/estimated-tax-due.js";
+import {
+  type AccountFixedRateEnd,
+  type HousingCost,
+  type HousingPayment,
   selectFixedRateEnds,
   selectHousingCost,
   selectHousingPayment,
 } from "./selectors/housing-cost.js";
-import type { AccountFixedRateEnd, HousingCost, HousingPayment } from "./selectors/housing-cost.js";
-import { selectHousingRoom } from "./selectors/housing-room.js";
-import type { HousingRoom } from "./selectors/housing-room.js";
-import { selectIsaAllowanceUsed } from "./selectors/isa-allowance-used.js";
-import { withLinkedBudgetRows } from "./selectors/linked-budget-rows.js";
-import type { BudgetLinkOffer, LinkedBudgetRows } from "./selectors/linked-budget-rows.js";
-import { selectLoanToValue } from "./selectors/loan-to-value.js";
-import type { LoanToValue } from "./selectors/loan-to-value.js";
-import { selectMonthsOfCover } from "./selectors/months-of-cover.js";
-import type { MonthsOfCover } from "./selectors/months-of-cover.js";
+import { type HousingRoom, selectHousingRoom } from "./selectors/housing-room.js";
+import { selectIsaAllowanceDetails } from "./selectors/isa-allowance-used.js";
+import {
+  type BudgetLinkOffer,
+  type LinkedBudgetRows,
+  withLinkedBudgetRows,
+} from "./selectors/linked-budget-rows.js";
+import { type LoanToValue, selectLoanToValue } from "./selectors/loan-to-value.js";
+import { type MonthsOfCover, selectMonthsOfCover } from "./selectors/months-of-cover.js";
 import { selectPensionContributionMonthly } from "./selectors/pension-contribution.js";
 import {
+  type DebtTotals,
+  type NetWorthTotals,
   selectConsumerDebtTotal,
   selectDebtTotals,
   selectNetWorth,
 } from "./selectors/portfolio-totals.js";
-import type { DebtTotals, NetWorthTotals } from "./selectors/portfolio-totals.js";
-import { selectSafeToSpend } from "./selectors/safe-to-spend.js";
-import type { SafeToSpend } from "./selectors/safe-to-spend.js";
-import { selectSavingsTotals } from "./selectors/savings-totals.js";
-import type { SavingsTotals } from "./selectors/savings-totals.js";
-import { selectTakeHome } from "./selectors/take-home.js";
-import type { TakeHome } from "./selectors/take-home.js";
+import { type SafeToSpend, selectSafeToSpend } from "./selectors/safe-to-spend.js";
+import { type SavingsTotals, selectSavingsTotals } from "./selectors/savings-totals.js";
+import { selectTakeHome, type TakeHome } from "./selectors/take-home.js";
 
 /**
  * The derived figures every page, loader and MCP resource shows. Built once per request from
@@ -60,19 +60,19 @@ export interface FinancialPicture {
    * The budget rows every budget figure counts: the saved rows with the linked take-home and
    * housing rows in place (owner items 7 and 33b). Pages list these, so a row and its figures agree.
    */
-  budgetRows: Array<BudgetEntryItem>;
+  budgetRows: BudgetEntryItem[];
   /** Saved rows a linked row stands in for: kept in storage, counted nowhere. */
-  shadowedBudgetRowIds: Array<string>;
+  shadowedBudgetRowIds: string[];
   /**
    * Links the budget page offers instead of making them: the person picks the row the take-home
    * pay or the saved housing payment replaces.
    */
-  budgetLinkOffers: Array<BudgetLinkOffer>;
+  budgetLinkOffers: BudgetLinkOffer[];
   /**
    * Rows that look like a copy of one account's monthly saving or payment: the budget page offers
    * a one-tap "link this line" for each, and links nothing on its own (audit slice 5).
    */
-  budgetAccountLinkOffers: Array<BudgetAccountLinkOffer>;
+  budgetAccountLinkOffers: BudgetAccountLinkOffer[];
   /**
    * The monthly housing payment the budget's linked housing line reads (the person's own cost),
    * or null when it is not saved. The setup wizard resolves its pending rows with it.
@@ -88,7 +88,7 @@ export interface FinancialPicture {
   /** Monthly room before housing: take-home less non-housing essentials and debt payments (E39). */
   housingRoom: Figure<HousingRoom>;
   /** Mortgage accounts with a stored fix-end date, as of the build date (E32). */
-  fixedRateEnds: Array<AccountFixedRateEnd>;
+  fixedRateEnds: AccountFixedRateEnd[];
   /** Mortgage balance over the home value net worth counts (E16 PR 3). */
   loanToValue: Figure<LoanToValue>;
   /** Self assessment estimate on income outside PAYE, current tax year (C-11). */
@@ -104,6 +104,14 @@ export interface FinancialPicture {
   consumerDebtTotal: number | null;
   /** ISA allowance used this tax year (an estimate from monthly saving), or null. */
   isaAllowanceUsed: number | null;
+  /** Explained-figure working for the ISA allowance used figure. */
+  isaAllowanceWorking: FigureWorking;
+  /** Explained-figure working for total pension pots. */
+  pensionPotsWorking: FigureWorking;
+  /** Explained-figure working for mortgage balance, or null without a mortgage balance. */
+  mortgageBalanceWorking: FigureWorking | null;
+  /** Explained-figure working for Home and Debt "What you owe", or null at £0. */
+  consumerDebtWorking: FigureWorking | null;
   /** Estimated employee pension contribution a month from salary and percentage, or null. */
   pensionContributionMonthly: number | null;
 }
@@ -126,6 +134,9 @@ export function buildFinancialPicture(
   const budget = linked.rows;
   const safeToSpend = selectSafeToSpend(takeHome, budget, snapshot);
   const asOf = opts.asOf ?? new Date();
+  const debt = selectDebtTotals(snapshot);
+  const isa = selectIsaAllowanceDetails(input.accounts, asOf);
+  const pensionPots = selectPensionPotsTotal(snapshot);
   return {
     takeHome,
     budgetRows: budget,
@@ -137,7 +148,7 @@ export function buildFinancialPicture(
     safeToSpend,
     monthsOfCover: selectMonthsOfCover(budget, snapshot),
     netWorth: selectNetWorth(snapshot, input.netWorthBasis),
-    debt: selectDebtTotals(snapshot),
+    debt,
     housingCost: selectHousingCost(input.profile, takeHome, snapshot, input.accounts, input.budget),
     housingRoom: selectHousingRoom(
       { takeHome, budgetRows: budget, safeToSpend, housingPayment },
@@ -152,7 +163,11 @@ export function buildFinancialPicture(
     savings: selectSavingsTotals(snapshot),
     debtSummary: selectDebtSummary(snapshot, asOf),
     consumerDebtTotal: selectConsumerDebtTotal(snapshot),
-    isaAllowanceUsed: selectIsaAllowanceUsed(input.accounts, asOf),
+    consumerDebtWorking: debt.consumerDebtWorking,
+    isaAllowanceUsed: isa.used,
+    isaAllowanceWorking: isa.working,
+    pensionPotsWorking: pensionPots.working,
+    mortgageBalanceWorking: buildMortgageBalanceWorking(snapshot),
     pensionContributionMonthly: selectPensionContributionMonthly(input.profile),
   };
 }
@@ -177,10 +192,10 @@ export function linkedBudgetRowsFor(
 
 export interface FinancialPictureRows {
   profile?: Partial<UserProfileData> | null;
-  accounts?: ReadonlyArray<RawAccount> | null;
-  accountDetails?: ReadonlyArray<RawAccountDetail> | null;
-  budgetEntries?: ReadonlyArray<BudgetRowLike> | null;
-  taxRecords?: ReadonlyArray<TaxRecord> | null;
+  accounts?: readonly RawAccount[] | null;
+  accountDetails?: readonly RawAccountDetail[] | null;
+  budgetEntries?: readonly BudgetRowLike[] | null;
+  taxRecords?: readonly TaxRecord[] | null;
 }
 
 /**

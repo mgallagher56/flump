@@ -38,6 +38,7 @@ describe("selectSavingsTotals", () => {
       monthlyContributions: 350,
       accountCount: 2,
       weightedRate: 1.78,
+      working: expect.objectContaining({ figureLabel: "total savings", total: 9000 }),
     });
   });
 
@@ -47,7 +48,13 @@ describe("selectSavingsTotals", () => {
       selectSavingsTotals(
         new PortfolioSnapshot([{ id: "s", name: "Saver", type: "Saving", balance: 0 }]),
       ),
-    ).toEqual({ balance: 0, monthlyContributions: 0, accountCount: 1, weightedRate: null });
+    ).toEqual({
+      balance: 0,
+      monthlyContributions: 0,
+      accountCount: 1,
+      weightedRate: null,
+      working: expect.objectContaining({ figureLabel: "total savings", total: 0 }),
+    });
   });
 
   it("has no rate (null, not 0%) when the only account has no saved rate", () => {
@@ -90,6 +97,7 @@ describe("selectSavingsTotals", () => {
       monthlyContributions: 0,
       accountCount: 0,
       weightedRate: null,
+      working: expect.objectContaining({ figureLabel: "total savings", total: 0 }),
     });
   });
 });

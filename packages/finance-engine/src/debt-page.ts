@@ -1,12 +1,15 @@
-import { selectBudgetPageFromRows } from "./budget-page.js";
-import type { BudgetPageRows } from "./budget-page.js";
-import { compareAvalancheAndSnowball } from "./debt-payoff.js";
-import { isFigureKnown } from "./picture/figure.js";
-import type { Figure } from "./picture/figure.js";
+import { type BudgetPageRows, selectBudgetPageFromRows } from "./budget-page.js";
+import {
+  buildDebtFreeDateWorking,
+  buildDebtMinimumsWorking,
+  buildDebtTotalWorking,
+  compareAvalancheAndSnowball,
+} from "./debt-payoff.js";
+import type { FigureWorking } from "./figure-working.js";
+import { type Figure, isFigureKnown } from "./picture/figure.js";
 import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
 import { selectConsumerDebtTotal, selectDebtTotals } from "./picture/selectors/portfolio-totals.js";
-import { PortfolioSnapshot } from "./portfolio.js";
-import type { RawAccount, RawAccountDetail } from "./portfolio.js";
+import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
 import type {
   AvalancheVsSnowballComparison,
   DebtItem,
@@ -37,15 +40,13 @@ export interface DebtPageDebt extends DebtItem {
  * joint debt is edited and saved whole (SD-7).
  */
 export function debtPageDebts(
-  accounts: ReadonlyArray<RawAccount> | null | undefined,
-  details: ReadonlyArray<RawAccountDetail> | null | undefined,
-): Array<DebtPageDebt> {
+  accounts: readonly RawAccount[] | null | undefined,
+  details: readonly RawAccountDetail[] | null | undefined,
+): DebtPageDebt[] {
   const rows = accounts ?? [];
   return new PortfolioSnapshot([...rows], [...(details ?? [])]).toDebtItems().map((item) => {
     const saved = rows.find((a) => String(a.id) === item.id);
-    if (!saved) {
-      return item;
-    }
+    if (!saved) return item;
     const stored = Number(saved.monthlyContribution);
     const wholeBalance = Math.abs(Number(saved.balance));
     return {
@@ -74,7 +75,7 @@ export interface DebtPageFigures {
   /** The saved minimum payments, added up. */
   monthlyMinimumTotal: number;
   /** Debts with no saved APR, in list order: the prompt counts them and opens the first. */
-  missingAprIds: Array<string>;
+  missingAprIds: string[];
   /** Any APR missing: an unset APR is modelled as 0%, which would invent dates and savings. */
   aprUnknown: boolean;
   /** Any minimum payment an estimate rather than a stored figure. */
@@ -86,13 +87,29 @@ export interface DebtPageFigures {
   /** False when the minimum payments never clear the debts. */
   payoffAchievable: boolean;
   /** Debts charged the assumed rate after a 0% deal ends in that schedule. */
-  promoRevertAssumed: Array<PromoRevertAssumption>;
+  promoRevertAssumed: PromoRevertAssumption[];
+  /** Explained-figure workings built from the same debt calculation. */
+  workings: {
+    totalDebt: FigureWorking;
+    debtFreeDate: FigureWorking;
+    monthlyMinimumTotal: FigureWorking;
+  };
 }
 
 /** The inputs `selectDebtPage` reads: the page's debts and the saved account rows. */
 export interface DebtPageInput {
-  debts: ReadonlyArray<DebtItem>;
-  accounts: ReadonlyArray<{ type?: unknown; balance?: unknown }> | null | undefined;
+  debts: readonly DebtItem[];
+  accounts:
+    | readonly {
+        id?: unknown;
+        name?: unknown;
+        type?: unknown;
+        balance?: unknown;
+        ownership?: unknown;
+        sharePercent?: unknown;
+      }[]
+    | null
+    | undefined;
   /** The picture's consumer debt (cards, loans and overdrawn current accounts), when known. */
   totalDebt?: number | null;
 }
@@ -101,21 +118,42 @@ export function selectDebtPage({ debts, accounts, totalDebt }: DebtPageInput): D
   const payoffBalance = debts.reduce((sum, d) => sum + Math.abs(d.balance ?? 0), 0);
   const missingAprIds = debts.filter((d) => d.aprKnown === false).map((d) => d.id);
   const saved = compareAvalancheAndSnowball([...debts], 0).minimumOnly;
+  const resolvedTotalDebt = Math.abs(totalDebt ?? payoffBalance);
+  const monthlyMinimumTotal = debts.reduce((sum, d) => sum + (d.minimumPayment ?? 0), 0);
+  const minimumEstimated = debts.some((d) => d.minimumPaymentEstimated === true);
+  const payoffAchievable = saved.payoffAchievable !== false;
+  const promoRevertAssumed = saved.promoRevertAssumed ?? [];
+
   return {
     hasDebts: debts.length > 0,
     debtCount: debts.length,
     payoffBalance,
-    totalDebt: Math.abs(totalDebt ?? payoffBalance),
-    monthlyMinimumTotal: debts.reduce((sum, d) => sum + (d.minimumPayment ?? 0), 0),
+    totalDebt: resolvedTotalDebt,
+    monthlyMinimumTotal,
     missingAprIds,
     aprUnknown: missingAprIds.length > 0,
-    minimumEstimated: debts.some((d) => d.minimumPaymentEstimated === true),
+    minimumEstimated,
     overdrawnCurrentCount: Array.isArray(accounts)
       ? accounts.filter((a) => a?.type === "Current" && Number(a.balance) < 0).length
       : 0,
     debtFreeDate: saved.debtFreeDate,
-    payoffAchievable: saved.payoffAchievable !== false,
-    promoRevertAssumed: saved.promoRevertAssumed ?? [],
+    payoffAchievable,
+    promoRevertAssumed,
+    workings: {
+      totalDebt: buildDebtTotalWorking({ debts, accounts, totalDebt: resolvedTotalDebt }),
+      debtFreeDate: buildDebtFreeDateWorking({
+        payoffAchievable,
+        debtFreeDate: saved.debtFreeDate,
+        monthlyMinimumTotal,
+        promoRevertAssumed: promoRevertAssumed.length > 0,
+        minimumEstimated,
+      }),
+      monthlyMinimumTotal: buildDebtMinimumsWorking({
+        debts,
+        monthlyMinimumTotal,
+        minimumEstimated,
+      }),
+    },
   };
 }
 
@@ -168,9 +206,7 @@ export function debtScenarioOutcome(input: {
 export const formatPayoffDuration = (totalMonths: number): string => {
   const months = Math.max(0, Math.round(Number.isFinite(totalMonths) ? totalMonths : 0));
   const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
-  if (months < 24) {
-    return plural(months, "month");
-  }
+  if (months < 24) return plural(months, "month");
   const years = Math.floor(months / 12);
   const rest = months % 12;
   return rest === 0 ? plural(years, "year") : `${plural(years, "year")} ${plural(rest, "month")}`;
@@ -232,9 +268,9 @@ export interface PayExtra {
   interestYearScenario: number;
   outcome: PayExtraOutcome;
   /** The chart's points, month 0 to the longer schedule (at most 360 months). */
-  rows: Array<PayExtraRow>;
+  rows: PayExtraRow[];
   /** The data table: a row every 12 months and at the end. */
-  yearRows: Array<PayExtraRow>;
+  yearRows: PayExtraRow[];
 }
 
 /** Longest chart run, so a never-paid-off minimum line does not squash the scenario line. */
@@ -244,9 +280,7 @@ const achievable = (result: PayoffResult): boolean => result.payoffAchievable !=
 
 const balanceAt = (result: PayoffResult, month: number): number | null => {
   const row = result.monthlySchedule.find((m) => m.month === month);
-  if (row) {
-    return Math.max(0, row.totalBalance);
-  }
+  if (row) return Math.max(0, row.totalBalance);
   return achievable(result) && month > result.months ? 0 : null;
 };
 
@@ -289,7 +323,7 @@ export function selectPayExtra(input: {
     : 0;
   const length = Math.min(MAX_CHART_MONTHS, Math.max(lastScenario, lastBaseline));
   const start = Math.max(0, startBalance);
-  const rows: Array<PayExtraRow> = [
+  const rows: PayExtraRow[] = [
     { month: 0, scenario: Math.round(start), minimum: Math.round(start) },
   ];
   for (let month = 1; month <= length; month += 1) {
@@ -322,7 +356,7 @@ export type DebtPageRows = BudgetPageRows;
 
 /** The Debt page from the API rows: the one call the mobile app's Debt screen makes. */
 export interface DebtPage extends DebtPageFigures {
-  debts: Array<DebtPageDebt>;
+  debts: DebtPageDebt[];
   /** What the budget leaves over each month, or null with no budget income. */
   monthlySurplus: number | null;
   monthlySurplusLeavesOut: string | null;

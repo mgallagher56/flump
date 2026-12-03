@@ -1,3 +1,4 @@
+import { type FigureWorking, formatWorkingPounds } from "../../figure-working.js";
 import { ISA_ACCOUNT_SUBTYPES } from "../../joint-share.js";
 import { getUkTaxYearRules, resolveUkTaxYear } from "../../uk-tax-year.js";
 
@@ -20,15 +21,11 @@ export function isAdultIsaAccount(
   nameOrAccount: string | IsaAllowanceAccount | null | undefined,
 ): boolean {
   if (nameOrAccount && typeof nameOrAccount === "object") {
-    if (nameOrAccount.accountSubtype) {
-      return ISA_ACCOUNT_SUBTYPES.has(nameOrAccount.accountSubtype);
-    }
+    if (nameOrAccount.accountSubtype) return ISA_ACCOUNT_SUBTYPES.has(nameOrAccount.accountSubtype);
     return isAdultIsaAccount(nameOrAccount.name);
   }
   const text = typeof nameOrAccount === "string" ? nameOrAccount : "";
-  if (/\bjunior\s+isa\b|\bjisa\b/i.test(text)) {
-    return false;
-  }
+  if (/\bjunior\s+isa\b|\bjisa\b/i.test(text)) return false;
   return /\b(?:l?isa)\b/i.test(text);
 }
 
@@ -54,6 +51,52 @@ export function isaAllowanceFor(asOf: Date = new Date()): number {
   return getUkTaxYearRules(resolveUkTaxYear(undefined, asOf)).isaAllowance;
 }
 
+const ISA_WORKING_NOTES = ["Lump sums, transfers and Junior ISAs are not counted."];
+
+/**
+ * ISA allowance used this tax year together with its working. `used` is null when no adult ISA
+ * stores a monthly saving above 0.
+ */
+export function selectIsaAllowanceDetails(
+  accounts: ReadonlyArray<IsaAllowanceAccount>,
+  today: Date = new Date(),
+): { used: number | null; working: FigureWorking } {
+  const monthly = accounts
+    .filter((acc) => isAdultIsaAccount(acc))
+    .reduce((sum, acc) => sum + (Number(acc.monthlyContribution) || 0), 0);
+  const allowance = isaAllowanceFor(today);
+  if (!(monthly > 0)) {
+    return {
+      used: null,
+      working: {
+        kind: "formula",
+        figureLabel: "paid into ISAs this tax year",
+        sentence: `No regular monthly saving is saved on your adult ISA accounts, so nothing is counted against the ${formatWorkingPounds(allowance)} annual allowance.`,
+        total: 0,
+        notes: ISA_WORKING_NOTES,
+      },
+    };
+  }
+  const months = monthsIntoTaxYear(today);
+  const raw = Math.round(monthly * months);
+  const used = Math.min(allowance, raw);
+  const monthLabel = months === 1 ? "1 month" : `${months} months`;
+  const sentence =
+    raw > allowance
+      ? `${formatWorkingPounds(monthly)} a month \u00d7 ${monthLabel} since 6 April = ${formatWorkingPounds(raw)}, capped at the ${formatWorkingPounds(allowance)} annual ISA allowance.`
+      : `${formatWorkingPounds(monthly)} a month \u00d7 ${monthLabel} since 6 April = ${formatWorkingPounds(used)} paid into adult ISAs.`;
+  return {
+    used,
+    working: {
+      kind: "formula",
+      figureLabel: "paid into ISAs this tax year",
+      sentence,
+      total: used,
+      notes: ISA_WORKING_NOTES,
+    },
+  };
+}
+
 /**
  * ISA allowance used this tax year, estimated from the monthly amount saved into adult ISA
  * accounts times the months of the tax year that have started, capped at the allowance (SD-3).
@@ -64,13 +107,7 @@ export function estimateIsaUsed(
   accounts: ReadonlyArray<IsaAllowanceAccount>,
   today: Date = new Date(),
 ): number | null {
-  const monthly = accounts
-    .filter((acc) => isAdultIsaAccount(acc))
-    .reduce((sum, acc) => sum + (Number(acc.monthlyContribution) || 0), 0);
-  if (!(monthly > 0)) {
-    return null;
-  }
-  return Math.min(isaAllowanceFor(today), Math.round(monthly * monthsIntoTaxYear(today)));
+  return selectIsaAllowanceDetails(accounts, today).used;
 }
 
 /** The picture's ISA allowance used: the same estimate the Savings page shows. */

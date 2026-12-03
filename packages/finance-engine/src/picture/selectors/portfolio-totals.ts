@@ -1,6 +1,18 @@
-import { resolveNetWorthScope } from "../../net-worth-basis.js";
-import type { NetWorthBasis, NetWorthLeftOut } from "../../net-worth-basis.js";
+import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
+import {
+  countsTowardNetWorth,
+  joinNetWorthLeftOut,
+  type NetWorthBasis,
+  type NetWorthLeftOut,
+  resolveNetWorthScope,
+} from "../../net-worth-basis.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
+
+export interface NetWorthWorkings {
+  netWorth: FigureWorking;
+  totalAssets: FigureWorking;
+  totalLiabilities: FigureWorking;
+}
 
 export interface NetWorthTotals {
   netWorth: number;
@@ -25,7 +37,9 @@ export interface NetWorthTotals {
   /** The basis these figures were computed under. */
   basis: NetWorthBasis;
   /** What the figure leaves out, in display order (see NetWorthLeftOut). */
-  leftOut: Array<NetWorthLeftOut>;
+  leftOut: NetWorthLeftOut[];
+  /** Explained-figure workings built from the same snapshot calculation. */
+  workings: NetWorthWorkings;
 }
 
 export interface DebtTotals {
@@ -36,6 +50,7 @@ export interface DebtTotals {
   debtCount: number;
   monthlyMinimums: number;
   minimumsEstimated: boolean;
+  consumerDebtWorking: FigureWorking | null;
 }
 
 /**
@@ -63,6 +78,11 @@ export function resolveSnapshotNetWorthScope(snapshot: PortfolioSnapshot, basis:
   );
 }
 
+function leftOutAccountNote(leftOut: readonly NetWorthLeftOut[]): string | null {
+  const joined = joinNetWorthLeftOut(leftOut);
+  return joined ? `Accounts you have chosen not to count (${joined}) are left out.` : null;
+}
+
 /**
  * Net worth and its parts under the user's basis, from account rows only. Never unknown: no
  * accounts is a real £0. The category parts (`property`, `studentLoans` and so on) are always the
@@ -70,10 +90,47 @@ export function resolveSnapshotNetWorthScope(snapshot: PortfolioSnapshot, basis:
  */
 export function selectNetWorth(snapshot: PortfolioSnapshot, basis: NetWorthBasis): NetWorthTotals {
   const scope = resolveSnapshotNetWorthScope(snapshot, basis);
+  const netWorth = snapshot.getTotalNetWorth(basis);
+  const totalAssets = snapshot.getTotalAssets(basis);
+  const totalLiabilities = snapshot.getTotalLiabilities(basis);
+  const resolved = snapshot.getResolvedAccounts();
+
+  const leftOutNote = leftOutAccountNote(scope.leftOut);
+  const ownAccounts = resolved.filter(
+    (a) => a.isAsset && countsTowardNetWorth(a.category, basis) && a.nominalBalance > 0,
+  );
+  const ownParts: FigureWorkingPart[] = ownAccounts.map((a) => ({
+    labelKey: a.id,
+    label: a.name,
+    sign: "+",
+    amount: a.nominalBalance,
+  }));
+  const ownHasJoint = ownAccounts.some((a) => a.sharePercent < 100);
+
+  const oweEntries = resolved
+    .filter((a) => countsTowardNetWorth(a.category, basis))
+    .map((a) => {
+      const amount =
+        a.isLiability || a.category === "studentLoans" ? a.nominalBalance : a.overdrawnAmount;
+      const label =
+        !a.isLiability && a.category !== "studentLoans" && a.overdrawnAmount > 0
+          ? `${a.name} (overdrawn)`
+          : a.name;
+      return { account: a, amount, label };
+    })
+    .filter((entry) => entry.amount !== 0);
+  const oweParts: FigureWorkingPart[] = oweEntries.map((entry) => ({
+    labelKey: entry.account.id,
+    label: entry.label,
+    sign: "+",
+    amount: entry.amount,
+  }));
+  const oweHasJoint = oweEntries.some((entry) => entry.account.sharePercent < 100);
+
   return {
-    netWorth: snapshot.getTotalNetWorth(basis),
-    totalAssets: snapshot.getTotalAssets(basis),
-    totalLiabilities: snapshot.getTotalLiabilities(basis),
+    netWorth,
+    totalAssets,
+    totalLiabilities,
     liquidCash: snapshot.getTotalLiquidCash(),
     investments: snapshot.getTotalInvestments(),
     pensions: snapshot.getTotalPensions(),
@@ -82,6 +139,72 @@ export function selectNetWorth(snapshot: PortfolioSnapshot, basis: NetWorthBasis
     studentLoans: snapshot.getTotalStudentLoans(),
     basis: scope.basis,
     leftOut: scope.leftOut,
+    workings: {
+      netWorth: {
+        kind: "sum",
+        figureLabel: "net worth",
+        parts: [
+          { labelKey: "own", label: "what you own", sign: "+", amount: totalAssets },
+          { labelKey: "owe", label: "what you owe", sign: "-", amount: totalLiabilities },
+        ],
+        total: netWorth,
+        notes: leftOutNote ? [leftOutNote] : undefined,
+      },
+      totalAssets: {
+        kind: "sum",
+        figureLabel: "total you own",
+        parts: ownParts,
+        total: totalAssets,
+        resultLabel: "you own in total",
+        notes: ownHasJoint ? ["Joint accounts count your share only."] : undefined,
+      },
+      totalLiabilities: {
+        kind: "sum",
+        figureLabel: "total you owe",
+        parts: oweParts,
+        total: totalLiabilities,
+        resultLabel: "you owe in total",
+        notes: [
+          ...(leftOutNote ? [leftOutNote] : []),
+          ...(oweHasJoint ? ["Joint accounts count your share only."] : []),
+        ],
+      },
+    },
+  };
+}
+
+/** Working for Home and Debt "What you owe" (consumer debt plus overdrawn current accounts). */
+export function buildConsumerDebtWorking(snapshot: PortfolioSnapshot): FigureWorking | null {
+  const resolved = snapshot.getResolvedAccounts();
+  const entries = resolved
+    .map((a) => {
+      if (a.category === "debt" && a.nominalBalance > 0) {
+        return { account: a, amount: a.nominalBalance, label: a.name };
+      }
+      if (a.category === "cash" && a.overdrawnAmount > 0) {
+        return { account: a, amount: a.overdrawnAmount, label: `${a.name} (overdrawn)` };
+      }
+      return null;
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+  const total = snapshot.getTotalConsumerDebt();
+  if (total <= 0 || entries.length === 0) return null;
+  const hasJoint = entries.some((entry) => entry.account.sharePercent < 100);
+  return {
+    kind: "sum",
+    figureLabel: "what you owe",
+    parts: entries.map((entry) => ({
+      labelKey: entry.account.id,
+      label: entry.label,
+      sign: "+",
+      amount: entry.amount,
+    })),
+    total,
+    resultLabel: "you owe in total",
+    notes: [
+      "Student loans and mortgages are left out.",
+      ...(hasJoint ? ["Joint accounts count your share only."] : []),
+    ],
   };
 }
 
@@ -108,5 +231,6 @@ export function selectDebtTotals(snapshot: PortfolioSnapshot): DebtTotals {
     debtCount: debts.length,
     monthlyMinimums: Math.round(debts.reduce((s, d) => s + (d.minimumPayment ?? 0), 0) * 100) / 100,
     minimumsEstimated: debts.some((d) => d.minimumPaymentEstimated === true),
+    consumerDebtWorking: buildConsumerDebtWorking(snapshot),
   };
 }

@@ -7,6 +7,18 @@
  * does every sum.
  */
 
+export {
+  FIGURE_WORKING_TITLE,
+  type FigureWorking,
+  type FigureWorkingPart,
+  type FigureWorkingSign,
+  type FigureWorkingToken,
+  type FormattedFigureWorking,
+  figureWorkingButtonLabel,
+  formatFigureWorking,
+  formatWorkingPounds,
+  sumWorkingParts,
+} from "./figure-working.js";
 export { estimateHomeEquity, type HomeEquity, type HomeProperty } from "./home-equity.js";
 export {
   type CompareMortgageRatesResult,
