@@ -290,6 +290,20 @@ describe("a home-owning household (a joint home and mortgage)", () => {
       expect(buildHouseholdPicture(swapped)).toEqual(buildHouseholdPicture(input));
     }
   });
+
+  it("names no person in a working's parts (G3)", () => {
+    const picture = buildHouseholdPicture(owning(50, 50));
+    const workings = [
+      picture.netWorth.workings.netWorth,
+      picture.netWorth.workings.totalAssets,
+      picture.netWorth.workings.totalLiabilities,
+      picture.debt.consumerDebtWorking,
+    ];
+    for (const working of workings) {
+      if (working?.kind !== "sum") continue;
+      for (const part of working.parts) expect(part.labelKey).not.toMatch(/^[ab]:/);
+    }
+  });
 });
 
 describe("links that cannot be used", () => {
