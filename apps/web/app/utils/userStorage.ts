@@ -1,4 +1,4 @@
-import { clearOnboardingSeed } from "@flump/finance-engine";
+import { clearOnboardingSeed } from "@flump/finance-engine/onboarding-seed";
 import {
   FINANCIAL_BASELINE_STORAGE_KEY,
   LEGACY_BASELINE_STORAGE_KEYS,

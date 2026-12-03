@@ -1,13 +1,13 @@
+import { clearOnboardingSeed, ONBOARDING_SEED_STORAGE_KEY } from "./onboarding-seed.js";
 import { decodeSeedPayload, encodeSeedPayload } from "./profile.js";
 import type { ProfilePersistenceAdapter } from "./profile.js";
 import { getStorageDriver, parseCookieValue } from "./storage-driver.js";
 import type { FinancialBaseline, OnboardingSeedPayload } from "./types.js";
 
+export { clearOnboardingSeed, ONBOARDING_SEED_STORAGE_KEY } from "./onboarding-seed.js";
 export { InMemoryProfileAdapter, type ProfilePersistenceAdapter } from "./profile.js";
 export * from "./session-presence.js";
 export * from "./storage-driver.js";
-
-export const ONBOARDING_SEED_STORAGE_KEY = "flump_onboarding_seed";
 /**
  * The seed carries salary, debts and savings, and the cookie is readable by script and sent with
  * every request to the host, so it lives for one hour (long enough to finish sign-up).
@@ -67,15 +67,6 @@ export function readOnboardingSeedFromHeader(cookieHeader: string | null | undef
   } catch {
     return null;
   }
-}
-
-/**
- * Safely clears the onboarding seed state from both localStorage and cookies.
- */
-export function clearOnboardingSeed(): void {
-  const driver = getStorageDriver();
-  driver.removeItem(ONBOARDING_SEED_STORAGE_KEY);
-  driver.removeCookie(ONBOARDING_SEED_STORAGE_KEY);
 }
 
 /**

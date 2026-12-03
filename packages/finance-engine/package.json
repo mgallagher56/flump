@@ -56,6 +56,11 @@
       "import": "./dist/disclaimers.js",
       "default": "./src/disclaimers.ts"
     },
+    "./onboarding-seed": {
+      "types": "./dist/onboarding-seed.d.ts",
+      "import": "./dist/onboarding-seed.js",
+      "default": "./src/onboarding-seed.ts"
+    },
     "./session-presence": {
       "types": "./dist/session-presence.d.ts",
       "import": "./dist/session-presence.js",
