@@ -188,10 +188,9 @@ export function homeStripBudget(input: {
     hasIncome: budget.value.hasIncome,
     hasSpending: budgetHasSpending(budget.value, input.savedRows),
     leavesOut: budgetLeavesOut(budget),
-    surplusWorking:
-      budget.value.surplus < 0
-        ? (budget.value.workings?.shortfall ?? null)
-        : (budget.value.workings?.surplus ?? null),
+    // The card shows the signed figure (−£200 under "Short each month"), so the working is the
+    // signed one that ends on the same figure, never the shortfall's positive £200.
+    surplusWorking: budget.value.workings?.surplus ?? null,
     incomeWorking: budget.value.workings?.income ?? null,
   };
 }

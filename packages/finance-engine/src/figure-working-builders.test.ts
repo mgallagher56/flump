@@ -1189,10 +1189,16 @@ describe("all FigureWorking builders beside real engine functions", () => {
     });
     expect(shortStrip.first.kind).toBe("short");
     if (shortStrip.first.kind === "short") {
-      const shortStripFmt = expectSumMatches(shortStrip.first.working, 1000);
+      // F2: Home's card shows the signed figure (−£1,000 under "Short each month"), so its
+      // working is the signed one and ends on the same −£1,000.
+      expect(shortStrip.first.figure).toBe(-1000);
+      const shortStripFmt = expectSumMatches(shortStrip.first.working, -1000);
       expect(shortStripFmt.text).toBe(
-        "£2,000 going out \u2212 £1,000 money in = £1,000 short each month. Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
+        "£1,000 money in \u2212 £2,000 going out = \u2212£1,000 each month. Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
       );
+      expect(
+        formatFigureWorking(shortStrip.first.working ?? ({} as FigureWorking)).buttonLabel,
+      ).toBe("How short each month is worked out");
     }
 
     const hb = homeStripBudget({
