@@ -1,6 +1,7 @@
 import { sva } from "@repo/ui/styled-system/css";
 
 const WIDE_ONBOARDING = "@media (min-width: 70rem)";
+const NARROW_PHONE = "@media (max-width: 22.5rem)";
 
 const stepEnterAnimation = {
   "&[data-step-enter]": {
@@ -20,6 +21,7 @@ export const onboardingFlowRecipe = sva({
   slots: [
     "page",
     "artPanel",
+    "artOrbs",
     "orb1",
     "orb2",
     "orb3",
@@ -45,7 +47,7 @@ export const onboardingFlowRecipe = sva({
       },
       backgroundColor: "surface.canvas",
       backgroundImage:
-        "radial-gradient(1200px 520px at 20% -120px, color-mix(in oklab, var(--colors-primary) 10%, transparent), transparent 70%)",
+        "radial-gradient(1200px 520px at 20% -120px, color-mix(in oklab, token(colors.primary) 10%, transparent), transparent 70%)",
       backgroundRepeat: "no-repeat",
       color: "text.primary",
       display: "flex",
@@ -74,11 +76,15 @@ export const onboardingFlowRecipe = sva({
       padding: "4",
       marginBottom: "3",
       borderRadius: "tray",
-      overflow: "hidden",
+      // Never clip the 280px document picture below 70rem (STYLE-GUIDE 8.3); orbs clip inside artOrbs.
+      overflow: "visible",
       pointerEvents: "none",
-      backgroundColor: "color-mix(in oklab, var(--colors-surface-card) 60%, transparent)",
+      backgroundColor: "color-mix(in oklab, token(colors.surface.card) 60%, transparent)",
       backgroundImage:
-        "var(--grain-standard, none), radial-gradient(110% 110% at 10% 0%, color-mix(in oklab, var(--colors-primary) 16%, transparent), transparent 62%)",
+        "var(--grain-standard, none), radial-gradient(110% 110% at 10% 0%, color-mix(in oklab, token(colors.primary) 16%, transparent), transparent 62%)",
+      [NARROW_PHONE]: {
+        paddingInline: "0",
+      },
       [WIDE_ONBOARDING]: {
         position: "sticky",
         top: "12",
@@ -86,7 +92,7 @@ export const onboardingFlowRecipe = sva({
         maxWidth: "none",
         height: "560px",
         padding: "0",
-        marginTop: "132px",
+        marginTop: "32",
         marginBottom: "0",
         overflow: "visible",
         boxShadow: "depth",
@@ -98,6 +104,16 @@ export const onboardingFlowRecipe = sva({
         borderColor: "CanvasText",
       },
       _print: { backgroundImage: "none" },
+    },
+    artOrbs: {
+      position: "absolute",
+      inset: "0",
+      borderRadius: "inherit",
+      overflow: "hidden",
+      pointerEvents: "none",
+      [WIDE_ONBOARDING]: { overflow: "visible" },
+      _highContrast: { display: "none" },
+      _print: { display: "none" },
     },
     orb1: {
       position: "absolute",
@@ -161,6 +177,10 @@ export const onboardingFlowRecipe = sva({
       width: "min(280px, 100%)",
       marginLeft: "auto",
       rotate: "-2deg",
+      [NARROW_PHONE]: {
+        width: "280px",
+        marginInline: "auto",
+      },
       [WIDE_ONBOARDING]: {
         position: "absolute",
         left: "50%",
@@ -177,15 +197,10 @@ export const onboardingFlowRecipe = sva({
       display: "flex",
       flexDirection: "column",
       gap: "5",
-      "& header h1": {
-        textStyle: { base: "heading.sm", md: "display" },
-      },
-      "& header h1 + p": {
-        textStyle: "body.md",
-      },
     },
     progressCard: {
-      padding: "14px 16px",
+      py: "3.5",
+      px: "4",
       marginBlock: "1 2",
     },
     alert: {
@@ -206,9 +221,6 @@ export const onboardingFlowRecipe = sva({
       flexDirection: "column",
       gap: "5",
       padding: { base: "5", md: "9" },
-      '& [data-testid^="onboarding-step-"] h2': {
-        textStyle: { base: "heading.lg", md: "heading.xl" },
-      },
     },
     stepStage: {
       display: "flex",

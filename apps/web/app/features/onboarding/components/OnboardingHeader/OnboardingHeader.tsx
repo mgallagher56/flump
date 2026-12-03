@@ -8,14 +8,17 @@ export interface OnboardingHeaderProps {
   onSaveAndExit?: () => void;
   /** True while "Save and exit" is saving. */
   isSaving?: boolean;
+  /** `page` sets the page-title display size from md up while staying >= step headings on phones. */
+  size?: "compact" | "page";
 }
 
 /** The focused setup shell's header: logo, title and "Save and exit". No app navigation. */
 export const OnboardingHeader: FC<OnboardingHeaderProps> = ({
   onSaveAndExit,
   isSaving = false,
+  size = "compact",
 }) => {
-  const classes = onboardingHeaderRecipe();
+  const classes = onboardingHeaderRecipe({ size });
   return (
     <header className={classes.root}>
       <HomeLogo renderLink={renderHomeLogoLink} />

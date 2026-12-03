@@ -1,7 +1,7 @@
 import { sva } from "@repo/ui/styled-system/css";
 
 export const stepFrameRecipe = sva({
-  slots: ["root", "heading", "fields", "actions", "skip"],
+  slots: ["root", "heading", "title", "fields", "actions", "skip"],
   base: {
     root: { display: "flex", flexDirection: "column", gap: "5" },
     heading: {
@@ -17,6 +17,7 @@ export const stepFrameRecipe = sva({
         borderRadius: "sm",
       },
     },
+    title: { textStyle: { base: "heading.md", md: "heading.xl" } },
     fields: { display: "flex", flexDirection: "column", gap: "5" },
     actions: {
       display: "flex",

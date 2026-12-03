@@ -19,4 +19,18 @@ export const onboardingHeaderRecipe = sva({
     lead: { display: { base: "none", sm: "block" } },
     exit: { flex: "none", alignSelf: "center" },
   },
+  variants: {
+    size: {
+      compact: {},
+      page: {
+        // Keeps h1 >= step h2 at every breakpoint and uses pageTitle (never marketing display).
+        title: {
+          textStyle: { base: "heading.md", sm: "heading.lg", md: "pageTitle" },
+          whiteSpace: { base: "nowrap", md: "normal" },
+        },
+        lead: { textStyle: "body.md" },
+      },
+    },
+  },
+  defaultVariants: { size: "compact" },
 });
