@@ -318,7 +318,7 @@ describe("contrast matrix on the generated native theme", () => {
 //   cardTranslucent = surface.card 60% (art panel)        -> rgba(248, 252, 250, 0.6) / rgba(29, 33, 40, 0.6)
 //   durations.step = slow 320ms x 0.875 = 280ms
 describe("W3 onboarding wash, translucent card and step duration", () => {
-  const expected: Record<string, { light: string; dark: string; mix: [string, string, number] }> = {
+  const expected = {
     "surface.wash.soft": {
       light: "rgba(11, 107, 93, 0.1)",
       dark: "rgba(111, 208, 186, 0.1)",
@@ -339,7 +339,7 @@ describe("W3 onboarding wash, translucent card and step duration", () => {
       dark: "rgba(29, 33, 40, 0.6)",
       mix: ["#f8fcfa", "#1d2128", 60],
     },
-  };
+  } satisfies Record<string, { light: string; dark: string; mix: [string, string, number] }>;
 
   it("keeps the exact colour each color-mix gave, in both themes", () => {
     for (const [key, { light, dark, mix }] of Object.entries(expected)) {

@@ -97,9 +97,9 @@ export const FirstTimeForcedColours: Story = {
     await FirstTime.play?.(context);
     const forced = window.matchMedia("(forced-colors: active)").matches;
     const welcome = within(context.canvasElement).getByTestId("terms-welcome-panel");
-    const orbs = welcome.querySelector("[data-orb-tone]")?.parentElement as HTMLElement | null;
+    const orbs = welcome.querySelector("[data-orb-tone]")?.parentElement;
     await expect(orbs).not.toBeNull();
-    await expect(getComputedStyle(orbs as HTMLElement).display === "none").toBe(forced);
+    await expect(getComputedStyle(orbs).display === "none").toBe(forced);
   },
 };
 
