@@ -163,7 +163,7 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
         <div class="editorial-copy">
           <h3 class="sub-title">Live materials on the website</h3>
           <p class="prose">
-            Marketing pages add slow ambient depth and pointer light around glass materials. None of these movements appear inside the apps or over personal figures.
+            Marketing pages add slow ambient depth and pointer light around glass materials. Inside the apps, only Home's section cards and monthly check-in card add a subtle hovering pointer light over grained surfaces, with no tilt, blur or movement.
           </p>
         </div>
 
@@ -214,7 +214,7 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
             <div class="motion-demo-body">
               <strong class="card-title">Tilt and light hover</strong>
               <figcaption class="swatch-note">
-                Pointer light and up to six degrees of tilt on hover, used on marketing tiles and never on cards holding personal figures.
+                Pointer light and up to six degrees of tilt on hover, used on marketing tiles. Inside the apps, Home's section cards and check-in row take the pointer light alone without tilt or movement.
               </figcaption>
             </div>
           </figure>
