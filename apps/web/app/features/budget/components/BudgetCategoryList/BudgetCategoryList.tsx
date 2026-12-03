@@ -1,10 +1,8 @@
-import { rankBudgetCategories } from "@flump/finance-engine";
-import type { BudgetCategoryRank } from "@flump/finance-engine";
-import { Button, Card, Icon, Money, PageSection, VisuallyHidden } from "@repo/ui";
+import { type BudgetCategoryRank, rankBudgetCategories } from "@flump/finance-engine";
+import { Button, Card, Icon, IconTile, Money, PageSection, VisuallyHidden } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { ArrowRight, ChartPie, ChevronDown, Pencil, Plus } from "lucide-react";
-import { useMemo } from "react";
-import type { FC, ReactNode } from "react";
+import { type FC, type ReactNode, useMemo } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
 import type { BudgetEntry } from "~/types/budget";
 import { CATEGORY_LABELS } from "~/types/budget";
@@ -15,6 +13,7 @@ import {
   entriesPanel,
   listFoot,
   openRow,
+  rowAmount,
   rowEnd,
 } from "./BudgetCategoryList.styles";
 
@@ -23,15 +22,15 @@ function categorySlug(category: string): string {
   return (
     category
       .toLowerCase()
-      .replaceAll(/[^a-z0-9]+/g, "-")
-      .replaceAll(/^-|-$/g, "") || "category"
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "category"
   );
 }
 
 export interface BudgetCategoryListProps {
   /** Every category to list, in their natural order (ties keep it). */
-  categories: Array<string>;
-  entries: Array<BudgetEntry>;
+  categories: string[];
+  entries: BudgetEntry[];
   /** The category whose entries are open, if any. One at a time. */
   openCategory: string | null;
   onToggleCategory: (category: string) => void;
@@ -73,10 +72,10 @@ export { INCOME_CATEGORY } from "@flump/finance-engine";
  * The editor keeps empty categories (`keepEmpty`), at the foot in their order.
  */
 export function rankCategories(
-  categories: Array<string>,
-  entries: Array<BudgetEntry>,
+  categories: string[],
+  entries: BudgetEntry[],
   options: { keepEmpty?: boolean } = {},
-): Array<CategoryRow> {
+): CategoryRow[] {
   return rankBudgetCategories(categories, entries, options).map((row) => ({
     ...row,
     label: CATEGORY_LABELS[row.category] || row.category,
@@ -137,7 +136,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
               <span className={slots.identity}>
                 <span className={slots.text}>
                   <span className={slots.icon}>
-                    <Icon icon={categoryIcon(row.category)} size="sm" />
+                    <IconTile domain="budget" icon={categoryIcon(row.category)} size={32} />
                   </span>
                   <span className={slots.name}>
                     <span>{row.label}</span>
@@ -145,7 +144,13 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
                   </span>
                 </span>
                 <span className={rowEnd()}>
-                  {row.count > 0 ? <Money size="sm" value={row.notSet ? null : row.total} /> : null}
+                  {row.count > 0 ? (
+                    <Money
+                      className={rowAmount()}
+                      size="sm"
+                      value={row.notSet ? null : row.total}
+                    />
+                  ) : null}
                   {spoken ? <VisuallyHidden>{spoken}</VisuallyHidden> : null}
                   {end}
                 </span>
