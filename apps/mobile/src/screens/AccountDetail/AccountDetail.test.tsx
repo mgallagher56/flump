@@ -190,6 +190,22 @@ describe("AccountDetail", () => {
     ).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "No balance history yet" })).toBeOnTheScreen();
     expect(screen.queryByTestId("account-chart", { includeHiddenElements: true })).toBeNull();
+    // Web's HistorySection keeps its header and line over the empty state.
+    expect(screen.getByRole("header", { name: "Balance history" })).toBeOnTheScreen();
+    expect(screen.getByTestId("account-history-description")).toHaveTextContent(
+      "This account's balance each month, as recorded.",
+    );
+  });
+
+  it("the history section opens with web's History tile, hidden from a screen reader", async () => {
+    const h = personaHousehold(HOMEOWNER);
+    await detail(fakeApi(routes(h)), h.idOf("Residential mortgage"));
+    await screen.findByTestId("account-detail-hero");
+    expect(
+      screen.getByTestId("account-history-tile", { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("account-history-tile")).toBeNull();
+    expect(screen.getByRole("header", { name: "Balance history" })).toBeOnTheScreen();
   });
 
   it("one month: no chart yet, web's sentence, and the month", async () => {

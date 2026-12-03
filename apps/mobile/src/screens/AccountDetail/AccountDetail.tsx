@@ -7,9 +7,10 @@ import {
   describeJointShareOfWhole,
   describeJointWholeHistory,
 } from "@flump/finance-engine/accounts";
-import { type ReactNode, useContext } from "react";
+import { type ReactNode, useContext, useMemo } from "react";
 import { Linking } from "react-native";
 import { Button } from "../../components/Button";
+import { Card } from "../../components/Card";
 import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
 import { DataList } from "../../components/DataList";
@@ -18,6 +19,7 @@ import { ErrorState } from "../../components/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure";
 import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate";
 import { Screen } from "../../components/Screen";
+import { SectionHeader } from "../../components/SectionHeader";
 import { Text } from "../../components/Text";
 import { ACCOUNT_FORM, saveFailedMessage } from "../../copy/accountForms";
 import {
@@ -39,10 +41,13 @@ import { useAccountWrites } from "../../data/accountWrites";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import type { AccountDetail as Detail } from "../../features/accounts/accountsModel";
+import { HISTORY_TILE } from "../../features/accounts/accountTiles";
 import { type AccountDetailState, useAccountDetail } from "../../features/accounts/useAccountsData";
 import { ShellContext, type WebLink } from "../../navigation/shell";
+import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
+import { createStyles } from "./AccountDetail.styles";
 
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
@@ -164,15 +169,18 @@ function Body({
   const { detail } = state;
   if (!detail) {
     return (
-      <>
-        <Text testID="account-not-found">{ACCOUNT.notFound}</Text>
+      // The prototype's not-found card: the sentence and the one way back.
+      <Card variant="glass" testID="account-not-found-card">
+        <Text textStyle="heading.sm" testID="account-not-found">
+          {ACCOUNT.notFound}
+        </Text>
         <Button
           label={ACCOUNT.backToAccounts}
-          variant="secondary"
+          variant="outline"
           testID="account-back-to-accounts"
           onPress={onBackToAccounts}
         />
-      </>
+      </Card>
     );
   }
   return <Loaded detail={detail} onEdit={onEdit} onOpenOwnerPage={onOpenOwnerPage} />;
@@ -189,6 +197,8 @@ function Loaded({
 }) {
   const { account, hero, owed } = detail;
   const writes = useAccountWrites();
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   // Saved figures shown offline (E12 S7): no quick update and no Edit, since both write; the
   // notice above already says changes need a connection. Read softly: tests render no shell.
   const offline = useContext(ShellContext)?.offline ?? false;
@@ -250,24 +260,28 @@ function Loaded({
         <Button
           label={ACCOUNT_FORM.edit}
           variant="outline"
+          style={styles.action}
           testID="account-edit"
           onPress={onEdit}
         />
       )}
-      <Text accessibilityRole="header" textStyle="heading.sm">
-        {ACCOUNT.historyTitle}
-      </Text>
+      {/* Web's HistorySection: the history tile, the title and its line on the rule. */}
+      <SectionHeader
+        title={ACCOUNT.historyTitle}
+        description={
+          detail.hasMonths
+            ? (jointHistory ?? ACCOUNT.historyDescription)
+            : ACCOUNT.historyDescription
+        }
+        tile={HISTORY_TILE}
+        // A joint account's sentence is in the chart's spoken name when the chart is drawn.
+        descriptionSaidElsewhere={
+          detail.hasMonths && !!jointHistory && detail.series.length >= MIN_ACCOUNT_POINTS
+        }
+        testID="account-history"
+      />
       {detail.hasMonths ? (
         <>
-          <Text
-            textStyle="body.sm"
-            color="secondary"
-            testID="account-history-description"
-            // A joint account's sentence is in the chart's spoken name when the chart is drawn.
-            {...(jointHistory && detail.series.length >= MIN_ACCOUNT_POINTS ? SAID_BY_CHART : {})}
-          >
-            {jointHistory ?? ACCOUNT.historyDescription}
-          </Text>
           {detail.series.length >= MIN_ACCOUNT_POINTS ? (
             <>
               <ChartFigure
