@@ -2,6 +2,7 @@ import { Tabs } from "expo-router";
 import { AppHeader } from "../../../src/components/AppHeader";
 import { TabBar } from "../../../src/components/TabBar";
 import { ACCOUNTS } from "../../../src/copy/accounts";
+import { BUDGET } from "../../../src/copy/budget";
 import { TABS } from "../../../src/navigation/navItems";
 import { orbAreaFor } from "../../../src/navigation/orbArea";
 import { useTheme } from "../../../src/theme/ThemeProvider";
@@ -9,7 +10,10 @@ import { useTheme } from "../../../src/theme/ThemeProvider";
 const MORE_ROUTE = "more";
 
 /** A tab whose page title is web's own, not its tab label: "Your accounts" over the Accounts tab. */
-const PAGE_TITLES: Readonly<Partial<Record<string, string>>> = { accounts: ACCOUNTS.pageTitle };
+const PAGE_TITLES: Readonly<Partial<Record<string, string>>> = {
+  accounts: ACCOUNTS.pageTitle,
+  budget: BUDGET.title,
+};
 
 /**
  * The tab bar (E12 S4, plan 9.7): web's bottom bar tabs plus More, drawn by our own `TabBar` so
