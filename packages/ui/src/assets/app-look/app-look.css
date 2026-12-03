@@ -141,14 +141,47 @@
   }
 
   /*
-   * ---- NavDrawer: the panel in the card material (app redesign W4): rounded inner corners and the
-   * card's grain and sheen. The drawer is shared with the marketing site, so its material lives
-   * here, never in its recipe (G11). The rows are the web app's own (NavMenu, MobileNavDrawer).
+   * ---- NavDrawer (app redesign W4): the panel in the card material (rounded inner corners, the
+   * card's grain and sheen, 14px sides), the close button in the mint tint, and the footer under a
+   * full-strength rule 12px above it. The drawer is shared with the marketing site, whose script
+   * has no room for even a data attribute (its zero-budget pages), so these rules key on the
+   * drawer's own structure: the panel follows the backdrop (`#mobile-drawer-backdrop`), the close
+   * button ends the header row and the footer is the panel's second block. Each still weighs one
+   * pseudo-class or attribute and one element (0,1,1). The rows are the web app's own (NavMenu,
+   * MobileNavDrawer).
    */
-  :where([data-look="app"]) div[data-nav-drawer] {
+  :where([data-look="app"] #mobile-drawer-backdrop) + div[role="dialog"] {
+    padding-left: 14px;
+    padding-right: max(14px, env(safe-area-inset-right));
     border-top-left-radius: var(--radii-tray);
     border-bottom-left-radius: var(--radii-tray);
     background-image: var(--grain-standard, none), var(--gradients-sheen);
+  }
+  :where(
+      [data-look="app"]
+        #mobile-drawer-backdrop
+        + [role="dialog"]
+        > div:first-child
+        > div:first-child
+    )
+    > button:last-child {
+    border-color: var(--colors-primary-border);
+    background-color: var(--colors-primary-subtle);
+    color: var(--colors-primary);
+  }
+  :where(
+      [data-look="app"]
+        #mobile-drawer-backdrop
+        + [role="dialog"]
+        > div:first-child
+        > div:first-child
+    )
+    > button:last-child:hover {
+    border-color: var(--colors-primary);
+  }
+  :where([data-look="app"] #mobile-drawer-backdrop + [role="dialog"]) > div:nth-child(2) {
+    padding-top: 12px;
+    border-top-color: var(--colors-border);
   }
 
   /* ---- Card: the grain (G1; spec 2.1). Opt-in, so never on the marketing site. ---- */
@@ -370,7 +403,7 @@
       ),
     :where([data-look="app"]) header[data-top-bar],
     :where([data-look="app"] [data-top-bar] li) :is(a, button)[aria-current="page"],
-    :where([data-look="app"]) div[data-nav-drawer],
+    :where([data-look="app"] #mobile-drawer-backdrop) + div[role="dialog"],
     :where([data-look="app"]) div[data-kpi-card],
     :where([data-look="app"]) div[data-hero-figure],
     :is(div, section, article, aside, li)[data-card]:where([data-grain]) {
@@ -410,7 +443,7 @@
         [data-variant="outline"]
       ),
     :where([data-look="app"]) header[data-top-bar],
-    :where([data-look="app"]) div[data-nav-drawer],
+    :where([data-look="app"] #mobile-drawer-backdrop) + div[role="dialog"],
     :where([data-look="app"]) div[data-kpi-card],
     :where([data-look="app"]) div[data-hero-figure],
     :is(div, section, article, aside, li)[data-card]:where([data-grain]) {
