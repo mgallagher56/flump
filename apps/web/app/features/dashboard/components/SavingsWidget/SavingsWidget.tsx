@@ -1,3 +1,4 @@
+import type { FigureWorking } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
 import type { FC } from "react";
 import { WIDGET_ICONS } from "../../widgetIcons";
@@ -6,6 +7,7 @@ import { WidgetCard } from "../WidgetCard";
 export interface SavingsWidgetData {
   totalSavingsBalance: number;
   accountsCount: number;
+  working?: FigureWorking | null;
 }
 
 export interface SavingsWidgetProps {
@@ -39,6 +41,7 @@ export const SavingsWidget: FC<SavingsWidgetProps> = ({ data }) => {
           : { to: "/app/accounts", label: "Add a savings account" }
       }
       title="Savings"
+      working={known ? (data?.working ?? null) : null}
     />
   );
 };

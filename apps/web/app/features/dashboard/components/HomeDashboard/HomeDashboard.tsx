@@ -1,5 +1,10 @@
 import { getUkTaxYearContext, selectHomeStrip } from "@flump/finance-engine";
-import type { HomeStripBudget, NetWorthLeftOut, NetWorthTrend } from "@flump/finance-engine";
+import type {
+  FigureWorking,
+  HomeStripBudget,
+  NetWorthLeftOut,
+  NetWorthTrend,
+} from "@flump/finance-engine";
 import {
   Button,
   DELTA_PANEL_COPY,
@@ -90,6 +95,8 @@ export interface HomeDashboardProps {
    * 2026). The Debt section card still reads `debtData`.
    */
   consumerDebtTotal?: number | null;
+  /** Engine-built working for consumer debt total in the strip (W5 / G15). */
+  consumerDebtWorking?: FigureWorking | null;
   /**
    * Whether "Choose what shows here" choices (which sections show and their order) are saved to
    * the user's profile. `false` keeps them in this session only and never calls the backend (the
@@ -154,6 +161,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   taxData,
   debtData,
   consumerDebtTotal = null,
+  consumerDebtWorking = null,
   persistVisibility = true,
   isSample = false,
   banner,
@@ -206,6 +214,8 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
             ? budgetData.hasSpending
             : (budgetData?.monthlyExpenses ?? 0) > 0 || (budgetData?.budgetedSavings ?? 0) > 0,
         leavesOut: budgetData?.budgetLeavesOut ?? null,
+        surplusWorking: budgetData?.surplusWorking ?? null,
+        incomeWorking: budgetData?.incomeWorking ?? null,
       }
     : typeof budgetData?.budgetNotice === "string"
       ? { status: "refused", notice: budgetData.budgetNotice }
@@ -394,8 +404,10 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const strip = selectHomeStrip({
     budget: stripBudget,
     consumerDebt: finiteOrNull(consumerDebtTotal),
+    consumerDebtWorking: consumerDebtWorking ?? null,
     pensionPot:
       (pensionData?.potsCount ?? 0) > 0 ? finiteOrNull(pensionData?.totalPensionBalance) : null,
+    pensionPotWorking: pensionData?.potsWorking ?? null,
   });
   const totalOwed = strip.second.kind === "owed" ? strip.second.figure : null;
   const currentMonth = checkIn?.currentMonth ?? londonMonth();
@@ -435,6 +447,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           delta={delta}
           label={heroLabel}
           value={netWorth === null ? null : heroValue(netWorth)}
+          working={netWorth !== null ? (accountsData?.netWorthWorking ?? undefined) : undefined}
         />
       ) : (
         <HeroFigure
@@ -447,6 +460,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           emptyPrompt="Add an account to see your net worth."
           label={heroLabel}
           value={netWorth === null ? null : heroValue(netWorth)}
+          working={netWorth !== null ? (accountsData?.netWorthWorking ?? undefined) : undefined}
         />
       )}
 
@@ -455,6 +469,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
 
       {/* A refused budget is not set here: web's strip shows its prompt and the Budget card says why. */}
       <DashboardKpiStrip
+        firstWorking={"working" in strip.first ? (strip.first.working ?? null) : null}
         incomeOnly={strip.first.kind === "incomeOnly" ? strip.first.figure : null}
         leavesOut={"leavesOut" in strip.first ? strip.first.leavesOut : null}
         monthlySurplus={
@@ -463,6 +478,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
             : null
         }
         pensionPot={strip.second.kind === "pension" ? strip.second.figure : null}
+        secondWorking={"working" in strip.second ? (strip.second.working ?? null) : null}
         totalOwed={totalOwed}
       />
 

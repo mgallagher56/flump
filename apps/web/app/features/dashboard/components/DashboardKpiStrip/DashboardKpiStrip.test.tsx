@@ -110,4 +110,28 @@ describe("<DashboardKpiStrip /> leaves-out caption", () => {
     ).toBeDefined();
     expect(screen.queryByText(LEFT_OVER_CAPTION)).toBeNull();
   });
+
+  it("renders FigureWorking on both strip cards when firstWorking and secondWorking are provided", () => {
+    renderStrip({
+      firstWorking: {
+        kind: "sum",
+        figureLabel: "left over each month",
+        parts: [
+          { labelKey: "in", label: "money in", sign: "+", amount: 3000 },
+          { labelKey: "out", label: "going out", sign: "-", amount: 1500 },
+        ],
+        total: 1500,
+      },
+      secondWorking: {
+        kind: "sum",
+        figureLabel: "pension pots",
+        parts: [{ labelKey: "p1", label: "Workplace", sign: "+", amount: 30000 }],
+        total: 30000,
+      },
+    });
+    expect(
+      screen.getByRole("button", { name: "How left over each month is worked out" }),
+    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "How pension pots is worked out" })).toBeDefined();
+  });
 });

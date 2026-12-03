@@ -1,3 +1,4 @@
+import type { FigureWorking } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
 import type { FC } from "react";
 import { BREATHING_ROOM_LABEL, breathingRoomPhrase } from "~/utils/breathingRoom";
@@ -19,6 +20,8 @@ export interface BudgetWidgetData {
   budgetNotice?: string | null;
   /** The engine's months of cover, shown as "Breathing room". Null or missing when not known. */
   monthsOfCover?: number | null;
+  /** Engine-built working for spending each month (W5 / G15). */
+  outgoingsWorking?: FigureWorking | null;
 }
 
 export interface BudgetWidgetProps {
@@ -75,6 +78,7 @@ export const BudgetWidget: FC<BudgetWidgetProps> = ({ data }) => {
           : { to: "/app/budget", label: "Add your budget" }
       }
       title="Budget"
+      working={budgetKnown ? (data?.outgoingsWorking ?? null) : null}
     />
   );
 };

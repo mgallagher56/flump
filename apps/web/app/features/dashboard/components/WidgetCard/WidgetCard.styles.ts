@@ -130,8 +130,16 @@ export const widgetTitle = cva({
   },
 });
 
+export const widgetLabelRow = cva({
+  base: { display: "flex", alignItems: "center", gap: "1", minHeight: "6", minWidth: 0 },
+});
+
 export const widgetLabel = cva({
   base: { textStyle: "label.sm", color: "text.secondary", margin: 0 },
+});
+
+export const widgetWorkingWrap = cva({
+  base: { position: "relative", zIndex: "1", display: "inline-flex" },
 });
 
 export const widgetFigure = cva({

@@ -1,3 +1,4 @@
+import type { FigureWorking } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
 import type { FC } from "react";
 import { WIDGET_ICONS } from "../../widgetIcons";
@@ -7,6 +8,7 @@ export interface MortgageWidgetProps {
   data: {
     mortgageBalance: number;
     hasMortgageAccount: boolean;
+    working?: FigureWorking | null;
   };
 }
 
@@ -27,6 +29,7 @@ export const MortgageWidget: FC<MortgageWidgetProps> = ({ data }) => {
           : { to: "/app/accounts", label: "Add your mortgage" }
       }
       title="Mortgage"
+      working={known ? (data.working ?? null) : null}
     />
   );
 };

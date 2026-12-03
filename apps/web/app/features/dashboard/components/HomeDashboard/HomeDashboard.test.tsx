@@ -740,4 +740,69 @@ describe("HomeDashboard", () => {
       vi.useRealTimers();
     }
   });
+
+  it("wires FigureWorking across hero, strip and section widgets", () => {
+    const w = (figureLabel: string, amount = 100) => ({
+      kind: "sum" as const,
+      figureLabel,
+      parts: [{ labelKey: "a", label: "Part", sign: "+" as const, amount }],
+      total: amount,
+    });
+    renderDashboard({
+      ...withDebt,
+      accountsData: { ...withDebt.accountsData, netWorthWorking: w("net worth", -2000) },
+      budgetData: {
+        ...withDebt.budgetData,
+        surplusWorking: w("left over each month", 1500),
+        outgoingsWorking: w("spending each month", 2500),
+      },
+      debtData: {
+        ...debtSummary,
+        workings: {
+          totalDebt: w("total you owe", 8000),
+          debtFreeDate: {
+            kind: "formula",
+            figureLabel: "debt-free date",
+            sentence: "Paying minimum payments gives March 2029.",
+          },
+          monthlyMinimumTotal: w("paying each month", 250),
+        },
+      },
+      consumerDebtWorking: w("what you owe", 8000),
+      savingsData: { ...withDebt.savingsData, working: w("savings and investments", 20000) },
+      pensionData: { ...withDebt.pensionData, potsWorking: w("pension pots", 30000) },
+      mortgageData: { ...withDebt.mortgageData, working: w("mortgage balance", 150000) },
+      taxData: { ...withDebt.taxData, working: w("tax due this tax year", 2400) },
+    });
+    expect(screen.getByRole("button", { name: "How net worth is worked out" })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "How left over each month is worked out" }),
+    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "How what you owe is worked out" })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "How spending each month is worked out" }),
+    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "How debt-free date is worked out" })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "How savings and investments is worked out" }),
+    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "How pension pots is worked out" })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "How mortgage balance is worked out" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "How tax due this tax year is worked out" }),
+    ).toBeDefined();
+
+    // Without debt, PensionWidget shows paid in, as a share of pay (via buildPensionRateShareWorking).
+    const noDebtView = renderDashboard({
+      ...noDebt,
+      pensionData: { ...noDebt.pensionData, potsWorking: w("pension pots", 30000) },
+    });
+    expect(
+      within(noDebtView.container).getByRole("button", {
+        name: "How paid in as a share of pay is worked out",
+      }),
+    ).toBeDefined();
+  });
 });

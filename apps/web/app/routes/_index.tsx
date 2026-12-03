@@ -239,6 +239,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       // What net worth leaves out under the user's choices, for the line under the hero.
       leftOut,
       accountsCount: Array.isArray(accounts) ? accounts.length : 0,
+      netWorthWorking: picture.netWorth.workings.netWorth,
     },
     budgetData: {
       budgetKnown: budget !== null,
@@ -271,6 +272,13 @@ export const loader = async (args: LoaderFunctionArgs) => {
       safeToSpendShortfall: safeToSpend?.monthlyShortfall ?? null,
       takeHomeMonthly: knownOrNull(picture.takeHome)?.monthly ?? null,
       monthsOfCover: monthsOfCover?.months ?? null,
+      surplusWorking: budget
+        ? budget.surplus < 0
+          ? budget.workings.shortfall
+          : budget.workings.surplus
+        : null,
+      incomeWorking: budget?.workings.income ?? null,
+      outgoingsWorking: budget?.workings.outgoings ?? null,
     },
     savingsData: {
       totalSavingsBalance,
@@ -278,6 +286,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       weightedInterestRate:
         weightedInterestRate === null ? null : Number(weightedInterestRate.toFixed(2)),
       accountsCount: savingsAccounts.length,
+      working: picture.savings.working,
     },
     pensionData: {
       totalPensionBalance,
@@ -291,12 +300,14 @@ export const loader = async (args: LoaderFunctionArgs) => {
           : Number(userProfile.pensionEmployerPercent),
       isSalarySacrifice: userProfile?.isSalarySacrifice ?? null,
       monthlyContributionEst,
+      potsWorking: picture.pensionPotsWorking,
     },
     mortgageData: {
       mortgageBalance,
       interestRate: mortgageRate,
       remainingTermYears: mortgageTermYears,
       hasMortgageAccount: mortgageAccounts.length > 0,
+      working: picture.mortgageBalanceWorking,
     },
     forecastData: {
       totalAssets,
@@ -316,9 +327,11 @@ export const loader = async (args: LoaderFunctionArgs) => {
       estimatedTaxDueMissing,
       estimatedTaxDueNotice,
       recordsCount: currentYearRecords.length,
+      working: knownOrNull(picture.estimatedTaxDue)?.working ?? null,
     },
     debtData: picture.debtSummary,
     consumerDebtTotal: picture.consumerDebtTotal,
+    consumerDebtWorking: picture.consumerDebtWorking,
   };
 };
 
@@ -343,6 +356,7 @@ const Index = (): ReactElement => {
     taxData,
     debtData,
     consumerDebtTotal,
+    consumerDebtWorking,
     checkIn,
     netWorthPrior,
     netWorthTrend,
@@ -393,6 +407,7 @@ const Index = (): ReactElement => {
         }}
         debtData={debtData ?? null}
         consumerDebtTotal={consumerDebtTotal ?? null}
+        consumerDebtWorking={consumerDebtWorking ?? null}
         forecastData={forecastData}
         mortgageData={mortgageData}
         pensionData={pensionData}

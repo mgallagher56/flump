@@ -6,9 +6,13 @@ import type { DebtSummary as EngineDebtSummary } from "@flump/finance-engine";
  * `totalInterest` and `promoRevertAssumed` are optional here only so existing fixtures stay valid;
  * the engine always sets them.
  */
-export type DebtSummary = Omit<EngineDebtSummary, "totalInterest" | "promoRevertAssumed"> & {
+export type DebtSummary = Omit<
+  EngineDebtSummary,
+  "totalInterest" | "promoRevertAssumed" | "workings"
+> & {
   totalInterest?: number | null;
   promoRevertAssumed?: EngineDebtSummary["promoRevertAssumed"];
+  workings?: EngineDebtSummary["workings"];
 };
 
 export { selectDebtSummary as buildDebtSummary } from "@flump/finance-engine";
