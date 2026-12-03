@@ -3,6 +3,43 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { USER_STORAGE_KEYS } from "~/utils/userStorage";
 import { DeleteAccountSection } from "../DeleteAccountSection";
 import { DataTab } from "./DataTab";
+import { dataGrid } from "./DataTab.styles";
+
+type StyleTree = { [key: string]: string | StyleTree };
+
+/** The grid's media query, read from the recipe so the test follows the styles. */
+const DESKTOP_QUERY = "@media (min-width: 62rem)";
+const REM = 16;
+
+/**
+ * Where each section lands on screen at a viewport width, read from `dataGrid`'s own config:
+ * below the desktop query the grid is one column of auto-placed sections (DOM order); from it,
+ * each section takes its named area and the areas read row by row, left to right.
+ */
+function visualOrder(width: number, domOrder: string[]): string[] {
+  const base = dataGrid.config.base as StyleTree;
+  const desktop = base[DESKTOP_QUERY] as StyleTree;
+  const minWidth = Number(/min-width: ([\d.]+)rem/.exec(DESKTOP_QUERY)?.[1]) * REM;
+  if (width < minWidth || desktop === undefined) {
+    return domOrder;
+  }
+  const areas = String(desktop.gridTemplateAreas)
+    .match(/"[^"]+"/g)
+    ?.flatMap((row) => row.replaceAll('"', "").trim().split(/\s+/));
+  const areaOf = (id: string): string => {
+    const rule = base[`& > #${id}`] as StyleTree | undefined;
+    const area = (rule?.[DESKTOP_QUERY] as StyleTree | undefined)?.gridArea;
+    return String(area);
+  };
+  const slot = (id: string): number => {
+    const index = areas?.indexOf(areaOf(id)) ?? -1;
+    if (index < 0) {
+      throw new Error(`${id} has no grid area at ${width}px`);
+    }
+    return index;
+  };
+  return [...domOrder].sort((a, b) => slot(a) - slot(b));
+}
 
 const mockResetFinancialData = vi.fn().mockResolvedValue(undefined);
 
@@ -186,19 +223,23 @@ describe("<DataTab />", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
-  it("orders Download, Delete financial data, Delete account, then Privacy without CSS order tricks and keeps the D3 2x2 grid", () => {
+  it("orders Download, Privacy, Delete financial data, Delete account in the DOM, the order the D3 grid shows at every width", () => {
     render(<DataTab />);
     const tab = screen.getByTestId("settings-data-tab");
     const sections = Array.from(tab.children).filter((el) => el.tagName === "SECTION");
-    expect(sections.map((el) => el.id)).toEqual([
+    const domOrder = sections.map((el) => el.id);
+    expect(domOrder).toEqual([
       "export-data-section",
+      "settings-privacy-choices",
       "settings-reset-data",
       "delete-account-section",
-      "settings-privacy-choices",
     ]);
+    // No CSS reordering: reading, focus and visual order must come from the DOM alone.
     for (const section of sections) {
       expect(section.className.split(" ").some((c) => c.startsWith("ord_"))).toBe(false);
     }
+    expect(visualOrder(390, domOrder)).toEqual(domOrder);
+    expect(visualOrder(1000, domOrder)).toEqual(domOrder);
     expect(tab.className).toContain("grid-tc_repeat(2,_minmax(0,_1fr))");
     expect(tab.className).toContain('grid-template-areas_"export_privacy"_"reset_delete"');
     expect(tab.className).toContain("bd-t-c_border.strong");
