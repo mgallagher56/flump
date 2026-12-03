@@ -72,7 +72,10 @@ export function AppHeader({ title, onOpenMenu, onBack, orbArea }: AppHeaderProps
       </View>
       {/* A page with no name (an unknown link) has no heading, not an empty one. */}
       {title ? (
-        <View style={styles.titleBlock}>
+        <View
+          testID="header-title-block"
+          style={[styles.titleBlock, orbs ? styles.titleBlockWithOrbs : null]}
+        >
           <Text
             accessibilityRole="header"
             textStyle="pageTitle"
