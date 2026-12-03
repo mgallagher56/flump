@@ -1,9 +1,9 @@
 import { getUkTaxYearContext } from "@flump/finance-engine";
 import {
   Card,
+  DocumentIllustration,
   type DocumentScene,
   Icon,
-  Illustration,
   OrbImage,
   Stepper,
   TaxRatesStatusBanner,
@@ -142,7 +142,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
           <span className={classes.artStepTitle}>{STEP_TITLES[stepId]}</span>
         </span>
         <span className={classes.artPicture} data-step-enter={stepEnterAttr} key={step}>
-          <Illustration scene={STEP_SCENES[stepId]} size="lg" variant="document" />
+          <DocumentIllustration scene={STEP_SCENES[stepId]} size="lg" />
         </span>
       </div>
       <div className={classes.inner}>
