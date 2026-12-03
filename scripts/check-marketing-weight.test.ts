@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -16,6 +16,7 @@ import {
   NO_SCENE_PAGES,
   reachableHolding,
   THREE_MARKER,
+  withoutHashes,
 } from "./check-marketing-weight";
 import type { WeightBaseline, WeightFile } from "./check-marketing-weight";
 
@@ -55,6 +56,16 @@ describe("measureClientBuild", () => {
     return dir;
   }
   const gz = (text: string) => gzipSync(text).length;
+  /** Named files of a build gzipped as they are on disk, hashes and all. */
+  const raw = (root: string, names: ReadonlyArray<string>, ext: string) =>
+    names
+      .map((name) =>
+        readdirSync(join(root, "assets")).find((f) => f.startsWith(`${name}-`) && f.endsWith(ext)),
+      )
+      .reduce(
+        (total, file) => total + gz(readFileSync(join(root, "assets", `${file}`), "utf8")),
+        0,
+      );
 
   it("sums first-load script, first-load CSS and the lazy chunks, each gzipped", () => {
     const entry = "console.log('entry');".repeat(40);
@@ -127,6 +138,96 @@ describe("measureClientBuild", () => {
     expect(() => measureClientBuild(root, "AreaPage")).toThrow(
       "has no src/pages/AreaPage/index.ts",
     );
+  });
+
+  /**
+   * A small hashed build: the entry imports the page chunk, which imports a shared chunk. The
+   * stylesheet and its font are not in the manifest, as in the real build.
+   */
+  function hashedBuild(
+    hashes: { entry: string; page: string; card: string; css: string; font: string },
+    extra = "",
+  ) {
+    const files = {
+      entry: `index-${hashes.entry}.js`,
+      page: `PricingPage-${hashes.page}.js`,
+      card: `Card-${hashes.card}.js`,
+      css: `index-${hashes.css}.css`,
+      font: `inter-latin-wght-normal-${hashes.font}.woff2`,
+    };
+    return build({
+      "index.html": `<link rel="stylesheet" href="/assets/${files.css}"><script type="module" src="/assets/${files.entry}"></script>`,
+      [`assets/${files.css}`]: `@font-face{font-family:Inter;src:url(/assets/${files.font}) format("woff2")}body{margin:0}`,
+      [`assets/${files.font}`]: "font",
+      ".vite/manifest.json": JSON.stringify({
+        "index.html": {
+          file: `assets/${files.entry}`,
+          name: "index",
+          isEntry: true,
+          dynamicImports: ["src/pages/PricingPage/index.ts"],
+        },
+        "src/pages/PricingPage/index.ts": {
+          file: `assets/${files.page}`,
+          name: "PricingPage",
+          imports: ["_Card.js"],
+        },
+        "_Card.js": { file: `assets/${files.card}`, name: "Card" },
+      }),
+      [`assets/${files.entry}`]: `const m=["assets/${files.page}","assets/${files.card}"];import("./${files.page}");`,
+      [`assets/${files.page}`]: `import{c}from"./${files.card}";export const price=c+1;${extra}`,
+      [`assets/${files.card}`]: "export const c = 1;".repeat(20),
+    });
+  }
+
+  it("measures the same code the same, whatever its content hashes", () => {
+    const scripts = ["index", "PricingPage", "Card"];
+    const same = "aaaaaaaa";
+    const repetitive = hashedBuild({ entry: same, page: same, card: same, css: same, font: same });
+    const oneRaw = raw(repetitive, scripts, ".js");
+    const oneSheet = raw(repetitive, ["index"], ".css");
+    const one = measureClientBuild(repetitive, "PricingPage");
+    rmSync(dir, { recursive: true, force: true });
+    const varied = hashedBuild({
+      entry: "C_yQHCyz",
+      page: "P4SGvr-N",
+      card: "ffkF0O82",
+      css: "Bx-9qLm2",
+      font: "D-4kXJAl",
+    });
+    // Without the placeholders these two builds would weigh differently, scripts and stylesheet.
+    expect(raw(varied, scripts, ".js")).not.toBe(oneRaw);
+    expect(raw(varied, ["index"], ".css")).not.toBe(oneSheet);
+    expect(measureClientBuild(varied, "PricingPage")).toEqual(one);
+  });
+
+  it("still counts real growth: more code, and a reference to another chunk", () => {
+    const hashes = {
+      entry: "D-zqshdG",
+      page: "Co8r7UBk",
+      card: "C6PgI9el",
+      css: "BnQ2sT7x",
+      font: "Dx4kXJAl",
+    };
+    const before = measureClientBuild(hashedBuild(hashes), "PricingPage").firstLoadJsGzip;
+    rmSync(dir, { recursive: true, force: true });
+    const code = "export const more=()=>'a longer first-load chunk, all of it new';";
+    const grown = measureClientBuild(hashedBuild(hashes, code), "PricingPage").firstLoadJsGzip;
+    // The page chunk as measured (its import of the card under a placeholder), with and without.
+    const page = 'import{c}from"./Card-________.js";export const price=c+1;';
+    expect(grown - before).toBe(gz(page + code) - gz(page));
+    rmSync(dir, { recursive: true, force: true });
+    // A name the build did not emit keeps its characters: it is not a hash of this build.
+    const reference = 'import("./Scene-AbCd1234.js");';
+    const referenced = measureClientBuild(hashedBuild(hashes, reference), "PricingPage");
+    expect(referenced.firstLoadJsGzip - before).toBe(gz(page + reference) - gz(page));
+  });
+
+  it("keeps a hashed name's length, so a longer name still weighs more", () => {
+    const names = new Map([["Card-C6PgI9el.js", "Card-________.js"]]);
+    const text = 'import"./Card-C6PgI9el.js";import"./Card-C6PgI9el.js";';
+    const out = withoutHashes(text, names);
+    expect(out).toBe('import"./Card-________.js";import"./Card-________.js";');
+    expect(out).toHaveLength(text.length);
   });
 
   it("tells whether a page's chunks holding a text are all ones another page also loads", () => {

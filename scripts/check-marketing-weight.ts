@@ -17,10 +17,17 @@
  * baseline or a budget is a guard change (AGENTS.md section 15) and is a hand edit to the baseline
  * file; `--write-baseline` only ever lowers a baseline.
  *
+ * What is measured is the code and the length of the file names it loads, not their content
+ * hashes: in script and stylesheet text, every emitted file's hash is replaced by a fixed
+ * placeholder of the same length before gzip, so a change in an unrelated chunk cannot move a
+ * page by hash entropy alone. A placeholder compresses better than a real hash, so each chunk
+ * reference measures a few bytes under what a visitor downloads: the check measures code growth,
+ * not the exact transfer size.
+ *
  *   bun scripts/check-marketing-weight.ts apps/marketing/dist/client [--write-baseline]
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, extname, join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { pageFiles, pageLazyFiles } from "../apps/marketing/server/pageChunks";
 import type { BuildManifest } from "../apps/marketing/server/pageChunks";
@@ -75,20 +82,80 @@ export function firstLoadAssets(html: string): { scripts: Array<string>; styles:
   return { scripts: scripts.filter(local).map(strip), styles: styles.filter(local).map(strip) };
 }
 
-function allJs(dir: string, prefix = ""): Array<string> {
+function allFiles(dir: string, prefix = ""): Array<string> {
   const out: Array<string> = [];
   for (const entry of readdirSync(join(dir, prefix), { withFileTypes: true })) {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
-      out.push(...allJs(dir, rel));
-    } else if (/\.m?js$/.test(entry.name)) {
+      out.push(...allFiles(dir, rel));
+    } else {
       out.push(rel);
     }
   }
   return out;
 }
 
-const gzipSize = (dir: string, rel: string) => gzipSync(readFileSync(join(dir, rel))).length;
+const allJs = (dir: string) => allFiles(dir).filter((rel) => /\.m?js$/.test(rel));
+
+/** Vite's content hash in an emitted file name (`[name]-[hash].[ext]`). */
+const CONTENT_HASH = /^[\w-]{8}$/;
+/** An emitted file name with a hash, when the build gives no chunk name for it. */
+const HASHED_FILE = /^(.+)-([\w-]{8})(\.[a-z\d]+)$/i;
+const TEXT_FILE = /\.(?:m?js|css)$/;
+
+/** `name-hash.ext` to `name-________.ext`, when `hash` is a content hash; otherwise nothing. */
+function placeholderName(file: string, name: string): string | undefined {
+  const ext = extname(file);
+  const hash = file.slice(name.length + 1, file.length - ext.length);
+  return file.startsWith(`${name}-`) && CONTENT_HASH.test(hash)
+    ? `${name}-${"_".repeat(hash.length)}${ext}`
+    : undefined;
+}
+
+/**
+ * Every emitted file name that carries a content hash, mapped to the same name with the hash
+ * replaced by a placeholder of the same length. The hash is read from the build itself: a manifest
+ * entry's chunk name (or its source file's name) is the part before it; a file the manifest does
+ * not name (the stylesheet, its fonts) is read as `name-hash.ext` from the emitted file list.
+ */
+export function hashedNames(dir: string, manifest?: BuildManifest): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const chunk of Object.values(manifest ?? {})) {
+    const file = basename(chunk.file);
+    const name = chunk.name ?? (chunk.src ? basename(chunk.src, extname(chunk.src)) : undefined);
+    const placeholder = name === undefined ? undefined : placeholderName(file, name);
+    if (placeholder !== undefined) {
+      names.set(file, placeholder);
+    }
+  }
+  for (const rel of allFiles(dir)) {
+    const file = basename(rel);
+    const match = HASHED_FILE.exec(file);
+    if (!names.has(file) && match?.[1] !== undefined) {
+      const placeholder = placeholderName(file, match[1]);
+      if (placeholder !== undefined) {
+        names.set(file, placeholder);
+      }
+    }
+  }
+  return names;
+}
+
+/** A file's text with every hashed file name it mentions given its placeholder. */
+export function withoutHashes(text: string, names: ReadonlyMap<string, string>): string {
+  let out = text;
+  for (const [file, placeholder] of names) {
+    out = out.replaceAll(file, placeholder);
+  }
+  return out;
+}
+
+/** The gzipped size of one built file; script and stylesheet text is measured without hashes. */
+function gzipSize(dir: string, rel: string, names: ReadonlyMap<string, string>): number {
+  const bytes = readFileSync(join(dir, rel));
+  const measured = TEXT_FILE.test(rel) ? withoutHashes(bytes.toString("utf8"), names) : bytes;
+  return gzipSync(measured).length;
+}
 
 /**
  * Measures one page of a client build directory (the home page unless named). Throws when
@@ -106,9 +173,13 @@ export function measureClientBuild(dir: string, page = "HomePage"): Weights {
       throw new Error(`${dir}/index.html loads a missing file: ${rel}`);
     }
   }
-  const sum = (files: Array<string>) => files.reduce((total, rel) => total + gzipSize(dir, rel), 0);
-  if (existsSync(join(dir, MANIFEST))) {
-    const manifest = JSON.parse(readFileSync(join(dir, MANIFEST), "utf8")) as BuildManifest;
+  const manifest = existsSync(join(dir, MANIFEST))
+    ? (JSON.parse(readFileSync(join(dir, MANIFEST), "utf8")) as BuildManifest)
+    : undefined;
+  const names = hashedNames(dir, manifest);
+  const sum = (files: Array<string>) =>
+    files.reduce((total, rel) => total + gzipSize(dir, rel, names), 0);
+  if (manifest) {
     const key = pageKey(page);
     if (!manifest[key]) {
       throw new Error(`${dir}/${MANIFEST} has no ${key}`);
