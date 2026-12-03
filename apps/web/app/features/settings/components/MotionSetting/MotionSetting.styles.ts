@@ -5,6 +5,7 @@ export const motionSection = cva({
   base: {
     gridColumn: "1 / -1",
     justifySelf: "start",
+    alignSelf: "flex-start",
     minWidth: 0,
     maxWidth: "100%",
   },
@@ -24,8 +25,6 @@ export const motionCard = cva({
     maxWidth: "2xl",
     py: "3.5",
     px: "4.5",
-    // The heading drops above the switch where the two do not fit side by side.
-    smDown: { gridTemplateColumns: "minmax(0, 1fr)", rowGap: "2" },
   },
 });
 
