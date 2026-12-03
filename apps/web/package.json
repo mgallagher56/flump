@@ -12,7 +12,7 @@
     "test": "vp test run --project unit",
     "test:coverage": "vp test run --project unit --coverage",
     "test:server": "REQUIRE_WEB_BUILD=1 vp test run --project unit server/server.integration.test.ts",
-    "typecheck": "react-router typegen && tsc",
+    "typecheck": "react-router typegen && tsrs",
     "check-types": "bun run typecheck",
     "prepare": "panda codegen && react-router typegen",
     "storybook": "cross-env STORYBOOK=true STORYBOOK_DISABLE_TELEMETRY=1 storybook dev -p 6006 --disable-telemetry",
