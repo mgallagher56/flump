@@ -335,7 +335,10 @@ describe("the committed baseline file", () => {
     // Raised 50 bytes each by the coordinator on 3 Dec 2026 (PR 1014, the London month fix): the
     // Header chunk carries the debt-payoff engine through journeySamples, and main had 1 to 7 bytes
     // of headroom; ceilings preview 221,550, pricing 175,750 and not found 181,950 bytes.
-    expect(budget("PreviewPage")).toEqual(family(13_284, 80_000));
+    // Raised by the coordinator on 3 Dec 2026 (PR 1023): +278 bytes measured, of which +294 is the
+    // Class 4 annual maximum in the engine chunk the Preview picture builder reaches (its estimated
+    // tax due), a tax correctness fix; ceiling measured plus 100 bytes, 221,872.
+    expect(budget("PreviewPage")).toEqual(family(13_406, 80_000));
     expect(budget("PricingPage")).toEqual(family(14, 80_000));
     expect(budget("NotFoundPage")).toEqual(family(47, 80_000));
     expect(budget("PrivacyPage")).toEqual(family(29, 0));
