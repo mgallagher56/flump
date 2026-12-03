@@ -133,21 +133,19 @@ describe("hidden figure workings", () => {
     init({ SENTRY_DSN: DSN });
     captureFigureWorkingHidden({ workingId: "budget-left-over-working", gap: "pounds" });
     expect(Sentry.captureException).toHaveBeenCalledOnce();
-    const [error, hint] = vi.mocked(Sentry.captureException).mock.calls[0] as unknown as [
-      Error,
-      { tags: Record<string, string> },
-    ];
+    const tags = { figure_working: "budget-left-over-working", figure_working_gap: "pounds" };
+    const [error, hint] = vi.mocked(Sentry.captureException).mock.calls[0] ?? [];
+    if (!(error instanceof Error)) {
+      throw new Error("expected an Error to be captured");
+    }
     expect(error.name).toBe("FigureWorkingHidden");
-    expect(hint.tags).toEqual({
-      figure_working: "budget-left-over-working",
-      figure_working_gap: "pounds",
-    });
+    expect(hint).toEqual({ tags });
     // The event as Sentry builds it from that error and hint, through the app's beforeSend.
     const sent = initArgs().beforeSend({
       exception: { values: [{ type: error.name, value: error.message }] },
-      tags: hint.tags,
-    }) as unknown as { tags: Record<string, string>; exception: unknown };
-    expect(sent.tags).toEqual(hint.tags);
+      tags,
+    });
+    expect(sent !== null && "tags" in sent ? sent.tags : undefined).toEqual(tags);
     const payload = JSON.stringify(sent);
     expect(payload).not.toMatch(/\d/);
     expect(payload).not.toContain("£");

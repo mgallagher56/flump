@@ -1,4 +1,4 @@
-import * as financeEngine from "@flump/finance-engine";
+import { selectTakeHome } from "@flump/finance-engine";
 import { findFigures } from "@repo/ui/testing";
 import { fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
@@ -103,7 +103,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     vi.useFakeTimers({ now: new Date("2026-12-03T12:00:00Z"), toFake: ["Date"] });
     const { container, getByRole, findByRole } = customRender(
       <TakeHomeCalculator initialSalary={42_000} onApplyIncrease={vi.fn()} />,
-      withProfile({ taxRegion: "ENGLAND", studentLoanPlans: ["PLAN_2"] } as Partial<UserProfile>),
+      withProfile({ taxRegion: "ENGLAND", studentLoanPlans: ["PLAN_2"] }),
     );
     const values = [...container.querySelectorAll("[data-kpi-value]")].map((el) => el.textContent);
     expect(values).toEqual(["£3,500", "£651", "£270"]);
@@ -116,7 +116,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     // Stand-in values the page could only show by reading them from the engine's result.
     const actual =
       await vi.importActual<typeof import("@flump/finance-engine")>("@flump/finance-engine");
-    vi.mocked(financeEngine.selectTakeHome).mockImplementation((...args) => {
+    vi.mocked(selectTakeHome).mockImplementation((...args) => {
       const real = actual.selectTakeHome(...args);
       if (real.status !== "known" || real.value.basis !== "worked-out") {
         return real;
@@ -146,7 +146,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
       const table = getByRole("table", { name: "Where your pay goes each month" });
       expect(table.textContent).toContain("£777");
     } finally {
-      vi.mocked(financeEngine.selectTakeHome).mockImplementation(actual.selectTakeHome);
+      vi.mocked(selectTakeHome).mockImplementation(actual.selectTakeHome);
     }
   });
 

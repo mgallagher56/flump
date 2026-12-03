@@ -39,13 +39,13 @@ export interface BudgetTotals {
   workings: BudgetWorkings;
 }
 
-export const BUDGET_CATEGORY_WORKING_LABELS: Readonly<Record<string, string>> = {
+export const BUDGET_CATEGORY_WORKING_LABELS = {
   housing: "housing",
   bills: "bills",
   expenses: "everyday spending",
   savings: "savings",
   debt: "debt",
-};
+} satisfies Readonly<Record<string, string>>;
 
 export const SAVINGS_CATEGORY = "savings";
 export const DEBT_CATEGORY = "debt";
@@ -85,6 +85,9 @@ const NOT_SET_LINK_MISSING: Record<NonNullable<BudgetEntryItem["linked"]>, Missi
 
 const BUDGET_SURPLUS_NOTE =
   "Money in is your income after tax. Going out is the bills, spending and savings in your budget.";
+
+const withNote = (notes: ReadonlyArray<string>, note: string | null): Array<string> =>
+  note ? [...notes, note] : [...notes];
 
 /**
  * The one budget-totals selector. No rows means unknown, never £0. A linked line whose saved fact
@@ -208,8 +211,6 @@ export function selectBudgetTotals(
   // Left over and short: money in (1 rounding), going out (essentials, other spending and savings,
   // each rounded: 3) and the total (1) are 5 roundings, so at most 2p (see withPenceRounding).
   const SURPLUS_ROUNDINGS = 5;
-  const withNote = (notes: ReadonlyArray<string>, note: string | null): Array<string> =>
-    note ? [...notes, note] : [...notes];
   const surplusSum = withPenceRounding(
     [
       { labelKey: "moneyIn", label: "money in", sign: "+", amount: roundedIncome },

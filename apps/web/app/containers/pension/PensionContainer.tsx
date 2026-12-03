@@ -142,7 +142,7 @@ const PensionContainer: FC = () => {
         employeePercent: savedEmployeePercent,
         employerPercent: savedEmployerPercent,
         isSalarySacrifice,
-        passEmployerNi: isSalarySacrificeEmployerNi,
+        passEmployerNi: Boolean(isSalarySacrificeEmployerNi),
         directMonthly: directMonthlyContrib,
         taxYear: getCurrentUKTaxYear(),
       }),

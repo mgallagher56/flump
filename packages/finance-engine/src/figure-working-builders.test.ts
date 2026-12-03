@@ -1,7 +1,8 @@
 // @vitest-environment node
 
-import * as fc from "fast-check";
+import fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
+import type { BudgetEntryItem } from "./ai-context-pack.js";
 import { selectDebtPage } from "./debt-page.js";
 import { buildDebtMinimumsWorking } from "./debt-payoff.js";
 import { figureWorkingMismatch, formatFigureWorking, sumWorkingParts } from "./figure-working.js";
@@ -36,6 +37,24 @@ import {
   selectPensionRateShare,
 } from "./workplace-pension.js";
 
+/** A monthly budget row that is not income and not essential, in everyday spending. */
+function budgetRow(
+  id: string,
+  amount: number,
+  over: Partial<BudgetEntryItem> = {},
+): BudgetEntryItem {
+  return {
+    id,
+    name: id,
+    amount,
+    frequency: "monthly",
+    isIncome: false,
+    isEssential: false,
+    category: "expenses",
+    ...over,
+  };
+}
+
 function parsePounds(token: string): number {
   const negative = token.startsWith("\u2212") || token.startsWith("-");
   const clean = token.replace(/^[+\u2212-]?£/, "").replaceAll(",", "");
@@ -50,7 +69,12 @@ function assertCleanCopy(text: string): void {
   expect(text).not.toMatch(/-\s*£/);
 }
 
-function parseDisplayedSumEquation(text: string): { lhsSum: number; rhsTotal: number } {
+interface DisplayedSumEquation {
+  lhsSum: number;
+  rhsTotal: number;
+}
+
+function parseDisplayedSumEquation(text: string): DisplayedSumEquation {
   const eqIdx = text.indexOf(" = ");
   expect(eqIdx).toBeGreaterThan(0);
   const lhs = text.slice(0, eqIdx);
@@ -1323,21 +1347,11 @@ describe("all FigureWorking builders beside real engine functions", () => {
   });
 
   it("F4 and F5: safe to spend at its floor and breathing room with no savings state no sum", () => {
-    const row = (id: string, amount: number, over: Record<string, unknown> = {}) => ({
-      id,
-      name: id,
-      amount,
-      frequency: "monthly",
-      isIncome: false,
-      isEssential: true,
-      category: "bills",
-      ...over,
-    });
     const rows = [
-      row("Pay", 1800, { isIncome: true, isEssential: false, category: "income" }),
-      row("Rent", 1350, { category: "housing" }),
-      row("Energy", 210),
-      row("Saver", 300, { isEssential: false, category: "savings" }),
+      budgetRow("Pay", 1800, { isIncome: true, isEssential: false, category: "income" }),
+      budgetRow("Rent", 1350, { isEssential: true, category: "housing" }),
+      budgetRow("Energy", 210, { isEssential: true, category: "bills" }),
+      budgetRow("Saver", 300, { isEssential: false, category: "savings" }),
     ];
     // F4: 1,350 + 210 + 300 = 1,860 is more than the 1,800 coming in. The engine floors safe to
     // spend at £0; the sentence says so and writes no "1,800 − 1,860" it did not show.
@@ -1508,21 +1522,11 @@ describe("all FigureWorking builders beside real engine functions", () => {
     // Income 10.006 rounds up to 10.01; essentials, other spending and savings of 1.004 each round
     // down to 1.00. Left over is rounded once from the rows: 10.006 - 3.012 = 6.994, so 6.99.
     // 10.01 - 3.00 = 7.01, which is 2p over 6.99: the working states 2p of rounding.
-    const row = (id: string, amount: number, over: Record<string, unknown>) => ({
-      id,
-      name: id,
-      amount,
-      frequency: "monthly",
-      isIncome: false,
-      isEssential: false,
-      category: "expenses",
-      ...over,
-    });
     const bt = selectBudgetTotals([
-      row("Pay", 10.006, { isIncome: true, category: "income" }),
-      row("Rent", 1.004, { isEssential: true, category: "housing" }),
-      row("Treats", 1.004, {}),
-      row("Saver", 1.004, { category: "savings" }),
+      budgetRow("Pay", 10.006, { isIncome: true, category: "income" }),
+      budgetRow("Rent", 1.004, { isEssential: true, category: "housing" }),
+      budgetRow("Treats", 1.004),
+      budgetRow("Saver", 1.004, { category: "savings" }),
     ]);
     if (!isFigureKnown(bt)) {
       throw new Error("expected a known budget");

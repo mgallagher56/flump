@@ -61,7 +61,7 @@ test.describe("Explained figures (G15 / W5)", () => {
         await expect(trigger).toHaveAttribute("aria-label", /^How .+ (?:is|are) worked out$/);
         const workingId = await trigger.getAttribute("data-working-id");
         expect(workingId).toMatch(/^.+-working$/);
-        const resolvedWorkingId = workingId as string;
+        const resolvedWorkingId = workingId ?? "";
         const figureId = workingIdToFigureId(resolvedWorkingId);
 
         const figureContainer = page.locator(`#${figureId}`);

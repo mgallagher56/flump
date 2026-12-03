@@ -73,8 +73,7 @@ describe("FigureWorking", () => {
     expect(dialog.textContent).toContain("minus");
     expect(dialog.textContent).toContain("equals");
 
-    const bodyStyle = figureWorkingBodyRecipe.raw({}) as Record<string, unknown>;
-    expect(bodyStyle.fontVariantNumeric).toBe("tabular-nums");
+    expect(figureWorkingBodyRecipe.raw({})).toHaveProperty(["fontVariantNumeric"], "tabular-nums");
   });
 
   it("is a native button, so Enter and Space reach the browser's own activation; Escape closes and returns focus", async () => {
@@ -210,8 +209,8 @@ describe("FigureWorking", () => {
   });
 
   it("keeps 44px touch target on any-pointer coarse devices and forced-colours system rules", () => {
-    const raw = figureWorkingTriggerRecipe.raw({}) as Record<string, unknown>;
-    expect(raw["@media (any-pointer: coarse)"]).toBeDefined();
-    expect(raw._highContrast).toBeDefined();
+    const raw = figureWorkingTriggerRecipe.raw({});
+    expect(raw).toHaveProperty(["@media (any-pointer: coarse)"]);
+    expect(raw).toHaveProperty(["_highContrast"]);
   });
 });
