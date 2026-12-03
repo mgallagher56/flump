@@ -44,13 +44,33 @@ function ownedCards(accounts: Array<Row>) {
   const web = selectHomeStrip({
     budget: { status: "unknown" } as never,
     consumerDebt: picture.consumerDebtTotal,
+    // As web's Home route passes it (routes/_index.tsx).
+    consumerDebtWorking: picture.consumerDebtWorking,
     pensionPot: null,
   }).second;
   const mobile = selectHomeStripFromRows({ accounts: accounts as never, today: TODAY }).second;
   return { web, mobile };
 }
 
-const owed = (figure: number) => ({ kind: "owed", figure });
+type Part = [labelKey: string, label: string, amount: number];
+/** The owed card, with the working W5 added to it (its parts add up to the figure). */
+const owed = (figure: number, parts: Part[], joint = false) => ({
+  kind: "owed",
+  figure,
+  working: {
+    kind: "sum",
+    figureLabel: "what you owe",
+    parts: parts.map(([labelKey, label, amount]) => ({ labelKey, label, sign: "+", amount })),
+    total: figure,
+    resultLabel: "you owe in total",
+    notes: [
+      "Student loans and mortgages are left out.",
+      ...(joint ? ["Joint accounts count your share only."] : []),
+    ],
+  },
+});
+const OVERDRAWN_300: Part = ["cur", "Current (overdrawn)", 300];
+const CARD_1800: Part = ["card", "Card", 1800];
 
 describe("Home's What you owe (ruled 27 November 2026)", () => {
   it("an overdrawn current account with no debt account is owed; the Debt summary stays null", () => {
@@ -58,14 +78,20 @@ describe("Home's What you owe (ruled 27 November 2026)", () => {
     const accounts = [current(-300)];
     expect(selectConsumerDebtTotal(snap(accounts))).toBe(300);
     expect(selectDebtSummary(snap(accounts), TODAY)).toBeNull();
-    expect(ownedCards(accounts)).toEqual({ web: owed(300), mobile: owed(300) });
+    expect(ownedCards(accounts)).toEqual({
+      web: owed(300, [OVERDRAWN_300]),
+      mobile: owed(300, [OVERDRAWN_300]),
+    });
   });
 
   it("a card of 1,800 and a current account at -300 owe 2,100", () => {
     // 1,800 + 300 = 2,100.
     const accounts = [CARD, current(-300)];
     expect(selectConsumerDebtTotal(snap(accounts))).toBe(2100);
-    expect(ownedCards(accounts)).toEqual({ web: owed(2100), mobile: owed(2100) });
+    expect(ownedCards(accounts)).toEqual({
+      web: owed(2100, [CARD_1800, OVERDRAWN_300]),
+      mobile: owed(2100, [CARD_1800, OVERDRAWN_300]),
+    });
   });
 
   it("savings at -150 beside a card: the card only is owed; net worth still falls by 150", () => {
@@ -73,7 +99,10 @@ describe("Home's What you owe (ruled 27 November 2026)", () => {
     const accounts = [CARD, savings];
     // Owed: the card's 1,800, not 1,950.
     expect(selectConsumerDebtTotal(snap(accounts))).toBe(1800);
-    expect(ownedCards(accounts)).toEqual({ web: owed(1800), mobile: owed(1800) });
+    expect(ownedCards(accounts)).toEqual({
+      web: owed(1800, [CARD_1800]),
+      mobile: owed(1800, [CARD_1800]),
+    });
     // Net worth: 0 - 1,800 - 150 = -1,950, the overdrawn savings counted as a liability.
     expect(selectNetWorth(snap(accounts), DEFAULT_NET_WORTH_BASIS).netWorth).toBe(-1950);
     // The list keeps it under what you owe, at 150, flagged for its note.
@@ -115,6 +144,9 @@ describe("Home's What you owe (ruled 27 November 2026)", () => {
     // -300 whole, 50% share: 150.
     const accounts = [current(-300, { ownership: "joint", sharePercent: 50 })];
     expect(selectConsumerDebtTotal(snap(accounts))).toBe(150);
-    expect(ownedCards(accounts)).toEqual({ web: owed(150), mobile: owed(150) });
+    expect(ownedCards(accounts)).toEqual({
+      web: owed(150, [["cur", "Current (overdrawn)", 150]], true),
+      mobile: owed(150, [["cur", "Current (overdrawn)", 150]], true),
+    });
   });
 });
