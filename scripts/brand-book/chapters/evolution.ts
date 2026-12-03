@@ -296,6 +296,17 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
             </p>
             ${renderProvenanceComment("STYLE-GUIDE 14 (2 Dec 2026, slice W1); PRODUCTION-PLAN.md section 3, W1; PR 1012 (main 7b4e02c5c); W1 deviations approved by the owner on 3 Dec 2026")}
           </article>
+
+          <article class="timeline-entry">
+            <div class="timeline-head">
+              <span class="pill num">3 December 2026</span>
+              <h3 class="card-title">Budget ledger, check-in, Settings and the menu</h3>
+            </div>
+            <p class="prose">
+              The budget's category list became a ledger, with each amount in its own column and a suggestion to link an account set as a paper slip under its row. The monthly check-in moved to teal outline buttons, with a dashed, grey Update until a figure is typed, and its finished state shows the month in brief on a paper slip and net worth on a mint card. Settings lays its data choices out two by two, with both delete actions together below a divider, and gains a compact Motion card. The menu became a card with rounded inner corners: labelled groups, the current page as a raised mint pill, a lighter pill on hover, and Settings, Connect AI and Calculators as a two-column set above Sign out.
+            </p>
+            ${renderProvenanceComment("STYLE-GUIDE 14 (W4, 3 Dec 2026); PRODUCTION-PLAN W4; prototype 08bdad7c5 prototype-r4.css sections 2, 6, 7, 8, 10")}
+          </article>
         </div>
       </div>
     </div>
