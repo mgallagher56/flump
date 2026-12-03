@@ -258,7 +258,7 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
           role="alert"
         >
           <span className={classes.savedIcon}>
-            <Icon icon={TriangleAlert} size="sm" />
+            <Icon icon={TriangleAlert} size="sm" stamp="small" />
           </span>
           <span>{error}</span>
         </p>

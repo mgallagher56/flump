@@ -1,0 +1,42 @@
+{
+  "generator": "apps/marketing/scripts/generate-app-orbs.ts",
+  "inputHash": "27daa21707e87444fa8da8b7dfa8d518983c249f8dba6ed5e5a1d81e061d1342",
+  "inputs": {
+    "sceneVersion": 1,
+    "canvas": {
+      "light": "#eef6f3",
+      "dark": "#14171c"
+    },
+    "tones": {
+      "teal": {
+        "light": "#0b6b5d",
+        "dark": "#6fd0ba"
+      },
+      "sky": {
+        "light": "#2f7fa0",
+        "dark": "#6db5d6"
+      },
+      "violet": {
+        "light": "#7e67a8",
+        "dark": "#a98fe0"
+      },
+      "rose": {
+        "light": "#b03f6a",
+        "dark": "#e58aa2"
+      }
+    }
+  },
+  "renderer": "Chromium 159.0.8154.6, SwiftShader WebGL, three 0.187.0",
+  "encoder": "cwebp 1.6.0 -quiet -q 60 -alpha_q 50 -alpha_filter best -m 6 -metadata none",
+  "totalBytes": 23766,
+  "files": {
+    "teal-light.webp": 3220,
+    "sky-light.webp": 3370,
+    "violet-light.webp": 3510,
+    "rose-light.webp": 3312,
+    "teal-dark.webp": 2504,
+    "sky-dark.webp": 2644,
+    "violet-dark.webp": 2628,
+    "rose-dark.webp": 2578
+  }
+}

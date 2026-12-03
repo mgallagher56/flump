@@ -70,7 +70,8 @@ export const InlineAlert: FC<InlineAlertProps> = ({
       {...props}
     >
       <span className={inlineAlertIconRecipe({ tone })}>
-        <Icon icon={meta.icon} size="md" />
+        {/* The prototype stamps only the error icon (`[role="alert"] svg`); the rest stay plain. */}
+        <Icon icon={meta.icon} size="md" stamp={tone === "danger" ? "small" : "none"} />
       </span>
       <div className={inlineAlertBody()}>
         <VisuallyHidden>{meta.label}: </VisuallyHidden>

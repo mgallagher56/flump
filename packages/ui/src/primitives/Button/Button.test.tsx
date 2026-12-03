@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { appLookRule } from "../../testing/appLookRules";
+import { materialGradients } from "../../tokens";
 import { Button, ButtonLink, IconButton } from "./Button";
+import { buttonRecipe } from "./Button.styles";
 
 describe("Button Primitive", () => {
   it("renders with default primary variant and handles click", () => {
@@ -329,5 +332,57 @@ describe("Button with no onClick", () => {
       </Button>,
     );
     expect(screen.getByRole("link", { name: "Next" }).getAttribute("data-variant")).toBe("primary");
+  });
+});
+
+describe("Button surface (app redesign 2.5)", () => {
+  type Style = Record<string, unknown>;
+  const outer = (variant: "primary" | "secondary" | "outline") =>
+    buttonRecipe.raw({ variant }) as Style;
+  // The redesign's layers are the web app's look only (app-look.css, on `data-variant`).
+  const APP = ':where([data-look="app"]) :is(button, a)[data-variant]:where(';
+
+  it("keeps the marketing buttons plain outside the web app", () => {
+    expect(outer("primary").boxShadow).toBe("raised");
+    expect(outer("primary").backgroundImage).toBeUndefined();
+    expect(outer("outline").backgroundImage).toBeUndefined();
+    expect(outer("secondary").boxShadow).toBeUndefined();
+  });
+
+  it("lights the filled primary from the top, with its own shadow and no grain", () => {
+    render(<Button>Save</Button>);
+    expect(screen.getByRole("button", { name: "Save" }).getAttribute("data-variant")).toBe(
+      "primary",
+    );
+    expect(appLookRule(`${APP}[data-variant="primary"]) {`)).toEqual({
+      "background-image": "var(--gradients-button-primary)",
+      "box-shadow": "var(--shadows-button-primary)",
+    });
+    expect(materialGradients.buttonPrimary.value.base).toBe(
+      "linear-gradient(180deg, color-mix(in oklab, {colors.text.onContrast} 12%, transparent), transparent 60%)",
+    );
+  });
+
+  it("outline and secondary: the standard grain over a card-coloured top light, lit edge", () => {
+    expect(appLookRule(`${APP}[data-variant="secondary"], [data-variant="outline"]) {`)).toEqual({
+      "background-image": "var(--grain-standard, none), var(--gradients-button-outline)",
+      "box-shadow": "var(--shadows-button-outline)",
+    });
+    expect(materialGradients.buttonOutline.value.base).toBe(
+      "linear-gradient(180deg, color-mix(in oklab, {colors.surface.card} 70%, transparent), transparent)",
+    );
+  });
+
+  it("drops the layers when disabled, in forced colours and in print", () => {
+    expect(appLookRule(":is(button, a)[data-variant]:where(:disabled, [disabled])")).toEqual({
+      "background-image": "none",
+    });
+    for (const media of ["@media (forced-colors: active)", "@media print"]) {
+      expect(
+        appLookRule(`${APP}[data-variant="primary"], [data-variant="secondary"]`, media),
+      ).toEqual({
+        "background-image": "none",
+      });
+    }
   });
 });

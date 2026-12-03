@@ -1,0 +1,442 @@
+/*
+ * The web app's look (app redesign W1; STYLE-GUIDE 2.7, 7): the grain, sheens, lit edges, depth
+ * shadows and stamps the shared components take in apps/web only. Only apps/web (and Storybook)
+ * load this file, so none of it reaches the marketing site's script or stylesheet, and none of it
+ * ships in any page's script (G11). Components carry only the data attributes these rules key on.
+ *
+ * Token CSS variables only: the colours, shadows, radii and the material gradients (gradients.ts
+ * in @flump/tokens, declared by the web app's Panda config).
+ *
+ * The cascade: these rules sit in the utilities layer (declared here in Panda's order, in two
+ * statements so Panda's own directive is not matched), beside the components' atomic classes.
+ * Each selector weighs one attribute and one element (0,1,1), whatever the stylesheet order: more
+ * than a plain atomic class (0,1,0), so it outranks the component's base value as the `_appLook`
+ * condition did, and less than a state (hover, disabled, dark: 0,2,0), which still wins. The rest
+ * of each selector sits in `:where()`. Each block keeps its own forced-colours and print rules;
+ * the grain variables are emptied there too (grain.css).
+ */
+@layer reset, base, tokens, recipes;
+@layer utilities;
+@import "./stamp-inks.css" layer(utilities);
+
+@layer utilities {
+  /*
+   * ---- Icon: the small stamp (A2, G5; spec 3.4). Direction glyphs (chevrons, arrows, close, tick,
+   * external link, minus) stay plain lines inside controls: Lucide names each glyph in its class.
+   */
+  :where([data-look="app"])
+    svg[data-stamp="small"]:where(
+      :not(
+        .lucide-chevron-down,
+        .lucide-chevron-up,
+        .lucide-chevron-left,
+        .lucide-chevron-right,
+        .lucide-arrow-right,
+        .lucide-arrow-left,
+        .lucide-arrow-up,
+        .lucide-arrow-down,
+        .lucide-x,
+        .lucide-check,
+        .lucide-external-link,
+        .lucide-minus
+      )
+    ) {
+    box-sizing: content-box;
+    padding: 3px;
+    margin: -3px;
+    border-radius: var(--radii-full);
+    background: var(--gradients-stamp-disc);
+    box-shadow: var(--shadows-stamp-small);
+  }
+  :where([data-look="app"])
+    svg[data-stamp-stroke]:where(
+      :not(
+        .lucide-chevron-down,
+        .lucide-chevron-up,
+        .lucide-chevron-left,
+        .lucide-chevron-right,
+        .lucide-arrow-right,
+        .lucide-arrow-left,
+        .lucide-arrow-up,
+        .lucide-arrow-down,
+        .lucide-x,
+        .lucide-check,
+        .lucide-external-link,
+        .lucide-minus
+      )
+    ) {
+    stroke-width: 2.2;
+  }
+  :where(
+    :where([data-look="app"]) :is(button, a)[data-variant]:where([data-variant="primary"]) > *,
+    :where([data-look="app"]) :is(button, a)[data-variant]:where([data-variant="primary"]) > * > *
+  ):is(svg)[data-stamp="small"] {
+    background: none;
+    box-shadow: none;
+  }
+
+  /* ---- IconTile: the full stamp (A2, G5; spec 3.2) and the stamp sheet's sizes. ---- */
+  /* The area inks (--stamp-ink per tone) are in stamp-inks.css, imported above. */
+  span[data-tile-tone]:where([data-size="16"]) {
+    width: 16px;
+    height: 16px;
+  }
+  span[data-tile-tone]:where([data-size="20"]) {
+    width: 20px;
+    height: 20px;
+  }
+  span[data-tile-tone]:where([data-size="24"]) {
+    width: 24px;
+    height: 24px;
+  }
+  span[data-tile-tone]:where([data-size="32"]) {
+    width: 32px;
+    height: 32px;
+  }
+  :where([data-look="app"]) span[data-tile-tone] {
+    border-width: 0;
+    border-radius: var(--radii-full);
+    color: var(--stamp-ink);
+    background: var(--gradients-stamp-seal);
+    box-shadow: var(--shadows-stamp);
+  }
+  :where([data-look="app"]) span[data-tile-tone] > svg {
+    scale: 0.84;
+    stroke-width: 2.1;
+    filter: drop-shadow(0 1px 0 var(--colors-material-stamp-glint));
+  }
+  :where([data-look="app"]) span[data-tile-tone]:where([data-ring="false"]) {
+    background: var(--gradients-stamp-paper);
+  }
+  :where([data-look="app"]) span[data-tile-tone]:where([data-ring="false"]) > svg {
+    scale: 1;
+    stroke-width: 2.4;
+    filter: none;
+  }
+
+  /* ---- Button: lit faces and depth (spec 2.5). ---- */
+  :where([data-look="app"]) :is(button, a)[data-variant]:where([data-variant="primary"]) {
+    background-image: var(--gradients-button-primary);
+    box-shadow: var(--shadows-button-primary);
+  }
+  :where([data-look="app"])
+    :is(button, a)[data-variant]:where([data-variant="secondary"], [data-variant="outline"]) {
+    background-image: var(--grain-standard, none), var(--gradients-button-outline);
+    box-shadow: var(--shadows-button-outline);
+  }
+  :is(button, a)[data-variant]:where(:disabled, [disabled]) {
+    background-image: none;
+  }
+
+  /* ---- Dialog: 24px on all four corners, the edges flush to the screen included (spec 2.9). ---- */
+  :where([data-look="app"]) div[data-dialog] {
+    border-radius: var(--radii-tray);
+  }
+
+  /* ---- Text fields: pressed in (spec 2.8), on the frame. ---- */
+  :where([data-look="app"]) div[data-text-frame] {
+    box-shadow: var(--shadows-input-inset);
+  }
+
+  /* ---- Top bar: the grained bar and the current page's pill (spec 2.11). ---- */
+  :where([data-look="app"]) header[data-top-bar] {
+    background-image: var(--grain-standard, none), var(--gradients-top-bar);
+    box-shadow: var(--shadows-top-bar);
+  }
+  :where([data-look="app"] [data-top-bar] li) :is(a, button)[aria-current="page"] {
+    background-image: var(--gradients-nav-pill);
+    box-shadow: var(--shadows-nav-pill);
+  }
+
+  /* ---- Card: the grain (G1; spec 2.1). Opt-in, so never on the marketing site. ---- */
+  :is(div, section, article, aside, li)[data-card]:where([data-grain]) {
+    --colors-text-secondary: var(--colors-text-on-card-secondary);
+  }
+  :is(div, section, article, aside, li)[data-card]:where(
+    [data-grain="standard"][data-material="plain"]
+  ) {
+    background-image: var(--grain-standard, none), var(--gradients-sheen);
+  }
+  :is(div, section, article, aside, li)[data-card]:where(
+    [data-grain="figure"][data-material="plain"]
+  ) {
+    background-image: var(--grain-figure, none), var(--gradients-sheen);
+  }
+  :is(div, section, article, aside, li)[data-card]:where(
+    [data-grain][data-material="plain"][data-surface="default"]
+  ) {
+    background-color: var(--colors-surface-card);
+  }
+  :where(.dark, [data-theme="dark"])
+    :is(div, section, article, aside, li)[data-card]:where(
+      [data-grain][data-material="plain"][data-surface="default"]
+    ) {
+    background-color: var(--colors-surface-overlay);
+  }
+  :is(div, section, article, aside, li)[data-card]:where([data-grain][data-material="plain"]):where(
+    [data-elevation="resting"],
+    [data-elevation="interactive"]
+  ) {
+    box-shadow: var(--shadows-depth);
+  }
+  :is(div, section, article, aside, li)[data-card]:where(
+    [data-grain="standard"][data-material="glass"]
+  ) {
+    background-image:
+      var(--grain-standard, none),
+      linear-gradient(155deg, var(--colors-material-glass-sheen), transparent 42%);
+  }
+  :is(div, section, article, aside, li)[data-card]:where(
+    [data-grain="figure"][data-material="glass"]
+  ) {
+    background-image:
+      var(--grain-figure, none),
+      linear-gradient(155deg, var(--colors-material-glass-sheen), transparent 42%);
+  }
+  :is(div, section, article, aside, li)[data-card]:where(
+    [data-grain="standard"][data-material="paper"]
+  ) {
+    background-image:
+      var(--grain-standard, none),
+      repeating-linear-gradient(0deg, var(--colors-material-paper-rule) 0 1px, transparent 1px 4px);
+  }
+  :is(div, section, article, aside, li)[data-card]:where(
+    [data-grain="figure"][data-material="paper"]
+  ) {
+    background-image:
+      var(--grain-figure, none),
+      repeating-linear-gradient(0deg, var(--colors-material-paper-rule) 0 1px, transparent 1px 4px);
+  }
+  :is(div, section, article, aside, li)[data-card]:where([data-grain][data-radius="card"]) {
+    border-radius: var(--radii-panel);
+  }
+
+  /* ---- KPI card: the figure card and the hero block (spec 2.2, 2.3, 6). ---- */
+  :where([data-look="app"]) div[data-kpi-card] {
+    background-image: var(--grain-figure, none), var(--gradients-sheen);
+    --colors-text-secondary: var(--colors-text-on-card-secondary);
+    border-radius: var(--radii-panel);
+    box-shadow: var(--shadows-depth);
+  }
+  :where([data-look="app"]) div[data-kpi-card]:where([data-tone="hero"]) {
+    background-image: var(--grain-figure, none), var(--gradients-hero);
+    border-radius: var(--radii-tray);
+    box-shadow: var(--shadows-hero-glow);
+  }
+
+  /* ---- Hero figure: the hero block and the figure and control card (spec 2.3, 2.1a). ---- */
+  :where([data-look="app"]) div[data-hero-figure]:where([data-tone="hero"]) {
+    background-image: var(--grain-figure, none), var(--gradients-hero);
+    border-radius: var(--radii-tray);
+    box-shadow: var(--shadows-hero-glow);
+  }
+  :where([data-look="app"]) div[data-hero-figure]:where(:not([data-tone])) {
+    background-image: var(--grain-standard, none), var(--gradients-sheen);
+    border-radius: var(--radii-panel);
+    box-shadow: var(--shadows-depth);
+    --colors-text-secondary: var(--colors-text-on-card-secondary);
+  }
+
+  /* ---- Section band: the grain (G1; spec 2.4). Opt-in, never the canvas or the closing band. ---- */
+  section[data-tone-band]:where([data-grain="standard"]):where(
+    [data-tone-band="card"],
+    [data-tone-band="teal"]
+  ) {
+    background-image: var(--grain-standard, none), var(--gradients-sheen);
+    --colors-text-secondary: var(--colors-text-on-card-secondary);
+  }
+  section[data-tone-band]:where([data-grain="figure"]):where(
+    [data-tone-band="card"],
+    [data-tone-band="teal"]
+  ) {
+    background-image: var(--grain-figure, none), var(--gradients-sheen);
+    --colors-text-secondary: var(--colors-text-on-card-secondary);
+  }
+  section[data-tone-band]:where([data-grain="standard"]):where([data-tone-band="hero"]) {
+    background-image: var(--grain-standard, none), var(--gradients-hero);
+  }
+  section[data-tone-band]:where([data-grain="figure"]):where([data-tone-band="hero"]) {
+    background-image: var(--grain-figure, none), var(--gradients-hero);
+  }
+
+  /* ---- Midnight: the figure cards lift to the overlay step, small KPI text lifts (spec 6). ---- */
+  :where(
+      [data-look="app"].dark,
+      [data-look="app"] .dark,
+      [data-look="app"][data-theme="dark"],
+      [data-look="app"] [data-theme="dark"]
+    )
+    div:is([data-kpi-card], [data-hero-figure]:not([data-tone])) {
+    background-color: var(--colors-surface-overlay);
+  }
+  :where(
+      [data-look="app"].dark,
+      [data-look="app"] .dark,
+      [data-look="app"][data-theme="dark"],
+      [data-look="app"] [data-theme="dark"]
+    )
+    :is(span[data-kpi-label], div[data-kpi-subtext]) {
+    color: var(--colors-text-on-card-secondary);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :where(:root:not([data-theme="light"])[data-look="app"])
+      div:is([data-kpi-card], [data-hero-figure]:not([data-tone])) {
+      background-color: var(--colors-surface-overlay);
+    }
+    :where(:root:not([data-theme="light"])[data-look="app"])
+      :is(span[data-kpi-label], div[data-kpi-subtext]) {
+      color: var(--colors-text-on-card-secondary);
+    }
+    :where(:root:not([data-theme="light"]))
+      :is(div, section, article, aside, li)[data-card]:where(
+        [data-grain][data-material="plain"][data-surface="default"]
+      ) {
+      background-color: var(--colors-surface-overlay);
+    }
+  }
+
+  /* A card inside a dialog stays on the card colour: the dialog panel is the overlay already. */
+  :where([role="dialog"])
+    :is(div, section, article, aside, li)[data-card]:where(
+      [data-grain][data-material="plain"][data-surface="default"]
+    ) {
+    background-color: var(--colors-surface-card);
+  }
+
+  /* ---- Forced colours (R9) and print: no layers; stamps as plain system rings. ---- */
+  @media (forced-colors: active) {
+    :where([data-look="app"])
+      svg[data-stamp="small"]:where(
+        :not(
+          .lucide-chevron-down,
+          .lucide-chevron-up,
+          .lucide-chevron-left,
+          .lucide-chevron-right,
+          .lucide-arrow-right,
+          .lucide-arrow-left,
+          .lucide-arrow-up,
+          .lucide-arrow-down,
+          .lucide-x,
+          .lucide-check,
+          .lucide-external-link,
+          .lucide-minus
+        )
+      ) {
+      background: none;
+      box-shadow: none;
+      color: CanvasText;
+    }
+    :where([data-look="app"] :is(button, [role="button"], a[data-variant]))
+      svg[data-stamp="small"]:where(
+        :not(
+          .lucide-chevron-down,
+          .lucide-chevron-up,
+          .lucide-chevron-left,
+          .lucide-chevron-right,
+          .lucide-arrow-right,
+          .lucide-arrow-left,
+          .lucide-arrow-up,
+          .lucide-arrow-down,
+          .lucide-x,
+          .lucide-check,
+          .lucide-external-link,
+          .lucide-minus
+        )
+      ) {
+      color: ButtonText;
+    }
+    :where([data-look="app"]) span[data-tile-tone],
+    :where([data-look="app"]) span[data-tile-tone]:where([data-ring="false"]) {
+      background: none;
+      box-shadow: none;
+      border-width: 1px;
+      border-style: solid;
+      border-color: CanvasText;
+      color: CanvasText;
+    }
+    :where([data-look="app"]) span[data-tile-tone] > svg,
+    :where([data-look="app"]) span[data-tile-tone]:where([data-ring="false"]) > svg {
+      filter: none;
+    }
+    :where([data-look="app"])
+      :is(button, a)[data-variant]:where(
+        [data-variant="primary"],
+        [data-variant="secondary"],
+        [data-variant="outline"]
+      ),
+    :where([data-look="app"]) header[data-top-bar],
+    :where([data-look="app"] [data-top-bar] li) :is(a, button)[aria-current="page"],
+    :where([data-look="app"]) div[data-kpi-card],
+    :where([data-look="app"]) div[data-hero-figure],
+    :is(div, section, article, aside, li)[data-card]:where([data-grain]),
+    section[data-tone-band]:where([data-grain]) {
+      background-image: none;
+    }
+  }
+
+  @media print {
+    :where([data-look="app"])
+      svg[data-stamp="small"]:where(
+        :not(
+          .lucide-chevron-down,
+          .lucide-chevron-up,
+          .lucide-chevron-left,
+          .lucide-chevron-right,
+          .lucide-arrow-right,
+          .lucide-arrow-left,
+          .lucide-arrow-up,
+          .lucide-arrow-down,
+          .lucide-x,
+          .lucide-check,
+          .lucide-external-link,
+          .lucide-minus
+        )
+      ),
+    :where([data-look="app"]) span[data-tile-tone],
+    :where([data-look="app"]) span[data-tile-tone]:where([data-ring="false"]) {
+      background: none;
+      box-shadow: none;
+    }
+    :where([data-look="app"]) span[data-tile-tone] > svg,
+    :where([data-look="app"]) span[data-tile-tone]:where([data-ring="false"]) > svg {
+      filter: none;
+    }
+    :where([data-look="app"])
+      :is(button, a)[data-variant]:where(
+        [data-variant="primary"],
+        [data-variant="secondary"],
+        [data-variant="outline"]
+      ),
+    :where([data-look="app"]) header[data-top-bar],
+    :where([data-look="app"]) div[data-kpi-card],
+    :where([data-look="app"]) div[data-hero-figure],
+    :is(div, section, article, aside, li)[data-card]:where([data-grain]),
+    section[data-tone-band]:where([data-grain]) {
+      background-image: none;
+    }
+  }
+
+  /*
+   * ---- PageHeader: 20px under the header, on top of PageBody's section gap (spec 4). PageBody
+   * zeroes the header's own margin with a class and an element (0,1,1), so this weighs two
+   * attributes and an element (0,2,1). Not on a short landscape phone, where the header stays
+   * compact (P78).
+   */
+  @media not screen and (max-height: 479.98px) and (orientation: landscape) and (pointer: coarse) {
+    :where([data-look="app"]) header[data-page-header][data-page-header] {
+      margin-bottom: var(--spacing-5);
+    }
+  }
+
+  /*
+   * Under 48rem, on the pages that had a page icon (`illustration`), the approved prototype has
+   * 16px between the title and what follows it: the hidden icon still took a second 8px row gap.
+   * The header's row gap is 8px, so the title takes 8px more below it there.
+   */
+  @media (max-width: 47.99rem) {
+    :where([data-look="app"]) header[data-page-header][data-title-gap] h1 {
+      margin-bottom: var(--spacing-2);
+    }
+  }
+}

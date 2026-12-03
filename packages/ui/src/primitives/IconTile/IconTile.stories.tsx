@@ -1,17 +1,85 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
 import {
+  ArrowUpDown,
   Banknote,
+  BarChart3,
+  Bot,
+  Briefcase,
+  Building2,
+  Calculator,
+  Calendar,
+  CalendarCheck,
+  CalendarDays,
+  Camera,
+  ChartLine,
+  ChartPie,
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  ClipboardCopy,
+  ClipboardList,
+  Clock,
+  Copy,
   CreditCard,
+  Download,
+  Ellipsis,
+  Eraser,
+  Eye,
+  FileText,
+  Filter,
+  Folder,
+  GraduationCap,
+  History,
   House,
+  Image,
+  Inbox,
+  Info,
+  KeyRound,
   Landmark,
+  Laptop,
+  Layers,
+  LayoutGrid,
+  LifeBuoy,
+  Lightbulb,
+  Link2,
+  ListChecks,
+  ListPlus,
+  Lock,
+  LogOut,
   type LucideIcon,
+  Mail,
+  Menu,
+  MessageSquare,
+  Monitor,
+  Moon,
+  Pause,
+  Pencil,
   PiggyBank,
+  Play,
+  Plus,
   ReceiptPoundSterling,
+  RotateCcw,
+  Scale,
+  Settings,
+  SlidersHorizontal,
+  Sprout,
+  Sun,
+  Trash2,
+  TrendingDown,
   TrendingUp,
+  TriangleAlert,
+  Upload,
+  UserPlus,
+  UserRound,
+  Users,
+  UserX,
+  Wallet,
+  WalletCards,
+  Zap,
 } from "lucide-react";
-import { css } from "../../../styled-system/css";
-import { IconTile, type IconTileDomain } from "./IconTile";
+import { css, cx } from "../../../styled-system/css";
+import { ICON_TILE_SIZES, IconTile, type IconTileDomain, type IconTileTone } from "./IconTile";
 
 const meta: Meta<typeof IconTile> = {
   title: "2. Primitives/IconTile",
@@ -115,11 +183,250 @@ export const TonesDark: Story = {
   play: tonesPlay,
 };
 
-/** The glyph in each tone's own colour (`colouredIcon`), as on the home section cards. */
+/** `colouredIcon` no longer changes the look: the stamp always draws the glyph in its ink. */
 export const TonesColoured: Story = { render: () => <ToneList coloured />, play: tonesPlay };
 
 export const TonesColouredDark: Story = {
   render: () => <ToneList coloured />,
   globals: { theme: "dark" },
   play: tonesPlay,
+};
+
+// The stamp sheet (A2): every glyph the app uses, 73, grouped by use, at 16, 20, 24 and 40px, in a
+// light and a dark panel, as the approved reference `reference-final/stamp-sheet` shows. Neutral is
+// `primary` here: the sheet has no page area.
+type SheetEntry = readonly [icon: LucideIcon, label: string, tone: IconTileTone];
+
+const SHEET: ReadonlyArray<{ title: string; note: string; items: readonly SheetEntry[] }> = [
+  {
+    title: "Navigation and areas",
+    note: "Top bar, bottom bar, drawer and section headers.",
+    items: [
+      [House, "Home", "teal"],
+      [Landmark, "Accounts", "accent"],
+      [Wallet, "Budget, current account", "rose"],
+      [Briefcase, "Pay", "rose"],
+      [PiggyBank, "Savings", "sage"],
+      [ChartLine, "Investments", "sage"],
+      [Sprout, "Pension, retirement", "sky"],
+      [CreditCard, "Cards and loans", "apricot"],
+      [Building2, "Mortgage", "teal"],
+      [Scale, "Net worth counts", "teal"],
+      [FileText, "Self Assessment, documents", "violet"],
+      [Calculator, "Calculators", "neutral"],
+      [Bot, "Connect AI", "neutral"],
+      [Settings, "Settings", "neutral"],
+      [LayoutGrid, "Your sections", "neutral"],
+      [History, "History", "accent"],
+      [CalendarCheck, "Monthly check-in", "accent"],
+      [Users, "Household", "neutral"],
+      [GraduationCap, "Student loan", "apricot"],
+      [WalletCards, "Accounts list", "accent"],
+      [Menu, "Menu", "neutral"],
+      [LogOut, "Sign out", "neutral"],
+    ],
+  },
+  {
+    title: "Actions",
+    note: "Inside buttons and menus, shown as the small stamp in the app.",
+    items: [
+      [Plus, "Add", "neutral"],
+      [Pencil, "Edit", "neutral"],
+      [Trash2, "Delete", "neutral"],
+      [Download, "Download", "neutral"],
+      [Upload, "Upload, import", "neutral"],
+      [Copy, "Copy", "neutral"],
+      [ClipboardCopy, "Copy to clipboard", "neutral"],
+      [SlidersHorizontal, "Choose what shows", "neutral"],
+      [Filter, "Filter", "neutral"],
+      [ArrowUpDown, "Sort", "neutral"],
+      [RotateCcw, "Undo, reset", "neutral"],
+      [Eraser, "Clear data", "neutral"],
+      [ListPlus, "Add entries", "neutral"],
+      [UserPlus, "Invite", "neutral"],
+      [UserX, "Delete account", "neutral"],
+      [Link2, "Link", "neutral"],
+      [Camera, "Photo", "neutral"],
+      [Mail, "Email", "neutral"],
+      [Pause, "Pause motion", "neutral"],
+      [Play, "Play motion", "neutral"],
+      [Ellipsis, "More", "neutral"],
+      [Eye, "Show", "neutral"],
+      [KeyRound, "Sign-in", "neutral"],
+      [Lock, "Private", "neutral"],
+    ],
+  },
+  {
+    title: "Status and notices",
+    note: "Notices, alerts, info buttons and progress. Colour never judges: no status colour on a seal.",
+    items: [
+      [Info, "Information, how it is worked out", "neutral"],
+      [CircleAlert, "Attention", "neutral"],
+      [TriangleAlert, "Warning", "neutral"],
+      [CircleCheck, "Done", "neutral"],
+      [CircleDashed, "Not set", "neutral"],
+      [Clock, "Pending", "neutral"],
+      [Lightbulb, "Tip", "neutral"],
+      [LifeBuoy, "Help", "neutral"],
+      [ListChecks, "Setup checklist", "neutral"],
+      [Zap, "Bills", "rose"],
+      [TrendingUp, "Rising", "neutral"],
+      [TrendingDown, "Falling", "neutral"],
+    ],
+  },
+  {
+    title: "Empty states and pages",
+    note: "Where a page has nothing yet, beside the document pictures.",
+    items: [
+      [Inbox, "Nothing here yet", "neutral"],
+      [Folder, "Imports", "neutral"],
+      [ClipboardList, "Records", "violet"],
+      [Calendar, "Dates", "accent"],
+      [CalendarDays, "Months", "accent"],
+      [ChartPie, "Where money goes", "rose"],
+      [BarChart3, "Charts", "neutral"],
+      [Layers, "Groups", "neutral"],
+      [MessageSquare, "Feedback", "neutral"],
+      [Image, "Picture", "neutral"],
+      [Monitor, "System theme", "neutral"],
+      [Sun, "Light theme", "neutral"],
+      [Moon, "Dark theme", "neutral"],
+      [Laptop, "Device", "neutral"],
+      [UserRound, "Profile", "neutral"],
+    ],
+  },
+];
+
+const SHEET_SIZES = [16, 20, 24, 40] as const;
+
+const sheet = css({
+  display: "grid",
+  gap: "8",
+  padding: "6",
+  backgroundColor: "surface.canvas",
+  color: "text.primary",
+});
+const sheetPanels = css({
+  display: "grid",
+  gap: "4",
+  gridTemplateColumns: { base: "1fr", lg: "repeat(2, minmax(0, 1fr))" },
+});
+const sheetPanel = css({
+  padding: "5",
+  borderRadius: "xl",
+  borderWidth: "1px",
+  borderStyle: "solid",
+  borderColor: "border",
+  backgroundColor: "surface.card",
+  color: "text.primary",
+});
+const sheetTable = css({
+  width: "100%",
+  borderCollapse: "collapse",
+  textStyle: "body.sm",
+  "& th, & td": { paddingBlock: "2", paddingInline: "1.5", textAlign: "start" },
+  "& td": { width: "64px", textAlign: "center" },
+  "& thead th": { fontWeight: "semibold", color: "text.secondary" },
+  "& tbody th": { fontWeight: "normal" },
+});
+
+const SheetPanel = ({ items, dark }: { items: readonly SheetEntry[]; dark: boolean }) => (
+  <div className={cx(sheetPanel, dark ? "dark" : undefined)} data-theme={dark ? "dark" : "light"}>
+    <p className={css({ textStyle: "label.md", fontWeight: "semibold", mb: "2" })}>
+      {dark ? "Dark (Midnight)" : "Light (mint)"}
+    </p>
+    <table className={sheetTable}>
+      <thead>
+        <tr>
+          <th scope="col">Icon</th>
+          {SHEET_SIZES.map((size) => (
+            <th key={size} scope="col">
+              {size}px
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {items.map(([icon, label, tone]) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            {SHEET_SIZES.map((size) => (
+              <td key={size}>
+                <IconTile icon={icon} size={size} tone={tone} />
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+const StampSheetPage = () => (
+  <div className={sheet}>
+    <header className={css({ display: "grid", gap: "4", maxWidth: "44rem" })}>
+      <h1 className={css({ textStyle: "heading.xl" })}>Stamp icons</h1>
+      <p className={css({ textStyle: "body.lg", color: "text.secondary" })}>
+        Every icon the app uses, 73 in all, as a stamp: a paper seal with a pressed ring. The glyph
+        is pressed in, in its area's colour, and debt is apricot, never rose. Direction glyphs
+        inside controls (chevrons, arrows, close, tick, external link and minus) stay plain lines.
+      </p>
+    </header>
+    {SHEET.map((group) => (
+      <section
+        aria-label={group.title}
+        className={css({ display: "grid", gap: "3" })}
+        key={group.title}
+      >
+        <h2 className={css({ textStyle: "heading.md" })}>{group.title}</h2>
+        <p className={css({ textStyle: "body.md", color: "text.secondary" })}>{group.note}</p>
+        <div className={sheetPanels}>
+          <SheetPanel dark={false} items={group.items} />
+          <SheetPanel dark items={group.items} />
+        </div>
+      </section>
+    ))}
+  </div>
+);
+
+const sheetPlay: Story["play"] = async ({ canvasElement }) => {
+  const glyphs = SHEET.reduce((n, g) => n + g.items.length, 0);
+  await expect(glyphs).toBe(73);
+  const tiles = canvasElement.querySelectorAll("[data-tile-tone]");
+  // Every glyph at four sizes in two panels.
+  await expect(tiles).toHaveLength(73 * 4 * 2);
+  await expect(ICON_TILE_SIZES).toContain(16);
+  // Debt is apricot, never rose.
+  const debt = within(canvasElement).getAllByRole("rowheader", { name: "Cards and loans" })[0];
+  await expect(debt?.parentElement?.querySelector("[data-tile-tone]")).toHaveAttribute(
+    "data-tile-tone",
+    "apricot",
+  );
+  // Decorative beside their names: no tile is exposed.
+  await expect(within(canvasElement).queryAllByRole("img")).toHaveLength(0);
+};
+
+/** The stamp sheet: the 73 glyphs the app uses, at 16, 20, 24 and 40px, light and dark. */
+export const StampSheet: Story = {
+  parameters: { layout: "fullscreen" },
+  globals: { theme: "light" },
+  render: () => <StampSheetPage />,
+  play: sheetPlay,
+};
+
+export const StampSheetDark: Story = {
+  parameters: { layout: "fullscreen" },
+  globals: { theme: "dark" },
+  render: () => <StampSheetPage />,
+  play: sheetPlay,
+};
+
+/**
+ * Forced colours (R9): no paper, ring band or shadow; a plain 1px system ring and the glyph in
+ * CanvasText. Turn on forced colours in the browser (or Chromatic's `forcedColors`) to see it.
+ */
+export const ForcedColours: Story = {
+  parameters: { chromatic: { forcedColors: "active" } },
+  render: () => <DomainList />,
+  play: domainsPlay,
 };

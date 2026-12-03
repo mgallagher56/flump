@@ -1,11 +1,12 @@
-import { REDUCE_MOTION_ATTRIBUTE, usePrefersReducedMotion } from "@repo/ui";
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MOTION_ATTRIBUTE,
   MOTION_INIT_SCRIPT,
   MOTION_STORAGE_KEY,
-} from "../../motion/motionScript";
+  REDUCE_MOTION_ATTRIBUTE,
+  usePrefersReducedMotion,
+} from "@repo/ui";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MotionToggle } from "./MotionToggle";
 
 const root = document.documentElement;

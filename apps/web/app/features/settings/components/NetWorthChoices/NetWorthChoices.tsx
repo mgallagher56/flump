@@ -101,7 +101,7 @@ export const NetWorthChoices: FC<NetWorthChoicesProps> = ({
       title={NET_WORTH_CHOICES_TITLE}
       tone="neutral"
     >
-      <Card className={sectionCard()}>
+      <Card grain="standard" className={sectionCard()}>
         <div className={choiceList()}>
           {showProperty ? (
             <Switch

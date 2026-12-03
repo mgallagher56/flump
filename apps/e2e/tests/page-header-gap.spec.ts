@@ -6,6 +6,10 @@ import { waitForHydration } from "../support/page";
  * Every app page puts the same space between its header and the first thing under it (P13: the
  * PageBody section gap, 36px since E17 5A). A page outside PageBody, or one whose header keeps its own bottom
  * margin, shows a different gap.
+ *
+ * Since the W1 app look the header also takes 20px below it (approved prototype, W1 spec section 4,
+ * packages/ui/src/assets/app-look/app-look.css), so the gap is 36 + 20 = 56px. Not on a short
+ * landscape phone, which these widths never are.
  */
 const PAGES = [
   "/app/accounts",
@@ -17,7 +21,7 @@ const PAGES = [
   "/app/mortgage",
 ];
 
-const GAP = 36;
+const GAP = 56;
 
 for (const width of [1280, 390]) {
   test.describe(`header gap at ${width}px`, () => {

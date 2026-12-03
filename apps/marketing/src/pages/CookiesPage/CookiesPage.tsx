@@ -1,7 +1,11 @@
-import { OPTIONAL_STORAGE_KEY, StoragePreference, THEME_STORAGE_KEY } from "@repo/ui";
+import {
+  MOTION_STORAGE_KEY,
+  OPTIONAL_STORAGE_KEY,
+  StoragePreference,
+  THEME_STORAGE_KEY,
+} from "@repo/ui";
 import type { FC } from "react";
 import { LegalLink, LegalPage, LegalSection } from "../../components/LegalPage";
-import { MOTION_STORAGE_KEY } from "../../motion/motionScript";
 import { item, itemList, versionHistory } from "./CookiesPage.styles";
 
 interface StoredItem {
@@ -44,9 +48,10 @@ export const NEEDED_ITEMS: StoredItem[] = [
   },
   {
     name: MOTION_STORAGE_KEY,
-    kind: "Local storage, on this site",
-    purpose: 'Remembers that you chose "Reduce motion". Set only when you choose it.',
-    lifetime: 'Until you press "Reduce motion" again, which removes it.',
+    kind: "Local storage, on this site and in the Flump app",
+    purpose:
+      'Remembers that you pressed "Reduce motion" on this site or "Pause motion" in the Flump app, so the motion you stopped stays stopped on later pages and visits. The site and the app each keep their own. Set only when you press one.',
+    lifetime: "Until you press the same button again, which removes it.",
   },
   {
     name: OPTIONAL_STORAGE_KEY,
@@ -182,6 +187,10 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.3, 2 December 2026: the motion item is now also used by the Flump app, for its
+          "Pause motion" button.
+        </li>
         <li>Version 0.2, 28 November 2026: adds the item that remembers "Reduce motion".</li>
         <li>Version 0.1, 25 November 2026: first version, for the test phase.</li>
       </ul>

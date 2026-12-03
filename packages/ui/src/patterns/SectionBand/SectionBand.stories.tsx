@@ -79,3 +79,36 @@ export const AppVariantDark: Story = {
   globals: { theme: "dark" },
   parameters: { layout: "padded", backgrounds: { default: "dark" } },
 };
+
+/** Grain on a band (app redesign 2.4; no prototype reference): opt-in, never on the canvas. */
+const grainPlay =
+  (theme: "light" | "dark", grain: "standard" | "figure"): Story["play"] =>
+  async (ctx) => {
+    await assertBand?.(ctx);
+    const band = ctx.canvasElement.querySelector<HTMLElement>("[data-grain]");
+    await expect(band?.getAttribute("data-grain")).toBe(grain);
+    await expect(getComputedStyle(band as HTMLElement).backgroundImage).toContain(
+      `grain-${grain}-${theme}`,
+    );
+  };
+
+export const GrainCard: Story = {
+  globals: { theme: "light" },
+  args: { tone: "card", grain: "standard" },
+  play: grainPlay("light", "standard"),
+};
+export const GrainCardDark: Story = {
+  ...dark,
+  args: { tone: "card", grain: "standard" },
+  play: grainPlay("dark", "standard"),
+};
+export const GrainHero: Story = {
+  globals: { theme: "light" },
+  args: { tone: "hero", grain: "figure" },
+  play: grainPlay("light", "figure"),
+};
+export const GrainHeroDark: Story = {
+  ...dark,
+  args: { tone: "hero", grain: "figure" },
+  play: grainPlay("dark", "figure"),
+};

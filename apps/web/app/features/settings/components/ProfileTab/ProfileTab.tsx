@@ -279,7 +279,7 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
         title="Your details"
         tone="neutral"
       >
-        <Card className={sectionCard()}>
+        <Card grain="standard" className={sectionCard()}>
           <div className={avatarRow()}>
             <UserAvatar bordered profile={avatarProfile} size={72} user={user} />
             <div className={avatarText()}>
@@ -309,7 +309,7 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
                   variant="secondary"
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  <Icon icon={Camera} size="sm" />
+                  <Icon icon={Camera} size="sm" stamp="small" />
                   {uploadingImage ? "Processing" : avatarUrl ? "Change picture" : "Upload picture"}
                 </Button>
                 {avatarUrl ? (
@@ -322,7 +322,7 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
                     variant="dangerSubtle"
                     onClick={handleRemoveImage}
                   >
-                    <Icon icon={Trash2} size="sm" />
+                    <Icon icon={Trash2} size="sm" stamp="small" />
                     Delete picture
                   </Button>
                 ) : null}
@@ -377,7 +377,7 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
         title="How we work out your tax"
         tone="neutral"
       >
-        <Card className={sectionCard()}>
+        <Card grain="standard" className={sectionCard()}>
           {/* E23 D06/D-4-C: region and student loan for users who onboarded before they were asked */}
           <div className={fieldGrid()}>
             <FormField id="tax-region-select" label="Where do you pay tax?">
@@ -478,7 +478,7 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
         title="Sections you use"
         tone="neutral"
       >
-        <Card className={sectionCard()}>
+        <Card grain="standard" className={sectionCard()}>
           <Switch
             checked={selfAssessmentOn}
             data-testid="self-assessment-module-toggle"

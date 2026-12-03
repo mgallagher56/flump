@@ -73,7 +73,7 @@ export const InvitationLinkPanel: FC<InvitationLinkPanelProps> = ({
       title="Invite someone to your household"
       tone="neutral"
     >
-      <Card className={linkStack()}>
+      <Card grain="standard" className={linkStack()}>
         {link ? (
           <>
             <FormField label="Invitation link">

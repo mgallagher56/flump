@@ -1,0 +1,99 @@
+import { expect, type Page, test } from "@playwright/test";
+import { AUTH_STATE } from "../support/auth";
+import { waitForHydration } from "../support/page";
+
+/**
+ * The app's one ambient motion, the page header orbs' drift (A4, G6), and its stop (R5, WCAG
+ * 2.2.2): the header's "Pause motion" stops every orb at once, the choice survives a reload
+ * (applied before paint), and under the device's reduced motion nothing moves and no button shows.
+ * Settings has no orbs, so no button. Accounts stands for every page with a page header.
+ */
+
+const ORB_PAGE = "/app/accounts";
+
+/** The orbs' animations that are playing: none means every orb is still or held. */
+function runningOrbAnimations(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.playState === "running" &&
+            a.effect instanceof KeyframeEffect &&
+            a.effect.target instanceof Element &&
+            a.effect.target.closest("[data-orb-group]") !== null,
+        ).length,
+  );
+}
+
+/** Every orb's animation, running or held: none means the orbs are at rest. */
+function orbAnimationNames(page: Page): Promise<string[]> {
+  return page
+    .locator("main header [data-orb-group] [data-orb]")
+    .evaluateAll((orbs) => orbs.map((orb) => getComputedStyle(orb).animationName));
+}
+
+test.describe("Pause motion in the app header", () => {
+  test.use({ storageState: AUTH_STATE, viewport: { width: 1280, height: 900 } });
+
+  test("stops every orb at once, and the choice survives a reload", async ({ page }) => {
+    await page.goto(ORB_PAGE);
+    await waitForHydration(page);
+    const group = page.locator("main header [data-orb-group]");
+    await expect(group).toHaveAttribute("aria-hidden", "true");
+    await expect(group.locator("[data-orb]")).toHaveCount(4);
+    // Moving to start: the four orbs drift (at most four layers).
+    await expect.poll(() => runningOrbAnimations(page)).toBe(4);
+
+    const pause = page.getByRole("banner").getByRole("button", { name: "Pause motion" });
+    await expect(pause).toHaveAttribute("aria-pressed", "false");
+    await pause.click();
+    await expect(pause).toHaveAttribute("aria-pressed", "true");
+    await expect(pause).toHaveAttribute("title", "Play motion");
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
+    await expect.poll(() => runningOrbAnimations(page)).toBe(0);
+    expect(new Set(await orbAnimationNames(page))).toEqual(new Set(["none"]));
+
+    await page.reload();
+    // Before hydration: the pre-paint script has already applied the choice.
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
+    expect(await runningOrbAnimations(page)).toBe(0);
+    await waitForHydration(page);
+    await expect(
+      page.getByRole("banner").getByRole("button", { name: "Pause motion" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(await runningOrbAnimations(page)).toBe(0);
+    expect(new Set(await orbAnimationNames(page))).toEqual(new Set(["none"]));
+
+    // Pressed again, the orbs move again.
+    await page.getByRole("banner").getByRole("button", { name: "Pause motion" }).click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-motion", "reduce");
+    await expect.poll(() => runningOrbAnimations(page)).toBe(4);
+  });
+
+  test("Settings has no orbs and no Pause motion", async ({ page }) => {
+    await page.goto("/app/profile");
+    await waitForHydration(page);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("[data-orb-group]")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Pause motion" })).toHaveCount(0);
+  });
+});
+
+test.describe("under the device's reduced motion", () => {
+  test.use({
+    storageState: AUTH_STATE,
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: "reduce",
+  });
+
+  test("no orb moves and there is no Pause motion to press", async ({ page }) => {
+    await page.goto(ORB_PAGE);
+    await waitForHydration(page);
+    await expect(page.locator("main header [data-orb-group] [data-orb]")).toHaveCount(4);
+    expect(await runningOrbAnimations(page)).toBe(0);
+    expect(new Set(await orbAnimationNames(page))).toEqual(new Set(["none"]));
+    await expect(page.getByRole("button", { name: "Pause motion" })).toHaveCount(0);
+  });
+});

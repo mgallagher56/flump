@@ -1,6 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { appLookRule } from "../../testing/appLookRules";
+import { materialGradients } from "../../tokens";
+
+const DARK =
+  ':where([data-look="app"].dark, [data-look="app"] .dark, [data-look="app"][data-theme="dark"], [data-look="app"] [data-theme="dark"])';
+
 import { deltaTone, isKpiCardUnset, KpiCard } from "./KpiCard";
+import { kpiCardContainer, kpiLabel, kpiSubtext } from "./KpiCard.styles";
 
 describe("KpiCard Primitive", () => {
   it("renders label, value, and delta badge", () => {
@@ -146,7 +153,9 @@ describe("KpiCard Primitive", () => {
     expect(container.innerHTML).toContain("surface.hero");
     expect(container.innerHTML).toContain("text.onHero");
     expect(container.innerHTML).toContain("text.heroFigure");
-    expect(container.innerHTML).not.toContain("text.onContrast");
+    // No text in the old charcoal hero's ink (the Midnight sheen mixes that colour into a
+    // gradient, which is not text, so only colour classes count).
+    expect(container.innerHTML).not.toContain("c_text.onContrast");
     rerender(<KpiCard label="Net worth" tone="hero" value={null} />);
     expect(container.querySelector('[data-tone="hero"]')).toBeNull();
     rerender(<KpiCard label="Net worth" loading tone="hero" value="£1" />);
@@ -308,5 +317,72 @@ describe("KpiCard unset and empty states", () => {
   it("is not marked busy when not loading", () => {
     const { container } = render(<KpiCard label="Net worth" value="£1,000" />);
     expect(container.firstElementChild?.hasAttribute("aria-busy")).toBe(false);
+  });
+});
+
+describe("KpiCard surface (G1; app redesign 2.2, 2.3, 6)", () => {
+  type Style = Record<string, any>;
+
+  it("draws the figure grain on every KPI card, the hero included", () => {
+    const { container } = render(
+      <>
+        <KpiCard label="Saved" value={1200} />
+        <KpiCard label="Net worth" tone="hero" value={5000} />
+      </>,
+    );
+    const cards = Array.from(container.querySelectorAll("[data-kpi-card]"));
+    expect(cards.map((c) => c.getAttribute("data-grain"))).toEqual(["figure", "figure"]);
+  });
+
+  it("keeps the marketing card outside the web app: 16px, the card colour and shadow", () => {
+    const style = kpiCardContainer.raw({}) as Style;
+    expect(style.borderRadius).toBe("card");
+    expect(style.backgroundColor).toBe("surface.card");
+    expect(style.boxShadow).toBe("card");
+    expect(style.backgroundImage).toBeUndefined();
+  });
+
+  const APP = ':where([data-look="app"]) div[data-kpi-card]';
+
+  it("is the figure card: 20px, Midnight overlay, figure tile over the sheen, medium depth", () => {
+    expect(appLookRule(`${APP} {`)).toEqual({
+      "background-image": "var(--grain-figure, none), var(--gradients-sheen)",
+      "--colors-text-secondary": "var(--colors-text-on-card-secondary)",
+      "border-radius": "var(--radii-panel)",
+      "box-shadow": "var(--shadows-depth)",
+    });
+    expect(appLookRule(`${DARK} div:is([data-kpi-card]`)).toEqual({
+      "background-color": "var(--colors-surface-overlay)",
+    });
+    expect(materialGradients.sheen.value.base).toContain("{colors.text.onContrast} 5%");
+    expect(materialGradients.sheen.value._dark).toContain("{colors.text.onContrast} 2%");
+    for (const media of ["@media (forced-colors: active)", "@media print"]) {
+      expect(appLookRule(`${APP},`, media)).toEqual({ "background-image": "none" });
+    }
+  });
+
+  it("the hero KPI is the hero block: 24px, lit corners, the primary glow", () => {
+    expect((kpiCardContainer.raw({ tone: "hero" }) as Style).backgroundColor).toBe("surface.hero");
+    expect(appLookRule(`${APP}:where([data-tone="hero"]) {`)).toEqual({
+      "background-image": "var(--grain-figure, none), var(--gradients-hero)",
+      "border-radius": "var(--radii-tray)",
+      "box-shadow": "var(--shadows-hero-glow)",
+    });
+    expect(materialGradients.hero.value.base).toBe(
+      "radial-gradient(120% 160% at 0% 0%, color-mix(in oklab, {colors.surface.card} 30%, transparent), transparent 55%), radial-gradient(90% 140% at 100% 100%, color-mix(in oklab, {colors.primary} 10%, transparent), transparent 60%)",
+    );
+  });
+
+  it("lifts the eyebrow and foot text in Midnight in the web app; muted otherwise", () => {
+    render(<KpiCard label="Saved" subtext="This month" value={1200} />);
+    expect(screen.getByText("Saved").closest("[data-kpi-label]")).not.toBeNull();
+    expect(screen.getByText("This month").closest("[data-kpi-subtext]")).not.toBeNull();
+    for (const recipe of [kpiLabel, kpiSubtext]) {
+      expect((recipe.raw({}) as Style).color).toBe("text.muted");
+      expect((recipe.raw({ tone: "hero" }) as Style).color).toBe("text.onHero");
+    }
+    expect(appLookRule(`${DARK} :is(span[data-kpi-label], div[data-kpi-subtext])`)).toEqual({
+      color: "var(--colors-text-on-card-secondary)",
+    });
   });
 });

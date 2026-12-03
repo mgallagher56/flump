@@ -49,7 +49,13 @@ export const PaymentsOnAccountCard: FC<PaymentsOnAccountCardProps> = ({
   const withPaymentsOnAccount = payments.paymentsOnAccountDue;
 
   return (
-    <Card as="section" data-testid="payments-on-account-card" padding="lg">
+    <Card
+      grain="standard"
+      material="glass"
+      as="section"
+      data-testid="payments-on-account-card"
+      padding="lg"
+    >
       <div className={body()}>
         <h3 className={title()}>Payment dates</h3>
         {withPaymentsOnAccount ? (

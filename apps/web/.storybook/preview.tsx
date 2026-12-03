@@ -5,6 +5,9 @@ import enCommon from "../public/locales/en/common.json";
 import { StorybookRouterContext } from "./react-router-mock";
 import "@repo/ui/fonts.css";
 import "../app/index.css";
+import "@repo/ui/grain.css";
+import "@repo/ui/orbs.css";
+import "@repo/ui/app-look.css";
 
 // Initialize i18next for Storybook
 i18n.use(initReactI18next).init({
@@ -89,6 +92,13 @@ const preview: Preview = {
         const rootDark = selectedTheme === "dark";
         document.documentElement.setAttribute("data-theme", rootDark ? "dark" : "light");
         document.documentElement.classList.toggle("dark", rootDark);
+        // The web app's look (`data-look="app"`, as apps/web/app/root.tsx sets it) for every story
+        // but the marketing site's, which keep the approved marketing look.
+        const marketingStory = String(context.parameters.fileName ?? "").includes(
+          "apps/marketing/",
+        );
+        if (marketingStory) document.documentElement.removeAttribute("data-look");
+        else document.documentElement.setAttribute("data-look", "app");
       }
       const routerParams = context.parameters.router || {};
       const routerValue = {

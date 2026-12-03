@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { materialGradients } from "../../tokens";
 import {
   hasFocusableContent,
   SegmentedTabs,
@@ -7,6 +8,7 @@ import {
   Tabs,
   updateOverflowCue,
 } from "./Tabs";
+import { tabsList, tabTrigger } from "./Tabs.styles";
 
 describe("Tabs Primitive", () => {
   const items = [
@@ -405,5 +407,27 @@ describe("Tabs edges and panels", () => {
     await waitFor(() => expect(panel.getAttribute("tabindex")).toBe("0"));
     (screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled = false;
     await waitFor(() => expect(panel.hasAttribute("tabindex")).toBe(false));
+  });
+});
+
+describe("Tabs track and current tab (app redesign 2.6)", () => {
+  type Style = Record<string, any>;
+
+  it("sinks the track", () => {
+    expect((tabsList.raw({}) as Style).boxShadow).toBe("tabTrack");
+  });
+
+  it("raises the current tab with a lit top: 32% in light, 4% in Midnight", () => {
+    const active = (tabTrigger.raw({}) as Style)["&[data-state='active']"];
+    expect(active.boxShadow).toBe("tabCurrent");
+    expect(active.backgroundColor).toBe("surface.card");
+    // A token that switches with the theme.
+    expect(active.backgroundImage).toBe("token(gradients.tabCurrent)");
+    expect(materialGradients.tabCurrent.value).toEqual({
+      base: "linear-gradient(180deg, color-mix(in oklab, {colors.text.onContrast} 32%, transparent), transparent)",
+      _dark:
+        "linear-gradient(180deg, color-mix(in oklab, {colors.text.onContrast} 4%, transparent), transparent)",
+    });
+    expect((tabTrigger.raw({}) as Style)._highContrast).toEqual({ backgroundImage: "none" });
   });
 });

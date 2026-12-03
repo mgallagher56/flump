@@ -131,6 +131,8 @@ export const HeroFigure: FC<HeroFigureProps> = ({
       <div
         aria-labelledby={labelId}
         className={cx(slots.root, className)}
+        data-grain="standard"
+        data-hero-figure=""
         data-testid={id}
         id={id}
         role="group"
@@ -184,6 +186,8 @@ export const HeroFigure: FC<HeroFigureProps> = ({
     <div
       aria-labelledby={labelId}
       className={cx(slots.root, className)}
+      data-grain="figure"
+      data-hero-figure=""
       data-testid={id}
       data-tone="hero"
       id={id}

@@ -1,12 +1,17 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { MOTION_ATTRIBUTE, MOTION_STORAGE_KEY } from "./motionScript";
 
+export { MOTION_ATTRIBUTE, MOTION_INIT_SCRIPT, MOTION_STORAGE_KEY } from "./motionScript";
+
 const SYSTEM_QUERY = "(prefers-reduced-motion: reduce)";
 
 export interface MotionPreference {
   /** The operating system asks for reduced motion. It wins: the choice below cannot undo it. */
   readonly system: boolean;
-  /** The visitor pressed "Reduce motion" in the header (this visit or an earlier one). */
+  /**
+   * The visitor pressed the header's "Reduce motion" (marketing) or "Pause motion" (web app), this
+   * visit or an earlier one.
+   */
   readonly chosen: boolean;
   /** Turns the visitor's choice on or off, for this page at once and for later visits. */
   readonly setChosen: (on: boolean) => void;
@@ -40,7 +45,8 @@ const readSystem = () => systemQuery()?.matches ?? false;
 const offOnServer = () => false;
 
 /**
- * The header's "Reduce motion" choice (UX-GUIDELINES MK14). It lives on `<html>` as
+ * The header's motion choice: "Reduce motion" on the marketing site (UX-GUIDELINES MK14), "Pause
+ * motion" in the web app (AT1, G6), which stops the orbs' drift. It lives on `<html>` as
  * `data-motion="reduce"`, which the pre-paint script sets from storage (`MOTION_INIT_SCRIPT`), the
  * CSS motion conditions read and `usePrefersReducedMotion` in `@repo/ui` folds into reduced motion,
  * so the choice and the system setting feed the one reduced-motion state. Storage is wrapped in

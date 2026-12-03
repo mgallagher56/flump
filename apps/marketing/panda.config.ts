@@ -11,8 +11,13 @@ export default defineConfig({
   // Where to look for your css declarations
   include: ["./src/**/*.{js,jsx,ts,tsx}", "../../packages/ui/src/**/*.{js,jsx,ts,tsx}"],
 
-  // Files to exclude
-  exclude: [],
+  // Files to exclude: the web app's own components, which the marketing site never imports, so
+  // their styles (the web app's look among them, app redesign G11) stay out of its stylesheet.
+  exclude: [
+    "../../packages/ui/src/patterns/{MobileBottomBar,OrbGroup,PageHeader,SectionHeader}/**",
+    "../../packages/ui/src/primitives/{OrbImage,RadioCardGroup,Select,Sheet,Tabs}/**",
+    "../../packages/ui/src/templates/PageTemplates/**",
+  ],
 
   // Utilize the shared preset
   // flumpMarketingPreset adds the calm motion scale, for the marketing site only (STYLE-GUIDE 11).

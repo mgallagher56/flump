@@ -101,3 +101,16 @@ export const LongContent: Story = {
   args: { options: longOptions },
   globals: { theme: "light" },
 };
+
+/** App redesign 2.6: the checked card keeps its ring and is raised with the lit edge. */
+const liftPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByRole("radio", { name: /Avalanche/ }));
+  const label = canvas.getByRole("radio", { name: /Avalanche/ }).closest("label");
+  const shadow = getComputedStyle(label as HTMLElement).boxShadow;
+  // The ring, the lit edge and the lift: three layers.
+  await expect(shadow.split(/,(?![^(]*\))/).length).toBe(3);
+};
+
+export const LiftLight: Story = { globals: { theme: "light" }, play: liftPlay };
+export const LiftDark: Story = { globals: { theme: "dark" }, play: liftPlay };

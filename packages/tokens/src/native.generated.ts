@@ -48,9 +48,17 @@ export type ColorKey =
   | "material.glass.fill"
   | "material.glass.light"
   | "material.glass.sheen"
+  | "material.grain.figure"
+  | "material.grain.standard"
   | "material.paper.edge"
   | "material.paper.fill"
   | "material.paper.rule"
+  | "material.stamp.edge"
+  | "material.stamp.glint"
+  | "material.stamp.highlight"
+  | "material.stamp.paper"
+  | "material.stamp.press"
+  | "material.stamp.shade"
   | "orb.skyTeal.bubble"
   | "orb.skyTeal.bubbleShade"
   | "orb.skyTeal.core"
@@ -107,12 +115,30 @@ export type ColorKey =
   | "surface.tint.violet"
   | "text.heroFigure"
   | "text.muted"
+  | "text.onCard.secondary"
   | "text.onContrast"
   | "text.onHero"
   | "text.primary"
   | "text.secondary";
 
-export type ShadowKey = "card" | "focus" | "glass" | "overlay" | "paper" | "raised" | "xs";
+export type ShadowKey =
+  | "buttonOutline"
+  | "buttonPrimary"
+  | "card"
+  | "depth"
+  | "focus"
+  | "glass"
+  | "heroGlow"
+  | "inputInset"
+  | "navPill"
+  | "overlay"
+  | "paper"
+  | "radioChecked"
+  | "raised"
+  | "tabCurrent"
+  | "tabTrack"
+  | "topBar"
+  | "xs";
 
 export interface NativeTheme {
   readonly colors: Readonly<Record<ColorKey, string>>;
@@ -162,9 +188,17 @@ export const light: NativeTheme = {
     "material.glass.fill": "#f8fcfa",
     "material.glass.light": "rgba(248, 252, 250, 0.14)",
     "material.glass.sheen": "rgba(248, 252, 250, 0.07)",
+    "material.grain.figure": "rgba(0, 0, 0, 0.016)",
+    "material.grain.standard": "rgba(0, 0, 0, 0.031)",
     "material.paper.edge": "#c8dcd5",
     "material.paper.fill": "#f8fcfa",
     "material.paper.rule": "rgba(15, 42, 42, 0.025)",
+    "material.stamp.edge": "rgba(255, 255, 255, 0.8)",
+    "material.stamp.glint": "rgba(255, 255, 255, 0.85)",
+    "material.stamp.highlight": "#f9fcfb",
+    "material.stamp.paper": "#f8fcfa",
+    "material.stamp.press": "rgba(15, 42, 42, 0.16)",
+    "material.stamp.shade": "rgba(15, 42, 42, 0.18)",
     "orb.skyTeal.bubble": "#d8e8f2",
     "orb.skyTeal.bubbleShade": "#c6e6dc",
     "orb.skyTeal.core": "#2f7fa0",
@@ -221,19 +255,36 @@ export const light: NativeTheme = {
     "surface.tint.violet": "#e3e0f4",
     "text.heroFigure": "#0f2a2a",
     "text.muted": "#476060",
+    "text.onCard.secondary": "#2f4a4a",
     "text.onContrast": "#f8fcfa",
     "text.onHero": "#0f2a2a",
     "text.primary": "#0f2a2a",
     "text.secondary": "#2f4a4a",
   },
   shadows: {
+    buttonOutline: "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.08)",
+    buttonPrimary:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(15, 42, 42, 0.18), 0 6px 14px -6px rgba(15, 42, 42, 0.35)",
     card: "0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07)",
+    depth:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.06), 0 6px 16px -8px rgba(15, 42, 42, 0.14)",
     focus: "0 0 0 2px #f8fcfa, 0 0 0 4px #0b6b5d",
     glass:
       "inset 0 1px 0 rgba(248, 252, 250, 0.14), 0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07)",
+    heroGlow:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.64), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 4px 0 rgba(15, 42, 42, 0.08), 0 18px 36px -18px color-mix(in oklab, #0b6b5d 45%, transparent)",
+    inputInset:
+      "inset 0 1px 2px 0 rgba(15, 42, 42, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.48)",
+    navPill:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 6px -2px rgba(15, 42, 42, 0.18)",
     overlay: "0 12px 32px -4px rgba(15, 42, 42, 0.16), 0 4px 8px -2px rgba(15, 42, 42, 0.08)",
     paper: "inset 0 0 0 1px #c8dcd5, 0 22px 35px -19px rgba(15, 42, 42, 0.45)",
+    radioChecked:
+      "inset 0 0 0 1px #14171c, inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 4px 12px -6px rgba(15, 42, 42, 0.25)",
     raised: "0 2px 8px -2px rgba(15, 42, 42, 0.12), 0 1px 2px rgba(15, 42, 42, 0.06)",
+    tabCurrent: "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 3px 0 rgba(15, 42, 42, 0.14)",
+    tabTrack: "inset 0 1px 3px 0 rgba(15, 42, 42, 0.08)",
+    topBar: "inset 0 -1px 0 0 rgba(255, 255, 255, 0.4), 0 10px 24px -20px rgba(15, 42, 42, 0.5)",
     xs: "0 1px 2px rgba(15, 42, 42, 0.07)",
   },
 };
@@ -281,9 +332,17 @@ export const dark: NativeTheme = {
     "material.glass.fill": "#1d2128",
     "material.glass.light": "rgba(248, 252, 250, 0.14)",
     "material.glass.sheen": "rgba(248, 252, 250, 0.07)",
+    "material.grain.figure": "rgba(248, 252, 250, 0.047)",
+    "material.grain.standard": "rgba(248, 252, 250, 0.078)",
     "material.paper.edge": "#303740",
     "material.paper.fill": "#1d2128",
     "material.paper.rule": "rgba(241, 238, 232, 0.025)",
+    "material.stamp.edge": "rgba(255, 255, 255, 0.12)",
+    "material.stamp.glint": "rgba(255, 255, 255, 0.1)",
+    "material.stamp.highlight": "#3a414b",
+    "material.stamp.paper": "#2a3038",
+    "material.stamp.press": "rgba(0, 0, 0, 0.4)",
+    "material.stamp.shade": "rgba(0, 0, 0, 0.4)",
     "orb.skyTeal.bubble": "#1d3846",
     "orb.skyTeal.bubbleShade": "#1d3934",
     "orb.skyTeal.core": "#6db5d6",
@@ -340,22 +399,38 @@ export const dark: NativeTheme = {
     "surface.tint.violet": "#353050",
     "text.heroFigure": "#6fd0ba",
     "text.muted": "#a9afb9",
+    "text.onCard.secondary": "#dddedf",
     "text.onContrast": "#f8fcfa",
     "text.onHero": "#f1eee8",
     "text.primary": "#f1eee8",
     "text.secondary": "#cdd1d7",
   },
   shadows: {
+    buttonOutline: "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.08)",
+    buttonPrimary:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(0, 0, 0, 0.18), 0 6px 14px -6px rgba(0, 0, 0, 0.35)",
     card: "inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2)",
+    depth:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 8px 20px -10px rgba(0, 0, 0, 0.55)",
     focus: "0 0 0 2px #1d2128, 0 0 0 4px #6fd0ba",
     glass:
       "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2)",
+    heroGlow:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in oklab, #6fd0ba 18%, transparent), 0 2px 4px 0 rgba(0, 0, 0, 0.08), 0 18px 36px -18px color-mix(in oklab, #6fd0ba 45%, transparent)",
+    inputInset: "inset 0 1px 2px 0 rgba(0, 0, 0, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06)",
+    navPill:
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px color-mix(in oklab, #6fd0ba 18%, transparent), 0 2px 6px -2px rgba(0, 0, 0, 0.18)",
     overlay:
       "inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.3)",
     paper:
       "inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px #303740, 0 0 0 1px rgba(255, 255, 255, 0.05), 0 22px 35px -19px rgba(0, 0, 0, 0.3)",
+    radioChecked:
+      "inset 0 0 0 1px #6fd0ba, inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 4px 12px -6px rgba(0, 0, 0, 0.25)",
     raised:
       "inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.24)",
+    tabCurrent: "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 3px 0 rgba(0, 0, 0, 0.14)",
+    tabTrack: "inset 0 1px 3px 0 rgba(0, 0, 0, 0.08)",
+    topBar: "inset 0 -1px 0 0 rgba(255, 255, 255, 0.05), 0 10px 24px -20px rgba(0, 0, 0, 0.5)",
     xs: "inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05)",
   },
 };
@@ -582,11 +657,28 @@ export const textStyles = {
     letterSpacing: 0,
     fontVariant: ["tabular-nums"],
   },
+  pageTitle: {
+    fontFamily: "heading",
+    fontSize: {
+      min: 32,
+      max: 48,
+    },
+    fontWeight: "700",
+    lineHeight: {
+      min: 36.8,
+      max: 55.2,
+    },
+    letterSpacing: {
+      min: -0.64,
+      max: -0.96,
+    },
+  },
 } as const;
 
 export const durations = {
   base: 200,
   draw: 600,
+  drift: 16000,
   fast: 120,
   instant: 0,
   loop: 800,
@@ -598,6 +690,7 @@ export const durations = {
 } as const;
 
 export const easings = {
+  drift: [0.37, 0, 0.63, 1],
   enter: [0, 0, 0.2, 1],
   exit: [0.4, 0, 1, 1],
   settle: [0.16, 1, 0.3, 1],

@@ -194,9 +194,10 @@ describe("<MortgageContainer />", () => {
       const { getByRole, getByText, queryByText, container } = customRender(<MortgageContainer />);
       const empty = container.querySelector("#mortgage-empty") as HTMLElement;
       expect(empty).not.toBeNull();
-      // One illustration in view: the page icon in the header, none in the empty state.
+      // No illustration in view: the page icon went with the redesign (G10, the orbs took its
+      // place), and the empty state still draws none.
       expect(container.querySelector("#mortgage-empty-illustration")).toBeNull();
-      expect(container.querySelectorAll("svg[data-scene]")).toHaveLength(1);
+      expect(container.querySelectorAll("svg[data-scene]")).toHaveLength(0);
       expect(getByRole("heading", { name: "No mortgage added" })).toBeDefined();
       expect(
         getByText("If you have a mortgage, add it to see your payment and when the term ends."),

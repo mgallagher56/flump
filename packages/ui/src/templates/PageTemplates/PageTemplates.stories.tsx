@@ -155,7 +155,10 @@ const PageBodySample = () => (
   </PageBody>
 );
 
-/** P13: a header then the hero, exactly one 36px section gap apart (no stacked header margin). */
+/**
+ * P13: a header then the hero, one 36px section gap apart, plus the web app look's 20px under the
+ * header (app redesign spec 4; Storybook renders this story with `data-look="app"`).
+ */
 const HeaderGapSample = () => (
   <PageBody data-testid="page-body-gap">
     <PageHeader
@@ -172,7 +175,8 @@ const headerGapPlay: Story["play"] = async ({ canvasElement }) => {
   const hero = canvas.getByTestId("page-body-gap-hero");
   if (!header) throw new Error("header missing");
   const gap = hero.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
-  await expect(Math.round(gap)).toBe(36);
+  // PageBody zeroes the header's own margin; app-look.css adds the 20px back on top of the 36px gap.
+  await expect(Math.round(gap)).toBe(56);
 };
 
 export const PageBodyHeaderGap: Story = { render: () => <HeaderGapSample />, play: headerGapPlay };

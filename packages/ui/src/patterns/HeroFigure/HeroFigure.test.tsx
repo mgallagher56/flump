@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { appLookRule } from "../../testing/appLookRules";
+import { materialGradients } from "../../tokens";
 import { HeroFigure } from "./HeroFigure";
+import { heroFigure } from "./HeroFigure.styles";
 
 describe("HeroFigure", () => {
   it("draws the one hero block with the label and value, and no decoration", () => {
@@ -200,5 +203,72 @@ describe("HeroFigure with a worded value", () => {
     render(<HeroFigure id="hf" label="Breathing room" value="About 4 months" />);
     expect(screen.getByText("About 4 months")).toBeDefined();
     expect(screen.queryByText("Not set")).toBeNull();
+  });
+});
+
+describe("HeroFigure surface (G1; app redesign 2.3)", () => {
+  type Style = Record<string, any>;
+  const root = (tone: "hero" | "plain") => (heroFigure.raw({ tone }) as { root: Style }).root;
+
+  it("marks the hero with the figure grain and the unknown card with the standard grain", () => {
+    const { rerender } = render(<HeroFigure label="Net worth" value={241000} />);
+    expect(screen.getByRole("group", { name: "Net worth" }).getAttribute("data-grain")).toBe(
+      "figure",
+    );
+    rerender(<HeroFigure label="Net worth" value={null} />);
+    expect(screen.getByRole("group", { name: "Net worth" }).getAttribute("data-grain")).toBe(
+      "standard",
+    );
+  });
+
+  it("keeps the marketing look outside the web app: 16px, flat fill, the card shadow", () => {
+    const base = (heroFigure.raw({ tone: "plain" }) as { root: Style }).root;
+    expect(base.borderRadius).toBe("card");
+    expect(base.backgroundColor).toBe("surface.card");
+    expect(base.boxShadow).toBe("card");
+    expect(base.backgroundImage).toBeUndefined();
+    const hero = (heroFigure.raw({ tone: "hero" }) as { root: Style }).root;
+    expect(hero.borderRadius).toBe("card");
+    expect(hero.backgroundImage).toBeUndefined();
+    expect(hero.boxShadow).toBeUndefined();
+  });
+
+  const APP = ':where([data-look="app"]) div[data-hero-figure]';
+  const DARK =
+    ':where([data-look="app"].dark, [data-look="app"] .dark, [data-look="app"][data-theme="dark"], [data-look="app"] [data-theme="dark"]) div:is(';
+
+  it("the hero is 24px with lit corners, the figure tile and the primary glow", () => {
+    render(<HeroFigure label="Net worth" value={241000} />);
+    expect(screen.getByRole("group", { name: "Net worth" }).hasAttribute("data-hero-figure")).toBe(
+      true,
+    );
+    expect(appLookRule(`${APP}:where([data-tone="hero"]) {`)).toEqual({
+      "background-image": "var(--grain-figure, none), var(--gradients-hero)",
+      "border-radius": "var(--radii-tray)",
+      "box-shadow": "var(--shadows-hero-glow)",
+    });
+    expect(materialGradients.hero.value.base).toBe(
+      "radial-gradient(120% 160% at 0% 0%, color-mix(in oklab, {colors.surface.card} 30%, transparent), transparent 55%), radial-gradient(90% 140% at 100% 100%, color-mix(in oklab, {colors.primary} 10%, transparent), transparent 60%)",
+    );
+    expect(materialGradients.hero.value._dark).toBe(
+      "radial-gradient(120% 160% at 0% 0%, color-mix(in oklab, {colors.primary} 12%, transparent), transparent 55%), linear-gradient(160deg, color-mix(in oklab, {colors.text.onContrast} 2%, transparent), transparent 50%)",
+    );
+    // Forced colours keep the system pair and drop every layer; print drops the layers.
+    expect(root("hero")._highContrast.backgroundColor).toBe("Canvas");
+    for (const media of ["@media (forced-colors: active)", "@media print"]) {
+      expect(appLookRule(`${APP},`, media)).toEqual({ "background-image": "none" });
+    }
+  });
+
+  it("the unknown card is the standard figure-and-control card, lifted in Midnight", () => {
+    expect(appLookRule(`${APP}:where(:not([data-tone])) {`)).toEqual({
+      "background-image": "var(--grain-standard, none), var(--gradients-sheen)",
+      "border-radius": "var(--radii-panel)",
+      "box-shadow": "var(--shadows-depth)",
+      "--colors-text-secondary": "var(--colors-text-on-card-secondary)",
+    });
+    expect(appLookRule(`${DARK}[data-kpi-card], [data-hero-figure]:not([data-tone])) {`)).toEqual({
+      "background-color": "var(--colors-surface-overlay)",
+    });
   });
 });

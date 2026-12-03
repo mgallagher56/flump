@@ -419,3 +419,21 @@ export const LabelRowAlignmentDark: Story = {
   ...LabelRowAlignment,
   globals: { theme: "dark" },
 };
+
+/** App redesign 2.2 and 2.3: the figure grain, 20px corners and medium depth; the hero at 24px. */
+const surfacePlay =
+  (base: Story, theme: "light" | "dark", radius: string): Story["play"] =>
+  async (ctx) => {
+    await base.play?.(ctx);
+    const card = ctx.canvasElement.querySelector<HTMLElement>("[data-kpi-card]");
+    await expect(card?.getAttribute("data-grain")).toBe("figure");
+    const style = getComputedStyle(card as HTMLElement);
+    await expect(style.backgroundImage).toContain(`grain-figure-${theme}`);
+    await expect(style.borderTopLeftRadius).toBe(radius);
+    await expect(style.boxShadow).toContain("inset");
+  };
+
+export const SurfaceLight: Story = { ...Light, play: surfacePlay(Light, "light", "20px") };
+export const SurfaceDark: Story = { ...Dark, play: surfacePlay(Dark, "dark", "20px") };
+export const HeroSurfaceLight: Story = { ...Hero, play: surfacePlay(Hero, "light", "24px") };
+export const HeroSurfaceDark: Story = { ...HeroDark, play: surfacePlay(HeroDark, "dark", "24px") };

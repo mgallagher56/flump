@@ -300,7 +300,7 @@ const EntryRow: FC<EntryRowProps> = ({
         variant="dangerSubtle"
         onClick={() => onRemove(entry)}
       >
-        <Icon icon={Trash2} size="sm" />
+        <Icon icon={Trash2} size="sm" stamp="small" />
       </Button>
       {linkOffer ? (
         <p className={sourceLine()}>
@@ -559,7 +559,7 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
           variant="dangerSubtle"
           onClick={() => onRemove(entry)}
         >
-          <Icon icon={Trash2} size="sm" />
+          <Icon icon={Trash2} size="sm" stamp="small" />
         </Button>
       ) : (
         <span className={removeCell()} />
@@ -693,7 +693,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
           variant="ghost"
           onClick={() => setOpen(true)}
         >
-          <Icon icon={Plus} size="sm" />
+          <Icon icon={Plus} size="sm" stamp="small" />
           {category === INCOME ? "Add income" : `Add to ${label.toLowerCase()}`}
         </Button>
       </div>
@@ -775,7 +775,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
           type="submit"
           variant="outline"
         >
-          <Icon icon={Plus} size="sm" />
+          <Icon icon={Plus} size="sm" stamp="small" />
           {adding ? "Adding…" : "Add"}
         </Button>
         <Button
@@ -1035,6 +1035,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
 
   return (
     <Card
+      grain="standard"
       aria-labelledby="budget-editor-heading"
       as="section"
       data-testid="budget-editor"
@@ -1133,7 +1134,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
               variant="outline"
               onClick={onAddCategory}
             >
-              <Icon icon={Plus} size="sm" />
+              <Icon icon={Plus} size="sm" stamp="small" />
               Add category
             </Button>
           ) : null}

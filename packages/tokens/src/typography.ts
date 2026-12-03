@@ -76,6 +76,19 @@ export const textStyles = {
       wordSpacing: HEADING_WORD_SPACING,
     },
   },
+  // The page title, the app's h1 in PageHeader (Q1 ruled, G10; W1 spec 4): the approved prototype's
+  // display size, 32px on a phone to 48px wide, set tighter than display (1.15) so a two-line
+  // title stays one block beside the orbs.
+  pageTitle: {
+    value: {
+      fontFamily: fontFamilies.heading,
+      fontSize: "clamp(2rem, 1.45rem + 1.8vw, 3rem)",
+      fontWeight: "700",
+      lineHeight: "1.15",
+      letterSpacing: "-0.02em",
+      wordSpacing: HEADING_WORD_SPACING,
+    },
+  },
   heading: {
     xl: {
       value: {

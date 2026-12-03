@@ -102,7 +102,7 @@ export const DataTab: FC = () => {
         title="Delete your financial data"
         tone="neutral"
       >
-        <Card className={sectionCard()}>
+        <Card grain="standard" className={sectionCard()}>
           {/* Subtle danger at rest (owner item 25); the confirmation dialog carries the full danger button. */}
           <div>
             <Button

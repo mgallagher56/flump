@@ -319,7 +319,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
       title="Your age and pay"
       tone="neutral"
     >
-      <Card className={sectionCard()}>
+      <Card grain="standard" className={sectionCard()}>
         <div className={fieldGrid()}>
           <FormField
             error={yearError ?? undefined}

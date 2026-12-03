@@ -84,7 +84,7 @@ export const CheckInDaySetting: FC<CheckInDaySettingProps> = ({ checkInDay, onSa
       title={CHECK_IN_SETTING_TITLE}
       tone="neutral"
     >
-      <Card className={sectionCard()}>
+      <Card grain="standard" className={sectionCard()}>
         <FormField hint={CHECK_IN_DAY_HINT} id="check-in-day-select" label={CHECK_IN_DAY_LABEL}>
           {(field) => (
             <Select

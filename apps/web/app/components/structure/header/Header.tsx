@@ -12,10 +12,12 @@ import { useResponsive } from "~/context/ResponsiveContext";
 import { useRootUser } from "~/hooks/useRootUser";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { useThemeContext } from "~/ThemeContext";
+import { areaFor, hasOrbs } from "~/utils/areaFor";
 import { isPageEnabled } from "~/utils/pageConfig";
 
 import { compactOnly, wideOnly } from "./Header.styles";
 import MobileNavDrawer from "./MobileNavDrawer";
+import PauseMotionButton from "./PauseMotionButton";
 
 interface HeaderProps {
   /** Kept for callers and stories; the header lays itself out with the shared nav conditions. */
@@ -52,6 +54,9 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   );
   const renderLink = useMemo(() => createRenderNavLink(), []);
   const activeKey = findActiveNavKey(items, pathname);
+  // Only where the page header's orbs move (every area but Settings and onboarding); on a page
+  // with no page header the button hides itself in CSS before paint.
+  const showPause = hasOrbs(areaFor(pathname));
 
   // One open state for both openers (this menu button and the bottom bar's More).
   const handleToggleDrawer = () => {
@@ -70,7 +75,8 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
       <TopBar
         actions={
           <>
-            {/* Phones and tablets: one 44px button. From navWide the three-way switch shows. */}
+            {showPause && <PauseMotionButton />}
+            {/* One 44px button up to navRoomy; from there the three-way switch shows. */}
             <ThemeToggle
               className={compactOnly()}
               id="theme-toggle-compact"

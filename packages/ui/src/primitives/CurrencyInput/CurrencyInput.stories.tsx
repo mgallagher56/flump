@@ -82,3 +82,16 @@ export const InvalidDark: Story = {
   globals: { theme: "dark" },
   play: invalidPlay,
 };
+
+/** App redesign 2.8: the field is pressed in (a shade at the top, a lit lower edge). */
+const insetPlay =
+  (base: Story): Story["play"] =>
+  async (ctx) => {
+    await base.play?.(ctx);
+    const field = within(ctx.canvasElement).getByRole("textbox");
+    const frame = field.parentElement as HTMLElement;
+    await expect(getComputedStyle(frame).boxShadow.match(/inset/g)?.length).toBe(2);
+  };
+
+export const InsetLight: Story = { ...Light, play: insetPlay(Light) };
+export const InsetDark: Story = { ...Dark, play: insetPlay(Dark) };

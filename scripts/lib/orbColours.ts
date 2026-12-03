@@ -1,6 +1,6 @@
 // The orb-only colour check (STYLE-GUIDE 2.7 rule MC1, UX-GUIDELINES MK5; owner, 27 Nov 2026):
-// mint leads, and violet and rose appear only on orb-like elements (the orb, its bead track and
-// the bubble fields). Any use of a violet or rose token outside the allow-list below fails. There
+// mint leads, and violet and rose appear only on orb-like elements (the orb, its bead track, the
+// bubble fields, and since G6 (W1, 2 Dec 2026) the app's orb images and page header orb group). Any use of a violet or rose token outside the allow-list below fails. There
 // is no baseline: each file that may use one is named here with its reason, and an entry needs
 // sign-off (AGENTS.md section 15).
 //
@@ -47,6 +47,11 @@ export const ORB_COLOUR_ALLOW_LIST: ReadonlyArray<{ path: string; reason: string
     path: "packages/ui/src/primitives/IconTile/",
     reason:
       "area icon tiles: self assessment and tax are violet, budget and pay rose (STYLE-GUIDE 2.4 area map; MC1 keeps the tints on tiles)",
+  },
+  {
+    path: "packages/ui/src/assets/app-look/stamp-inks.css",
+    reason:
+      "the stamp glyph inks of those same area tiles (tax violet, budget and pay rose), moved out of IconTile's recipe into a web-only stylesheet holding only the inks (app redesign W1, G11)",
   },
   {
     path: "apps/web/app/features/dashboard/components/WidgetCard/",
@@ -110,6 +115,16 @@ export const ORB_COLOUR_ALLOW_LIST: ReadonlyArray<{ path: string; reason: string
     path: "apps/mobile/src/components/FlumpLogo/",
     reason:
       "the mobile logo: the same K2 drawing as packages/ui FlumpLogo, in the native logo.* tokens",
+  },
+  {
+    path: "packages/ui/src/primitives/OrbImage/",
+    reason:
+      "G6 (W1, 2 Dec 2026): one app orb, the marketing orb as an image in its four tones, violet and rose among them; the orb itself, so MC1 allows it",
+  },
+  {
+    path: "packages/ui/src/patterns/OrbGroup/",
+    reason:
+      "G6 (W1, 2 Dec 2026): the page header's four orbs and their tones per area (debt never rose); orb-like elements only, nothing else in the header",
   },
 ];
 

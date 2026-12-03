@@ -71,9 +71,10 @@ describe("ORB_COLOUR_ALLOW_LIST", () => {
     }
   });
 
-  it("holds exactly the signed-off entries: main's six on 27 Nov 2026, the M1 orb-like components, prototype 11's colours, then the K2 logo (a new one needs sign-off)", () => {
+  it("holds exactly the signed-off entries: main's six on 27 Nov 2026, the M1 orb-like components, prototype 11's colours, the K2 logo, then the app's orb image and header group (G6), the web-only stamp inks (W1) (a new one needs sign-off)", () => {
     expect(ORB_COLOUR_ALLOW_LIST.map((e) => e.path)).toEqual([
       "packages/ui/src/primitives/IconTile/",
+      "packages/ui/src/assets/app-look/stamp-inks.css",
       "apps/web/app/features/dashboard/components/WidgetCard/",
       "packages/ui/src/charts/chartColor.ts",
       "apps/web/app/utils/pageConfig.ts",
@@ -87,14 +88,22 @@ describe("ORB_COLOUR_ALLOW_LIST", () => {
       "packages/ui/src/primitives/Illustration/Illustration.styles.ts",
       "packages/ui/src/primitives/FlumpLogo/",
       "apps/mobile/src/components/FlumpLogo/",
+      "packages/ui/src/primitives/OrbImage/",
+      "packages/ui/src/patterns/OrbGroup/",
     ]);
   });
 
   it("matches by path prefix, so a component's styles file is covered and a sibling is not", () => {
     expect(isOrbColourAllowed("packages/ui/src/primitives/IconTile/IconTile.styles.ts")).toBe(true);
     expect(isOrbColourAllowed("packages/ui/src/primitives/IconTileGroup/x.ts")).toBe(false);
+    expect(isOrbColourAllowed("packages/ui/src/assets/app-look/stamp-inks.css")).toBe(true);
+    expect(isOrbColourAllowed("packages/ui/src/assets/app-look/app-look.css")).toBe(false);
     expect(isOrbColourAllowed("packages/ui/src/charts/chartColor.ts")).toBe(true);
     expect(isOrbColourAllowed("packages/ui/src/charts/chartTheme.ts")).toBe(false);
+    // G6: the app's orbs, and nothing else in the page header.
+    expect(isOrbColourAllowed("packages/ui/src/primitives/OrbImage/OrbImage.tsx")).toBe(true);
+    expect(isOrbColourAllowed("packages/ui/src/patterns/OrbGroup/OrbGroup.styles.ts")).toBe(true);
+    expect(isOrbColourAllowed("packages/ui/src/patterns/PageHeader/PageHeader.tsx")).toBe(false);
   });
 });
 

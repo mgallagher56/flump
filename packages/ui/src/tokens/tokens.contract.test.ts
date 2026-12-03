@@ -14,6 +14,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { stampShadows } from "@flump/tokens";
 import * as native from "@flump/tokens/native";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -49,9 +50,13 @@ const SEMANTIC_COLOR_ROOTS = new Set([
 ]);
 const PRIMITIVE_SHADOWS = new Set(["cardLight", "cardHoverLight", "floatingLight"]);
 const LEGACY_SHADOWS = new Set(["cardHover", "floating"]);
+/** The stamp's shadows are web only (gradients.ts in @flump/tokens): the preset adds them. */
+const WEB_ONLY_SHADOWS = new Set(Object.keys(stampShadows));
 
 let spec: Spec;
 let flumpSource: number;
+/** The web app's look's tokens come from packages/ui's own config (`appLookTheme`), not the preset. */
+let appLookSource: number;
 
 beforeAll(() => {
   mkdirSync(path.join(UI_ROOT, SCRATCH), { recursive: true });
@@ -69,12 +74,16 @@ beforeAll(() => {
   spec = JSON.parse(readFileSync(path.join(UI_ROOT, SCRATCH, "spec.json"), "utf8"));
   // The Flump preset's index in the spec's sources: the tokens it, and not Panda, defines.
   flumpSource = spec.tokens["colors.surface.canvas"]?.source ?? -1;
+  appLookSource = spec.tokens["colors.material.stamp.paper"]?.source ?? -1;
 }, 120_000);
 
 /** Keys (without the category prefix) of the tokens our preset defines in a category. */
 function flumpKeys(category: string): string[] {
   return Object.entries(spec.tokens)
-    .filter(([, t]) => t.category === category && t.source === flumpSource)
+    .filter(
+      ([, t]) =>
+        t.category === category && (t.source === flumpSource || t.source === appLookSource),
+    )
     .map(([k]) => k.slice(category.length + 1));
 }
 
@@ -137,7 +146,9 @@ describe("Panda spec and the native theme agree", () => {
     // `xs` overrides a preset-panda shadow, so the spec credits it to Panda: compare both ways
     // as subsets instead of by source.
     for (const k of flumpKeys("shadows")) {
-      if (!PRIMITIVE_SHADOWS.has(k) && !LEGACY_SHADOWS.has(k)) expect(keys).toContain(k);
+      if (!PRIMITIVE_SHADOWS.has(k) && !LEGACY_SHADOWS.has(k) && !WEB_ONLY_SHADOWS.has(k)) {
+        expect(keys).toContain(k);
+      }
     }
     for (const key of keys) {
       expect(spec.tokens).toHaveProperty([`shadows.${key}`]);

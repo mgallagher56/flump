@@ -151,9 +151,17 @@ describe("card materials are neutral (STYLE-GUIDE 2.7: no violet or rose)", () =
         "material.glass.fill",
         "material.glass.light",
         "material.glass.sheen",
+        "material.grain.figure",
+        "material.grain.standard",
         "material.paper.edge",
         "material.paper.fill",
         "material.paper.rule",
+        "material.stamp.edge",
+        "material.stamp.glint",
+        "material.stamp.highlight",
+        "material.stamp.paper",
+        "material.stamp.press",
+        "material.stamp.shade",
       ].sort(),
     );
   });

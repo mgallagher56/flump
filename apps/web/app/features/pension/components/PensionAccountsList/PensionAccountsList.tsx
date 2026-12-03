@@ -87,7 +87,7 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
               variant="ghost"
               onClick={() => setEditingAccount(acc)}
             >
-              <Icon icon={Pencil} size="sm" />
+              <Icon icon={Pencil} size="sm" stamp="small" />
               {/* Icon only below sm, so long names keep one line; the aria-label names it. */}
               <span className={editLabel()}>Edit</span>
             </Button>

@@ -1,8 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { appLookRule } from "../../testing/appLookRules";
+import { materialGradients } from "../../tokens";
 import { sampleNavItems } from "../AppShell/AppShell.fixtures";
 import { TopBar } from "./TopBar";
-import { topBarBadge, topBarFlyoutDivided, topBarOptionalAction } from "./TopBar.styles";
+import {
+  topBarBadge,
+  topBarFlyoutDivided,
+  topBarLink,
+  topBarOptionalAction,
+  topBarRoot,
+} from "./TopBar.styles";
 
 describe("TopBar", () => {
   it("renders items as links and marks the active one with aria-current", () => {
@@ -309,5 +317,49 @@ describe("TopBar flyout edges", () => {
       Array.from(link.querySelectorAll("span")).some((s) => s.className === topBarBadge());
     expect(hasBadge(screen.getByRole("link", { name: "Saving" }))).toBe(false);
     expect(hasBadge(screen.getByRole("link", { name: /Debt and borrowing/ }))).toBe(true);
+  });
+});
+
+describe("TopBar surface (app redesign 2.11)", () => {
+  type Style = Record<string, any>;
+
+  it("draws the standard grain over a card-coloured top light, keeping the blur", () => {
+    const outer = topBarRoot.raw() as Style;
+    // The marketing header keeps its plain bar; the layers are the web app's look.
+    expect(outer.backgroundImage).toBeUndefined();
+    expect(outer.boxShadow).toBeUndefined();
+    expect(outer.backdropFilter).toBe("blur(14px)");
+    const bar = ':where([data-look="app"]) header[data-top-bar]';
+    expect(appLookRule(`${bar} {`)).toEqual({
+      "background-image": "var(--grain-standard, none), var(--gradients-top-bar)",
+      "box-shadow": "var(--shadows-top-bar)",
+    });
+    expect(materialGradients.topBar.value.base).toBe(
+      "linear-gradient(180deg, color-mix(in oklab, {colors.surface.card} 60%, transparent), transparent)",
+    );
+    expect(appLookRule(`${bar},`, "@media (forced-colors: active)")).toEqual({
+      "background-image": "none",
+    });
+    expect(appLookRule(`${bar},`, "@media print")).toEqual({ "background-image": "none" });
+  });
+
+  it("raises the current page's pill: a lit top (36% light, 4.5% Midnight) and its edge", () => {
+    const pill = (topBarLink.raw() as Style)['&[aria-current="page"]'];
+    expect(pill.backgroundColor).toBe("primary.subtle");
+    expect(pill.color).toBe("primary");
+    expect(pill.boxShadow).toBeUndefined();
+    const current = ':is(a, button)[aria-current="page"]';
+    expect(appLookRule(`${current} {`)).toEqual({
+      "background-image": "var(--gradients-nav-pill)",
+      "box-shadow": "var(--shadows-nav-pill)",
+    });
+    expect(materialGradients.navPill.value).toEqual({
+      base: "linear-gradient(180deg, color-mix(in oklab, {colors.text.onContrast} 36%, transparent), transparent)",
+      _dark:
+        "linear-gradient(180deg, color-mix(in oklab, {colors.text.onContrast} 4.5%, transparent), transparent)",
+    });
+    expect(appLookRule(`${current},`, "@media (forced-colors: active)")).toEqual({
+      "background-image": "none",
+    });
   });
 });

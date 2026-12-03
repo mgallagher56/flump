@@ -66,6 +66,8 @@ export const BudgetLinkNotice: FC<BudgetLinkNoticeProps> = ({ offers, onAdd, onC
 
   return (
     <Card
+      grain="standard"
+      material="glass"
       aria-label="Saved figures not in this budget"
       className={slots.root}
       data-testid="budget-link-notice"

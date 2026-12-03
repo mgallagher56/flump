@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RadioCardGroup, type RadioCardOption } from "./RadioCardGroup";
+import { radioCardGroupRecipe } from "./RadioCardGroup.styles";
 
 const options: RadioCardOption[] = [
   {
@@ -133,5 +134,17 @@ describe("RadioCardGroup defaults and ids", () => {
       window.removeEventListener("error", onError);
     }
     expect(errors).toEqual([]);
+  });
+});
+
+describe("RadioCardGroup checked lift (app redesign 2.6)", () => {
+  it("raises the checked card with the lit edge, keeping the selected ring", () => {
+    const card = (radioCardGroupRecipe.raw() as { card: Record<string, any> }).card;
+    // radioChecked = the 1px primary.solid ring, the lit edge, the prototype's lift.
+    expect(card["&:has(input:checked)"]).toEqual({
+      backgroundColor: "primary.subtle",
+      borderColor: "primary.solid",
+      boxShadow: "radioChecked",
+    });
   });
 });

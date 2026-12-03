@@ -21,6 +21,8 @@ export const selectRecipe = sva({
       borderStyle: "solid",
       borderColor: "border.input",
       borderRadius: "lg",
+      // Pressed in like a text field (app redesign 2.8).
+      boxShadow: "inputInset",
       color: "text.primary",
       textStyle: "body.md",
       // No tabular-nums: Inter's tnum also widens the hyphen, so "Self-employed" read as

@@ -382,7 +382,13 @@ export const DashboardTemplate: FC = () => {
           />,
         ]}
       />
-      <Card aria-labelledby="your-accounts" as="section" padding="lg">
+      <Card
+        grain="standard"
+        material="glass"
+        aria-labelledby="your-accounts"
+        as="section"
+        padding="lg"
+      >
         <div className={cardHeader}>
           <h2 className={cardTitle} id="your-accounts">
             Your accounts
@@ -414,7 +420,13 @@ export const DashboardTemplate: FC = () => {
           </TBody>
         </Table>
       </Card>
-      <Card aria-label="Net worth over time" as="section" elevation="resting" padding="lg">
+      <Card
+        grain="standard"
+        aria-label="Net worth over time"
+        as="section"
+        elevation="resting"
+        padding="lg"
+      >
         <SeriesFigure
           measure="Net worth"
           points={history}
@@ -564,6 +576,8 @@ export const SimulatorTemplate: FC = () => {
         ]}
       />
       <Card
+        grain="standard"
+        material="glass"
         aria-labelledby="your-details"
         as="section"
         elevation="resting"
@@ -713,7 +727,7 @@ export const FormTemplate: FC = () => {
   return (
     <TemplatePage>
       <PageHeader description="Tell us a little about the account." title="Add an account" />
-      <Card aria-label="Account details" as="section" padding="lg">
+      <Card grain="standard" aria-label="Account details" as="section" padding="lg">
         <form
           className={formGrid}
           noValidate
@@ -808,7 +822,7 @@ export const ListDetailTemplate: FC = () => {
           {selected ? (
             <>
               <h2 className={cardTitle}>{selected.name}</h2>
-              <Card padding="lg">
+              <Card grain="standard" padding="lg">
                 <SeriesFigure
                   headingLevel="h3"
                   key={selected.id}

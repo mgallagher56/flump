@@ -92,10 +92,12 @@
   --duration-pending-minimum: 400ms;
   --duration-draw: 600ms;
   --duration-scene: 900ms;
+  --duration-drift: 16000ms;
   --easing-standard: cubic-bezier(0.2, 0.6, 0.2, 1);
   --easing-enter: cubic-bezier(0, 0, 0.2, 1);
   --easing-exit: cubic-bezier(0.4, 0, 1, 1);
   --easing-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --easing-drift: cubic-bezier(0.37, 0, 0.63, 1);
   --duration-marketing-glide: 588ms;
   --duration-marketing-hover: 588ms;
   --duration-marketing-stagger: 196ms;
@@ -194,9 +196,17 @@
   --color-material-glass-fill: #f8fcfa;
   --color-material-glass-light: rgba(248, 252, 250, 0.14);
   --color-material-glass-sheen: rgba(248, 252, 250, 0.07);
+  --color-material-grain-figure: rgba(0, 0, 0, 0.016);
+  --color-material-grain-standard: rgba(0, 0, 0, 0.031);
   --color-material-paper-edge: #c8dcd5;
   --color-material-paper-fill: #f8fcfa;
   --color-material-paper-rule: rgba(15, 42, 42, 0.025);
+  --color-material-stamp-edge: rgba(255, 255, 255, 0.8);
+  --color-material-stamp-glint: rgba(255, 255, 255, 0.85);
+  --color-material-stamp-highlight: #f9fcfb;
+  --color-material-stamp-paper: #f8fcfa;
+  --color-material-stamp-press: rgba(15, 42, 42, 0.16);
+  --color-material-stamp-shade: rgba(15, 42, 42, 0.18);
   --color-orb-sky-teal-bubble: #d8e8f2;
   --color-orb-sky-teal-bubble-shade: #c6e6dc;
   --color-orb-sky-teal-core: #2f7fa0;
@@ -253,16 +263,27 @@
   --color-surface-tint-violet: #e3e0f4;
   --color-text-hero-figure: #0f2a2a;
   --color-text-muted: #476060;
+  --color-text-on-card-secondary: #2f4a4a;
   --color-text-on-contrast: #f8fcfa;
   --color-text-on-hero: #0f2a2a;
   --color-text-primary: #0f2a2a;
   --color-text-secondary: #2f4a4a;
+  --shadow-button-outline: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.08);
+  --shadow-button-primary: inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(15, 42, 42, 0.18), 0 6px 14px -6px rgba(15, 42, 42, 0.35);
   --shadow-card: 0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07);
+  --shadow-depth: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.06), 0 6px 16px -8px rgba(15, 42, 42, 0.14);
   --shadow-focus: 0 0 0 2px #f8fcfa, 0 0 0 4px #0b6b5d;
   --shadow-glass: inset 0 1px 0 rgba(248, 252, 250, 0.14), 0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07);
+  --shadow-hero-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.64), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 4px 0 rgba(15, 42, 42, 0.08), 0 18px 36px -18px color-mix(in oklab, #0b6b5d 45%, transparent);
+  --shadow-input-inset: inset 0 1px 2px 0 rgba(15, 42, 42, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.48);
+  --shadow-nav-pill: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 6px -2px rgba(15, 42, 42, 0.18);
   --shadow-overlay: 0 12px 32px -4px rgba(15, 42, 42, 0.16), 0 4px 8px -2px rgba(15, 42, 42, 0.08);
   --shadow-paper: inset 0 0 0 1px #c8dcd5, 0 22px 35px -19px rgba(15, 42, 42, 0.45);
+  --shadow-radio-checked: inset 0 0 0 1px #14171c, inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 4px 12px -6px rgba(15, 42, 42, 0.25);
   --shadow-raised: 0 2px 8px -2px rgba(15, 42, 42, 0.12), 0 1px 2px rgba(15, 42, 42, 0.06);
+  --shadow-tab-current: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 3px 0 rgba(15, 42, 42, 0.14);
+  --shadow-tab-track: inset 0 1px 3px 0 rgba(15, 42, 42, 0.08);
+  --shadow-top-bar: inset 0 -1px 0 0 rgba(255, 255, 255, 0.4), 0 10px 24px -20px rgba(15, 42, 42, 0.5);
   --shadow-xs: 0 1px 2px rgba(15, 42, 42, 0.07);
   --logo-op-backing: 0.55;
   --logo-op-core: 0.4;
@@ -323,9 +344,17 @@
   --color-material-glass-fill: #1d2128;
   --color-material-glass-light: rgba(248, 252, 250, 0.14);
   --color-material-glass-sheen: rgba(248, 252, 250, 0.07);
+  --color-material-grain-figure: rgba(248, 252, 250, 0.047);
+  --color-material-grain-standard: rgba(248, 252, 250, 0.078);
   --color-material-paper-edge: #303740;
   --color-material-paper-fill: #1d2128;
   --color-material-paper-rule: rgba(241, 238, 232, 0.025);
+  --color-material-stamp-edge: rgba(255, 255, 255, 0.12);
+  --color-material-stamp-glint: rgba(255, 255, 255, 0.1);
+  --color-material-stamp-highlight: #3a414b;
+  --color-material-stamp-paper: #2a3038;
+  --color-material-stamp-press: rgba(0, 0, 0, 0.4);
+  --color-material-stamp-shade: rgba(0, 0, 0, 0.4);
   --color-orb-sky-teal-bubble: #1d3846;
   --color-orb-sky-teal-bubble-shade: #1d3934;
   --color-orb-sky-teal-core: #6db5d6;
@@ -382,16 +411,27 @@
   --color-surface-tint-violet: #353050;
   --color-text-hero-figure: #6fd0ba;
   --color-text-muted: #a9afb9;
+  --color-text-on-card-secondary: #dddedf;
   --color-text-on-contrast: #f8fcfa;
   --color-text-on-hero: #f1eee8;
   --color-text-primary: #f1eee8;
   --color-text-secondary: #cdd1d7;
+  --shadow-button-outline: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.08);
+  --shadow-button-primary: inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(0, 0, 0, 0.18), 0 6px 14px -6px rgba(0, 0, 0, 0.35);
   --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-depth: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 8px 20px -10px rgba(0, 0, 0, 0.55);
   --shadow-focus: 0 0 0 2px #1d2128, 0 0 0 4px #6fd0ba;
   --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-hero-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in oklab, #6fd0ba 18%, transparent), 0 2px 4px 0 rgba(0, 0, 0, 0.08), 0 18px 36px -18px color-mix(in oklab, #6fd0ba 45%, transparent);
+  --shadow-input-inset: inset 0 1px 2px 0 rgba(0, 0, 0, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
+  --shadow-nav-pill: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px color-mix(in oklab, #6fd0ba 18%, transparent), 0 2px 6px -2px rgba(0, 0, 0, 0.18);
   --shadow-overlay: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.3);
   --shadow-paper: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px #303740, 0 0 0 1px rgba(255, 255, 255, 0.05), 0 22px 35px -19px rgba(0, 0, 0, 0.3);
+  --shadow-radio-checked: inset 0 0 0 1px #6fd0ba, inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 4px 12px -6px rgba(0, 0, 0, 0.25);
   --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.24);
+  --shadow-tab-current: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 3px 0 rgba(0, 0, 0, 0.14);
+  --shadow-tab-track: inset 0 1px 3px 0 rgba(0, 0, 0, 0.08);
+  --shadow-top-bar: inset 0 -1px 0 0 rgba(255, 255, 255, 0.05), 0 10px 24px -20px rgba(0, 0, 0, 0.5);
   --shadow-xs: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05);
   --logo-op-backing: 0.35;
   --logo-op-core: 0.28;
@@ -452,9 +492,17 @@
   --color-material-glass-fill: #1d2128;
   --color-material-glass-light: rgba(248, 252, 250, 0.14);
   --color-material-glass-sheen: rgba(248, 252, 250, 0.07);
+  --color-material-grain-figure: rgba(248, 252, 250, 0.047);
+  --color-material-grain-standard: rgba(248, 252, 250, 0.078);
   --color-material-paper-edge: #303740;
   --color-material-paper-fill: #1d2128;
   --color-material-paper-rule: rgba(241, 238, 232, 0.025);
+  --color-material-stamp-edge: rgba(255, 255, 255, 0.12);
+  --color-material-stamp-glint: rgba(255, 255, 255, 0.1);
+  --color-material-stamp-highlight: #3a414b;
+  --color-material-stamp-paper: #2a3038;
+  --color-material-stamp-press: rgba(0, 0, 0, 0.4);
+  --color-material-stamp-shade: rgba(0, 0, 0, 0.4);
   --color-orb-sky-teal-bubble: #1d3846;
   --color-orb-sky-teal-bubble-shade: #1d3934;
   --color-orb-sky-teal-core: #6db5d6;
@@ -511,16 +559,27 @@
   --color-surface-tint-violet: #353050;
   --color-text-hero-figure: #6fd0ba;
   --color-text-muted: #a9afb9;
+  --color-text-on-card-secondary: #dddedf;
   --color-text-on-contrast: #f8fcfa;
   --color-text-on-hero: #f1eee8;
   --color-text-primary: #f1eee8;
   --color-text-secondary: #cdd1d7;
+  --shadow-button-outline: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.08);
+  --shadow-button-primary: inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(0, 0, 0, 0.18), 0 6px 14px -6px rgba(0, 0, 0, 0.35);
   --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-depth: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 8px 20px -10px rgba(0, 0, 0, 0.55);
   --shadow-focus: 0 0 0 2px #1d2128, 0 0 0 4px #6fd0ba;
   --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-hero-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in oklab, #6fd0ba 18%, transparent), 0 2px 4px 0 rgba(0, 0, 0, 0.08), 0 18px 36px -18px color-mix(in oklab, #6fd0ba 45%, transparent);
+  --shadow-input-inset: inset 0 1px 2px 0 rgba(0, 0, 0, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
+  --shadow-nav-pill: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px color-mix(in oklab, #6fd0ba 18%, transparent), 0 2px 6px -2px rgba(0, 0, 0, 0.18);
   --shadow-overlay: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.3);
   --shadow-paper: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px #303740, 0 0 0 1px rgba(255, 255, 255, 0.05), 0 22px 35px -19px rgba(0, 0, 0, 0.3);
+  --shadow-radio-checked: inset 0 0 0 1px #6fd0ba, inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 4px 12px -6px rgba(0, 0, 0, 0.25);
   --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.24);
+  --shadow-tab-current: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 3px 0 rgba(0, 0, 0, 0.14);
+  --shadow-tab-track: inset 0 1px 3px 0 rgba(0, 0, 0, 0.08);
+  --shadow-top-bar: inset 0 -1px 0 0 rgba(255, 255, 255, 0.05), 0 10px 24px -20px rgba(0, 0, 0, 0.5);
   --shadow-xs: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05);
   --logo-op-backing: 0.35;
   --logo-op-core: 0.28;
@@ -580,9 +639,17 @@
   --color-material-glass-fill: #f8fcfa;
   --color-material-glass-light: rgba(248, 252, 250, 0.14);
   --color-material-glass-sheen: rgba(248, 252, 250, 0.07);
+  --color-material-grain-figure: rgba(0, 0, 0, 0.016);
+  --color-material-grain-standard: rgba(0, 0, 0, 0.031);
   --color-material-paper-edge: #c8dcd5;
   --color-material-paper-fill: #f8fcfa;
   --color-material-paper-rule: rgba(15, 42, 42, 0.025);
+  --color-material-stamp-edge: rgba(255, 255, 255, 0.8);
+  --color-material-stamp-glint: rgba(255, 255, 255, 0.85);
+  --color-material-stamp-highlight: #f9fcfb;
+  --color-material-stamp-paper: #f8fcfa;
+  --color-material-stamp-press: rgba(15, 42, 42, 0.16);
+  --color-material-stamp-shade: rgba(15, 42, 42, 0.18);
   --color-orb-sky-teal-bubble: #d8e8f2;
   --color-orb-sky-teal-bubble-shade: #c6e6dc;
   --color-orb-sky-teal-core: #2f7fa0;
@@ -639,16 +706,27 @@
   --color-surface-tint-violet: #e3e0f4;
   --color-text-hero-figure: #0f2a2a;
   --color-text-muted: #476060;
+  --color-text-on-card-secondary: #2f4a4a;
   --color-text-on-contrast: #f8fcfa;
   --color-text-on-hero: #0f2a2a;
   --color-text-primary: #0f2a2a;
   --color-text-secondary: #2f4a4a;
+  --shadow-button-outline: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.08);
+  --shadow-button-primary: inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(15, 42, 42, 0.18), 0 6px 14px -6px rgba(15, 42, 42, 0.35);
   --shadow-card: 0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07);
+  --shadow-depth: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.06), 0 6px 16px -8px rgba(15, 42, 42, 0.14);
   --shadow-focus: 0 0 0 2px #f8fcfa, 0 0 0 4px #0b6b5d;
   --shadow-glass: inset 0 1px 0 rgba(248, 252, 250, 0.14), 0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07);
+  --shadow-hero-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.64), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 4px 0 rgba(15, 42, 42, 0.08), 0 18px 36px -18px color-mix(in oklab, #0b6b5d 45%, transparent);
+  --shadow-input-inset: inset 0 1px 2px 0 rgba(15, 42, 42, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.48);
+  --shadow-nav-pill: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 6px -2px rgba(15, 42, 42, 0.18);
   --shadow-overlay: 0 12px 32px -4px rgba(15, 42, 42, 0.16), 0 4px 8px -2px rgba(15, 42, 42, 0.08);
   --shadow-paper: inset 0 0 0 1px #c8dcd5, 0 22px 35px -19px rgba(15, 42, 42, 0.45);
+  --shadow-radio-checked: inset 0 0 0 1px #14171c, inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 4px 12px -6px rgba(15, 42, 42, 0.25);
   --shadow-raised: 0 2px 8px -2px rgba(15, 42, 42, 0.12), 0 1px 2px rgba(15, 42, 42, 0.06);
+  --shadow-tab-current: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 3px 0 rgba(15, 42, 42, 0.14);
+  --shadow-tab-track: inset 0 1px 3px 0 rgba(15, 42, 42, 0.08);
+  --shadow-top-bar: inset 0 -1px 0 0 rgba(255, 255, 255, 0.4), 0 10px 24px -20px rgba(15, 42, 42, 0.5);
   --shadow-xs: 0 1px 2px rgba(15, 42, 42, 0.07);
   --logo-op-backing: 0.55;
   --logo-op-core: 0.4;
@@ -713,9 +791,17 @@
   --color-material-glass-fill: #f8fcfa;
   --color-material-glass-light: rgba(248, 252, 250, 0.14);
   --color-material-glass-sheen: rgba(248, 252, 250, 0.07);
+  --color-material-grain-figure: rgba(0, 0, 0, 0.016);
+  --color-material-grain-standard: rgba(0, 0, 0, 0.031);
   --color-material-paper-edge: #c8dcd5;
   --color-material-paper-fill: #f8fcfa;
   --color-material-paper-rule: rgba(15, 42, 42, 0.025);
+  --color-material-stamp-edge: rgba(255, 255, 255, 0.8);
+  --color-material-stamp-glint: rgba(255, 255, 255, 0.85);
+  --color-material-stamp-highlight: #f9fcfb;
+  --color-material-stamp-paper: #f8fcfa;
+  --color-material-stamp-press: rgba(15, 42, 42, 0.16);
+  --color-material-stamp-shade: rgba(15, 42, 42, 0.18);
   --color-orb-sky-teal-bubble: #d8e8f2;
   --color-orb-sky-teal-bubble-shade: #c6e6dc;
   --color-orb-sky-teal-core: #2f7fa0;
@@ -772,16 +858,27 @@
   --color-surface-tint-violet: #e3e0f4;
   --color-text-hero-figure: #0f2a2a;
   --color-text-muted: #476060;
+  --color-text-on-card-secondary: #2f4a4a;
   --color-text-on-contrast: #f8fcfa;
   --color-text-on-hero: #0f2a2a;
   --color-text-primary: #0f2a2a;
   --color-text-secondary: #2f4a4a;
+  --shadow-button-outline: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.08);
+  --shadow-button-primary: inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(15, 42, 42, 0.18), 0 6px 14px -6px rgba(15, 42, 42, 0.35);
   --shadow-card: 0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07);
+  --shadow-depth: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.06), 0 6px 16px -8px rgba(15, 42, 42, 0.14);
   --shadow-focus: 0 0 0 2px #f8fcfa, 0 0 0 4px #0b6b5d;
   --shadow-glass: inset 0 1px 0 rgba(248, 252, 250, 0.14), 0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07);
+  --shadow-hero-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.64), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 4px 0 rgba(15, 42, 42, 0.08), 0 18px 36px -18px color-mix(in oklab, #0b6b5d 45%, transparent);
+  --shadow-input-inset: inset 0 1px 2px 0 rgba(15, 42, 42, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.48);
+  --shadow-nav-pill: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 6px -2px rgba(15, 42, 42, 0.18);
   --shadow-overlay: 0 12px 32px -4px rgba(15, 42, 42, 0.16), 0 4px 8px -2px rgba(15, 42, 42, 0.08);
   --shadow-paper: inset 0 0 0 1px #c8dcd5, 0 22px 35px -19px rgba(15, 42, 42, 0.45);
+  --shadow-radio-checked: inset 0 0 0 1px #14171c, inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 4px 12px -6px rgba(15, 42, 42, 0.25);
   --shadow-raised: 0 2px 8px -2px rgba(15, 42, 42, 0.12), 0 1px 2px rgba(15, 42, 42, 0.06);
+  --shadow-tab-current: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 3px 0 rgba(15, 42, 42, 0.14);
+  --shadow-tab-track: inset 0 1px 3px 0 rgba(15, 42, 42, 0.08);
+  --shadow-top-bar: inset 0 -1px 0 0 rgba(255, 255, 255, 0.4), 0 10px 24px -20px rgba(15, 42, 42, 0.5);
   --shadow-xs: 0 1px 2px rgba(15, 42, 42, 0.07);
   --logo-op-backing: 0.55;
   --logo-op-core: 0.4;
@@ -841,9 +938,17 @@
   --color-material-glass-fill: #1d2128;
   --color-material-glass-light: rgba(248, 252, 250, 0.14);
   --color-material-glass-sheen: rgba(248, 252, 250, 0.07);
+  --color-material-grain-figure: rgba(248, 252, 250, 0.047);
+  --color-material-grain-standard: rgba(248, 252, 250, 0.078);
   --color-material-paper-edge: #303740;
   --color-material-paper-fill: #1d2128;
   --color-material-paper-rule: rgba(241, 238, 232, 0.025);
+  --color-material-stamp-edge: rgba(255, 255, 255, 0.12);
+  --color-material-stamp-glint: rgba(255, 255, 255, 0.1);
+  --color-material-stamp-highlight: #3a414b;
+  --color-material-stamp-paper: #2a3038;
+  --color-material-stamp-press: rgba(0, 0, 0, 0.4);
+  --color-material-stamp-shade: rgba(0, 0, 0, 0.4);
   --color-orb-sky-teal-bubble: #1d3846;
   --color-orb-sky-teal-bubble-shade: #1d3934;
   --color-orb-sky-teal-core: #6db5d6;
@@ -900,16 +1005,27 @@
   --color-surface-tint-violet: #353050;
   --color-text-hero-figure: #6fd0ba;
   --color-text-muted: #a9afb9;
+  --color-text-on-card-secondary: #dddedf;
   --color-text-on-contrast: #f8fcfa;
   --color-text-on-hero: #f1eee8;
   --color-text-primary: #f1eee8;
   --color-text-secondary: #cdd1d7;
+  --shadow-button-outline: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.08);
+  --shadow-button-primary: inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(0, 0, 0, 0.18), 0 6px 14px -6px rgba(0, 0, 0, 0.35);
   --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-depth: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 8px 20px -10px rgba(0, 0, 0, 0.55);
   --shadow-focus: 0 0 0 2px #1d2128, 0 0 0 4px #6fd0ba;
   --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-hero-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in oklab, #6fd0ba 18%, transparent), 0 2px 4px 0 rgba(0, 0, 0, 0.08), 0 18px 36px -18px color-mix(in oklab, #6fd0ba 45%, transparent);
+  --shadow-input-inset: inset 0 1px 2px 0 rgba(0, 0, 0, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
+  --shadow-nav-pill: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px color-mix(in oklab, #6fd0ba 18%, transparent), 0 2px 6px -2px rgba(0, 0, 0, 0.18);
   --shadow-overlay: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.3);
   --shadow-paper: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px #303740, 0 0 0 1px rgba(255, 255, 255, 0.05), 0 22px 35px -19px rgba(0, 0, 0, 0.3);
+  --shadow-radio-checked: inset 0 0 0 1px #6fd0ba, inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 4px 12px -6px rgba(0, 0, 0, 0.25);
   --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.24);
+  --shadow-tab-current: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 3px 0 rgba(0, 0, 0, 0.14);
+  --shadow-tab-track: inset 0 1px 3px 0 rgba(0, 0, 0, 0.08);
+  --shadow-top-bar: inset 0 -1px 0 0 rgba(255, 255, 255, 0.05), 0 10px 24px -20px rgba(0, 0, 0, 0.5);
   --shadow-xs: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05);
   --logo-op-backing: 0.35;
   --logo-op-core: 0.28;
@@ -3576,6 +3692,7 @@ tr:last-child td {
     --durations-pending-minimum: 400ms;
     --durations-draw: 600ms;
     --durations-scene: 900ms;
+    --durations-drift: 16000ms;
     --easings-default: cubic-bezier(0.4, 0, 0.2, 1);
     --easings-linear: linear;
     --easings-in: cubic-bezier(0.4, 0, 1, 1);
@@ -3585,6 +3702,7 @@ tr:last-child td {
     --easings-enter: cubic-bezier(0, 0, 0.2, 1);
     --easings-exit: cubic-bezier(0.4, 0, 1, 1);
     --easings-settle: cubic-bezier(0.16, 1, 0.3, 1);
+    --easings-drift: cubic-bezier(0.37, 0, 0.63, 1);
     --animations-spin: spin 1s linear infinite;
     --animations-ping: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
     --animations-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -3647,6 +3765,7 @@ tr:last-child td {
     --colors-text-on-contrast: var(--colors-mint-950);
     --colors-text-on-hero: var(--colors-mint-900);
     --colors-text-hero-figure: var(--colors-mint-900);
+    --colors-text-on-card-secondary: var(--colors-mint-700);
     --colors-border: var(--colors-mint-250);
     --colors-border-subtle: var(--colors-mint-200);
     --colors-border-strong: var(--colors-mint-300);
@@ -3717,6 +3836,14 @@ tr:last-child td {
     --colors-material-paper-fill: var(--colors-mint-950);
     --colors-material-paper-edge: var(--colors-mint-250);
     --colors-material-paper-rule: rgba(15, 42, 42, 0.025);
+    --colors-material-stamp-paper: var(--colors-mint-950);
+    --colors-material-stamp-highlight: #f9fcfb;
+    --colors-material-stamp-edge: rgba(255, 255, 255, 0.8);
+    --colors-material-stamp-press: rgba(15, 42, 42, 0.16);
+    --colors-material-stamp-shade: rgba(15, 42, 42, 0.18);
+    --colors-material-stamp-glint: rgba(255, 255, 255, 0.85);
+    --colors-material-grain-standard: rgba(0, 0, 0, 0.031);
+    --colors-material-grain-figure: rgba(0, 0, 0, 0.016);
     --sizes-density-control-sm: var(--sizes-control-sm);
     --sizes-density-control-md: var(--sizes-control-md);
     --sizes-density-control-lg: var(--sizes-control-lg);
@@ -3729,6 +3856,19 @@ tr:last-child td {
     --shadows-paper: inset 0 0 0 1px var(--colors-material-paper-edge), 0 22px 35px -19px rgba(15, 42, 42, 0.45);
     --shadows-card-hover: var(--shadows-card-hover-light);
     --shadows-floating: var(--shadows-floating-light);
+    --shadows-depth: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.06), 0 6px 16px -8px rgba(15, 42, 42, 0.14);
+    --shadows-hero-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.64), inset 0 0 0 1px color-mix(in oklab, var(--colors-primary) 18%, transparent), 0 2px 4px 0 rgba(15, 42, 42, 0.08), 0 18px 36px -18px color-mix(in oklab, var(--colors-primary) 45%, transparent);
+    --shadows-button-primary: inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(15, 42, 42, 0.18), 0 6px 14px -6px rgba(15, 42, 42, 0.35);
+    --shadows-button-outline: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.08);
+    --shadows-top-bar: inset 0 -1px 0 0 rgba(255, 255, 255, 0.4), 0 10px 24px -20px rgba(15, 42, 42, 0.5);
+    --shadows-nav-pill: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px color-mix(in oklab, var(--colors-primary) 18%, transparent), 0 2px 6px -2px rgba(15, 42, 42, 0.18);
+    --shadows-tab-track: inset 0 1px 3px 0 rgba(15, 42, 42, 0.08);
+    --shadows-tab-current: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 3px 0 rgba(15, 42, 42, 0.14);
+    --shadows-radio-checked: inset 0 0 0 1px var(--colors-primary-solid), inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 4px 12px -6px rgba(15, 42, 42, 0.25);
+    --shadows-input-inset: inset 0 1px 2px 0 rgba(15, 42, 42, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.48);
+    --shadows-stamp: inset 0 1px 0 0 var(--colors-material-stamp-edge), inset 0 -2px 3px 0 var(--colors-material-stamp-press), 0 1px 2px 0 var(--colors-material-stamp-shade);
+    --shadows-stamp-small: inset 0 1px 0 0 var(--colors-material-stamp-glint), inset 0 -1px 2px 0 var(--colors-material-stamp-shade), 0 1px 1px 0 var(--colors-material-stamp-shade);
+    --shadows-bottom-bar-pill: inset 0 1px 0 0 var(--colors-material-stamp-edge), inset 0 0 0 1px color-mix(in oklab, var(--colors-primary) 18%, transparent), 0 2px 6px -2px var(--colors-material-stamp-shade);
     --spacing-density-control-pad-y: 10px;
     --spacing-density-control-pad-x: 14px;
     --spacing-density-row-pad-y: 12px;
@@ -3744,6 +3884,17 @@ tr:last-child td {
     --radii-tray: 24px;
     --radii-panel: 20px;
     --radii-showcase: 28px;
+    --gradients-sheen: linear-gradient(160deg, color-mix(in oklab, var(--colors-text-on-contrast) 5%, transparent), transparent 50%);
+    --gradients-hero: radial-gradient(120% 160% at 0% 0%, color-mix(in oklab, var(--colors-surface-card) 30%, transparent), transparent 55%), radial-gradient(90% 140% at 100% 100%, color-mix(in oklab, var(--colors-primary) 10%, transparent), transparent 60%);
+    --gradients-top-bar: linear-gradient(180deg, color-mix(in oklab, var(--colors-surface-card) 60%, transparent), transparent);
+    --gradients-button-outline: linear-gradient(180deg, color-mix(in oklab, var(--colors-surface-card) 70%, transparent), transparent);
+    --gradients-button-primary: linear-gradient(180deg, color-mix(in oklab, var(--colors-text-on-contrast) 12%, transparent), transparent 60%);
+    --gradients-nav-pill: linear-gradient(180deg, color-mix(in oklab, var(--colors-text-on-contrast) 36%, transparent), transparent);
+    --gradients-bottom-bar-pill: linear-gradient(180deg, color-mix(in srgb, var(--colors-material-stamp-edge) 45%, transparent), transparent);
+    --gradients-tab-current: linear-gradient(180deg, color-mix(in oklab, var(--colors-text-on-contrast) 32%, transparent), transparent);
+    --gradients-stamp-seal: radial-gradient(circle, transparent 0 60%, color-mix(in oklab, currentColor 40%, transparent) 61% 63%, transparent 64%), radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 70%);
+    --gradients-stamp-paper: radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 70%);
+    --gradients-stamp-disc: radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 72%);
   }
   :where(.dark, [data-theme='dark']), .theme-dark {
     --colors-primary: var(--colors-dark-primary);
@@ -3780,6 +3931,7 @@ tr:last-child td {
     --colors-text-on-contrast: var(--colors-mint-950);
     --colors-text-on-hero: var(--colors-dark-text-primary);
     --colors-text-hero-figure: var(--colors-dark-primary);
+    --colors-text-on-card-secondary: #dddedf;
     --colors-border: var(--colors-dark-border);
     --colors-border-subtle: var(--colors-dark-border-subtle);
     --colors-border-strong: var(--colors-dark-border-strong);
@@ -3850,6 +4002,14 @@ tr:last-child td {
     --colors-material-paper-fill: var(--colors-dark-surface);
     --colors-material-paper-edge: var(--colors-dark-border);
     --colors-material-paper-rule: rgba(241, 238, 232, 0.025);
+    --colors-material-stamp-paper: #2a3038;
+    --colors-material-stamp-highlight: #3a414b;
+    --colors-material-stamp-edge: rgba(255, 255, 255, 0.12);
+    --colors-material-stamp-press: rgba(0, 0, 0, 0.4);
+    --colors-material-stamp-shade: rgba(0, 0, 0, 0.4);
+    --colors-material-stamp-glint: rgba(255, 255, 255, 0.1);
+    --colors-material-grain-standard: rgba(248, 252, 250, 0.078);
+    --colors-material-grain-figure: rgba(248, 252, 250, 0.047);
     --shadows-xs: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05);
     --shadows-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2);
     --shadows-raised: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.24);
@@ -3859,6 +4019,30 @@ tr:last-child td {
     --shadows-paper: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px var(--colors-material-paper-edge), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 22px 35px -19px rgba(0, 0, 0, 0.3);
     --shadows-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.24);
     --shadows-floating: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.3);
+    --shadows-depth: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 8px 20px -10px rgba(0, 0, 0, 0.55);
+    --shadows-hero-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in oklab, var(--colors-primary) 18%, transparent), 0 2px 4px 0 rgba(0, 0, 0, 0.08), 0 18px 36px -18px color-mix(in oklab, var(--colors-primary) 45%, transparent);
+    --shadows-button-primary: inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(0, 0, 0, 0.18), 0 6px 14px -6px rgba(0, 0, 0, 0.35);
+    --shadows-button-outline: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.08);
+    --shadows-top-bar: inset 0 -1px 0 0 rgba(255, 255, 255, 0.05), 0 10px 24px -20px rgba(0, 0, 0, 0.5);
+    --shadows-nav-pill: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px color-mix(in oklab, var(--colors-primary) 18%, transparent), 0 2px 6px -2px rgba(0, 0, 0, 0.18);
+    --shadows-tab-track: inset 0 1px 3px 0 rgba(0, 0, 0, 0.08);
+    --shadows-tab-current: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 3px 0 rgba(0, 0, 0, 0.14);
+    --shadows-radio-checked: inset 0 0 0 1px var(--colors-primary-solid), inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 4px 12px -6px rgba(0, 0, 0, 0.25);
+    --shadows-input-inset: inset 0 1px 2px 0 rgba(0, 0, 0, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
+    --shadows-stamp: inset 0 1px 0 0 var(--colors-material-stamp-edge), inset 0 -2px 3px 0 var(--colors-material-stamp-press), 0 1px 2px 0 var(--colors-material-stamp-shade);
+    --shadows-stamp-small: inset 0 1px 0 0 var(--colors-material-stamp-glint), inset 0 -1px 2px 0 var(--colors-material-stamp-shade), 0 1px 1px 0 var(--colors-material-stamp-shade);
+    --shadows-bottom-bar-pill: inset 0 1px 0 0 var(--colors-material-stamp-edge), inset 0 0 0 1px color-mix(in oklab, var(--colors-primary) 18%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--colors-material-stamp-shade) 45%, transparent);
+    --gradients-sheen: linear-gradient(160deg, color-mix(in oklab, var(--colors-text-on-contrast) 2%, transparent), transparent 50%);
+    --gradients-hero: radial-gradient(120% 160% at 0% 0%, color-mix(in oklab, var(--colors-primary) 12%, transparent), transparent 55%), linear-gradient(160deg, color-mix(in oklab, var(--colors-text-on-contrast) 2%, transparent), transparent 50%);
+    --gradients-top-bar: linear-gradient(180deg, color-mix(in oklab, var(--colors-surface-card) 60%, transparent), transparent);
+    --gradients-button-outline: linear-gradient(180deg, color-mix(in oklab, var(--colors-surface-card) 70%, transparent), transparent);
+    --gradients-button-primary: linear-gradient(180deg, color-mix(in oklab, var(--colors-text-on-contrast) 12%, transparent), transparent 60%);
+    --gradients-nav-pill: linear-gradient(180deg, color-mix(in oklab, var(--colors-text-on-contrast) 4.5%, transparent), transparent);
+    --gradients-bottom-bar-pill: linear-gradient(180deg, color-mix(in srgb, var(--colors-material-stamp-edge) 45%, transparent), transparent);
+    --gradients-tab-current: linear-gradient(180deg, color-mix(in oklab, var(--colors-text-on-contrast) 4%, transparent), transparent);
+    --gradients-stamp-seal: radial-gradient(circle, transparent 0 60%, color-mix(in oklab, currentColor 50%, transparent) 61% 63%, transparent 64%), radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 70%);
+    --gradients-stamp-paper: radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 70%);
+    --gradients-stamp-disc: radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 72%);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme='light']) {
@@ -3896,6 +4080,7 @@ tr:last-child td {
       --colors-text-on-contrast: var(--colors-mint-950);
       --colors-text-on-hero: var(--colors-dark-text-primary);
       --colors-text-hero-figure: var(--colors-dark-primary);
+      --colors-text-on-card-secondary: #dddedf;
       --colors-border: var(--colors-dark-border);
       --colors-border-subtle: var(--colors-dark-border-subtle);
       --colors-border-strong: var(--colors-dark-border-strong);
@@ -3966,6 +4151,14 @@ tr:last-child td {
       --colors-material-paper-fill: var(--colors-dark-surface);
       --colors-material-paper-edge: var(--colors-dark-border);
       --colors-material-paper-rule: rgba(241, 238, 232, 0.025);
+      --colors-material-stamp-paper: #2a3038;
+      --colors-material-stamp-highlight: #3a414b;
+      --colors-material-stamp-edge: rgba(255, 255, 255, 0.12);
+      --colors-material-stamp-press: rgba(0, 0, 0, 0.4);
+      --colors-material-stamp-shade: rgba(0, 0, 0, 0.4);
+      --colors-material-stamp-glint: rgba(255, 255, 255, 0.1);
+      --colors-material-grain-standard: rgba(248, 252, 250, 0.078);
+      --colors-material-grain-figure: rgba(248, 252, 250, 0.047);
       --shadows-xs: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05);
       --shadows-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2);
       --shadows-raised: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.24);
@@ -3975,6 +4168,30 @@ tr:last-child td {
       --shadows-paper: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px var(--colors-material-paper-edge), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 22px 35px -19px rgba(0, 0, 0, 0.3);
       --shadows-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.24);
       --shadows-floating: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.3);
+      --shadows-depth: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 8px 20px -10px rgba(0, 0, 0, 0.55);
+      --shadows-hero-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px color-mix(in oklab, var(--colors-primary) 18%, transparent), 0 2px 4px 0 rgba(0, 0, 0, 0.08), 0 18px 36px -18px color-mix(in oklab, var(--colors-primary) 45%, transparent);
+      --shadows-button-primary: inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(0, 0, 0, 0.18), 0 6px 14px -6px rgba(0, 0, 0, 0.35);
+      --shadows-button-outline: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.08);
+      --shadows-top-bar: inset 0 -1px 0 0 rgba(255, 255, 255, 0.05), 0 10px 24px -20px rgba(0, 0, 0, 0.5);
+      --shadows-nav-pill: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px color-mix(in oklab, var(--colors-primary) 18%, transparent), 0 2px 6px -2px rgba(0, 0, 0, 0.18);
+      --shadows-tab-track: inset 0 1px 3px 0 rgba(0, 0, 0, 0.08);
+      --shadows-tab-current: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 3px 0 rgba(0, 0, 0, 0.14);
+      --shadows-radio-checked: inset 0 0 0 1px var(--colors-primary-solid), inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 4px 12px -6px rgba(0, 0, 0, 0.25);
+      --shadows-input-inset: inset 0 1px 2px 0 rgba(0, 0, 0, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
+      --shadows-stamp: inset 0 1px 0 0 var(--colors-material-stamp-edge), inset 0 -2px 3px 0 var(--colors-material-stamp-press), 0 1px 2px 0 var(--colors-material-stamp-shade);
+      --shadows-stamp-small: inset 0 1px 0 0 var(--colors-material-stamp-glint), inset 0 -1px 2px 0 var(--colors-material-stamp-shade), 0 1px 1px 0 var(--colors-material-stamp-shade);
+      --shadows-bottom-bar-pill: inset 0 1px 0 0 var(--colors-material-stamp-edge), inset 0 0 0 1px color-mix(in oklab, var(--colors-primary) 18%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--colors-material-stamp-shade) 45%, transparent);
+      --gradients-sheen: linear-gradient(160deg, color-mix(in oklab, var(--colors-text-on-contrast) 2%, transparent), transparent 50%);
+      --gradients-hero: radial-gradient(120% 160% at 0% 0%, color-mix(in oklab, var(--colors-primary) 12%, transparent), transparent 55%), linear-gradient(160deg, color-mix(in oklab, var(--colors-text-on-contrast) 2%, transparent), transparent 50%);
+      --gradients-top-bar: linear-gradient(180deg, color-mix(in oklab, var(--colors-surface-card) 60%, transparent), transparent);
+      --gradients-button-outline: linear-gradient(180deg, color-mix(in oklab, var(--colors-surface-card) 70%, transparent), transparent);
+      --gradients-button-primary: linear-gradient(180deg, color-mix(in oklab, var(--colors-text-on-contrast) 12%, transparent), transparent 60%);
+      --gradients-nav-pill: linear-gradient(180deg, color-mix(in oklab, var(--colors-text-on-contrast) 4.5%, transparent), transparent);
+      --gradients-bottom-bar-pill: linear-gradient(180deg, color-mix(in srgb, var(--colors-material-stamp-edge) 45%, transparent), transparent);
+      --gradients-tab-current: linear-gradient(180deg, color-mix(in oklab, var(--colors-text-on-contrast) 4%, transparent), transparent);
+      --gradients-stamp-seal: radial-gradient(circle, transparent 0 60%, color-mix(in oklab, currentColor 50%, transparent) 61% 63%, transparent 64%), radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 70%);
+      --gradients-stamp-paper: radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 70%);
+      --gradients-stamp-disc: radial-gradient(circle at 40% 30%, var(--colors-material-stamp-highlight), var(--colors-material-stamp-paper) 72%);
     }
   }
   [data-density=compact] {
@@ -4138,6 +4355,14 @@ tr:last-child td {
     to {
       transform: translateY(0);
       opacity: 1;
+    }
+  }
+  @keyframes drift {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+      transform: translate3d(var(--orb-dx), var(--orb-dy), 0) scale(var(--orb-ds));
     }
   }
 }
@@ -5519,9 +5744,17 @@ tr:last-child td {
   --color-material-glass-fill: #f8fcfa;
   --color-material-glass-light: rgba(248, 252, 250, 0.14);
   --color-material-glass-sheen: rgba(248, 252, 250, 0.07);
+  --color-material-grain-figure: rgba(0, 0, 0, 0.016);
+  --color-material-grain-standard: rgba(0, 0, 0, 0.031);
   --color-material-paper-edge: #c8dcd5;
   --color-material-paper-fill: #f8fcfa;
   --color-material-paper-rule: rgba(15, 42, 42, 0.025);
+  --color-material-stamp-edge: rgba(255, 255, 255, 0.8);
+  --color-material-stamp-glint: rgba(255, 255, 255, 0.85);
+  --color-material-stamp-highlight: #f9fcfb;
+  --color-material-stamp-paper: #f8fcfa;
+  --color-material-stamp-press: rgba(15, 42, 42, 0.16);
+  --color-material-stamp-shade: rgba(15, 42, 42, 0.18);
   --color-orb-sky-teal-bubble: #d8e8f2;
   --color-orb-sky-teal-bubble-shade: #c6e6dc;
   --color-orb-sky-teal-core: #2f7fa0;
@@ -5578,16 +5811,27 @@ tr:last-child td {
   --color-surface-tint-violet: #e3e0f4;
   --color-text-hero-figure: #0f2a2a;
   --color-text-muted: #476060;
+  --color-text-on-card-secondary: #2f4a4a;
   --color-text-on-contrast: #f8fcfa;
   --color-text-on-hero: #0f2a2a;
   --color-text-primary: #0f2a2a;
   --color-text-secondary: #2f4a4a;
+  --shadow-button-outline: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.08);
+  --shadow-button-primary: inset 0 1px 0 0 rgba(255, 255, 255, 0.2), 0 1px 2px 0 rgba(15, 42, 42, 0.18), 0 6px 14px -6px rgba(15, 42, 42, 0.35);
   --shadow-card: 0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07);
+  --shadow-depth: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.06), 0 6px 16px -8px rgba(15, 42, 42, 0.14);
   --shadow-focus: 0 0 0 2px #f8fcfa, 0 0 0 4px #0b6b5d;
   --shadow-glass: inset 0 1px 0 rgba(248, 252, 250, 0.14), 0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07);
+  --shadow-hero-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.64), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 4px 0 rgba(15, 42, 42, 0.08), 0 18px 36px -18px color-mix(in oklab, #0b6b5d 45%, transparent);
+  --shadow-input-inset: inset 0 1px 2px 0 rgba(15, 42, 42, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.48);
+  --shadow-nav-pill: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px color-mix(in oklab, #0b6b5d 18%, transparent), 0 2px 6px -2px rgba(15, 42, 42, 0.18);
   --shadow-overlay: 0 12px 32px -4px rgba(15, 42, 42, 0.16), 0 4px 8px -2px rgba(15, 42, 42, 0.08);
   --shadow-paper: inset 0 0 0 1px #c8dcd5, 0 22px 35px -19px rgba(15, 42, 42, 0.45);
+  --shadow-radio-checked: inset 0 0 0 1px #14171c, inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 4px 12px -6px rgba(15, 42, 42, 0.25);
   --shadow-raised: 0 2px 8px -2px rgba(15, 42, 42, 0.12), 0 1px 2px rgba(15, 42, 42, 0.06);
+  --shadow-tab-current: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 3px 0 rgba(15, 42, 42, 0.14);
+  --shadow-tab-track: inset 0 1px 3px 0 rgba(15, 42, 42, 0.08);
+  --shadow-top-bar: inset 0 -1px 0 0 rgba(255, 255, 255, 0.4), 0 10px 24px -20px rgba(15, 42, 42, 0.5);
   --shadow-xs: 0 1px 2px rgba(15, 42, 42, 0.07);
   --logo-op-backing: 0.55;
   --logo-op-core: 0.4;
@@ -7509,49 +7753,49 @@ tr:last-child td {
           </p>
         </div>
         <div class="domain-tile-grid" data-ui-specimen="icon-tile"><div class="domain-tile-card">
-      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_chart.series1 bg-c_surface.tint.teal" data-domain="net-worth" data-tile-tone="teal" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px" aria-hidden="true" focusable="false"><path d="M10 18v-7"></path><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"></path><path d="M14 18v-7"></path><path d="M18 18v-7"></path><path d="M3 22h18"></path><path d="M6 18v-7"></path></svg></span>
+      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_chart.series1 bg-c_surface.tint.teal" data-domain="net-worth" data-ring="true" data-size="40" data-tile-tone="teal" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark" aria-hidden="true" focusable="false"><path d="M10 18v-7"></path><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"></path><path d="M14 18v-7"></path><path d="M18 18v-7"></path><path d="M3 22h18"></path><path d="M6 18v-7"></path></svg></span>
       <div class="domain-tile-meta">
         <strong class="domain-tile-name">Net worth and mortgage</strong>
         <span class="domain-tile-colour">Teal</span>
         <span class="swatch-note">Headline picture and home equity</span>
       </div>
     </div><div class="domain-tile-card">
-      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_chart.series2 bg-c_surface.tint.sage" data-domain="savings" data-tile-tone="sage" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-piggy-bank d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px" aria-hidden="true" focusable="false"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"></path><path d="M16 10h.01"></path><path d="M2 8v1a2 2 0 0 0 2 2h1"></path></svg></span>
+      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_chart.series2 bg-c_surface.tint.sage" data-domain="savings" data-ring="true" data-size="40" data-tile-tone="sage" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-piggy-bank" aria-hidden="true" focusable="false"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"></path><path d="M16 10h.01"></path><path d="M2 8v1a2 2 0 0 0 2 2h1"></path></svg></span>
       <div class="domain-tile-meta">
         <strong class="domain-tile-name">Savings</strong>
         <span class="domain-tile-colour">Sage</span>
         <span class="swatch-note">Cash pots and AER growth</span>
       </div>
     </div><div class="domain-tile-card">
-      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_chart.series3 bg-c_surface.tint.apricot" data-domain="debt" data-tile-tone="apricot" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line><path d="M6 14h2"></path></svg></span>
+      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_chart.series3 bg-c_surface.tint.apricot" data-domain="debt" data-ring="true" data-size="40" data-tile-tone="apricot" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line><path d="M6 14h2"></path></svg></span>
       <div class="domain-tile-meta">
         <strong class="domain-tile-name">Debt and borrowing</strong>
         <span class="domain-tile-colour">Apricot</span>
         <span class="swatch-note">Cards, loans and overdrafts, never red</span>
       </div>
     </div><div class="domain-tile-card">
-      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_chart.series6 bg-c_surface.tint.sky" data-domain="pension" data-tile-tone="sky" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trending-up d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px" aria-hidden="true" focusable="false"><path d="M16 7h6v6"></path><path d="m22 7-8.5 8.5-5-5L2 17"></path></svg></span>
+      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_chart.series6 bg-c_surface.tint.sky" data-domain="pension" data-ring="true" data-size="40" data-tile-tone="sky" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trending-up" aria-hidden="true" focusable="false"><path d="M16 7h6v6"></path><path d="m22 7-8.5 8.5-5-5L2 17"></path></svg></span>
       <div class="domain-tile-meta">
         <strong class="domain-tile-name">Pension</strong>
         <span class="domain-tile-colour">Sky</span>
         <span class="swatch-note">Workplace and personal pots</span>
       </div>
     </div><div class="domain-tile-card">
-      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_chart.series4 bg-c_surface.tint.violet" data-domain="tax" data-tile-tone="violet" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-receipt d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px" aria-hidden="true" focusable="false"><path d="M12 17V7"></path><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"></path><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"></path></svg></span>
+      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_chart.series4 bg-c_surface.tint.violet" data-domain="tax" data-ring="true" data-size="40" data-tile-tone="violet" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-receipt" aria-hidden="true" focusable="false"><path d="M12 17V7"></path><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"></path><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"></path></svg></span>
       <div class="domain-tile-meta">
         <strong class="domain-tile-name">Pay and Self Assessment</strong>
         <span class="domain-tile-colour">Violet</span>
         <span class="swatch-note">Income and UK tax estimates</span>
       </div>
     </div><div class="domain-tile-card">
-      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_chart.series5 bg-c_surface.tint.rose" data-domain="budget" data-tile-tone="rose" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg></span>
+      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_chart.series5 bg-c_surface.tint.rose" data-domain="budget" data-ring="true" data-size="40" data-tile-tone="rose" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg></span>
       <div class="domain-tile-meta">
         <strong class="domain-tile-name">Budget</strong>
         <span class="domain-tile-colour">Rose</span>
         <span class="swatch-note">Monthly bills and breathing room (how many months savings would cover essential spending)</span>
       </div>
     </div><div class="domain-tile-card">
-      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_accent bg-c_accent.subtle" data-domain="accounts" data-tile-tone="accent" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building-complex lucide-building-2 d_inline-block flex-sh_0 c_currentColor va_middle w_20px h_20px" aria-hidden="true" focusable="false"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg></span>
+      <span class="d_inline-flex ai_center jc_center flex-sh_0 w_40px h_40px bdr_lg c_accent bg-c_accent.subtle" data-domain="accounts" data-ring="true" data-size="40" data-tile-tone="accent" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building-complex lucide-building-2" aria-hidden="true" focusable="false"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg></span>
       <div class="domain-tile-meta">
         <strong class="domain-tile-name">Accounts</strong>
         <span class="domain-tile-colour">Blue-teal / soft pink</span>
@@ -12422,7 +12666,7 @@ tr:last-child td {
           <details class="ref-section">
     <summary class="ref-summary">
       <span>Motion timings and curves</span>
-      <span class="ref-summary-meta">24 tokens</span>
+      <span class="ref-summary-meta">26 tokens</span>
     </summary>
     <div class="ref-body">
       <div class="ref-scale-grid"><div class="ref-scale-row">
@@ -12495,6 +12739,13 @@ tr:last-child td {
     </div>
     <div class="ref-ruler-track" aria-hidden="true"><div class="ref-ruler-fill" style="width:38%"></div></div>
     <p class="swatch-note">An illustration settling on first view; saved figure wash</p>
+  </div><div class="ref-scale-row">
+    <div class="ref-scale-head">
+      <code>durations.drift</code>
+      <span class="num ref-scale-val" data-path="durations.drift" data-value="16000ms"><strong>16000ms</strong></span>
+    </div>
+    <div class="ref-ruler-track" aria-hidden="true"><div class="ref-ruler-fill" style="width:100%"></div></div>
+    <p class="swatch-note">App timing</p>
   </div><div class="ref-scale-row">
     <div class="ref-scale-head">
       <code>durations.marketing.glide</code>
@@ -12579,6 +12830,13 @@ tr:last-child td {
     </div>
     
     <p class="swatch-note">Soft landing with no overshoot for scene motion</p>
+  </div><div class="ref-scale-row">
+    <div class="ref-scale-head">
+      <code>easings.drift</code>
+      <span class="num ref-scale-val" data-path="easings.drift" data-value="cubic-bezier(0.37, 0, 0.63, 1)"><strong>cubic-bezier(0.37, 0, 0.63, 1)</strong></span>
+    </div>
+    
+    <p class="swatch-note">App easing</p>
   </div><div class="ref-scale-row">
     <div class="ref-scale-head">
       <code>easings.marketing.calm</code>

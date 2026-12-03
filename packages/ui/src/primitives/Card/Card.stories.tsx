@@ -208,3 +208,78 @@ export const GlassHoverDark: Story = {
   render: () => <GlassInteractive />,
   play: glassHoverPlay,
 };
+
+/**
+ * Grain (G1; app redesign 2.1). The figure card takes the fainter tile; the control card and the
+ * glass list card the standard one. Each tile follows the theme.
+ */
+const Grained = () => (
+  <div className={row}>
+    <Card as="article" className={materialBody} grain="figure">
+      <Heading as="h2" size="sm">
+        Figure card
+      </Heading>
+      <p className={materialText}>Holds a headline figure, so the speckle is fainter.</p>
+    </Card>
+    <Card as="article" className={materialBody} grain="standard">
+      <Heading as="h2" size="sm">
+        Control card
+      </Heading>
+      <p className={materialText}>Holds controls or a table, lifted in Midnight.</p>
+    </Card>
+    <Card as="article" className={materialBody} grain="standard" material="glass">
+      <Heading as="h2" size="sm">
+        Glass list card
+      </Heading>
+      <p className={materialText}>A list with no headline figure stays glass.</p>
+    </Card>
+  </div>
+);
+
+const grainPlay =
+  (theme: "light" | "dark"): Story["play"] =>
+  async ({ canvasElement }) => {
+    const cards = within(canvasElement).getAllByRole("article");
+    await expect(cards.map((c) => c.getAttribute("data-grain"))).toEqual([
+      "figure",
+      "standard",
+      "standard",
+    ]);
+    const [figure, control, glass] = cards.map((c) => getComputedStyle(c));
+    await expect(figure.backgroundImage).toContain(`grain-figure-${theme}`);
+    await expect(control.backgroundImage).toContain(`grain-standard-${theme}`);
+    await expect(glass.backgroundImage).toContain(`grain-standard-${theme}`);
+    // 20px corners, and the lit top edge inside the medium depth shadow.
+    await expect(control.borderTopLeftRadius).toBe("20px");
+    await expect(control.boxShadow).toContain("inset");
+  };
+
+export const GrainLight: Story = {
+  globals: { theme: "light" },
+  render: () => <Grained />,
+  play: grainPlay("light"),
+};
+
+export const GrainDark: Story = {
+  globals: { theme: "dark" },
+  render: () => <Grained />,
+  play: grainPlay("dark"),
+};
+
+/**
+ * Under forced colours (Windows contrast themes; DevTools > Rendering > Emulate CSS
+ * forced-colors) and in print the grain and the sheens are gone: the card is its system colours
+ * and border only. The check follows whichever mode the story is viewed in.
+ */
+export const GrainForcedColours: Story = {
+  globals: { theme: "light" },
+  render: () => <Grained />,
+  play: async ({ canvasElement }) => {
+    const forced = window.matchMedia("(forced-colors: active)").matches;
+    for (const card of within(canvasElement).getAllByRole("article")) {
+      const image = getComputedStyle(card).backgroundImage;
+      if (forced) await expect(image).toBe("none");
+      else await expect(image).toContain("grain-");
+    }
+  },
+};

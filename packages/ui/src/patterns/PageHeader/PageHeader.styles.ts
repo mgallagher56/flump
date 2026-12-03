@@ -17,23 +17,28 @@ export const SHORT_VIEWPORT =
   "@media screen and (max-height: 479.98px) and (orientation: landscape) and (pointer: coarse)";
 
 /**
- * Below md: a wrapping flex row, read in order h1, description (with the page icon), then the
- * actions on a row of their own, so wrapped actions never sit between the h1 and its description
- * (phone sweep 4). With no description the actions sit beside the h1 when both fit, and drop under
- * it otherwise, so the h1 is never squeezed and nothing overlaps it (phone audit RC-1).
- * From md: text beside the actions, wrapping when they do not fit.
+ * Below md: a wrapping flex row, read in order h1, description, then the actions on a row of their
+ * own, so wrapped actions never sit between the h1 and its description (phone sweep 4). With no
+ * description the actions sit beside the h1 when both fit, and drop under it otherwise, so the h1
+ * is never squeezed and nothing overlaps it (phone audit RC-1). From md (W1 spec 4): the text and
+ * the actions under it, centred in a header at least 112px tall; with orbs, 128px tall with 240px
+ * kept clear on the right for them, so they sit beside text only. `position: relative` places the
+ * orb group.
  */
 export const pageHeaderContainer = cva({
   base: {
+    position: "relative",
     display: "flex",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    alignItems: { base: "center", md: "flex-start" },
+    alignItems: "center",
+    alignContent: { md: "center" },
+    minHeight: { md: "112px" },
     columnGap: "4",
     rowGap: { base: "2", md: "4" },
     width: "100%",
     minWidth: 0,
-    mb: { base: "5", md: "6" },
+    mb: "5",
     containerType: "inline-size",
     containerName: "page-header",
     // A hair that follows the root font size (0 at default text, 1px at 200%): Chrome re-checks a
@@ -43,22 +48,17 @@ export const pageHeaderContainer = cva({
     [SHORT_VIEWPORT]: { alignItems: "center", rowGap: "2", mb: "3" },
   },
   variants: {
-    /**
-     * Below md the page icon starts the description's row; this zero-height, full-width item
-     * ends the h1 row first, so the icon never joins the h1 and the actions.
-     */
-    iconRow: {
-      true: {
-        _after: {
-          content: '""',
-          display: { base: "block", md: "none" },
-          order: 3,
-          flexBasis: "100%",
-          height: "0",
-        },
-      },
+    withOrbs: {
+      true: { md: { paddingRight: "240px", minHeight: "128px" } },
+      false: {},
     },
   },
+  defaultVariants: { withOrbs: false },
+});
+
+/** The orb group in the header. Gone on a phone at large text, where the title needs the room. */
+export const pageHeaderOrbs = cva({
+  base: { [LARGE_TEXT_PHONE]: { display: "none" } },
 });
 
 export const pageHeaderText = cva({
@@ -68,7 +68,8 @@ export const pageHeaderText = cva({
 
 export const pageHeaderTitle = cva({
   base: {
-    textStyle: "heading.xl",
+    textStyle: "pageTitle",
+    textWrap: "balance",
     color: "text.primary",
     margin: "0",
     order: 1,
@@ -79,17 +80,26 @@ export const pageHeaderTitle = cva({
     overflowWrap: "break-word",
     [SHORT_VIEWPORT]: { textStyle: "heading.lg" },
   },
+  variants: {
+    /** Under md the orbs sit at the title's end: the title stops 112px short of the edge. */
+    withOrbs: {
+      true: { paddingRight: { base: "112px", md: "0" }, [LARGE_TEXT_PHONE]: { paddingRight: "0" } },
+      false: {},
+    },
+  },
+  defaultVariants: { withOrbs: false },
 });
 
 export const pageHeaderDescription = cva({
   base: {
-    textStyle: "body.md",
+    textStyle: "body.lg",
     color: "text.secondary",
     margin: "0",
     mt: { base: "0", md: "1" },
-    maxWidth: "720px",
+    maxWidth: "44ch",
     order: 5,
     minWidth: 0,
+    flexBasis: { base: "100%", md: "auto" },
     // Out of sight but still read by screen readers (the visually hidden pattern), unlike
     // `display: none`, which would take the page's one-line description from them too.
     [SHORT_VIEWPORT]: {
@@ -104,16 +114,9 @@ export const pageHeaderDescription = cva({
       borderWidth: "0",
     },
   },
-  variants: {
-    // Below md the page icon shares the description's row; without it the description is a row.
-    withIcon: {
-      true: { flex: { base: "1 1 0", md: "initial" } },
-      false: { flexBasis: { base: "100%", md: "auto" } },
-    },
-  },
-  defaultVariants: { withIcon: false },
 });
 
+/** From md the actions drop under the text, so the orbs sit beside text only (spec 4). */
 export const pageHeaderAside = cva({
   base: {
     flex: "0 1 auto",
@@ -121,40 +124,17 @@ export const pageHeaderAside = cva({
     display: "flex",
     alignItems: "center",
     flexWrap: "wrap",
-    justifyContent: { base: "flex-start", md: "flex-end" },
+    justifyContent: "flex-start",
     gap: "3",
   },
   variants: {
     /** With a description, below md the actions follow it on their own row (order 6). */
     afterText: {
-      true: { order: { base: 6, md: 2 }, flexBasis: { base: "100%", md: "auto" } },
-      false: { order: 2 },
+      true: { order: { base: 6, md: 2 }, flexBasis: "100%" },
+      false: { order: 2, flexBasis: { md: "100%" } },
     },
   },
   defaultVariants: { afterText: false },
-});
-
-/**
- * The page icon: the page's own illustration, the same size on every page. From md it sits
- * before the h1 (64px wide). Below md it starts the description's row (40px wide), or sits before
- * the h1 when there is no description, so it never takes a row of its own (P50). On a phone at
- * large text it is hidden: it does not scale with text and would crowd the words (P49).
- */
-export const pageHeaderIcon = cva({
-  base: {
-    flex: "0 0 auto",
-    width: { base: "10", md: "16" },
-    alignSelf: "flex-start",
-    [LARGE_TEXT_PHONE]: { display: "none" },
-    [SHORT_VIEWPORT]: { display: "none" },
-  },
-  variants: {
-    withText: {
-      true: { order: { base: 4, md: 0 } },
-      false: { order: 0, alignSelf: { base: "center", md: "flex-start" } },
-    },
-  },
-  defaultVariants: { withText: true },
 });
 
 /** Quiet outlined pill, for example "Sample data". */

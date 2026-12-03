@@ -151,6 +151,7 @@ export const ImportDiffTable: FC<ImportDiffTableProps> = ({
 
       {flagged.length > 0 ? (
         <Card
+          grain="standard"
           as="section"
           aria-label="Rows to review"
           padding="md"
@@ -189,7 +190,13 @@ export const ImportDiffTable: FC<ImportDiffTableProps> = ({
           {table}
         </CollapsibleDrawer>
       ) : (
-        <Card as="section" aria-label="All changes" className={tableCard()} padding="md">
+        <Card
+          grain="standard"
+          as="section"
+          aria-label="All changes"
+          className={tableCard()}
+          padding="md"
+        >
           <p className={note()}>Newest month first. Debts show as negative.</p>
           {table}
         </Card>

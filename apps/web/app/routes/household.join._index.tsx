@@ -174,7 +174,12 @@ export default function HouseholdJoinRoute() {
 
   return (
     <PageBody>
-      <Card className={joinCard()} id="household-join" data-testid="household-join">
+      <Card
+        grain="standard"
+        className={joinCard()}
+        id="household-join"
+        data-testid="household-join"
+      >
         <Heading as="h1" size="md">
           Join a household
         </Heading>

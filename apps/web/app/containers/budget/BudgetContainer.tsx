@@ -567,7 +567,7 @@ const BudgetContainer: FC = () => {
               variant="outline"
               onClick={openWizard}
             >
-              <Icon icon={ListPlus} size="sm" />
+              <Icon icon={ListPlus} size="sm" stamp="small" />
               Add common budget items
             </Button>
           ) : undefined

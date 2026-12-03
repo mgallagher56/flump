@@ -56,6 +56,8 @@ export const tabsList = cva({
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: "border.subtle",
+    // Sunken: a faint shade pressed in at the top (app redesign 2.6).
+    boxShadow: "tabTrack",
     [NARROW]: {
       display: "grid",
       width: "100%",
@@ -111,11 +113,16 @@ export const tabTrigger = cva({
       transitionDuration: "base",
       transitionTimingFunction: "standard",
     },
+    // The current tab is raised out of the track: lit from the top (white at 0.4 of the card's lit
+    // edge, off-white here as no raw colour is allowed) with its own edge and drop (spec 2.6).
     "&[data-state='active']": {
       backgroundColor: "surface.card",
+      // A token (gradients.tabCurrent) that switches with the theme, so it ships once as CSS (G11).
+      backgroundImage: "token(gradients.tabCurrent)",
       color: "text.primary",
-      boxShadow: "xs",
+      boxShadow: "tabCurrent",
     },
+    _highContrast: { backgroundImage: "none" },
     _hover: {
       color: "text.primary",
     },
