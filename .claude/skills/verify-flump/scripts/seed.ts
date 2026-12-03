@@ -5,7 +5,8 @@
  */
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
-import { applyPersona, PERSONAS, type PersonaName } from "../../../../apps/e2e/support/personas";
+import { applyPersona, PERSONAS } from "../../../../apps/e2e/support/personas";
+import type { PersonaName } from "../../../../apps/e2e/support/personas";
 import { requireEnv } from "./env.ts";
 
 const persona = (process.argv[2] ?? "homeowner") as PersonaName;

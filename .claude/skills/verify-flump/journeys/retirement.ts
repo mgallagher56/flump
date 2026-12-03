@@ -80,7 +80,9 @@ await journey("retirement", async ({ page, step, save }) => {
     save("year-by-year.json", parsed);
     const taxed = parsed.filter((r) => r.tax > 0);
     expect(taxed.length, "years with income tax due").toBeGreaterThan(0);
-    for (const r of taxed) expect(r.after, `age ${r.age}`).toBeLessThan(r.before);
+    for (const r of taxed) {
+      expect(r.after, `age ${r.age}`).toBeLessThan(r.before);
+    }
   });
 
   await step("what-if: take a lump sum at retirement from today's age", async () => {

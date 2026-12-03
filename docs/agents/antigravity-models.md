@@ -109,7 +109,7 @@ agy --model "<model>" --sandbox \
 - Work only in this git worktree and its branch. Change nothing outside it, and never touch the main checkout, including its `.npmrc`.
 - Never push to or touch `main`; never merge; never open or touch a release PR.
 - Never read or print `.env` files, keychains, tokens or credential folders.
-- Call no outside host. The only network use is the push and what the project's own commands (bun, turbo, biome, jest) need.
+- Call no outside host. The only network use is the push and what the project's own commands (bun, turbo, vp, jest) need.
 - Install no global tools.
 - Push with exactly `git push origin <branch>` as a single plain command, never chained with `&&` or anything else, and never forced.
 - In its own data folder, read only the output files of its own background commands for the current run, and nothing else there.

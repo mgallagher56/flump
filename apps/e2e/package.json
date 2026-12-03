@@ -15,8 +15,8 @@
     "e2e:brand-book": "playwright test -c playwright.brand-book.config.ts",
     "generate:app-icons": "bun scripts/generate-app-icons.ts",
     "capture:marketing": "bun scripts/capture-marketing-pages.ts",
-    "lint": "biome check .",
-    "format": "biome check --write .",
+    "lint": "vp check .",
+    "format": "vp fmt .",
     "check-types": "tsc --noEmit"
   },
   "devDependencies": {

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite-plus";
 
 const ROOT = import.meta.dirname;
 const SPEC_DIRS = ["src", "test"];
@@ -21,19 +21,23 @@ const INCLUDE = ["src/**/*.spec.ts", "test/**/*.spec.ts"];
  */
 const DB_MARKERS = /resolveDbTestMode\(|bootAuthzHarness\(|process\.env\.TEST_DATABASE_URL/;
 
-function findDbSpecs(): string[] {
-  const found: string[] = [];
+function findDbSpecs(): Array<string> {
+  const found: Array<string> = [];
   const walk = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (entry.name !== "node_modules") walk(path);
+        if (entry.name !== "node_modules") {
+          walk(path);
+        }
       } else if (entry.name.endsWith(".spec.ts") && DB_MARKERS.test(readFileSync(path, "utf8"))) {
         found.push(relative(ROOT, path));
       }
     }
   };
-  for (const dir of SPEC_DIRS) walk(join(ROOT, dir));
+  for (const dir of SPEC_DIRS) {
+    walk(join(ROOT, dir));
+  }
   return found.sort();
 }
 

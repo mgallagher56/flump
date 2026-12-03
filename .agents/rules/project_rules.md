@@ -42,7 +42,7 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
 - **Strict Typing**: Strict TypeScript mode is enabled. Do not use `any` unless absolutely necessary (which is rare). Make use of proper interfaces, types, generics, and return types.
 - **Container-Component Pattern**: Maintain separation of concerns. Use _containers_ (in `app/containers`) to handle data fetching, state integration, and side effects. Keep _components_ (in `packages/ui` or `app/components`) as visual, reusable, and pure elements.
 - **NestJS DI & Modules**: Ensure all backend components are properly encapsulated within NestJS modules. Use Dependency Injection (DI) correctly. Keep controllers slim by delegating business logic to services.
-- **No Quiet Lint Failures**: Do not run `--skip-plugins` or ignore Biome lint issues. Fix issues directly rather than bypassing them.
+- **No Quiet Lint Failures**: Do not run `--skip-plugins` or ignore Oxlint lint issues. Fix issues directly rather than bypassing them.
 
 ### 3. Performance Optimizations
 
@@ -70,8 +70,8 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
 
 - **Radix UI & Semantic Elements**: Never attach `onClick` handlers directly to static HTML tags like `div` or `span` for core user actions. Use `@repo/ui` component wrapper primitives (which wrap Radix UI and are keyboard-accessible by default).
 - **Keyboard Fallbacks**: If custom interactive elements are absolutely necessary, you must include a corresponding key event listener (`onKeyDown`/`onKeyUp`) and appropriate `role` and `tabIndex` attributes.
-- **No `autoFocus` Attributes**: Do not use the `autoFocus` prop on `<input>` or other elements, as Biome enforces `lint/a11y/noAutofocus` and will block pre-commit git hooks. Use callback refs (e.g. `ref={(el) => el?.focus()}`) or Radix Dialog focus management instead.
-- **Hover & Flyout Menus**: For flyout/dropdown hover triggers, do not place `onMouseEnter`/`onMouseLeave` on static `div` containers if they trigger Biome warnings; attach event listeners cleanly via `useEffect` and container `ref` with a short leave timer (~140ms) to ensure smooth diagonal mouse movement.
+- **No `autoFocus` Attributes**: Do not use the `autoFocus` prop on `<input>` or other elements, as Oxlint enforces `jsx-a11y/no-autofocus` and will block pre-commit git hooks. Use callback refs (e.g. `ref={(el) => el?.focus()}`) or Radix Dialog focus management instead.
+- **Hover & Flyout Menus**: For flyout/dropdown hover triggers, do not place `onMouseEnter`/`onMouseLeave` on static `div` containers if they trigger Oxlint warnings; attach event listeners cleanly via `useEffect` and container `ref` with a short leave timer (~140ms) to ensure smooth diagonal mouse movement.
 
 ### 5.1 Primary Navigation & Domain Pillars
 
@@ -253,11 +253,11 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
 
 ## Coding Guidelines (Style & Lint)
 
-### 1. Formatting and Linting (Biome)
+### 1. Formatting and Linting (Vite+: Oxfmt and Oxlint)
 
-- **Primary Tool**: Use **Biome** for all formatting, linting, and import organizing.
+- **Primary Tool**: Use **Vite+** (`vp`): Oxfmt formats and sorts imports, Oxlint lints. Config: the `fmt` block in `vite.config.ts` and `.oxlintrc.json`.
 - **Commands**:
-  - Run `bun run lint` / `bun run format` to automatically fix formatting and lint issues.
+  - Run `bun run lint` to check, `bun run lint:fix` (`scripts/lint-fix.ts`: the safe fixes, then formatting) to fix, `bun run format` (`vp fmt`) to format only. `bun run lint:fix` is the only fix command: never raw `vp lint --fix` or `vp check --fix`, which apply unsafe fixes.
 - **Rules**:
   - Use space indentation.
   - Line width limit: 100 characters.
@@ -283,10 +283,10 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
 - **Be Concise**: Keep explanations brief and get straight to the point.
 - **Type Safety First**: Never compromise on TypeScript types. If a type is complex, declare it properly.
 - **Sync Catalog & README**: After adding, altering, or removing user-facing features or pages, always verify that `docs/pages_and_features.md` and `README.md` have been updated before concluding the task.
-- **Biome Check Before Commit**: Always run `bunx biome check --write <files>` on modified files _before_ running `git commit` so `husky` / `lint-staged` never fails mid-commit or stashes partially staged files:
+- **Lint Check Before Commit**: Always run `bun scripts/lint-fix.ts <files>` on modified files _before_ running `git commit` so `husky` / `lint-staged` never fails mid-commit or stashes partially staged files:
 
   ```bash
-  bunx biome check --write <modified-files>
+  bun scripts/lint-fix.ts <modified-files>
   ```
 
 ---

@@ -26,16 +26,22 @@ Catch what you can locally before CI has to. CI is usually much slower than the 
 
 **Default light checks before every push** (a default, not a fixed line: add or drop a check by the same trade):
 
-1. `bun run lint` (zero Biome lint/format errors)
+1. `bun run lint` (`vp check`: zero Oxlint lint and Oxfmt format errors). To fix, `bun run lint:fix` (or `bun scripts/lint-fix.ts <files>`) is the only fix command: it applies the safe fixes the rule table lists, then formats. Never run raw `vp lint --fix` or `vp check --fix`: they apply every rule's fix, and some change behaviour (Vite+ migration, 3 Dec 2026).
 2. `bun run check-types` (zero TypeScript errors across all monorepo packages; add `-- --continue` so one failing package does not hide the rest)
-3. `bun run check:laws` (design tokens, tabular numbers, react icons, style literals, number inputs, judgement colours, orb-only colours, the GSAP and three.js import ban, dependency versions, copy, the unsigned tax vector ratchet, the one tax engine guard, the value map, the functionality map, skill sync commits, London dates, em dashes in Markdown and fake-tool PATHs in tests)
+3. `bun run check:laws` (design tokens, tabular numbers, react icons, style literals, number inputs, judgement colours, orb-only colours, the GSAP and three.js import ban, dependency versions, copy, the unsigned tax vector ratchet, the one tax engine guard, the value map, the functionality map, skill sync commits, London dates, em dashes in Markdown, fake-tool PATHs in tests, the lint ratchet and duplicate JSON keys)
 4. `bun run knip`
 5. The build of each app the change reaches, with the checks that run as part of that build (for example the marketing page weight check)
 6. The quick tests: the unit tests of each package the change touches and of the packages that consume it (`bunx vitest run <paths>` or `bun run test --filter=<package>`), and `bun run test:scripts` when scripts change
 
 Light checks need no slot. **Resource-heavy runs** (a full e2e stack, Storybook runs, an emulator or simulator, several builds at once) need a slot from the coordinator, and about two sessions run them at once. Run one when it is much quicker than waiting for CI, for example the one new e2e spec that is the change itself.
 
-When a change removes violations, the baselines go stale and CI fails. Regenerate them with `bun scripts/check-design-tokens.ts --write-baseline`, `bun scripts/check-tabular-nums.ts --write-baseline`, `bun scripts/check-react-icons.ts --write-baseline`, `bun scripts/check-style-literals.ts --write-baseline`, `bun scripts/check-copy.ts --write-baseline` and `bun scripts/check-value-map.ts --write-baseline`, then commit the updated baseline files. The number-input, judgement, London date and Markdown em dash checks (`scripts/check-input-types.ts`, `scripts/check-judgement-tokens.ts`, `scripts/check-london-dates.ts`, `scripts/check-doc-dashes.ts`) fail only when a count rises; a fall prints `IMPROVED` and passes, so regenerating their baselines is optional.
+When a change removes violations, the baselines go stale and CI fails. Regenerate them with `bun scripts/check-design-tokens.ts --write-baseline`, `bun scripts/check-tabular-nums.ts --write-baseline`, `bun scripts/check-react-icons.ts --write-baseline`, `bun scripts/check-style-literals.ts --write-baseline`, `bun scripts/check-copy.ts --write-baseline`, `bun scripts/check-value-map.ts --write-baseline` and `bun scripts/check-lint-ratchet.ts --write-baseline`, then commit the updated baseline files. The number-input, judgement, London date and Markdown em dash checks (`scripts/check-input-types.ts`, `scripts/check-judgement-tokens.ts`, `scripts/check-london-dates.ts`, `scripts/check-doc-dashes.ts`) fail only when a count rises; a fall prints `IMPROVED` and passes, so regenerating their baselines is optional.
+
+**A branch opened before the Vite+ migration:** after rebasing onto it, run the three scripted steps in this order, then fix what `bun run lint` still reports by hand:
+
+1. `bun run migrate:vite-plus-imports` (Vitest and Vite imports move to `vite-plus`)
+2. `bun run format` (Oxfmt)
+3. `bun run lint:fix` (the safe fixes only)
 
 **Leave to CI:** the slow suites: the full `bun run test` across the monorepo, Storybook a11y (light and dark), the full E2E smoke run, mobile e2e, visual regression and the Docker images. Run one of these locally (in a slot) only when it is quicker than waiting for CI, or to reproduce or debug a CI failure.
 
@@ -179,7 +185,7 @@ Each rule and what enforces it. "None" means only the reader enforces it: when a
 | Ratchet baselines never rise unsigned (5, 15)                                          | London date and em dash baselines: their checks fail on any raise against main; the other ratchets fail on a count rise, a baseline raise: None            |
 | One home per value; maps updated (16)                                                  | `check:laws`: `check-value-map`, `check-functionality-map`; `user-data-registry.spec.ts`                                                                   |
 | One tax engine; signed tax vectors                                                     | `check:laws`: `check-one-tax-engine`, `check-tax-signoff`                                                                                                  |
-| Tests fail when the code is wrong; no `.only` (17)                                     | Biome `noFocusedTests`; Stryker locally (`check-mutation-score`); the rest None                                                                            |
+| Tests fail when the code is wrong; no `.only` (17)                                     | Oxlint `no-only-tests` and `jest/no-focused-tests` (every test file); Stryker locally (`check-mutation-score`); the rest None                              |
 | UK dates on the London clock, one London formatter                                     | `check:laws`: `check-london-dates` (ratchet)                                                                                                               |
 | Skills name their sync commit by title, never a hash                                   | `check:laws`: `check-skill-sync-commits`                                                                                                                   |
 | Tests with fake tools use `isolatedPath` (`scripts/lib/fake-bin.ts`)                   | `check:laws`: `check-fake-bin-path`                                                                                                                        |

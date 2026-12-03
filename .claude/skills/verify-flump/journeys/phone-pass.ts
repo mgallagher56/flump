@@ -28,7 +28,7 @@ interface Case {
 // Same ownership as apps/e2e/tests/phone-nav-current.spec.ts. Forecast and Tax are old paths
 // that redirect (Forecast to Savings, Tax to Self Assessment), so they mark their new page's owner.
 // The drawer lists Self Assessment only when that page is switched on, which the homeowner is not.
-const PAGES: Case[] = [
+const PAGES: Array<Case> = [
   { name: "dashboard", path: "/", bar: "Home", drawer: null },
   { name: "accounts", path: "/app/accounts", bar: "Accounts", drawer: null },
   { name: "budget", path: "/app/budget", bar: "Budget", drawer: null },
@@ -53,7 +53,7 @@ const PAGES: Case[] = [
 const currentLabels = (page: Page, scope: string) =>
   page
     .locator(`${scope} [aria-current="page"]`)
-    .evaluateAll((els) => els.map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()));
+    .evaluateAll((els) => els.map((el) => (el.textContent ?? "").replaceAll(/\s+/g, " ").trim()));
 
 interface Result {
   name: string;
@@ -62,61 +62,67 @@ interface Result {
   scrollWidth: number;
   viewportWidth: number;
   barVisible: boolean;
-  barCurrent: string[];
-  drawerCurrent: string[];
+  barCurrent: Array<string>;
+  drawerCurrent: Array<string>;
   h1: string | null;
-  problems: string[];
+  problems: Array<string>;
 }
 
 await journey(
   "phone-pass",
   async ({ page, step, save }) => {
-    const results: Result[] = [];
+    const results: Array<Result> = [];
 
     for (const each of PAGES) {
       await step(`${each.name} at 375 wide`, async () => {
         await open(page, each.path);
         await page.waitForLoadState("networkidle");
-        const problems: string[] = [];
+        const problems: Array<string> = [];
         const landed = new URL(page.url()).pathname;
-        if (landed !== (each.lands ?? each.path))
+        if (landed !== (each.lands ?? each.path)) {
           problems.push(`landed on ${landed}, expected ${each.lands ?? each.path}`);
+        }
 
         const { scrollWidth, viewportWidth } = await page.evaluate(() => ({
           scrollWidth: document.documentElement.scrollWidth,
           viewportWidth: window.innerWidth,
         }));
-        if (scrollWidth > viewportWidth)
+        if (scrollWidth > viewportWidth) {
           problems.push(`horizontal scroll: scrollWidth ${scrollWidth} > ${viewportWidth}`);
+        }
 
         const h1 = page.getByRole("heading", { level: 1 }).first();
         const h1Visible = (await h1.count()) > 0 && (await h1.isVisible());
         const h1Text = h1Visible ? ((await h1.textContent()) ?? "").trim() : null;
-        if (!h1Visible) problems.push("no visible h1");
+        if (!h1Visible) {
+          problems.push("no visible h1");
+        }
 
         const bar = page.locator(BAR);
         const barVisible = await bar.isVisible();
-        let barCurrent: string[] = [];
-        let drawerCurrent: string[] = [];
+        let barCurrent: Array<string> = [];
+        let drawerCurrent: Array<string> = [];
         if (!barVisible) {
           problems.push("phone navigation bar not shown");
         } else {
           barCurrent = await currentLabels(page, BAR);
           const wantBar = each.bar ? [each.bar] : [];
-          if (JSON.stringify(barCurrent) !== JSON.stringify(wantBar))
+          if (JSON.stringify(barCurrent) !== JSON.stringify(wantBar)) {
             problems.push(
               `bar marks ${JSON.stringify(barCurrent)}, expected ${JSON.stringify(wantBar)}`,
             );
+          }
 
           await bar.getByRole("button", { name: "More pages" }).tap();
           const drawer = page.locator(DRAWER);
           await expect(drawer).toBeVisible();
           drawerCurrent = await currentLabels(page, DRAWER);
           const wantDrawer = each.drawer ? [each.drawer] : [];
-          if (JSON.stringify(drawerCurrent) !== JSON.stringify(wantDrawer))
+          if (JSON.stringify(drawerCurrent) !== JSON.stringify(wantDrawer)) {
             problems.push(
               `drawer marks ${JSON.stringify(drawerCurrent)}, expected ${JSON.stringify(wantDrawer)}`,
             );
+          }
           await page.keyboard.press("Escape");
           await expect(drawer).toBeHidden();
         }
@@ -133,7 +139,9 @@ await journey(
           h1: h1Text,
           problems,
         });
-        if (problems.length > 0) console.log(`  ${each.name}: ${problems.join("; ")}`);
+        if (problems.length > 0) {
+          console.log(`  ${each.name}: ${problems.join("; ")}`);
+        }
       });
     }
 

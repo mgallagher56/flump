@@ -1,12 +1,26 @@
 {
   "name": "@flump/web",
+  "version": "1.58.0",
   "private": true,
   "sideEffects": false,
-  "engines": {
-    "node": ">=20",
-    "pnpm": ">=9"
+  "scripts": {
+    "dev": "react-router dev",
+    "build": "react-router build && bun ../../scripts/check-launch-placeholders.ts build",
+    "start": "bun server.ts",
+    "format": "vp fmt .",
+    "lint": "vp check .",
+    "test": "vp test run --project unit",
+    "test:coverage": "vp test run --project unit --coverage",
+    "test:server": "REQUIRE_WEB_BUILD=1 vp test run --project unit server/server.integration.test.ts",
+    "typecheck": "react-router typegen && tsc",
+    "check-types": "bun run typecheck",
+    "prepare": "panda codegen && react-router typegen",
+    "storybook": "cross-env STORYBOOK=true STORYBOOK_DISABLE_TELEMETRY=1 storybook dev -p 6006 --disable-telemetry",
+    "build-storybook": "cross-env STORYBOOK=true STORYBOOK_DISABLE_TELEMETRY=1 storybook build --disable-telemetry",
+    "build-storybook:test": "cross-env STORYBOOK=true STORYBOOK_DISABLE_TELEMETRY=1 storybook build --test --disable-telemetry",
+    "test:storybook": "cross-env STORYBOOK=true STORYBOOK_DISABLE_TELEMETRY=1 VITE_SB_THEME=light vp test run --project storybook",
+    "test:storybook:dark": "cross-env STORYBOOK=true STORYBOOK_DISABLE_TELEMETRY=1 VITE_SB_THEME=dark vp test run --project storybook"
   },
-  "version": "1.58.0",
   "dependencies": {
     "@flump/api-client": "workspace:*",
     "@flump/api-contract": "workspace:*",
@@ -56,7 +70,7 @@
     "@types/react": "19.3.1",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
-    "@vitest/browser-playwright": "5.1.1",
+    "@vitest/browser-playwright": "catalog:",
     "autoprefixer": "10.7.0",
     "cross-env": "10.1.0",
     "esbuild": "0.28.2",
@@ -66,32 +80,15 @@
     "remix-flat-routes": "0.8.6",
     "rollup-plugin-visualizer": "7.3.0",
     "storybook": "10.6.8",
-    "vite": "8.3.8",
+    "vite": "catalog:",
     "vite-plugin-checker": "1.1.0",
+    "vite-plus": "catalog:",
     "vite-tsconfig-paths": "6.1.1",
-    "vitest": "5.1.1",
+    "vitest": "catalog:",
     "vitest-sonar-reporter": "3.0.0"
   },
-  "scripts": {
-    "dev": "react-router dev",
-    "build": "react-router build && bun ../../scripts/check-launch-placeholders.ts build",
-    "start": "bun server.ts",
-    "format": "biome check --write .",
-    "lint": "biome check .",
-    "test": "vitest run --project unit",
-    "test:coverage": "vitest run --project unit --coverage",
-    "test:server": "REQUIRE_WEB_BUILD=1 vitest run --project unit server/server.integration.test.ts",
-    "typecheck": "react-router typegen && tsc",
-    "check-types": "bun run typecheck",
-    "prepare": "panda codegen && react-router typegen",
-    "storybook": "cross-env STORYBOOK=true STORYBOOK_DISABLE_TELEMETRY=1 storybook dev -p 6006 --disable-telemetry",
-    "build-storybook": "cross-env STORYBOOK=true STORYBOOK_DISABLE_TELEMETRY=1 storybook build --disable-telemetry",
-    "build-storybook:test": "cross-env STORYBOOK=true STORYBOOK_DISABLE_TELEMETRY=1 storybook build --test --disable-telemetry",
-    "test:storybook": "cross-env STORYBOOK=true STORYBOOK_DISABLE_TELEMETRY=1 VITE_SB_THEME=light vitest run --project storybook",
-    "test:storybook:dark": "cross-env STORYBOOK=true STORYBOOK_DISABLE_TELEMETRY=1 VITE_SB_THEME=dark vitest run --project storybook"
-  },
   "lint-staged": {
-    "app/**/*.{js,jsx,ts,tsx,json,css,md}": "biome check --write"
+    "app/**/*.{js,jsx,ts,tsx,json,css,md}": "bun ../../scripts/lint-fix.ts"
   },
   "typeCoverage": {
     "atLeast": "100.00",
@@ -106,5 +103,9 @@
       "app/utils/utils.ts",
       "app/**/*.d.ts"
     ]
+  },
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=9"
   }
 }

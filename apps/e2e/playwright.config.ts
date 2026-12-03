@@ -36,7 +36,9 @@ if (specs !== undefined && specs !== "home" && specs !== "rest") {
 // E2E_QUARANTINE=only runs just those, to check whether one is still flaky.
 const quarantined = quarantinePattern();
 const onlyQuarantined = process.env.E2E_QUARANTINE === "only";
-if (onlyQuarantined && !quarantined) throw new Error("E2E_QUARANTINE=only: nothing is quarantined");
+if (onlyQuarantined && !quarantined) {
+  throw new Error("E2E_QUARANTINE=only: nothing is quarantined");
+}
 
 export default defineConfig({
   testDir: process.env.E2E_DIR ?? "./tests",

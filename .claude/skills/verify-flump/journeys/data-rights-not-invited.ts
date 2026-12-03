@@ -84,7 +84,9 @@ await journey(
           name: pending ? "Finish deleting your account" : "Your account has been deleted",
         }),
       ).toBeVisible();
-      if (pending) await expect(page.getByText("Your data has been deleted.")).toBeVisible();
+      if (pending) {
+        await expect(page.getByText("Your data has been deleted.")).toBeVisible();
+      }
     });
 
     await step("the app is closed to the deleted account", async () => {
@@ -100,7 +102,7 @@ await journey(
       const url = new URL(page.url());
       const h1 = ((await page.getByRole("heading", { level: 1 }).first().textContent()) ?? "")
         .trim()
-        .replace(/\s+/g, " ");
+        .replaceAll(/\s+/g, " ");
       save("after-delete-sign-in.json", { url: url.pathname + url.search, h1 });
       await expect(page.getByRole("heading", { name: "Your money" })).toHaveCount(0);
       await expect(page.getByTestId("not-invited-data-actions")).toHaveCount(0);

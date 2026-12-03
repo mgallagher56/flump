@@ -41,7 +41,7 @@ await journey("terms-existing-user", async ({ page, step, save, dir }) => {
   await step("second view: the export holds their saved accounts and no agreement", async () => {
     const body = JSON.parse(readFileSync(join(dir, "export.json"), "utf8")) as {
       accounts: Array<{ name: string }>;
-      termsAcceptances: unknown[];
+      termsAcceptances: Array<unknown>;
     };
     save("export-summary.json", {
       accounts: body.accounts.map((a) => a.name),

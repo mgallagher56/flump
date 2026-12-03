@@ -85,6 +85,7 @@ Counts and timings only, never row data: `docs/runbooks/drill-log.md` (restore d
    - `sub` is your WorkOS user id (normally starts `user_`). It is **not a secret**; it becomes `OWNER_ID`. The WorkOS dashboard user page shows the same id: cross-check it.
    - `pbcopy </dev/null` clears the clipboard so the token is gone. Do not paste the token anywhere.
    - Compare `iss` with the issuers in the boot log line. Note whether they match (needed in G6).
+
 3. [ ] **DB_SSL verification** (wrong value fails the release boot before any migration runs, so nothing is half-applied; the old deployment keeps serving if a healthcheck is set, G6).
    - Rule from `apps/backend/src/config/db.config.ts` (production is strict: `DATABASE_URL` required, migrations run at boot):
 
@@ -115,6 +116,7 @@ Counts and timings only, never row data: `docs/runbooks/drill-log.md` (restore d
    ```
 
    Output lines are `label|count`; `missing` marks an absent table. **GO / NO-GO: the "rows owned by the owner" lines must not all be 0** (you have used the app, so `accounts` and `user_profiles` should be at least 1). If they are all 0 the id is wrong: **stop** and redo G1.2.
+
 8. [ ] **Expected cleanup counts** (mirrors the migration's DELETEs, imports its constants, never deletes). The preview refuses an empty or placeholder owner and exits non-zero:
 
    ```bash
@@ -122,6 +124,7 @@ Counts and timings only, never row data: `docs/runbooks/drill-log.md` (restore d
    ```
 
    **You must see a `summary|` line AND the final `== OK: preview complete` line. If either is missing the pipe failed** (a failed `bun` piped to `psql` prints nothing and exits 0). The `summary|` line uses the same labels as the migration log (`taxRecords`, `accounts`, `budgetEntries`, `mockIdentityRows`).
+
 9. [ ] **Review what will be deleted (required):**
 
    ```bash
@@ -156,6 +159,7 @@ Counts and timings only, never row data: `docs/runbooks/drill-log.md` (restore d
    ```
 
    Expect `8` and no diff. A diff means data changed during the dump (someone used the app): repeat G2.1 and G2.2. If `prod-predump.txt` differs from `prod-before.txt`, data changed since G1: redo G1.8 and G1.9 (the review) before going on.
+
 3. [ ] Second copy on encrypted storage (FileVault disk plus an encrypted external drive, or `age -r <pubkey>` before any cloud upload). The dump holds financial data, encrypted bank tokens and PAT hashes.
 4. [ ] **Raise the hard usage limit first** (the workspace hard limit was $10; backups add cost and hitting the limit stops workloads, production included):
 
@@ -208,6 +212,7 @@ Railway volume backups only restore onto the live volume, so the drill uses the 
    ```
 
    G3.2 to G3.5 are **unverified on this machine** (they need Docker image builds and runs that were not exercised when this runbook was written): note any surprise in the drill log.
+
 2. [ ] **Dry-run the release image against the restored copy.** Run `drill_guard` first. Use a separate worktree so your checkout (and `scripts/ops`) stays put:
 
    ```bash
@@ -227,6 +232,7 @@ Railway volume backups only restore onto the live volume, so the drill uses the 
    - `--network host` keeps `localhost` local, so no TLS is attempted.
    - Expect, in order: 3 migrations, then `Removed seeded example data: taxRecords=... accounts=... budgetEntries=... mockIdentityRows=...`, then Nest start. **These four numbers must equal the `summary|` line in `cleanup-preview.txt`** (the one from G1.8, or the re-run if you redid it).
    - The release image needs `BANKING_TOKEN_ENCRYPTION_KEY` (checked at startup in `apps/backend/src/config/config.module.ts`; a random value is fine for the rehearsal).
+
 3. [ ] In another terminal: `curl -fsS localhost:4400/` and `curl -fsS localhost:4400/health/ready` both 200 (the latter needs the scripts PR). Also:
 
    ```bash
@@ -235,6 +241,7 @@ Railway volume backups only restore onto the live volume, so the drill uses the 
    ```
 
    Expect in `drill-after.txt`: bank-connection token counts 0, mock-identity rows 0, owner rows unchanged apart from rows flagged in the preview. **The dry-run migration counts (G3.2) equal `cleanup-preview.txt`** is a go/no-go item.
+
 4. [ ] **Idempotency:** Ctrl+C the container (exercises shutdown), start it again with the same `drill_guard && docker run ...`. Then
        `docker exec flump-drill psql -U postgres -d flump_drill -Atc 'SELECT name, count(*) FROM migrations GROUP BY 1 HAVING count(*)>1'` must print nothing.
 5. [ ] **Rollback rehearsal** (the old image must boot on the migrated schema). The old image (`05585b2`) may not need the banking key, but the rehearsal passes one anyway; it is harmless:
@@ -251,6 +258,7 @@ Railway volume backups only restore onto the live volume, so the drill uses the 
    ```
 
    (Same Docker Desktop substitution as G3.2.) Pass: the `curl` returns 200 and there is no schema diff.
+
 6. [ ] **Clean up:** `docker rm -f flump-drill; docker rmi flump-backend:pr368 flump-backend:old; git worktree remove --force ../flump-pr368; git worktree remove --force ../flump-old`.
 7. [ ] Append to `docs/runbooks/drill-log.md` (counts and timings only, never row data): dump size, restore seconds, migration seconds, counts, pass/fail.
 
@@ -328,6 +336,7 @@ railway logs -s backend -d                       # migrations, cleanup counts, "
   ```
 
   PASS/FAIL lines show paths and statuses only; exit code is non-zero on any failure. Checks: backend `/` and `/health/ready` (200, body has `"commit"`, matches `EXPECTED_COMMIT` if set); web `/healthz` and `/ping`; marketing `/` and `/healthz`; `X-Robots-Tag` noindex on web and marketing; `/robots.txt` has `Disallow: /` on both (these fail by design if you set `ALLOW_INDEXING=true`). `EXPECTED_COMMIT` must be the **release merge commit** that deployed: if `main` moved after G7, use the PR 368 merge SHA instead: `gh pr view 368 --json mergeCommit -q .mergeCommit.oid`.
+
 - [ ] Manual (only now is it safe to use the app): sign in; dashboard shows your data; accounts list renders; add and delete a test budget entry; bank connections show a reconnect/error state with no tokens in the network response; MCP tokens page loads; marketing home renders.
 - [ ] DB (tunnel open): `psql -X "$PGURL" -v owner="$OWNER_ID" -f scripts/ops/prod-counts.sql > ~/flump-backups/prod-after.txt; diff ~/flump-backups/drill-after.txt ~/flump-backups/prod-after.txt`. Expect equal apart from rows written since the dump.
 

@@ -1,19 +1,19 @@
 {
   "name": "marketing",
-  "private": true,
   "version": "1.45.1",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "bun server.ts",
     "start": "NODE_ENV=production bun server.ts",
     "build": "bun run build:client && bun run build:server && bun run build:brand-book && bun ../../scripts/check-launch-placeholders.ts dist",
-    "build:client": "vite build --outDir dist/client",
-    "build:server": "vite build --ssr src/entry-server.tsx --outDir dist/server",
+    "build:client": "vp build --outDir dist/client",
+    "build:server": "vp build --ssr src/entry-server.tsx --outDir dist/server",
     "build:brand-book": "bun server/copyBrandBook.ts",
-    "lint": "biome check .",
-    "format": "biome check --write .",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
+    "lint": "vp check .",
+    "format": "vp fmt .",
+    "test": "vp test run",
+    "test:coverage": "vp test run --coverage",
     "check-types": "tsc -b",
     "generate": "panda codegen",
     "prepare": "panda codegen"
@@ -47,7 +47,7 @@
     "@vitejs/plugin-react": "6.3.0",
     "happy-dom": "21.0.4",
     "typescript": "7.0.2",
-    "vite": "8.3.8",
-    "vitest": "5.1.1"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

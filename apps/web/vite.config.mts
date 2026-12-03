@@ -1,5 +1,5 @@
-/// <reference types="vitest" />
-/// <reference types="vite/client" />
+/// <reference types="vite-plus/test" />
+/// <reference types="vite-plus/client" />
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -9,19 +9,17 @@ import pandacss from "@pandacss/dev/postcss";
 import { reactRouter } from "@react-router/dev/vite";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import react from "@vitejs/plugin-react";
-import { playwright } from "@vitest/browser-playwright";
 import autoprefixer from "autoprefixer";
 import { visualizer } from "rollup-plugin-visualizer";
-import { defineConfig, loadEnv } from "vite";
 import checker from "vite-plugin-checker";
+import { defineConfig, loadEnv, lazyPlugins } from "vite-plus";
+import { playwright } from "vite-plus/test/browser-playwright";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { resolveAppVersion } from "../../scripts/lib/app-version";
 import { sentrySourceMaps } from "./server/sentrySourceMaps";
 
-const marketingRequire = createRequire(
-  `${dirname(fileURLToPath(import.meta.url))}/../marketing/package.json`,
-);
-const configDir = dirname(fileURLToPath(import.meta.url));
+const marketingRequire = createRequire(`${import.meta.dirname}/../marketing/package.json`);
+const configDir = import.meta.dirname;
 
 // Release string for feedback mails, e.g. "1.29.1+a1b2c3d" (package version + Railway commit sha).
 const appVersion = resolveAppVersion({
@@ -62,14 +60,14 @@ export default defineConfig(({ mode, isSsrBuild }) => {
         plugins: [pandacss, autoprefixer],
       },
     },
-    plugins: [
+    plugins: lazyPlugins(() => [
       !process.env.VITEST && !process.env.STORYBOOK ? reactRouter() : react(),
       visualizer({ emitFile: true }),
       ...(mode === "development"
         ? [
             checker({
-              biome: {
-                command: "check",
+              oxlint: {
+                lintCommand: "vp lint",
                 watchPath: "./app",
                 dev: {
                   logLevel: ["error"],
@@ -82,7 +80,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
         : []),
       tsconfigPaths(),
       ...sentry.plugins,
-    ],
+    ]),
     build: {
       target: "esnext",
       sourcemap: sentry.sourcemap,
@@ -123,7 +121,11 @@ export default defineConfig(({ mode, isSsrBuild }) => {
         "vitest-sonar-reporter",
         ...(process.env.GITHUB_ACTIONS ? ["default", "github-actions"] : ["default"]),
       ],
-      watchExclude: [".*\\/node_modules\\/.*", ".*\\/build\\/.*", ".*\\/postgres-data\\/.*"],
+      watchExclude: [
+        String.raw`.*\/node_modules\/.*`,
+        String.raw`.*\/build\/.*`,
+        String.raw`.*\/postgres-data\/.*`,
+      ],
       // Two projects. `unit` is the mandatory gate (no browser). `storybook` runs every story in
       // headless chromium with the a11y addon (E8 gate); it is opt-in via `--project storybook`.
       projects: [

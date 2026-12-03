@@ -1,0 +1,621 @@
+// Flump's local Oxlint plugin (Vite+ migration, 3 Dec 2026). Eight Biome rules that guarded the
+// repo have no full Oxlint equivalent, so they live here, written in the ESLint rule shape Oxlint's JS
+// plugins take. Node loads this file directly (type stripping), so it uses erasable syntax only and
+// imports nothing. Each rule's failing and passing cases are in `flump.test.ts`, checked against Biome 2.6.9; where
+// Biome rejected valid markup the rule is looser, and the test names each such case.
+//
+//   no-react-native-raw-text            Biome noReactNativeRawText (apps/mobile)
+//   react-native-platform-components    Biome useReactNativePlatformComponents (apps/mobile)
+//   no-component-hook-factories         Biome noComponentHookFactories
+//   no-svg-without-title                Biome noSvgWithoutTitle
+//   no-string-case-mismatch             Biome noStringCaseMismatch
+//   playwright-valid-describe-callback  Biome usePlaywrightValidDescribeCallback (apps/e2e)
+//   no-assign-in-expressions            Biome noAssignInExpressions (Oxlint's no-cond-assign is narrower)
+//   no-script-url                       Biome noScriptUrl (Oxlint's jsx-no-script-url misses {"..."})
+
+/** The parts of an ESTree node these rules read. */
+interface Node {
+  type: string;
+  parent?: Node | null;
+  [key: string]: unknown;
+}
+
+interface Context {
+  filename?: string;
+  getFilename?: () => string;
+  report(descriptor: { node: Node; message: string }): void;
+}
+
+interface Rule {
+  meta: { type: "problem"; docs: { description: string } };
+  create(context: Context): Record<string, (node: Node) => void>;
+}
+
+const FUNCTION_TYPES = new Set([
+  "FunctionDeclaration",
+  "FunctionExpression",
+  "ArrowFunctionExpression",
+]);
+
+function child(node: Node, key: string): Node | undefined {
+  const value = node[key];
+  return value && typeof value === "object" && "type" in value ? (value as Node) : undefined;
+}
+
+function children(node: Node, key: string): Array<Node> {
+  const value = node[key];
+  return Array.isArray(value) ? (value as Array<Node>) : [];
+}
+
+function fileName(context: Context): string {
+  return context.filename ?? context.getFilename?.() ?? "";
+}
+
+/** `Text`, `Animated.Text`: the JSX element name as written. */
+function jsxName(name: Node | undefined): string {
+  if (!name) {
+    return "";
+  }
+  if (name.type === "JSXIdentifier") {
+    return String(name.name);
+  }
+  if (name.type === "JSXMemberExpression") {
+    return `${jsxName(child(name, "object"))}.${jsxName(child(name, "property"))}`;
+  }
+  if (name.type === "JSXNamespacedName") {
+    return `${jsxName(child(name, "namespace"))}:${jsxName(child(name, "name"))}`;
+  }
+  return "";
+}
+
+function isStringLiteral(node: Node | undefined): boolean {
+  return node?.type === "Literal" && typeof node.value === "string";
+}
+
+/** A string literal, or a template literal: both render as raw text. */
+function isTextExpression(node: Node | undefined): boolean {
+  return isStringLiteral(node) || node?.type === "TemplateLiteral";
+}
+
+/** React Native renders a string only under one of these, however deep. */
+const TEXT_COMPONENTS = new Set(["Text", "Animated.Text", "TSpan"]);
+/** JSX drops whitespace-only text that spans lines; on one line it is a rendered string. */
+const DROPPED_WHITESPACE = /^[ \t\r]*\n[ \t\r\n]*$/;
+
+const noReactNativeRawText: Rule = {
+  meta: { type: "problem", docs: { description: "Raw text must sit inside a <Text> component." } },
+  create(context) {
+    function check(node: Node): void {
+      const parent = node.parent;
+      if (parent?.type !== "JSXElement" && parent?.type !== "JSXFragment") {
+        return;
+      }
+      for (let current: Node | null | undefined = parent; current; current = current.parent) {
+        if (current.type !== "JSXElement") {
+          continue;
+        }
+        if (TEXT_COMPONENTS.has(jsxName(child(child(current, "openingElement") as Node, "name")))) {
+          return;
+        }
+      }
+      context.report({
+        node,
+        message:
+          "Raw text outside a <Text> component. Wrap it in Text from src/components; React Native renders bare strings only inside Text.",
+      });
+    }
+    return {
+      JSXText(node) {
+        const text = String(node.raw ?? node.value);
+        if (text !== "" && !DROPPED_WHITESPACE.test(text)) {
+          check(node);
+        }
+      },
+      JSXExpressionContainer(node) {
+        if (isTextExpression(child(node, "expression"))) {
+          check(node);
+        }
+      },
+    };
+  },
+};
+
+const PLATFORMS = [
+  { suffix: "Android", file: /\.android\.[cm]?[jt]sx?$/, label: "Android", fileLabel: ".android" },
+  { suffix: "IOS", file: /\.ios\.[cm]?[jt]sx?$/, label: "iOS", fileLabel: ".ios" },
+];
+
+const reactNativePlatformComponents: Rule = {
+  meta: {
+    type: "problem",
+    docs: {
+      description: "Platform-specific React Native components only in files for that platform.",
+    },
+  },
+  create(context) {
+    const file = fileName(context);
+    const seen = new Set<string>();
+    return {
+      ImportDeclaration(node) {
+        if (child(node, "source")?.value !== "react-native") {
+          return;
+        }
+        for (const specifier of children(node, "specifiers")) {
+          if (specifier.type !== "ImportSpecifier") {
+            continue;
+          }
+          const imported = child(specifier, "imported");
+          const name = String(imported?.name ?? imported?.value ?? "");
+          const platform = PLATFORMS.find((p) => name.endsWith(p.suffix));
+          if (!platform) {
+            continue;
+          }
+          seen.add(platform.label);
+          if (seen.size > 1) {
+            context.report({
+              node: specifier,
+              message: `${name} mixes Android and iOS components in one file. Split them into .android and .ios files.`,
+            });
+          } else if (!platform.file.test(file)) {
+            context.report({
+              node: specifier,
+              message: `${name} is a ${platform.label} component. Import it only in a ${platform.fileLabel} file.`,
+            });
+          }
+        }
+      },
+    };
+  },
+};
+
+const COMPONENT_NAME = /^[A-Z]/;
+const HOOK_NAME = /^use[A-Z]/;
+
+/** A method body is not a factory (Biome skips methods), but a function around the class is. */
+function isMethod(node: Node): boolean {
+  const parent = node.parent;
+  return (
+    node.type === "FunctionExpression" &&
+    (parent?.type === "MethodDefinition" ||
+      (parent?.type === "Property" && (parent.method === true || parent.kind !== "init")))
+  );
+}
+
+const MOCK_FACTORIES = new Set(["mock", "doMock"]);
+const MOCK_OBJECTS = new Set(["vi", "jest"]);
+
+/** The factory passed to `vi.mock()` or `jest.mock()` stands in for a module, so Biome skips it. */
+function isMockFactory(node: Node): boolean {
+  const call = node.parent;
+  if (call?.type !== "CallExpression" || !children(call, "arguments").includes(node)) {
+    return false;
+  }
+  const callee = child(call, "callee");
+  return (
+    callee?.type === "MemberExpression" &&
+    MOCK_OBJECTS.has(String(child(callee, "object")?.name)) &&
+    MOCK_FACTORIES.has(String(child(callee, "property")?.name))
+  );
+}
+
+/** A function taking a component (a PascalCase parameter) is a higher-order component: allowed. */
+function takesComponent(node: Node): boolean {
+  return children(node, "params").some((param) => {
+    const id = param.type === "AssignmentPattern" ? child(param, "left") : param;
+    return id?.type === "Identifier" && COMPONENT_NAME.test(String(id.name));
+  });
+}
+
+/**
+ * The function a definition is nested in, when that makes it a factory. Methods are skipped, as
+ * Biome skips them; anything inside a mock factory or a higher-order component is not a factory.
+ */
+function insideMockFactory(node: Node): boolean {
+  for (let current = node.parent; current; current = current.parent) {
+    if (FUNCTION_TYPES.has(current.type) && isMockFactory(current)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function enclosingFunction(node: Node): Node | undefined {
+  if (insideMockFactory(node)) {
+    return undefined;
+  }
+  for (let current = node.parent; current; current = current.parent) {
+    if (!FUNCTION_TYPES.has(current.type) || isMethod(current)) {
+      continue;
+    }
+    return takesComponent(current) ? undefined : current;
+  }
+  return undefined;
+}
+
+/** The name a function is defined under: its own, or the variable it is assigned to. */
+function definedName(node: Node): { name: string; at: Node } | undefined {
+  const id = child(node, "id");
+  if (id?.type === "Identifier") {
+    return { name: String(id.name), at: id };
+  }
+  const parent = node.parent;
+  let target: Node | undefined;
+  if (parent?.type === "VariableDeclarator" && child(parent, "init") === node) {
+    target = child(parent, "id");
+  } else if (parent?.type === "AssignmentExpression" && child(parent, "right") === node) {
+    target = child(parent, "left");
+  } else if (parent?.type === "Property" && child(parent, "value") === node && !parent.computed) {
+    target = child(parent, "key");
+  }
+  if (target?.type === "Identifier") {
+    return { name: String(target.name), at: target };
+  }
+  return undefined;
+}
+
+const noComponentHookFactories: Rule = {
+  meta: {
+    type: "problem",
+    docs: {
+      description: "Define React components and hooks at module level, not inside functions.",
+    },
+  },
+  create(context) {
+    function check(node: Node): void {
+      const defined = definedName(node);
+      if (!defined || isMethod(node) || !enclosingFunction(node)) {
+        return;
+      }
+      // A hook as an object property is a mock's or a context value's member, not a definition.
+      const isProperty = node.parent?.type === "Property";
+      const kind = HOOK_NAME.test(defined.name)
+        ? isProperty
+          ? undefined
+          : "hook"
+        : COMPONENT_NAME.test(defined.name)
+          ? "component"
+          : undefined;
+      if (!kind) {
+        return;
+      }
+      context.report({
+        node: defined.at,
+        message: `The ${kind} ${defined.name} is defined inside another function, so React sees a new ${kind} on every call. Move it to module level and pass what it needs as props or arguments.`,
+      });
+    }
+    return {
+      FunctionDeclaration: check,
+      FunctionExpression: check,
+      ArrowFunctionExpression: check,
+    };
+  },
+};
+
+function attribute(opening: Node, name: string): Node | undefined {
+  return children(opening, "attributes").find(
+    (a) => a.type === "JSXAttribute" && jsxName(child(a, "name")) === name,
+  );
+}
+
+/** The attribute's value when it is a plain string or a literal in braces; null for a bare name. */
+function attributeValue(attr: Node | undefined): string | boolean | null | undefined {
+  if (!attr) {
+    return undefined;
+  }
+  const value = child(attr, "value");
+  if (!value) {
+    return null;
+  }
+  if (value.type === "Literal") {
+    return value.value as string;
+  }
+  if (value.type === "JSXExpressionContainer") {
+    const expression = child(value, "expression");
+    if (expression?.type === "Literal") {
+      return expression.value as string | boolean;
+    }
+  }
+  return undefined;
+}
+
+function hasValue(attr: Node | undefined): boolean {
+  if (!attr) {
+    return false;
+  }
+  const value = attributeValue(attr);
+  return value !== "" && value !== null;
+}
+
+const SVG_IMAGE_ROLES = new Set(["img", "graphics-document", "graphics-symbol"]);
+
+const noSvgWithoutTitle: Rule = {
+  meta: {
+    type: "problem",
+    docs: { description: "An <svg> needs a title or an accessible label." },
+  },
+  create(context) {
+    return {
+      JSXElement(node) {
+        const opening = child(node, "openingElement") as Node;
+        // An empty self-closing <svg /> draws nothing; Biome checks only an svg with content.
+        if (jsxName(child(opening, "name")) !== "svg" || opening.selfClosing) {
+          return;
+        }
+        const hidden = attributeValue(attribute(opening, "aria-hidden"));
+        if (hidden === true || hidden === "true" || hidden === null) {
+          return;
+        }
+        const hasTitle = children(node, "children").some(
+          (c) =>
+            c.type === "JSXElement" &&
+            jsxName(child(child(c, "openingElement") as Node, "name")) === "title" &&
+            children(c, "children").some(
+              (t) =>
+                t.type === "JSXExpressionContainer" ||
+                (t.type === "JSXText" && String(t.value).trim() !== ""),
+            ),
+        );
+        const labelled =
+          attribute(opening, "aria-label") || hasValue(attribute(opening, "aria-labelledby"));
+        const roleAttr = attribute(opening, "role");
+        const role = attributeValue(roleAttr);
+        // A static role other than an image role says the svg is not an image (Biome passes it).
+        if (roleAttr && typeof role === "string" && role !== "" && !SVG_IMAGE_ROLES.has(role)) {
+          return;
+        }
+        if (hasTitle || labelled) {
+          return;
+        }
+        context.report({
+          node: opening,
+          message:
+            'This <svg> has no title or label. Add a <title>, aria-labelledby, or role="img" with aria-label; mark a decorative one aria-hidden="true".',
+        });
+      },
+    };
+  },
+};
+
+/** "upper" or "lower" when the node is `x.toUpperCase()` or `x.toLowerCase()`. */
+function caseCall(input: Node | undefined): "upper" | "lower" | undefined {
+  const node = input?.type === "ChainExpression" ? child(input, "expression") : input;
+  if (node?.type !== "CallExpression" || children(node, "arguments").length > 0) {
+    return undefined;
+  }
+  const callee = child(node, "callee");
+  if (callee?.type !== "MemberExpression" || callee.computed) {
+    return undefined;
+  }
+  const name = child(callee, "property")?.name;
+  if (name === "toUpperCase") {
+    return "upper";
+  }
+  if (name === "toLowerCase") {
+    return "lower";
+  }
+  return undefined;
+}
+
+function literalText(node: Node | undefined): string | undefined {
+  if (isStringLiteral(node)) {
+    return node?.value as string;
+  }
+  if (node?.type === "TemplateLiteral" && children(node, "expressions").length === 0) {
+    const [quasi] = children(node, "quasis");
+    const cooked = (quasi?.value as { cooked?: string } | undefined)?.cooked;
+    return typeof cooked === "string" ? cooked : undefined;
+  }
+  return undefined;
+}
+
+function mismatches(kind: "upper" | "lower", text: string): boolean {
+  return kind === "upper" ? text !== text.toUpperCase() : text !== text.toLowerCase();
+}
+
+const COMPARISONS = new Set(["==", "==="]);
+
+const noStringCaseMismatch: Rule = {
+  meta: {
+    type: "problem",
+    docs: { description: "A case-changed string never equals a value in the other case." },
+  },
+  create(context) {
+    function report(node: Node, kind: "upper" | "lower"): void {
+      context.report({
+        node,
+        message: `This compares ${kind === "upper" ? "an upper" : "a lower"}-cased string with a value that is not ${kind} case, so it can never match.`,
+      });
+    }
+    return {
+      BinaryExpression(node) {
+        if (!COMPARISONS.has(String(node.operator))) {
+          return;
+        }
+        const left = child(node, "left");
+        const right = child(node, "right");
+        for (const [call, other] of [
+          [left, right],
+          [right, left],
+        ] as const) {
+          const kind = caseCall(call);
+          const text = literalText(other);
+          if (kind && text !== undefined && mismatches(kind, text)) {
+            report(other as Node, kind);
+          }
+        }
+      },
+      SwitchStatement(node) {
+        const kind = caseCall(child(node, "discriminant"));
+        if (!kind) {
+          return;
+        }
+        for (const switchCase of children(node, "cases")) {
+          const test = child(switchCase, "test");
+          const text = literalText(test);
+          if (text !== undefined && mismatches(kind, text)) {
+            report(test as Node, kind);
+          }
+        }
+      },
+    };
+  },
+};
+
+const DESCRIBE_MODIFIERS = new Set(["only", "skip", "serial", "parallel", "fixme"]);
+
+/** `test.describe(...)`, `describe(...)` and their modifiers, `test.describe.serial.only` included. */
+function isPlaywrightDescribe(callee: Node | undefined): boolean {
+  if (callee?.type === "Identifier") {
+    return callee.name === "describe";
+  }
+  let current = callee;
+  while (current?.type === "MemberExpression" && !current.computed) {
+    const property = String(child(current, "property")?.name ?? "");
+    const object = child(current, "object");
+    if (property === "describe") {
+      return object?.type === "Identifier" && object.name === "test";
+    }
+    if (!DESCRIBE_MODIFIERS.has(property)) {
+      return false;
+    }
+    if (object?.type === "Identifier") {
+      return object.name === "describe";
+    }
+    current = object;
+  }
+  return false;
+}
+
+const playwrightValidDescribeCallback: Rule = {
+  meta: {
+    type: "problem",
+    docs: {
+      description: "A test.describe() callback is a synchronous function with no parameters.",
+    },
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        if (!isPlaywrightDescribe(child(node, "callee"))) {
+          return;
+        }
+        const args = children(node, "arguments");
+        const callback = args[args.length - 1];
+        if (!callback || !FUNCTION_TYPES.has(callback.type)) {
+          context.report({
+            node,
+            message: "test.describe() needs a callback function as its last argument.",
+          });
+          return;
+        }
+        if (callback.async) {
+          context.report({
+            node: callback,
+            message: "A test.describe() callback must not be async.",
+          });
+        }
+        if (children(callback, "params").length > 0) {
+          context.report({
+            node: callback,
+            message: "A test.describe() callback takes no parameters.",
+          });
+        }
+      },
+    };
+  },
+};
+
+/** Where an assignment is a statement in its own right (Biome allows these). */
+function isStatementPosition(node: Node): boolean {
+  const parent = node.parent;
+  if (!parent) {
+    return false;
+  }
+  switch (parent.type) {
+    case "ExpressionStatement":
+      return true;
+    case "ArrowFunctionExpression":
+      return child(parent, "body") === node;
+    case "ForStatement":
+      return child(parent, "init") === node || child(parent, "update") === node;
+    case "SequenceExpression":
+    case "ChainExpression":
+    case "ParenthesizedExpression":
+      return isStatementPosition(parent);
+    case "AssignmentExpression":
+      return child(parent, "right") === node && isStatementPosition(parent);
+    default:
+      return false;
+  }
+}
+
+const noAssignInExpressions: Rule = {
+  meta: {
+    type: "problem",
+    docs: { description: "An assignment is a statement, not part of an expression." },
+  },
+  create(context) {
+    return {
+      AssignmentExpression(node) {
+        if (isStatementPosition(node)) {
+          return;
+        }
+        context.report({
+          node,
+          message:
+            "This assignment sits inside another expression, where it reads like a comparison. Assign on its own line first.",
+        });
+      },
+    };
+  },
+};
+
+/** The attribute's text when it is a string, a string in braces or a template with no expressions. */
+function attributeText(attr: Node): string | undefined {
+  const value = child(attr, "value");
+  if (!value) {
+    return undefined;
+  }
+  if (value.type === "Literal") {
+    return typeof value.value === "string" ? value.value : undefined;
+  }
+  if (value.type === "JSXExpressionContainer") {
+    return literalText(child(value, "expression"));
+  }
+  return undefined;
+}
+
+const noScriptUrl: Rule = {
+  meta: { type: "problem", docs: { description: "No javascript: URLs in an href." } },
+  create(context) {
+    return {
+      JSXAttribute(node) {
+        if (jsxName(child(node, "name")) !== "href") {
+          return;
+        }
+        const text = attributeText(node);
+        if (text === undefined || !text.trim().toLowerCase().startsWith("javascript:")) {
+          return;
+        }
+        context.report({
+          node,
+          message: "A javascript: URL runs code from a link. Use a button with an onClick handler.",
+        });
+      },
+    };
+  },
+};
+
+export default {
+  meta: { name: "flump" },
+  rules: {
+    "no-react-native-raw-text": noReactNativeRawText,
+    "react-native-platform-components": reactNativePlatformComponents,
+    "no-component-hook-factories": noComponentHookFactories,
+    "no-svg-without-title": noSvgWithoutTitle,
+    "no-string-case-mismatch": noStringCaseMismatch,
+    "playwright-valid-describe-callback": playwrightValidDescribeCallback,
+    "no-assign-in-expressions": noAssignInExpressions,
+    "no-script-url": noScriptUrl,
+  },
+};
