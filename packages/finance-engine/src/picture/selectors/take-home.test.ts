@@ -182,7 +182,8 @@ describe("selectTakeHome", () => {
   });
 
   it("returns unknown 'unsupported-year' instead of throwing", () => {
-    const fig = selectTakeHome(FACTS, { taxYear: "2099/00" as never });
+    // @ts-expect-error -- the tax year type lists only supported years, and this test checks an unsupported one gives unknown
+    const fig = selectTakeHome(FACTS, { taxYear: "2099/00" });
     expect(fig).toEqual({ status: "unknown", missing: [], reason: "unsupported-year" });
   });
 
@@ -225,8 +226,10 @@ describe("profileFactsFromProfile", () => {
 
   it("converts numeric strings, blanks to null, keeps 0 and [] meaningful", () => {
     const facts = profileFactsFromProfile({
-      annualSalary: "42000" as never,
-      pensionPercent: "0" as never,
+      // @ts-expect-error -- the profile types salary as a number, and this test checks text from storage is converted
+      annualSalary: "42000",
+      // @ts-expect-error -- the profile types the pension percentage as a number, and this test checks text from storage is converted
+      pensionPercent: "0",
       employmentType: "employed",
       taxRegion: "WALES",
       studentLoanPlans: [],
@@ -238,7 +241,8 @@ describe("profileFactsFromProfile", () => {
       studentLoanPlans: [],
       isSalarySacrifice: false,
     });
-    expect(profileFactsFromProfile({ annualSalary: "" as never }).annualSalary).toBeNull();
+    // @ts-expect-error -- the profile types salary as a number, and this test checks blank text from storage reads as unanswered
+    expect(profileFactsFromProfile({ annualSalary: "" }).annualSalary).toBeNull();
   });
 
   it("falls back to the legacy single plan only when plans are absent", () => {
@@ -351,7 +355,8 @@ describe("typed take-home (slice 6)", () => {
   });
 
   it("reads monthly_take_home from the stored profile", () => {
-    const facts = profileFactsFromProfile({ monthlyTakeHome: "2500" as never });
+    // @ts-expect-error -- the profile types take-home pay as a number, and this test checks text from storage is converted
+    const facts = profileFactsFromProfile({ monthlyTakeHome: "2500" });
     expect(facts.monthlyTakeHome).toBe(2500);
     expect(profileFactsFromProfile({ monthlyTakeHome: 0 }).monthlyTakeHome).toBeNull();
   });

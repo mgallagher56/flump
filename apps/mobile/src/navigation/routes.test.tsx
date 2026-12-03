@@ -1,6 +1,5 @@
 import { userEvent } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
-import type { Href } from "expo-router";
 import { act, renderRouter, screen, testRouter } from "expo-router/testing-library";
 import { Linking } from "react-native";
 import TabsLayout from "../../app/(app)/(tabs)/_layout";
@@ -294,7 +293,8 @@ describe("the signed-in routes", () => {
     it("warm: opened while the app is on a tab, the same page, and Back returns to the tab", async () => {
       await openApp("/budget");
       // An unknown path is, by definition, not one of the typed routes.
-      await act(async () => appRouter.push("/nope/deeper" as unknown as Href));
+      // @ts-expect-error -- typed routes accept only known paths, and this test opens an unknown one on purpose
+      await act(async () => appRouter.push("/nope/deeper"));
       ownPage();
       noRouterPage();
       await act(async () => appRouter.back());

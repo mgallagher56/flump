@@ -408,7 +408,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             records: [
               { ...base, name: "New 1", frequency: "monthly", date: "2026-04-06" },
               // NOT NULL violation on insert: the whole batch, caps included, must roll back.
-              { ...base, name: null as never, frequency: "monthly", date: "2026-04-06" },
+              // @ts-expect-error -- name is text or absent, never null, and this test sends null to force a database NOT NULL failure
+              { ...base, name: null, frequency: "monthly", date: "2026-04-06" },
             ],
           }),
         ).rejects.toThrow(/null value in column "name"/);

@@ -76,7 +76,8 @@ describe("recordAuditEvent", () => {
   it("refuses an unknown action and a missing user id except for user.deleted", async () => {
     const { manager } = managerWith();
     await expect(
-      recordAuditEvent(manager, { userId: "u", action: "made.up" as never }),
+      // @ts-expect-error -- the action type lists only the known audit actions, and this test checks an unknown one is refused
+      recordAuditEvent(manager, { userId: "u", action: "made.up" }),
     ).rejects.toThrow(/Unknown audit action/);
     await expect(
       recordAuditEvent(manager, { userId: null, action: "account.deleted" }),

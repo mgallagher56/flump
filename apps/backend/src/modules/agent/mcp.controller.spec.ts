@@ -134,7 +134,8 @@ describe("McpController", () => {
       new BadRequestException("Token expiry must be one of 7, 30, 90, 365 days."),
     );
     const err: unknown = await controller
-      .createToken({ user: { id: "u_1" } }, { name: "x", expiryDays: null } as never)
+      // @ts-expect-error -- expiryDays is a number or absent, and this test sends null to check the refusal surfaces
+      .createToken({ user: { id: "u_1" } }, { name: "x", expiryDays: null })
       .catch((error: unknown) => error);
     expect(err).toBeInstanceOf(BadRequestException);
     if (!(err instanceof BadRequestException)) {

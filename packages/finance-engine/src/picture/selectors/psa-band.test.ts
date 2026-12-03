@@ -57,7 +57,8 @@ describe("selectPsaBand: facts it needs and the year it uses", () => {
   });
 
   it("claims no band for a tax year it has no rates for", () => {
-    expect(selectPsaBand(FACTS, { taxYear: "1999/00" as never })).toBeNull();
+    // @ts-expect-error -- the tax year type lists only supported years, and this test checks an unsupported one gives no band
+    expect(selectPsaBand(FACTS, { taxYear: "1999/00" })).toBeNull();
   });
 
   it("uses England, Wales and NI bands of the year asked for: 2020/21 higher rate above 50,000", () => {

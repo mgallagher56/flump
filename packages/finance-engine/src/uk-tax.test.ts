@@ -360,7 +360,8 @@ describe("uk-tax module", () => {
       expect(toStudentLoanPlanKey("constructor")).toBeUndefined();
       expect(toStudentLoanPlanKey("toString")).toBeUndefined();
       expect(toStudentLoanPlanKey("PLAN_2")).toBe("plan2");
-      expect(calculateStudentLoanDeduction(40_000, "constructor" as never)).toBe(0);
+      // @ts-expect-error -- the plan type lists only real student loan plans, and this test checks an inherited property name is ignored
+      expect(calculateStudentLoanDeduction(40_000, "constructor")).toBe(0);
     });
   });
 

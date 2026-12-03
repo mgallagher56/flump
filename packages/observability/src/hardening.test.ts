@@ -216,9 +216,12 @@ describe("scrubEvent allow-list", () => {
 
 describe("scrubEvent fail-closed", () => {
   it("returns null when input is not an object", () => {
-    expect(scrubEvent(null as never)).toBeNull();
-    expect(scrubEvent("x" as never)).toBeNull();
-    expect(scrubBreadcrumb(null as never)).toBeNull();
+    // @ts-expect-error -- the parameter must be an event object, and this test checks a non-object fails closed
+    expect(scrubEvent(null)).toBeNull();
+    // @ts-expect-error -- the parameter must be an event object, and this test checks a non-object fails closed
+    expect(scrubEvent("x")).toBeNull();
+    // @ts-expect-error -- the parameter must be a breadcrumb object, and this test checks a non-object fails closed
+    expect(scrubBreadcrumb(null)).toBeNull();
   });
 
   it("returns null for a throwing getter in contexts", () => {
@@ -279,8 +282,10 @@ describe("scrubEvent field validation", () => {
     expect(
       scrubBreadcrumb({
         category: "http",
-        type: 1 as never,
-        level: {} as never,
+        // @ts-expect-error -- breadcrumb type must be text, and this test checks a number is dropped
+        type: 1,
+        // @ts-expect-error -- breadcrumb level must be text, and this test checks an object is dropped
+        level: {},
         timestamp: Number.NaN,
         data: { method: "get /x?token=1", status_code: Number.NaN },
       }),
