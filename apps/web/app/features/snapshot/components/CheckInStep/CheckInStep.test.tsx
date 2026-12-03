@@ -102,11 +102,15 @@ describe("CheckInStep", () => {
     expect(update.className).toContain("bd-c_border.strong");
     expect(update.className).toContain("trf_none");
     // Button's sm size sets the 40px control height (44px on touch); no second, smaller height
-    // competes with it.
+    // competes with it, and Button's default px / bold weight stay intact.
     expect(update.className.split(" ")).not.toContain("min-h_9");
+    expect(update.className).not.toContain("px_3.5");
+    expect(update.className).not.toContain("fw_semibold");
     const noChange = screen.getByRole("button", { name: "No change" });
     expect(noChange).toBeDefined();
     expect(noChange.getAttribute("data-variant")).toBe("outline");
+    expect(noChange.className).not.toContain("px_3.5");
+    expect(noChange.className).not.toContain("fw_semibold");
   });
 
   it("enables Update with a soft mint fill once a figure is typed and sends it", async () => {

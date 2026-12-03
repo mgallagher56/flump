@@ -119,8 +119,8 @@ export const changeFigure = cva({
 /**
  * Net worth: the label, the summary's largest figure, then the change against last month, on a
  * mint card, left-aligned as the prototype draws it (r4 section 9). The fill is surface.mintCard,
- * solid mint in light and the overlay step in Midnight, whose text pairs (text.primary and
- * text.secondary) are in the contrast matrix; the border is transparent so forced colours can draw it.
+ * solid mint in light and the overlay step in Midnight, with text.primary across every line (paired
+ * in the contrast matrix); the border is transparent so forced colours can draw it.
  */
 export const netWorthBlock = cva({
   base: {
@@ -148,7 +148,7 @@ export const netWorthBlock = cva({
 });
 
 export const netWorthLabel = cva({
-  base: { margin: 0, textStyle: "label.md", color: "text.secondary" },
+  base: { margin: 0, textStyle: "label.md", color: "text.primary" },
 });
 
 export const netWorthFigure = cva({
@@ -166,7 +166,7 @@ export const netWorthChange = cva({
   base: {
     margin: 0,
     textStyle: "body.sm",
-    color: "text.secondary",
+    color: "text.primary",
     fontVariantNumeric: "tabular-nums",
   },
 });

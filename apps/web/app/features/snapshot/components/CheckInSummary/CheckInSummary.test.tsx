@@ -85,10 +85,10 @@ describe("CheckInSummary", () => {
     expect(block.className).toContain("bd-c_transparent");
     const figure = screen.getByText("£231,400");
     expect(figure.className).toContain("textStyle_numeric.kpi");
-    // The inks whose pairs on surface.mintCard the contrast matrix proves (MINT_CARD_PAIRS).
+    // Every line on surface.mintCard uses text.primary, whose contrast pair is proven in MINT_CARD_PAIRS.
     expect(figure.className).toContain("c_text.primary");
-    expect(screen.getByText("Net worth").className).toContain("c_text.secondary");
-    expect(screen.getByText("Up £1,250 on October 2026.").className).toContain("c_text.secondary");
+    expect(screen.getByText("Net worth").className).toContain("c_text.primary");
+    expect(screen.getByText("Up £1,250 on October 2026.").className).toContain("c_text.primary");
     for (const el of document.querySelectorAll('[class*="textStyle_numeric"]')) {
       if (el !== figure) expect(el.className).not.toContain("numeric.kpi");
     }

@@ -114,8 +114,6 @@ export const checkInButton = cva({
   base: {
     "&[data-variant='outline']": {
       borderRadius: "lg",
-      px: "3.5",
-      fontWeight: "semibold",
       borderWidth: "1px",
     },
   },
