@@ -289,9 +289,12 @@ describe("the committed baseline file", () => {
     // Reduce motion on every page, the card stack close, the sign-in line, glass bubbles), to
     // first-load ceilings of preview 221.5 KB, pricing 175.7 KB, not found 181.9 KB, privacy
     // 174.5 KB, terms 172.6 KB, cookies 173.1 KB and accessibility 170.9 KB.
-    expect(budget("PreviewPage")).toEqual(family(13_034, 80_000));
-    expect(budget("PricingPage")).toEqual(family(9_271, 80_000));
-    expect(budget("NotFoundPage")).toEqual(family(8_670, 80_000));
+    // Raised 50 bytes each by the coordinator on 3 Dec 2026 (PR 1014, the London month fix): the
+    // Header chunk carries the debt-payoff engine through journeySamples, and main had 1 to 7 bytes
+    // of headroom; ceilings preview 221,550, pricing 175,750 and not found 181,950 bytes.
+    expect(budget("PreviewPage")).toEqual(family(13_084, 80_000));
+    expect(budget("PricingPage")).toEqual(family(9_321, 80_000));
+    expect(budget("NotFoundPage")).toEqual(family(8_720, 80_000));
     expect(budget("PrivacyPage")).toEqual(family(2_733, 0));
     expect(budget("TermsPage")).toEqual(family(2_778, 0));
     expect(budget("CookiesPage")).toEqual(family(2_839, 0));
