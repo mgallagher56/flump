@@ -9,6 +9,7 @@ import {
   type ButtonSize,
   type ButtonVariant,
   createStyles,
+  pressedColours,
   pressedStyle,
   rippleFor,
   SIZE_TEXT,
@@ -36,7 +37,9 @@ export interface ButtonProps
 
 /**
  * The web Button's variants and sizes on a phone (CROSS-PLATFORM section 3): at least 48 high, a
- * ripple when pressed on Android and a dim on iOS. The success haptic arrives with the first action
+ * ripple when pressed on Android and a dim on iOS. While pressed it also takes web's hover look
+ * (the variant's hover fill, edge and ink), as a phone has no hover; the redesign's shadows come
+ * from the `buttonPrimary` and `buttonOutline` tokens. The success haptic arrives with the first action
  * that can succeed.
  */
 export function Button({
@@ -55,11 +58,22 @@ export function Button({
   const colours = VARIANT_COLOURS[variant];
   const quiet = variant === "ghost" || variant === "link";
   const labelColour = disabled ? theme.colors["text.muted"] : theme.colors[colours.label];
+  const pressedLabel = colours.pressed.label ? theme.colors[colours.pressed.label] : labelColour;
+  const shadow =
+    variant === "primary"
+      ? styles.primaryShadow
+      : variant === "outline" || variant === "secondary"
+        ? styles.outlineShadow
+        : null;
   // A filled primary button's glyphs stay plain, with no stamp paper (spec 3.5).
-  const text = (
+  const text = (pressed: boolean) => (
     <Text
       textStyle={SIZE_TEXT[size]}
-      style={[styles.label, { color: labelColour }, variant === "link" ? styles.linkLabel : null]}
+      style={[
+        styles.label,
+        { color: pressed ? pressedLabel : labelColour },
+        variant === "link" ? styles.linkLabel : null,
+      ]}
     >
       {label}
     </Text>
@@ -83,21 +97,26 @@ export function Button({
           backgroundColor: colours.fill ? theme.colors[colours.fill] : "transparent",
           borderColor: colours.edge ? theme.colors[colours.edge] : "transparent",
         },
-        variant === "primary" ? styles.raised : null,
+        shadow,
+        pressed ? pressedColours(colours.pressed, theme) : null,
         disabled ? styles.disabled : null,
         disabled && quiet ? styles.disabledQuiet : null,
         pressedStyle(pressed, Platform.OS),
         style,
       ]}
     >
-      {pending ? (
-        <ActivityIndicator
-          color={labelColour}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        />
-      ) : null}
-      {variant === "primary" ? <PlainIcons>{text}</PlainIcons> : text}
+      {({ pressed }) => (
+        <>
+          {pending ? (
+            <ActivityIndicator
+              color={labelColour}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            />
+          ) : null}
+          {variant === "primary" ? <PlainIcons>{text(pressed)}</PlainIcons> : text(pressed)}
+        </>
+      )}
     </Pressable>
   );
 }
