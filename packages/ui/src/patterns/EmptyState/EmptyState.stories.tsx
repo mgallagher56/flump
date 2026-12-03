@@ -188,19 +188,19 @@ export const LongContent: Story = {
 
 export const DocumentAreaDebt: Story = {
   globals: { theme: "light" },
-  render: () => {
+  beforeEach: () => {
     clearSceneSettled();
-    return (
-      <OrbAreaProvider value="debt">
-        <EmptyState
-          action={<Button type="button">Add a debt</Button>}
-          description="Add a credit card, loan or overdraft to see when it would be paid off at your minimum payments."
-          id="debt-empty"
-          title="No debts added"
-        />
-      </OrbAreaProvider>
-    );
   },
+  render: () => (
+    <OrbAreaProvider value="debt">
+      <EmptyState
+        action={<Button type="button">Add a debt</Button>}
+        description="Add a credit card, loan or overdraft to see when it would be paid off at your minimum payments."
+        id="debt-empty"
+        title="No debts added"
+      />
+    </OrbAreaProvider>
+  ),
   play: async ({ canvasElement }) => {
     const svg = canvasElement.querySelector('svg[data-variant="document"]');
     await expect(svg?.getAttribute("data-scene")).toBe("empty-debt");
@@ -218,5 +218,14 @@ export const DocumentAreaDebtDark: Story = {
 export const DocumentAreaDebtForcedColours: Story = {
   ...DocumentAreaDebt,
   globals: { theme: "light" },
-  parameters: { forcedColors: "active" },
+  parameters: { chromatic: { forcedColors: "active" } },
+  play: async (context) => {
+    await DocumentAreaDebt.play?.(context);
+    const forced = window.matchMedia("(forced-colors: active)").matches;
+    for (const orb of context.canvasElement.querySelectorAll<HTMLElement>(
+      '[data-orb-emphasis="quiet"]',
+    )) {
+      await expect(getComputedStyle(orb).display === "none").toBe(forced);
+    }
+  },
 };

@@ -8,18 +8,13 @@ import { useOrbArea } from "../OrbGroup/OrbGroup";
 import type { OrbArea } from "../OrbGroup/OrbGroup";
 import { emptyStateRecipe } from "./EmptyState.styles";
 
-const EMPTY_SCENE_BY_AREA: Record<OrbArea, DocumentScene> = {
+const EMPTY_SCENE_BY_AREA: Partial<Record<OrbArea, DocumentScene>> = {
   home: "empty-goals",
   accounts: "empty-accounts",
-  budget: "onboarding",
-  pay: "empty-accounts",
+  budget: "feature-budget",
   debt: "empty-debt",
-  mortgage: "empty-accounts",
   savings: "empty-savings",
   pension: "empty-pension",
-  settings: "empty-accounts",
-  onboarding: "empty-accounts",
-  other: "empty-accounts",
 };
 
 export interface EmptyStateProps {
@@ -63,17 +58,20 @@ export const EmptyState: FC<EmptyStateProps> = ({
   const classes = emptyStateRecipe({ tone, size });
   const area = useOrbArea();
   const autoScene =
-    !illustration && !icon ? (scene ?? (area ? EMPTY_SCENE_BY_AREA[area] : undefined)) : undefined;
+    !illustration && !icon
+      ? (scene ?? (size !== "sm" && area ? EMPTY_SCENE_BY_AREA[area] : undefined))
+      : undefined;
   const shouldSettle = useSceneSettle(
-    autoScene ? `empty:${autoScene}` : "none",
+    autoScene ? `empty:${area ?? autoScene}` : "none",
     Boolean(autoScene),
   );
   const artwork =
     illustration ??
     (autoScene ? (
-      <Illustration scene={autoScene} settle={shouldSettle} size="md" variant="document" />
+      <Illustration scene={autoScene} settle={shouldSettle} size={size} variant="document" />
     ) : null);
-  const showOrbs = Boolean(artwork) && !icon && (orbs ?? (Boolean(area) || Boolean(scene)));
+  const showOrbs =
+    size !== "sm" && Boolean(artwork) && !icon && (orbs ?? (Boolean(area) || Boolean(scene)));
 
   return (
     <section id={id} data-testid={id} className={classes.root} aria-labelledby={`${id}-title`}>

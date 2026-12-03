@@ -3,7 +3,7 @@ import {
   isOwedAccountType,
   selectAccountBalanceSeries,
 } from "@flump/finance-engine";
-import { Card, EmptyState, Illustration, PageSection } from "@repo/ui";
+import { Card, EmptyState, PageSection } from "@repo/ui";
 import { History } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { useMemo } from "react";
@@ -91,7 +91,7 @@ const AccountDetails: FC = () => {
           <EmptyState
             description={BALANCE_HISTORY_COPY.emptyDescription}
             headingLevel="h3"
-            illustration={<Illustration scene="onboarding" />}
+            scene="onboarding"
             title={BALANCE_HISTORY_COPY.emptyTitle}
           />
         </Card>

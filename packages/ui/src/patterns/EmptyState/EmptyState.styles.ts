@@ -28,14 +28,14 @@ export const emptyStateRecipe = sva({
       display: { base: "none", md: "block" },
       position: "absolute",
       zIndex: -1,
-      top: "12px",
+      top: "3",
       right: "4%",
     },
     orbBottomLeft: {
       display: { base: "none", md: "block" },
       position: "absolute",
       zIndex: -1,
-      bottom: "20px",
+      bottom: "5",
       left: "6%",
     },
     illustration: {

@@ -52,7 +52,15 @@ export const NotFound: Story = {
 
 export const NotFoundForcedColours: Story = {
   args: { kind: "not-found", primaryHref: "/app/accounts", primaryLabel: "Back to accounts" },
-  parameters: { forcedColors: "active" },
+  parameters: { chromatic: { forcedColors: "active" } },
+  play: async (context) => {
+    await NotFound.play?.(context);
+    const forced = window.matchMedia("(forced-colors: active)").matches;
+    const orb = context.canvasElement.querySelector(
+      '[data-orb-emphasis="still"]',
+    ) as HTMLElement | null;
+    if (orb) await expect(getComputedStyle(orb).display === "none").toBe(forced);
+  },
 };
 
 export const Unauthorised: Story = {
