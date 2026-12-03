@@ -42,7 +42,7 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
-import { at } from "../../testing/must";
+import { at, must } from "../../testing/must";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountIntakeService } from "../finance/account-intake.service";
 import { HouseholdService } from "../household/household.service";
@@ -81,7 +81,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
   const savedNodeEnv = process.env.NODE_ENV;
 
   beforeAll(async () => {
-    const url = process.env.TEST_DATABASE_URL as string;
+    const url = must(process.env.TEST_DATABASE_URL, "TEST_DATABASE_URL");
     assertSafeTestDatabase(url, process.env);
     process.env.NODE_ENV = "test";
     const options = typeOrmOptionsFromEnv({ NODE_ENV: "test", DATABASE_URL: url });

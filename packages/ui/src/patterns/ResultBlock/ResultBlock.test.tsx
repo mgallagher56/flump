@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { ResultBlock } from "./ResultBlock";
 
 describe("ResultBlock", () => {
@@ -19,7 +20,7 @@ describe("ResultBlock", () => {
 
   it("sets the figure in numeric.result with tabular numerals on a plain card", () => {
     const { container } = render(<ResultBlock figure="£388,000" label="Pot at 67" />);
-    const figure = container.querySelector('[data-slot="figure"]') as HTMLElement;
+    const figure = domAs(container.querySelector('[data-slot="figure"]'), HTMLElement);
     expect(figure.className).toContain("numeric.result");
     const root = screen.getByRole("group");
     expect(root.className).toContain("surface.card");

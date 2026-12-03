@@ -167,11 +167,15 @@ describe("UserRateLimitInterceptor inviteRedeem (per user and per address)", () 
       "ip:203.0.113.7:inviteRedeem",
     ]);
     const { ctx, reflector } = redeemContext("user-6", "203.0.113.7");
-    const err = await run(new UserRateLimitInterceptor(reflector, memory, shared), ctx).catch(
-      (error) => error,
-    );
+    const err: unknown = await run(
+      new UserRateLimitInterceptor(reflector, memory, shared),
+      ctx,
+    ).catch((error: unknown) => error);
     expect(err).toBeInstanceOf(HttpException);
-    expect((err as HttpException).getStatus()).toBe(429);
+    if (!(err instanceof HttpException)) {
+      throw new Error("expected a HttpException");
+    }
+    expect(err.getStatus()).toBe(429);
     // Another address is unaffected.
     const other = redeemContext("user-6", "198.51.100.9");
     await expect(
@@ -201,9 +205,12 @@ describe("UserRateLimitInterceptor inviteRedeem (per user and per address)", () 
     const err = await run(
       new UserRateLimitInterceptor(reflector, new RateLimitStore(), shared),
       ctx,
-    ).catch((error) => error);
+    ).catch((error: unknown) => error);
     expect(err).toBeInstanceOf(HttpException);
-    expect((err as HttpException).getStatus()).toBe(429);
+    if (!(err instanceof HttpException)) {
+      throw new Error("expected a HttpException");
+    }
+    expect(err.getStatus()).toBe(429);
     const res = (
       ctx as unknown as {
         switchToHttp(): { getResponse(): { setHeader: ReturnType<typeof vi.fn> } };
@@ -246,7 +253,7 @@ describe("UserRateLimitInterceptor inviteRedeem (per user and per address)", () 
     const err = await run(
       new UserRateLimitInterceptor(reflector, new RateLimitStore(), broken()),
       ctx,
-    ).catch((error) => error);
+    ).catch((error: unknown) => error);
     expect(err).toBeInstanceOf(ServiceUnavailableException);
   });
 });

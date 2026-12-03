@@ -1,11 +1,21 @@
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; loaders need the real `data` and `redirect`.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-const loadWorkspaceSnapshot = vi.fn();
+type Snapshot = {
+  user: { id: string };
+  taxRecords: Array<{ id: string; source: string }>;
+  userProfile: { enabledPages: Array<string> | null };
+  accounts: Array<{ id: string; type: string; accountSubtype: string }>;
+};
+const loadWorkspaceSnapshot =
+  vi.fn<(args: LoaderFunctionArgs, options?: { includeTax?: boolean }) => Promise<Snapshot>>();
 vi.mock("~/services/backend-client.server", () => ({
-  loadWorkspaceSnapshot: (...a: Array<unknown>) => loadWorkspaceSnapshot(...a),
+  loadWorkspaceSnapshot: (...a: Parameters<typeof loadWorkspaceSnapshot>) =>
+    loadWorkspaceSnapshot(...a),
   backendFetch: vi.fn(),
 }));
 vi.mock("~/utils/auth.server", () => ({
@@ -17,13 +27,18 @@ const sourceRoute = await import("./app.self-assessment_.$source");
 const listRoute = await import("./app.self-assessment");
 const { taxAction } = await import("~/features/tax/taxActions.server");
 
-const argsFor = (source: string) =>
-  ({
-    request: new Request(`http://app.test/app/self-assessment/${source}`),
+const argsFor = (source: string): LoaderFunctionArgs => {
+  const request = new Request(`http://app.test/app/self-assessment/${source}`);
+  return {
+    request,
+    url: new URL(request.url),
+    pattern: "/",
     params: { source },
-  }) as never;
+    context: new RouterContextProvider(),
+  };
+};
 
-const snapshot = (enabledPages: Array<string> | null) => ({
+const snapshot = (enabledPages: Array<string> | null): Snapshot => ({
   user: { id: "u1" },
   taxRecords: [{ id: "t1", source: "rental" }],
   userProfile: { enabledPages },
@@ -40,9 +55,7 @@ describe("app.self-assessment_.$source", () => {
 
   it.each(["self-employed", "rental", "savings", "paye"])("loads the %s page", async (source) => {
     loadWorkspaceSnapshot.mockResolvedValue(snapshot(["tax"]));
-    const res = (await sourceRoute.loader(argsFor(source))) as unknown as {
-      data: Record<string, unknown>;
-    };
+    const res = await sourceRoute.loader(argsFor(source));
     expect(res.data.source).toBe(source);
     expect(res.data.records).toEqual([{ id: "t1", source: "rental" }]);
     // The accounts give each rental property's share and the calculated figures (slice 7).
@@ -64,14 +77,12 @@ describe("app.self-assessment_.$source", () => {
 
   it("sends someone who has not turned Self Assessment on to the list page", async () => {
     loadWorkspaceSnapshot.mockResolvedValue(snapshot(["accounts"]));
-    const result = (await sourceRoute.loader(argsFor("rental"))) as unknown as {
-      data: { optedIn: boolean; records: Array<unknown>; userProfile: unknown };
-    };
+    const result = await sourceRoute.loader(argsFor("rental"));
     expect(result.data.optedIn).toBe(false);
     // Nothing from the records or profile goes to a page that only redirects.
     expect(result.data.records).toEqual([]);
     expect(result.data.userProfile).toBeNull();
-    expect((result.data as { accounts?: Array<unknown> }).accounts).toEqual([]);
+    expect(result.data.accounts).toEqual([]);
   });
 
   it("titles the page with the source", () => {

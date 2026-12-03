@@ -82,9 +82,7 @@ describe("SectionBand app variant headings", () => {
 
 describe("SectionBand carries no grain (the marketing band is unchanged by the app look)", () => {
   it("draws no grain attribute and app-look.css has no band rule", () => {
-    expect(
-      (sectionBandRecipe.raw({ tone: "card" }) as { backgroundImage?: string }).backgroundImage,
-    ).toBeUndefined();
+    expect(sectionBandRecipe.raw({ tone: "card" }).backgroundImage).toBeUndefined();
     render(<SectionBand data-testid="b" title="Plain" tone="hero" />);
     expect(screen.getByTestId("b").hasAttribute("data-grain")).toBe(false);
     expect(APP_LOOK_CSS).not.toContain("data-tone-band");

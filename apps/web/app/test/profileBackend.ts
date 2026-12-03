@@ -6,8 +6,8 @@ import { profileFixture } from "~/test/fixtures/contractResponses";
  * `state.saved`; each fetch returns the next queued answer, and a 200 answer carrying a profile
  * (or a reset's `profile`) becomes what the next reload of saved data reads (audit slice 8).
  */
-export function profileBackend(initial: Record<string, unknown> = {}) {
-  const state = { saved: { ...profileFixture, ...initial } as Record<string, unknown> };
+export function profileBackend(initial: Partial<typeof profileFixture> = {}) {
+  const state: { saved: object } = { saved: { ...profileFixture, ...initial } };
   const answers: Array<() => Response | Promise<Response>> = [];
   const fetchMock = vi.fn(async (_url: string, _init?: RequestInit): Promise<Response> => {
     const answer = answers.shift();
@@ -16,12 +16,15 @@ export function profileBackend(initial: Record<string, unknown> = {}) {
     }
     const res = await answer();
     if (res.status === 200) {
-      const body = await res
+      const body: unknown = await res
         .clone()
         .json()
         .catch(() => undefined);
-      const profile = body?.profile ?? body;
-      if (profile?.id) {
+      const profile =
+        typeof body === "object" && body !== null && "profile" in body && body.profile != null
+          ? body.profile
+          : body;
+      if (typeof profile === "object" && profile !== null && "id" in profile && profile.id) {
         state.saved = profile;
       }
     }
@@ -31,7 +34,9 @@ export function profileBackend(initial: Record<string, unknown> = {}) {
   const answer = (body: unknown, status = 200) =>
     answers.push(() => new Response(body === undefined ? null : JSON.stringify(body), { status }));
   const answerWith = (make: () => Response | Promise<Response>) => answers.push(make);
-  const sentIfMatch = (call: number): string | undefined =>
-    (fetchMock.mock.calls[call]?.[1]?.headers as Record<string, string> | undefined)?.["If-Match"];
+  const sentIfMatch = (call: number): string | undefined => {
+    const headers = fetchMock.mock.calls[call]?.[1]?.headers;
+    return headers === undefined ? undefined : (new Headers(headers).get("If-Match") ?? undefined);
+  };
   return { state, fetchMock, answer, answerWith, sentIfMatch };
 }

@@ -1,7 +1,6 @@
 import { light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { TextStyle } from "react-native";
+import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { DataList } from "./DataList";
@@ -32,7 +31,7 @@ describe("DataList", () => {
     expect(screen.getByTestId("l-row-c").props.accessibilityLabel).toBe(
       "Workplace pension, down £260",
     );
-    const style = StyleSheet.flatten(screen.getByText("−£260").props.style) as TextStyle;
+    const style = textStyle(screen.getByText("−£260").props.style);
     expect(style.fontVariant).toEqual(["tabular-nums"]);
     expect(style.color).toBe(light.colors["text.primary"]);
   });
@@ -46,9 +45,7 @@ describe("DataList", () => {
     expect(screen.getByTestId("l-row-b").props.accessibilityLabel).toBe(
       "Credit card (owed), up £35, October 2026 £1,765, Confirmed",
     );
-    const style = StyleSheet.flatten(
-      screen.getByText("October 2026: £1,765").props.style,
-    ) as TextStyle;
+    const style = textStyle(screen.getByText("October 2026: £1,765").props.style);
     expect(style.fontVariant).toEqual(["tabular-nums"]);
   });
 

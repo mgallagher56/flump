@@ -33,7 +33,7 @@ const createMocks = () => {
   const accountRepo = {
     find: vi.fn().mockResolvedValue([]),
     findOne: vi.fn(),
-    create: vi.fn((data) => ({ id: "acc-new", ...data })),
+    create: vi.fn((data: { balance?: number }) => ({ id: "acc-new", ...data })),
     save: vi.fn((data) => Promise.resolve(data)),
     remove: vi.fn().mockResolvedValue({ id: "acc-1" }),
     // A manager stub: the transaction hands back the same doubles, keyed by entity name.

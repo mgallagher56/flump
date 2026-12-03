@@ -2,6 +2,14 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { CloseStack, STACK_ORDER, STACK_SCATTER } from "./CloseStack";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 describe("CloseStack", () => {
   it("piles prototype 10's six pieces back to front, the savings card in front", () => {
     render(<CloseStack />);
@@ -16,8 +24,8 @@ describe("CloseStack", () => {
     ]);
     expect(STACK_ORDER).toHaveLength(6);
     // The front card's own words, not a picture of them.
-    expect(within(pieces[5] as HTMLElement).getByText("Cash and savings")).toBeDefined();
-    expect(within(pieces[0] as HTMLElement).getByText("Mortgage statement")).toBeDefined();
+    expect(within(htmlElement(pieces[5])).getByText("Cash and savings")).toBeDefined();
+    expect(within(htmlElement(pieces[0])).getByText("Mortgage statement")).toBeDefined();
   });
 
   it("tags every piece 'Example' in real text, and hides the pile from assistive technology", () => {
@@ -26,9 +34,7 @@ describe("CloseStack", () => {
     expect(stack.getAttribute("aria-hidden")).toBe("true");
     const pieces = stack.querySelectorAll("[data-close-piece]");
     for (const piece of pieces) {
-      expect(within(piece as HTMLElement).getByText("Example", { exact: true }).tagName).toBe(
-        "SPAN",
-      );
+      expect(within(htmlElement(piece)).getByText("Example", { exact: true }).tagName).toBe("SPAN");
     }
     expect(within(stack).getAllByText("Example", { exact: true })).toHaveLength(6);
   });

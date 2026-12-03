@@ -1,7 +1,8 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
-import type { TextStyle, ViewStyle } from "react-native";
+import { asElement, stringProp } from "../../testing/hostTree";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -18,9 +19,7 @@ const windowSize = (width: number, fontScale: number) =>
   jest.spyOn(Dimensions, "get").mockReturnValue({ width, height: 844, scale: 3, fontScale });
 
 const textOf = (words: string) =>
-  StyleSheet.flatten(
-    screen.getByText(words, { includeHiddenElements: true }).props.style,
-  ) as TextStyle;
+  textStyle(screen.getByText(words, { includeHiddenElements: true }).props.style);
 
 async function strip(
   props: Partial<KpiStripProps>,
@@ -43,11 +42,10 @@ const tileOf = async (testID: string) => {
       nativeEvent: { layout: { x: 0, y: 0, width: 100, height: 80 } },
     });
   });
-  return (layer.children[0] as unknown as { props: { source: unknown } }).props.source;
+  return stringProp(asElement(layer.children[0]), "source");
 };
 
-const direction = () =>
-  (StyleSheet.flatten(screen.getByTestId("kpi-strip").props.style) as ViewStyle).flexDirection;
+const direction = () => viewStyle(screen.getByTestId("kpi-strip").props.style).flexDirection;
 
 describe("KpiStrip", () => {
   beforeEach(() => {
@@ -362,7 +360,7 @@ describe("KpiStrip", () => {
       await strip(kpiStripStates.mortgageFigures);
       expect(direction()).toBe("column");
       const row = screen.getByTestId("kpi-strip-row");
-      expect((StyleSheet.flatten(row.props.style) as ViewStyle).flexDirection).toBe("row");
+      expect(viewStyle(row.props.style).flexDirection).toBe("row");
       const keys = kpiStripStates.mortgageFigures.items?.map((item) => item.key) ?? [];
       expect(keys).toHaveLength(3);
       expect(within(row).getByTestId(`kpi-strip-${keys[0]}`)).toBeTruthy();
@@ -464,9 +462,7 @@ describe("KpiStrip", () => {
       async (_name, label, groupTestID, props) => {
         await strip(props);
         const card = screen.getByTestId("kpi-strip-first");
-        const childIds = card.children.map(
-          (child) => (child as { props: { testID?: string } }).props.testID,
-        );
+        const childIds = card.children.map((child) => stringProp(asElement(child), "testID"));
         // The card's grain clip comes first, under the content (Card).
         expect(childIds).toEqual([
           "kpi-strip-first-grain-clip",
@@ -475,15 +471,16 @@ describe("KpiStrip", () => {
         ]);
 
         const row = screen.getByTestId("kpi-strip-first-explain-row");
-        expect((StyleSheet.flatten(row.props.style) as ViewStyle).flexDirection).toBe("row");
+        expect(viewStyle(row.props.style).flexDirection).toBe("row");
         expect(within(row).getByText(label, { includeHiddenElements: true })).toBeOnTheScreen();
         expect(within(row).getByRole("button", { name: `About ${label}` })).toBeOnTheScreen();
 
         await userEvent.setup().press(within(row).getByRole("button", { name: `About ${label}` }));
         const explain = screen.getByTestId("kpi-strip-first-explain");
-        expect(
-          explain.children.map((child) => (child as { props: { testID?: string } }).props.testID),
-        ).toEqual(["kpi-strip-first-explain-row", "kpi-strip-first-explain-body"]);
+        expect(explain.children.map((child) => stringProp(asElement(child), "testID"))).toEqual([
+          "kpi-strip-first-explain-row",
+          "kpi-strip-first-explain-body",
+        ]);
       },
     );
 
@@ -515,7 +512,7 @@ describe("KpiStrip", () => {
         expect(
           within(card)
             .getAllByLabelText(new RegExp(label))
-            .map((el) => el.props.accessibilityLabel),
+            .map((el) => stringProp(el, "accessibilityLabel")),
         ).toEqual([`About ${label}`, spoken]);
 
         const second = screen.getByTestId("kpi-strip-second");
@@ -560,9 +557,9 @@ describe("KpiStrip", () => {
 
     it("in Midnight a card steps up to the overlay and its caption lifts", async () => {
       await strip(kpiStripStates.twoFigures, { scheme: "dark" });
-      const card = StyleSheet.flatten(
+      const card = viewStyle(
         screen.getByTestId("kpi-strip-first", { includeHiddenElements: true }).props.style,
-      ) as ViewStyle;
+      );
       expect(card.backgroundColor).toBe("#2a3039");
       expect(textOf("From your budget").color).toBe("#dddedf");
     });

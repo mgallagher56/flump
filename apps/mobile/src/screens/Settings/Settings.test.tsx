@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { stringProp } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Settings } from "./Settings";
 
@@ -13,7 +14,7 @@ describe("Settings", () => {
       </ThemeProvider>,
     );
     const rows = screen.getAllByRole("link");
-    expect(rows.map((r) => r.props.testID)).toEqual([
+    expect(rows.map((r) => stringProp(r, "testID"))).toEqual([
       "settings-row-profile",
       "settings-row-phone",
       "settings-row-security",

@@ -17,6 +17,14 @@ vi.mock("./loadGsapKit", () => ({ loadGsapKit: gsapKit.load }));
 /** An IntersectionObserver the test drives by hand. */
 class FakeIntersectionObserver {
   static instances: Array<FakeIntersectionObserver> = [];
+  /** The observer made `index`th (negative counts from the last), or a clear failure. */
+  static at(index: number): FakeIntersectionObserver {
+    const observer = FakeIntersectionObserver.instances.at(index);
+    if (!observer) {
+      throw new Error(`No IntersectionObserver at ${index}`);
+    }
+    return observer;
+  }
   observed: Array<Element> = [];
   disconnect = vi.fn();
   constructor(
@@ -39,6 +47,14 @@ class FakeIntersectionObserver {
 /** A ResizeObserver the test drives by hand. */
 class FakeResizeObserver {
   static instances: Array<FakeResizeObserver> = [];
+  /** The observer made `index`th (negative counts from the last), or a clear failure. */
+  static at(index: number): FakeResizeObserver {
+    const observer = FakeResizeObserver.instances.at(index);
+    if (!observer) {
+      throw new Error(`No ResizeObserver at ${index}`);
+    }
+    return observer;
+  }
   observed: Array<Element> = [];
   disconnect = vi.fn();
   constructor(readonly callback: ResizeObserverCallback) {
@@ -108,7 +124,7 @@ describe("useGsapMoment", () => {
     const setup = vi.fn<Setup>(() => undefined);
     const { getByRole } = renderBand(setup);
     const band = getByRole("region", { name: "Band" });
-    const observer = FakeIntersectionObserver.instances[0] as FakeIntersectionObserver;
+    const observer = FakeIntersectionObserver.at(0);
 
     expect(observer.options).toEqual({ rootMargin: "150% 0px 150% 0px" });
     expect(observer.observed).toEqual([band]);
@@ -202,7 +218,7 @@ describe("useGsapMoment", () => {
     const cleanUp = vi.fn();
     const { getByRole, unmount } = renderBand(() => cleanUp);
     const band = getByRole("region", { name: "Band" });
-    const observer = FakeIntersectionObserver.instances[0] as FakeIntersectionObserver;
+    const observer = FakeIntersectionObserver.at(0);
     observer.report(true);
     await flush();
     expect(band.dataset.enhanced).toBe("true");
@@ -227,7 +243,7 @@ describe("useGsapMoment", () => {
     );
     const setup = vi.fn<Setup>(() => undefined);
     const { unmount } = renderBand(setup);
-    (FakeIntersectionObserver.instances[0] as FakeIntersectionObserver).report(true);
+    FakeIntersectionObserver.at(0).report(true);
     unmount();
     resolve(kit);
     await flush();
@@ -240,7 +256,7 @@ describe("useGsapMoment", () => {
     gsapKit.load.mockResolvedValue(kit);
     const setup = vi.fn<Setup>(() => undefined);
     const { unmount } = renderBand(setup);
-    (FakeIntersectionObserver.instances[0] as FakeIntersectionObserver).report(true);
+    FakeIntersectionObserver.at(0).report(true);
     await act(() => Promise.resolve());
     unmount();
     await flush();
@@ -252,7 +268,7 @@ describe("useGsapMoment", () => {
     const { kit } = makeKit();
     gsapKit.load.mockResolvedValue(kit);
     const { unmount } = renderBand(vi.fn<Setup>(() => undefined));
-    (FakeIntersectionObserver.instances[0] as FakeIntersectionObserver).report(true);
+    FakeIntersectionObserver.at(0).report(true);
     await act(() => Promise.resolve());
     expect(vi.getTimerCount()).toBe(1);
     unmount();
@@ -306,7 +322,7 @@ describe("useGsapMoment", () => {
     const { kit, context, refresh } = makeKit();
     gsapKit.load.mockResolvedValue(kit);
     renderBand(vi.fn<Setup>(() => undefined));
-    (FakeIntersectionObserver.instances[0] as FakeIntersectionObserver).report(true);
+    FakeIntersectionObserver.at(0).report(true);
     await act(() => Promise.resolve());
     // As when the test environment is torn down with a set-up still queued.
     vi.stubGlobal("window", undefined);
@@ -324,14 +340,14 @@ describe("useGsapMoment", () => {
     const { rerender } = render(<Band deps={["a"]} label="Band" setup={setup} />, {
       container: main,
     });
-    (FakeIntersectionObserver.instances[0] as FakeIntersectionObserver).report(true);
+    FakeIntersectionObserver.at(0).report(true);
     await flush();
     expect(setup).toHaveBeenCalledTimes(1);
 
     rerender(<Band deps={["b"]} label="Band" setup={setup} />);
     expect(revert).toHaveBeenCalledTimes(1);
     expect(FakeIntersectionObserver.instances).toHaveLength(2);
-    (FakeIntersectionObserver.instances[1] as FakeIntersectionObserver).report(true);
+    FakeIntersectionObserver.at(1).report(true);
     await flush();
     expect(setup).toHaveBeenCalledTimes(2);
 
@@ -344,10 +360,10 @@ describe("useGsapMoment", () => {
     const { kit, refresh } = makeKit();
     gsapKit.load.mockResolvedValue(kit);
     renderBand(() => undefined);
-    (FakeIntersectionObserver.instances[0] as FakeIntersectionObserver).report(true);
+    FakeIntersectionObserver.at(0).report(true);
     await flush();
     expect(refresh).toHaveBeenCalledTimes(1);
-    const watcher = FakeResizeObserver.instances[0] as FakeResizeObserver;
+    const watcher = FakeResizeObserver.at(0);
     expect(watcher.observed).toEqual([main]);
 
     watcher.resize();
@@ -374,7 +390,7 @@ describe("useGsapMoment", () => {
     }
     await flush();
     expect(FakeResizeObserver.instances).toHaveLength(1);
-    const oldWatcher = FakeResizeObserver.instances[0] as FakeResizeObserver;
+    const oldWatcher = FakeResizeObserver.at(0);
     unmount();
 
     // A link to another page and back mounts a new main.
@@ -383,7 +399,7 @@ describe("useGsapMoment", () => {
     main.id = "main";
     document.body.append(main);
     renderBand(() => undefined);
-    (FakeIntersectionObserver.instances.at(-1) as FakeIntersectionObserver).report(true);
+    FakeIntersectionObserver.at(-1).report(true);
     await flush();
 
     expect(oldWatcher.disconnect).toHaveBeenCalledTimes(1);
@@ -397,7 +413,7 @@ describe("useGsapMoment", () => {
     gsapKit.load.mockResolvedValue(kit);
     const setup = vi.fn<Setup>(() => undefined);
     renderBand(setup);
-    (FakeIntersectionObserver.instances[0] as FakeIntersectionObserver).report(true);
+    FakeIntersectionObserver.at(0).report(true);
     await flush();
     expect(setup).toHaveBeenCalledTimes(1);
     expect(refresh).toHaveBeenCalledTimes(1);

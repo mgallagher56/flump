@@ -2,6 +2,7 @@ import { act } from "@testing-library/react-native";
 import type { screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import type { TextStyle } from "react-native";
+import { callProp } from "./hostTree";
 
 type Instance = ReturnType<typeof screen.getByText>;
 
@@ -17,7 +18,7 @@ export async function expectWholeWords(get: () => Instance, floor: number): Prom
   const full = sizeOf(get);
   const breakInside = () =>
     act(() => {
-      get().props.onTextLayout({ nativeEvent: { lines: [{ text: "ab" }, { text: "cd" }] } });
+      callProp(get(), "onTextLayout", { nativeEvent: { lines: [{ text: "ab" }, { text: "cd" }] } });
     });
   await breakInside();
   expect(sizeOf(get)).toBeLessThan(full);

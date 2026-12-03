@@ -45,13 +45,17 @@ interface Band {
 }
 
 /** UK limits, built here (not with the engine's helpers), at the given rates. */
-function ukBands(r: UkTaxYearRules, ext: number, rates: ReadonlyArray<number>): Array<Band> {
+function ukBands(
+  r: UkTaxYearRules,
+  ext: number,
+  rates: readonly [number, number, number],
+): Array<Band> {
   const b = r.ewni.basicRateBandWidth + ext;
   const h = r.ewni.additionalRateThreshold + ext;
   return [
-    { rate: rates[0] as number, lo: 0, hi: b },
-    { rate: rates[1] as number, lo: b, hi: h },
-    { rate: rates[2] as number, lo: h, hi: Number.POSITIVE_INFINITY },
+    { rate: rates[0], lo: 0, hi: b },
+    { rate: rates[1], lo: b, hi: h },
+    { rate: rates[2], lo: h, hi: Number.POSITIVE_INFINITY },
   ];
 }
 

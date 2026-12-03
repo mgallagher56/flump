@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { PiggyBank } from "lucide-react";
 import { describe, expect, it } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { appLookRule } from "../../testing/appLookRules";
 import { SectionHeader } from "./SectionHeader";
 import { sectionHeader } from "./SectionHeader.styles";
@@ -25,7 +26,7 @@ describe("SectionHeader", () => {
 
   it("sits on the dark section rule (border.section) so sections are clearly separated", () => {
     const { container } = render(<SectionHeader icon={PiggyBank} title="Breathing room" />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = domAs(container.firstElementChild, HTMLElement);
     expect(root.className).toContain("border.section");
     expect(root.className).not.toContain("border.subtle");
   });
@@ -41,7 +42,7 @@ describe("SectionHeader", () => {
       />,
     );
     expect(screen.getByRole("heading", { level: 3 }).id).toBe("s-title");
-    const tile = container.querySelector("[data-tile-tone]") as HTMLElement;
+    const tile = domAs(container.querySelector("[data-tile-tone]"), HTMLElement);
     expect(tile.getAttribute("data-tile-tone")).toBe("accent");
     // The stamp in the accent ink (G5), no longer the accent tint.
     expect(appLookRule('[data-tile-tone="accent"] {')["--stamp-ink"]).toBe("var(--colors-accent)");
@@ -71,7 +72,7 @@ describe("SectionHeader", () => {
 
 describe("SectionHeader title size (app redesign 2.14)", () => {
   it("sets a section h2 at 20px, 24px from lg, with the heading tracking", () => {
-    const titleRow = (sectionHeader.raw() as { titleRow: Record<string, any> }).titleRow;
+    const titleRow = sectionHeader.raw().titleRow;
     expect(titleRow["& h2"]).toEqual({
       fontSize: { base: "xl", lg: "2xl" },
       letterSpacing: "heading",

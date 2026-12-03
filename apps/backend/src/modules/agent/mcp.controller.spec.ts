@@ -133,10 +133,14 @@ describe("McpController", () => {
     vi.mocked(mockTokenService.createPatToken).mockRejectedValueOnce(
       new BadRequestException("Token expiry must be one of 7, 30, 90, 365 days."),
     );
-    const err = await controller
+    const err: unknown = await controller
       .createToken({ user: { id: "u_1" } }, { name: "x", expiryDays: null } as never)
-      .catch((error) => error);
+      .catch((error: unknown) => error);
     expect(err).toBeInstanceOf(BadRequestException);
+    if (!(err instanceof BadRequestException)) {
+      throw new Error("expected a BadRequestException");
+    }
+
     expect(err.getStatus()).toBe(400);
   });
 

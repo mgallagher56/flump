@@ -18,6 +18,14 @@ import {
   sampleFiguresFor,
 } from "./journeySamples";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 const STOPS: Array<[JourneyStopKey, string]> = [
   ["accounts", "accounts"],
   ["budget", "budget"],
@@ -44,8 +52,8 @@ describe("JourneySample", () => {
     "as a set piece, sizes the %s figure and chart as the area prototypes; on the journey, as before",
     (stop, tone) => {
       const { container, rerender } = render(<JourneySample stop={stop} />);
-      const figure = () => container.querySelector("figcaption > span:last-child") as HTMLElement;
-      const plot = () => container.querySelector("[data-drawn-chart]") as HTMLElement;
+      const figure = () => htmlElement(container.querySelector("figcaption > span:last-child"));
+      const plot = () => htmlElement(container.querySelector("[data-drawn-chart]"));
       expect(figure().className).toBe(graphFigure({ setPiece: false }));
       expect(plot().className).toBe(chart({ size: "journey", tone }));
       rerender(<JourneySample setPiece stop={stop} />);
@@ -58,7 +66,7 @@ describe("JourneySample", () => {
 
   it("as a set piece, sizes the payslip's folds as the area prototypes; on the journey, as before", () => {
     const { container, rerender } = render(<JourneySample stop="pay" />);
-    const top = () => container.querySelector("[data-fold='top']") as HTMLElement;
+    const top = () => htmlElement(container.querySelector("[data-fold='top']"));
     expect(top().className).toBe(panel({ fold: "top", size: "journey" }));
     rerender(<JourneySample setPiece stop="pay" />);
     expect(top().className).toBe(panel({ fold: "top", size: "setPiece" }));

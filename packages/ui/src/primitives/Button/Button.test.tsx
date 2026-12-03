@@ -335,10 +335,9 @@ describe("Button with no onClick", () => {
   });
 });
 
+const outer = (variant: "primary" | "secondary" | "outline") => buttonRecipe.raw({ variant });
+
 describe("Button surface (app redesign 2.5)", () => {
-  type Style = Record<string, unknown>;
-  const outer = (variant: "primary" | "secondary" | "outline") =>
-    buttonRecipe.raw({ variant }) as Style;
   // The redesign's layers are the web app's look only (app-look.css, on `data-variant`).
   const APP = ':where([data-look="app"]) :is(button, a)[data-variant]:where(';
 

@@ -1,17 +1,24 @@
+import type { LoaderFunctionArgs, Params } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; loaders need the real `data` and `redirect`.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-const getAuthSession = vi.fn();
+const getAuthSession =
+  vi.fn<
+    (
+      args: LoaderFunctionArgs,
+      options?: { ensureSignedIn: boolean },
+    ) => Promise<{ user: { id: string } | null; accessToken: string | null }>
+  >();
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
+  getAuthSession: (...a: Parameters<typeof getAuthSession>) => getAuthSession(...a),
   authHeader: ({ accessToken }: { accessToken?: string }) => ({
     Authorization: `Bearer ${accessToken}`,
   }),
 }));
 
-import { redirect } from "react-router";
+import { redirect, RouterContextProvider } from "react-router";
 import { apiConfig } from "~/config.server";
 import {
   accountDetailFixture,
@@ -24,17 +31,51 @@ import { loader as onboardingLoader } from "./app.onboarding";
 import { loader as profileLoader } from "./app.profile";
 
 const signedIn = { user: { id: "u1" }, accessToken: "tok" };
-const args = (url = "http://localhost/app", params: Record<string, string> = {}) =>
-  ({ request: new Request(url), params, context: {} }) as any;
+const args = (url = "http://localhost/app", params: Params = {}): LoaderFunctionArgs => ({
+  request: new Request(url),
+  url: new URL(url),
+  pattern: "/",
+  params,
+  context: new RouterContextProvider(),
+});
 
 const respond = (status: number, body: unknown = {}) =>
-  vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
+  vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(body), { status }));
 
-async function caught(p: Promise<unknown>) {
+const isRouteErrorPayload = (value: unknown): value is { kind: string; endpoint?: string } =>
+  typeof value === "object" && value !== null && "kind" in value && typeof value.kind === "string";
+
+/** The Response a load rejects with; throws when it resolves or rejects with anything else. */
+async function thrownResponse(p: Promise<unknown>): Promise<Response> {
   try {
     await p;
-  } catch (error) {
-    return error as any;
+  } catch (error: unknown) {
+    if (error instanceof Response) {
+      return error;
+    }
+    throw error;
+  }
+  throw new Error("expected rejection");
+}
+
+/** The route error a load rejects with; throws when it resolves or rejects with anything else. */
+async function caught(
+  p: Promise<unknown>,
+): Promise<{ init: ResponseInit | null; data: { kind: string; endpoint?: string } }> {
+  try {
+    await p;
+  } catch (error: unknown) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "init" in error &&
+      (error.init === null || typeof error.init === "object") &&
+      "data" in error &&
+      isRouteErrorPayload(error.data)
+    ) {
+      return { init: error.init, data: error.data };
+    }
+    throw error;
   }
   throw new Error("expected rejection");
 }
@@ -53,7 +94,7 @@ const unauthorisedContract = async (load: () => Promise<unknown>) => {
   globalThis.fetch = respond(401);
   const err = await caught(load());
   expect(err).not.toBeInstanceOf(Response);
-  expect(err.init.status).toBe(401);
+  expect(err.init?.status).toBe(401);
   expect(err.data.kind).toBe("unauthorised");
 };
 
@@ -74,7 +115,7 @@ describe("missing access token", () => {
   it("onboarding loader rejects 401 without fetching", async () => {
     globalThis.fetch = vi.fn();
     const err = await caught(onboardingLoader(args()));
-    expect(err.init.status).toBe(401);
+    expect(err.init?.status).toBe(401);
     expect(err.data).toEqual({ kind: "unauthorised", endpoint: "/user-profile" });
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
@@ -82,7 +123,7 @@ describe("missing access token", () => {
   it("profile loader rejects 401 without fetching", async () => {
     globalThis.fetch = vi.fn();
     const err = await caught(profileLoader(args()));
-    expect(err.init.status).toBe(401);
+    expect(err.init?.status).toBe(401);
     expect(err.data).toEqual({ kind: "unauthorised", endpoint: "/user-profile" });
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
@@ -90,7 +131,7 @@ describe("missing access token", () => {
   it("account loader rejects 401 without fetching", async () => {
     globalThis.fetch = vi.fn();
     const err = await caught(accountLoader(args("http://localhost/x", { account: "a1" })));
-    expect(err.init.status).toBe(401);
+    expect(err.init?.status).toBe(401);
     expect(err.data).toEqual({ kind: "unauthorised", endpoint: "/accounts/a1" });
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
@@ -98,7 +139,7 @@ describe("missing access token", () => {
   it("app index loader rejects 401 without fetching", async () => {
     globalThis.fetch = vi.fn();
     const err = await caught(appIndexLoader(args()));
-    expect(err.init.status).toBe(401);
+    expect(err.init?.status).toBe(401);
     expect(err.data.kind).toBe("unauthorised");
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
@@ -108,22 +149,22 @@ describe("app.profile loader", () => {
   it("maps a backend 500 to 502 and never returns default data", async () => {
     globalThis.fetch = respond(500);
     const err = await caught(profileLoader(args()));
-    expect(err.init.status).toBe(502);
+    expect(err.init?.status).toBe(502);
     expect(err.data).toEqual({ kind: "server", endpoint: "/user-profile" });
   });
 
   it("returns the profile on success", async () => {
     globalThis.fetch = respond(200, { ...profileFixture, annualSalary: 1 });
-    const res: any = await profileLoader(args());
+    const res = await profileLoader(args());
     expect(res.data.userProfile.annualSalary).toBe(1);
   });
 });
 
 describe("app.onboarding loader", () => {
   it("rejects 503 when fetch fails instead of returning defaults", async () => {
-    globalThis.fetch = vi.fn().mockRejectedValue(new Error("down"));
+    globalThis.fetch = vi.fn<typeof fetch>().mockRejectedValue(new Error("down"));
     const err = await caught(onboardingLoader(args()));
-    expect(err.init.status).toBe(503);
+    expect(err.init?.status).toBe(503);
   });
 
   it("returns the profile and never the access token on success (E20-N7)", async () => {
@@ -133,7 +174,11 @@ describe("app.onboarding loader", () => {
       enabledPages: [],
       onboardingCompleted: false,
     });
-    const res: any = await onboardingLoader(args());
+    const answer = await onboardingLoader(args());
+    if (answer instanceof Response) {
+      throw new Error("expected data, got a redirect");
+    }
+    const res = answer;
     expect(res.data.userProfile).toBeDefined();
     expect(res.data).not.toHaveProperty("accessToken");
     expect(JSON.stringify(res.data)).not.toContain("tok");
@@ -144,7 +189,7 @@ describe("app index loader", () => {
   it("rejects 502 on profile 500 rather than redirecting", async () => {
     globalThis.fetch = respond(500);
     const err = await caught(appIndexLoader(args()));
-    expect(err.init.status).toBe(502);
+    expect(err.init?.status).toBe(502);
   });
 
   it("redirects to onboarding when not completed", async () => {
@@ -170,7 +215,7 @@ describe("app index loader", () => {
   it("lets an auth redirect pass through", async () => {
     const r = redirect("/somewhere");
     getAuthSession.mockRejectedValue(r);
-    expect(await caught(appIndexLoader(args()))).toBe(r);
+    expect(await thrownResponse(appIndexLoader(args()))).toBe(r);
   });
 });
 
@@ -178,20 +223,20 @@ describe("account detail loader", () => {
   it("rejects 404 with kind not-found", async () => {
     globalThis.fetch = respond(404);
     const err = await caught(accountLoader(args("http://localhost/x", { account: "a1" })));
-    expect(err.init.status).toBe(404);
+    expect(err.init?.status).toBe(404);
     expect(err.data.kind).toBe("not-found");
   });
 
   it("rejects 502 on a 500", async () => {
     globalThis.fetch = respond(500);
     const err = await caught(accountLoader(args("http://localhost/x", { account: "a1" })));
-    expect(err.init.status).toBe(502);
+    expect(err.init?.status).toBe(502);
   });
 
   it("encodes the account id in the backend path", async () => {
     globalThis.fetch = respond(200, accountWithDetailsFixture);
     await accountLoader(args("http://localhost/x", { account: "a/b?c" }));
-    expect((globalThis.fetch as any).mock.calls[0][0]).toBe(
+    expect(vi.mocked(globalThis.fetch).mock.calls[0][0]).toBe(
       `${apiConfig.apiBaseUrl}/v1/accounts/a%2Fb%3Fc`,
     );
   });
@@ -199,15 +244,15 @@ describe("account detail loader", () => {
   it("treats a null body as a bad response (it breaks the contract), never a TypeError", async () => {
     globalThis.fetch = respond(200, null);
     const err = await caught(accountLoader(args("http://localhost/x", { account: "a1" })));
-    expect(err.init.status).toBe(502);
+    expect(err.init?.status).toBe(502);
     expect(err.data.kind).toBe("bad-response");
   });
 
   it("calls the configured base URL and returns nested details", async () => {
     globalThis.fetch = respond(200, accountWithDetailsFixture);
-    const res: any = await accountLoader(args("http://localhost/x", { account: "a1" }));
+    const res = await accountLoader(args("http://localhost/x", { account: "a1" }));
     expect(res.data.accountDetails).toEqual([accountDetailFixture]);
-    expect((globalThis.fetch as any).mock.calls[0][0]).toBe(
+    expect(vi.mocked(globalThis.fetch).mock.calls[0][0]).toBe(
       `${apiConfig.apiBaseUrl}/v1/accounts/a1`,
     );
   });

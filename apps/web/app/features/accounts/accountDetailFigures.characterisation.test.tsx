@@ -15,7 +15,7 @@ import customRender from "~/testUtils/customRender";
 const mocks = vi.hoisted(() => ({ mockUseLoaderData: vi.fn() }));
 
 vi.mock("react-router", async () => {
-  const actual: Record<string, unknown> = await vi.importActual("react-router");
+  const actual = await vi.importActual<typeof import("react-router")>("react-router");
   return {
     ...actual,
     useLoaderData: mocks.mockUseLoaderData,

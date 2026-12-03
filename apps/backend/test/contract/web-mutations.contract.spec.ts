@@ -10,7 +10,7 @@ import { DEV_BYPASS_TOKEN, DEV_USER } from "../../src/auth/dev-bypass.verifier";
 import { storedBalance } from "../../src/modules/snapshots/stored-balance";
 import { assertSafeTestDatabase } from "../../src/testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
-import { at } from "../../src/testing/must";
+import { at, must } from "../../src/testing/must";
 import { seedTermsAcceptance } from "../../src/testing/seedTermsAcceptance";
 import { parseResponseViolation } from "../authz/support";
 import {
@@ -89,7 +89,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     beforeAll(async () => {
       // Before any connection or schema drop.
-      assertSafeTestDatabase(TEST_DATABASE_URL as string, process.env);
+      assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
 
       process.env.NODE_ENV = "development";
       process.env.AUTH_DEV_BYPASS = "true";
@@ -101,7 +101,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       // Empty schema; the app then runs the real migrations on boot (migrationsRun, see the mock).
       // Same host/port/db fields as typeOrmOptionsFromEnv (the query string is rejected above), never
       // the raw URL.
-      const target = new URL(TEST_DATABASE_URL as string);
+      const target = new URL(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"));
       const reset = new DataSource({
         type: "postgres",
         host: target.hostname.replaceAll(/^\[|\]$/g, ""),
@@ -303,7 +303,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         it(`creates, updates and deletes as the ${page} sends`, async () => {
           const created = await send("post", "/accounts", createBody);
           expect2xx(created, `POST /accounts (${page})`);
-          const id = created.body.id as string;
+          const id = String(created.body.id);
 
           const stored = await get(`/accounts/${id}`);
           expect2xx(stored, `GET /accounts/${id}`);
@@ -326,7 +326,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
       it("accepts the mortgage page's interest-rate-only PATCH", async () => {
         const created = await send("post", "/accounts", at(ONBOARDING_ACCOUNTS, 2));
-        const id = created.body.id as string;
+        const id = String(created.body.id);
         expect2xx(
           await send("patch", `/accounts/${id}`, ACCOUNT_UPDATE_PAYLOADS.mortgagePage),
           "PATCH /accounts/:id (mortgage)",
@@ -349,7 +349,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       for (const account of CHECK_IN_ACCOUNTS) {
         const created = await send("post", "/accounts", account);
         expect2xx(created, "POST /accounts");
-        ids.push(created.body.id as string);
+        ids.push(String(created.body.id));
       }
       return ids;
     };
@@ -420,7 +420,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       it("creates, updates and deletes as the budget table sends", async () => {
         const created = await send("post", "/budget-entries", BUDGET_CREATE_PAYLOAD);
         expect2xx(created, "POST /budget-entries");
-        const id = created.body.id as string;
+        const id = String(created.body.id);
         expect(typeof created.body.amount).toBe("number");
 
         const listed = (await get("/budget-entries")).body as Array<Record<string, unknown>>;

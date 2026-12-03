@@ -1,5 +1,8 @@
 // @vitest-environment node
+import { RouterContextProvider } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 
 vi.mock("~/config.server", () => ({ apiConfig: { apiBaseUrl: "https://backend.test" } }));
 vi.mock("~/utils/auth.server", () => ({ getAuthSession: vi.fn() }));
@@ -24,6 +27,15 @@ const envelope = (code: string, message: string) => ({ code, message, requestId:
 
 const session: ProxySession = { userId: "user_1", accessToken: "secret-token", cookies: [] };
 
+/** Loader arguments for a request; the proxy reads only `request`. */
+const loaderArgs = (request: Request): LoaderFunctionArgs => ({
+  request,
+  url: new URL(request.url),
+  pattern: "/api/*",
+  params: {},
+  context: new RouterContextProvider(),
+});
+
 function req(
   method: string,
   path: string,
@@ -45,9 +57,9 @@ function req(
 }
 
 const run = (request: Request, deps: ProxyDeps = {}) =>
-  handleApiProxy({ request, params: {}, context: {} } as never, {
+  handleApiProxy(loaderArgs(request), {
     resolveSession: async () => session,
-    fetchImpl: vi.fn(async () => new Response("{}", { status: 200 })) as never,
+    fetchImpl: vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 })),
     ...deps,
   });
 
@@ -121,14 +133,14 @@ describe("allow-list", () => {
     ["POST", `/imports/${UUID}/commit`],
     ["POST", `/imports/${UUID}/revert`],
   ])("passes %s %s through to the backend with the bearer token", async (method, path) => {
-    const fetchImpl = vi.fn(async () => new Response('{"ok":1}', { status: 200 }));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{"ok":1}', { status: 200 }));
     const body = method === "GET" || method === "DELETE" ? undefined : '{"a":1}';
     const res = await run(req(method, `/api${path}`, { body }), { fetchImpl });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: 1 });
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, init] = fetchImpl.mock.calls[0];
     expect(url).toBe(`https://backend.test/v1${path}`);
-    expect(init.headers).toEqual({
+    expect(init?.headers).toEqual({
       Authorization: "Bearer secret-token",
       ...(body && { "Content-Type": "application/json" }),
     });
@@ -155,8 +167,8 @@ describe("allow-list", () => {
     ["GET", "/api/accounts%252e"],
     ["GET", "/api/%252e%252e/accounts"],
   ])("returns 404 for %s %s", async (method, path) => {
-    const fetchImpl = vi.fn();
-    const res = await run(req(method, path), { fetchImpl: fetchImpl as never });
+    const fetchImpl = vi.fn<typeof fetch>();
+    const res = await run(req(method, path), { fetchImpl });
     expect(res.status).toBe(404);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
@@ -186,9 +198,9 @@ describe("path normalisation", () => {
   });
 
   it("returns 404 for an encoded traversal attempt even with valid headers and session", async () => {
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const res = await run(req("GET", "/api/budget-entries%2f%2e%2e%2faccounts"), {
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     expect(res.status).toBe(404);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -245,14 +257,14 @@ describe("Sec-Fetch-Site and Origin null", () => {
   });
 
   it.each(["cross-site", "same-site"])("403 for Sec-Fetch-Site %s", async (site) => {
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const get = await run(req("GET", "/api/accounts", { headers: { "Sec-Fetch-Site": site } }), {
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     expect(get.status).toBe(403);
     const post = await run(
       req("POST", "/api/accounts", { body: "{}", headers: { "Sec-Fetch-Site": site } }),
-      { fetchImpl: fetchImpl as never },
+      { fetchImpl },
     );
     expect(post.status).toBe(403);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -278,10 +290,10 @@ describe("Sec-Fetch-Site and Origin null", () => {
 
 describe("session", () => {
   it("401 with no session, without calling the backend", async () => {
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const res = await run(req("GET", "/api/accounts"), {
       resolveSession: async () => null,
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     expect(res.status).toBe(401);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -297,7 +309,7 @@ describe("session", () => {
   });
 
   it("forwards the session-refresh cookie but never the backend's Set-Cookie", async () => {
-    const fetchImpl = vi.fn(
+    const fetchImpl = vi.fn<typeof fetch>(
       async () =>
         new Response("{}", { status: 200, headers: { "Set-Cookie": "backend=1; Path=/" } }),
     );
@@ -311,10 +323,10 @@ describe("session", () => {
 
 describe("body handling", () => {
   it("413 for a declared body over the cap", async () => {
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const body = JSON.stringify({ pad: "x".repeat(MAX_BODY_BYTES) });
     const res = await run(req("POST", "/api/accounts", { body }), {
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     expect(res.status).toBe(413);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -340,7 +352,7 @@ describe("body handling", () => {
   });
 
   it("400 (not an uncaught error) when the body stream errors mid-way", async () => {
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const stream = new ReadableStream({
       start(controller) {
         controller.enqueue(new TextEncoder().encode('{"a":'));
@@ -354,7 +366,7 @@ describe("body handling", () => {
       // @ts-expect-error duplex is required for stream bodies in Node
       duplex: "half",
     });
-    const res = await run(request, { fetchImpl: fetchImpl as never });
+    const res = await run(request, { fetchImpl });
     expect(res.status).toBe(400);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
@@ -374,7 +386,7 @@ describe("body handling", () => {
   });
 
   it("forwards only Content-Type and Authorization upstream", async () => {
-    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
     await run(
       req("POST", "/api/accounts", {
         body: "{}",
@@ -382,9 +394,9 @@ describe("body handling", () => {
       }),
       { fetchImpl },
     );
-    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    expect(Object.keys(init.headers as object).sort()).toEqual(["Authorization", "Content-Type"]);
-    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer secret-token");
+    const [, init] = fetchImpl.mock.calls[0];
+    expect(Object.keys(init?.headers as object).sort()).toEqual(["Authorization", "Content-Type"]);
+    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer secret-token");
   });
 });
 
@@ -393,7 +405,7 @@ describe("rate limit (BE-07: the backend is authoritative)", () => {
   const env = { [CLIENT_IP_KEY_ENV]: "k".repeat(40) };
 
   it("keeps no limiter of its own: the 121st write in a minute still reaches the backend", async () => {
-    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
     for (let i = 0; i < 121; i++) {
       const res = await run(req("POST", "/api/accounts", { body: "{}" }), {
         fetchImpl,
@@ -405,7 +417,7 @@ describe("rate limit (BE-07: the backend is authoritative)", () => {
 
   it("passes a backend 429 through with its Retry-After", async () => {
     const res = await run(req("POST", "/api/accounts", { body: "{}" }), {
-      fetchImpl: vi.fn(
+      fetchImpl: vi.fn<typeof fetch>(
         async () =>
           new Response(
             JSON.stringify(envelope("rate_limited", "Too many requests. Try again later.")),
@@ -414,7 +426,7 @@ describe("rate limit (BE-07: the backend is authoritative)", () => {
               headers: { "Retry-After": "42" },
             },
           ),
-      ) as never,
+      ),
     });
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBe("42");
@@ -422,7 +434,7 @@ describe("rate limit (BE-07: the backend is authoritative)", () => {
   });
 
   it("forwards the signed browser address when the key is set", async () => {
-    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
     await run(
       req("GET", "/api/accounts", { headers: { "X-Forwarded-For": "6.6.6.6, 203.0.113.7" } }),
       {
@@ -431,46 +443,46 @@ describe("rate limit (BE-07: the backend is authoritative)", () => {
         now: () => 1_794_632_012_000,
       },
     );
-    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    const headers = init.headers as Record<string, string>;
-    expect(headers[CLIENT_IP_HEADER]).toBe("203.0.113.7");
-    expect(headers[CLIENT_IP_SIG_HEADER]).toMatch(/^v1=1794632012\.[0-9a-f]{64}$/);
+    const [, init] = fetchImpl.mock.calls[0];
+    const headers = new Headers(init?.headers);
+    expect(headers.get(CLIENT_IP_HEADER)).toBe("203.0.113.7");
+    expect(headers.get(CLIENT_IP_SIG_HEADER)).toMatch(/^v1=1794632012\.[0-9a-f]{64}$/);
   });
 
   it("forwards the current request id alongside the signed address", async () => {
-    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
     await runWithRequestId("req-123", () =>
       run(req("GET", "/api/accounts", { headers: { "X-Forwarded-For": "203.0.113.7" } }), {
         fetchImpl,
         env,
       }),
     );
-    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    expect(Object.keys(init.headers as object).sort()).toEqual([
+    const [, init] = fetchImpl.mock.calls[0];
+    expect(Object.keys(init?.headers as object).sort()).toEqual([
       "Authorization",
       CLIENT_IP_HEADER,
       CLIENT_IP_SIG_HEADER,
       "x-request-id",
     ]);
-    expect((init.headers as Record<string, string>)["x-request-id"]).toBe("req-123");
+    expect(new Headers(init?.headers).get("x-request-id")).toBe("req-123");
   });
 
   it("sends no client-IP headers without the key or without a forwarded address", async () => {
-    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
     await run(req("GET", "/api/accounts", { headers: { "X-Forwarded-For": "203.0.113.7" } }), {
       fetchImpl,
       env: {},
     });
     await run(req("GET", "/api/accounts"), { fetchImpl, env });
-    for (const call of fetchImpl.mock.calls as unknown as Array<[string, RequestInit]>) {
-      expect(Object.keys(call[1].headers as object)).toEqual(["Authorization"]);
+    for (const call of fetchImpl.mock.calls) {
+      expect(Object.keys(call[1]?.headers as object)).toEqual(["Authorization"]);
     }
   });
 });
 
 describe("error mapping", () => {
   const upstream = (status: number, body?: string) => ({
-    fetchImpl: vi.fn(async () => new Response(body ?? null, { status })) as never,
+    fetchImpl: vi.fn<typeof fetch>(async () => new Response(body ?? null, { status })),
   });
 
   it("passes 401 and 403 through without backend text", async () => {
@@ -516,9 +528,9 @@ describe("error mapping", () => {
 
   it("503 when the backend is unreachable", async () => {
     const res = await run(req("GET", "/api/accounts"), {
-      fetchImpl: vi.fn(async () => {
+      fetchImpl: vi.fn<typeof fetch>(async () => {
         throw new TypeError("fetch failed");
-      }) as never,
+      }),
     });
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ kind: "unavailable" });
@@ -527,12 +539,12 @@ describe("error mapping", () => {
   it("times out a hung backend as 503", async () => {
     const res = await run(req("GET", "/api/accounts"), {
       timeoutMs: 20,
-      fetchImpl: vi.fn(
-        (_url: string, init: RequestInit) =>
-          new Promise((_resolve, reject) => {
-            init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      fetchImpl: vi.fn<typeof fetch>(
+        (_url: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(init?.signal?.reason));
           }),
-      ) as never,
+      ),
     });
     expect(res.status).toBe(503);
   });
@@ -546,10 +558,9 @@ describe("error mapping", () => {
 });
 
 const ok = (headers?: Record<string, string>) =>
-  vi.fn(async () => new Response("[]", { status: 200, headers }));
+  vi.fn<typeof fetch>(async () => new Response("[]", { status: 200, headers }));
 
-const sent = (fetchImpl: ReturnType<typeof ok>) =>
-  fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+const sent = (fetchImpl: ReturnType<typeof ok>) => fetchImpl.mock.calls[0];
 
 describe("v1 write conventions and paging (BE-10)", () => {
   it("forwards a valid Idempotency-Key on POST", async () => {
@@ -558,9 +569,7 @@ describe("v1 write conventions and paging (BE-10)", () => {
       req("POST", "/api/accounts", { body: "{}", headers: { "Idempotency-Key": "key-123" } }),
       { fetchImpl },
     );
-    expect((sent(fetchImpl)[1].headers as Record<string, string>)["Idempotency-Key"]).toBe(
-      "key-123",
-    );
+    expect(new Headers(sent(fetchImpl)[1]?.headers).get("Idempotency-Key")).toBe("key-123");
   });
 
   it("refuses an Idempotency-Key on a non-POST or with bad characters", async () => {
@@ -584,7 +593,7 @@ describe("v1 write conventions and paging (BE-10)", () => {
         fetchImpl,
       },
     );
-    expect((sent(fetchImpl)[1].headers as Record<string, string>)["If-Match"]).toBe(etag);
+    expect(new Headers(sent(fetchImpl)[1]?.headers).get("If-Match")).toBe(etag);
 
     for (const request of [
       req("PATCH", `/api/accounts/${UUID}`, { body: "{}", headers: { "If-Match": "*" } }),
@@ -605,7 +614,7 @@ describe("v1 write conventions and paging (BE-10)", () => {
     await run(req("PUT", "/api/snapshots/2026-11", { body, headers: { "If-Match": list } }), {
       fetchImpl,
     });
-    expect((sent(fetchImpl)[1].headers as Record<string, string>)["If-Match"]).toBe(list);
+    expect(new Headers(sent(fetchImpl)[1]?.headers).get("If-Match")).toBe(list);
 
     for (const request of [
       req("PUT", "/api/snapshots/2026-11", { body, headers: { "If-Match": `${a}, *` } }),
@@ -668,9 +677,9 @@ describe("query and path checks", () => {
 
   it("refuses any query string on a write", async () => {
     expect(forwardedQuery(new URLSearchParams("limit=10"), "POST", "/accounts")).toBeNull();
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const res = await run(req("POST", "/api/accounts?limit=10", { body: "{}" }), {
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ kind: "client" });
@@ -690,9 +699,9 @@ describe("query and path checks", () => {
 
 const withEtag = (value: string) =>
   run(req("GET", "/api/accounts"), {
-    fetchImpl: vi.fn(
+    fetchImpl: vi.fn<typeof fetch>(
       async () => new Response("[]", { status: 200, headers: { ETag: value } }),
-    ) as never,
+    ),
   });
 
 describe("response headers", () => {
@@ -711,7 +720,7 @@ describe("response headers", () => {
 
   it("marks a successful body as uncached JSON, with no paging or version header it was not sent", async () => {
     const res = await run(req("GET", "/api/accounts"), {
-      fetchImpl: vi.fn(async () => new Response("[]", { status: 200 })) as never,
+      fetchImpl: vi.fn<typeof fetch>(async () => new Response("[]", { status: 200 })),
     });
     expect(res.headers.get("Content-Type")).toBe("application/json");
     expect(res.headers.get("Cache-Control")).toBe("no-store");
@@ -732,15 +741,14 @@ describe("response headers", () => {
       },
     });
     const res = await run(req("GET", "/api/accounts"), {
-      fetchImpl: vi.fn(async () => new Response(broken, { status: 200 })) as never,
+      fetchImpl: vi.fn<typeof fetch>(async () => new Response(broken, { status: 200 })),
     });
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ kind: "bad-response" });
   });
 });
 
-const sentBody = (fetchImpl: ReturnType<typeof vi.fn>) =>
-  (fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body;
+const sentBody = (fetchImpl: Mock<typeof fetch>) => fetchImpl.mock.calls[0][1]?.body;
 
 const streamed = (parts: Array<string>) =>
   new Request(`${ORIGIN}/api/accounts`, {
@@ -760,13 +768,13 @@ const streamed = (parts: Array<string>) =>
 
 describe("body cap and forwarding", () => {
   it("refuses a body whose declared length is over the cap without reading it", async () => {
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const res = await run(
       req("POST", "/api/accounts", {
         body: "{}",
         headers: { "Content-Length": String(MAX_BODY_BYTES + 1) },
       }),
-      { fetchImpl: fetchImpl as never },
+      { fetchImpl },
     );
     expect(res.status).toBe(413);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -777,7 +785,7 @@ describe("body cap and forwarding", () => {
     const body = JSON.stringify({ p: "x".repeat(MAX_BODY_BYTES - 8) });
     expect(body.length).toBe(MAX_BODY_BYTES);
 
-    const declared = vi.fn(async () => new Response("{}", { status: 200 }));
+    const declared = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
     const one = await run(
       req("POST", "/api/accounts", { body, headers: { "Content-Length": String(body.length) } }),
       { fetchImpl: declared },
@@ -785,14 +793,14 @@ describe("body cap and forwarding", () => {
     expect(one.status).toBe(200);
     expect(sentBody(declared)).toBe(body);
 
-    const streamedFetch = vi.fn(async () => new Response("{}", { status: 200 }));
+    const streamedFetch = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
     const two = await run(streamed([body]), { fetchImpl: streamedFetch });
     expect(two.status).toBe(200);
     expect(sentBody(streamedFetch)).toBe(body);
   });
 
   it("joins a body sent in several pieces in order", async () => {
-    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
     const res = await run(streamed(['{"name":', '"Joint ', 'savings"}']), {
       fetchImpl,
     });
@@ -814,8 +822,11 @@ describe("body cap and forwarding", () => {
   });
 });
 
-const runDefault = (request: Request, fetchImpl = vi.fn(async () => new Response("{}"))) =>
-  handleApiProxy({ request, params: {}, context: {} } as never, {
+const runDefault = (
+  request: Request,
+  fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}")),
+) =>
+  handleApiProxy(loaderArgs(request), {
     fetchImpl,
   });
 
@@ -829,12 +840,12 @@ describe("the default session resolver", () => {
       accessToken: token,
       headers: new Headers({ "Set-Cookie": "wos-session=refreshed; Path=/" }),
     });
-    const fetchImpl = vi.fn(async () => new Response("{}"));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}"));
     const res = await runDefault(req("GET", "/api/accounts"), fetchImpl);
     expect(res.status).toBe(200);
     expect(getAuthSession).toHaveBeenCalledWith(expect.anything(), { ensureSignedIn: false });
-    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    expect((init.headers as Record<string, string>).Authorization).toBe(`Bearer ${token}`);
+    const [, init] = fetchImpl.mock.calls[0];
+    expect(new Headers(init?.headers).get("Authorization")).toBe(`Bearer ${token}`);
     expect(res.headers.getSetCookie()).toEqual(["wos-session=refreshed; Path=/"]);
   });
 
@@ -843,7 +854,7 @@ describe("the default session resolver", () => {
     ["no access token", { user: { id: "user_1" }, accessToken: undefined }],
   ])("401 with %s, without calling the backend", async (_label, auth) => {
     vi.mocked(getAuthSession).mockResolvedValue({ ...auth, headers: undefined });
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const res = await runDefault(req("GET", "/api/accounts"), fetchImpl);
     expect(res.status).toBe(401);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -852,13 +863,13 @@ describe("the default session resolver", () => {
 
 const answer = (status: number, retryAfter?: string) =>
   run(req("GET", "/api/accounts"), {
-    fetchImpl: vi.fn(
+    fetchImpl: vi.fn<typeof fetch>(
       async () =>
         new Response("{}", {
           status,
           headers: retryAfter === undefined ? {} : { "Retry-After": retryAfter },
         }),
-    ) as never,
+    ),
   });
 
 describe("refusal bodies and upstream failures", () => {
@@ -869,8 +880,8 @@ describe("refusal bodies and upstream failures", () => {
       req("PATCH", `/api/accounts/${UUID}`, { body: "{}", headers: { "If-Match": "*" } }),
       req("POST", "/api/accounts", { body: "{}", headers: { "If-Match": etag } }),
     ]) {
-      const fetchImpl = vi.fn();
-      const res = await run(request, { fetchImpl: fetchImpl as never });
+      const fetchImpl = vi.fn<typeof fetch>();
+      const res = await run(request, { fetchImpl });
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ kind: "client" });
       expect(fetchImpl).not.toHaveBeenCalled();
@@ -880,7 +891,7 @@ describe("refusal bodies and upstream failures", () => {
   it("turns any 3xx, including 300, into a server error", async () => {
     for (const status of [300, 302, 500]) {
       const res = await run(req("GET", "/api/accounts"), {
-        fetchImpl: vi.fn(async () => new Response(null, { status })) as never,
+        fetchImpl: vi.fn<typeof fetch>(async () => new Response(null, { status })),
       });
       expect(res.status).toBe(502);
       expect(await res.json()).toEqual({ kind: "server" });
@@ -904,14 +915,14 @@ const withSignal = (signal: AbortSignal) =>
   });
 
 const hanging = (seen: { signal?: AbortSignal }) =>
-  vi.fn(
-    (_url: string, init: RequestInit) =>
+  vi.fn<typeof fetch>(
+    (_url: RequestInfo | URL, init?: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {
-        seen.signal = init.signal ?? undefined;
-        if (init.signal?.aborted) {
-          reject(init.signal.reason);
+        seen.signal = init?.signal ?? undefined;
+        if (init?.signal?.aborted) {
+          reject(init?.signal.reason);
         }
-        init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        init?.signal?.addEventListener("abort", () => reject(init?.signal?.reason));
       }),
   );
 
@@ -922,7 +933,7 @@ describe("cancellation and clean-up", () => {
     const browser = new AbortController();
     browser.abort(new Error("navigated away"));
     const seen: { signal?: AbortSignal } = {};
-    const res = await run(withSignal(browser.signal), { fetchImpl: hanging(seen) as never });
+    const res = await run(withSignal(browser.signal), { fetchImpl: hanging(seen) });
     expect(seen.signal?.aborted).toBe(true);
     expect(res.status).toBe(503);
   });
@@ -930,7 +941,7 @@ describe("cancellation and clean-up", () => {
   it("cancels the backend call when the browser goes mid-request", async () => {
     const browser = new AbortController();
     const seen: { signal?: AbortSignal } = {};
-    const pending = run(withSignal(browser.signal), { fetchImpl: hanging(seen) as never });
+    const pending = run(withSignal(browser.signal), { fetchImpl: hanging(seen) });
     await vi.waitFor(() => expect(seen.signal).toBeDefined());
     expect(seen.signal?.aborted).toBe(false);
     browser.abort(new Error("navigated away"));
@@ -943,10 +954,10 @@ describe("cancellation and clean-up", () => {
     const browser = new AbortController();
     let upstream: AbortSignal | undefined;
     const res = await run(withSignal(browser.signal), {
-      fetchImpl: vi.fn(async (_url: string, init: RequestInit) => {
-        upstream = init.signal ?? undefined;
+      fetchImpl: vi.fn<typeof fetch>(async (_url: RequestInfo | URL, init?: RequestInit) => {
+        upstream = init?.signal ?? undefined;
         return new Response("{}", { status: 200 });
-      }) as never,
+      }),
     });
     expect(res.status).toBe(200);
     expect(vi.getTimerCount()).toBe(0);

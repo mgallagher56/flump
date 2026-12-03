@@ -1,8 +1,8 @@
 import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
 import { SAVED_FIGURES } from "../../copy/offline";
+import { stringProp } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
@@ -64,7 +64,7 @@ describe("SavedFiguresFrame", () => {
 
   it("reads out as one paragraph, with no stray full stop before a comma", async () => {
     await frame({ savedAt: FRAME_NOW - 20_000 });
-    const label = notice().props.accessibilityLabel as string;
+    const label = stringProp(notice(), "accessibilityLabel");
     expect(label).toBe(
       "You are offline. These figures were last updated just now. Changes need a connection.",
     );
@@ -99,9 +99,7 @@ describe("SavedFiguresFrame", () => {
     ["dark", dark],
   ] as const)("uses the info surface, not red, in %s", async (scheme, tokens) => {
     await frame({}, scheme);
-    const box = StyleSheet.flatten(
-      screen.getByTestId("saved-figures-box").props.style,
-    ) as ViewStyle;
+    const box = viewStyle(screen.getByTestId("saved-figures-box").props.style);
     expect(box.backgroundColor).toBe(tokens.colors["status.info.bg"]);
     expect(box.borderColor).toBe(tokens.colors["status.info.border"]);
   });

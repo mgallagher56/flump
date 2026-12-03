@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
 import { allRoutes, successStatusOf } from "./manifest.js";
 import {
   buildOpenApiDocument,
@@ -10,23 +11,31 @@ import {
 } from "./openapi.js";
 import { MONEY_WIRE_DESCRIPTION } from "./primitives.js";
 
-type Doc = {
-  paths: Record<
-    string,
-    Record<
-      string,
-      {
-        operationId: string;
-        requestBody?: unknown;
-        parameters?: Array<{ name: string; in: string }>;
-        security: Array<unknown>;
-      }
-    >
-  >;
-};
+/** The parts of the document these tests read; unknown keys pass through untouched. */
+const docSchema = z.object({
+  paths: z.record(
+    z.string(),
+    z.record(
+      z.string(),
+      z
+        .object({
+          operationId: z.string(),
+          requestBody: z.unknown().optional(),
+          parameters: z.array(z.object({ name: z.string(), in: z.string() }).loose()).optional(),
+          security: z.array(z.unknown()),
+        })
+        .loose(),
+    ),
+  ),
+});
+
+/** A JSON schema node with a `balance` property. */
+const withBalance = <S extends z.ZodType>(balance: S) =>
+  z.object({ properties: z.object({ balance }).loose() }).loose();
 
 describe("OpenAPI document", () => {
-  const doc = buildOpenApiDocument() as unknown as Doc;
+  const raw = buildOpenApiDocument();
+  const doc = docSchema.parse(raw);
 
   it("has one operation per manifest route under /v1", () => {
     const ops = Object.values(doc.paths).flatMap((p) => Object.values(p).map((o) => o.operationId));
@@ -54,20 +63,34 @@ describe("OpenAPI document", () => {
 
   it("matches the checked-in openapi.json (run `bun run openapi:write` to regenerate)", () => {
     const checkedIn = JSON.parse(readFileSync(new URL("../openapi.json", import.meta.url), "utf8"));
-    expect(checkedIn).toEqual(JSON.parse(JSON.stringify(doc)));
+    expect(checkedIn).toEqual(JSON.parse(JSON.stringify(raw)));
   });
 });
 
 describe("OpenAPI status codes, errors, money and deprecation (BE-09)", () => {
-  type Op = {
-    deprecated?: boolean;
-    responses: Record<string, { content?: { "application/json": { schema: any } } }>;
-  };
-  const doc = buildOpenApiDocument() as unknown as {
-    info: { description: string };
-    paths: Record<string, Record<string, Op>>;
-    components: { schemas: Record<string, any> };
-  };
+  const opSchema = z
+    .object({
+      deprecated: z.boolean().optional(),
+      requestBody: z.unknown().optional(),
+      responses: z.record(
+        z.string(),
+        z
+          .object({
+            content: z.object({ "application/json": z.object({ schema: z.unknown() }) }).optional(),
+          })
+          .loose(),
+      ),
+    })
+    .loose();
+  type Op = z.infer<typeof opSchema>;
+  const doc = z
+    .object({
+      info: z.object({ description: z.string() }).loose(),
+      paths: z.record(z.string(), z.record(z.string(), opSchema)),
+      components: z.object({ schemas: z.object({ ErrorResponse: z.unknown() }).loose() }).loose(),
+    })
+    .loose()
+    .parse(buildOpenApiDocument());
   const op = (id: string): Op => {
     const route = allRoutes.find((r) => r.id === id);
     if (!route) {
@@ -126,13 +149,22 @@ describe("OpenAPI status codes, errors, money and deprecation (BE-09)", () => {
 
   it("describes money fields as JSON numbers (D9)", () => {
     const create = allRoutes.find((r) => r.id === "accounts.create");
-    const body = (op("accounts.create") as unknown as { requestBody: any }).requestBody;
+    const body = z
+      .object({
+        content: z.object({
+          "application/json": z.object({ schema: withBalance(z.unknown()) }),
+        }),
+      })
+      .parse(op("accounts.create").requestBody);
     expect(create).toBeDefined();
     expect(body.content["application/json"].schema.properties.balance).toMatchObject({
       type: "number",
       description: MONEY_WIRE_DESCRIPTION,
     });
-    const list = op("accounts.list").responses["200"]?.content?.["application/json"].schema;
+    const list = z
+      .object({ items: withBalance(z.object({ description: z.unknown() }).loose()) })
+      .loose()
+      .parse(op("accounts.list").responses["200"]?.content?.["application/json"].schema);
     expect(list.items.properties.balance.description).toBe(MONEY_WIRE_DESCRIPTION);
     expect(doc.info.description).toContain("decision D9");
   });
@@ -147,7 +179,10 @@ describe("OpenAPI status codes, errors, money and deprecation (BE-09)", () => {
   it("serialises deterministically with sorted keys", () => {
     const text = serializeOpenApiDocument();
     expect(serializeOpenApiDocument()).toBe(text);
-    const parsed = JSON.parse(text) as Record<string, unknown>;
+    const parsed: unknown = JSON.parse(text);
+    if (typeof parsed !== "object" || parsed === null) {
+      throw new Error("expected the serialised document to be a JSON object");
+    }
     expect(Object.keys(parsed)).toEqual(Object.keys(parsed).sort());
     expect(sortKeysDeep({ b: [{ d: 1, c: 2 }], a: 1 })).toEqual({ a: 1, b: [{ c: 2, d: 1 }] });
     expect(JSON.stringify(sortKeysDeep({ b: 1, a: 2 }))).toBe('{"a":2,"b":1}');

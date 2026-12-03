@@ -526,12 +526,16 @@ describe("AccountForm: edit and delete", () => {
     expect(title).toBe("Delete Mortgage?");
     expect(message).toBe("Its balance history will be deleted too. This cannot be undone.");
     expect(buttons?.map((b) => b.text)).toEqual(["Cancel", "Delete Mortgage"]);
-    await act(async () => buttons?.[0]?.onPress?.());
+    await act(async () => {
+      await buttons?.[0]?.onPress?.();
+    });
     expect(posts(api)).toEqual([]);
 
     await press("account-form-delete");
     const again = alert.mock.calls[1]?.[2];
-    await act(async () => again?.[1]?.onPress?.());
+    await act(async () => {
+      await again?.[1]?.onPress?.();
+    });
     await settle();
     expect(posts(api)).toEqual([{ method: "DELETE", path: `/accounts/${id}`, body: undefined }]);
     expect(props.onDeleted).toHaveBeenCalledTimes(1);
@@ -605,7 +609,9 @@ describe("AccountForm left open when the connection drops (E12 S7 follow-up)", (
     await press("account-form-delete");
     const buttons = alert.mock.calls[0]?.[2];
     await act(async () => rerender(wrap(true)));
-    await act(async () => buttons?.[1]?.onPress?.());
+    await act(async () => {
+      await buttons?.[1]?.onPress?.();
+    });
     await settle();
     expect(posts(api)).toEqual([]);
   });

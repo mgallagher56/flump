@@ -153,7 +153,7 @@ describe("saving", () => {
     const store = memoryStore();
     let release: () => void = () => {};
     // The first write waits; while it does, the next successes plan another save.
-    (store.write as jest.Mock).mockImplementationOnce(
+    jest.mocked(store.write).mockImplementationOnce(
       (text: string) =>
         new Promise<void>((resolve) => {
           release = () => {
@@ -344,7 +344,7 @@ describe("restoring", () => {
     const queryClient = testQueryClient();
     let offline = true;
     let answer: (text: string | null) => void = () => {};
-    (store.read as jest.Mock).mockImplementationOnce(
+    jest.mocked(store.read).mockImplementationOnce(
       () =>
         new Promise<string | null>((resolve) => {
           answer = resolve;
@@ -375,7 +375,7 @@ describe("restoring", () => {
     const store = memoryStore();
     store.text = envelope(allSavedAt(NOW - HOUR));
     let answer: (text: string | null) => void = () => {};
-    (store.read as jest.Mock).mockImplementationOnce(
+    jest.mocked(store.read).mockImplementationOnce(
       () =>
         new Promise<string | null>((resolve) => {
           answer = resolve;
@@ -504,7 +504,7 @@ describe("the owner", () => {
     await fetchAll(queryClient, NOW);
     await settle();
     stop();
-    expect((store.write as jest.Mock).mock.calls.at(-1)?.[1]).toBe("owner_hash_a");
+    expect(jest.mocked(store.write).mock.calls.at(-1)?.[1]).toBe("owner_hash_a");
   });
 
   it("with no owner, nothing is saved", async () => {

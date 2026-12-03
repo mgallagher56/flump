@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet } from "react-native";
-import type { StyleProp, ViewStyle } from "react-native";
+import { asElement, stringProp } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { OrbGroup } from "./OrbGroup";
 import { orbGroupStates } from "./OrbGroup.states";
@@ -45,13 +46,8 @@ async function draw(area: OrbArea, scheme: "light" | "dark" = "light") {
 }
 
 const sources = () =>
-  [1, 2, 3].map(
-    (slot) =>
-      (
-        screen.getByTestId(`o-${slot}`, HIDDEN).children[0] as unknown as {
-          props: { source: unknown };
-        }
-      ).props.source,
+  [1, 2, 3].map((slot) =>
+    stringProp(asElement(screen.getByTestId(`o-${slot}`, HIDDEN).children[0]), "source"),
   );
 
 describe("OrbGroup", () => {
@@ -97,16 +93,13 @@ describe("OrbGroup", () => {
       width: 112,
       height: 56,
     });
-    const slot = (n: number) =>
-      StyleSheet.flatten(screen.getByTestId(`o-${n}`, HIDDEN).props.style) as ViewStyle;
+    const slot = (n: number) => viewStyle(screen.getByTestId(`o-${n}`, HIDDEN).props.style);
     expect(slot(1)).toMatchObject({ width: 48, height: 48, borderRadius: 24, right: 22, top: 0 });
     expect(slot(2)).toMatchObject({ width: 24, height: 24, right: 0, top: 30 });
     expect(slot(3)).toMatchObject({ width: 16, height: 16, right: 80, top: 34 });
     expect(slot(1).overflow).toBe("hidden");
-    const image = screen.getByTestId("o-1", HIDDEN).children[0] as unknown as {
-      props: { style: StyleProp<ViewStyle> };
-    };
-    const picture = StyleSheet.flatten(image.props.style) as ViewStyle;
+    const image = asElement(screen.getByTestId("o-1", HIDDEN).children[0]);
+    const picture = viewStyle(image?.props.style);
     expect(picture.width).toBeCloseTo(67.2, 6);
     expect(picture.left).toBeCloseTo(-9.6, 6);
   });

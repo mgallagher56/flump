@@ -55,10 +55,15 @@ describe("McpPatGuard", () => {
       const { guard } = guardWith({ ok: false, status, body, ...(headers && { headers }) });
       const req: { mcpToken?: unknown } = {};
       const setHeader = vi.fn();
-      const err = await guard.canActivate(contextFor(req, { setHeader })).catch((error) => error);
+      const err: unknown = await guard
+        .canActivate(contextFor(req, { setHeader }))
+        .catch((error: unknown) => error);
       expect(err).toBeInstanceOf(HttpException);
-      expect((err as HttpException).getStatus()).toBe(status);
-      const response = (err as HttpException).getResponse() as { error?: string; message: string };
+      if (!(err instanceof HttpException)) {
+        throw new Error("expected a HttpException");
+      }
+      expect(err.getStatus()).toBe(status);
+      const response = err.getResponse() as { error?: string; message: string };
       expect(response.message).toBe(body.message);
       // 401 and 429 take the API's own code for the status; named refusals keep theirs.
       expect(response.error).toBe(code);

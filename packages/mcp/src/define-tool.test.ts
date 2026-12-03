@@ -3,9 +3,11 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
+import type { McpScope } from "./auth/scopes.js";
 import { requirementFor } from "./auth/scopes.js";
 import { defineFlumpTool } from "./define-tool.js";
 import type { FlumpToolDefinition } from "./define-tool.js";
+import { envelopeSchema } from "./envelope.js";
 import { FlumpToolError } from "./errors.js";
 import type { FlumpErrorCode, FlumpToolErrorInit } from "./errors.js";
 import { FLUMP_TOOLS } from "./server.js";
@@ -17,7 +19,13 @@ import type { McpAuditEvent, McpServerContext } from "./types.js";
 // Reuses a real TOOL_SCOPES name (READ requirement) so the fail-closed lookup passes.
 const NAME = "get_budget_summary";
 
+/** The arguments a client passes to `callTool`. */
+type ToolArguments = NonNullable<Parameters<Client["callTool"]>[0]["arguments"]>;
+
 type Def = FlumpToolDefinition<{ n: z.ZodNumber }, z.ZodObject<{ items: z.ZodArray<z.ZodString> }>>;
+
+/** The envelope around the test tool's `{ items }` result, as the server validates it. */
+const itemsEnvelope = envelopeSchema(z.object({ items: z.array(z.string()) }));
 
 function def(overrides: Partial<Def> = {}): Def {
   return {
@@ -33,12 +41,12 @@ function def(overrides: Partial<Def> = {}): Def {
 
 async function connect(
   definition: Def,
-  opts: { scopes?: Array<string>; ctx?: Partial<McpServerContext> } = {},
+  opts: { scopes?: Array<McpScope>; ctx?: Partial<McpServerContext> } = {},
 ) {
   const server = new McpServer({ name: "t", version: "0" });
-  const scopes = opts.scopes ?? ["mcp:read:anonymized"];
+  const scopes: Array<McpScope> = opts.scopes ?? ["mcp:read:anonymized"];
   const ctx: McpServerContext = {
-    token: { userId: "u", scopes: scopes as never, anonymizeInstitutions: true, type: "pat" },
+    token: { userId: "u", scopes, anonymizeInstitutions: true, type: "pat" },
     dataProvider: createFakeProvider(emptyUser),
     ...opts.ctx,
   };
@@ -46,7 +54,7 @@ async function connect(
   const client = new Client({ name: "c", version: "0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(b), client.connect(a)]);
-  const call = (args: Record<string, unknown>) => client.callTool({ name: NAME, arguments: args });
+  const call = (args: ToolArguments) => client.callTool({ name: NAME, arguments: args });
   return { client, server, registered, call };
 }
 
@@ -68,7 +76,7 @@ describe("defineFlumpTool envelope", () => {
   it("returns structuredContent and a compact text copy of the same envelope", async () => {
     const { call } = await connect(def());
     const res = await call({ n: 2 });
-    const sc = res.structuredContent as Record<string, unknown>;
+    const sc = res.structuredContent;
     expect(sc).toMatchObject({
       schemaVersion: "2.0",
       currency: "GBP",
@@ -119,7 +127,7 @@ describe("defineFlumpTool envelope", () => {
         }),
       }),
     );
-    const sc = (await call({ n: 0 })).structuredContent as Record<string, unknown>;
+    const sc = (await call({ n: 0 })).structuredContent;
     expect(sc).toMatchObject({
       taxYear: "2026/27",
       assumptions: [{ field: "x", value: 5, source: "agent_supplied" }],
@@ -134,11 +142,7 @@ describe("defineFlumpTool size budget", () => {
   it("halves the largest array until it fits and flags truncation", async () => {
     const { call } = await connect(def({ maxTokens: 100 }));
     const res = await call({ n: 500 });
-    const sc = res.structuredContent as {
-      truncated: boolean;
-      notice: string;
-      result: { items: Array<string> };
-    };
+    const sc = itemsEnvelope.parse(res.structuredContent);
     expect(sc.truncated).toBe(true);
     expect(sc.notice).toContain("shortened");
     expect(sc.result.items.length).toBeGreaterThan(0);
@@ -148,7 +152,7 @@ describe("defineFlumpTool size budget", () => {
 
   it("does not truncate within budget", async () => {
     const { call } = await connect(def({ maxTokens: 100 }));
-    const sc = (await call({ n: 3 })).structuredContent as { truncated: boolean };
+    const sc = itemsEnvelope.parse((await call({ n: 3 })).structuredContent);
     expect(sc.truncated).toBe(false);
   });
 
@@ -176,10 +180,7 @@ describe("defineFlumpTool truncation edge cases", () => {
         }),
       }),
     );
-    const sc = (await call({ n: 0 })).structuredContent as {
-      truncated: boolean;
-      nextCursor: unknown;
-    };
+    const sc = itemsEnvelope.parse((await call({ n: 0 })).structuredContent);
     expect(sc.truncated).toBe(true);
     expect(sc.nextCursor).toBeNull();
   });
@@ -188,7 +189,7 @@ describe("defineFlumpTool truncation edge cases", () => {
     const { call } = await connect(
       def({ handler: () => ({ result: { items: ["a"] }, nextCursor: "abc" }) }),
     );
-    const sc = (await call({ n: 0 })).structuredContent as { nextCursor: unknown };
+    const sc = itemsEnvelope.parse((await call({ n: 0 })).structuredContent);
     expect(sc.nextCursor).toBe("abc");
   });
 
@@ -336,7 +337,9 @@ describe("defineFlumpTool error contract", () => {
     expect(body).toBe(
       `MCP error -32602: Input validation error: Invalid arguments for tool ${NAME}: Too small: expected number to be >=0 at n`,
     );
-    expect(() => JSON.parse(body)).toThrow();
+    expect(() => {
+      JSON.parse(body);
+    }).toThrow();
     expect(res.structuredContent).toBeUndefined();
   });
 
@@ -514,7 +517,7 @@ describe("defineFlumpTool error and audit details", () => {
     const ctx: McpServerContext = {
       token: {
         userId: "u",
-        scopes: ["mcp:read:anonymized"] as never,
+        scopes: ["mcp:read:anonymized"],
         anonymizeInstitutions: true,
         type: "pat",
       },

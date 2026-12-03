@@ -26,7 +26,9 @@ import type { FinancialPicture, NetWorthBasis } from "@flump/finance-engine";
 import { PERSONAS } from "@flump/finance-engine/testing";
 import type { PersonaFixture, PersonaName } from "@flump/finance-engine/testing";
 import { cleanup, render } from "@testing-library/react";
+import type { ReactNode } from "react";
 import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const loaderState = vi.hoisted(() => ({ data: null as unknown }));
@@ -65,11 +67,11 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => {
 });
 
 vi.mock("recharts", async () => {
-  const actual = await vi.importActual<Record<string, unknown>>("recharts");
+  const actual = await vi.importActual<typeof import("recharts")>("recharts");
   return {
     ...actual,
-    ResponsiveContainer: ({ children }: { children: unknown }) => (
-      <div style={{ width: 500, height: 300 }}>{children as never}</div>
+    ResponsiveContainer: ({ children }: { children: ReactNode }) => (
+      <div style={{ width: 500, height: 300 }}>{children}</div>
     ),
   };
 });
@@ -103,15 +105,19 @@ const ALL_BASES: Array<NetWorthBasis> = [
 
 type CaseName = PersonaName | "noIncomeRows";
 
-/** The nine personas, plus one budget with essentials but no income row (suggested-rows shape). */
-const CASES = {
-  ...Object.fromEntries(Object.entries(PERSONAS).map(([k, v]) => [k, v.fixture])),
-  noIncomeRows: {
-    ...PERSONAS.sam.fixture,
-    budget: PERSONAS.sam.fixture.budget.filter((b) => !b.isIncome),
-  },
-} as Record<CaseName, PersonaFixture>;
-const NAMES = Object.keys(CASES) as Array<CaseName>;
+const isPersonaName = (key: string): key is PersonaName => key in PERSONAS;
+/** The persona names, in fixture order. */
+const PERSONA_NAMES = Object.keys(PERSONAS).filter(isPersonaName);
+
+/** One budget with essentials but no income row (suggested-rows shape). */
+const NO_INCOME_ROWS: PersonaFixture = {
+  ...PERSONAS.sam.fixture,
+  budget: PERSONAS.sam.fixture.budget.filter((b) => !b.isIncome),
+};
+/** The nine personas, plus the no-income-row budget. */
+const NAMES: Array<CaseName> = [...PERSONA_NAMES, "noIncomeRows"];
+const fixtureFor = (name: CaseName): PersonaFixture =>
+  name === "noIncomeRows" ? NO_INCOME_ROWS : PERSONAS[name].fixture;
 
 /** The persona's rows as the backend returns them to a loader. */
 function workspace(fixture: PersonaFixture) {
@@ -135,24 +141,32 @@ function workspace(fixture: PersonaFixture) {
       updatedAt: "2026-01-01",
     })),
     taxRecords: fixture.taxRecords,
+    bankConnections: [],
   };
 }
 
-const args = (path = "/") =>
-  ({
-    request: new Request(`http://localhost${path}`),
-    params: {},
-    context: {},
-  }) as LoaderFunctionArgs;
+const args = (path = "/"): LoaderFunctionArgs => ({
+  request: new Request(`http://localhost${path}`),
+  url: new URL(`http://localhost${path}`),
+  pattern: "/",
+  params: {},
+  context: new RouterContextProvider(),
+});
 
-async function payload(result: unknown): Promise<any> {
+/** A loader's plain answer; throws when it answered with a Response (a redirect) instead. */
+function plainOf<T>(result: T | Response): T {
   if (result instanceof Response) {
-    return result.json();
-  }
-  if (result && typeof result === "object" && "data" in result && "init" in result) {
-    return (result as { data: unknown }).data;
+    throw new Error(`expected data, got a ${result.status} Response`);
   }
   return result;
+}
+
+/** The data of a loader's `data(...)` answer; throws when it answered with a Response instead. */
+function dataOf<D>(result: { data: D; init: ResponseInit | null } | Response): D {
+  if (result instanceof Response) {
+    throw new Error(`expected data, got a ${result.status} Response`);
+  }
+  return result.data;
 }
 
 /** The picture's value for each data-figure key, or null when the figure is unknown. */
@@ -247,7 +261,7 @@ const ltvText = (percent: number) =>
   );
 
 describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
-  const fixture = CASES[name];
+  const fixture = fixtureFor(name);
   // Built through the shared row mapper from the rows the loaders get, so a mapping bug shows up.
   const rows = workspace(fixture);
   const picture = buildFinancialPicture(
@@ -271,12 +285,12 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
   });
 
   beforeEach(() => {
-    vi.mocked(loadWorkspaceSnapshot).mockResolvedValue(workspace(fixture) as never);
-    vi.mocked(loadWorkspacePicture).mockResolvedValue({ ...workspace(fixture), picture } as never);
+    vi.mocked(loadWorkspaceSnapshot).mockResolvedValue(workspace(fixture));
+    vi.mocked(loadWorkspacePicture).mockResolvedValue({ ...workspace(fixture), picture });
   });
 
   it("dashboard loader returns the picture's figures", async () => {
-    const data = await payload(await dashboardLoader(args()));
+    const data = plainOf(await dashboardLoader(args()));
     expect(data.accountsData.netWorth).toBe(expected.netWorth);
     expect(data.accountsData.liquidCash).toBe(expected.liquidCash);
     expect(data.budgetData.safeToSpendWeekly).toBe(expected["safeToSpend.weekly"]);
@@ -294,7 +308,7 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
   });
 
   it("debt loader returns the picture's figures", async () => {
-    const data = await payload(await debtLoader(args("/app/debt")));
+    const data = dataOf(await debtLoader(args("/app/debt")));
     expect(data.debtInputs.totalDebt).toBe(expected["debt.total"]);
     expect(data.debtInputs.liquidSavings).toBe(expected.liquidCash);
     const totals = isFigureKnown(picture.budget) ? picture.budget.value : null;
@@ -305,7 +319,7 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
     if (expected["debt.total"] === 0) {
       return;
     }
-    loaderState.data = await payload(await debtLoader(args("/app/debt")));
+    loaderState.data = dataOf(await debtLoader(args("/app/debt")));
     const page = render(<DebtContainer />);
     const readings = collect(page.container, "debt page").filter((r) => r.key === "debt.total");
     expect(readings.length).toBeGreaterThan(0);
@@ -318,7 +332,7 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
   it("every rendered figure on the dashboard and Budget page equals the picture", async () => {
     const readings: Array<Reading> = [];
 
-    const dashboard = await payload(await dashboardLoader(args()));
+    const dashboard = plainOf(await dashboardLoader(args()));
     const home = render(
       <HomeDashboard
         {...dashboard}
@@ -379,7 +393,7 @@ describe.each(NAMES)("persona %s: one figure, every surface", (name) => {
   });
 
   it("dashboard loader: net worth with the home estimate, take-home and estimated tax due", async () => {
-    const data = await payload(await dashboardLoader(args()));
+    const data = plainOf(await dashboardLoader(args()));
     expect(data.accountsData.homeEstimate).toBe(picture.netWorth.homeEstimate);
     expect(data.accountsData.totalAssets).toBe(picture.netWorth.totalAssets);
     expect(data.budgetData.takeHomeMonthly).toBe(
@@ -606,9 +620,7 @@ describe.each(BALANCE_CASES)(
  * equals the picture's figure, for every persona. The choices travel as profile fields, so the
  * loaders must read them from the saved profile, not a default.
  */
-const BASIS_CASES = (Object.keys(PERSONAS) as Array<PersonaName>).flatMap((name) =>
-  ALL_BASES.map((basis) => ({ name, basis })),
-);
+const BASIS_CASES = PERSONA_NAMES.flatMap((name) => ALL_BASES.map((basis) => ({ name, basis })));
 
 describe.each(BASIS_CASES)(
   "persona $name, $basis: net worth under the choice",
@@ -636,8 +648,8 @@ describe.each(BASIS_CASES)(
     const leftOut = resolveNetWorthScope(fixture.accounts, basis).leftOut;
 
     beforeEach(() => {
-      vi.mocked(loadWorkspaceSnapshot).mockResolvedValue(rows as never);
-      vi.mocked(loadWorkspacePicture).mockResolvedValue({ ...rows, picture } as never);
+      vi.mocked(loadWorkspaceSnapshot).mockResolvedValue(rows);
+      vi.mocked(loadWorkspacePicture).mockResolvedValue({ ...rows, picture });
     });
 
     it("the picture is computed under the saved choice", () => {
@@ -646,7 +658,7 @@ describe.each(BASIS_CASES)(
     });
 
     it("the dashboard hero shows the picture's net worth, with the line only when something is left out", async () => {
-      const data = await payload(await dashboardLoader(args()));
+      const data = plainOf(await dashboardLoader(args()));
       expect(data.accountsData.netWorth).toBe(netWorth);
       expect(data.accountsData.leftOut).toEqual(leftOut);
       const home = render(
@@ -715,7 +727,7 @@ describe.each(BASIS_CASES)(
     });
 
     it("the history loader passes the choice and the latest point equals the picture", async () => {
-      const data = await payload(await historyLoader(args("/app/accounts/history")));
+      const data = dataOf(await historyLoader(args("/app/accounts/history")));
       expect(data.basis).toEqual(basis);
       // Last month recorded at other values, so the series has a current-month point to check.
       const current = londonMonth();

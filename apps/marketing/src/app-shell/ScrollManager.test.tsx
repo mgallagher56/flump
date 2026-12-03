@@ -3,6 +3,14 @@ import { MemoryRouter, NavigationType, Route, Routes, useNavigate } from "react-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { applyScroll, positionKey, SCROLL_STORAGE_KEY, ScrollManager } from "./ScrollManager";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 let scrollTo: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
@@ -42,7 +50,7 @@ describe("applyScroll", () => {
 
   it("scrolls a link's anchor into view instead of going to the top", () => {
     document.body.innerHTML = '<section id="beta"></section>';
-    const target = document.getElementById("beta") as HTMLElement;
+    const target = htmlElement(document.getElementById("beta"));
     target.scrollIntoView = vi.fn();
     applyScroll({ key: "c", pathname: "/", search: "", hash: "#beta" }, NavigationType.Push, {});
     expect(target.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
@@ -145,7 +153,7 @@ describe("positionKey", () => {
 
   it("an anchor wins over a saved offset on back or forward", () => {
     document.body.innerHTML = '<section id="main"></section>';
-    const target = document.getElementById("main") as HTMLElement;
+    const target = htmlElement(document.getElementById("main"));
     target.scrollIntoView = vi.fn();
     applyScroll(
       { key: "default", pathname: "/pricing", search: "", hash: "#main" },

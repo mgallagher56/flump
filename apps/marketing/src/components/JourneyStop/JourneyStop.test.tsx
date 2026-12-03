@@ -9,6 +9,14 @@ import { JourneyStop } from "./JourneyStop";
 import { JOURNEY_STOPS } from "./journeyStops";
 import type { JourneyStopCopy } from "./journeyStops";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 type Setup = Parameters<typeof useGsapMoment>[1];
 const moment = vi.hoisted(() => ({ setup: undefined as unknown, deps: undefined as unknown }));
 vi.mock("../../motion/useGsapMoment", () => ({
@@ -79,7 +87,7 @@ const runSetup = (
   beforeSetup?: (parts: { root: HTMLElement; prev: HTMLElement; next: HTMLElement }) => void,
 ) => {
   const { container } = render(tree(index, live));
-  const root = container.querySelector("section") as HTMLElement;
+  const root = htmlElement(container.querySelector("section"));
   // Stand-ins for the stops either side, as the journey renders them.
   const prev = document.createElement("section");
   const next = document.createElement("section");
@@ -300,7 +308,7 @@ describe("JourneyStop", () => {
     });
     // No GSAP setup is run here: the trim must not wait for the stop's motion.
     const { container, rerender, unmount } = render(tree(5, true));
-    const root = container.querySelector("section") as HTMLElement;
+    const root = htmlElement(container.querySelector("section"));
     // 1000 − 600 = 400 empty, less 56 kept = 344
     expect(root.style.marginBottom).toBe("-344px");
     // Not live (paused, reduced motion): the plain list keeps its own foot.
@@ -319,9 +327,9 @@ describe("JourneyStop", () => {
       const bottom = this.hasAttribute("data-stop-frame") ? 1000 : 960;
       return { top: 0, bottom } as DOMRect;
     });
-    const fourth = render(tree(4, true)).container.querySelector("section") as HTMLElement;
+    const fourth = htmlElement(render(tree(4, true)).container.querySelector("section"));
     expect(fourth.style.marginBottom).toBe("");
-    const lastStop = render(tree(5, true)).container.querySelector("section") as HTMLElement;
+    const lastStop = htmlElement(render(tree(5, true)).container.querySelector("section"));
     expect(lastStop.style.marginBottom).toBe("0px");
   });
 });
@@ -344,7 +352,7 @@ describe("JourneyStop with ?stops=scroll", () => {
         />
       </MemoryRouter>,
     );
-    const root = container.querySelector("section") as HTMLElement;
+    const root = htmlElement(container.querySelector("section"));
     const fake = fakeKit();
     const cleanup = (moment.setup as Setup)(fake.kit, root);
     return { ...fake, root, cleanup };

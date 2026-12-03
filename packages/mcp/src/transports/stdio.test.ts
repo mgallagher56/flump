@@ -3,7 +3,9 @@ import { buildFlumpAiContextPack } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { McpScope } from "../auth/scopes.js";
 import { shortId, shortIdKey } from "../short-ids.js";
 import { connectTestClient, TEST_TOKEN } from "../testing/client.js";
 import {
@@ -108,7 +110,7 @@ const json = (body: unknown, status = 200) =>
 /** Runs the server against `body` and returns a connected client. */
 const connectClient = async (body: unknown) => {
   const client = new Client({ name: "stdio-test", version: "0.0.0" });
-  const fetchImpl = vi.fn(async () => json(body));
+  const fetchImpl = vi.fn<typeof fetch>(async () => json(body));
   const clock = { now: 1_000_000 };
   await runStdio(
     { FLUMP_PAT: PAT },
@@ -124,9 +126,11 @@ const connectClient = async (body: unknown) => {
   return { client, fetchImpl, clock };
 };
 
-const textOf = (result: unknown) =>
-  ((result as { content?: Array<{ text?: string }> }).content ?? [])
-    .map((block) => block.text ?? "")
+type ToolCallResult = Awaited<ReturnType<Client["callTool"]>>;
+
+const textOf = (result: ToolCallResult) =>
+  CallToolResultSchema.parse(result)
+    .content.map((block) => (block.type === "text" ? block.text : ""))
     .join("\n");
 
 const names = async (body: unknown) => {
@@ -151,10 +155,8 @@ const figures = async (call: (name: string) => Promise<unknown>) => {
 
 describe("runStdio", () => {
   it("rejects a missing FLUMP_PAT without calling the API", async () => {
-    const fetchImpl = vi.fn();
-    await expect(runStdio({}, fetchImpl as unknown as typeof fetch)).rejects.toThrow(
-      PatRejectedError,
-    );
+    const fetchImpl = vi.fn<typeof fetch>();
+    await expect(runStdio({}, fetchImpl)).rejects.toThrow(PatRejectedError);
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(PAT_REJECTED_MESSAGE).toBe(
       "Personal access token rejected. Create a new one in Flump under AI connections.",
@@ -163,45 +165,47 @@ describe("runStdio", () => {
 
   for (const status of [401, 403, 404, 500]) {
     it(`rejects a ${status} response and connects nothing`, async () => {
-      const fetchImpl = vi.fn(async () => json({}, status));
+      const fetchImpl = vi.fn<typeof fetch>(async () => json({}, status));
       const connect = vi.fn();
-      await expect(
-        runStdio({ FLUMP_PAT: PAT }, fetchImpl as unknown as typeof fetch, connect),
-      ).rejects.toThrow(PatRejectedError);
+      await expect(runStdio({ FLUMP_PAT: PAT }, fetchImpl, connect)).rejects.toThrow(
+        PatRejectedError,
+      );
       expect(connect).not.toHaveBeenCalled();
     });
   }
 
   it("rejects when the API is unreachable", async () => {
-    const fetchImpl = vi.fn(async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => {
       throw new Error("ECONNREFUSED");
     });
     const connect = vi.fn();
-    await expect(
-      runStdio({ FLUMP_PAT: PAT }, fetchImpl as unknown as typeof fetch, connect),
-    ).rejects.toThrow(/Could not reach Flump API at/);
+    await expect(runStdio({ FLUMP_PAT: PAT }, fetchImpl, connect)).rejects.toThrow(
+      /Could not reach Flump API at/,
+    );
     expect(connect).not.toHaveBeenCalled();
   });
 
   it("keeps the transport failure as the cause of an unreachable or off-contract API", async () => {
-    const unreachable = vi.fn(async () => {
+    const unreachable = vi.fn<typeof fetch>(async () => {
       throw new Error("ECONNREFUSED");
     });
-    await expect(
-      runStdio({ FLUMP_PAT: PAT }, unreachable as unknown as typeof fetch, vi.fn()),
-    ).rejects.toMatchObject({ cause: expect.objectContaining({ kind: "unavailable" }) });
-    const offContract = vi.fn(async () => new Response("<html>oops</html>", { status: 200 }));
-    await expect(
-      runStdio({ FLUMP_PAT: PAT }, offContract as unknown as typeof fetch, vi.fn()),
-    ).rejects.toMatchObject({ cause: expect.objectContaining({ kind: "bad-response" }) });
+    await expect(runStdio({ FLUMP_PAT: PAT }, unreachable, vi.fn())).rejects.toMatchObject({
+      cause: expect.objectContaining({ kind: "unavailable" }),
+    });
+    const offContract = vi.fn<typeof fetch>(
+      async () => new Response("<html>oops</html>", { status: 200 }),
+    );
+    await expect(runStdio({ FLUMP_PAT: PAT }, offContract, vi.fn())).rejects.toMatchObject({
+      cause: expect.objectContaining({ kind: "bad-response" }),
+    });
   });
 
   it("sends the PAT as a bearer token and connects on 2xx", async () => {
-    const fetchImpl = vi.fn(async (_url: string, _init?: RequestInit) => json(okInput));
+    const fetchImpl = vi.fn<typeof fetch>(async () => json(okInput));
     const connect = vi.fn();
     await runStdio(
       { FLUMP_PAT: PAT, FLUMP_API_URL: "https://api.example.test" },
-      fetchImpl as unknown as typeof fetch,
+      fetchImpl,
       connect,
     );
     expect(fetchImpl).toHaveBeenCalledWith(
@@ -214,23 +218,25 @@ describe("runStdio", () => {
   });
 
   it("rejects on timeout, passes an abort signal and never connects", async () => {
-    const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
+    const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => {
       expect(init?.signal).toBeInstanceOf(AbortSignal);
       throw new DOMException("The operation timed out", "TimeoutError");
     });
     const connect = vi.fn();
-    await expect(
-      runStdio({ FLUMP_PAT: PAT }, fetchImpl as unknown as typeof fetch, connect),
-    ).rejects.toThrow(/Could not reach Flump API/);
+    await expect(runStdio({ FLUMP_PAT: PAT }, fetchImpl, connect)).rejects.toThrow(
+      /Could not reach Flump API/,
+    );
     expect(connect).not.toHaveBeenCalled();
   });
 
   it("rejects a 200 response with a non-JSON body", async () => {
-    const fetchImpl = vi.fn(async () => new Response("<html>oops</html>", { status: 200 }));
+    const fetchImpl = vi.fn<typeof fetch>(
+      async () => new Response("<html>oops</html>", { status: 200 }),
+    );
     const connect = vi.fn();
-    await expect(
-      runStdio({ FLUMP_PAT: PAT }, fetchImpl as unknown as typeof fetch, connect),
-    ).rejects.toThrow(/does not match the contract/);
+    await expect(runStdio({ FLUMP_PAT: PAT }, fetchImpl, connect)).rejects.toThrow(
+      /does not match the contract/,
+    );
     expect(connect).not.toHaveBeenCalled();
   });
 
@@ -362,16 +368,21 @@ describe("runStdio", () => {
       async () => json({ baseline: {} }),
     ];
     for (const fetchImpl of failures) {
-      const err = await runStdio({ FLUMP_PAT: PAT }, fetchImpl, vi.fn()).catch((error) => error);
+      const err: unknown = await runStdio({ FLUMP_PAT: PAT }, fetchImpl, vi.fn()).catch(
+        (error: unknown) => error,
+      );
       expect(err).toBeInstanceOf(Error);
-      expect(String(err.message)).not.toContain(PAT);
+      expect(String(err instanceof Error ? err.message : undefined)).not.toContain(PAT);
     }
   });
 
   it("gives the same net worth and retirement figures through the wire as directly", async () => {
     const PENSION_ID = "6f1c6a4e-5b0e-4a63-9d0a-3f2f2a9d1c21";
     const JOINT_ID = "6f1c6a4e-5b0e-4a63-9d0a-3f2f2a9d1c22";
-    const token = { id: TOKEN_ID, scopes: ["mcp:read:full", "mcp:simulate"] };
+    const token = {
+      id: TOKEN_ID,
+      scopes: ["mcp:read:full", "mcp:simulate"] satisfies Array<McpScope>,
+    };
     // Age 60 this year, whatever year the test runs in.
     const birthYear = new Date().getUTCFullYear() - 60;
     const wireInput = {
@@ -414,7 +425,7 @@ describe("runStdio", () => {
 
     const local = await connectClient(body);
     const direct = await connectTestClient(wireInput as BuildContextPackInput, {
-      token: { ...TEST_TOKEN, scopes: token.scopes as never, anonymizeInstitutions: false },
+      token: { ...TEST_TOKEN, scopes: token.scopes, anonymizeInstitutions: false },
     });
     const viaWire = await figures(async (name) =>
       JSON.parse(textOf(await local.client.callTool({ name, arguments: {} }))),
@@ -453,7 +464,9 @@ const connectWith = async (
 
 const listText = async (client: Client) => {
   const result = await client.callTool({ name: "list_accounts", arguments: {} });
-  return ((result.content ?? []) as Array<{ text?: string }>).map((b) => b.text ?? "").join("");
+  return CallToolResultSchema.parse(result)
+    .content.map((b) => (b.type === "text" ? b.text : ""))
+    .join("");
 };
 
 describe("runStdio details", () => {
@@ -462,25 +475,23 @@ describe("runStdio details", () => {
   });
 
   it("calls the local API by default", async () => {
-    const fetchImpl = vi.fn(async (_url: string) => json(okInput));
-    await runStdio({ FLUMP_PAT: PAT }, fetchImpl as unknown as typeof fetch, vi.fn());
+    const fetchImpl = vi.fn<typeof fetch>(async () => json(okInput));
+    await runStdio({ FLUMP_PAT: PAT }, fetchImpl, vi.fn());
     expect(fetchImpl.mock.calls[0]?.[0]).toBe("http://localhost:4000/v1/mcp/input");
   });
 
   it("names the request id when the API's answer does not match the contract", async () => {
-    const fetchImpl = vi.fn(
+    const fetchImpl = vi.fn<typeof fetch>(
       async () =>
         new Response(JSON.stringify({ baseline: {} }), {
           status: 200,
           headers: { "content-type": "application/json", "x-request-id": "req-42" },
         }),
     );
-    const err = await runStdio(
-      { FLUMP_PAT: PAT },
-      fetchImpl as unknown as typeof fetch,
-      vi.fn(),
-    ).catch((error) => error);
-    expect(err.message).toContain("req-42");
+    const err: unknown = await runStdio({ FLUMP_PAT: PAT }, fetchImpl, vi.fn()).catch(
+      (error: unknown) => error,
+    );
+    expect(err).toMatchObject({ message: expect.stringContaining("req-42") });
   });
 
   it("keys short ids on the token id, as the remote server does", async () => {
@@ -507,7 +518,7 @@ describe("runStdio details", () => {
       secondStarted = resolve;
     });
     let calls = 0;
-    const fetchImpl = vi.fn(async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => {
       calls++;
       if (calls === 2) {
         secondStarted();

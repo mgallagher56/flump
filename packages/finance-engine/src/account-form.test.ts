@@ -19,7 +19,7 @@ import {
   resolveSharePercent,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "./account-form.js";
-import type { AccountFormState } from "./account-form.js";
+import type { AccountFieldSet, AccountFormState } from "./account-form.js";
 
 /** An add form of this type with these fields typed. */
 const form = (fields: Partial<AccountFormState> = {}): AccountFormState => ({
@@ -822,7 +822,7 @@ describe("the field set of every type (each label as web shows it)", () => {
     studentLoanPlan: false,
   };
   const kindOf = (label: string) => expect.objectContaining({ label });
-  const cases: Array<[string, Record<string, unknown>]> = [
+  const cases: Array<[string, Omit<AccountFieldSet, "joint">]> = [
     ["Current", none],
     [
       "Saving",

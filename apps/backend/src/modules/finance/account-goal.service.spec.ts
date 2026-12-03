@@ -17,6 +17,9 @@ const makeGoalRow = (overrides: Partial<AccountGoal> = {}): AccountGoal => ({
   ...overrides,
 });
 
+/** The transaction manager surface the service's transactions use. */
+type TxManager = { getRepository: (entity: unknown) => object };
+
 describe("AccountGoalService", () => {
   it("converts targetAmount 0 to 0 rather than null", () => {
     const dto = toPublicGoal(makeGoalRow({ targetAmount: 0 }));
@@ -76,7 +79,7 @@ describe("AccountGoalService", () => {
     const txGoalRepo = { findOne: vi.fn().mockResolvedValue(null) };
     const goalRepo = {
       manager: {
-        transaction: vi.fn(async (cb) =>
+        transaction: vi.fn(async <R>(cb: (em: TxManager) => Promise<R>): Promise<R> =>
           cb({
             getRepository: (e: unknown) => (e === Account ? txAccountRepo : txGoalRepo),
           }),
@@ -96,12 +99,12 @@ describe("AccountGoalService", () => {
     const txAccountRepo = { findOne: vi.fn().mockResolvedValue({ id: "a-1" }) };
     const txGoalRepo = {
       findOne: vi.fn().mockResolvedValue(null),
-      create: vi.fn((data) => data),
+      create: vi.fn((data: Partial<AccountGoal>) => data),
       save: vi.fn().mockResolvedValue(saved),
     };
     const goalRepo = {
       manager: {
-        transaction: vi.fn(async (cb) =>
+        transaction: vi.fn(async <R>(cb: (em: TxManager) => Promise<R>): Promise<R> =>
           cb({
             getRepository: (e: unknown) => (e === Account ? txAccountRepo : txGoalRepo),
           }),

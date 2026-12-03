@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import { PortfolioSnapshot } from "../../portfolio.js";
+import type { RawAccount } from "../../portfolio.js";
 import { selectConsumerDebtTotal } from "./portfolio-totals.js";
 
-const snap = (accounts: Array<Record<string, unknown>>) => new PortfolioSnapshot(accounts, []);
+const snap = (accounts: Array<RawAccount>) => new PortfolioSnapshot(accounts, []);
 const CARD = { id: "card", name: "Card", type: "Credit Card", balance: 1800 };
 
 describe("selectConsumerDebtTotal", () => {

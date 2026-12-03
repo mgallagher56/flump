@@ -2,6 +2,7 @@
 import type { ContractSchema } from "@flump/api-client";
 import { DeleteBudgetEntryResponse } from "@flump/api-contract";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 import { apiConfig } from "~/config.server";
 import { runWithRequestId } from "~/security/request-id.server";
 import { backendFetch, backendFetchAll } from "./backend-client.server";
@@ -17,19 +18,22 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const rejection = async (p: Promise<unknown>) => {
   try {
     await p;
-  } catch (error) {
-    return error as BackendError;
+  } catch (error: unknown) {
+    if (error instanceof BackendError) {
+      return error;
+    }
+    throw error;
   }
   throw new Error("expected rejection");
 };
 
 describe("backendFetch", () => {
   const originalFetch = globalThis.fetch;
-  let fetchMock: ReturnType<typeof vi.fn>;
+  let fetchMock: Mock<typeof fetch>;
 
   beforeEach(() => {
-    fetchMock = vi.fn();
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    fetchMock = vi.fn<typeof fetch>();
+    globalThis.fetch = fetchMock;
   });
   afterEach(() => {
     globalThis.fetch = originalFetch;
@@ -92,9 +96,9 @@ describe("backendFetch", () => {
   it("times out a request that never resolves", async () => {
     vi.useFakeTimers();
     fetchMock.mockImplementation(
-      (_u: string, init: RequestInit) =>
-        new Promise((_res, rej) => {
-          init.signal?.addEventListener("abort", () => rej(init.signal?.reason));
+      (_u: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_res, rej) => {
+          init?.signal?.addEventListener("abort", () => rej(init.signal?.reason));
         }),
     );
     const p = rejection(
@@ -197,10 +201,10 @@ describe("backendFetch", () => {
     const controller = new AbortController();
     let received: AbortSignal | undefined;
     fetchMock.mockImplementation(
-      (_u: string, init: RequestInit) =>
-        new Promise((_res, rej) => {
-          received = init.signal;
-          init.signal?.addEventListener("abort", () => rej(init.signal?.reason));
+      (_u: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_res, rej) => {
+          received = init?.signal ?? undefined;
+          init?.signal?.addEventListener("abort", () => rej(init.signal?.reason));
         }),
     );
     const p = backendFetch("/x", { schema: anyJson, accessToken: "t", signal: controller.signal });
@@ -213,8 +217,8 @@ describe("backendFetch", () => {
   it("does not swallow an already aborted caller signal", async () => {
     const controller = new AbortController();
     controller.abort();
-    fetchMock.mockImplementation((_u: string, init: RequestInit) =>
-      init.signal?.aborted ? Promise.reject(init.signal.reason) : Promise.resolve(json({})),
+    fetchMock.mockImplementation((_u: RequestInfo | URL, init?: RequestInit) =>
+      init?.signal?.aborted ? Promise.reject(init.signal.reason) : Promise.resolve(json({})),
     );
     await expect(
       backendFetch("/x", { schema: anyJson, accessToken: "t", signal: controller.signal }),
@@ -235,11 +239,11 @@ const inRequest = <T>(requestId: string, fn: () => Promise<T>) => runWithRequest
 
 describe("backendFetch retries and shared reads", () => {
   const originalFetch = globalThis.fetch;
-  let fetchMock: ReturnType<typeof vi.fn>;
+  let fetchMock: Mock<typeof fetch>;
 
   beforeEach(() => {
-    fetchMock = vi.fn();
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    fetchMock = vi.fn<typeof fetch>();
+    globalThis.fetch = fetchMock;
   });
   afterEach(() => {
     globalThis.fetch = originalFetch;
@@ -298,8 +302,8 @@ describe("backendFetch retries and shared reads", () => {
     vi.useFakeTimers();
     const controller = new AbortController();
     const reason = new Error("navigated away");
-    fetchMock.mockImplementation((_u: string, init: RequestInit) =>
-      init.signal?.aborted
+    fetchMock.mockImplementation((_u: RequestInfo | URL, init?: RequestInit) =>
+      init?.signal?.aborted
         ? Promise.reject(init.signal.reason)
         : Promise.resolve(new Response("", { status: 503 })),
     );
@@ -460,12 +464,16 @@ const page = (rows: Array<unknown>, next?: string) =>
 
 describe("backendFetchAll", () => {
   const originalFetch = globalThis.fetch;
-  let fetchMock: ReturnType<typeof vi.fn>;
-  const anyList = anyJson as ContractSchema<Array<unknown>>;
+  let fetchMock: Mock<typeof fetch>;
+  /** Accepts any JSON array: these tests are about paging, not a contract shape. */
+  const anyList: ContractSchema<Array<unknown>> = {
+    safeParse: (u: unknown) =>
+      Array.isArray(u) ? { success: true, data: u } : { success: false, error: { issues: [] } },
+  };
 
   beforeEach(() => {
-    fetchMock = vi.fn();
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    fetchMock = vi.fn<typeof fetch>();
+    globalThis.fetch = fetchMock;
   });
   afterEach(() => {
     globalThis.fetch = originalFetch;
@@ -539,8 +547,8 @@ describe("backendFetchAll", () => {
     vi.useFakeTimers();
     const controller = new AbortController();
     const reason = new Error("navigated away");
-    fetchMock.mockImplementation((_u: string, init: RequestInit) =>
-      init.signal?.aborted
+    fetchMock.mockImplementation((_u: RequestInfo | URL, init?: RequestInit) =>
+      init?.signal?.aborted
         ? Promise.reject(init.signal.reason)
         : Promise.resolve(new Response("", { status: 503 })),
     );

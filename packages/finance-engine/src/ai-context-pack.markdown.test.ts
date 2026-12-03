@@ -5,6 +5,7 @@ import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { DEFAULT_FINANCIAL_BASELINE } from "./profile.js";
 import type {
   AvalancheVsSnowballComparison,
+  PayoffResult,
   PromoCliffAlert,
   StudentLoanEvaluationResult,
 } from "./types.js";
@@ -45,6 +46,10 @@ function section(md: string, from: string, to: string): string {
 
 const debts = (pack: FlumpAiContextPack) =>
   section(formatAiContextPackMarkdown(pack), "## 3. Debts", "## 4. Budget");
+
+function payoff(debtFreeDate: string, totalInterest: number): PayoffResult {
+  return { months: 0, debtFreeDate, totalInterest, totalPaid: 0, monthlySchedule: [] };
+}
 
 describe("context pack Markdown: header and observations", () => {
   it("says whether the pack is anonymised", () => {
@@ -208,8 +213,14 @@ describe("context pack Markdown: debts", () => {
 
   it("states the date, the interest and the smallest-balance-first comparison", () => {
     const comparison = {
-      snowball: { debtFreeDate: "December 2027", totalInterest: 160.5 },
-    } as unknown as AvalancheVsSnowballComparison;
+      avalanche: payoff("November 2027", 150.25),
+      snowball: payoff("December 2027", 160.5),
+      minimumOnly: payoff("November 2027", 150.25),
+      interestSavedAvalancheVsMin: 0,
+      monthsShavedAvalancheVsMin: 0,
+      interestSavedAvalancheVsSnowball: 0,
+      snowballFirstWinDescription: "",
+    } satisfies AvalancheVsSnowballComparison;
     const pack = withDebt(emptyPack(), {
       totalStartingDebtGbp: 1200,
       monthlyMinimumsGbp: 100,
@@ -259,9 +270,16 @@ describe("context pack Markdown: debts", () => {
   it("states the student loan check with the saved balance and the plan in capitals", () => {
     const evaluation = {
       plan: "plan2",
+      annualRepayment: 0,
+      monthlyRepayment: 0,
+      threshold: 0,
+      rate: 0,
+      writeOffYears: 0,
+      willLikelyRepayBeforeWriteOff: false,
       projectedOutcome: "written_off_first",
+      noRepaymentDue: false,
       reasoning: "Detail text.",
-    } as StudentLoanEvaluationResult;
+    } satisfies StudentLoanEvaluationResult;
     const pack = withDebt(
       {
         ...emptyPack(),

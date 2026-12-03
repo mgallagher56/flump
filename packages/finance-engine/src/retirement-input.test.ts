@@ -305,7 +305,7 @@ describe("one projection: the Retirement scenario at the saved values is the sav
 
 describe("buildRetirementPlanInput: linked budget lines (decision 1)", () => {
   it("never builds a target line from a linked line's stored amount", () => {
-    const entry = (over: Record<string, unknown>) => ({
+    const entry = (over: Partial<BudgetEntryItem>): BudgetEntryItem => ({
       id: "e",
       category: "bills",
       name: "Entry",
@@ -342,7 +342,7 @@ describe("buildRetirementPlanInput: linked budget lines (decision 1)", () => {
   // Audit slice 5: a debt line linked to a loan stays a target line, at the loan's payment, so
   // linking it never drops it from the retirement spending target.
   it("keeps a linked debt line at the account's payment, and leaves out one that is Not set", () => {
-    const entry = (over: Record<string, unknown>) => ({
+    const entry = (over: Partial<BudgetEntryItem>): BudgetEntryItem => ({
       id: "e",
       category: "debt",
       name: "Entry",

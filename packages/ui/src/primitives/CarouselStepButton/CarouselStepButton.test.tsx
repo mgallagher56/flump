@@ -36,15 +36,15 @@ describe("CarouselStepButton", () => {
   });
 
   it("has at least a 24px target that does not grow on touch", () => {
-    const style = carouselStepButtonRecipe.raw() as Record<string, unknown>;
+    const style = carouselStepButtonRecipe.raw();
     expect(style.minWidth).toBe("24px");
     expect(style.minHeight).toBe("24px");
     expect(style["@media (pointer: coarse)"]).toBeUndefined();
   });
 
   it("uses the system disabled colour in forced colours when disabled", () => {
-    const style = carouselStepButtonRecipe.raw() as Record<string, any>;
-    expect(style["&[aria-disabled=true]"]._highContrast).toEqual({
+    const style = carouselStepButtonRecipe.raw();
+    expect(style["&[aria-disabled=true]"]?._highContrast).toEqual({
       color: "GrayText",
       borderColor: "GrayText",
     });

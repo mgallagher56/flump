@@ -9,7 +9,7 @@ describe("SettingsSecurity", () => {
   beforeEach(() => {
     jest.useRealTimers();
     jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-    (Linking.openURL as jest.Mock).mockClear();
+    jest.mocked(Linking.openURL).mockClear();
   });
   afterEach(() => jest.restoreAllMocks());
 

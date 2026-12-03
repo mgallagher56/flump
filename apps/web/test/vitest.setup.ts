@@ -23,25 +23,31 @@ beforeAll(() => {
 });
 
 vi.mock("react-router", async () => {
-  const actual: Record<string, unknown> = await vi.importActual("react-router");
+  const actual = await vi.importActual<typeof import("react-router")>("react-router");
   const mockSubmit = vi.fn();
   return {
     ...actual,
-    Link: (props: any): ReactNode => props.children,
-    NavLink: (props: any): ReactNode => {
+    Link: (props: { children?: ReactNode }): ReactNode => props.children,
+    NavLink: (props: {
+      to: string;
+      children?: ReactNode;
+      className?:
+        | string
+        | ((state: { isActive: boolean; isPending: boolean }) => string | undefined);
+    }): ReactNode => {
       const className =
         typeof props.className === "function"
           ? props.className({ isActive: false, isPending: false })
           : props.className;
       return React.createElement("a", { className, href: props.to }, props.children);
     },
-    Form: ({ children }: any) => children,
+    Form: ({ children }: { children?: ReactNode }) => children,
     useSubmit: () => mockSubmit,
     useFetcher: () => ({
       submit: mockSubmit,
       state: "idle",
       data: null,
-      Form: ({ children }: any) => children,
+      Form: ({ children }: { children?: ReactNode }) => children,
     }),
     useLoaderData: () => ({}),
     useRevalidator: () => ({ revalidate: vi.fn() }),
@@ -59,7 +65,7 @@ vi.mock("react-router", async () => {
 });
 
 vi.mock("react-i18next", () => ({
-  Trans: ({ children }: any) => children,
+  Trans: ({ children }: { children?: ReactNode }) => children,
   useTranslation: () => {
     return {
       t: (str: string) => str,

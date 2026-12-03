@@ -150,7 +150,10 @@ function reachableFromMarketing(): Set<string> {
   }
   const seen = new Set<string>();
   while (queue.length > 0) {
-    const file = queue.pop() as string;
+    const file = queue.pop();
+    if (file === undefined) {
+      break;
+    }
     if (seen.has(file)) {
       continue;
     }

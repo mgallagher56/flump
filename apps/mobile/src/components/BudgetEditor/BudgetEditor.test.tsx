@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { BudgetEditor } from "./BudgetEditor";
@@ -15,7 +16,7 @@ const draw = (props: BudgetEditorProps) =>
 describe("BudgetEditor", () => {
   it("lists Money in first, then each category, with web's add buttons", async () => {
     await draw(budgetEditorStates.renter);
-    expect(screen.getAllByRole("header").map((h) => h.props.children)).toEqual([
+    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
       "Edit your budget",
       "Money in",
       "Housing",

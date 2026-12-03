@@ -1,3 +1,4 @@
+import type { RawAccount, RawAccountDetail } from "@flump/finance-engine";
 import {
   firstResidentialFigures,
   fixedRateEndSentence,
@@ -11,13 +12,20 @@ import {
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool";
+import type { UserProfile } from "~/hooks/useUserProfile";
 import MortgageContainer from "./MortgageContainer";
 
-type Row = Record<string, unknown>;
+type Row = RawAccount;
 
-let loaderData: Record<string, unknown> = {};
+type LoaderData = {
+  accounts?: Array<RawAccount>;
+  accountDetails?: Array<RawAccountDetail>;
+  userProfile?: Partial<UserProfile>;
+  taxRecords?: Array<never>;
+};
+let loaderData: LoaderData = {};
 vi.mock("react-router", async () => {
-  const actual: Record<string, unknown> = await vi.importActual("react-router");
+  const actual = await vi.importActual<typeof import("react-router")>("react-router");
   return {
     ...actual,
     useLoaderData: vi.fn(() => loaderData),
@@ -29,9 +37,9 @@ vi.mock("react-router", async () => {
 });
 
 interface Household {
-  profile?: Row;
-  accounts: Array<Row>;
-  details?: Array<Row>;
+  profile?: Partial<UserProfile>;
+  accounts: Array<RawAccount>;
+  details?: Array<RawAccountDetail>;
 }
 
 const text = (selector: string): string | null =>
@@ -580,7 +588,7 @@ describe("the mortgage page's helpers (characterisation)", () => {
             interestRate: 4.5,
             termMonths: 240,
           },
-        ] as never,
+        ],
         [],
         50_000,
       ),
@@ -599,12 +607,12 @@ describe("the mortgage page's helpers (characterisation)", () => {
             interestRate: 0,
             termMonths: 0,
           },
-        ] as never,
+        ],
         [],
         42_000,
       ),
     ).toEqual({ accountId: "m1", loanAmount: 42_000, interestRate: 0, remainingTerm: 0 });
-    expect(firstResidentialFigures([] as never, [], 42_000)).toEqual({
+    expect(firstResidentialFigures([], [], 42_000)).toEqual({
       accountId: null,
       loanAmount: 42_000,
       interestRate: 0,
@@ -628,11 +636,11 @@ describe("the mortgage page's helpers (characterisation)", () => {
             ownership: "joint",
             sharePercent: 50,
           },
-        ] as never,
+        ],
         [
           { accountId: "m1", year: 2026, month: 10, value: -211_000 },
           { accountId: "m1", year: 2026, month: 11, value: -210_000 },
-        ] as never,
+        ],
         0,
       ),
     ).toEqual({ accountId: "m1", loanAmount: 200_000, interestRate: 4, remainingTerm: 12.5 });

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
+import { domAs } from "../../testing";
 import { TOOL_GUIDES } from "../toolGuides";
 import { ToolGuide } from "./ToolGuide";
 
@@ -25,12 +26,12 @@ const play: Story["play"] = async ({ canvasElement }) => {
   }
   await expect(canvasElement.textContent).toContain(guide.faqs[0]?.a ?? "");
   const [guidePanel, faqPanel] = details;
-  await userEvent.click(guidePanel?.querySelector("summary") as HTMLElement);
+  await userEvent.click(domAs(guidePanel?.querySelector("summary"), HTMLElement));
   await expect(guidePanel).toHaveAttribute("open");
   await expect(
     canvas.getByRole("heading", { name: guide.guideSections[0]?.heading }),
   ).toBeVisible();
-  await userEvent.click(faqPanel?.querySelector("summary") as HTMLElement);
+  await userEvent.click(domAs(faqPanel?.querySelector("summary"), HTMLElement));
   await expect(canvas.getByRole("heading", { name: guide.faqs[0]?.q })).toBeVisible();
 };
 

@@ -192,7 +192,25 @@ describe("financialPictureInputFromRows", () => {
 
   it("copies the account details and tax records it is given", () => {
     const accountDetails = [{ accountId: "saver", year: 2026, month: 10, value: 10_000 }];
-    const taxRecords = [{ id: "t1" } as TaxRecord];
+    const taxRecords: Array<TaxRecord> = [
+      {
+        id: "t1",
+        userId: "u1",
+        type: "income",
+        source: "rental",
+        category: "rental_income",
+        name: "Flat",
+        amount: 0,
+        frequency: "one-off",
+        date: "2026-05-01",
+        endDate: null,
+        notes: null,
+        receiptFilename: null,
+        receiptMimeType: null,
+        createdAt: "2026-05-01T00:00:00Z",
+        updatedAt: "2026-05-01T00:00:00Z",
+      },
+    ];
     const mapped = financialPictureInputFromRows({ accountDetails, taxRecords });
     expect(mapped.details).toEqual(accountDetails);
     expect(mapped.details).not.toBe(accountDetails);

@@ -1,14 +1,27 @@
 // @vitest-environment node
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; the loader needs the real exports.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-const backendFetch = vi.fn();
-const loadWorkspaceSnapshot = vi.fn();
+type FetchOptions = { method?: string; body?: object; ifMatch?: string };
+type SnapshotRows = {
+  userProfile: null;
+  accounts: Array<object>;
+  accountDetails: Array<object>;
+  budgetEntries: Array<object>;
+};
+const backendFetch = vi.fn<(endpoint: string, opts?: FetchOptions) => Promise<object>>();
+const loadWorkspaceSnapshot =
+  vi.fn<
+    (args: LoaderFunctionArgs, options?: { includeBudget?: boolean }) => Promise<SnapshotRows>
+  >();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
-  loadWorkspaceSnapshot: (...a: Array<unknown>) => loadWorkspaceSnapshot(...a),
+  backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
+  loadWorkspaceSnapshot: (...a: Parameters<typeof loadWorkspaceSnapshot>) =>
+    loadWorkspaceSnapshot(...a),
 }));
 vi.mock("~/utils/auth.server", () => ({
   getAuthSession: async () => ({ user: { id: "u1" }, accessToken: "tok" }),
@@ -23,19 +36,21 @@ import { CONFLICT_MESSAGE, VERSION_FIELD } from "~/services/conflict";
 import { retirementPlanFixture } from "~/test/fixtures/contractResponses";
 import { action, loader } from "./app.retirement";
 
-const loaderArgs = () =>
-  ({ request: new Request("http://localhost/app/retirement"), params: {}, context: {} }) as never;
+const routeArgs = (request: Request): LoaderFunctionArgs => ({
+  request,
+  url: new URL(request.url),
+  pattern: "/",
+  params: {},
+  context: new RouterContextProvider(),
+});
+const loaderArgs = () => routeArgs(new Request("http://localhost/app/retirement"));
 const actionArgs = (fields: Record<string, string> = {}) => {
   const body = new FormData();
   body.set("payload", JSON.stringify({ retirementAge: 60 }));
   for (const [key, value] of Object.entries(fields)) {
     body.set(key, value);
   }
-  return {
-    request: new Request("http://localhost/app/retirement", { method: "POST", body }),
-    params: {},
-    context: {},
-  } as never;
+  return routeArgs(new Request("http://localhost/app/retirement", { method: "POST", body }));
 };
 
 async function caught(p: Promise<unknown>) {
@@ -62,23 +77,21 @@ describe("app.retirement (open to everyone the beta lets in; owner, 20 Nov 2026)
 
   it("loads the plan for any signed-in, allowed account", async () => {
     backendFetch.mockResolvedValue({ plan: retirementPlanFixture });
-    const result = (await loader(loaderArgs())) as { retirementPlan: unknown };
+    const result = await loader(loaderArgs());
     expect(result.retirementPlan).toEqual(retirementPlanFixture);
   });
 
   it("loader: asks for budget lines so 'From budget lines' can use them (PP-6)", async () => {
     const food = { id: "b1", name: "Food", category: "food", amount: 400, frequency: "monthly" };
     // Like the real loader: budget rows come back only when asked for.
-    loadWorkspaceSnapshot.mockImplementation(
-      async (_args: unknown, options?: { includeBudget?: boolean }) => ({
-        userProfile: null,
-        accounts: [],
-        accountDetails: [],
-        budgetEntries: options?.includeBudget ? [food] : [],
-      }),
-    );
+    loadWorkspaceSnapshot.mockImplementation(async (_args, options) => ({
+      userProfile: null,
+      accounts: [],
+      accountDetails: [],
+      budgetEntries: options?.includeBudget ? [food] : [],
+    }));
     backendFetch.mockResolvedValue({ plan: retirementPlanFixture });
-    const result = (await loader(loaderArgs())) as { budgetEntries: Array<unknown> };
+    const result = await loader(loaderArgs());
     expect(loadWorkspaceSnapshot).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ includeBudget: true }),
@@ -98,14 +111,17 @@ describe("app.retirement (open to everyone the beta lets in; owner, 20 Nov 2026)
 
   it("action: a backend 404 is an ordinary failed save, not a not-found page", async () => {
     backendFetch.mockRejectedValue(notFound());
-    const result = (await action(actionArgs())) as { data: { success: boolean; error: string } };
+    const result = await action(actionArgs());
+    if (!("data" in result)) {
+      throw new Error("expected a failed save");
+    }
     expect(result.data.success).toBe(false);
     expect(result.data.error).toBe("We could not find that. It may have been deleted.");
   });
 
   it("action: first save omits If-Match and returns ok", async () => {
     backendFetch.mockResolvedValue({ plan: retirementPlanFixture });
-    const result = (await action(actionArgs())) as { ok: boolean; plan: unknown };
+    const result = await action(actionArgs());
     expect(backendFetch).toHaveBeenCalledWith(
       "/retirement-plan",
       expect.objectContaining({
@@ -120,10 +136,7 @@ describe("app.retirement (open to everyone the beta lets in; owner, 20 Nov 2026)
   it("action: subsequent save sends If-Match from VERSION_FIELD", async () => {
     const updatedAt = "2026-11-16T10:00:00.000Z";
     backendFetch.mockResolvedValue({ plan: retirementPlanFixture });
-    const result = (await action(actionArgs({ [VERSION_FIELD]: updatedAt }))) as {
-      ok: boolean;
-      plan: unknown;
-    };
+    const result = await action(actionArgs({ [VERSION_FIELD]: updatedAt }));
     expect(backendFetch).toHaveBeenCalledWith(
       "/retirement-plan",
       expect.objectContaining({
@@ -137,13 +150,11 @@ describe("app.retirement (open to everyone the beta lets in; owner, 20 Nov 2026)
 
   it("action: surfaces 412 conflict message", async () => {
     backendFetch.mockRejectedValue(new BackendError("client", "/retirement-plan", 412));
-    const result = (await action(
-      actionArgs({ [VERSION_FIELD]: "2026-11-16T10:00:00.000Z" }),
-    )) as unknown as {
-      init: { status: number };
-      data: { success: boolean; conflict: boolean; error: string };
-    };
-    expect(result.init.status).toBe(412);
+    const result = await action(actionArgs({ [VERSION_FIELD]: "2026-11-16T10:00:00.000Z" }));
+    if (!("data" in result)) {
+      throw new Error("expected a failed save");
+    }
+    expect(result.init?.status).toBe(412);
     expect(result.data).toEqual({
       success: false,
       conflict: true,

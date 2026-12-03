@@ -71,8 +71,8 @@ describe("ConfirmDialog", () => {
   it("is labelled by its title and described by its description", () => {
     setup();
     const dialog = screen.getByRole("alertdialog");
-    const labelId = dialog.getAttribute("aria-labelledby") as string;
-    const descId = dialog.getAttribute("aria-describedby") as string;
+    const labelId = dialog.getAttribute("aria-labelledby") ?? "";
+    const descId = dialog.getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(labelId)?.textContent).toBe("Delete 2024?");
     expect(document.getElementById(descId)?.textContent).toBe(
       "This removes all monthly balances for 2024.",

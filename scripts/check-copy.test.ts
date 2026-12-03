@@ -129,7 +129,7 @@ describe("copy rules", () => {
 });
 
 describe("copyOwner", () => {
-  test.each([
+  test.each<[string, ReturnType<typeof copyOwner>]>([
     ["apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx", "PR 4"],
     ["apps/web/app/features/snapshot/components/MonthlyCheckInCard/MonthlyCheckInCard.tsx", "PR 4"],
     [
@@ -147,6 +147,6 @@ describe("copyOwner", () => {
     ["packages/mcp/src/tools/read/listAccounts.ts", "shared"],
     ["packages/ui/src/patterns/ConfirmDialog/ConfirmDialog.tsx", "shared"],
   ])("%s -> %s", (file, owner) => {
-    expect(copyOwner(file)).toBe(owner as ReturnType<typeof copyOwner>);
+    expect(copyOwner(file)).toBe(owner);
   });
 });

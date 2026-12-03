@@ -7,10 +7,10 @@ import {
   safeDecryptBankingToken,
 } from "@flump/banking/server";
 import { ConflictException, Logger, NotFoundException } from "@nestjs/common";
-import type { ConfigService } from "@nestjs/config";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
@@ -21,10 +21,10 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import type { MigrationClass } from "../../testing/discoverMigrations";
 import { financeServiceWithIntake } from "../../testing/finance-service";
+import { must } from "../../testing/must";
 import { revokeAllBankConsentsForUser } from "./bank-connection-consent";
 import { consumeOAuthState, issueOAuthState } from "./bank-connection-oauth";
 import { accessTokenAad, BankConnectionSync, refreshTokenAad } from "./bank-connection-sync";
-import type { SyncLease } from "./bank-connection-sync";
 import { ProviderBankConsentRevoker } from "./bank-consent-revoker";
 import { createFakeBank, PROVIDER_ECHO_MARKER } from "./providers/__fixtures__/fake-bank";
 import { monzoCase } from "./providers/__fixtures__/provider-cases";
@@ -43,20 +43,24 @@ const OTHER_PERSON = "user-be12-other";
 const TEST_KEY = "k".repeat(40);
 const MIGRATION = "BankSyncIntegrity1794358400000";
 
-const account = (ext: string, balance: number, extra: Partial<ProviderAccount> = {}) =>
-  ({
-    externalAccountId: ext,
-    name: `Account ${ext}`,
-    type: "Current",
-    balance,
-    currency: "GBP",
-    ...extra,
-  }) as ProviderAccount;
+const account = (
+  ext: string,
+  balance: number,
+  extra: Partial<ProviderAccount> = {},
+): ProviderAccount => ({
+  externalAccountId: ext,
+  name: `Account ${ext}`,
+  type: "Current",
+  balance,
+  currency: "GBP",
+  ...extra,
+});
 
 type Scripted = BankProvider & {
-  fetchAccounts: ReturnType<typeof vi.fn>;
-  refreshToken: ReturnType<typeof vi.fn>;
-  revokeConnection: ReturnType<typeof vi.fn>;
+  exchangeCode: Mock<BankProvider["exchangeCode"]>;
+  fetchAccounts: Mock<BankProvider["fetchAccounts"]>;
+  refreshToken: Mock<BankProvider["refreshToken"]>;
+  revokeConnection: Mock<BankProvider["revokeConnection"]>;
 };
 
 function scriptedProvider(
@@ -65,16 +69,18 @@ function scriptedProvider(
   return {
     getAuthUrl: (clientId: string, redirectUri: string, state: string) =>
       `https://auth.example.test/?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&state=${state}`,
-    exchangeCode: vi.fn(),
-    refreshToken: vi.fn(async () => ({
+    exchangeCode: vi.fn<BankProvider["exchangeCode"]>(),
+    refreshToken: vi.fn<BankProvider["refreshToken"]>(async () => ({
       accessToken: "access-2",
       refreshToken: "refresh-2",
       expiresIn: 3600,
     })),
-    revokeConnection: vi.fn(async () => ({ revoked: true as const })),
-    fetchAccounts: vi.fn(async () => accounts()),
-    fetchTransactions: vi.fn(async () => []),
-  } as unknown as Scripted;
+    revokeConnection: vi.fn<BankProvider["revokeConnection"]>(async () => ({
+      revoked: true as const,
+    })),
+    fetchAccounts: vi.fn<BankProvider["fetchAccounts"]>(async () => accounts()),
+    fetchTransactions: vi.fn<BankProvider["fetchTransactions"]>(async () => []),
+  };
 }
 
 /** The pre-BE-12 ciphertext format: `iv:tag:ct`, no version, no associated data. */
@@ -100,7 +106,13 @@ const auditEvents = (spy: { mock: { calls: Array<Array<unknown>> } }) =>
   spy.mock.calls
     .map((args: Array<unknown>) => String(args[0]))
     .filter((m: string) => m.includes('"bank_consent_revoke"'))
-    .map((m: string) => JSON.parse(m));
+    .map((m: string): object => {
+      const event: unknown = JSON.parse(m);
+      if (typeof event !== "object" || event === null) {
+        throw new Error("expected an audit event object");
+      }
+      return event;
+    });
 
 const timeout = () =>
   new BankUnavailableError({
@@ -127,7 +139,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
     process.env.BANKING_TOKEN_ENCRYPTION_KEY = TEST_KEY;
     delete process.env.BANKING_TOKEN_ENCRYPTION_KEYS;
     config = { MONZO_CLIENT_ID: "cid", MONZO_CLIENT_SECRET: "secret" };
-    assertSafeTestDatabase(TEST_DATABASE_URL as string, process.env);
+    assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
     const options = typeOrmOptionsFromEnv({
       NODE_ENV: "test",
       DATABASE_URL: TEST_DATABASE_URL,
@@ -159,8 +171,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
       ds.getRepository(AccountDetail),
       ds.getRepository(BankConnection),
       ds.getRepository(UserProfile),
-      { getProvider: () => provider } as unknown as BankProviderRegistry,
-      { get: (key: string) => config[key] } as unknown as ConfigService,
+      { getProvider: () => provider },
+      { get: (key: string) => config[key] },
     );
 
   const insertConnection = async (
@@ -268,9 +280,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
       );
       const second = await sync.claim(id, PERSON);
       expect(second).not.toBeNull();
-      await sync.release(id, (first as SyncLease).id);
+      await sync.release(id, must(first, "first lease").id);
       expect(await sync.claim(id, PERSON)).toBeNull();
-      await sync.release(id, (second as SyncLease).id);
+      await sync.release(id, must(second, "second lease").id);
       expect(await sync.claim(id, PERSON)).not.toBeNull();
     });
 
@@ -353,19 +365,24 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
 
       const row = await connectionRow(id);
       expect(row.accessToken).toMatch(/^v1:/);
-      expect(BankSyncOrchestrator.decryptToken(row.accessToken as string, accessTokenAad(id))).toBe(
-        "access-2",
-      );
       expect(
-        BankSyncOrchestrator.decryptToken(row.refreshToken as string, refreshTokenAad(id)),
+        BankSyncOrchestrator.decryptToken(must(row.accessToken, "accessToken"), accessTokenAad(id)),
+      ).toBe("access-2");
+      expect(
+        BankSyncOrchestrator.decryptToken(
+          must(row.refreshToken, "refreshToken"),
+          refreshTokenAad(id),
+        ),
       ).toBe("refresh-2");
       expect(row.expiresAt?.getTime()).toBeGreaterThan(Date.now());
       // Bound to this connection and column: no decrypting as another row's, or as the refresh token.
       expect(() =>
-        safeDecryptBankingToken(row.accessToken as string, { aad: refreshTokenAad(id) }),
+        safeDecryptBankingToken(must(row.accessToken, "accessToken"), { aad: refreshTokenAad(id) }),
       ).toThrow();
       expect(() =>
-        safeDecryptBankingToken(row.accessToken as string, { aad: "another-connection" }),
+        safeDecryptBankingToken(must(row.accessToken, "accessToken"), {
+          aad: "another-connection",
+        }),
       ).toThrow();
     });
 
@@ -507,9 +524,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
   const expectFreshAndConnected = async (id: string) => {
     const row = await connectionRow(id);
     expect(row.status).toBe("connected");
-    expect(BankSyncOrchestrator.decryptToken(row.accessToken as string, accessTokenAad(id))).toBe(
-      "fresh-token",
-    );
+    expect(
+      BankSyncOrchestrator.decryptToken(must(row.accessToken, "accessToken"), accessTokenAad(id)),
+    ).toBe("fresh-token");
     expect(row.syncStartedAt).toBeNull();
   };
 
@@ -731,7 +748,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
       });
       expect(provider.revokeConnection).toHaveBeenCalledWith("access-1");
       expect(await accountRows(id)).toEqual([]);
-      expect(await detailCount(acc?.id as string)).toBe(0);
+      expect(await detailCount(must(acc, "account").id)).toBe(0);
       expect(await ds.getRepository(BankConnection).countBy({ id })).toBe(0);
     });
 
@@ -888,7 +905,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
         redirectUri: "https://api.test/cb",
       });
       const challenge = createHash("sha256")
-        .update(consumed?.codeVerifier as string)
+        .update(must(consumed, "consumed state").codeVerifier)
         .digest("base64url");
       expect(challenge).toBe(a.codeChallenge);
       expect(await consumeOAuthState(manager, a.state, "monzo")).toBeNull();
@@ -970,9 +987,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
     it("connectBank's OAuth redirect has a random state and PKCE, and needs a configured redirect URI", async () => {
       config.BACKEND_URL = "https://api.test";
       const finance = financeWith(scriptedProvider(() => []));
-      const res = (await finance.connectBank(PERSON, { institutionId: "monzo" })) as {
-        redirectUrl: string;
-      };
+      const res = await finance.connectBank(PERSON, { institutionId: "monzo" });
+      if (res.redirectUrl === undefined) {
+        throw new Error("expected an OAuth redirect");
+      }
       const url = new URL(res.redirectUrl);
       expect(url.searchParams.get("code_challenge_method")).toBe("S256");
       expect(url.searchParams.get("state")).not.toContain(PERSON);
@@ -1001,7 +1019,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
         financeWith(scriptedProvider(() => [account("a", 500)])).syncBankConnection(PERSON, id),
       );
       const [acc] = await accountRows(id);
-      expect(await details(acc?.id as string)).toEqual([
+      expect(await details(must(acc, "account").id)).toEqual([
         {
           user_id: PERSON,
           source: "connected",
@@ -1019,7 +1037,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
         financeWith(scriptedProvider(() => [account("a", 500)])).syncBankConnection(PERSON, id),
       );
       const [acc] = await accountRows(id);
-      expect(await details(acc?.id as string)).toMatchObject([
+      expect(await details(must(acc, "account").id)).toMatchObject([
         { year: 2026, month: 7, as_of_date: "2026-07-01" },
       ]);
     });
@@ -1030,10 +1048,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
       const finance = financeWith(scriptedProvider(() => [account("a", balance)]));
       await finance.syncBankConnection(PERSON, id);
       const [acc] = await accountRows(id);
-      await finance.updateAccount(PERSON, acc?.id as string, { balance: 55 });
+      await finance.updateAccount(PERSON, must(acc, "account").id, { balance: 55 });
       balance = 20;
       await finance.syncBankConnection(PERSON, id);
-      expect(await details(acc?.id as string)).toMatchObject([{ source: "manual", value: 55 }]);
+      expect(await details(must(acc, "account").id)).toMatchObject([
+        { source: "manual", value: 55 },
+      ]);
       expect(Number((await accountRows(id))[0]?.balance)).toBe(55);
     });
 
@@ -1068,21 +1088,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
 
     it("connect (token) and sync responses have only public fields", async () => {
       const finance = financeWith(scriptedProvider(() => [account("a", 1)]));
-      const connected = (await finance.connectBank(PERSON, {
+      const connected = await finance.connectBank(PERSON, {
         institutionId: "monzo",
         token: "pat",
-      })) as unknown as {
-        connection: Record<string, unknown>;
-      };
+      });
+      if (connected.connection === undefined) {
+        throw new Error("expected a token connection");
+      }
       for (const field of TOKEN_FIELDS) {
         expect(Object.keys(connected.connection)).not.toContain(field);
       }
-      const synced = (await finance.syncBankConnection(
-        PERSON,
-        connected.connection.id as string,
-      )) as unknown as {
-        connection: Record<string, unknown>;
-      };
+      const connectionId = connected.connection.id;
+      const synced = await finance.syncBankConnection(PERSON, connectionId);
       for (const field of TOKEN_FIELDS) {
         expect(Object.keys(synced.connection)).not.toContain(field);
       }
@@ -1096,7 +1113,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
         .connectBank(PERSON, { institutionId: "monzo", token: "pat" })
         .catch((error: Error) => error);
       expect(error).toBeInstanceOf(Error);
-      expect((error as Error).message).not.toContain("abc123");
+      if (!(error instanceof Error)) {
+        throw new Error("expected an Error");
+      }
+      expect(error.message).not.toContain("abc123");
       const [row] = await ds.getRepository(BankConnection).findBy({ userId: PERSON });
       expect(row?.status).toBe("error");
     });
@@ -1149,22 +1169,24 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
 
     it("the token flow syncs, and a second connect for the same bank reuses the connection", async () => {
       const finance = financeWith(scriptedProvider(() => [account("a", 10)]));
-      const first = (await finance.connectBank(PERSON, {
+      const first = await finance.connectBank(PERSON, {
         institutionId: "monzo",
         token: "pat-1",
-      })) as {
-        connection: { id: string };
-      };
-      const second = (await finance.connectBank(PERSON, {
+      });
+      const second = await finance.connectBank(PERSON, {
         institutionId: "monzo",
         token: "pat-2",
-      })) as {
-        connection: { id: string };
-      };
+      });
+      if (first.connection === undefined || second.connection === undefined) {
+        throw new Error("expected token connections");
+      }
       expect(second.connection.id).toBe(first.connection.id);
       const row = await connectionRow(first.connection.id);
       expect(
-        BankSyncOrchestrator.decryptToken(row.accessToken as string, accessTokenAad(row.id)),
+        BankSyncOrchestrator.decryptToken(
+          must(row.accessToken, "accessToken"),
+          accessTokenAad(row.id),
+        ),
       ).toBe("pat-2");
       expect((await accountRows(row.id)).length).toBe(1);
     });

@@ -21,14 +21,25 @@ import { NEXT_CURSOR_HEADER, PAGE_LIMITS, PageCursor, pageQuery } from "./pagina
 const queryKeys = (route: RouteDefinition): Array<string> =>
   route.query instanceof z.ZodObject ? Object.keys(route.query.shape) : [];
 
-type Operation = {
-  parameters?: Array<{ name: string; in: string }>;
-  responses: Record<string, { headers?: Record<string, unknown> }>;
-};
-const operation = (route: RouteDefinition): Operation => {
-  const doc = buildOpenApiDocument() as { paths: Record<string, Record<string, Operation>> };
-  return doc.paths[openApiPath(route)]?.[route.method.toLowerCase()] as Operation;
-};
+/** The parts of an OpenAPI operation these tests read; unknown keys pass through untouched. */
+const operationSchema = z
+  .object({
+    parameters: z.array(z.object({ name: z.string(), in: z.string() }).loose()).optional(),
+    responses: z.record(
+      z.string(),
+      z.object({ headers: z.record(z.string(), z.unknown()).optional() }).loose(),
+    ),
+  })
+  .loose();
+const pathsSchema = z.object({
+  paths: z.record(z.string(), z.record(z.string(), z.unknown())),
+});
+const operation = (route: RouteDefinition) =>
+  operationSchema.parse(
+    pathsSchema.parse(buildOpenApiDocument()).paths[openApiPath(route)]?.[
+      route.method.toLowerCase()
+    ],
+  );
 
 describe("pagination law (BE-09, audit M-API1)", () => {
   it("every GET route whose response is an array declares limit and cursor and a page kind", () => {
@@ -43,8 +54,10 @@ describe("pagination law (BE-09, audit M-API1)", () => {
   it("only list routes are paginated, and each limit is capped at its kind's maximum", () => {
     for (const route of allRoutes.filter((r) => r.page)) {
       expect(route.method, route.id).toBe("GET");
-      const kind = route.page as keyof typeof PAGE_LIMITS;
-      const query = route.query as z.ZodType;
+      const { page: kind, query } = route;
+      if (!kind || !query) {
+        throw new Error(`${route.id} is paginated but has no page kind or query schema`);
+      }
       expect(query.safeParse({ limit: String(PAGE_LIMITS[kind].max) }).success, route.id).toBe(
         true,
       );

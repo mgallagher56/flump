@@ -3,6 +3,7 @@ import { Appearance } from "react-native";
 import { AppHeader } from "../../components/AppHeader";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import type { ThemePreferenceStore } from "../../device/themePreference";
+import { stringProp } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { SettingsPhone } from "./SettingsPhone";
 
@@ -10,7 +11,7 @@ const checked = () =>
   screen
     .getAllByRole("radio")
     .filter((r) => r.props.accessibilityState.checked)
-    .map((r) => r.props.accessibilityLabel);
+    .map((r) => stringProp(r, "accessibilityLabel"));
 
 describe("SettingsPhone", () => {
   beforeEach(() => {
@@ -26,7 +27,7 @@ describe("SettingsPhone", () => {
         <SettingsPhone />
       </ThemeProvider>,
     );
-    expect(screen.getAllByRole("radio").map((r) => r.props.accessibilityLabel)).toEqual([
+    expect(screen.getAllByRole("radio").map((r) => stringProp(r, "accessibilityLabel"))).toEqual([
       "System",
       "Light",
       "Dark",

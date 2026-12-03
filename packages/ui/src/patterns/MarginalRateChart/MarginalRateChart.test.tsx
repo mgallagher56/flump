@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { visuallyHiddenRecipe } from "../../primitives/VisuallyHidden/VisuallyHidden.styles";
+import { domAs } from "../../testing";
 import { lineLabelSpot, MarginalRateChart, markersNearPay, yTicksFor } from "./MarginalRateChart";
 import {
   SAMPLE_POINTS,
@@ -104,7 +105,10 @@ describe("MarginalRateChart", () => {
     const flatHigh = Array.from({ length: 61 }, (_, i) => ({ gross: i * 2500, ratePct: 95 }));
     renderChart({ points: flatHigh, thresholds: [], steppedZones: [], yourPay: 20_000 });
     const label = screen.getByTestId("marginal-rate-line-label");
-    const yourPay = screen.getByTestId("marginal-rate-your-pay").querySelector("text") as Element;
+    const yourPay = domAs(
+      screen.getByTestId("marginal-rate-your-pay").querySelector("text"),
+      Element,
+    );
     const lx = Number(label.getAttribute("x"));
     const labelW = "Share deducted".length * 7;
     const px = Number(yourPay.getAttribute("x"));
@@ -158,7 +162,7 @@ describe("MarginalRateChart", () => {
   it("shows a tooltip on hover and hides it on leave", () => {
     renderChart();
     expect(screen.queryByTestId("marginal-rate-tooltip")).toBeNull();
-    const marker = screen.getAllByTestId("marginal-rate-threshold-hit")[1] as Element;
+    const marker = domAs(screen.getAllByTestId("marginal-rate-threshold-hit")[1], Element);
     fireEvent.mouseEnter(marker);
     expect(screen.getByTestId("marginal-rate-tooltip").textContent).toBe(
       "Higher rate (40%); National Insurance upper limit: £50,270 pay before tax",
@@ -169,7 +173,7 @@ describe("MarginalRateChart", () => {
 
   it("shows the tooltip on keyboard focus, closes it on Escape and on blur", () => {
     renderChart();
-    const marker = screen.getAllByTestId("marginal-rate-threshold-hit")[0] as HTMLElement;
+    const marker = domAs(screen.getAllByTestId("marginal-rate-threshold-hit")[0], HTMLElement);
     expect(marker.getAttribute("aria-label")).toBe(
       "Income Tax starts; National Insurance starts: £12,570 pay before tax",
     );
@@ -185,7 +189,7 @@ describe("MarginalRateChart", () => {
 
   it("keeps the open tooltip on the same threshold when markers change", () => {
     const { rerender } = renderChart();
-    fireEvent.mouseEnter(screen.getAllByTestId("marginal-rate-threshold-hit")[1] as Element);
+    fireEvent.mouseEnter(domAs(screen.getAllByTestId("marginal-rate-threshold-hit")[1], Element));
     rerender(
       <MarginalRateChart
         points={SAMPLE_POINTS}
@@ -199,7 +203,7 @@ describe("MarginalRateChart", () => {
 
   it("gives each hover target a 24px-wide area and uses no inline styles", () => {
     const { container } = renderChart();
-    const hit = screen.getAllByTestId("marginal-rate-threshold-hit")[0] as HTMLElement;
+    const hit = domAs(screen.getAllByTestId("marginal-rate-threshold-hit")[0], HTMLElement);
     expect(hit.parentElement?.getAttribute("width")).toBe("24");
     expect(container.querySelector("[style]")).toBeNull();
   });
@@ -282,7 +286,7 @@ describe("MarginalRateChart", () => {
   it("reserves the drawing's height in CSS from the chart's width, so nothing moves (P61)", () => {
     renderChart();
     const area = screen.getByTestId("marginal-rate-chart");
-    const svg = area.querySelector("svg") as SVGElement;
+    const svg = domAs(area.querySelector("svg"), SVGElement);
     expect(area.className).toContain("cq-t_inline-size");
     const cls = svg.getAttribute("class") ?? "";
     expect(cls).toContain("h_280px");
@@ -361,9 +365,10 @@ describe("MarginalRateChart data handling", () => {
       },
     );
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      () => ({ width }) as DOMRect,
+      () => new DOMRect(0, 0, width, 0),
     );
-    const svg = () => screen.getByTestId("marginal-rate-chart").querySelector("svg") as SVGElement;
+    const svg = () =>
+      domAs(screen.getByTestId("marginal-rate-chart").querySelector("svg"), SVGElement);
     const first = renderChart();
     // 400px is under the 480px phone width: 200px tall.
     expect(svg().getAttribute("width")).toBe("400");
@@ -435,7 +440,7 @@ describe("MarginalRateChart data handling", () => {
 
   it("keeps the tooltip open on keys other than Escape", () => {
     renderChart();
-    const marker = screen.getAllByTestId("marginal-rate-threshold-hit")[0] as HTMLElement;
+    const marker = domAs(screen.getAllByTestId("marginal-rate-threshold-hit")[0], HTMLElement);
     fireEvent.focus(marker);
     fireEvent.keyDown(marker, { key: "ArrowRight" });
     expect(screen.getByTestId("marginal-rate-tooltip")).toBeDefined();
@@ -506,10 +511,11 @@ describe("MarginalRateChart data handling", () => {
     );
     const observe = vi.spyOn(ResizeObserver.prototype, "observe");
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      () => ({ width }) as DOMRect,
+      () => new DOMRect(0, 0, width, 0),
     );
     renderChart();
-    const svg = () => screen.getByTestId("marginal-rate-chart").querySelector("svg") as SVGElement;
+    const svg = () =>
+      domAs(screen.getByTestId("marginal-rate-chart").querySelector("svg"), SVGElement);
     expect(svg().getAttribute("width")).toBe("640");
     expect(observe).toHaveBeenCalled();
     width = 420;

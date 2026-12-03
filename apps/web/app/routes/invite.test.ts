@@ -1,4 +1,6 @@
 // @vitest-environment node
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -20,21 +22,54 @@ import { loader as inviteLoader } from "./invite._index";
 const TOKEN = `${"a".repeat(20)}${"B".repeat(20)}-_9`;
 const realFetch = globalThis.fetch;
 
+const routeArgs = (
+  request: Request,
+  params: LoaderFunctionArgs["params"] = {},
+): LoaderFunctionArgs => ({
+  request,
+  url: new URL(request.url),
+  pattern: "/",
+  params,
+  context: new RouterContextProvider(),
+});
+
 const callToken = (token: string) =>
-  tokenLoader({
-    request: new Request(`https://app.example/invite/${token}`),
-    params: { token },
-    context: {},
-  } as never);
+  tokenLoader(routeArgs(new Request(`https://app.example/invite/${token}`), { token }));
 
 const callInvite = (cookie?: string) =>
-  inviteLoader({
-    request: new Request("https://app.example/invite", {
-      headers: cookie ? { Cookie: cookie } : {},
-    }),
-    params: {},
-    context: {},
-  } as never);
+  inviteLoader(
+    routeArgs(
+      new Request("https://app.example/invite", {
+        headers: cookie ? { Cookie: cookie } : {},
+      }),
+    ),
+  );
+
+type DataResult = { data: { outcome: string }; init: { headers: Record<string, string> } };
+/** The plain header record a data answer was given; throws for any other headers shape. */
+const headerRecord = (init: ResponseInit | null): Record<string, string> => {
+  const headers = init?.headers;
+  if (headers === undefined || headers instanceof Headers || Array.isArray(headers)) {
+    throw new Error("expected a plain header record");
+  }
+  return headers;
+};
+/** The data answer of the load; throws when it answered with a Response instead. */
+const dataResult = (
+  answer: { data: { outcome: string }; init: ResponseInit | null } | Response,
+): DataResult => {
+  if (answer instanceof Response) {
+    throw new Error("expected data, got a Response");
+  }
+  return { data: answer.data, init: { headers: headerRecord(answer.init) } };
+};
+/** The Response the load answered or rejected with; throws for anything else. */
+const responseOf = (answer: unknown): Response => {
+  if (answer instanceof Response) {
+    return answer;
+  }
+  throw new Error("expected a Response");
+};
 
 const backendAnswers = (status: number, body: unknown) => {
   globalThis.fetch = vi.fn(
@@ -82,14 +117,18 @@ describe("/invite", () => {
 
   it("with no cookie, says the link cannot be used and calls nothing", async () => {
     backendAnswers(200, { status: "joined" });
-    const result = (await callInvite()) as { data: { outcome: string } };
+    const result = dataResult(await callInvite());
     expect(result.data.outcome).toBe("unusable");
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
   it("signed out, starts sign-up and comes back here, keeping the cookie", async () => {
-    vi.mocked(getAuthSession).mockResolvedValue({ user: null, accessToken: null } as never);
-    const response = (await callInvite(`flump_invite=${TOKEN}`)) as Response;
+    vi.mocked(getAuthSession).mockResolvedValue({
+      user: null,
+      accessToken: null,
+      headers: undefined,
+    });
+    const response = responseOf(await callInvite(`flump_invite=${TOKEN}`));
     expect(response.status).toBe(302);
     expect(vi.mocked(getSignUpUrl)).toHaveBeenCalledWith("/invite", expect.any(Request));
     expect(response.headers.get("Location")).not.toContain(TOKEN);
@@ -98,48 +137,42 @@ describe("/invite", () => {
 
   it("signed in, redeems as that person, clears the cookie and opens the app", async () => {
     backendAnswers(200, { status: "joined" });
-    const response = (await callInvite(`flump_invite=${TOKEN}`)) as Response;
+    const response = responseOf(await callInvite(`flump_invite=${TOKEN}`));
     expect(response.headers.get("Location")).toBe("/app");
     expect(response.headers.get("Set-Cookie")).toContain("Max-Age=0");
-    const [url, init] = vi.mocked(globalThis.fetch).mock.calls[0] as [string, RequestInit];
+    const [url, init] = vi.mocked(globalThis.fetch).mock.calls[0];
     expect(String(url)).toMatch(/\/v1\/beta\/invites\/redeem$/);
-    expect(init.method).toBe("POST");
-    expect(JSON.parse(String(init.body))).toEqual({ token: TOKEN });
-    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer tok");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ token: TOKEN });
+    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer tok");
   });
 
   it("someone who already has access is told the link was not used, not sent on silently", async () => {
     backendAnswers(200, { status: "already-member" });
-    const result = (await callInvite(`flump_invite=${TOKEN}`)) as {
-      data: { outcome: string };
-      init: { headers: Record<string, string> };
-    };
+    const result = dataResult(await callInvite(`flump_invite=${TOKEN}`));
     expect(result.data.outcome).toBe("already-member");
     expect(result.init.headers["Set-Cookie"]).toContain("Max-Age=0");
   });
 
   it("a used, cancelled or expired link gets one plain page and the cookie is cleared", async () => {
     backendAnswers(410, { code: "invite_unusable", message: "This invite link cannot be used." });
-    const result = (await callInvite(`flump_invite=${TOKEN}`)) as {
-      data: { outcome: string };
-      init: { headers: Record<string, string> };
-    };
+    const result = dataResult(await callInvite(`flump_invite=${TOKEN}`));
     expect(result.data.outcome).toBe("unusable");
     expect(result.init.headers["Set-Cookie"]).toContain("Max-Age=0");
   });
 
   it("an erased account goes to finish its deletion, not to the unusable-link page", async () => {
     backendAnswers(410, { code: "account_deleted", message: "This account has been deleted." });
-    const thrown = (await callInvite(`flump_invite=${TOKEN}`).catch(
-      (error: unknown) => error,
-    )) as Response;
+    const thrown = responseOf(
+      await callInvite(`flump_invite=${TOKEN}`).catch((error: unknown) => error),
+    );
     expect(thrown.status).toBe(302);
     expect(thrown.headers.get("Location")).toContain("/account-deleted");
   });
 
   it("too many tries asks the person to wait", async () => {
     backendAnswers(429, { statusCode: 429 });
-    const result = (await callInvite(`flump_invite=${TOKEN}`)) as { data: { outcome: string } };
+    const result = dataResult(await callInvite(`flump_invite=${TOKEN}`));
     expect(result.data.outcome).toBe("busy");
   });
 });

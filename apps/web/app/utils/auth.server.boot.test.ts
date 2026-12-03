@@ -1,9 +1,23 @@
 // @vitest-environment node
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@workos-inc/authkit-react-router", () => ({
   authkitLoader: vi.fn(),
 }));
+
+/** Loader args for a request carrying the given headers. */
+const argsWith = (headers: HeadersInit): LoaderFunctionArgs => {
+  const request = new Request("http://localhost/", { headers });
+  return {
+    request,
+    url: new URL(request.url),
+    pattern: "/",
+    params: {},
+    context: new RouterContextProvider(),
+  };
+};
 
 const production = () => {
   vi.stubEnv("NODE_ENV", "production");
@@ -57,10 +71,8 @@ describe("auth.server startup check (runs when the server code loads)", () => {
     vi.stubEnv("WORKOS_API_KEY", "");
     vi.stubEnv("RAILWAY_ENVIRONMENT", "");
     const { getAuthSession, DEV_SESSION_USER } = await import("./auth.server");
-    const withCookie = {
-      request: { headers: new Headers({ cookie: "flump_dev_session=1" }) },
-    } as any;
-    const without = { request: { headers: new Headers() } } as any;
+    const withCookie = argsWith({ cookie: "flump_dev_session=1" });
+    const without = argsWith({});
     expect((await getAuthSession(withCookie)).user).toEqual(DEV_SESSION_USER);
     expect((await getAuthSession(without, { ensureSignedIn: false })).user).toBeNull();
     await expect(getAuthSession(without)).rejects.toBeInstanceOf(Response);
@@ -74,10 +86,7 @@ describe("auth.server startup check (runs when the server code loads)", () => {
     const { authkitLoader } = await import("@workos-inc/authkit-react-router");
     vi.mocked(authkitLoader).mockResolvedValue({ user: null, accessToken: null } as any);
     const { getAuthSession } = await import("./auth.server");
-    const args = {
-      request: { headers: new Headers({ cookie: "flump_dev_session=1" }) },
-      context: {},
-    } as any;
+    const args = argsWith({ cookie: "flump_dev_session=1" });
     expect((await getAuthSession(args, { ensureSignedIn: false })).user).toBeNull();
   });
 

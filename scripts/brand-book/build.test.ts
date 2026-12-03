@@ -16,7 +16,7 @@ import {
   spacing,
   zIndex,
 } from "../../packages/tokens/src/native.generated";
-import type { ColorKey, ShadowKey } from "../../packages/tokens/src/native.generated";
+import type { ShadowKey } from "../../packages/tokens/src/native.generated";
 import { MOTION_STORAGE_KEY } from "../../packages/ui/src/hooks/motionScript";
 import { THEME_STORAGE_KEY } from "../../packages/ui/src/hooks/themeScript";
 import { buildBrandBook } from "./build";
@@ -114,58 +114,63 @@ function parseDataTokenElements(html: string): Array<ParsedTokenElement> {
   return results;
 }
 
+/** Whether `key` names one of `record`'s own keys. */
+function hasKey<T extends object>(record: T, key: PropertyKey): key is keyof T {
+  return key in record;
+}
+
 function resolveIndependentSingleValue(tokenPath: string): string | null {
   if (tokenPath.startsWith("spacing.")) {
-    const key = tokenPath.slice("spacing.".length) as keyof typeof spacing;
-    if (key in spacing) {
+    const key = tokenPath.slice("spacing.".length);
+    if (hasKey(spacing, key)) {
       return `${spacing[key]}px`;
     }
   }
   if (tokenPath.startsWith("radii.")) {
-    const key = tokenPath.slice("radii.".length) as keyof typeof radii;
-    if (key in radii) {
+    const key = tokenPath.slice("radii.".length);
+    if (hasKey(radii, key)) {
       return `${radii[key]}px`;
     }
   }
   if (tokenPath.startsWith("sizes.")) {
-    const key = tokenPath.slice("sizes.".length) as keyof typeof sizes;
-    if (key in sizes) {
+    const key = tokenPath.slice("sizes.".length);
+    if (hasKey(sizes, key)) {
       return `${sizes[key]}px`;
     }
   }
   if (tokenPath.startsWith("zIndex.")) {
-    const key = tokenPath.slice("zIndex.".length) as keyof typeof zIndex;
-    if (key in zIndex) {
+    const key = tokenPath.slice("zIndex.".length);
+    if (hasKey(zIndex, key)) {
       return String(zIndex[key]);
     }
   }
   if (tokenPath.startsWith("breakpoints.")) {
-    const key = tokenPath.slice("breakpoints.".length) as keyof typeof breakpoints;
-    if (key in breakpoints) {
+    const key = tokenPath.slice("breakpoints.".length);
+    if (hasKey(breakpoints, key)) {
       return `${breakpoints[key]}px`;
     }
   }
   if (tokenPath.startsWith("durations.marketing.")) {
-    const key = tokenPath.slice("durations.marketing.".length) as keyof typeof marketingDurations;
-    if (key in marketingDurations) {
+    const key = tokenPath.slice("durations.marketing.".length);
+    if (hasKey(marketingDurations, key)) {
       return marketingDurations[key].value;
     }
   }
   if (tokenPath.startsWith("easings.marketing.")) {
-    const key = tokenPath.slice("easings.marketing.".length) as keyof typeof marketingEasings;
-    if (key in marketingEasings) {
+    const key = tokenPath.slice("easings.marketing.".length);
+    if (hasKey(marketingEasings, key)) {
       return marketingEasings[key].value;
     }
   }
   if (tokenPath.startsWith("durations.")) {
-    const key = tokenPath.slice("durations.".length) as keyof typeof primitiveDurations;
-    if (key in primitiveDurations) {
+    const key = tokenPath.slice("durations.".length);
+    if (hasKey(primitiveDurations, key)) {
       return primitiveDurations[key].value;
     }
   }
   if (tokenPath.startsWith("easings.")) {
-    const key = tokenPath.slice("easings.".length) as keyof typeof primitiveEasings;
-    if (key in primitiveEasings) {
+    const key = tokenPath.slice("easings.".length);
+    if (hasKey(primitiveEasings, key)) {
       return primitiveEasings[key].value;
     }
   }
@@ -245,8 +250,9 @@ describe("Flump brand book", () => {
     const explicitLightCss = explicitLightBlockMatch?.[1] ?? "";
 
     for (const el of elements) {
-      if (el.token in light.colors) {
-        const key = el.token as ColorKey;
+      const colorKey = el.token;
+      if (hasKey(light.colors, colorKey)) {
+        const key = colorKey;
         const expectedLight = light.colors[key];
         const expectedDark = dark.colors[key];
         expect(el.attrs["data-light"]).toBe(expectedLight);
@@ -277,8 +283,8 @@ describe("Flump brand book", () => {
       } else {
         const expected = resolveIndependentSingleValue(el.token);
         expect(expected).not.toBeNull();
-        expect(el.attrs["data-value"]).toBe(expected as string);
-        expect(el.text).toContain(expected as string);
+        expect(el.attrs["data-value"]).toBe(expected ?? "");
+        expect(el.text).toContain(expected ?? "");
       }
     }
   });
@@ -401,14 +407,15 @@ describe("Flump brand book", () => {
       expect(Number(width)).toBeGreaterThan(0);
       expect(Number(height)).toBeGreaterThan(0);
 
-      const target = resolve(BRAND_DIR, src as string);
+      const srcPath = src ?? "";
+      const target = resolve(BRAND_DIR, srcPath);
       expect(target.startsWith(`${BRAND_DIR}/`)).toBe(true);
       expect(existsSync(target)).toBe(true);
 
-      if ((src as string).startsWith("assets/history/")) {
-        referencedHistory.add((src as string).slice("assets/history/".length));
-      } else if ((src as string).startsWith("assets/screens/")) {
-        referencedScreens.add((src as string).slice("assets/screens/".length));
+      if (srcPath.startsWith("assets/history/")) {
+        referencedHistory.add(srcPath.slice("assets/history/".length));
+      } else if (srcPath.startsWith("assets/screens/")) {
+        referencedScreens.add(srcPath.slice("assets/screens/".length));
       }
     }
 
@@ -453,17 +460,18 @@ describe("Flump brand book", () => {
 
       const poster = attrs.match(/\bposter="([^"]+)"/i)?.[1];
       expect(poster).toBeDefined();
-      const posterTarget = resolve(BRAND_DIR, poster as string);
+      const posterTarget = resolve(BRAND_DIR, poster ?? "");
       expect(posterTarget.startsWith(`${BRAND_DIR}/`)).toBe(true);
       expect(existsSync(posterTarget)).toBe(true);
 
       const sourceSrc = body.match(/<source\b[^>]*\bsrc="([^"]+)"/i)?.[1];
       expect(sourceSrc).toBeDefined();
-      expect((sourceSrc as string).startsWith("assets/video/")).toBe(true);
-      const videoTarget = resolve(BRAND_DIR, sourceSrc as string);
+      const videoSrc = sourceSrc ?? "";
+      expect(videoSrc.startsWith("assets/video/")).toBe(true);
+      const videoTarget = resolve(BRAND_DIR, videoSrc);
       expect(videoTarget.startsWith(`${BRAND_DIR}/`)).toBe(true);
       expect(existsSync(videoTarget)).toBe(true);
-      referencedVideos.add((sourceSrc as string).slice("assets/video/".length));
+      referencedVideos.add(videoSrc.slice("assets/video/".length));
     }
 
     const videoToggleButtons = [

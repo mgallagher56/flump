@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { calculateMortgageVsIsa } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { MORTGAGE_ISA_COPY, MortgageVsIsaCalculator } from "./MortgageVsIsaCalculator";
 
 const slider = (label: string) => screen.getByLabelText(label);
@@ -120,7 +121,7 @@ describe("MortgageVsIsaCalculator", () => {
   it("uses the years left the user sets under Mortgage term and ISA growth (default 20)", () => {
     render(<MortgageVsIsaCalculator />);
     openMoreOptions();
-    expect((slider(MORTGAGE_ISA_COPY.term) as HTMLInputElement).value).toBe("20");
+    expect(domAs(slider(MORTGAGE_ISA_COPY.term), HTMLInputElement).value).toBe("20");
     fireEvent.change(slider(MORTGAGE_ISA_COPY.term), { target: { value: "10" } });
     const res = calculateMortgageVsIsa(240_000, 4.5, 10, 350, 7);
     expect(outcomes().getByText(pounds(res.isaGrowth))).toBeDefined();
@@ -177,7 +178,7 @@ describe("MortgageVsIsaCalculator", () => {
     const res = calculateMortgageVsIsa(240_000, 4.5, 1, 350, 7);
     expect(outcomes().getByText(pounds(res.isaGrowth))).toBeDefined();
     openMoreOptions();
-    expect((slider(MORTGAGE_ISA_COPY.term) as HTMLInputElement).value).toBe("1");
+    expect(domAs(slider(MORTGAGE_ISA_COPY.term), HTMLInputElement).value).toBe("1");
   });
 
   it("has three visible inputs at most, the rest under Mortgage term and ISA growth, and exactly one notice", () => {

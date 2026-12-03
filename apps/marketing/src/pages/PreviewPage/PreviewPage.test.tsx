@@ -4,6 +4,14 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vite-plus/test";
 import { PREVIEW_PAGE_DESCRIPTION, PREVIEW_PAGE_TITLE, PreviewPage } from "./PreviewPage";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 const renderPage = () =>
   render(
     <HelmetProvider>
@@ -31,7 +39,7 @@ describe("PreviewPage", () => {
       "get-started",
     ]);
     expect(
-      within(bands[0] as HTMLElement).getByRole("heading", { level: 1, name: PREVIEW_PAGE_TITLE }),
+      within(htmlElement(bands[0])).getByRole("heading", { level: 1, name: PREVIEW_PAGE_TITLE }),
     ).toBeDefined();
   });
 

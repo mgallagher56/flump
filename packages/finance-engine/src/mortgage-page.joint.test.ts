@@ -4,8 +4,9 @@ import { describe, expect, it } from "vite-plus/test";
 import { isJointAccount, withWholeBalances } from "./mortgage-page.js";
 import { selectLoanToValue } from "./picture/selectors/loan-to-value.js";
 import { PortfolioSnapshot } from "./portfolio.js";
+import type { RawAccount } from "./portfolio.js";
 
-const ltvOf = (accounts: Array<Record<string, unknown>>) => {
+const ltvOf = (accounts: Array<RawAccount>) => {
   const figure = selectLoanToValue(new PortfolioSnapshot(withWholeBalances(accounts), []));
   return figure.status === "known" ? figure.value : null;
 };

@@ -1,8 +1,10 @@
 import { dark } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Keyboard, StyleSheet, TextInput } from "react-native";
-import type { ViewStyle } from "react-native";
+import { Keyboard, TextInput } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
+import { asElement, callProp, rootChildren } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
@@ -10,23 +12,17 @@ import { Screen } from "./Screen";
 import type { ScreenHandle } from "./Screen";
 import { screenStates } from "./Screen.states";
 
-interface Tree {
-  type: string;
-  props: Record<string, unknown>;
-  children: Array<Tree>;
-}
-
-const flat = (style: unknown) => StyleSheet.flatten(style as ViewStyle) as ViewStyle;
+const flat = (style: StyleProp<ViewStyle>) => viewStyle(style);
 
 const view = () => {
-  const [v] = (screen.toJSON() as unknown as Tree).children;
+  const [v] = rootChildren();
   if (!v) {
     throw new Error("expected the scroll view");
   }
   return v;
 };
 
-const scroller = () => (screen.toJSON() as unknown as Tree).children[0];
+const scroller = () => rootChildren()[0];
 
 describe("Screen", () => {
   it("fills the canvas colour of the theme", async () => {
@@ -50,7 +46,7 @@ describe("Screen", () => {
         </Screen>
       </ThemeProvider>,
     );
-    const [scroller] = (screen.toJSON() as unknown as Tree).children;
+    const [scroller] = rootChildren();
     expect(scroller?.type).toBe("RCTScrollView");
     // page.gutter.sm (16), page.top.sm (20) and density.gap (16) in the tokens.
     expect(flat(scroller?.props.contentContainerStyle)).toMatchObject({
@@ -66,7 +62,7 @@ describe("Screen", () => {
         </Screen>
       </ThemeProvider>,
     );
-    const [still] = (screen.toJSON() as unknown as Tree).children;
+    const [still] = rootChildren();
     expect(still?.type).toBe("View");
     expect(flat(still?.props.style)).toMatchObject({
       paddingHorizontal: 16,
@@ -127,20 +123,18 @@ describe("Screen", () => {
     scroller.scrollTo = ({ y }: { y: number }) => {
       at = Math.max(0, Math.min(y, content - 700));
     };
-    const [view] = (screen.toJSON() as unknown as Tree).children;
+    const [view] = rootChildren();
     if (!view) {
       throw new Error("expected the scroll view");
     }
-    const onLayout = view.props.onLayout as (e: unknown) => void;
-    await act(async () => onLayout({ nativeEvent: { layout: { height: 700 } } }));
+    await act(async () => callProp(view, "onLayout", { nativeEvent: { layout: { height: 700 } } }));
     const show = listeners.get("keyboardWillShow") ?? listeners.get("keyboardDidShow");
     await act(async () => show?.({ endCoordinates: { height: 330, screenY: 500 } }));
     // The keyboard's 330 below the content lays out: 800 + 330 = 1,130.
     content = 1130;
     // The scroll view as it renders now, with the keyboard open.
-    const [opened] = (screen.toJSON() as unknown as Tree).children;
-    const onContentSizeChange = opened?.props.onContentSizeChange as (w: number, h: number) => void;
-    await act(async () => onContentSizeChange(400, 1130));
+    const [opened] = rootChildren();
+    await act(async () => callProp(opened, "onContentSizeChange", 400, 1130));
     // 600 + 56 + 16 - (700 - 330) = 302, reachable now that the content is 1,130 long.
     expect(at).toBe(302);
     jest.restoreAllMocks();
@@ -176,24 +170,22 @@ describe("Screen", () => {
     scroller.scrollTo = ({ y }: { y: number }) => {
       at = Math.max(0, Math.min(y, content - 700));
     };
-    const [view] = (screen.toJSON() as unknown as Tree).children;
+    const [view] = rootChildren();
     if (!view) {
       throw new Error("expected the scroll view");
     }
-    const onLayout = view.props.onLayout as (e: unknown) => void;
-    await act(async () => onLayout({ nativeEvent: { layout: { height: 700 } } }));
+    await act(async () => callProp(view, "onLayout", { nativeEvent: { layout: { height: 700 } } }));
     const show = listeners.get("keyboardWillShow") ?? listeners.get("keyboardDidShow");
     await act(async () => show?.({ endCoordinates: { height: 330, screenY: 500 } }));
-    const [opened] = (screen.toJSON() as unknown as Tree).children;
-    const onContentSizeChange = opened?.props.onContentSizeChange as (w: number, h: number) => void;
+    const [opened] = rootChildren();
     // First the content is only part grown (900): the scroll stops at its end, 900 - 700 = 200.
     content = 900;
-    await act(async () => onContentSizeChange(400, 900));
+    await act(async () => callProp(opened, "onContentSizeChange", 400, 900));
     expect(at).toBe(200);
     // Then the keyboard's whole room is laid out (1,130): the field must still come into view,
     // 600 + 56 + 16 - (700 - 330) = 302.
     content = 1130;
-    await act(async () => onContentSizeChange(400, 1130));
+    await act(async () => callProp(opened, "onContentSizeChange", 400, 1130));
     expect(at).toBe(302);
     jest.restoreAllMocks();
   });
@@ -233,20 +225,18 @@ describe("Screen", () => {
         return;
       }
       at = next;
-      (view().props.onScroll as (e: unknown) => void)({
+      callProp(view(), "onScroll", {
         nativeEvent: { contentOffset: { y: at }, contentSize: { height: native } },
       });
     };
     await act(async () =>
-      (view().props.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { height: 700 } } }),
+      callProp(view(), "onLayout", { nativeEvent: { layout: { height: 700 } } }),
     );
     const show = listeners.get("keyboardWillShow") ?? listeners.get("keyboardDidShow");
     await act(async () => show?.({ endCoordinates: { height: 330, screenY: 500 } }));
     // The size event reaches JS while the scroll view still holds the old content: cut short at
     // 800 - 700 = 100.
-    await act(async () =>
-      (view().props.onContentSizeChange as (w: number, h: number) => void)(400, 1130),
-    );
+    await act(async () => callProp(view(), "onContentSizeChange", 400, 1130));
     expect(at).toBe(100);
     // A frame later the phone holds the taller content, and no event says so.
     native = 1130;
@@ -285,15 +275,15 @@ describe("Screen", () => {
     const scroller = ref.current as Record<string, unknown>;
     scroller.scrollTo = scrollTo;
     scroller.getInnerViewRef = () => inner;
-    const [view] = (screen.toJSON() as unknown as Tree).children;
+    const [view] = rootChildren();
     if (!view) {
       throw new Error("expected the scroll view");
     }
-    const onLayout = view.props.onLayout as (e: unknown) => void;
-    await act(async () => onLayout({ nativeEvent: { layout: { height: 700 } } }));
+    await act(async () => callProp(view, "onLayout", { nativeEvent: { layout: { height: 700 } } }));
     // Already scrolled 1,000 down: the field's bottom (1,572) is past 1,000 + 370 = 1,370.
-    const onScroll = view.props.onScroll as (e: unknown) => void;
-    await act(async () => onScroll({ nativeEvent: { contentOffset: { y: 1000 } } }));
+    await act(async () =>
+      callProp(view, "onScroll", { nativeEvent: { contentOffset: { y: 1000 } } }),
+    );
     const show = listeners.get("keyboardWillShow") ?? listeners.get("keyboardDidShow");
     await act(async () => show?.({ endCoordinates: { height: 330, screenY: 500 } }));
     // 700 high, 330 of keyboard, 16 of room (density.gap): 1,500 + 56 + 16 - 370 = 1,202, the same
@@ -302,7 +292,9 @@ describe("Screen", () => {
     expect(measuredAgainst).toEqual([inner]);
     // Scrolled to 1,300, the field (1,500 to 1,572) sits inside 1,300 to 1,670: no scroll.
     scrollTo.mockClear();
-    await act(async () => onScroll({ nativeEvent: { contentOffset: { y: 1300 } } }));
+    await act(async () =>
+      callProp(view, "onScroll", { nativeEvent: { contentOffset: { y: 1300 } } }),
+    );
     const hide = listeners.get("keyboardWillHide") ?? listeners.get("keyboardDidHide");
     await act(async () => hide?.({}));
     await act(async () => show?.({ endCoordinates: { height: 330, screenY: 500 } }));
@@ -318,7 +310,7 @@ describe("Screen", () => {
         </Screen>
       </ThemeProvider>,
     );
-    const [plain] = (screen.toJSON() as unknown as Tree).children;
+    const [plain] = rootChildren();
     expect(plain?.type).toBe("RCTScrollView");
     expect(flat(plain?.props.contentContainerStyle).paddingBottom).toBeUndefined();
     expect(plain?.props.onContentSizeChange).toBeUndefined();
@@ -407,9 +399,9 @@ describe("Screen", () => {
         </Screen>
       </ThemeProvider>,
     );
-    const tree = screen.toJSON() as unknown as Tree;
-    expect(tree.children).toHaveLength(2);
-    expect(tree.children[0]?.type).toBe("RCTScrollView");
+    const tree = screen.toJSON();
+    expect(tree?.children).toHaveLength(2);
+    expect(asElement(tree?.children[0])?.type).toBe("RCTScrollView");
     const overlay = screen.getByTestId("s-overlay");
     expect(flat(overlay.props.style)).toMatchObject({
       position: "absolute",
@@ -435,7 +427,7 @@ describe("Screen", () => {
         </Screen>
       </ThemeProvider>,
     );
-    const scroller = () => (screen.toJSON() as unknown as Tree).children[0];
+    const scroller = () => rootChildren()[0];
     expect(flat(scroller()?.props.contentContainerStyle).paddingBottom).toBeUndefined();
 
     // page.top.sm (20) + measured overlay height (64) = 84.
@@ -474,7 +466,7 @@ describe("Screen", () => {
         </Screen>
       </ThemeProvider>,
     );
-    const scroller = () => (screen.toJSON() as unknown as Tree).children[0];
+    const scroller = () => rootChildren()[0];
     const show = listeners.get("keyboardWillShow") ?? listeners.get("keyboardDidShow");
     await act(async () => show?.({ endCoordinates: { height: 336, screenY: 500 } }));
     await fireEvent(screen.getByTestId("s-overlay"), "layout", {
@@ -521,17 +513,15 @@ describe("Screen", () => {
     const scroller = scrollRef.current as Record<string, unknown>;
     scroller.getInnerViewRef = () => ({});
     scroller.scrollTo = scrollTo;
-    const [view] = (screen.toJSON() as unknown as Tree).children;
+    const [view] = rootChildren();
     if (!view) {
       throw new Error("expected the scroll view");
     }
-    await act(async () =>
-      (view.props.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { height: 700 } } }),
-    );
+    await act(async () => callProp(view, "onLayout", { nativeEvent: { layout: { height: 700 } } }));
     const show = listeners.get("keyboardWillShow") ?? listeners.get("keyboardDidShow");
     await act(async () => show?.({ endCoordinates: { height: 330, screenY: 500 } }));
     await act(async () =>
-      (view.props.onScroll as (e: unknown) => void)({
+      callProp(view, "onScroll", {
         nativeEvent: { contentOffset: { y: 300 } },
       }),
     );
@@ -540,13 +530,11 @@ describe("Screen", () => {
     await act(async () => handleRef.current?.scrollToTop());
     expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
 
-    const [opened] = (screen.toJSON() as unknown as Tree).children;
+    const [opened] = rootChildren();
     if (!opened) {
       throw new Error("expected the opened scroll view");
     }
-    await act(async () =>
-      (opened.props.onContentSizeChange as (w: number, h: number) => void)(400, 1130),
-    );
+    await act(async () => callProp(opened, "onContentSizeChange", 400, 1130));
     await act(async () => jest.advanceTimersByTime(400));
 
     const callsAboveZero = scrollTo.mock.calls.filter(

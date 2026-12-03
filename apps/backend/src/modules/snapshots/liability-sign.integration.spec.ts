@@ -1,6 +1,5 @@
 import "reflect-metadata";
 import { BankSyncOrchestrator } from "@flump/banking/server";
-import type { ConfigService } from "@nestjs/config";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions, QueryRunner } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
@@ -19,10 +18,8 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import type { MigrationClass } from "../../testing/discoverMigrations";
 import { financeServiceWithIntake } from "../../testing/finance-service";
-import { at } from "../../testing/must";
+import { at, must } from "../../testing/must";
 import { accessTokenAad } from "../banking/bank-connection-sync";
-import type { BankProvider } from "../banking/providers/provider.interface";
-import type { BankProviderRegistry } from "../banking/providers/provider.registry";
 import { AccountIntakeService } from "../finance/account-intake.service";
 import { ImportsService } from "../imports/imports.service";
 import { writeOnboardingSnapshot } from "./first-snapshot";
@@ -73,7 +70,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     beforeEach(async () => {
-      assertSafeTestDatabase(TEST_DATABASE_URL as string, process.env);
+      assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
       options = typeOrmOptionsFromEnv({
         NODE_ENV: "test",
         DATABASE_URL: TEST_DATABASE_URL,
@@ -548,15 +545,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           },
         ];
         const registry = {
-          getProvider: () => ({ fetchAccounts: async () => provided }) as unknown as BankProvider,
-        } as unknown as BankProviderRegistry;
+          getProvider: () => ({ fetchAccounts: async () => provided }),
+        };
         const finance = financeServiceWithIntake(
           ds.getRepository(Account),
           ds.getRepository(AccountDetail),
           ds.getRepository(BankConnection),
           ds.getRepository(UserProfile),
           registry,
-          { get: () => undefined } as unknown as ConfigService,
+          { get: () => undefined },
         );
         await finance.syncBankConnection(USER, connection.id);
         const byExt = async (ext: string) =>

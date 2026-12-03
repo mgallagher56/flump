@@ -4,6 +4,7 @@ import {
   userProfileToSavedBaseline,
 } from "@flump/finance-engine";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import type { VerifiedToken } from "../../auth/token-verifier.js";
 import { GOLDEN_TASKS } from "../../evals/golden-tasks.js";
 import { collectToolOutputViolations } from "../../policy/output-policy.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
@@ -22,7 +23,7 @@ type Env = {
   truncated: boolean;
 };
 
-const FULL = { ...TEST_TOKEN, scopes: ["mcp:read:full", "mcp:simulate"] as never };
+const FULL: VerifiedToken = { ...TEST_TOKEN, scopes: ["mcp:read:full", "mcp:simulate"] };
 const MORTGAGE_ID = "11111111-aaaa-4aaa-8aaa-0000000000a1";
 
 const homeowner = {
@@ -76,7 +77,7 @@ describe("simulate tools v2", () => {
 
   it("denies every simulate tool to a read-only token", async () => {
     h = await connectTestClient(homeowner, {
-      token: { ...TEST_TOKEN, scopes: ["mcp:read:anonymized"] as never },
+      token: { ...TEST_TOKEN, scopes: ["mcp:read:anonymized"] },
     });
     const valid: Record<string, Record<string, unknown>> = {
       compare_mortgage_overpay_vs_invest: { monthlyAmountGbp: 1, expectedReturnPct: 1 },

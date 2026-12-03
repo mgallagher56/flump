@@ -6,6 +6,14 @@ import { CountUpFigure } from "./CountUpFigure";
 import { countUpMoment, settleCounts } from "./countUpMoment";
 import { figureFormat, formatGbpHundreds, formatMonths } from "./figureFormats";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 describe("CountUpFigure", () => {
   it("holds its final value in the server HTML, once for assistive technology and once hidden", () => {
     const html = renderToString(<CountUpFigure format="gbp100" value={232_049} />);
@@ -35,7 +43,7 @@ describe("figure formats", () => {
 
 const figure = () => {
   const { container } = render(<CountUpFigure format="gbp" from={100} value={1000} />);
-  return container.querySelector<HTMLElement>("[data-count]") as HTMLElement;
+  return htmlElement(container.querySelector("[data-count]"));
 };
 
 describe("countUpMoment", () => {
@@ -68,7 +76,7 @@ describe("countUpMoment", () => {
   it("puts a figure left mid-count back on its final value", () => {
     const el = figure();
     el.textContent = "£12";
-    settleCounts(el.parentElement as HTMLElement);
+    settleCounts(htmlElement(el.parentElement));
     expect(el.textContent).toBe("£1,000");
   });
 });

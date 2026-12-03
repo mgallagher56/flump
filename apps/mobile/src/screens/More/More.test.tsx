@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { stringProp } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { More } from "./More";
 
@@ -23,13 +24,13 @@ describe("More", () => {
 
   it("lists web's drawer groups and pages in order, then the footer rows, then Sign out", async () => {
     await more();
-    expect(screen.getAllByRole("header").map((h) => h.props.children)).toEqual([
+    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
       "Savings and pension",
       "Debt and borrowing",
       // Every group has a heading, the last one too (device check).
       "Settings and tools",
     ]);
-    expect(screen.getAllByRole("link").map((row) => row.props.testID)).toEqual([
+    expect(screen.getAllByRole("link").map((row) => stringProp(row, "testID"))).toEqual([
       "more-row-savings",
       "more-row-pension",
       "more-row-retirement",
@@ -51,7 +52,7 @@ describe("More", () => {
 
   it("with Self Assessment switched on, lists it first under Pay, as web's drawer", async () => {
     const { onOpenPage } = await more(["savings", "pension", "debt", "mortgage", "tax"]);
-    expect(screen.getAllByRole("header").map((h) => h.props.children)).toEqual([
+    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
       "Pay",
       "Savings and pension",
       "Debt and borrowing",
@@ -63,7 +64,7 @@ describe("More", () => {
 
   it("drops switched-off pages, and a group left with one page becomes its row", async () => {
     const { onOpenPage } = await more(["savings", "debt"]);
-    expect(screen.getAllByRole("header").map((h) => h.props.children)).toEqual([
+    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
       "Settings and tools",
     ]);
     expect(screen.queryByRole("link", { name: "Pension" })).toBeNull();

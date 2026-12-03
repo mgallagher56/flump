@@ -3,6 +3,7 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { DATA_PAGE, WEB_DELETE, WEB_EXPORT } from "../../copy/accountData";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
+import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { DataSettings } from "./DataSettings";
 
@@ -16,7 +17,7 @@ describe("DataSettings", () => {
       fakeApp(),
     );
     const links = screen.getAllByRole("link");
-    expect(links.map((link) => link.props.accessibilityLabel ?? "")).toEqual(
+    expect(links.map((link) => stringProp(link, "accessibilityLabel") ?? "")).toEqual(
       LEGAL_PAGES.map((page) => page.title),
     );
     expect(LEGAL_PAGES.map((page) => page.path)).toEqual([

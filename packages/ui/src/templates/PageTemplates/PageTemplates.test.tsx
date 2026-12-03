@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppShell } from "../../patterns/AppShell/AppShell";
 import { PageHeader } from "../../patterns/PageHeader";
-import { expectPageRules } from "../../testing";
+import { domAs, expectPageRules } from "../../testing";
 import {
   DashboardTemplate,
   EmptyTemplate,
@@ -33,7 +33,7 @@ describe("PageTemplates", () => {
         .getAllByRole("columnheader")
         .map((th) => th.textContent),
     ).toEqual(["Account", "Balance"]);
-    const firstRow = within(table).getAllByRole("row")[1] as HTMLElement;
+    const firstRow = domAs(within(table).getAllByRole("row")[1], HTMLElement);
     expect(within(firstRow).getAllByRole("cell")).toHaveLength(2);
     expect(within(firstRow).getByText("Current")).toBeDefined();
   });

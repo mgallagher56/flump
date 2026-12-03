@@ -1,7 +1,7 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet } from "react-native";
-import type { TextStyle, ViewStyle } from "react-native";
+import { AccessibilityInfo } from "react-native";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Toast } from "./Toast";
@@ -56,8 +56,8 @@ describe("Toast", () => {
     "uses the info surface and ordinary text, never red, in %s",
     async (scheme, tokens) => {
       await render(ui("Saved.", scheme));
-      const box = StyleSheet.flatten(screen.getByTestId("toast").props.style) as ViewStyle;
-      const text = StyleSheet.flatten(screen.getByText("Saved.").props.style) as TextStyle;
+      const box = viewStyle(screen.getByTestId("toast").props.style);
+      const text = textStyle(screen.getByText("Saved.").props.style);
       expect(box.backgroundColor).toBe(tokens.colors["status.info.bg"]);
       expect(box.borderColor).toBe(tokens.colors["status.info.border"]);
       expect(text.color).toBe(tokens.colors["text.primary"]);
@@ -80,12 +80,8 @@ describe("Toast", () => {
           <Toast message="Saved" placement="overlay" testID="overlay-toast" />
         </ThemeProvider>,
       );
-      const inlineBox = StyleSheet.flatten(
-        screen.getByTestId("inline-toast").props.style,
-      ) as ViewStyle;
-      const overlayBox = StyleSheet.flatten(
-        screen.getByTestId("overlay-toast").props.style,
-      ) as ViewStyle;
+      const inlineBox = viewStyle(screen.getByTestId("inline-toast").props.style);
+      const overlayBox = viewStyle(screen.getByTestId("overlay-toast").props.style);
       expect(inlineBox.boxShadow).toBeUndefined();
       expect(overlayBox.boxShadow).toBe(tokens.shadows.overlay);
     },

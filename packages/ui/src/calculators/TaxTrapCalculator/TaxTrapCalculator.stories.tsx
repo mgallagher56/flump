@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
+import { domAs } from "../../testing";
 import { TAX_TRAP_COPY } from "./copy";
 import { TaxTrapCalculator } from "./TaxTrapCalculator";
 
@@ -16,7 +17,7 @@ type Story = StoryObj<typeof TaxTrapCalculator>;
 const play: Story["play"] = async ({ canvasElement, args }) => {
   const canvas = within(canvasElement);
   // The headline card is the first outcome card.
-  const headline = canvas.getByTestId("tax-trap-outcomes").children[0] as HTMLElement;
+  const headline = domAs(canvas.getByTestId("tax-trap-outcomes").children[0], HTMLElement);
   const headlineBefore = headline.textContent;
   await expect(canvas.getByText("As at tax year 2026/27")).toBeInTheDocument();
 

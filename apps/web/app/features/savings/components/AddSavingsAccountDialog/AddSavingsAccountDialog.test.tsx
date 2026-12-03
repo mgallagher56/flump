@@ -1,7 +1,22 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const mockSubmit = vi.hoisted(() => vi.fn());
+/** The form fields the dialog submits; each is sent only when it applies. */
+type SubmitPayload = {
+  intent?: string;
+  accountId?: string;
+  name?: string;
+  type?: string;
+  accountSubtype?: string | null;
+  ownership?: string;
+  sharePercent?: string;
+  balance?: string;
+  interestRate?: string;
+  monthlyContribution?: string;
+};
+const mockSubmit = vi.hoisted(() =>
+  vi.fn<(payload: SubmitPayload, options?: { method?: string; encType?: string }) => void>(),
+);
 /** What the route action answered; set it and render again to deliver the answer. */
 const answer = vi.hoisted(() => ({ data: undefined as unknown }));
 
@@ -9,6 +24,7 @@ vi.mock("react-router", () => ({
   useFetcher: () => ({ submit: mockSubmit, state: "idle", data: answer.data }),
 }));
 
+import type { Account } from "~/containers/accounts/types";
 import { AddSavingsAccountDialog, ISA_BECOMES_SOLE_NOTICE } from "./AddSavingsAccountDialog";
 
 const CONFLICT =
@@ -187,7 +203,7 @@ describe("AddSavingsAccountDialog", () => {
     expect((screen.getByLabelText(/Kind of account/) as HTMLSelectElement).value).toBe("Saving:");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     // Unchanged, so the stored type and subtype are left as saved: neither is sent.
-    const sent = mockSubmit.mock.calls[0]?.[0] as Record<string, unknown>;
+    const sent = mockSubmit.mock.calls[0]?.[0];
     expect(sent).not.toHaveProperty("type");
     expect(sent).not.toHaveProperty("accountSubtype");
   });
@@ -215,10 +231,10 @@ describe("AddSavingsAccountDialog", () => {
       );
       fireEvent.change(screen.getByLabelText(/Account name/), { target: { value: "Renamed" } });
       fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-      const sent = mockSubmit.mock.calls[0]?.[0] as Record<string, unknown>;
+      const sent = mockSubmit.mock.calls[0]?.[0];
       expect(sent).not.toHaveProperty("type");
       expect(sent).not.toHaveProperty("accountSubtype");
-      expect(sent.name).toBe("Renamed");
+      expect(sent?.name).toBe("Renamed");
     },
   );
 
@@ -246,7 +262,7 @@ describe("AddSavingsAccountDialog", () => {
     });
   });
 
-  const JOINT_SAVER = {
+  const JOINT_SAVER: Account = {
     id: "j1",
     name: "Joint saver",
     type: "Saving",
@@ -257,26 +273,14 @@ describe("AddSavingsAccountDialog", () => {
   };
 
   it("leaves a joint account's ownership alone when it stays a non-ISA kind", () => {
-    render(
-      <AddSavingsAccountDialog
-        accountToEdit={JOINT_SAVER as never}
-        isOpen={true}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<AddSavingsAccountDialog accountToEdit={JOINT_SAVER} isOpen={true} onClose={vi.fn()} />);
     expect(screen.queryByText(ISA_BECOMES_SOLE_NOTICE)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(mockSubmit.mock.calls[0]?.[0]).not.toHaveProperty("ownership");
   });
 
   it("says a joint account saved as an ISA becomes yours only, and sends sole", () => {
-    render(
-      <AddSavingsAccountDialog
-        accountToEdit={JOINT_SAVER as never}
-        isOpen={true}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<AddSavingsAccountDialog accountToEdit={JOINT_SAVER} isOpen={true} onClose={vi.fn()} />);
     fireEvent.change(screen.getByLabelText(/Kind of account/), {
       target: { value: "Saving:cash_isa" },
     });
@@ -400,7 +404,7 @@ describe("AddSavingsAccountDialog", () => {
 
   describe("a joint account (SD-1, JO-1)", () => {
     // Homeowner's "Easy access savings": £7,600 stored, joint at 40%, so the share is £3,040.
-    const JOINT_40 = {
+    const JOINT_40: Account = {
       id: "ea1",
       name: "Easy access savings",
       type: "Saving",
@@ -425,13 +429,7 @@ describe("AddSavingsAccountDialog", () => {
     });
 
     it("a rate-only save sends the new rate and no balance", () => {
-      render(
-        <AddSavingsAccountDialog
-          accountToEdit={JOINT_40 as never}
-          isOpen={true}
-          onClose={vi.fn()}
-        />,
-      );
+      render(<AddSavingsAccountDialog accountToEdit={JOINT_40} isOpen={true} onClose={vi.fn()} />);
       fireEvent.change(screen.getByLabelText("Interest rate (AER)"), { target: { value: "4.1" } });
       fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
       const sent = mockSubmit.mock.calls[0]?.[0];
@@ -440,26 +438,14 @@ describe("AddSavingsAccountDialog", () => {
     });
 
     it("a changed balance is sent as typed, the whole", () => {
-      render(
-        <AddSavingsAccountDialog
-          accountToEdit={JOINT_40 as never}
-          isOpen={true}
-          onClose={vi.fn()}
-        />,
-      );
+      render(<AddSavingsAccountDialog accountToEdit={JOINT_40} isOpen={true} onClose={vi.fn()} />);
       fireEvent.change(screen.getByLabelText("Current balance"), { target: { value: "8000" } });
       fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
       expect(mockSubmit.mock.calls[0]?.[0]).toMatchObject({ balance: "8000" });
     });
 
     it("sends no ownership or share when they were left alone", () => {
-      render(
-        <AddSavingsAccountDialog
-          accountToEdit={JOINT_40 as never}
-          isOpen={true}
-          onClose={vi.fn()}
-        />,
-      );
+      render(<AddSavingsAccountDialog accountToEdit={JOINT_40} isOpen={true} onClose={vi.fn()} />);
       fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
       const sent = mockSubmit.mock.calls[0]?.[0];
       expect(sent).not.toHaveProperty("ownership");
@@ -468,13 +454,7 @@ describe("AddSavingsAccountDialog", () => {
     });
 
     it("a new share is sent with the ownership", () => {
-      render(
-        <AddSavingsAccountDialog
-          accountToEdit={JOINT_40 as never}
-          isOpen={true}
-          onClose={vi.fn()}
-        />,
-      );
+      render(<AddSavingsAccountDialog accountToEdit={JOINT_40} isOpen={true} onClose={vi.fn()} />);
       fireEvent.change(screen.getByLabelText("Your share"), { target: { value: "50" } });
       fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
       expect(mockSubmit.mock.calls[0]?.[0]).toMatchObject({

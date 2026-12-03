@@ -267,12 +267,12 @@ describe("the app lock and the cache", () => {
 
   it("a lock that comes on while the file is read puts nothing into memory; read again after Unlock", async () => {
     const { store } = savedStore(NOW_MS - HOUR);
-    const original = (store.read as jest.Mock).getMockImplementation();
+    const original = jest.mocked(store.read).getMockImplementation();
     let release: () => void = () => {};
-    (store.read as jest.Mock).mockImplementationOnce(
+    jest.mocked(store.read).mockImplementationOnce(
       (owner: string) =>
         new Promise((resolve) => {
-          release = () => resolve(original?.(owner));
+          release = () => resolve(original?.(owner) ?? null);
         }),
     );
     const cache = createOfflineCache({ store, now: () => NOW_MS, owner: OWNER });
@@ -779,13 +779,14 @@ describe("the connection drops mid-session (E12 S7 follow-up)", () => {
 
   it("leaves the sealed file as it was: a drop neither wipes nor rewrites what is cached", async () => {
     const { store, net } = await onlineBudget();
-    const writes = (store.write as jest.Mock).mock.calls.length;
+    const writes = jest.mocked(store.write).mock.calls.length;
     await net.push(false);
     await settle();
     expect(store.wipe).not.toHaveBeenCalled();
     // The restore puts back only the latest time seen, with the same reads and saved times.
-    const after = (store.write as jest.Mock).mock.calls
-      .slice(writes)
+    const after = jest
+      .mocked(store.write)
+      .mock.calls.slice(writes)
       .map(([text]) => JSON.parse(text));
     for (const envelope of after) {
       expect(Object.values(envelope.reads).map((r) => (r as { savedAt: number }).savedAt)).toEqual(

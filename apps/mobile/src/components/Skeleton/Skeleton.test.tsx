@@ -1,7 +1,7 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { Dimensions, StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
+import { Dimensions } from "react-native";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Skeleton } from "./Skeleton";
 import { skeletonStates } from "./Skeleton.states";
@@ -9,7 +9,7 @@ import { skeletonStates } from "./Skeleton.states";
 const linesOf = () =>
   screen
     .getAllByTestId("skeleton-line", { includeHiddenElements: true })
-    .map((n) => StyleSheet.flatten(n.props.style) as ViewStyle);
+    .map((n) => viewStyle(n.props.style));
 
 describe("Skeleton", () => {
   it("is one busy element named by its label", async () => {

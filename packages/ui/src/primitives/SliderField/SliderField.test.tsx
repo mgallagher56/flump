@@ -130,7 +130,7 @@ describe("SliderField Primitive", () => {
     );
     const id = screen.getByRole("slider").getAttribute("aria-describedby");
     expect(id).toBeTruthy();
-    expect(document.getElementById(id as string)?.textContent).toBe("Help");
+    expect(document.getElementById(id ?? "")?.textContent).toBe("Help");
   });
 
   it("shows a label addon and adds describedBy ids to the slider and the pill", () => {

@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Alert, Platform } from "react-native";
-import type { AlertButton } from "react-native";
 import type { Session } from "../../auth/session";
 import type { SessionState } from "../../auth/sessionMachine";
 import { SessionProvider } from "../../auth/SessionProvider";
@@ -89,8 +88,8 @@ async function gate(app: ReturnType<typeof fakeSession> | null) {
 }
 
 /** The platform alert's answer: presses the named button of the last alert shown. */
-function answerAlert(alert: jest.SpyInstance, label: string) {
-  const buttons = (alert.mock.calls.at(-1)?.[2] ?? []) as Array<AlertButton>;
+function answerAlert(alert: jest.SpyInstance<void, Parameters<typeof Alert.alert>>, label: string) {
+  const buttons = alert.mock.calls.at(-1)?.[2] ?? [];
   const button = buttons.find((b) => b.text === label);
   if (!button) {
     throw new Error(`No ${label} button in the alert`);

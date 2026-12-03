@@ -4,13 +4,13 @@ import { isInviteOnly, resetBetaModeCache } from "./beta-mode.server";
 
 const realFetch = globalThis.fetch;
 const answer = (body: unknown, status = 200) =>
-  vi.fn(
+  vi.fn<typeof fetch>(
     async () =>
       new Response(JSON.stringify(body), {
         status,
         headers: { "Content-Type": "application/json" },
       }),
-  ) as unknown as typeof fetch;
+  );
 
 describe("isInviteOnly", () => {
   beforeEach(() => resetBetaModeCache());
@@ -21,7 +21,7 @@ describe("isInviteOnly", () => {
   it("reads the public flag from GET /v1/app/beta with no credentials", async () => {
     globalThis.fetch = answer({ inviteOnly: false });
     expect(await isInviteOnly(0)).toBe(false);
-    const [url, init] = vi.mocked(globalThis.fetch).mock.calls[0] as [string, RequestInit];
+    const [url, init] = vi.mocked(globalThis.fetch).mock.calls[0];
     expect(String(url)).toMatch(/\/v1\/app\/beta$/);
     expect(JSON.stringify(init?.headers ?? {})).not.toMatch(/authorization/i);
   });
@@ -36,7 +36,7 @@ describe("isInviteOnly", () => {
   });
 
   it("answers invite-only when the backend fails, and asks again after ten seconds", async () => {
-    globalThis.fetch = vi.fn().mockRejectedValue(new Error("down")) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>().mockRejectedValue(new Error("down"));
     expect(await isInviteOnly(0)).toBe(true);
     globalThis.fetch = answer({ inviteOnly: false });
     expect(await isInviteOnly(9999)).toBe(true);

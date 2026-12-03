@@ -96,8 +96,8 @@ describe("focusWithoutJump edges", () => {
     document.body.append(button);
     Object.defineProperty(button, "scrollIntoView", { value: undefined });
     // Laid out below the 768px window, so it would need scrolling if it could be.
-    button.getBoundingClientRect = () =>
-      ({ top: 900, bottom: 940, left: 0, right: 100, width: 100, height: 40 }) as DOMRect;
+    // top 900, bottom 940, left 0, right 100.
+    button.getBoundingClientRect = () => new DOMRect(0, 900, 100, 40);
     expect(() => focusWithoutJump(button)).not.toThrow();
     expect(document.activeElement).toBe(button);
   });
@@ -114,7 +114,10 @@ const openThenRemoveOpener = (handlers: ReturnType<typeof setUp>) => {
   opener.focus();
   handlers.onOpenAutoFocus();
   opener.remove();
-  (document.activeElement as HTMLElement | null)?.blur();
+  const active = document.activeElement;
+  if (active instanceof HTMLElement || active instanceof SVGElement) {
+    active.blur();
+  }
 };
 
 describe("useDialogFocusReturn", () => {

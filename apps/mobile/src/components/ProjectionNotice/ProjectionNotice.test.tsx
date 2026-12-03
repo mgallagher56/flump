@@ -1,7 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { ProjectionNotice } from "./ProjectionNotice";
@@ -22,9 +21,7 @@ describe("ProjectionNotice", () => {
         "Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
       ),
     ).toBeOnTheScreen();
-    const box = StyleSheet.flatten(
-      screen.getByTestId("projection-notice").props.style,
-    ) as ViewStyle;
+    const box = viewStyle(screen.getByTestId("projection-notice").props.style);
     expect(box.backgroundColor).toBe(tokens.colors["status.neutral.bg"]);
   });
 

@@ -12,13 +12,15 @@ import type { BuildManifest, ManifestChunk } from "./pageChunks";
 
 // A small build as Vite's manifest describes it: the entry loads every page by dynamic import;
 // home and pricing share a card chunk; home loads GSAP later, and GSAP shares the card chunk too.
+const ENTRY = {
+  file: "assets/index.js",
+  isEntry: true,
+  imports: ["_react.js"],
+  dynamicImports: ["src/pages/HomePage/index.ts", "src/pages/PricingPage/index.ts"],
+} satisfies ManifestChunk;
+
 const MANIFEST: BuildManifest = {
-  "index.html": {
-    file: "assets/index.js",
-    isEntry: true,
-    imports: ["_react.js"],
-    dynamicImports: ["src/pages/HomePage/index.ts", "src/pages/PricingPage/index.ts"],
-  },
+  "index.html": ENTRY,
   "_react.js": { file: "assets/react.js" },
   "src/pages/HomePage/index.ts": {
     file: "assets/HomePage.js",
@@ -66,7 +68,7 @@ describe("pageChunks", () => {
     const manifest: BuildManifest = {
       ...MANIFEST,
       "index.html": {
-        ...(MANIFEST["index.html"] as ManifestChunk),
+        ...ENTRY,
         assets: [
           "assets/inter-cyrillic-wght-normal-Dq.woff2",
           "assets/inter-latin-ext-wght-normal-DO.woff2",
@@ -102,7 +104,7 @@ describe("pageLazyFiles with assets", () => {
       // The entry links the site's stylesheet and its font; a lazy chunk that shares them does
       // not load them again.
       "index.html": {
-        ...(MANIFEST["index.html"] as ManifestChunk),
+        ...ENTRY,
         css: ["assets/index.css"],
         assets: ["assets/inter.woff2"],
       },

@@ -1,11 +1,13 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROMO_REVERT_ASSUMED_LINE } from "~/features/debt/components/DebtSummary/DebtSummary";
 import DebtContainer from "./DebtContainer";
 
 const fetcherState = vi.hoisted(() => ({
-  submit: vi.fn(),
+  submit:
+    vi.fn<(fields: Record<string, string>, options?: { method: string; action: string }) => void>(),
   data: undefined as unknown,
 }));
 
@@ -58,7 +60,7 @@ vi.mock("react-router", () => ({
     submit: fetcherState.submit,
   }),
   useNavigate: () => vi.fn(),
-  Link: ({ children, to, className }: any) => (
+  Link: ({ children, to, className }: { children: ReactNode; to: string; className?: string }) => (
     <a className={className} href={to}>
       {children}
     </a>
@@ -99,7 +101,10 @@ const withEmpty = (fn: () => void) => {
 
 /** The first view: everything above "Your details" (the header, hero and strip). */
 const firstView = (container: HTMLElement): HTMLElement => {
-  const clone = container.cloneNode(true) as HTMLElement;
+  const clone = container.cloneNode(true);
+  if (!(clone instanceof HTMLElement)) {
+    throw new Error("expected the container clone to be an element");
+  }
   const details = clone.querySelector("[aria-labelledby='debt-accounts-heading']");
   let node = details;
   while (node) {
@@ -349,10 +354,7 @@ describe("DebtContainer", () => {
       fireEvent.submit(form);
     }
     expect(fetcherState.submit).toHaveBeenCalledTimes(1);
-    const [fields, options] = fetcherState.submit.mock.calls[0] as [
-      Record<string, string>,
-      { method: string; action: string },
-    ];
+    const [fields, options] = fetcherState.submit.mock.calls[0];
     expect(fields).toMatchObject({
       intent: "createDebt",
       name: "New Store Card",
@@ -1054,7 +1056,13 @@ const cleanupAndRender = () => {
   render(<DebtContainer />);
 };
 
-const sent = () => fetcherState.submit.mock.calls[0]?.[0] as Record<string, string>;
+const sent = (): Record<string, string> => {
+  const fields = fetcherState.submit.mock.calls[0]?.[0];
+  if (!fields) {
+    throw new Error("expected a submitted form");
+  }
+  return fields;
+};
 
 const save = (dialog: ReturnType<typeof within>) =>
   fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));

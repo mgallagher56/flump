@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { Logger } from "@nestjs/common";
+import { HttpException, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import {
@@ -20,6 +20,7 @@ import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { discoverMigrations } from "../testing/discoverMigrations";
 import { emptyEntityTables } from "../testing/emptyTables";
+import { must } from "../testing/must";
 import { BetaInvitesService } from "./beta-invites.service";
 import { BetaMembershipService } from "./beta-membership.service";
 import { BetaPeopleService } from "./beta-people.service";
@@ -43,7 +44,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("beta invites (real P
   const savedEnv = { ...process.env };
 
   beforeAll(async () => {
-    const url = process.env.TEST_DATABASE_URL as string;
+    const url = must(process.env.TEST_DATABASE_URL, "TEST_DATABASE_URL");
     assertSafeTestDatabase(url, process.env);
     const options = typeOrmOptionsFromEnv({ NODE_ENV: "test", DATABASE_URL: url });
     ds = new DataSource({
@@ -185,7 +186,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("beta invites (real P
     );
     const bodies: Array<unknown> = [];
     for (const token of [used.token, cancelled.token, expired.token, "q".repeat(43), "short"]) {
-      const err = await invites.redeem(user(USER_2), token).catch((error) => error);
+      const err: unknown = await invites
+        .redeem(user(USER_2), token)
+        .catch((error: unknown) => error);
+      if (!(err instanceof HttpException)) {
+        throw new Error("expected a HttpException");
+      }
       expect(err.getStatus()).toBe(410);
       bodies.push(err.getResponse());
     }
@@ -292,13 +298,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("beta invites (real P
     const migration = new AddBetaInvitesAndMembers1795590000000();
     const runner = ds.createQueryRunner();
     await runner.connect();
-    const tables = async () =>
-      (
-        await runner.query(
-          `SELECT table_name FROM information_schema.tables
+    const tables = async () => {
+      const rows: Array<{ table_name: string }> = await runner.query(
+        `SELECT table_name FROM information_schema.tables
            WHERE table_schema = 'public' AND table_name LIKE 'beta_%' ORDER BY table_name`,
-        )
-      ).map((r: { table_name: string }) => r.table_name);
+      );
+      return rows.map((r) => r.table_name);
+    };
     try {
       await invites.createInvite(ADMIN);
       await runner.startTransaction();

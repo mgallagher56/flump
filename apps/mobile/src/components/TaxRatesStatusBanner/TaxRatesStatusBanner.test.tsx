@@ -1,7 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { TextStyle, ViewStyle } from "react-native";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { TaxRatesStatusBanner } from "./TaxRatesStatusBanner";
@@ -17,8 +16,7 @@ async function notice(props: TaxRatesStatusBannerProps, scheme: "light" | "dark"
 }
 
 const fill = () =>
-  (StyleSheet.flatten(screen.getByTestId("tax-rates-status-banner").props.style) as ViewStyle)
-    .backgroundColor;
+  viewStyle(screen.getByTestId("tax-rates-status-banner").props.style).backgroundColor;
 
 describe("TaxRatesStatusBanner", () => {
   it.each([
@@ -30,9 +28,7 @@ describe("TaxRatesStatusBanner", () => {
       "2027/28 rates are provisional: announced but not yet confirmed. Figures may change.";
     expect(screen.getByText(words)).toBeOnTheScreen();
     expect(fill()).toBe(t.colors["status.info.bg"]);
-    expect((StyleSheet.flatten(screen.getByText(words).props.style) as TextStyle).color).toBe(
-      t.colors["status.info.text"],
-    );
+    expect(textStyle(screen.getByText(words).props.style).color).toBe(t.colors["status.info.text"]);
   });
 
   it("after the latest year in Flump: the year in use, in the warning colours", async () => {

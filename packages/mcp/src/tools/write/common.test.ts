@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
 import { connectTestClient } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
@@ -61,7 +62,9 @@ describe("staging provider", () => {
     const text = await h.callText("get_import_status", {
       batchId: "6f1c2b8e-4a3d-4e5f-9a7b-1c2d3e4f5a6b",
     });
-    const { error } = JSON.parse(text) as { error: { code: string; hint?: string } };
+    const { error } = z
+      .object({ error: z.object({ code: z.string(), hint: z.string().optional() }) })
+      .parse(JSON.parse(text));
     expect(error.code).toBe("UNAVAILABLE");
     expect(error.hint).toContain("remote");
   });

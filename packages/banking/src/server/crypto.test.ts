@@ -35,7 +35,10 @@ function messageOf(fn: () => unknown): string {
   try {
     fn();
   } catch (error) {
-    return (error as Error).message;
+    if (!(error instanceof Error)) {
+      throw new Error("expected an Error to be thrown", { cause: error });
+    }
+    return error.message;
   }
   throw new Error("expected function to throw");
 }

@@ -49,6 +49,27 @@ function setup(overrides: Partial<TransportConfig> = {}) {
   return { cfg, fetchMock };
 }
 
+/** The transport always sends headers as a plain object; this reads them without a cast. */
+function plainHeaders(init: RequestInit): Record<string, string> {
+  const { headers } = init;
+  if (headers === undefined || headers instanceof Headers || Array.isArray(headers)) {
+    throw new Error("expected plain object headers");
+  }
+  return headers;
+}
+
+/** The rejection of a call, which these tests expect to be a `BackendError`. */
+async function rejectionOf(call: Promise<unknown>): Promise<BackendError> {
+  const error = await call.then(
+    () => undefined,
+    (error_: unknown) => error_,
+  );
+  if (!(error instanceof BackendError)) {
+    throw new Error("expected the call to reject with a BackendError");
+  }
+  return error;
+}
+
 describe("versionedPath", () => {
   it("prefixes /v1 once", () => {
     expect(API_VERSION_PREFIX).toBe("/v1");
@@ -90,23 +111,26 @@ describe("callBackend against recorded responses", () => {
     const { cfg, fetchMock } = setup();
     const leaked = { ...recorded.budgetEntry, amount: "secret-1200.00", internalNote: "secret" };
     fetchMock.mockResolvedValue(json(201, leaked, { "x-request-id": "res-bad" }));
-    const err = await callBackend(cfg, "/budget-entries", {
-      method: "POST",
-      body: {},
-      schema: BudgetEntryResponse,
-    }).catch((error) => error);
+    const err = await rejectionOf(
+      callBackend(cfg, "/budget-entries", {
+        method: "POST",
+        body: {},
+        schema: BudgetEntryResponse,
+      }),
+    );
     expect(err).toBeInstanceOf(BackendError);
     expect(err).toMatchObject({ kind: "bad-response", status: 201, requestId: "res-bad" });
     expect(err.issuePaths).toEqual(expect.arrayContaining(["amount"]));
     expect(err.cause).toBeUndefined();
-    expect(JSON.stringify({ ...err, message: err.message })).not.toContain("secret");
+    const { message, ...fields } = err;
+    expect(JSON.stringify({ ...fields, message })).not.toContain("secret");
   });
 
   it("falls back to the sent request id when the response has none", async () => {
     const { cfg, fetchMock } = setup();
     fetchMock.mockResolvedValue(json(200, { nope: true }));
     const err = await callBackend(cfg, "/x", { schema: DeleteBudgetEntryResponse }).catch(
-      (error) => error,
+      (error: unknown) => error,
     );
     expect(err).toMatchObject({ kind: "bad-response", requestId: "sent-1" });
   });
@@ -145,7 +169,7 @@ describe("write conventions", () => {
     await callBackend(cfg, "/budget-entries", post);
     await callBackend(cfg, "/budget-entries", { ...post, idempotencyKey: "retry-me" });
     await callBackend(cfg, "/budget-entries", { ...post, idempotencyKey: false });
-    const keys = fetchMock.mock.calls.map(([, init]) => init.headers["Idempotency-Key"]);
+    const keys = fetchMock.mock.calls.map(([, init]) => plainHeaders(init)["Idempotency-Key"]);
     expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
     expect(keys[1]).toMatch(/^[0-9a-f-]{36}$/);
     expect(keys[0]).not.toBe(keys[1]);
@@ -183,9 +207,7 @@ describe("error envelope", () => {
   it("maps a validation failure: code, request id and the message as detail", async () => {
     const { cfg, fetchMock } = setup();
     fetchMock.mockResolvedValue(json(400, recorded.validationFailed));
-    const err = await callBackend(cfg, "/x", { schema: BudgetEntryResponse }).catch(
-      (error) => error,
-    );
+    const err = await rejectionOf(callBackend(cfg, "/x", { schema: BudgetEntryResponse }));
     expect(err).toMatchObject({
       kind: "client",
       status: 400,
@@ -199,9 +221,7 @@ describe("error envelope", () => {
   it("maps 403 not_invited to its own kind without detail", async () => {
     const { cfg, fetchMock } = setup();
     fetchMock.mockResolvedValue(json(403, recorded.notInvited));
-    const err = await callBackend(cfg, "/x", { schema: BudgetEntryResponse }).catch(
-      (error) => error,
-    );
+    const err = await rejectionOf(callBackend(cfg, "/x", { schema: BudgetEntryResponse }));
     expect(err).toMatchObject({ kind: "not-invited", status: 403, code: "not_invited" });
     expect(err.detail).toBeUndefined();
   });
@@ -230,9 +250,7 @@ describe("error envelope", () => {
         headers: { "x-request-id": "edge-7" },
       }),
     );
-    const err = await callBackend(cfg, "/x", { schema: BudgetEntryResponse }).catch(
-      (error) => error,
-    );
+    const err = await rejectionOf(callBackend(cfg, "/x", { schema: BudgetEntryResponse }));
     expect(err).toMatchObject({ kind: "server", status: 502, requestId: "edge-7" });
     expect(err.code).toBeUndefined();
     expect(JSON.stringify(err)).not.toContain("bad gateway");
@@ -268,7 +286,7 @@ describe("callBackendAll", () => {
     });
     expect(result.data.map((a) => a.name)).toEqual(["Everyday current", "Home"]);
     expect(result.nextCursor).toBeNull();
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    expect(fetchMock.mock.calls.map(([url]: Array<unknown>) => url)).toEqual([
       "https://api.example.test/v1/accounts?limit=1",
       "https://api.example.test/v1/accounts?limit=1&cursor=abc_123",
     ]);
@@ -307,10 +325,12 @@ describe("error endpoint", () => {
   it("never carries the query (a cursor can encode a row's sort key)", async () => {
     const { cfg, fetchMock } = setup();
     fetchMock.mockResolvedValue(json(500, {}));
-    const err = await callBackend(cfg, "/accounts", {
-      schema: AccountListResponse,
-      query: { cursor: "c2VjcmV0LXNvcnQta2V5", limit: 1 },
-    }).catch((error) => error);
+    const err = await rejectionOf(
+      callBackend(cfg, "/accounts", {
+        schema: AccountListResponse,
+        query: { cursor: "c2VjcmV0LXNvcnQta2V5", limit: 1 },
+      }),
+    );
     expect(err).toBeInstanceOf(BackendError);
     expect(err.endpoint).toBe("/accounts");
     expect(err.message).not.toContain("c2VjcmV0");
@@ -320,7 +340,10 @@ describe("error endpoint", () => {
 describe("unknown response fields (additive v1 changes)", () => {
   it("ignores a field a newer backend adds, at any depth", async () => {
     const { cfg, fetchMock } = setup();
-    const rows = recorded.accountsPage2 as Array<Record<string, unknown>>;
+    const rows: unknown = recorded.accountsPage2;
+    if (!Array.isArray(rows) || !rows.every(isObject)) {
+      throw new Error("the recorded accountsPage2 fixture must be an array of objects");
+    }
     fetchMock.mockResolvedValue(
       json(
         200,
@@ -342,7 +365,7 @@ describe("unknown response fields (additive v1 changes)", () => {
 });
 
 type Owner = { id: string; owner: { name: string } };
-const isRecord = (v: unknown): v is Record<string, unknown> =>
+const isObject = (v: unknown): v is object =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
@@ -359,7 +382,7 @@ function strictOwnerSchema(): ContractSchema<Owner> & { calls: () => number } {
       if (calls > 1000) {
         throw new Error("the parse loop did not stop");
       }
-      if (!isRecord(u)) {
+      if (!isObject(u)) {
         return { success: false, error: { issues: [{ path: [], code: "invalid_type" }] } };
       }
       const issues: Array<ContractIssue> = [];
@@ -367,24 +390,27 @@ function strictOwnerSchema(): ContractSchema<Owner> & { calls: () => number } {
       if (extra.length > 0) {
         issues.push({ path: [], code: "unrecognized_keys", keys: extra });
       }
-      if (typeof u.id !== "string") {
+      const id = "id" in u ? u.id : undefined;
+      if (typeof id !== "string") {
         issues.push({ path: ["id"], code: "invalid_type" });
       }
-      const owner = u.owner;
-      if (!isRecord(owner)) {
+      const owner = "owner" in u ? u.owner : undefined;
+      let name: unknown;
+      if (!isObject(owner)) {
         issues.push({ path: ["owner"], code: "invalid_type" });
       } else {
         const ownerExtra = Object.keys(owner).filter((k) => k !== "name");
         if (ownerExtra.length > 0) {
           issues.push({ path: ["owner"], code: "unrecognized_keys", keys: ownerExtra });
         }
-        if (typeof owner.name !== "string") {
+        name = "name" in owner ? owner.name : undefined;
+        if (typeof name !== "string") {
           issues.push({ path: ["owner", "name"], code: "invalid_type" });
         }
       }
-      return issues.length > 0
-        ? { success: false, error: { issues } }
-        : { success: true, data: u as unknown as Owner };
+      return issues.length === 0 && typeof id === "string" && typeof name === "string"
+        ? { success: true, data: { id, owner: { name } } }
+        : { success: false, error: { issues } };
     },
   };
 }
@@ -458,16 +484,14 @@ describe("failure causes", () => {
         throw storeError;
       },
     });
-    const headerErr = await callBackend(cfg, "/x", { schema: anyJson }).catch((error) => error);
+    const headerErr = await rejectionOf(callBackend(cfg, "/x", { schema: anyJson }));
     expect(headerErr).toMatchObject({ kind: "unavailable" });
     expect(headerErr.cause).toBe(storeError);
 
     const second = setup();
     const networkError = new TypeError("fetch failed");
     second.fetchMock.mockRejectedValue(networkError);
-    const fetchErr = await callBackend(second.cfg, "/x", { schema: anyJson }).catch(
-      (error) => error,
-    );
+    const fetchErr = await rejectionOf(callBackend(second.cfg, "/x", { schema: anyJson }));
     expect(fetchErr).toMatchObject({ kind: "unavailable" });
     expect(fetchErr.cause).toBe(networkError);
   });
@@ -508,9 +532,7 @@ describe("timers", () => {
       );
       return res;
     });
-    const pending = callBackend(cfg, "/x", { schema: anyJson, timeoutMs: 100 }).catch(
-      (error) => error,
-    );
+    const pending = rejectionOf(callBackend(cfg, "/x", { schema: anyJson, timeoutMs: 100 }));
     await vi.advanceTimersByTimeAsync(101);
     const err = await pending;
     expect(err).toMatchObject({ kind: "unavailable", status: 200 });
@@ -537,7 +559,7 @@ describe("issue paths", () => {
       { path: [Symbol("tag")] },
       { path: [Symbol()] },
     ]);
-    const err = await callBackend(cfg, "/x", { schema }).catch((error) => error);
+    const err = await rejectionOf(callBackend(cfg, "/x", { schema }));
     // ["details", 0, "value"] -> "details.0.value"; Symbol("tag") -> "tag"; a bare Symbol() has
     // no description, so it is named "symbol".
     expect(err.issuePaths).toEqual(["details.0.value", "tag", "symbol"]);
@@ -548,7 +570,7 @@ describe("issue paths", () => {
     fetchMock.mockResolvedValue(json(200, {}));
     const names = Array.from({ length: 25 }, (_, i) => `field${i}`);
     const schema = failingWith(names.map((n) => ({ path: [n] })));
-    const err = await callBackend(cfg, "/x", { schema }).catch((error) => error);
+    const err = await rejectionOf(callBackend(cfg, "/x", { schema }));
     // 25 failures are reported; the error keeps field0 to field19 so it stays small.
     expect(err.issuePaths).toEqual(names.slice(0, 20));
   });
@@ -569,14 +591,14 @@ describe("error envelope, field by field", () => {
     const { cfg, fetchMock } = setup();
     // No message or requestId, so not the envelope; code is still read on its own.
     fetchMock.mockResolvedValue(json(409, { code: "conflict" }));
-    const err = await callBackend(cfg, "/x", { schema: anyJson }).catch((error) => error);
+    const err = await callBackend(cfg, "/x", { schema: anyJson }).catch((error: unknown) => error);
     expect(err).toMatchObject({ kind: "client", status: 409, code: "conflict" });
   });
 
   it("maps the legacy 403 { error: 'not_invited' } body to not-invited", async () => {
     const { cfg, fetchMock } = setup();
     fetchMock.mockResolvedValue(json(403, { error: "not_invited" }));
-    const err = await callBackend(cfg, "/x", { schema: anyJson }).catch((error) => error);
+    const err = await callBackend(cfg, "/x", { schema: anyJson }).catch((error: unknown) => error);
     expect(err).toMatchObject({ kind: "not-invited", status: 403 });
   });
 
@@ -585,7 +607,7 @@ describe("error envelope, field by field", () => {
     fetchMock.mockResolvedValue(
       json(400, { code: "not_invited", message: "m", requestId: "req-1" }),
     );
-    const err = await callBackend(cfg, "/x", { schema: anyJson }).catch((error) => error);
+    const err = await callBackend(cfg, "/x", { schema: anyJson }).catch((error: unknown) => error);
     // 400 maps to "client" by status; the beta refusal is a 403 only.
     expect(err).toMatchObject({ kind: "client", status: 400 });
   });
@@ -595,7 +617,7 @@ describe("error envelope, field by field", () => {
     fetchMock.mockResolvedValue(
       json(401, { code: "unauthorised", message: "Secret", requestId: "r" }),
     );
-    const err = await callBackend(cfg, "/x", { schema: anyJson }).catch((error) => error);
+    const err = await rejectionOf(callBackend(cfg, "/x", { schema: anyJson }));
     expect(err).toMatchObject({ kind: "unauthorised", status: 401 });
     expect(err.detail).toBeUndefined();
   });
@@ -664,7 +686,7 @@ describe("callBackendAll requests", () => {
       return json(200, [], { "X-Next-Cursor": "again", "x-request-id": "loop-1" });
     });
     const err = await callBackendAll(cfg, "/accounts", { schema: AccountListResponse }).catch(
-      (error) => error,
+      (error: unknown) => error,
     );
     expect(err).toMatchObject({ kind: "bad-response", requestId: "loop-1" });
   });

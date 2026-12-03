@@ -40,7 +40,7 @@ describe("createFlumpMcpServer", () => {
     const provider = createFakeProvider(emptyUser);
     const failing = new Proxy(provider, {
       get(target, prop, receiver) {
-        const value = Reflect.get(target, prop, receiver);
+        const value: unknown = Reflect.get(target, prop, receiver);
         return typeof value === "function" ? () => Promise.reject(new Error("db down")) : value;
       },
     });

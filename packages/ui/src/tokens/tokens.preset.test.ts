@@ -20,7 +20,7 @@ import {
   textStyles,
 } from "./index";
 
-const extend = (flumpPreset as any).theme.extend;
+const extend = flumpPreset.theme.extend;
 
 describe("E15 preset wiring", () => {
   it("passes the shared token objects through unchanged", () => {
@@ -44,7 +44,7 @@ describe("E15 preset wiring", () => {
     }
     expect(extend.textStyles).toBe(textStyles);
     // The orbs' drift keyframes are the web app's look's own (appLookTheme), not the shared preset's.
-    const { drift, ...shared } = motionKeyframes as Record<string, unknown>;
+    const { drift, ...shared } = motionKeyframes;
     expect(extend.keyframes).toEqual(shared);
     expect(appLookTheme.keyframes).toEqual({ drift });
     expect(extend.semanticTokens.sizes).toBe(densitySizes);
@@ -52,7 +52,7 @@ describe("E15 preset wiring", () => {
   });
 
   it("declares the compact density condition", () => {
-    expect((flumpPreset as any).conditions.extend.compact).toBe("[data-density=compact] &");
+    expect(flumpPreset.conditions.extend.compact).toBe("[data-density=compact] &");
   });
 
   // Generated output is gitignored; skipped when `bun run generate` has not run.
@@ -67,7 +67,7 @@ describe("F2 marketing calm scale wiring (STYLE-GUIDE 11, UX-GUIDELINES M2)", ()
   const config = (app: string) => readFileSync(path.join(root, app, "panda.config.ts"), "utf8");
 
   it("the marketing preset adds the calm scale under durations.marketing and easings.marketing", () => {
-    const tokens = (flumpMarketingPreset as any).theme.extend.tokens;
+    const tokens = flumpMarketingPreset.theme.extend.tokens;
     expect(tokens.durations.marketing).toBe(marketingDurations);
     expect(tokens.easings.marketing).toBe(marketingEasings);
   });
@@ -83,8 +83,9 @@ describe("F2 marketing calm scale wiring (STYLE-GUIDE 11, UX-GUIDELINES M2)", ()
   });
 
   it("the web app's look stays out of the shared preset: no area inks, no appLook condition (G11)", () => {
-    expect((flumpPreset as any).globalCss).toBeUndefined();
-    expect((flumpPreset as any).conditions.extend).not.toHaveProperty("appLook");
+    const preset: object = flumpPreset;
+    expect("globalCss" in preset ? preset.globalCss : undefined).toBeUndefined();
+    expect(flumpPreset.conditions.extend).not.toHaveProperty("appLook");
     // The page's area ink (`[data-area] { --area-ink }`) is the web app's own global CSS.
     expect(config("apps/web")).toMatch(/globalCss:\s*\{[^}]*\.\.\.areaInkGlobalCss/);
     expect(config("apps/marketing")).not.toContain("areaInk");
@@ -92,7 +93,7 @@ describe("F2 marketing calm scale wiring (STYLE-GUIDE 11, UX-GUIDELINES M2)", ()
 
   it("the orb sets and card materials reach every app through the shared semantic tokens", () => {
     expect(extend.semanticTokens.colors.orb.violetRose.core).toBeDefined();
-    expect(extend.semanticTokens.colors.material.glass.fill).toBeDefined();
+    expect(extend.semanticTokens.colors.material.glass).toMatchObject({ fill: expect.anything() });
     expect(extend.semanticTokens.shadows.glass).toBeDefined();
   });
 });

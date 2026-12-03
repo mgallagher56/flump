@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { CollapsibleDrawer, quietOpenLabel } from "./CollapsibleDrawer";
 
 describe("CollapsibleDrawer Primitive", () => {
@@ -32,7 +33,7 @@ describe("CollapsibleDrawer Primitive", () => {
     fireEvent.click(trigger);
     const controls = trigger.getAttribute("aria-controls");
     expect(controls).toBeTruthy();
-    expect(document.getElementById(controls as string)?.textContent).toBe("Body");
+    expect(document.getElementById(controls ?? "")?.textContent).toBe("Body");
   });
 
   it("shows an en-GB item count with singular and plural nouns", () => {
@@ -56,7 +57,7 @@ describe("CollapsibleDrawer Primitive", () => {
         <div>Body</div>
       </CollapsibleDrawer>,
     );
-    const body = screen.getByText("Body").parentElement as HTMLElement;
+    const body = domAs(screen.getByText("Body").parentElement, HTMLElement);
     expect(body.className).toContain("motionSafe:");
   });
 
@@ -118,7 +119,7 @@ describe("CollapsibleDrawer Primitive", () => {
       expect(trigger.getAttribute("aria-controls")).toBeNull();
       fireEvent.click(trigger);
       expect(trigger.getAttribute("aria-expanded")).toBe("true");
-      const body = screen.getByText("Detail row").parentElement as HTMLElement;
+      const body = domAs(screen.getByText("Detail row").parentElement, HTMLElement);
       expect(trigger.getAttribute("aria-controls")).toBe(body.id);
       // The visible label (and so the name) switches; aria-expanded still carries the state.
       expect(trigger.textContent).toBe("Hide details");

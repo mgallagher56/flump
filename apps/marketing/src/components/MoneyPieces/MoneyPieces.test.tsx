@@ -2,6 +2,14 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { MoneyPiece } from "./MoneyPieces";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 const PIECES = [
   ["card", "Cash and savings"],
   ["payslip", "Payslip"],
@@ -16,7 +24,7 @@ describe("MoneyPiece", () => {
     "draws the %s piece with its title and an 'Example' tag in real text",
     (k, title) => {
       const { container } = render(<MoneyPiece k={k} />);
-      const piece = container.firstElementChild as HTMLElement;
+      const piece = htmlElement(container.firstElementChild);
       expect(within(piece).getByText(title)).toBeDefined();
       expect(within(piece).getAllByText("Example", { exact: true })).toHaveLength(1);
     },

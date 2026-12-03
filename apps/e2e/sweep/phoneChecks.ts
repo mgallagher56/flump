@@ -1,5 +1,12 @@
 import type { Page } from "@playwright/test";
 
+declare global {
+  interface Window {
+    /** Cumulative layout shift, counted by `CLS_INIT` on pages that run it. */
+    __cls?: number;
+  }
+}
+
 /**
  * Measured phone checks for the phone audit (docs/audit/phone-audit-2026-11). Every check runs in
  * the page and returns short descriptions, never markup, so the JSON stays readable. A check is a
@@ -318,7 +325,7 @@ export function readPhoneMetrics(page: Page): Promise<PhoneMetrics> {
       headlineTop,
       headlineInFold,
       illustrationsInFold,
-      cls: Math.round(((window as unknown as { __cls?: number }).__cls ?? 0) * 1000) / 1000,
+      cls: Math.round((window.__cls ?? 0) * 1000) / 1000,
       pageHeight: root.scrollHeight,
     };
   });
@@ -349,7 +356,7 @@ export function readOverlayMetrics(page: Page): Promise<OverlayMetrics | null> {
     const vh = window.innerHeight;
     const panels = [
       ...document.querySelectorAll('[role="dialog"], [role="alertdialog"], [role="menu"]'),
-    ].filter((el) => (el as HTMLElement).checkVisibility?.());
+    ].filter((el) => el.checkVisibility?.());
     const panel = panels.at(-1);
     if (!panel) {
       return null;
@@ -377,7 +384,7 @@ export function readOverlayMetrics(page: Page): Promise<OverlayMetrics | null> {
     const cr = closeEl?.getBoundingClientRect();
     const shown = (el: Element) => {
       const b = el.getBoundingClientRect();
-      return (el as HTMLElement).checkVisibility?.() && b.width > 1 && b.height > 1;
+      return el.checkVisibility?.() && b.width > 1 && b.height > 1;
     };
     const controls = [
       ...panel.querySelectorAll(

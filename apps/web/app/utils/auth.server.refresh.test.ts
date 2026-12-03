@@ -1,13 +1,29 @@
 // @vitest-environment node
 // happy-dom drops Set-Cookie on Headers and Response, so use the native Node classes.
+import type { LoaderFunctionArgs, RouterContextProvider as RouterContext } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { applyRefreshedCookies } from "~/security/session-cookies.server";
 import { getAuthSession, requireAccessToken } from "./auth.server";
 
-const mockAuthkitLoader = vi.fn();
+type AuthCallback = (auth: {
+  getAccessToken: () => string;
+}) => Promise<{ accessToken: string | null }>;
+/** What authkit's loader answers with, as these tests stub it. */
+type AuthkitResult = {
+  data: { user: { id: string } | null; accessToken: string | null };
+  init?: { headers: Headers };
+};
+const mockAuthkitLoader =
+  vi.fn<
+    (
+      args: LoaderFunctionArgs,
+      cb: AuthCallback,
+      options?: { ensureSignedIn: boolean },
+    ) => Promise<AuthkitResult>
+  >();
 
 vi.mock("@workos-inc/authkit-react-router", () => ({
-  authkitLoader: (...args: Array<any>) => mockAuthkitLoader(...args),
+  authkitLoader: (...args: Parameters<typeof mockAuthkitLoader>) => mockAuthkitLoader(...args),
 }));
 // The global test setup stubs react-router; this file needs the real RouterContextProvider.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -16,7 +32,16 @@ const { RouterContextProvider } = await import("react-router");
 
 const COOKIE = "__Host-wos-session=sealed; Max-Age=1209600; Path=/; Secure; HttpOnly; SameSite=Lax";
 
-const refreshed = (cookie: string) => async (_args: any, cb: any) => {
+/** Loader arguments carrying `context`; the session code keys its single flight on it. */
+const argsWith = (context: Readonly<RouterContext>): LoaderFunctionArgs => ({
+  request: new Request("http://localhost/"),
+  url: new URL("http://localhost/"),
+  pattern: "/",
+  params: {},
+  context,
+});
+
+const refreshed = (cookie: string) => async (_args: LoaderFunctionArgs, cb: AuthCallback) => {
   await cb({ getAccessToken: () => "tok" });
   return {
     data: { user: { id: "u1" }, accessToken: "tok" },
@@ -40,7 +65,7 @@ describe("refreshed session cookie hand-off (E20-N2)", () => {
   test("works with a real RouterContextProvider as the key", async () => {
     const context = new RouterContextProvider();
     mockAuthkitLoader.mockImplementationOnce(refreshed(COOKIE));
-    await getAuthSession({ context } as any);
+    await getAuthSession(argsWith(context));
     const res = applyRefreshedCookies(context, new Response("ok"));
     expect(res.headers.getSetCookie()).toEqual([COOKIE]);
   });
@@ -48,7 +73,7 @@ describe("refreshed session cookie hand-off (E20-N2)", () => {
   test("passes __Host-, Secure, HttpOnly and SameSite attributes through verbatim", async () => {
     const context = new RouterContextProvider();
     mockAuthkitLoader.mockImplementationOnce(refreshed(COOKIE));
-    await getAuthSession({ context } as any);
+    await getAuthSession(argsWith(context));
     const [cookie] = applyRefreshedCookies(context, new Response("ok")).headers.getSetCookie();
     expect(cookie).toBe(COOKIE);
     expect(cookie).toContain("__Host-");
@@ -72,7 +97,7 @@ describe("refreshed session cookie hand-off (E20-N2)", () => {
   test("still appends the cookie when the loader throws a redirect after a refresh", async () => {
     const context = new RouterContextProvider();
     mockAuthkitLoader.mockImplementationOnce(refreshed(COOKIE));
-    const session = await getAuthSession({ context } as any);
+    const session = await getAuthSession(argsWith(context));
     let thrown: unknown;
     try {
       requireAccessToken({ accessToken: null });
@@ -81,7 +106,10 @@ describe("refreshed session cookie hand-off (E20-N2)", () => {
       thrown = error;
     }
     expect(session.user?.id).toBe("u1");
-    const res = applyRefreshedCookies(context, thrown as Response);
+    if (!(thrown instanceof Response)) {
+      throw new Error("expected requireAccessToken to throw a redirect Response");
+    }
+    const res = applyRefreshedCookies(context, thrown);
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/login");
     expect(res.headers.getSetCookie()).toEqual([COOKIE]);
@@ -95,12 +123,12 @@ describe("single-flight refresh per request", () => {
     const gate = new Promise<void>((r) => {
       release = r;
     });
-    mockAuthkitLoader.mockImplementation(async (args: any, cb: any) => {
+    mockAuthkitLoader.mockImplementation(async (args, cb) => {
       await gate;
       return refreshed(COOKIE)(args, cb);
     });
-    const a = getAuthSession({ context } as any);
-    const b = getAuthSession({ context } as any, { ensureSignedIn: false });
+    const a = getAuthSession(argsWith(context));
+    const b = getAuthSession(argsWith(context), { ensureSignedIn: false });
     release();
     const [first, second] = await Promise.all([a, b]);
     expect(mockAuthkitLoader).toHaveBeenCalledTimes(1);
@@ -112,17 +140,17 @@ describe("single-flight refresh per request", () => {
 
   test("different contexts do not share a session", async () => {
     mockAuthkitLoader.mockImplementation(refreshed(COOKIE));
-    await getAuthSession({ context: new RouterContextProvider() } as any);
-    await getAuthSession({ context: new RouterContextProvider() } as any);
+    await getAuthSession(argsWith(new RouterContextProvider()));
+    await getAuthSession(argsWith(new RouterContextProvider()));
     expect(mockAuthkitLoader).toHaveBeenCalledTimes(2);
   });
 
   test("a rejected attempt is dropped so a later call can retry", async () => {
     const context = new RouterContextProvider();
     mockAuthkitLoader.mockRejectedValueOnce(new Response(null, { status: 302 }));
-    await expect(getAuthSession({ context } as any)).rejects.toBeInstanceOf(Response);
+    await expect(getAuthSession(argsWith(context))).rejects.toBeInstanceOf(Response);
     mockAuthkitLoader.mockImplementationOnce(refreshed(COOKIE));
-    const session = await getAuthSession({ context } as any);
+    const session = await getAuthSession(argsWith(context));
     expect(session.user?.id).toBe("u1");
     expect(mockAuthkitLoader).toHaveBeenCalledTimes(2);
   });
@@ -132,7 +160,7 @@ describe("single-flight refresh per request", () => {
     const redirect = new Response(null, { status: 302, headers: { Location: "https://auth" } });
     mockAuthkitLoader.mockResolvedValueOnce({ data: { user: null, accessToken: null } });
     mockAuthkitLoader.mockRejectedValueOnce(redirect);
-    await expect(getAuthSession({ context } as any)).rejects.toBe(redirect);
+    await expect(getAuthSession(argsWith(context))).rejects.toBe(redirect);
     expect(mockAuthkitLoader.mock.calls[1][2]).toEqual({ ensureSignedIn: true });
   });
 });

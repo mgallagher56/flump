@@ -1,7 +1,8 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, processColor, StyleSheet } from "react-native";
-import type { TextStyle, ViewStyle } from "react-native";
+import { asElement } from "../../testing/hostTree";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { HeroFigure } from "./HeroFigure";
@@ -32,10 +33,8 @@ function shadowLayers(shadow: unknown) {
       };
     });
 }
-const textOf = (words: string) =>
-  StyleSheet.flatten(screen.getByText(words).props.style) as TextStyle;
-const boxOf = (testID: string) =>
-  StyleSheet.flatten(screen.getByTestId(testID, HIDDEN).props.style) as ViewStyle;
+const textOf = (words: string) => textStyle(screen.getByText(words).props.style);
+const boxOf = (testID: string) => viewStyle(screen.getByTestId(testID, HIDDEN).props.style);
 
 beforeEach(() => {
   jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
@@ -196,9 +195,7 @@ describe("HeroFigure", () => {
         nativeEvent: { layout: { x: 0, y: 0, width: 100, height: 80 } },
       });
     });
-    expect((layer.children[0] as unknown as { props: { source: unknown } }).props.source).toBe(
-      "figure-light",
-    );
+    expect(asElement(layer.children[0])?.props.source).toBe("figure-light");
   });
 
   it.each([

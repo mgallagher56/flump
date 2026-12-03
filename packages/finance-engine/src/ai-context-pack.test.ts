@@ -8,7 +8,11 @@ import {
   isPackFigureNotAvailable,
   isUkTaxCalculated,
 } from "./ai-context-pack.js";
-import type { BuildContextPackInput, PackFigureNotAvailable } from "./ai-context-pack.js";
+import type {
+  BudgetEntryItem,
+  BuildContextPackInput,
+  PackFigureNotAvailable,
+} from "./ai-context-pack.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/build.js";
 import { profileFactsFromProfile } from "./picture/input.js";
@@ -204,7 +208,7 @@ describe("budget notes anonymisation (E17-N4)", () => {
 });
 
 describe("linked budget lines in the context pack (decision 1)", () => {
-  const line = (over: Record<string, unknown>) => ({
+  const line = (over: Partial<BudgetEntryItem>): BudgetEntryItem => ({
     id: "e",
     category: "bills",
     name: "Entry",
@@ -759,41 +763,45 @@ describe("ruling 7: no user-typed budget or tax name survives anonymisation", ()
     baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "user_real_id", annualGrossSalary: 40_000 },
     netWorthBasis: { ...DEFAULT_NET_WORTH_BASIS },
     accounts: [{ id: "a1", name: "Current", type: "Current", balance: 2500 }],
-    budgetEntries: [
-      ["bills", "Barclays Joint 4471", 120, false, true, "Mum's loan"],
-      ["bills", "Housing 7", 80, false, true, null],
-      ["bills", "Barclays Joint 4471", 30, false, true, null],
-      ["Marc Gallagher ISA", "Mum's loan", 200, false, false, "Jane's nursery fund"],
-      ["Custom category 9", "Jane's nursery fund", 150, false, true, null],
-      ["savings", "Marc Gallagher ISA", 300, false, false, null],
-      ["debt", "Mum's loan", 100, false, true, null],
-      ["income", "Marc Gallagher ISA", 3200, true, false, null],
-    ].map(([category, name, amount, isIncome, isEssential, notes], i) => ({
+    budgetEntries: (
+      [
+        ["bills", "Barclays Joint 4471", 120, false, true, "Mum's loan"],
+        ["bills", "Housing 7", 80, false, true, null],
+        ["bills", "Barclays Joint 4471", 30, false, true, null],
+        ["Marc Gallagher ISA", "Mum's loan", 200, false, false, "Jane's nursery fund"],
+        ["Custom category 9", "Jane's nursery fund", 150, false, true, null],
+        ["savings", "Marc Gallagher ISA", 300, false, false, null],
+        ["debt", "Mum's loan", 100, false, true, null],
+        ["income", "Marc Gallagher ISA", 3200, true, false, null],
+      ] satisfies Array<[string, string, number, boolean, boolean, string | null]>
+    ).map(([category, name, amount, isIncome, isEssential, notes], i) => ({
       id: `b${i}`,
-      category: category as string,
-      name: name as string,
-      amount: amount as number,
+      category,
+      name,
+      amount,
       frequency: "monthly",
-      isIncome: isIncome as boolean,
-      isEssential: isEssential as boolean,
-      notes: notes as string | null,
+      isIncome,
+      isEssential,
+      notes,
     })),
-    taxRecords: [
-      ["rental", "rental_income", "Flat 2 Example Road", 900, "tenant Q Zebedee"],
-      ["rental", "Custom category 9", "Barclays Joint 4471", 120, "Receipt from Zebedee Ltd"],
-      ["self-employed", "self_employed_income", "Self-employed 4", 5000, null],
-      ["rental", "repairs_maintenance", "Flat 2 Example Road", 300, null],
-    ].map(([source, category, name, amount, notes], i) => ({
+    taxRecords: (
+      [
+        ["rental", "rental_income", "Flat 2 Example Road", 900, "tenant Q Zebedee"],
+        ["rental", "Custom category 9", "Barclays Joint 4471", 120, "Receipt from Zebedee Ltd"],
+        ["self-employed", "self_employed_income", "Self-employed 4", 5000, null],
+        ["rental", "repairs_maintenance", "Flat 2 Example Road", 300, null],
+      ] satisfies Array<["rental" | "self-employed", string, string, number, string | null]>
+    ).map(([source, category, name, amount, notes], i) => ({
       id: `t${i}`,
       type: (category === "repairs_maintenance" ? "expense" : "income") as "income" | "expense",
-      source: source as "rental" | "self-employed",
-      category: category as string,
-      name: name as string,
-      amount: amount as number,
+      source,
+      category,
+      name,
+      amount,
       frequency: "one-off" as const,
       date: "2026-05-01",
       endDate: null,
-      notes: notes as string | null,
+      notes,
     })),
   };
 

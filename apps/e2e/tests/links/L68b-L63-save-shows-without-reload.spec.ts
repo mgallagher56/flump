@@ -6,6 +6,13 @@ import { waitForHydration } from "../../support/page";
 import { applyPersona } from "../../support/personas";
 import { api, pounds } from "./budget-links.helpers";
 
+declare global {
+  interface Window {
+    /** Set by this test before an in-app move; a page load would clear it. */
+    l63NoReload?: boolean;
+  }
+}
+
 // Its own client address, so the per-address ceiling counts this file alone (client-address.ts).
 test.use({ storageState: AUTH_STATE, extraHTTPHeaders: linkSpecHeaders(import.meta.filename) });
 
@@ -46,15 +53,13 @@ test("L63 a save shows on this page and the next, and a second save never confli
 
     // The next page, reached in the app (no page load), shows the saved salary's take-home.
     await page.evaluate(() => {
-      (window as unknown as { l63NoReload?: boolean }).l63NoReload = true;
+      window.l63NoReload = true;
     });
     const nav = page.locator("header").first().locator('nav[aria-label="Primary"]');
     await nav.getByRole("link", { name: /^(Pay|Take-home pay)$/ }).click();
     await expect(page).toHaveURL(/\/app\/take-home$/);
     const inApp = pounds(await page.getByTestId("hero-figure").textContent());
-    expect(
-      await page.evaluate(() => (window as unknown as { l63NoReload?: boolean }).l63NoReload),
-    ).toBe(true);
+    expect(await page.evaluate(() => window.l63NoReload)).toBe(true);
 
     // The same figure a fresh page load shows, so nothing on screen was out of date.
     await page.reload();

@@ -1,3 +1,4 @@
+import type { RawAccount } from "@flump/finance-engine";
 import { within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vite-plus/test";
@@ -9,10 +10,28 @@ import AccountDetailContainer, {
   typeSubtitle,
 } from "./AccountDetailContainer";
 
+/** A saved month as the loader passes it; imports can leave the value empty or missing. */
+type LoaderDetail = {
+  month: number;
+  year: number;
+  value?: number | string | null;
+  source?: string;
+  asOfDate?: string | null;
+};
+
+/** The loader data this page reads. */
+type DetailLoaderData = {
+  account: RawAccount | null;
+  // The page defaults a missing list to none.
+  accountDetails?: Array<LoaderDetail>;
+  accounts?: Array<RawAccount>;
+  basis?: { countProperty: boolean; countStudentLoan: boolean } | null;
+};
+
 const mocks = vi.hoisted(() => ({
   mockFetcherSubmit: vi.fn(),
   mockUseRouteLoaderData: vi.fn(() => undefined as unknown),
-  mockUseLoaderData: vi.fn(() => ({
+  mockUseLoaderData: vi.fn((): DetailLoaderData => ({
     account: {
       id: "123456",
       name: "My current account",
@@ -145,7 +164,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("react-router", async () => {
-  const actual: Record<string, unknown> = await vi.importActual("react-router");
+  const actual = await vi.importActual<typeof import("react-router")>("react-router");
   return {
     ...actual,
     useLoaderData: mocks.mockUseLoaderData,
@@ -192,7 +211,7 @@ describe("<AccountDetailContainer />", () => {
     mocks.mockUseLoaderData.mockReturnValueOnce({
       account: { id: "m1", name: "Residential mortgage", type: "Mortgage", balance: -180_000 },
       accountDetails: [],
-    } as never);
+    });
     const { queryByText, getByRole, getByTestId } = customRender(<AccountDetailContainer />);
     expect(queryByText("Mortgage", { exact: true })).toBeNull();
     expect(getByRole("link", { name: "See your mortgage" }).getAttribute("href")).toBe(
@@ -206,7 +225,7 @@ describe("<AccountDetailContainer />", () => {
     mocks.mockUseLoaderData.mockReturnValueOnce({
       account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
       accountDetails: [],
-    } as never);
+    });
     const { getByTestId, getByRole } = customRender(<AccountDetailContainer />);
     expect(getByTestId("hero-figure").textContent).toContain(
       "No monthly balances recorded yet. Not counted in your net worth.",
@@ -219,7 +238,7 @@ describe("<AccountDetailContainer />", () => {
       account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
       accountDetails: [],
       basis: { countProperty: true, countStudentLoan: true },
-    } as never);
+    });
     const { queryByText } = customRender(<AccountDetailContainer />);
     expect(queryByText(/Not counted/)).toBeNull();
   });
@@ -229,7 +248,7 @@ describe("<AccountDetailContainer />", () => {
       account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
       accountDetails: [],
       basis: null,
-    } as never);
+    });
     const { getByTestId, queryByText } = customRender(<AccountDetailContainer />);
     expect(queryByText(/Not counted/)).toBeNull();
     expect(getByTestId("hero-figure").textContent).toContain("No monthly balances recorded yet");
@@ -261,7 +280,7 @@ describe("<AccountDetailContainer />", () => {
         monthlyContribution: 40,
       },
       accountDetails: [],
-    } as never);
+    });
     try {
       const { getByRole, getByLabelText, user } = customRender(<AccountDetailContainer />);
       await user.click(getByRole("button", { name: /edit/i }));
@@ -282,7 +301,7 @@ describe("<AccountDetailContainer />", () => {
     mocks.mockUseLoaderData.mockReturnValueOnce({
       account: { id: "d1", name: "Barclaycard", type: "Credit Card", balance: -1200 },
       accountDetails: [],
-    } as never);
+    });
     const { queryAllByText } = customRender(<AccountDetailContainer />);
     expect(queryAllByText("£1,200").length).toBeGreaterThan(0);
     expect(queryAllByText("£-1,200").length).toBe(0);
@@ -306,19 +325,16 @@ describe("<AccountDetailContainer />", () => {
 
     test("sends a debt's amount owed as minus the figure, with the record's version", async () => {
       const original = mocks.mockUseLoaderData.getMockImplementation();
-      mocks.mockUseLoaderData.mockImplementation(
-        () =>
-          ({
-            account: {
-              id: "d1",
-              name: "Barclaycard",
-              type: "Credit Card",
-              balance: -1200,
-              updatedAt: "2026-11-01T10:00:00.000Z",
-            },
-            accountDetails: [],
-          }) as never,
-      );
+      mocks.mockUseLoaderData.mockImplementation(() => ({
+        account: {
+          id: "d1",
+          name: "Barclaycard",
+          type: "Credit Card",
+          balance: -1200,
+          updatedAt: "2026-11-01T10:00:00.000Z",
+        },
+        accountDetails: [],
+      }));
       try {
         const { getByRole } = customRender(<AccountDetailContainer />);
         await userEvent.click(getByRole("button", { name: "Update amount owed" }));
@@ -358,7 +374,7 @@ describe("<AccountDetailContainer />", () => {
       mocks.mockUseLoaderData.mockReturnValueOnce({
         account: { id: "a1", name: "Easy saver", type: "Savings", balance: 1500 },
         accountDetails: [{ month: 10, year: 2026, value: 1000 }],
-      } as never);
+      });
       const { getByTestId, getByText } = customRender(<AccountDetailContainer />);
       expect(getByTestId("hero-figure").textContent).toContain("£1,500");
       expect(getByTestId("hero-figure").textContent).not.toContain("£1,000");
@@ -372,7 +388,7 @@ describe("<AccountDetailContainer />", () => {
           { month: 9, year: 2026, value: 1000 },
           { month: 11, year: 2026, value: 1100 },
         ],
-      } as never);
+      });
       const { getByTestId } = customRender(<AccountDetailContainer />);
       const hero = getByTestId("hero-figure").textContent ?? "";
       expect(hero).toBe("Current balance£1,100");
@@ -386,7 +402,7 @@ describe("<AccountDetailContainer />", () => {
           { month: 10, year: 2026, value: -186_500 },
           { month: 11, year: 2026, value: -186_000, source: "calculated" },
         ],
-      } as never);
+      });
       const { getByText } = customRender(<AccountDetailContainer />);
       expect(getByText("Calculated for November")).toBeDefined();
     });
@@ -395,7 +411,7 @@ describe("<AccountDetailContainer />", () => {
       mocks.mockUseLoaderData.mockReturnValueOnce({
         account: { id: "a1", name: "Easy saver", type: "Savings", balance: 900 },
         accountDetails: [{ month: 12, year: 2025, value: 900 }],
-      } as never);
+      });
       const { getByText } = customRender(<AccountDetailContainer />);
       expect(getByText("As of December 2025")).toBeDefined();
     });
@@ -404,7 +420,7 @@ describe("<AccountDetailContainer />", () => {
       mocks.mockUseLoaderData.mockReturnValueOnce({
         account: { id: "a1", name: "Easy saver", type: "Savings", balance: 1500 },
         accountDetails: [],
-      } as never);
+      });
       const { getByText } = customRender(<AccountDetailContainer />);
       expect(getByText("No monthly balances recorded yet")).toBeDefined();
     });
@@ -413,7 +429,7 @@ describe("<AccountDetailContainer />", () => {
       mocks.mockUseLoaderData.mockReturnValueOnce({
         account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
         accountDetails: [{ month: 11, year: 2026, value: -25_000 }],
-      } as never);
+      });
       const { getByTestId } = customRender(<AccountDetailContainer />);
       expect(getByTestId("hero-figure").textContent).toContain("Not counted in your net worth.");
       expect(getByTestId("hero-figure").textContent).not.toMatch(/November|As of/);
@@ -426,7 +442,7 @@ describe("<AccountDetailContainer />", () => {
           { month: 10, year: 2026, value: 1000 },
           { month: 12, year: 2026, value: 2000 },
         ],
-      } as never);
+      });
       const { getByTestId, getByText } = customRender(<AccountDetailContainer />);
       expect(getByTestId("hero-figure").textContent).toContain("£1,000");
       expect(getByTestId("hero-figure").textContent).not.toContain("£2,000");
@@ -434,11 +450,11 @@ describe("<AccountDetailContainer />", () => {
     });
 
     // The fake clock is 14 November 2026, so the current month is November 2026.
-    const heroFor = (balance: number, accountDetails: Array<unknown>) => {
+    const heroFor = (balance: number, accountDetails: Array<LoaderDetail>) => {
       mocks.mockUseLoaderData.mockReturnValueOnce({
         account: { id: "a1", name: "Easy saver", type: "Savings", balance },
         accountDetails,
-      } as never);
+      });
       return customRender(<AccountDetailContainer />);
     };
 
@@ -517,7 +533,7 @@ describe("<AccountDetailContainer />", () => {
         account: { id: "a1", name: "Easy saver", type: "Savings", balance: null },
         // The loader returns this account's months only, without an account id on each.
         accountDetails: [{ month: 10, year: 2026, value: 1000 }],
-      } as never);
+      });
       const { getByTestId } = customRender(<AccountDetailContainer />);
       expect(getByTestId("hero-figure").textContent).toContain("£1,000");
     });
@@ -529,7 +545,7 @@ describe("<AccountDetailContainer />", () => {
           { month: 10, year: 2026, value: 1000 },
           { month: 12, year: 2026, value: 2000 },
         ],
-      } as never);
+      });
       const { getByText } = customRender(<AccountDetailContainer />);
       expect(getByText("We cannot find that account.")).toBeDefined();
     });
@@ -538,7 +554,7 @@ describe("<AccountDetailContainer />", () => {
       mocks.mockUseLoaderData.mockReturnValueOnce({
         account: null,
         accountDetails: [{ month: 12, year: 2026, value: 2000 }],
-      } as never);
+      });
       const { getByText } = customRender(<AccountDetailContainer />);
       expect(getByText("We cannot find that account.")).toBeDefined();
     });
@@ -547,14 +563,14 @@ describe("<AccountDetailContainer />", () => {
       mocks.mockUseLoaderData.mockReturnValueOnce({
         account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
         accountDetails: [{ month: 10, year: 2026, value: -25_000 }],
-      } as never);
+      });
       const { getByText } = customRender(<AccountDetailContainer />);
       expect(getByText("As of October. Not counted in your net worth.")).toBeDefined();
     });
   });
 
   test("says what happened when the account cannot be found, with a way back", () => {
-    mocks.mockUseLoaderData.mockReturnValueOnce({ account: null, accountDetails: [] } as never);
+    mocks.mockUseLoaderData.mockReturnValueOnce({ account: null, accountDetails: [] });
     const { getByText, getByRole } = customRender(<AccountDetailContainer />);
     expect(getByText("We cannot find that account.")).toBeDefined();
     expect(getByRole("link", { name: /back to accounts/i })).toBeDefined();
@@ -581,8 +597,8 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
       mocks.mockUseLoaderData.mockImplementation(original);
     }
   });
-  const setLoaderData = (data: unknown) =>
-    mocks.mockUseLoaderData.mockImplementation(() => data as never);
+  const setLoaderData = (data: DetailLoaderData) =>
+    mocks.mockUseLoaderData.mockImplementation(() => data);
 
   test("the hero follows the saved balance after a reload", () => {
     setLoaderData({

@@ -35,14 +35,63 @@ const joinPath = (a: string, b: string) =>
     .join("/")}`;
 
 /** Own and inherited method names, so a handler on a base controller class is not missed. */
-function handlerNames(proto: object): Array<string> {
+function handlerNames(proto: unknown): Array<string> {
   const names = new Set<string>();
-  for (let p = proto; p && p !== Object.prototype; p = Object.getPrototypeOf(p)) {
+  let p: unknown = proto;
+  while (typeof p === "object" && p !== null && p !== Object.prototype) {
     for (const name of Object.getOwnPropertyNames(p)) {
       names.add(name);
     }
+    p = Object.getPrototypeOf(p);
   }
   return [...names];
+}
+
+/** What route metadata is read from: a controller class or one of its handler functions. */
+type RouteTarget = { name: string };
+
+/** The handler function `name` on `proto` or its prototype chain, if that is a function, else null. */
+function handlerOf(proto: unknown, name: string) {
+  let p = proto;
+  while (typeof p === "object" && p !== null) {
+    const descriptor = Object.getOwnPropertyDescriptor(p, name);
+    if (descriptor) {
+      const value: unknown = descriptor.value;
+      return typeof value === "function" ? value : null;
+    }
+    p = Object.getPrototypeOf(p);
+  }
+  return null;
+}
+
+/** A string metadata value (a route path), or undefined when absent; anything else fails loudly. */
+function metaString(key: string, target: RouteTarget): string | undefined {
+  const value: unknown = Reflect.getMetadata(key, target);
+  if (value !== undefined && typeof value !== "string") {
+    throw new Error(`routes.ts: ${key} is not a string`);
+  }
+  return value;
+}
+
+/** A numeric metadata value (a request method), or undefined when absent. */
+function metaNumber(key: string, target: RouteTarget): number | undefined {
+  const value: unknown = Reflect.getMetadata(key, target);
+  if (value !== undefined && typeof value !== "number") {
+    throw new Error(`routes.ts: ${key} is not a number`);
+  }
+  return value;
+}
+
+/** The guards a class or handler lists, or none. */
+function metaGuards(target: RouteTarget): Array<unknown> {
+  const value: unknown = Reflect.getMetadata(GUARDS_METADATA, target);
+  if (value === undefined || value === null) {
+    return [];
+  }
+  if (!Array.isArray(value)) {
+    throw new Error("routes.ts: guards metadata is not a list");
+  }
+  return value;
 }
 
 /**
@@ -65,14 +114,15 @@ export function registeredRoutes(): Array<RegisteredRoute> {
   const controllers = moduleControllers(AppModule);
   const routes: Array<RegisteredRoute> = [];
   for (const controller of controllers) {
-    const prefix = (Reflect.getMetadata(PATH_METADATA, controller) as string | undefined) ?? "/";
-    const classGuards: Array<unknown> = Reflect.getMetadata(GUARDS_METADATA, controller) ?? [];
-    for (const name of handlerNames(controller.prototype)) {
-      const handler = (controller.prototype as Record<string, unknown>)[name];
-      if (typeof handler !== "function") {
+    const prefix = metaString(PATH_METADATA, controller) ?? "/";
+    const classGuards = metaGuards(controller);
+    const proto: unknown = controller.prototype;
+    for (const name of handlerNames(proto)) {
+      const handler = handlerOf(proto, name);
+      if (handler === null) {
         continue;
       }
-      const verb = Reflect.getMetadata(METHOD_METADATA, handler) as number | undefined;
+      const verb = metaNumber(METHOD_METADATA, handler);
       if (verb === undefined) {
         continue;
       }
@@ -80,8 +130,8 @@ export function registeredRoutes(): Array<RegisteredRoute> {
         // ALL, OPTIONS, HEAD and SEARCH are not modelled; fail loudly rather than skip a route.
         throw new Error(`routes.ts: unsupported request method ${verb} on ${name}`);
       }
-      const sub = (Reflect.getMetadata(PATH_METADATA, handler) as string | undefined) ?? "/";
-      const methodGuards: Array<unknown> = Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+      const sub = metaString(PATH_METADATA, handler) ?? "/";
+      const methodGuards = metaGuards(handler);
       routes.push({
         key: `${VERBS[verb]} ${joinPath(prefix, sub)}`,
         guarded: [...classGuards, ...methodGuards].includes(AuthGuard),

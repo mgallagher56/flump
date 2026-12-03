@@ -42,7 +42,7 @@ describe("TaxController", () => {
   it("should bulk create records and cap previous records", async () => {
     const mockRepo = {
       update: vi.fn().mockResolvedValue({ affected: 1 }),
-      create: vi.fn().mockImplementation((records) => records),
+      create: vi.fn(<T>(records: T): T => records),
       save: vi.fn().mockImplementation((records) => Promise.resolve(records)),
       find: vi.fn(),
       findOne: vi.fn(),
@@ -102,7 +102,7 @@ describe("TaxController", () => {
   it("handles single record get, create, update, and delete", async () => {
     const mockRepo = {
       findOne: vi.fn(),
-      create: vi.fn((r) => ({ id: "r-new", ...r })),
+      create: vi.fn(<T extends object>(r: T) => ({ id: "r-new", ...r })),
       save: vi.fn((r) => Promise.resolve(r)),
       remove: vi.fn().mockResolvedValue(undefined),
     };
@@ -350,7 +350,7 @@ const read = async (file: StreamableFile): Promise<Buffer> => {
 
 const makeController = () => {
   const repo = {
-    create: vi.fn((r) => r),
+    create: vi.fn(<T>(r: T): T => r),
     save: vi.fn((r) => Promise.resolve(r)),
     findOne: vi.fn().mockResolvedValue({ id: "r1", userId: "u1" }),
     update: vi.fn(),
@@ -711,7 +711,7 @@ describe("TaxController response shape (E21)", () => {
 
   it("returns every nullable key as null on create and bulk, matching TaxRecordDto", async () => {
     const repo = {
-      create: vi.fn((r) => r),
+      create: vi.fn(<T>(r: T): T => r),
       save: vi.fn((r) =>
         Promise.resolve(Array.isArray(r) ? r.map(saveLikeInsert) : saveLikeInsert(r)),
       ),

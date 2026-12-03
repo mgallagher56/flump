@@ -87,7 +87,10 @@ function collectNames(): Map<string, Set<string>> {
       const text = readFileSync(file, "utf8");
       for (const pattern of PATTERNS) {
         for (const match of text.matchAll(pattern)) {
-          const name = match[1] as string;
+          const [, name] = match;
+          if (name === undefined) {
+            throw new Error(`${pattern} matched in ${file} without capturing a name`);
+          }
           if (!found.has(name)) {
             found.set(name, new Set());
           }

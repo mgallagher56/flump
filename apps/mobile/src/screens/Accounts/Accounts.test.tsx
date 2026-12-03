@@ -4,6 +4,7 @@ import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { HOMEOWNER, personaHousehold, RENTER } from "../../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { ShellContext } from "../../navigation/shell";
+import { stringProp } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { Accounts } from "./Accounts";
 import type { AccountsWebLinks } from "./Accounts";
@@ -47,7 +48,7 @@ const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 const rowsIn = (group: string) =>
   within(screen.getByTestId(group))
     .getAllByRole("link")
-    .map((r) => r.props.accessibilityLabel as string);
+    .map((r) => stringProp(r, "accessibilityLabel"));
 
 // The first render in a file loads and transforms React Native's components and the engine, which
 // on a cold CI cache took more than the first test's 5 s (as CheckIn, run 45850948864). Rendered

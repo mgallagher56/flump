@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { getTaxFeatureVerification, getTaxYearVerification } from "./tax-year-verification.js";
 import { evaluateSignoff, signVector, yearVerification } from "./test-vectors/signoff.js";
+import type { SignableVector } from "./test-vectors/signoff.js";
 import { UK_SELF_ASSESSMENT_VECTORS } from "./test-vectors/uk-self-assessment.vectors.js";
 import { UK_TAX_VECTORS } from "./test-vectors/uk-tax.vectors.js";
 import { selectUkWhatIfVectors, UK_WHATIF_VECTORS } from "./test-vectors/uk-whatif.vectors.js";
@@ -28,8 +29,8 @@ it("the unsigned fixture leaves vectors unsigned, not invalid", () => {
 // Assent flips it to verified with no other edit.
 describe("a provisional year never reports verified", () => {
   const Y = "2027/28";
-  const signed = (vs: ReadonlyArray<{ taxYear: string }>) =>
-    vs.filter((v) => v.taxYear === Y).every((v) => evaluateSignoff(v as never).state === "signed");
+  const signed = (vs: ReadonlyArray<SignableVector>) =>
+    vs.filter((v) => v.taxYear === Y).every((v) => evaluateSignoff(v).state === "signed");
 
   it("2027/28 is provisional and its core and Self Assessment vectors are all signed", () => {
     expect(PROVISIONAL_UK_TAX_YEARS).toContain(Y);
