@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { ActivityIndicator, Platform, type StyleProp, type ViewStyle } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
+import { PlainIcons } from "../Icon";
 import { Pressable } from "../Pressable";
 import type { PressableProps } from "../Pressable/Pressable";
 import { Text } from "../Text";
@@ -54,6 +55,15 @@ export function Button({
   const colours = VARIANT_COLOURS[variant];
   const quiet = variant === "ghost" || variant === "link";
   const labelColour = disabled ? theme.colors["text.muted"] : theme.colors[colours.label];
+  // A filled primary button's glyphs stay plain, with no stamp paper (spec 3.5).
+  const text = (
+    <Text
+      textStyle={SIZE_TEXT[size]}
+      style={[styles.label, { color: labelColour }, variant === "link" ? styles.linkLabel : null]}
+    >
+      {label}
+    </Text>
+  );
 
   return (
     <Pressable
@@ -87,12 +97,7 @@ export function Button({
           importantForAccessibility="no-hide-descendants"
         />
       ) : null}
-      <Text
-        textStyle={SIZE_TEXT[size]}
-        style={[styles.label, { color: labelColour }, variant === "link" ? styles.linkLabel : null]}
-      >
-        {label}
-      </Text>
+      {variant === "primary" ? <PlainIcons>{text}</PlainIcons> : text}
     </Pressable>
   );
 }
