@@ -335,10 +335,10 @@ function rows(
   x: number,
   right: number,
   top: number,
-  list: readonly Row[],
+  list: ReadonlyArray<Row>,
   step: number = S.rowStep,
-): DocumentShape[] {
-  const out: DocumentShape[] = [];
+): Array<DocumentShape> {
+  const out: Array<DocumentShape> = [];
   list.forEach((row, i) => {
     const y = top + i * step;
     // The tick is 16 wide; its label starts 10 after it.
@@ -361,7 +361,9 @@ function rows(
         font: row.total ? "display" : "body",
       }),
     );
-    if (i < list.length - 1) out.push(rule(x, right, y + S.ruleOffset));
+    if (i < list.length - 1) {
+      out.push(rule(x, right, y + S.ruleOffset));
+    }
   });
   return out;
 }
@@ -406,7 +408,7 @@ const chip = (x: number, y: number): Array<DocumentShape> => [
 ];
 
 /** The two overlapping discs on a credit card: 34 wide, `x` is the left disc's centre. */
-const discs = (x: number, y: number): DocumentShape[] => [
+const discs = (x: number, y: number): Array<DocumentShape> => [
   { kind: "circle", cx: x, cy: y, r: 10, fill: "primary", opacity: 0.45 },
   { kind: "circle", cx: x + 14, cy: y, r: 10, fill: "primary", opacity: 0.3 },
 ];
@@ -437,7 +439,7 @@ function tab(
   const gap = 10;
   const width = S.tabPaddingX * 2 + arrow + gap + wordsWidth;
   const mid = S.tabHeight / 2;
-  const shapes: DocumentShape[] =
+  const shapes: Array<DocumentShape> =
     side === "back"
       ? [
           {
@@ -506,7 +508,7 @@ function creditCard(
   options: { figure?: boolean; meta?: string } = {},
 ): DocumentPiece {
   const P = S.cardPadding;
-  const shapes: DocumentShape[] = [
+  const shapes: Array<DocumentShape> = [
     text(P, S.titleBaseline, "Credit card", 15, "ink", { weight: 600, font: "display" }),
   ];
   // A card with no figure carries no tag (STYLE-GUIDE 8.3).
@@ -1025,9 +1027,9 @@ export const documentExtraIds = [
 ] as const satisfies ReadonlyArray<DocumentScene>;
 
 /** App-only variants of the shared scenes. */
-export const documentAppIds = ["not-found-app"] as const satisfies readonly DocumentScene[];
+export const documentAppIds = ["not-found-app"] as const satisfies ReadonlyArray<DocumentScene>;
 
-export const documentScenes: readonly DocumentScene[] = [
+export const documentScenes: ReadonlyArray<DocumentScene> = [
   ...documentSceneIds,
   ...documentExtraIds,
   ...documentAppIds,

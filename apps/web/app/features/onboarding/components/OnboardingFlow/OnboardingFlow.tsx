@@ -2,13 +2,13 @@ import { getUkTaxYearContext } from "@flump/finance-engine";
 import {
   Card,
   DocumentIllustration,
-  type DocumentScene,
   Icon,
   OrbImage,
   Stepper,
   TaxRatesStatusBanner,
   usePrefersReducedMotion,
 } from "@repo/ui";
+import type { DocumentScene } from "@repo/ui";
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
@@ -16,7 +16,8 @@ import type { UserProfile } from "~/hooks/useUserProfile";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
 import { valuesFromProfile } from "../../draft";
 import { inferModules } from "../../inferModules";
-import { REVIEW_STEP, STEP_IDS, STEPPER_LABELS, type StepId } from "../../types";
+import { REVIEW_STEP, STEP_IDS, STEPPER_LABELS } from "../../types";
+import type { StepId } from "../../types";
 import { useFinishOnboarding } from "../../useFinishOnboarding";
 import { stepperStates, useOnboardingForm } from "../../useOnboardingForm";
 import { useSaveAndExit } from "../../useSaveAndExit";
@@ -103,7 +104,9 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   }, [step]);
 
   const stepId = STEP_IDS[step - 1];
-  if (!stepId) throw new RangeError(`Unexpected onboarding step: ${step}`);
+  if (!stepId) {
+    throw new RangeError(`Unexpected onboarding step: ${step}`);
+  }
 
   // On the review the finish error sits beside the Finish button instead, so it is announced once.
   const alertText = exit.error ?? (step === REVIEW_STEP ? actionError : (error ?? actionError));
@@ -146,7 +149,11 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
         </span>
       </div>
       <div className={classes.inner}>
-        <OnboardingHeader isSaving={exit.isSaving} onSaveAndExit={() => void exit.saveAndExit()} size="page" />
+        <OnboardingHeader
+          isSaving={exit.isSaving}
+          onSaveAndExit={() => void exit.saveAndExit()}
+          size="page"
+        />
         <Card
           className={classes.progressCard}
           data-testid="onboarding-progress-card"

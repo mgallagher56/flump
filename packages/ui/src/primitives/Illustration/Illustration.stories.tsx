@@ -226,7 +226,9 @@ export const Document: Story = {
 const assertOrbSheet: Story["play"] = async (context) => {
   await assertSheet?.(context);
   const pictures = context.canvasElement.querySelectorAll('svg[data-variant="document"]');
-  for (const svg of pictures) await expect(svg.getAttribute("data-palette")).toBe("orb");
+  for (const svg of pictures) {
+    await expect(svg.getAttribute("data-palette")).toBe("orb");
+  }
   await expect(context.canvasElement.querySelectorAll("[data-doc-orb]").length).toBe(11);
 };
 
