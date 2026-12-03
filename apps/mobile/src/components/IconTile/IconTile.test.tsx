@@ -48,6 +48,7 @@ describe("IconTile", () => {
     ["sky", "#2f7fa0", "#6db5d6"],
     ["accent", "#1d5f73", "#e3b5d1"],
     ["neutral", "#0b6b5d", "#6fd0ba"],
+    ["secondary", "#2f4a4a", "#cdd1d7"],
     // Held at the neutral ink: chart.series4 and 5 are orb-only on mobile (orbColours.ts).
     ["violet", "#0b6b5d", "#6fd0ba"],
     ["rose", "#0b6b5d", "#6fd0ba"],

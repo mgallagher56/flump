@@ -11,7 +11,8 @@ export type IconTileTone =
   | "rose"
   | "sky"
   | "accent"
-  | "neutral";
+  | "neutral"
+  | "secondary";
 
 /** The stamp sheet's sizes: 40 is the app tile, 32 the bottom bar seal. */
 export type IconTileSize = 16 | 20 | 24 | 32 | 40;
@@ -33,6 +34,8 @@ export const TONE_INK = {
   sky: "chart.series6",
   accent: "accent",
   neutral: "primary",
+  /** The bottom bar's resting seals (spec 2.12): web draws them in the item's text.secondary. */
+  secondary: "text.secondary",
 } as const satisfies Record<IconTileTone, ColorKey>;
 
 /**
