@@ -9,14 +9,14 @@ import { DeleteAccountSection } from "~/features/settings/components/DeleteAccou
 import { PrivacyChoicesSection } from "~/features/settings/components/PrivacyChoicesSection";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
-import { sectionCard, statusText, tabStack } from "~/features/settings/settings.styles";
+import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import {
   RESET_FINANCIAL_DATA_CONFIRMATION,
   RecentLoginRequiredError,
   useUserProfile,
 } from "~/hooks/useUserProfile";
 import { clearUserStorage } from "~/utils/userStorage";
-import { dialogBody, wipeList } from "./DataTab.styles";
+import { dataGrid, dialogBody, wipeList } from "./DataTab.styles";
 
 /** How long the success message shows before sending the person back to onboarding. */
 const SUCCESS_REDIRECT_MS = 1500;
@@ -101,8 +101,10 @@ export const DataTab: FC = () => {
   };
 
   return (
-    <div className={tabStack()} id="settings-data-tab" data-testid="settings-data-tab">
+    <div className={dataGrid()} id="settings-data-tab" data-testid="settings-data-tab">
       <DataExportSection />
+
+      <PrivacyChoicesSection />
 
       <PageSection
         description="This deletes your accounts and balances, budget entries and tax records. You then set up Flump again."
@@ -175,8 +177,6 @@ export const DataTab: FC = () => {
       />
 
       <DeleteAccountSection status={deleteStatus} onConfirm={handleDeleteAccount} />
-
-      <PrivacyChoicesSection />
     </div>
   );
 };

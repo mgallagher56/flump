@@ -184,4 +184,26 @@ describe("<DataTab />", () => {
     expect(mockResetFinancialData).not.toHaveBeenCalled();
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
+
+  it("lays out safe choices before destructive ones in a 2x2 grid and preserves W3 hooks", () => {
+    render(<DataTab />);
+    const tab = screen.getByTestId("settings-data-tab");
+    const sections = Array.from(tab.children).filter((el) => el.tagName === "SECTION");
+    expect(sections.map((el) => el.id)).toEqual([
+      "export-data-section",
+      "settings-privacy-choices",
+      "settings-reset-data",
+      "delete-account-section",
+    ]);
+    expect(tab.className).toContain("grid-tc_repeat(2,_minmax(0,_1fr))");
+    expect(tab.className).toContain('grid-template-areas_"export_privacy"_"reset_delete"');
+    expect(tab.className).toContain("bd-t-c_border.strong");
+    for (const id of ["export-data-section", "delete-account-section"]) {
+      const section = document.getElementById(id) as HTMLElement;
+      expect(section.querySelector(":scope > [id$='-header']")).not.toBeNull();
+      expect(section.querySelector("[data-tile-tone]")).not.toBeNull();
+      expect(section.querySelector("h2")).not.toBeNull();
+      expect(section.querySelector("[data-card]")).not.toBeNull();
+    }
+  });
 });

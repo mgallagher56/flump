@@ -306,4 +306,13 @@ describe("<SettingsPage />", () => {
       ),
     );
   });
+
+  it("shows the Motion setting on the Profile tab only", () => {
+    render(<SettingsPage initialProfile={profile} user={{ email: "j@example.com" }} />);
+    expect(screen.getByTestId("settings-motion")).toBeDefined();
+    pressTab("Security");
+    expect(screen.queryByTestId("settings-motion")).toBeNull();
+    pressTab("Data");
+    expect(screen.queryByTestId("settings-motion")).toBeNull();
+  });
 });
