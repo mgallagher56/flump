@@ -40,7 +40,7 @@ describe("contrast pairs from W1 after the layer-stack change", () => {
         p.themes.includes(theme),
     );
     if (pair === undefined) {
-      throw new Error("the W1 pair is still in the matrix");
+      throw new Error("the W1 pair is no longer in the matrix");
     }
     // Exact: the same doubles go through the same arithmetic for a single-layer under, so any
     // difference at all means the resolver changed what a W1 pair composites over.
@@ -68,7 +68,7 @@ describe("contrast pairs from main after the layer-stack change", () => {
           p.themes.includes(theme),
       );
       if (pair === undefined) {
-        throw new Error("the pair from main is still in the matrix");
+        throw new Error("the pair from main is no longer in the matrix");
       }
       expect(pairContrast(pair, theme, nativeColor)).toBe(ratio);
     },
