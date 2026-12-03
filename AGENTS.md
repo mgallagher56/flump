@@ -20,20 +20,24 @@ Use the layout components (`KpiStrip`, `SimulatorSplitLayout`, `SliderField`, `S
 
 Colocated files, stories in light and dark with zero a11y violations, interactive states tested, the section 5 checks passing and every CI check green.
 
-## 5. PRE-FLIGHT LAW (LOCAL FAST CHECKS, THEN CI)
+## 5. PRE-FLIGHT LAW (QUICK CHECKS LOCALLY FIRST, CI DECIDES)
 
-CI runs the full suite on every PR in a few minutes, and nothing merges unless it is green and up to date with `main`. So local checks are the fast ones only; the slow ones belong to CI.
+Catch what you can locally before CI has to. CI is usually much slower than the same check run locally, so before creating or pushing to a PR, run each check that is much quicker here than waiting for CI and that the machine can take, and fix what it finds. CI stays the judge of ready.
 
-**Run locally before creating or pushing to a PR:**
+**Default light checks before every push** (a default, not a fixed line: add or drop a check by the same trade):
 
 1. `bun run lint` (zero Biome lint/format errors)
-2. `bun run check-types` (zero TypeScript errors across all monorepo packages)
+2. `bun run check-types` (zero TypeScript errors across all monorepo packages; add `-- --continue` so one failing package does not hide the rest)
 3. `bun run check:laws` (design tokens, tabular numbers, react icons, style literals, number inputs, judgement colours, orb-only colours, the GSAP and three.js import ban, dependency versions, copy, the unsigned tax vector ratchet, the one tax engine guard, the value map, the functionality map, skill sync commits, London dates, em dashes in Markdown and fake-tool PATHs in tests)
-4. The tests for what you changed only: `bunx vitest run <paths>` or `bun run test --filter=<package>` for each package the change touches. Do not run the whole monorepo suite locally.
+4. `bun run knip`
+5. The build of each app the change reaches, with the checks that run as part of that build (for example the marketing page weight check)
+6. The quick tests: the unit tests of each package the change touches and of the packages that consume it (`bunx vitest run <paths>` or `bun run test --filter=<package>`), and `bun run test:scripts` when scripts change
+
+Light checks need no slot. **Resource-heavy runs** (a full e2e stack, Storybook runs, an emulator or simulator, several builds at once) need a slot from the coordinator, and about two sessions run them at once. Run one when it is much quicker than waiting for CI, for example the one new e2e spec that is the change itself.
 
 When a change removes violations, the baselines go stale and CI fails. Regenerate them with `bun scripts/check-design-tokens.ts --write-baseline`, `bun scripts/check-tabular-nums.ts --write-baseline`, `bun scripts/check-react-icons.ts --write-baseline`, `bun scripts/check-style-literals.ts --write-baseline`, `bun scripts/check-copy.ts --write-baseline` and `bun scripts/check-value-map.ts --write-baseline`, then commit the updated baseline files. The number-input, judgement, London date and Markdown em dash checks (`scripts/check-input-types.ts`, `scripts/check-judgement-tokens.ts`, `scripts/check-london-dates.ts`, `scripts/check-doc-dashes.ts`) fail only when a count rises; a fall prints `IMPROVED` and passes, so regenerating their baselines is optional.
 
-**Leave to CI:** the full `bun run test`, `bun run build`, Storybook a11y (light and dark), the E2E smoke test and the Docker images. Run one of these locally only to reproduce or debug a CI failure.
+**Leave to CI:** the slow suites: the full `bun run test` across the monorepo, Storybook a11y (light and dark), the full E2E smoke run, mobile e2e, visual regression and the Docker images. Run one of these locally (in a slot) only when it is quicker than waiting for CI, or to reproduce or debug a CI failure.
 
 **After pushing:** wait for CI on the pushed commit. A PR is ready to merge only when every CI check on its latest commit is green; say so only then. The two advisory jobs, "Visual regression" and "Accessibility gate", are the exception: they do not block a merge, but read a red one and say in the PR what it found. If CI fails, read the failing job (`gh run view <id> --log-failed`), fix it and push again. Never ask for a merge on pending or failing CI, and never merge on the strength of local checks alone.
 
