@@ -73,7 +73,8 @@ export const FirstTimeForcedColours: Story = {
       "terms-welcome-panel",
     )[0] as HTMLElement;
     const orbs = welcome.querySelector("[data-orb-tone]")?.parentElement as HTMLElement | null;
-    if (orbs) await expect(getComputedStyle(orbs).display === "none").toBe(forced);
+    await expect(orbs).not.toBeNull();
+    await expect(getComputedStyle(orbs as HTMLElement).display === "none").toBe(forced);
   },
 };
 
