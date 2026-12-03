@@ -1,5 +1,4 @@
 import { Button, Card, Illustration, OrbImage } from "@repo/ui";
-import type { DocumentScene } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { useEffect, useRef } from "react";
 import type { FC } from "react";
@@ -36,13 +35,11 @@ export interface RouteErrorStateProps {
 interface Copy {
   heading: string;
   body: string;
-  scene: DocumentScene;
 }
 
 const GENERIC: Copy = {
   heading: "We could not load this page",
   body: "This is a problem on our side. Try again in a moment, or report it if it keeps happening.",
-  scene: "empty-accounts",
 };
 
 function copyFor(kind: RouteErrorStateProps["kind"]): Copy {
@@ -51,37 +48,31 @@ function copyFor(kind: RouteErrorStateProps["kind"]): Copy {
       return {
         heading: "Your session has ended",
         body: "For your security you've been signed out. Sign in again to carry on where you left off.",
-        scene: "empty-accounts",
       };
     case "forbidden":
       return {
         heading: "You do not have access to this page",
         body: "Your account cannot open this page. If that looks wrong, contact support.",
-        scene: "not-found-app",
       };
     case "not-invited":
       return {
         heading: "This account has not been invited yet",
         body: "Flump is in a private test. If you were expecting an invitation, check you signed in with the address it was sent to. If you were sent an invite link, open it again while signed in.",
-        scene: "onboarding",
       };
     case "not-found":
       return {
         heading: "We cannot find that page",
         body: "The page may have moved, or the link may be out of date.",
-        scene: "not-found-app",
       };
     case "rate-limited":
       return {
         heading: "Too many requests",
         body: "You have tried this a few times in a short while. Wait a little, then try again.",
-        scene: "empty-accounts",
       };
     case "unavailable":
       return {
         heading: "We could not reach Flump",
         body: "Check your connection, then try again. If you are online, Flump may be down for a short time.",
-        scene: "empty-accounts",
       };
     default:
       return GENERIC;
@@ -135,7 +126,7 @@ export const RouteErrorState: FC<RouteErrorStateProps> = ({
     >
       <OrbImage className={errorStateOrb()} emphasis="still" tone="sky" />
       <div className={errorStateIllustration()}>
-        <Illustration scene={copy.scene} size="sm" variant="document" />
+        <Illustration scene="not-found-app" size="sm" variant="document" />
       </div>
       <Heading ref={headingRef} className={errorStateHeading()} tabIndex={-1}>
         {copy.heading}

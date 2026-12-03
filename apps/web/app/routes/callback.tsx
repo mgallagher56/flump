@@ -1,4 +1,4 @@
-import { Button, EmptyState } from "@repo/ui";
+import { Button, EmptyState, Illustration } from "@repo/ui";
 import { css } from "@repo/ui/styled-system/css";
 import { authLoader, configure } from "@workos-inc/authkit-react-router";
 import type { LoaderFunctionArgs } from "react-router";
@@ -91,8 +91,8 @@ export default function CallbackRoute() {
         headingLevel="h1"
         description="You are not signed in. Try again, and tell us if it keeps happening."
         id="callback-error"
+        illustration={<Illustration scene="not-found-app" variant="document" />}
         orbs={false}
-        scene="empty-accounts"
         secondaryAction={
           <a className={callbackReport} href={feedbackMailto("/callback", APP_VERSION)}>
             Report this problem

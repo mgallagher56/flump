@@ -26,6 +26,13 @@ describe("callback error rendering", () => {
     expect(container.textContent).not.toContain("secret");
     expect(container.textContent).not.toContain("!");
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    const svg = container.querySelector('svg[data-variant="document"]');
+    expect(svg?.getAttribute("data-scene")).toBe("not-found-app");
+    expect(svg?.hasAttribute("data-scene-settle")).toBe(false);
+    const drawnText = [...(svg?.querySelectorAll("text") ?? [])].map((t) => t.textContent);
+    expect(drawnText).toEqual(["Where next?", "Home", "Accounts"]);
+    expect(drawnText).not.toContain("Example");
+    expect(container.querySelectorAll("[data-orb-tone]")).toHaveLength(0);
   });
 
   it("renders nothing without an error", () => {
