@@ -1,0 +1,164 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { usePointerLight } from "./usePointerLight";
+
+interface MockQueries {
+  fineHover: boolean;
+  reduced: boolean;
+}
+
+function mockMedia(initial: MockQueries) {
+  const state = { ...initial };
+  const listeners = new Map<string, Set<() => void>>();
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({
+      get matches() {
+        if (query.includes("prefers-reduced-motion")) return state.reduced;
+        if (query.includes("hover: hover") && query.includes("pointer: fine"))
+          return state.fineHover;
+        return false;
+      },
+      addEventListener: (_: string, fn: () => void) => {
+        const set = listeners.get(query) ?? new Set();
+        set.add(fn);
+        listeners.set(query, set);
+      },
+      removeEventListener: (_: string, fn: () => void) => {
+        listeners.get(query)?.delete(fn);
+      },
+    }),
+  });
+  return (next: Partial<MockQueries>) => {
+    Object.assign(state, next);
+    for (const set of listeners.values()) {
+      for (const fn of [...set]) fn();
+    }
+  };
+}
+
+function TestCard({ enabled = true }: { enabled?: boolean }) {
+  const ref = usePointerLight<HTMLDivElement>({ enabled });
+  return <div data-testid="card" ref={ref} />;
+}
+
+const box = { left: 100, top: 200, width: 200, height: 100 };
+
+function pointer(el: HTMLElement, type: "pointermove" | "pointerleave", init: object) {
+  fireEvent(el, new PointerEvent(type, { bubbles: true, ...init }));
+}
+
+describe("usePointerLight", () => {
+  beforeEach(() => {
+    document.documentElement.removeAttribute("data-motion");
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-motion");
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  function setup(enabled = true) {
+    render(<TestCard enabled={enabled} />);
+    const card = screen.getByTestId("card");
+    card.getBoundingClientRect = () =>
+      ({ ...box, right: 300, bottom: 300, x: 100, y: 200 }) as DOMRect;
+    return card;
+  }
+
+  it("writes --light-x and --light-y once per animation frame with a passive listener for mouse and pen", () => {
+    mockMedia({ fineHover: true, reduced: false });
+    const addSpy = vi.spyOn(HTMLDivElement.prototype, "addEventListener");
+    const card = setup();
+    expect(addSpy).toHaveBeenCalledWith("pointermove", expect.any(Function), { passive: true });
+    expect(addSpy).toHaveBeenCalledWith("pointerleave", expect.any(Function), { passive: true });
+
+    const setSpy = vi.spyOn(card.style, "setProperty");
+    // Two moves in the same frame coalesce to the last coordinates.
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 150, clientY: 225 });
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 250, clientY: 275 });
+    expect(setSpy).not.toHaveBeenCalled();
+
+    act(() => vi.advanceTimersByTime(16));
+    expect(setSpy).toHaveBeenCalledTimes(2);
+    expect(card.style.getPropertyValue("--light-x")).toBe("75%");
+    expect(card.style.getPropertyValue("--light-y")).toBe("75%");
+    expect(card.dataset.pointerLit).toBe("true");
+
+    // Pen also drives the light.
+    pointer(card, "pointermove", { pointerType: "pen", clientX: 100, clientY: 200 });
+    act(() => vi.advanceTimersByTime(16));
+    expect(card.style.getPropertyValue("--light-x")).toBe("0%");
+    expect(card.style.getPropertyValue("--light-y")).toBe("0%");
+
+    // Leave clears the lit state and properties.
+    pointer(card, "pointerleave", { pointerType: "mouse" });
+    expect(card.dataset.pointerLit).toBeUndefined();
+    expect(card.style.getPropertyValue("--light-x")).toBe("");
+    expect(card.style.getPropertyValue("--light-y")).toBe("");
+  });
+
+  it("attaches no listeners on touch or coarse pointers, and ignores touch events", () => {
+    mockMedia({ fineHover: false, reduced: false });
+    const addSpy = vi.spyOn(HTMLDivElement.prototype, "addEventListener");
+    const card = setup();
+    expect(addSpy).not.toHaveBeenCalledWith("pointermove", expect.any(Function), {
+      passive: true,
+    });
+    expect(addSpy).not.toHaveBeenCalledWith("pointerleave", expect.any(Function), {
+      passive: true,
+    });
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 200, clientY: 250 });
+    act(() => vi.advanceTimersByTime(16));
+    expect(card.dataset.pointerLit).toBeUndefined();
+
+    // Even on a hybrid device with fineHover true, touch pointerType is ignored.
+    addSpy.mockClear();
+    mockMedia({ fineHover: true, reduced: false });
+    const hybrid = render(<TestCard />);
+    const el = hybrid.getAllByTestId("card")[1] as HTMLDivElement;
+    el.getBoundingClientRect = () =>
+      ({ ...box, right: 300, bottom: 300, x: 100, y: 200 }) as DOMRect;
+    pointer(el, "pointermove", { pointerType: "touch", clientX: 200, clientY: 250 });
+    act(() => vi.advanceTimersByTime(16));
+    expect(el.dataset.pointerLit).toBeUndefined();
+  });
+
+  it("attaches nothing under device prefers-reduced-motion or app Reduce motion choice", async () => {
+    const updateMedia = mockMedia({ fineHover: true, reduced: true });
+    const addSpy = vi.spyOn(HTMLDivElement.prototype, "addEventListener");
+    const card = setup();
+    expect(addSpy).not.toHaveBeenCalledWith("pointermove", expect.any(Function), {
+      passive: true,
+    });
+
+    // Turn device reduced motion off: listeners attach and light tracks.
+    act(() => updateMedia({ reduced: false }));
+    expect(addSpy).toHaveBeenCalledWith("pointermove", expect.any(Function), { passive: true });
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 200, clientY: 250 });
+    act(() => vi.advanceTimersByTime(16));
+    expect(card.dataset.pointerLit).toBe("true");
+
+    // Turn app Reduce motion choice on: light clears immediately and stops tracking.
+    await act(async () => {
+      document.documentElement.setAttribute("data-motion", "reduce");
+      await Promise.resolve();
+    });
+    expect(card.dataset.pointerLit).toBeUndefined();
+    expect(card.style.getPropertyValue("--light-x")).toBe("");
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 250, clientY: 250 });
+    act(() => vi.advanceTimersByTime(16));
+    expect(card.dataset.pointerLit).toBeUndefined();
+  });
+
+  it("attaches nothing when disabled", () => {
+    mockMedia({ fineHover: true, reduced: false });
+    const addSpy = vi.spyOn(HTMLDivElement.prototype, "addEventListener");
+    setup(false);
+    expect(addSpy).not.toHaveBeenCalledWith("pointermove", expect.any(Function), {
+      passive: true,
+    });
+  });
+});

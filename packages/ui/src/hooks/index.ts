@@ -5,6 +5,7 @@ export * from "./useChangeover";
 export * from "./useChartAnimation";
 export * from "./useDelayedPending";
 export * from "./useMovingFigure";
+export * from "./usePointerLight";
 export * from "./usePrefersReducedMotion";
 export * from "./useSaveConfirmation";
 export * from "./useSavedFigureChange";
