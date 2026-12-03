@@ -4,7 +4,14 @@ import { ORB_GROUP_BOX } from "../OrbGroup/OrbGroup.styles";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    bar: { backgroundColor: theme.colors["surface.canvas"] },
+    // The header stays put while the page scrolls under it, so its lower edge takes web's sticky
+    // top bar edge (TopBar.styles: a 1px `border` line on the bar's own background): scrolled rows
+    // pass under a line, not a bare cut.
+    bar: {
+      backgroundColor: theme.colors["surface.canvas"],
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.border,
+    },
     // The bar's buttons, with the border under them: the page title sits below it on the canvas,
     // as in the prototype's phone captures.
     row: {
@@ -27,6 +34,9 @@ export const createStyles = (theme: Theme) =>
       marginTop: theme.spacing["4"],
       marginBottom: theme.spacing["2"],
     },
+    // With orbs the band is at least the orb group's height, so the orbs sit inside the header and
+    // never hang over the rows scrolled under it; the clip keeps anything ornamental inside too.
+    titleBlockWithOrbs: { minHeight: ORB_GROUP_BOX.height, overflow: "hidden" },
     // Web's title stops the orb group's width short of the edge (PageHeader.styles, 112px).
     titleBesideOrbs: { paddingRight: ORB_GROUP_BOX.width },
     // The glyph keeps this padding inside the button: at 200% text the icon fills 48 points, so the

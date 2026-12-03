@@ -124,7 +124,12 @@ describe("AppHeader", () => {
       const bar = StyleSheet.flatten(
         (screen.toJSON() as unknown as { props: { style: ViewStyle } }).props.style,
       );
-      expect(bar).toMatchObject({ backgroundColor: set.colors["surface.canvas"] });
+      // The header's lower edge is a line, as web's sticky top bar, so rows scroll under a line.
+      expect(bar).toMatchObject({
+        backgroundColor: set.colors["surface.canvas"],
+        borderBottomWidth: 1,
+        borderBottomColor: set.colors.border,
+      });
       expect(StyleSheet.flatten(screen.getByTestId("header-bar").props.style)).toMatchObject({
         borderBottomWidth: 1,
         borderBottomColor: set.colors.border,
@@ -179,6 +184,20 @@ describe("AppHeader", () => {
       expect(screen.getByTestId("header-orbs", { includeHiddenElements: true })).toBeTruthy();
       expect(screen.queryByTestId("header-orbs")).toBeNull();
       expect(titleStyle("Accounts").paddingRight).toBe(112);
+    });
+
+    it("the orbs stay inside the header: the band is at least their 56 points, clipped, and touches pass", async () => {
+      // Device check (M1 step 5): the 56 point group hung below a 45 point band over the rows
+      // scrolled under the header.
+      phone(1);
+      await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
+      const band = StyleSheet.flatten(
+        screen.getByTestId("header-title-block").props.style,
+      ) as ViewStyle;
+      expect(band).toMatchObject({ minHeight: 56, overflow: "hidden" });
+      expect(
+        screen.getByTestId("header-orbs", { includeHiddenElements: true }).props.pointerEvents,
+      ).toBe("none");
     });
 
     it("at large text the title takes their room, as web hides them under 16rem", async () => {
