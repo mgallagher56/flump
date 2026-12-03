@@ -29,12 +29,15 @@ function mockMedia(initial: MockQueries) {
       },
     }),
   });
-  return (next: Partial<MockQueries>) => {
+  const update = (next: Partial<MockQueries>) => {
     Object.assign(state, next);
     for (const set of listeners.values()) {
       for (const fn of [...set]) fn();
     }
   };
+  return Object.assign(update, {
+    listenerCount: (query: string) => listeners.get(query)?.size ?? 0,
+  });
 }
 
 function TestCard({ enabled = true }: { enabled?: boolean }) {
@@ -182,6 +185,42 @@ describe("usePointerLight", () => {
     pointer(card, "pointermove", { pointerType: "mouse", clientX: 250, clientY: 250 });
     act(() => vi.advanceTimersByTime(16));
     expect(card.dataset.pointerLit).toBeUndefined();
+  });
+
+  it("attaches and detaches when pointer capability changes after mount, and cleans up the listener", () => {
+    const updateMedia = mockMedia({ fineHover: false, reduced: false });
+    const addElSpy = vi.spyOn(HTMLDivElement.prototype, "addEventListener");
+    const removeElSpy = vi.spyOn(HTMLDivElement.prototype, "removeEventListener");
+    const { unmount } = render(<TestCard />);
+    const card = screen.getByTestId("card");
+    card.getBoundingClientRect = () =>
+      ({ ...box, right: 300, bottom: 300, x: 100, y: 200 }) as DOMRect;
+    expect(updateMedia.listenerCount("(hover: hover) and (pointer: fine)")).toBe(1);
+    expect(addElSpy).not.toHaveBeenCalledWith("pointermove", expect.any(Function), {
+      passive: true,
+    });
+
+    // Connecting a fine hovering pointer after mount attaches listeners and enables tracking.
+    act(() => updateMedia({ fineHover: true }));
+    expect(addElSpy).toHaveBeenCalledWith("pointermove", expect.any(Function), { passive: true });
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 200, clientY: 250 });
+    act(() => vi.advanceTimersByTime(16));
+    expect(card.dataset.pointerLit).toBe("true");
+    expect(card.style.getPropertyValue("--light-x")).toBe("50%");
+
+    // Losing fine hovering pointer after mount detaches listeners and clears the light.
+    act(() => updateMedia({ fineHover: false }));
+    expect(removeElSpy).toHaveBeenCalledWith("pointermove", expect.any(Function));
+    expect(removeElSpy).toHaveBeenCalledWith("pointerleave", expect.any(Function));
+    expect(card.dataset.pointerLit).toBeUndefined();
+    expect(card.style.getPropertyValue("--light-x")).toBe("");
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 200, clientY: 250 });
+    act(() => vi.advanceTimersByTime(16));
+    expect(card.dataset.pointerLit).toBeUndefined();
+
+    // Unmounting removes the media query change listener.
+    unmount();
+    expect(updateMedia.listenerCount("(hover: hover) and (pointer: fine)")).toBe(0);
   });
 
   it("attaches nothing when disabled", () => {
