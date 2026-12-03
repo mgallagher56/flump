@@ -302,8 +302,8 @@ export function renderMotionChapter(tokens: BrandTokens): string {
             <p class="prose">Plays once per visit after content is already readable.</p>
             <ul class="plain-list">
               <li>Chart line drawing itself once per visit</li>
-              <li>Check-in completion picture settling</li>
-              <li>Onboarding step entrances and setup progress</li>
+              <li>Empty-state and check-in document pictures settling once per visit</li>
+              <li>Onboarding step art entrances (280ms) and setup progress fills, stopped under reduced motion</li>
             </ul>
             <div>${renderUiStatusBadgesSpecimen()}</div>
           </article>

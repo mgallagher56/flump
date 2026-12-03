@@ -135,7 +135,7 @@ export function renderIllustrationChapter(tokens: BrandTokens): string {
         <div class="editorial-copy">
           <h3 class="sub-title">Quiet paper documents</h3>
           <p class="prose">
-            The marketing site's paper document pictures stay neutral in paper and mint tones, tilted at most 6 degrees and sized so small text never drops below 12 pixels. Every sample figure carries a readable "${tokens.illustration.exampleTag.text}" tag. Empty states and monthly check-ins in the apps use flat scenes today.
+            Paper document pictures stay neutral in paper and mint tones, tilted at most 6 degrees and sized so small text never drops below 12 pixels (<code>DOCUMENT_SPACING</code> grows the card canvas rather than shrinking type, and framing panels never crop the picture). Every sample figure carries a readable "${tokens.illustration.exampleTag.text}" tag. On the web app, empty states, onboarding, terms and error pages use these document cards (<code>not-found-app</code> routes errors to Home and Accounts); mobile adopts them in M2.
           </p>
         </div>
         <div class="grid-3">
