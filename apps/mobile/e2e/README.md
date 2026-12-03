@@ -31,7 +31,7 @@ The `data` scenario key chooses `ok` (the default), `unavailable` (the four rout
 - `debt.yaml` (E12 S11) opens Cards and loans from More as the home owner: the hero, the strip and the list by test id, then the what-if with £100 a month typed (the result shows, the hero stays, and `scripts/assert-account-data.js` with `ACCOUNT_WRITES` fails the flow unless nothing was saved), then a row opens the account form for that debt. `mortgage.yaml` opens Your mortgage from More as the home owner: the hero and the strip of three, the what-if on Rate change (nothing saved), then Your details. Empty, partial, error, terms, out of step and offline stay in Jest (`Debt.test.tsx`, `Mortgage.test.tsx`).
 - `check-in-backend-down.yaml` starts with `{"data": "unavailable"}`, waits for the load error (the app retries twice first), checks the empty-state sentence is absent, switches to `{"data": "ok"}` and taps Try again until the first card shows.
 
-Nothing in `app/` or `src/` may import from `e2e/` (Biome), and the production bundle check fails on the fixture address or `__fixture`.
+Nothing in `app/` or `src/` may import from `e2e/` (Oxlint), and the production bundle check fails on the fixture address or `__fixture`.
 
 ## CI: `🤖 Mobile e2e (Android)`
 

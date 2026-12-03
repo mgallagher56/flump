@@ -62,7 +62,7 @@ await journey("invoicing", async ({ page, step, save }) => {
     await expect(async () => {
       await invoicesTab().click({ timeout: 2000 });
       await expect(card).toBeVisible({ timeout: 2000 });
-    }).toPass({ timeout: 15000 });
+    }).toPass({ timeout: 15_000 });
     await expect(card).toContainText("Draft");
     await expect(card).toContainText(TOTAL);
   });

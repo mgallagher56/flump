@@ -12,7 +12,9 @@ import {
  * production the escape hatches (`shadow`, `off`, a group subset) stay available for local work.
  */
 export function assertContractModeForEnv(env: NodeJS.ProcessEnv): void {
-  if (env.NODE_ENV !== "production") return;
+  if (env.NODE_ENV !== "production") {
+    return;
+  }
   const raw = env.CONTRACT_MODE?.trim().toLowerCase();
   if (raw && raw !== "enforce") {
     throw new Error(

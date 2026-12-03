@@ -177,6 +177,7 @@ images show rendering only, not a real change:
    ```sh
    gh run download <run-id> -n visual-baselines -D apps/e2e/visual/__screenshots__
    ```
+
 3. Look at the changed images in the PR diff before committing; that review is the point.
 
 A pull request run also writes any **missing** baseline (a new route) into the same

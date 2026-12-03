@@ -8,7 +8,8 @@
  */
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type APIResponse, type Browser, chromium, expect, type Page } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
+import type { APIResponse, Browser, Page } from "@playwright/test";
 import { requireEnv as env, optionalEnv } from "./env.ts";
 
 export { expect, optionalEnv };
@@ -32,8 +33,8 @@ export interface Journey {
 const slug = (s: string) =>
   s
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "");
 
 /** Waits for React to hydrate (root.tsx sets html[data-hydrated]); clicks before that are lost. */
 export async function hydrated(page: Page): Promise<void> {
@@ -60,7 +61,7 @@ export async function journey(
   const dir = join(
     env("VERIFY_EVIDENCE_DIR"),
     "journeys",
-    `${new Date().toISOString().replace(/[:.]/g, "-")}-${slug(name)}`,
+    `${new Date().toISOString().replaceAll(/[:.]/g, "-")}-${slug(name)}`,
   );
   mkdirSync(dir, { recursive: true });
   const journal = join(dir, "journal.jsonl");
@@ -82,11 +83,14 @@ export async function journey(
     });
     const page = await context.newPage();
     page.on("console", (m) => {
-      if (m.type() === "error")
+      if (m.type() === "error") {
         note(problems, { kind: "console", text: m.text(), url: page.url() });
+      }
     });
     page.on("response", (r) => {
-      if (r.status() >= 500) note(problems, { kind: "http", status: r.status(), url: r.url() });
+      if (r.status() >= 500) {
+        note(problems, { kind: "http", status: r.status(), url: r.url() });
+      }
     });
 
     const capture = async (prefix: string) => {
@@ -94,7 +98,7 @@ export async function journey(
       const aria = await page
         .locator("body")
         .ariaSnapshot()
-        .catch((e: Error) => `aria snapshot failed: ${e.message}`);
+        .catch((error: Error) => `aria snapshot failed: ${error.message}`);
       writeFileSync(join(dir, `${prefix}.aria.yml`), aria);
     };
 
@@ -127,7 +131,9 @@ export async function journey(
           // The proxy refuses calls without the app's CSRF header (api-proxy.server.ts).
           headers: { "x-flump-request": "1" },
         });
-        if (!response.ok()) throw new Error(`GET /api${path} returned ${response.status()}`);
+        if (!response.ok()) {
+          throw new Error(`GET /api${path} returned ${response.status()}`);
+        }
         return response.json();
       },
       save(file, data) {
@@ -141,8 +147,9 @@ export async function journey(
     await body(j);
     console.log(`PASS ${name}\nevidence: ${dir}`);
   } catch (error) {
-    if (!failed)
+    if (!failed) {
       note(journal, { step: n, label: "(outside a step)", ok: false, error: String(error) });
+    }
     console.error(`FAIL ${name}: ${(error as Error).message ?? error}\nevidence: ${dir}`);
     process.exitCode = 1;
   } finally {

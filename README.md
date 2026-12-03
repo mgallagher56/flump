@@ -9,7 +9,7 @@
 [![React Router](https://img.shields.io/badge/React%20Router-7.18-f44250.svg?logo=reactrouter&logoColor=white)](https://reactrouter.com/)
 [![Bun](https://img.shields.io/badge/Bun-1.4-fbf0df.svg?logo=bun&logoColor=black)](https://bun.sh/)
 [![Turborepo](https://img.shields.io/badge/Turborepo-2.11-ef4444.svg?logo=turborepo&logoColor=white)](https://turbo.build/repo)
-[![Biome](https://img.shields.io/badge/Biome-2.6-60a5fa.svg?logo=biome&logoColor=white)](https://biomejs.dev/)
+[![Vite+](https://img.shields.io/badge/Vite+-1.8-646cff.svg?logo=vite&logoColor=white)](https://viteplus.dev/)
 [![Vitest](https://img.shields.io/badge/Vitest-5.0-729b1b.svg?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Panda CSS](https://img.shields.io/badge/Panda%20CSS-2.4-f6cf45.svg)](https://panda-css.com/)
 
@@ -146,7 +146,7 @@ flump/
 | **Mobile App**           | [Expo](https://expo.dev/) (SDK 58), [React Native](https://reactnative.dev/), Expo Local Authentication                                      |
 | **Authentication**       | [WorkOS AuthKit](https://workos.com/authkit)                                                                                                 |
 | **Charts & Visuals**     | [Recharts](https://recharts.org/), [D3 Shape](https://d3js.org/)                                                                             |
-| **Linting & Formatting** | [Biome](https://biomejs.dev/)                                                                                                                |
+| **Linting & Formatting** | [Vite+](https://viteplus.dev/) (Oxlint and Oxfmt)                                                                                            |
 | **Testing**              | [Vitest](https://vitest.dev/), [Playwright](https://playwright.dev/) (browser runner), Testing Library, MSW                                  |
 | **Design System**        | [Storybook 10](https://storybook.js.org/)                                                                                                    |
 
@@ -294,9 +294,9 @@ Root-level scripts orchestrated via Turborepo:
 | :---------------------- | :---------------------------------------------------------------------- |
 | `bun run dev`           | Starts all applications in watch mode                                   |
 | `bun run build`         | Builds all packages and applications                                    |
-| `bun run lint`          | Runs [Biome](https://biomejs.dev/) checks (read-only, as CI does)       |
-| `bun run lint:fix`      | Applies Biome's safe lint and format fixes across the workspace         |
-| `bun run format`        | Auto-formats code across all packages using Biome                       |
+| `bun run lint`          | Runs `vp check`: Oxfmt and Oxlint (read-only, as CI does)               |
+| `bun run lint:fix`      | Applies the safe lint and format fixes across the workspace             |
+| `bun run format`        | Auto-formats code across all packages using Oxfmt (`vp fmt`)            |
 | `bun run test`          | Runs unit and integration test suites via [Vitest](https://vitest.dev/) |
 | `bun run test:coverage` | Executes tests with V8 code coverage reports                            |
 | `bun run check-types`   | Type-checks all packages via TypeScript compilers                       |
@@ -309,6 +309,7 @@ To develop and test UI components in isolation:
 ```bash
 bun --filter @flump/web storybook
 ```
+
 Storybook will be accessible at `http://localhost:6006`.
 
 ---
@@ -317,7 +318,7 @@ Storybook will be accessible at `http://localhost:6006`.
 
 Flump enforces strict quality standards across all workspaces:
 
-1. **Static Analysis & Formatting**: Biome ensures consistent syntax and code style with sub-second linting speeds.
+1. **Static Analysis & Formatting**: Oxlint and Oxfmt (through Vite+) keep syntax and code style consistent with sub-second linting speeds.
 2. **Strict TypeScript & Type Coverage**: All core calculation logic and UI packages enforce strict TypeScript rules with high type coverage thresholds.
 3. **Unit & Integration Tests**: Business logic in `@repo/common` (tax formulas, Section 24 credit caps, pension forecasters) is backed by comprehensive Vitest test matrices.
 4. **Browser Component Testing**: Web components run in Vitest using Playwright browser runners to verify genuine DOM rendering and keyboard interactions.
@@ -385,6 +386,7 @@ Review the baseline diff before committing. It may only shrink; growing it needs
    ```bash
    git checkout -b feat/your-feature-name
    ```
+
 2. **Commit conventions**:
    This project uses [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`, etc.).
    Automated release notes and version bumping are powered by [Release Please](https://github.com/googleapis/release-please).
@@ -396,6 +398,7 @@ Review the baseline diff before committing. It may only shrink; growing it needs
    bun run check-types
    bun run test
    ```
+
 4. **Open a Pull Request**:
    Push your branch and open a PR against `main` (the primary branch for all merges and releases).
 

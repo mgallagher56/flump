@@ -159,7 +159,7 @@ Import and compose shared layout patterns from `@repo/ui`:
    - Import `expect`, `userEvent`, `within`, `fn` from `"storybook/test"`.
    - Wrap components that render `<Helmet>` in `<HelmetProvider>` inside the story `decorators`.
    - Verify primary user interactions and assertions inside `play: async ({ canvasElement }) => { ... }`.
-4. **No `autoFocus` prop**: Use callback refs or Radix Dialog focus management instead of `autoFocus` to satisfy Biome `lint/a11y/noAutofocus`.
+4. **No `autoFocus` prop**: Use callback refs or Radix Dialog focus management instead of `autoFocus` to satisfy Oxlint `jsx-a11y/no-autofocus`.
 
 ---
 
@@ -167,10 +167,10 @@ Import and compose shared layout patterns from `@repo/ui`:
 
 Run this exact sequence before committing or updating a pull request:
 
-1. Format and lint modified files with Biome:
+1. Format and lint modified files with Oxfmt and Oxlint:
 
    ```bash
-   bunx biome check --write <modified-files>
+   bun scripts/lint-fix.ts <modified-files>
    ```
 
 2. Verify architecture and token laws:

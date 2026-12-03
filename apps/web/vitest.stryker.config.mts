@@ -1,4 +1,5 @@
-import { defineConfig, type UserConfig } from "vite";
+import { defineConfig } from "vite-plus";
+import type { UserConfig } from "vite-plus";
 import viteConfig from "./vite.config.mts";
 
 /**

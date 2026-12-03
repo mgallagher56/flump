@@ -11,7 +11,8 @@
  */
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { type BrowserContext, chromium } from "@playwright/test";
+import { chromium } from "@playwright/test";
+import type { BrowserContext } from "@playwright/test";
 import { THEME_STORAGE_KEY } from "../../../../packages/ui/src/hooks/themeScript.ts";
 import { hydrated, MARKETING_URL, optionalEnv, STORAGE_STATE, WEB_URL } from "../scripts/lib.ts";
 
@@ -27,7 +28,7 @@ interface Shot {
   signedIn: boolean;
 }
 
-const SHOTS: Shot[] = [
+const SHOTS: Array<Shot> = [
   { name: "marketing-home", base: MARKETING_URL, path: "/", signedIn: false },
   { name: "marketing-features", base: MARKETING_URL, path: "/features", signedIn: false },
   {
@@ -58,7 +59,7 @@ mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
 });
-const problems: string[] = [];
+const problems: Array<string> = [];
 try {
   for (const shot of SHOTS) {
     for (const size of SIZES) {
@@ -79,14 +80,18 @@ try {
         const page = await context.newPage();
         page.on("pageerror", (e) => problems.push(`${file}: ${e.message}`));
         const res = await page.goto(`${shot.base}${shot.path}`, { waitUntil: "networkidle" });
-        if (!res?.ok()) throw new Error(`${shot.base}${shot.path} answered ${res?.status()}`);
+        if (!res?.ok()) {
+          throw new Error(`${shot.base}${shot.path} answered ${res?.status()}`);
+        }
         // A signed-out web page would capture the sign-in screen instead of the persona's figures.
         const landed = new URL(page.url());
         // Signed out, the web app's home redirects to the marketing site's, which has the same path.
         if (`${landed.origin}${landed.pathname}` !== `${shot.base}${shot.path}`) {
           throw new Error(`${shot.path} redirected to ${page.url()}: is the run signed in?`);
         }
-        if (shot.signedIn) await hydrated(page);
+        if (shot.signedIn) {
+          await hydrated(page);
+        }
         await page.evaluate(() => document.fonts.ready);
         // Let the entrances and the opening scene settle; the book shows each page at rest.
         await page.waitForTimeout(3500);
@@ -101,4 +106,6 @@ try {
 }
 // Listed, not fatal: React recovers from a hydration error and the settled page is what is saved.
 // Look at those captures before committing them.
-if (problems.length > 0) console.warn(`Page errors while capturing:\n${problems.join("\n")}`);
+if (problems.length > 0) {
+  console.warn(`Page errors while capturing:\n${problems.join("\n")}`);
+}

@@ -56,8 +56,8 @@ await journey("accounts-add", async ({ page, step, api, save }) => {
     const rows = (
       Array.isArray(body)
         ? body
-        : ((body as { items?: unknown[]; data?: unknown[] }).items ??
-          (body as { data?: unknown[] }).data ??
+        : ((body as { items?: Array<unknown>; data?: Array<unknown> }).items ??
+          (body as { data?: Array<unknown> }).data ??
           [])
     ) as Array<Record<string, unknown>>;
     const saved = rows.find((r) => r.name === NAME);

@@ -12,7 +12,7 @@ const RETIRED_VARIABLES = ["TERMS_VERSION"] as const;
 export type RetiredVariable = (typeof RETIRED_VARIABLES)[number];
 
 /** The retired variables that are set (not blank), in a fixed order. Any environment. */
-export function retiredVariablesSet(env: Raw): RetiredVariable[] {
+export function retiredVariablesSet(env: Raw): Array<RetiredVariable> {
   return RETIRED_VARIABLES.filter((name) => (env[name]?.trim() ?? "") !== "");
 }
 

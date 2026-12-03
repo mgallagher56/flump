@@ -55,3 +55,6 @@ stryker-setup-*.js
 
 # bun run brand-book:pdf output: made on demand from the committed HTML
 docs/brand/BRAND-BOOK.pdf
+
+# Temporary config scripts/lint-fix.ts writes and removes
+.oxlintrc.lint-fix.*.json

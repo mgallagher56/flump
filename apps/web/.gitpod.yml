@@ -51,4 +51,4 @@ tasks:
 vscode:
   extensions:
     - ms-azuretools.vscode-docker
-    - biomejs.biome
+    - oxc.oxc-vscode

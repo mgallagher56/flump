@@ -14,10 +14,10 @@
   },
   "scripts": {
     "build": "tsc",
-    "lint": "biome check .",
+    "lint": "vp check .",
     "check-types": "tsc --noEmit",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test": "vp test run",
+    "test:coverage": "vp test run --coverage"
   },
   "dependencies": {
     "@flump/api-contract": "workspace:*"
@@ -26,6 +26,6 @@
     "@repo/typescript-config": "workspace:*",
     "@types/node": "26.6.7",
     "typescript": "7.0.2",
-    "vitest": "5.1.1"
+    "vite-plus": "catalog:"
   }
 }

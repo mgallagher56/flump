@@ -8,7 +8,7 @@ export interface DbConfig {
   synchronize: boolean;
   migrationsRun: boolean;
   pool: DbPoolConfig;
-  warnings: string[];
+  warnings: Array<string>;
 }
 
 /** Pool and per-session limits, all in milliseconds except `max`. Every field has a safe default. */
@@ -38,12 +38,12 @@ interface PoolSetting {
 // Conservative defaults: Railway's max_connections is unconfirmed, so one process keeps to 10
 // (pg's own default). Raise DB_POOL_MAX only once max_connections and the replica count are known:
 // max_connections must exceed DB_POOL_MAX x replicas plus headroom for migrations and admin.
-const POOL_SETTINGS: readonly PoolSetting[] = [
+const POOL_SETTINGS: ReadonlyArray<PoolSetting> = [
   { env: "DB_POOL_MAX", key: "max", fallback: 10, min: 1, max: 100 },
   {
     env: "DB_POOL_CONNECTION_TIMEOUT_MS",
     key: "connectionTimeoutMillis",
-    fallback: 5_000,
+    fallback: 5000,
     min: 100,
     max: 60_000,
   },
@@ -51,7 +51,7 @@ const POOL_SETTINGS: readonly PoolSetting[] = [
     env: "DB_POOL_IDLE_TIMEOUT_MS",
     key: "idleTimeoutMillis",
     fallback: 30_000,
-    min: 1_000,
+    min: 1000,
     max: 600_000,
   },
   {
@@ -61,12 +61,12 @@ const POOL_SETTINGS: readonly PoolSetting[] = [
     min: 100,
     max: 600_000,
   },
-  { env: "DB_LOCK_TIMEOUT_MS", key: "lockTimeoutMillis", fallback: 5_000, min: 100, max: 60_000 },
+  { env: "DB_LOCK_TIMEOUT_MS", key: "lockTimeoutMillis", fallback: 5000, min: 100, max: 60_000 },
   {
     env: "DB_IDLE_IN_TRANSACTION_TIMEOUT_MS",
     key: "idleInTransactionTimeoutMillis",
     fallback: 30_000,
-    min: 1_000,
+    min: 1000,
     max: 600_000,
   },
 ];
@@ -107,7 +107,7 @@ export function isStrictEnv(env: Env): boolean {
 }
 
 function isLocalHost(hostname: string): boolean {
-  return LOCAL_HOSTS.has(hostname.replace(/^\[|\]$/g, "").toLowerCase());
+  return LOCAL_HOSTS.has(hostname.replaceAll(/^\[|\]$/g, "").toLowerCase());
 }
 
 function parseUrlHostname(url: string): string {
@@ -143,7 +143,7 @@ function resolveConnection(
 
   const host = env.DB_HOST || "localhost";
   const port = env.DB_PORT ? Number(env.DB_PORT) : 5432;
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
     throw new Error("DB_PORT must be a valid port number");
   }
   return {
@@ -164,7 +164,7 @@ function resolveConnection(
  */
 export function resolveDbConfig(env: Env): DbConfig {
   const strict = isStrictEnv(env);
-  const warnings: string[] = [];
+  const warnings: Array<string> = [];
 
   const { connection, hostname } = resolveConnection(env, strict);
 
@@ -211,7 +211,9 @@ export const DEFAULT_SLOW_QUERY_MS = 500;
  */
 export function resolveSlowQueryMs(env: Env): number {
   const raw = env.DB_SLOW_QUERY_MS?.trim();
-  if (!raw) return DEFAULT_SLOW_QUERY_MS;
+  if (!raw) {
+    return DEFAULT_SLOW_QUERY_MS;
+  }
   const value = Number(raw);
   if (!/^\d+$/.test(raw) || value < 1 || value > 600_000) {
     throw new Error("DB_SLOW_QUERY_MS must be a whole number from 1 to 600000");
