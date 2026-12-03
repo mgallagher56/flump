@@ -1,4 +1,5 @@
-import { Icon, IconTile, usePointerLight } from "@repo/ui";
+import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine";
+import { FigureWorking, Icon, IconTile, usePointerLight } from "@repo/ui";
 import { ArrowRight, Lock } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
@@ -12,11 +13,13 @@ import {
   widgetFooter,
   widgetHeader,
   widgetLabel,
+  widgetLabelRow,
   widgetLine,
   widgetLink,
   widgetLock,
   widgetTitle,
   widgetUnset,
+  widgetWorkingWrap,
 } from "./WidgetCard.styles";
 
 export interface WidgetCardLink {
@@ -41,6 +44,8 @@ export interface WidgetCardProps {
   line: ReactNode;
   /** The card's one link. In the signed-out sandbox a lock icon replaces it. */
   link: WidgetCardLink;
+  /** Engine-built working explaining how the card's figure is calculated (W5 / G15). */
+  working?: FigureWorkingModel | null;
 }
 
 /**
@@ -48,7 +53,16 @@ export interface WidgetCardProps {
  * in its section's colour (a top edge and the tile).
  * Nothing else: no badges, no second figures, no forecasts.
  */
-export const WidgetCard: FC<WidgetCardProps> = ({ id, title, icon, label, figure, line, link }) => {
+export const WidgetCard: FC<WidgetCardProps> = ({
+  id,
+  title,
+  icon,
+  label,
+  figure,
+  line,
+  link,
+  working,
+}) => {
   const sample = useSampleMode();
   const lightRef = usePointerLight<HTMLElement>({ enabled: !sample });
   const cardId = `widget-card-${id}`;
@@ -78,7 +92,14 @@ export const WidgetCard: FC<WidgetCardProps> = ({ id, title, icon, label, figure
           {title}
         </h3>
       </header>
-      <p className={widgetLabel()}>{label}</p>
+      <div className={widgetLabelRow()}>
+        <p className={widgetLabel()}>{label}</p>
+        {figure !== null && working ? (
+          <span className={widgetWorkingWrap()}>
+            <FigureWorking working={working} />
+          </span>
+        ) : null}
+      </div>
       {figure === null ? (
         <p className={widgetUnset()} data-unknown="true">
           Not set

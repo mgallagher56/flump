@@ -1,3 +1,4 @@
+import { buildPensionRateShareWorking, type FigureWorking } from "@flump/finance-engine";
 import { formatNumber, Money } from "@repo/ui";
 import type { FC } from "react";
 import { WIDGET_ICONS } from "../../widgetIcons";
@@ -9,6 +10,7 @@ export interface PensionWidgetProps {
     potsCount: number;
     employeePercent: number | null;
     employerPercent: number | null;
+    potsWorking?: FigureWorking | null;
   };
   /**
    * The KPI strip already shows the pension pots (no debt to show there), so the card shows the
@@ -36,6 +38,7 @@ export const PensionWidget: FC<PensionWidgetProps> = ({ data, potInStrip = false
             : { to: "/app/accounts", label: "Add a pension" }
         }
         title="Pension"
+        working={known ? (data.potsWorking ?? null) : null}
       />
     );
   }
@@ -67,6 +70,7 @@ export const PensionWidget: FC<PensionWidgetProps> = ({ data, potInStrip = false
           : { to: "/app/pension#pension-details", label: "Add contribution rates" }
       }
       title="Pension"
+      working={ratesKnown ? buildPensionRateShareWorking(employeePercent, employerPercent) : null}
     />
   );
 };
