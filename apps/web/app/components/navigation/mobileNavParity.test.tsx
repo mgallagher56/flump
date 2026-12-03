@@ -233,6 +233,7 @@ describe("the mobile icon shapes are lucide's", () => {
     "users",
     "landmark",
     "history",
+    "circle-dashed",
   ])("%s draws the same shapes", async (name) => {
     const { ICON_SHAPES } = await loadMobile();
     const component = lucideIcon(name) as Parameters<typeof createElement>[0];
