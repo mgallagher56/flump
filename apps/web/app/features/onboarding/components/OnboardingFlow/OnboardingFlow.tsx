@@ -102,8 +102,8 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
     window.scrollTo(0, 0);
   }, [step]);
 
-  const stepIndex = Math.max(0, Math.min(step - 1, STEP_IDS.length - 1)) as 0 | 1 | 2 | 3;
-  const stepId = STEP_IDS[stepIndex];
+  const stepId = STEP_IDS[step - 1];
+  if (!stepId) throw new RangeError(`Unexpected onboarding step: ${step}`);
 
   // On the review the finish error sits beside the Finish button instead, so it is announced once.
   const alertText = exit.error ?? (step === REVIEW_STEP ? actionError : (error ?? actionError));
@@ -137,7 +137,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
           key={`caption-${step}`}
         >
           <span className={classes.artStepCount}>
-            Step {stepIndex + 1} of {STEP_IDS.length}
+            Step {step} of {STEP_IDS.length}
           </span>
           <span className={classes.artStepTitle}>{STEP_TITLES[stepId]}</span>
         </span>
