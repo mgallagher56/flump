@@ -1,15 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { Landmark, PiggyBank } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import { appLookRule } from "../../testing/appLookRules";
+import { APP_LOOK_CSS, appLookRule } from "../../testing/appLookRules";
 import { materialGradients, stampShadows } from "../../tokens";
-import {
-  ICON_TILE_DOMAIN_TONE,
-  ICON_TILE_SIZES,
-  IconTile,
-  STAMP_RING_AT_SMALL_SIZES,
-  stampGlyphPx,
-} from "./IconTile";
+import { ICON_TILE_DOMAIN_TONE, ICON_TILE_SIZES, IconTile, stampGlyphPx } from "./IconTile";
 import { AREA_INK, areaInkGlobalCss } from "./IconTile.areaInk";
 import { iconTile } from "./IconTile.styles";
 
@@ -126,17 +120,15 @@ describe("IconTile", () => {
     expect(glyphOf(container).getAttribute("width")).toBe(String(glyph));
   });
 
-  it("keeps the ring at every size while the 16 and 20px ruling is pending", () => {
-    expect(STAMP_RING_AT_SMALL_SIZES).toBe(true);
+  it("draws the ring at every size, with no ringless variant left in the look", () => {
+    // Coordinator ruling, 2 Dec 2026: the ring at every size, as the approved reference shows.
     for (const size of ICON_TILE_SIZES) {
       const { container, unmount } = render(<IconTile icon={Landmark} size={size} />);
-      expect(tileOf(container).getAttribute("data-ring")).toBe("true");
+      expect(tileOf(container).hasAttribute("data-ring")).toBe(false);
       unmount();
     }
-    // The stated rule, if ruled: the paper alone, the glyph full size at stroke 2.4.
-    expect(appLookRule('span[data-tile-tone]:where([data-ring="false"]) {')).toEqual({
-      background: "var(--gradients-stamp-paper)",
-    });
+    expect(APP_LOOK_CSS).not.toContain("data-ring");
+    expect(appLookRule(STAMP).background).toBe("var(--gradients-stamp-seal)");
   });
 
   it("lets an explicit tone override the domain", () => {
@@ -154,7 +146,7 @@ describe("IconTile", () => {
 
   it("drops the paper, shadow and glint in forced colours, glyph in CanvasText", () => {
     const forced = "@media (forced-colors: active)";
-    expect(appLookRule(':where([data-look="app"]) span[data-tile-tone],', forced)).toEqual({
+    expect(appLookRule(':where([data-look="app"]) span[data-tile-tone] {', forced)).toEqual({
       background: "none",
       "box-shadow": "none",
       "border-width": "1px",
@@ -162,8 +154,13 @@ describe("IconTile", () => {
       "border-color": "CanvasText",
       color: "CanvasText",
     });
-    expect(appLookRule("span[data-tile-tone] > svg,", forced)).toEqual({ filter: "none" });
-    expect(appLookRule("span[data-tile-tone],", "@media print")).toEqual({
+    expect(appLookRule("span[data-tile-tone] > svg {", forced)).toEqual({ filter: "none" });
+    // In a link the ring and glyph keep the link's LinkText, after the CanvasText rule.
+    const inLink = ':where([data-look="app"] a:not([data-variant])) span[data-tile-tone] {';
+    expect(appLookRule(inLink, forced)).toEqual({ "border-color": "LinkText", color: "LinkText" });
+    const at = (text: string) => APP_LOOK_CSS.indexOf(text, APP_LOOK_CSS.indexOf(forced));
+    expect(at(inLink)).toBeGreaterThan(at(':where([data-look="app"]) span[data-tile-tone] {'));
+    expect(appLookRule("span[data-tile-tone] {", "@media print")).toEqual({
       background: "none",
       "box-shadow": "none",
     });

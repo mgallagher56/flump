@@ -20,6 +20,8 @@ export interface Pair {
   role: Role;
   /** Surface that an rgba bg (or fg) is composited over. Defaults to surface.card. */
   under?: string;
+  /** A translucent layer drawn over bg before measuring: a colour path at an alpha (a lit face). */
+  veil?: { path: string; alpha: number };
 }
 
 const RGBA = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/;
@@ -75,11 +77,19 @@ export function pairContrast(
   resolveColor: (path: string, theme: Theme) => string,
 ): number {
   const under = resolveColor(pair.under ?? "surface.card", theme);
-  return contrast(resolveColor(pair.fg, theme), resolveColor(pair.bg, theme), under);
+  let bg = resolveColor(pair.bg, theme);
+  if (pair.veil) {
+    const base = toRgb(bg, under);
+    const veil = toRgb(resolveColor(pair.veil.path, theme));
+    const { alpha } = pair.veil;
+    bg = `rgb(${base.map((c, i) => veil[i as 0 | 1 | 2] * alpha + c * (1 - alpha)).join(",")})`;
+  }
+  return contrast(resolveColor(pair.fg, theme), bg, under);
 }
 
 export function pairLabel(pair: Pair, theme: Theme): string {
-  return `${pair.fg} on ${pair.bg} >= ${pair.min} (${pair.role}, ${theme})`;
+  const veil = pair.veil ? ` under ${pair.veil.path} at ${pair.veil.alpha}` : "";
+  return `${pair.fg} on ${pair.bg}${veil} >= ${pair.min} (${pair.role}, ${theme})`;
 }
 
 export const BOTH: Theme[] = ["light", "dark"];
@@ -124,7 +134,9 @@ const GRAINS = ["material.grain.standard", "material.grain.figure"];
  * 4.5:1 there at both strengths in both themes; `primary` is the link and outline-button ink.
  * Small secondary text in Midnight clears 5:1. The hero's own inks clear 4.5:1 on the grained
  * hero. The stamp glyph in each area ink (chart.series1 to 6, accent) clears 3:1 on the stamp's
- * paper and on its lit highlight. The stamp's ring is decoration in the area colour and carries
+ * paper and on its lit highlight, and so does `primary`, the neutral stamp's ink on a page with
+ * no area (stamp-inks.css). The InfoTip glyph, text.muted, clears 3:1 on the small stamp's disc
+ * (the same highlight and paper). The stamp's ring is decoration in the area colour and carries
  * no meaning, so it has no contrast row (SC 1.4.11 does not apply to it).
  */
 export const GRAIN_PAIRS: Pair[] = [
@@ -141,7 +153,7 @@ export const GRAIN_PAIRS: Pair[] = [
       (fg): Pair => ({ fg, bg, under: "surface.hero", themes: BOTH, min: 4.5, role: "text" }),
     ),
   ),
-  ...[...CHART_SERIES.slice(0, 6), "accent"].flatMap((fg) =>
+  ...[...CHART_SERIES.slice(0, 6), "accent", "primary", "text.muted"].flatMap((fg) =>
     ["material.stamp.paper", "material.stamp.highlight"].map(
       (bg): Pair => ({ fg, bg, themes: BOTH, min: 3, role: "graphic" }),
     ),
@@ -307,6 +319,17 @@ export const PASSING_PAIRS: Pair[] = [
       ),
     ),
   ),
+  // The light primary button's lit face (gradients.buttonPrimary): off-white at 12% over the
+  // primary fill at its top edge, under the label. Midnight's label is the dark ink, which the
+  // lighter face only helps, so light is the case that can fail.
+  {
+    fg: "primary.foreground",
+    bg: "primary",
+    veil: { path: "text.onContrast", alpha: 0.12 },
+    themes: ["light"],
+    min: 4.5,
+    role: "text",
+  },
   // primary.foreground on a status fill: only the fills in PRIMARY_FOREGROUND_OK.
   ...Object.entries(PRIMARY_FOREGROUND_OK).flatMap(([s, themes]) =>
     themes.length

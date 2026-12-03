@@ -1086,6 +1086,53 @@ describe("G4 grain and stamp contrast matrix", () => {
     }
   });
 
+  it("checks the neutral stamp's primary fallback and the small disc's muted glyph at 3:1", () => {
+    // A neutral tile with no page area draws its glyph in `primary` (stamp-inks.css); the InfoTip
+    // glyph is text.muted on the small stamp's disc (gradients.stampDisc: highlight to paper).
+    for (const fg of ["primary", "text.muted"]) {
+      for (const bg of ["material.stamp.paper", "material.stamp.highlight"]) {
+        expect(
+          PASSING_PAIRS.filter((p) => p.fg === fg && p.bg === bg).map((p) => [
+            p.min,
+            p.role,
+            p.themes,
+          ]),
+          `${fg} on ${bg}`,
+        ).toEqual([[3, "graphic", BOTH]]);
+      }
+    }
+  });
+
+  it("checks primary.foreground on the light primary button's lit face (12% off-white veil)", () => {
+    const rows = PASSING_PAIRS.filter(
+      (p) => p.fg === "primary.foreground" && p.bg === "primary" && p.veil,
+    );
+    expect(rows.map((p) => [p.veil, p.min, p.role, p.themes])).toEqual([
+      [{ path: "text.onContrast", alpha: 0.12 }, 4.5, "text", ["light"]],
+    ]);
+    // The veil lowers the ratio: off-white text on a face lightened towards off-white.
+    const plain = pairContrast({ ...rows[0], veil: undefined }, "light");
+    expect(pairContrast(rows[0], "light")).toBeLessThan(plain);
+  });
+
+  it("composites a veil over the bg: white at 50% over black is mid grey", () => {
+    // By hand: 0.5 x 255 = 127.5 per channel; luminance ((127.5/255 + 0.055)/1.055)^2.4 = 0.2140,
+    // so white on it is (1.05) / (0.2140 + 0.05) = 3.98.
+    const ratio = sharedPairContrast(
+      {
+        fg: "w",
+        bg: "k",
+        veil: { path: "w", alpha: 0.5 },
+        themes: ["light"],
+        min: 3,
+        role: "text",
+      },
+      "light",
+      (path) => (path === "w" ? "#ffffff" : "#000000"),
+    );
+    expect(ratio).toBeCloseTo(3.98, 2);
+  });
+
   it("the 5:1 threshold fails text that clears only 4.5:1", () => {
     // By hand: #767676 on white is 4.54:1, above 4.5 and below 5.
     const ratio = contrast("#767676", "#ffffff", "#ffffff");

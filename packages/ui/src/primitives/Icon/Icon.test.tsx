@@ -151,6 +151,15 @@ describe("Icon", () => {
     });
   });
 
+  it("keeps LinkText for a stamped icon inside a link in forced colours", () => {
+    const forced = "@media (forced-colors: active)";
+    const link = ':where([data-look="app"] a:not([data-variant])) svg[data-stamp="small"]';
+    expect(appLookRule(link, forced)).toEqual({ color: "LinkText" });
+    // Same weight as the CanvasText rule (0,1,1), so it must come after it to win.
+    const at = (text: string) => APP_LOOK_CSS.indexOf(text, APP_LOOK_CSS.indexOf(forced));
+    expect(at(link)).toBeGreaterThan(at(STAMP));
+  });
+
   it("merges a custom className", () => {
     const { container } = render(<Icon icon={TrendingUp} className="extra" />);
     expect(container.querySelector("svg")?.getAttribute("class")).toContain("extra");
