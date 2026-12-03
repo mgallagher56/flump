@@ -229,25 +229,31 @@ describe("<TermsAcceptanceScreen />", () => {
 
   it("renders a welcome panel for first-time users with decorative art hidden and the terms card tree unchanged", async () => {
     setup({ next: "/app/budget" });
-    const root = await screen.findByTestId("terms-acceptance");
-    expect(root.getAttribute("data-testid")).toBe("terms-acceptance");
+    await screen.findByTestId("terms-acceptance");
     const welcome = screen.getByTestId("terms-welcome-panel");
-    expect(welcome.getAttribute("data-testid")).toBe("terms-welcome-panel");
     expect(welcome.getAttribute("aria-hidden")).toBeNull();
-    expect(
-      within(welcome).getByText("Welcome to Flump").closest('[aria-hidden="true"]'),
-    ).toBeNull();
-    expect(
-      within(welcome)
-        .getByText("Your money, in one clear picture. First the agreement, then four short steps.")
-        .closest('[aria-hidden="true"]'),
-    ).toBeNull();
+    // The welcome title and lead are exposed text: no aria-hidden on them or any ancestor, and
+    // each is a paragraph, not a heading.
+    const title = within(welcome).getByText("Welcome to Flump");
+    const lead = within(welcome).getByText(
+      "Your money, in one clear picture. First the agreement, then four short steps.",
+    );
+    for (const text of [title, lead]) {
+      expect(text.closest('[aria-hidden="true"]')).toBeNull();
+      expect(text.tagName).toBe("P");
+    }
+    expect(within(welcome).queryAllByRole("heading")).toHaveLength(0);
+    expect(welcome.querySelectorAll("h1, h2, h3, h4, h5, h6, [role='heading']")).toHaveLength(0);
     expect(
       welcome.querySelectorAll(
-        'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        'a[href], button, input, select, textarea, summary, [contenteditable="true"], [tabindex]:not([tabindex="-1"])',
       ),
     ).toHaveLength(0);
-    expect(welcome.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0);
+    // The terms h1 is the only h1 on the screen and the first heading read.
+    const h1s = screen.getAllByRole("heading", { level: 1 });
+    expect(h1s).toHaveLength(1);
+    expect(screen.getAllByRole("heading")[0]).toBe(h1s[0]);
+    expect(h1s[0]?.textContent).toBe("Please read and agree to our terms");
     const svg = welcome.querySelector('svg[data-variant="document"][data-scene="onboarding"]');
     expect(svg?.getAttribute("aria-hidden")).toBe("true");
     expect(svg?.closest('[aria-hidden="true"]')).not.toBeNull();
@@ -269,9 +275,6 @@ describe("<TermsAcceptanceScreen />", () => {
     ) as HTMLElement;
     expect(termsCard).not.toBeNull();
     expect([...termsCard.children].map((el) => el.tagName)).toEqual(["H1", "P", "P", "FORM", "P"]);
-    const headings = within(root).getAllByRole("heading");
-    expect(headings[0]?.tagName).toBe("H1");
-    expect(headings[0]?.textContent).toBe("Please read and agree to our terms");
     expect(
       Boolean(termsCard.compareDocumentPosition(welcome) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
