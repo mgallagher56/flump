@@ -216,7 +216,6 @@ describe("profileFactsFromProfile", () => {
       taxRegion: null,
       studentLoanPlans: null,
       pensionPercent: null,
-      pensionEmployerPercent: null,
       isSalarySacrifice: null,
       monthlyTakeHome: null,
       housingStatus: null,
