@@ -78,7 +78,7 @@ export interface NetWorthTrendBar {
 
 export interface NetWorthTrend {
   /** Oldest first, at most `NET_WORTH_TREND_MAX_BARS`. */
-  bars: NetWorthTrendBar[];
+  bars: Array<NetWorthTrendBar>;
   /** Distance from the top of the plot to the zero line, as a percentage of the uncropped plot height. */
   zeroLine: number;
   /** `"fitted"` when `fitted` is true and every month shown is strictly above zero; `"zero-line"` otherwise. */
@@ -100,7 +100,7 @@ function monthIndex(month: string): number | null {
   return m ? Number(m[1]) * 12 + Number(m[2]) - 1 : null;
 }
 
-function isLevelPositive(values: readonly number[]): boolean {
+function isLevelPositive(values: ReadonlyArray<number>): boolean {
   const hi = Math.max(...values);
   const lo = Math.min(...values);
   const threshold = Math.max(
@@ -125,14 +125,16 @@ function isLevelPositive(values: readonly number[]): boolean {
  *   recorded months exist; appends today's bar when `now` is after the last check-in month.
  */
 export function selectNetWorthTrend(
-  series: readonly RecordedMonthPoint[],
+  series: ReadonlyArray<RecordedMonthPoint>,
   maxBarsOrOptions: number | NetWorthTrendOptions = NET_WORTH_TREND_MAX_BARS,
 ): NetWorthTrend | null {
   const options: NetWorthTrendOptions =
     typeof maxBarsOrOptions === "number" ? { maxBars: maxBarsOrOptions } : maxBarsOrOptions;
   const maxBars = options.maxBars ?? NET_WORTH_TREND_MAX_BARS;
   const fittedMode = Boolean(options.fitted);
-  if (maxBars < 1) return null;
+  if (maxBars < 1) {
+    return null;
+  }
 
   const byMonth = new Map<number, RecordedMonthPoint>();
   for (const p of series) {
@@ -144,22 +146,30 @@ export function selectNetWorthTrend(
   }
   const sorted = [...byMonth.entries()].sort((a, b) => a[0] - b[0]);
   const lastEntry = sorted.at(-1);
-  if (!lastEntry) return null;
+  if (!lastEntry) {
+    return null;
+  }
 
   const now = options.now ?? null;
   const lastRecordedIdx = lastEntry[0];
   const today = (() => {
-    if (!now || !Number.isFinite(now.netWorth)) return null;
+    if (!now || !Number.isFinite(now.netWorth)) {
+      return null;
+    }
     const idx = monthIndex(now.month);
     return idx !== null && idx > lastRecordedIdx
       ? { idx, month: now.month, netWorth: now.netWorth }
       : null;
   })();
-  if (today && maxBars < 2) return null;
+  if (today && maxBars < 2) {
+    return null;
+  }
 
   const keptRecorded = sorted.slice(-(today ? maxBars - 1 : maxBars));
-  if (!fittedMode && keptRecorded.length < NET_WORTH_TREND_MIN_BARS) return null;
-  const points: { idx: number; month: string; netWorth: number; isToday: boolean }[] =
+  if (!fittedMode && keptRecorded.length < NET_WORTH_TREND_MIN_BARS) {
+    return null;
+  }
+  const points: Array<{ idx: number; month: string; netWorth: number; isToday: boolean }> =
     keptRecorded.map(([idx, p]) => ({
       idx,
       month: p.month,
@@ -176,7 +186,9 @@ export function selectNetWorthTrend(
   }
 
   const values = points.map((p) => p.netWorth);
-  if (!fittedMode && values.every((v) => v === values[0])) return null;
+  if (!fittedMode && values.every((v) => v === values[0])) {
+    return null;
+  }
 
   const high = Math.max(0, ...values);
   const low = Math.min(0, ...values);
@@ -189,7 +201,9 @@ export function selectNetWorthTrend(
   const hi = Math.max(...values);
   const lo = Math.min(...values);
   const fitPercent = (amount: number): number => {
-    if (level) return round2(TREND_LEVEL_HEIGHT * 100);
+    if (level) {
+      return round2(TREND_LEVEL_HEIGHT * 100);
+    }
     return round2((TREND_FLOOR + ((amount - lo) / (hi - lo)) * (1 - TREND_FLOOR)) * 100);
   };
 

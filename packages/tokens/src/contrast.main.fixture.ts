@@ -20,7 +20,7 @@ type Row = readonly [
   ratio: number,
 ];
 
-export const MAIN_PAIR_RATIOS: readonly Row[] = [
+export const MAIN_PAIR_RATIOS: ReadonlyArray<Row> = [
   ["text.primary", "material.grain.standard", "surface.card", null, "light", 13.693149663442611],
   ["text.primary", "material.grain.standard", "surface.card", null, "dark", 11.111949886341648],
   [

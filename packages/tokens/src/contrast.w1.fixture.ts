@@ -12,7 +12,7 @@
 
 type Row = readonly [fg: string, bg: string, under: string, theme: "light" | "dark", ratio: number];
 
-export const W1_PAIR_RATIOS: readonly Row[] = [
+export const W1_PAIR_RATIOS: ReadonlyArray<Row> = [
   ["text.primary", "material.grain.standard", "surface.card", "light", 13.693149663442611],
   ["text.primary", "material.grain.standard", "surface.card", "dark", 11.111949886341648],
   ["text.onCard.secondary", "material.grain.standard", "surface.card", "light", 8.622923144629949],

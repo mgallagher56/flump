@@ -42,7 +42,9 @@ export const checkInLine = ({ currentMonth, lastCheckInMonth }: CheckInRowProps)
 export const CheckInRow: FC<CheckInRowProps> = (props) => {
   const headingId = useId();
   const lightRef = usePointerLight<HTMLElement>();
-  if (!isCheckInDue(props)) return null;
+  if (!isCheckInDue(props)) {
+    return null;
+  }
 
   return (
     <section

@@ -13,51 +13,53 @@ const trendOf = (
   options: Parameters<typeof selectNetWorthTrend>[1] = { fitted: true },
 ): NetWorthTrend => {
   const trend = selectNetWorthTrend(points, options);
-  if (!trend) throw new Error("story fixture must draw");
+  if (!trend) {
+    throw new Error("story fixture must draw");
+  }
   return trend;
 };
 
 /** Five prototype reference states + zero-line states. */
 const REAL = trendOf([
-  rec("2026-05", 606030),
-  rec("2026-06", 611800),
-  rec("2026-07", 617900),
-  rec("2026-08", 623500),
-  rec("2026-09", 629400),
-  rec("2026-10", 635755),
-  rec("2026-11", 641700),
+  rec("2026-05", 606_030),
+  rec("2026-06", 611_800),
+  rec("2026-07", 617_900),
+  rec("2026-08", 623_500),
+  rec("2026-09", 629_400),
+  rec("2026-10", 635_755),
+  rec("2026-11", 641_700),
 ]);
 
-const ONE = trendOf([rec("2026-11", 641700)]);
+const ONE = trendOf([rec("2026-11", 641_700)]);
 
 const GAPS = trendOf([
-  rec("2026-05", 606030),
-  carried("2026-06", 606030),
-  carried("2026-07", 606030),
-  rec("2026-08", 623500),
-  carried("2026-09", 623500),
-  rec("2026-10", 635755),
-  rec("2026-11", 641700),
+  rec("2026-05", 606_030),
+  carried("2026-06", 606_030),
+  carried("2026-07", 606_030),
+  rec("2026-08", 623_500),
+  carried("2026-09", 623_500),
+  rec("2026-10", 635_755),
+  rec("2026-11", 641_700),
 ]);
 
 const FLAT = trendOf([
-  rec("2026-05", 42100),
-  rec("2026-06", 42150),
-  rec("2026-07", 42120),
-  rec("2026-08", 42160),
-  rec("2026-09", 42140),
-  rec("2026-10", 42130),
-  rec("2026-11", 42150),
+  rec("2026-05", 42_100),
+  rec("2026-06", 42_150),
+  rec("2026-07", 42_120),
+  rec("2026-08", 42_160),
+  rec("2026-09", 42_140),
+  rec("2026-10", 42_130),
+  rec("2026-11", 42_150),
 ]);
 
 const DIP = trendOf([
-  rec("2026-05", 42100),
-  rec("2026-06", 43600),
-  rec("2026-07", 44900),
-  rec("2026-08", 41200),
-  rec("2026-09", 39800),
-  rec("2026-10", 42300),
-  rec("2026-11", 44100),
+  rec("2026-05", 42_100),
+  rec("2026-06", 43_600),
+  rec("2026-07", 44_900),
+  rec("2026-08", 41_200),
+  rec("2026-09", 39_800),
+  rec("2026-10", 42_300),
+  rec("2026-11", 44_100),
 ]);
 
 const MIXED = trendOf([
@@ -77,14 +79,14 @@ const NEGATIVE = trendOf([
 
 const WITH_TODAY = trendOf(
   [
-    rec("2026-06", 611800),
-    rec("2026-07", 617900),
-    rec("2026-08", 623500),
-    rec("2026-09", 629400),
-    rec("2026-10", 635755),
-    rec("2026-11", 641700),
+    rec("2026-06", 611_800),
+    rec("2026-07", 617_900),
+    rec("2026-08", 623_500),
+    rec("2026-09", 629_400),
+    rec("2026-10", 635_755),
+    rec("2026-11", 641_700),
   ],
-  { fitted: true, now: { month: "2026-12", netWorth: 641700 } },
+  { fitted: true, now: { month: "2026-12", netWorth: 641_700 } },
 );
 
 const meta: Meta<typeof NetWorthTrendBars> = {

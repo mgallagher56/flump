@@ -1,9 +1,5 @@
-import {
-  formatTrendTodayLine,
-  type NetWorthTrend,
-  type NetWorthTrendBar,
-  TREND_MAX_GAP_DOTS,
-} from "@flump/finance-engine";
+import { formatTrendTodayLine, TREND_MAX_GAP_DOTS } from "@flump/finance-engine";
+import type { NetWorthTrend, NetWorthTrendBar } from "@flump/finance-engine";
 import { formatMoney, VisuallyHidden } from "@repo/ui";
 import type { FC } from "react";
 import { formatMonth } from "~/features/snapshot/snapshotModel";
@@ -82,11 +78,13 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
   id = "net-worth-trend",
 }) => {
   const slots = trendBars();
-  const plotSlots: Slot[] = [];
+  const plotSlots: Array<Slot> = [];
   for (const bar of trend.bars) {
     if (bar.missedBefore) {
       const dots = Math.min(bar.missedBefore.count, TREND_MAX_GAP_DOTS);
-      for (let i = 0; i < dots; i++) plotSlots.push(null);
+      for (let i = 0; i < dots; i++) {
+        plotSlots.push(null);
+      }
     }
     plotSlots.push(bar);
   }
@@ -135,7 +133,9 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
             );
           }
           const h = round2(((fitted ? bar.fittedHeight : bar.height) / 100) * PLOT_HEIGHT);
-          if (h === 0) return null;
+          if (h === 0) {
+            return null;
+          }
           const y = fitted ? round2(BASE - h) : round2(TOP + (bar.top / 100) * PLOT_HEIGHT);
           return (
             <rect

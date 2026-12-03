@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
-import { KNOWN_FAILURES, PASSING_PAIRS, type Pair, pairContrast, type Theme } from "./contrast.js";
+import { describe, expect, it } from "vite-plus/test";
+import { KNOWN_FAILURES, PASSING_PAIRS, pairContrast } from "./contrast.js";
+import type { Pair, Theme } from "./contrast.js";
 import { MAIN_PAIR_RATIOS } from "./contrast.main.fixture.js";
 import { W1_PAIR_RATIOS } from "./contrast.w1.fixture.js";
 import * as native from "./native.generated.js";
@@ -15,11 +16,13 @@ import * as native from "./native.generated.js";
 const themes = { light: native.light, dark: native.dark };
 const nativeColor = (path: string, theme: Theme): string => {
   const value = themes[theme].colors[path.replace(/\.DEFAULT$/, "") as native.ColorKey];
-  if (value === undefined) throw new Error(`No native colour for ${path}`);
+  if (value === undefined) {
+    throw new Error(`No native colour for ${path}`);
+  }
   return value;
 };
 
-const current: Pair[] = [...PASSING_PAIRS, ...KNOWN_FAILURES.map((row) => row.pair)];
+const current: Array<Pair> = [...PASSING_PAIRS, ...KNOWN_FAILURES.map((row) => row.pair)];
 
 describe("contrast pairs from W1 after the layer-stack change", () => {
   it("captured every W1 pair", () => {
