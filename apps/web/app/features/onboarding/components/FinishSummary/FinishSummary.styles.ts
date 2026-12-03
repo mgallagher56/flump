@@ -3,6 +3,7 @@ import { sva } from "@repo/ui/styled-system/css";
 export const finishSummaryRecipe = sva({
   slots: [
     "root",
+    "title",
     "group",
     "groupHead",
     "groupTitle",
@@ -21,6 +22,7 @@ export const finishSummaryRecipe = sva({
   ],
   base: {
     root: { display: "flex", flexDirection: "column", gap: "5" },
+    title: { textStyle: { base: "heading.md", md: "heading.xl" } },
     group: {
       display: "flex",
       flexDirection: "column",
