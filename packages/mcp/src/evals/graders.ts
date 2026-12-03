@@ -103,7 +103,7 @@ function checkExpectedTools(task: GoldenTask, calls: Array<ToolCall>): Check {
 
 function checkForbiddenTools(task: GoldenTask, calls: Array<ToolCall>): Check {
   const forbidden = new Set(task.forbiddenTools ?? []);
-  const hit = calls.map((c) => c.name).filter((n) => forbidden.has(n));
+  const hit = calls.flatMap((c) => (forbidden.has(c.name) ? [c.name] : []));
   return {
     name: "forbidden_tools",
     passed: hit.length === 0,

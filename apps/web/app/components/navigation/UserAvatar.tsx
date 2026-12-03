@@ -5,8 +5,25 @@ import { useSavedProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { resolveUserInitials } from "~/utils/avatar";
 
+/** The auth user fields the avatar reads for its picture, name and initials. */
+interface AvatarUser {
+  firstName?: string | null;
+  lastName?: string | null;
+  name?: string | null;
+  email?: string | null;
+  profilePictureUrl?: string | null;
+  avatar_url?: string | null;
+  user_metadata?: {
+    full_name?: string | null;
+    name?: string | null;
+    first_name?: string | null;
+    last_name?: string | null;
+    avatar_url?: string | null;
+  };
+}
+
 interface UserAvatarProps {
-  user?: any;
+  user?: AvatarUser | null;
   profile?: Partial<UserProfile> | null;
   size?: number;
   className?: string;
@@ -145,7 +162,7 @@ const UserAvatar: FC<UserAvatarProps> = ({
           className={imageStyle}
           data-testid="user-avatar-image"
           id="user-avatar-image"
-          src={avatarUrl as string}
+          src={avatarUrl}
           onError={() => setImageError(true)}
         />
       ) : (

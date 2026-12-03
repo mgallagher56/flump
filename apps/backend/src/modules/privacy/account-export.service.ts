@@ -52,6 +52,11 @@ export function isAccountExportKey(value: string): value is AccountExportKey {
   return Object.hasOwn(ACCOUNT_EXPORT_SECTIONS, value);
 }
 
+/** The data sections' keys, in document order. */
+const EXPORT_KEYS: ReadonlyArray<AccountExportKey> = Object.keys(ACCOUNT_EXPORT_SECTIONS).filter(
+  (key): key is AccountExportKey => Object.hasOwn(ACCOUNT_EXPORT_SECTIONS, key),
+);
+
 /**
  * Each export section is either data the person gave or that Flump holds about their money, or
  * bookkeeping Flump keeps about the account itself (the audit trail, idempotency keys, consent
@@ -116,7 +121,7 @@ export class AccountExportService {
       };
       // The envelope without its closing brace, then each section appended to it.
       await write(JSON.stringify(head).slice(0, -1));
-      for (const key of Object.keys(ACCOUNT_EXPORT_SECTIONS) as Array<AccountExportKey>) {
+      for (const key of EXPORT_KEYS) {
         const table = byKey.get(key);
         if (!table) {
           throw new Error(`export section ${key} has no registry table`);
@@ -154,9 +159,7 @@ export class AccountExportService {
         await this.writeCsvSection(manager, table, userId, write);
         return;
       }
-      const keys = Object.keys(ACCOUNT_EXPORT_SECTIONS) as Array<AccountExportKey>;
-      for (let i = 0; i < keys.length; i += 1) {
-        const key = keys[i] as AccountExportKey;
+      for (const [i, key] of EXPORT_KEYS.entries()) {
         const table = byKey.get(key);
         if (!table) {
           throw new Error(`export section ${key} has no registry table`);

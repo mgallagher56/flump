@@ -7,7 +7,7 @@ import type { StudentLoanPlan } from "../../entities/user-profile.entity";
 // plan (`accounts.student_loan_plan`, kept for the payoff until slice 9). Saving such an account
 // writes its plan to the profile when the profile has none, so the user is never asked twice.
 
-const isPlan = (value: unknown): value is StudentLoanPlan =>
+const isPlan = (value: string | null | undefined): value is StudentLoanPlan =>
   typeof value === "string" && (STUDENT_LOAN_PLANS as ReadonlyArray<string>).includes(value);
 
 /**

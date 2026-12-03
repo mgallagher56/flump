@@ -23,11 +23,13 @@ export const taxYearInput = z
 
 type Assumption = NonNullable<ToolOutput<unknown>["assumptions"]>[number];
 
-/** The requested year, or the current one, plus an assumption when the engine lags the calendar. */
-export function resolveTaxYear(requested: UkTaxYear | undefined): {
+interface ResolvedTaxYear {
   taxYear: UkTaxYear;
   assumptions: Array<Assumption>;
-} {
+}
+
+/** The requested year, or the current one, plus an assumption when the engine lags the calendar. */
+export function resolveTaxYear(requested: UkTaxYear | undefined): ResolvedTaxYear {
   if (requested) {
     return { taxYear: requested, assumptions: [] };
   }
@@ -38,12 +40,14 @@ export function resolveTaxYear(requested: UkTaxYear | undefined): {
   };
 }
 
-/** The tax year's months ("YYYY-MM", April to March) and its first and last day. */
-export function taxYearMonths(taxYear: string): {
+interface TaxYearMonths {
   months: Array<string>;
   fromDate: string;
   toDate: string;
-} {
+}
+
+/** The tax year's months ("YYYY-MM", April to March) and its first and last day. */
+export function taxYearMonths(taxYear: string): TaxYearMonths {
   const months = getMonthsForTaxYear(taxYear);
   return { months, fromDate: `${months[0]}-01`, toDate: `${months.at(-1)}-31` };
 }
@@ -76,10 +80,11 @@ export function monthlyValues(record: TaxRecord, months: ReadonlyArray<string>):
   return months.map((m) => getRecordValueForMonth(record, m));
 }
 
+const isTaxSource = (source: string): source is TaxSourceId =>
+  (TAX_SOURCES as ReadonlyArray<string>).includes(source);
+
 export function safeSource(source: string): TaxSourceId | "other" {
-  return (TAX_SOURCES as ReadonlyArray<string>).includes(source)
-    ? (source as TaxSourceId)
-    : "other";
+  return isTaxSource(source) ? source : "other";
 }
 
 export function safeCategory(category: string): string {

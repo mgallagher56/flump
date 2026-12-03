@@ -25,6 +25,8 @@ const toneIcons = {
   info: Info,
 } as const;
 
+const isToneVariant = (variant: string): variant is keyof typeof toneIcons => variant in toneIcons;
+
 export const StatusBadge: FC<StatusBadgeProps> = ({
   children,
   icon,
@@ -34,10 +36,7 @@ export const StatusBadge: FC<StatusBadgeProps> = ({
   size,
   ...props
 }) => {
-  const toneIcon =
-    showIcon && variant && variant in toneIcons
-      ? toneIcons[variant as keyof typeof toneIcons]
-      : undefined;
+  const toneIcon = showIcon && variant && isToneVariant(variant) ? toneIcons[variant] : undefined;
   const resolvedIcon = icon ?? (toneIcon ? <Icon icon={toneIcon} size="sm" /> : null);
   return (
     <span className={cx(statusBadgeRecipe({ variant, size }), className)} {...props}>

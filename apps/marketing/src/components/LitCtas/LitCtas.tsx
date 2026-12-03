@@ -64,7 +64,8 @@ export const LitCtas: FC<LitCtasProps> = ({ previewHref = "/preview", className 
     const paint = () => {
       frame = 0;
       const event = latest;
-      const light = (event?.target as Element | null)?.closest<HTMLElement>("[data-light]");
+      const target = event?.target;
+      const light = target instanceof Element ? target.closest<HTMLElement>("[data-light]") : null;
       if (!event || !light) {
         return;
       }
@@ -89,8 +90,10 @@ export const LitCtas: FC<LitCtasProps> = ({ previewHref = "/preview", className 
       node.style.setProperty("--ty", "0px");
     };
     const out = (event: PointerEvent) => {
-      const from = (event.target as Element | null)?.closest<HTMLElement>("[data-light]");
-      const to = (event.relatedTarget as Element | null)?.closest?.("[data-light]");
+      const from =
+        event.target instanceof Element ? event.target.closest<HTMLElement>("[data-light]") : null;
+      const to =
+        event.relatedTarget instanceof Element ? event.relatedTarget.closest("[data-light]") : null;
       if (from && from !== to) {
         settle(from);
       }

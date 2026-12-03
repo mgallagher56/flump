@@ -41,8 +41,14 @@ export const issuesFromZodError = (error: z.ZodError): Array<ValidationIssue> =>
  * them through zod as well; this also covers a schema that is not strict.
  */
 export const unknownKeys = (schema: z.ZodType, value: unknown): Array<string> => {
-  const shape = (schema as { shape?: Record<string, unknown> }).shape;
-  if (!shape || typeof value !== "object" || value === null || Array.isArray(value)) {
+  const shape = "shape" in schema ? schema.shape : undefined;
+  if (
+    !shape ||
+    typeof shape !== "object" ||
+    typeof value !== "object" ||
+    value === null ||
+    Array.isArray(value)
+  ) {
     return [];
   }
   return Object.keys(value).filter((key) => !(key in shape));

@@ -1,3 +1,4 @@
+import { BUDGET_FREQUENCIES } from "@flump/api-contract";
 import { defaultIsEssential } from "@flump/finance-engine";
 import {
   Button,
@@ -11,6 +12,7 @@ import {
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import type { BudgetEntry } from "~/types/budget";
+import { oneOf } from "~/utils/optionValue";
 import {
   checkbox,
   checkboxLabel,
@@ -119,7 +121,12 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
                 className={nativeSelect()}
                 id={field.id}
                 value={values.frequency}
-                onChange={(e) => set("frequency", e.target.value as BudgetEntry["frequency"])}
+                onChange={(e) => {
+                  const frequency = oneOf(BUDGET_FREQUENCIES, e.target.value);
+                  if (frequency) {
+                    set("frequency", frequency);
+                  }
+                }}
               >
                 <option value="monthly">Monthly</option>
                 <option value="annual">Yearly</option>

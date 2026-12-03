@@ -17,7 +17,12 @@ export function londonMonth(now: Date = new Date()): MonthKey {
 }
 
 /** The London month of `now` as numbers: month 1 to 12 and the year. */
-export function londonMonthParts(now: Date = new Date()): { month: number; year: number } {
+export interface MonthParts {
+  month: number;
+  year: number;
+}
+
+export function londonMonthParts(now: Date = new Date()): MonthParts {
   const key = londonMonth(now);
   return { year: Number(key.slice(0, 4)), month: Number(key.slice(5, 7)) };
 }

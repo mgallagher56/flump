@@ -42,11 +42,12 @@ import { FinanceService } from "./finance.service";
  * is checked again here so the rule holds in shadow or off mode, with the same 400.
  */
 function resolveDetailsOption(query: unknown): AccountDetailsOption {
-  const raw = (query ?? {}) as Record<string, unknown>;
-  if (raw.details === undefined) {
+  const details =
+    typeof query === "object" && query !== null && "details" in query ? query.details : undefined;
+  if (details === undefined) {
     return "all";
   }
-  const parsed = AccountDetailsOption.safeParse(raw.details);
+  const parsed = AccountDetailsOption.safeParse(details);
   if (parsed.success) {
     return parsed.data;
   }

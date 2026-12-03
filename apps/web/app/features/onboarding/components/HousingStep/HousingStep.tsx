@@ -1,6 +1,7 @@
 import { CurrencyInput, controlProps, FormField, RadioCardGroup } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine";
+import { optionValue } from "~/utils/optionValue";
 import { ownsHome, STEP_LABELS } from "../../types";
 import type { HousingStatus, OnboardingValues } from "../../types";
 import { StepFrame } from "../StepFrame";
@@ -72,7 +73,12 @@ export const HousingStep: FC<HousingStepProps> = ({
         id="onboarding-housing"
         legend="Your housing"
         name="onboarding-housing"
-        onValueChange={(next) => setHousingStatus(next as HousingStatus)}
+        onValueChange={(next) => {
+          const housing = optionValue(HOUSING_OPTIONS, next);
+          if (housing) {
+            setHousingStatus(housing);
+          }
+        }}
         options={HOUSING_OPTIONS}
         value={status ?? ""}
       />

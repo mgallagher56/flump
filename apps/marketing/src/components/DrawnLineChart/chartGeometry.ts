@@ -20,12 +20,14 @@ export function plotPath(values: ReadonlyArray<number>, max: number, min = 0): s
  * Where the line has reached at progress `p` (0 to 1): its share across, its share from the top
  * and the nearest point's index, for the marker and its readout.
  */
+type ChartPoint = { x: number; y: number; index: number };
+
 export function pointAt(
   values: ReadonlyArray<number>,
   p: number,
   max: number,
   min = 0,
-): { x: number; y: number; index: number } {
+): ChartPoint {
   const last = values.length - 1;
   if (last < 1) {
     return { x: 1, y: shareFromTop(values[0] ?? min, max, min), index: 0 };

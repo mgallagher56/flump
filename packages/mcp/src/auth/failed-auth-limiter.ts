@@ -42,7 +42,10 @@ export function normalizeIpKey(ip: string): string {
       ? headParts
       : [
           ...headParts,
-          ...Array(Math.max(0, 8 - headParts.length - tailParts.length)).fill("0"),
+          ...Array.from(
+            { length: Math.max(0, 8 - headParts.length - tailParts.length) },
+            () => "0",
+          ),
           ...tailParts,
         ];
   if (groups.length !== 8) {

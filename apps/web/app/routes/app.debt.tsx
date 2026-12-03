@@ -31,6 +31,17 @@ const storedLiabilityBalance = (value: FormDataEntryValue | null): number => {
  * An edit posts the loan kind only when it changed, so an empty one there clears it back to "Not
  * set" (null). A new debt never sends an empty kind.
  */
+/** The fields an update-debt request sends; each only when the form carried it. */
+type DebtAccountUpdate = Partial<ReturnType<typeof loanKindAndOwnership>> & {
+  name?: FormDataEntryValue;
+  type?: FormDataEntryValue;
+  balance?: number;
+  interestRate?: number | null;
+  monthlyContribution?: number | null;
+  creditLimit?: number | null;
+  promoZeroPercentUntil?: string | null;
+};
+
 const loanKindAndOwnership = (formData: FormData, { clearable }: { clearable: boolean }) => {
   const { accountSubtype, ownership, sharePercent } = accountFieldsFromForm(formData);
   return {
@@ -70,7 +81,7 @@ export const action = async (args: ActionFunctionArgs) => {
         body: createBody,
       });
     } else if (intent === "updateDebt") {
-      const body: Record<string, unknown> = {};
+      const body: DebtAccountUpdate = {};
       const name = formData.get("name");
       const type = formData.get("type");
       if (name !== null) {

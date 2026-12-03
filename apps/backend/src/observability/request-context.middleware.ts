@@ -14,8 +14,8 @@ interface Req {
 }
 interface Res {
   statusCode: number;
-  setHeader(name: string, value: string): unknown;
-  once(event: "finish" | "close", cb: () => void): unknown;
+  setHeader(name: string, value: string): void;
+  once(event: "finish" | "close", cb: () => void): void;
 }
 
 /**

@@ -16,6 +16,7 @@ import type { AccountOwnership } from "@flump/finance-engine";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
+import type { InsertResult } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { keysetPage } from "../../contract/pagination";
@@ -131,8 +132,9 @@ function validateAccountSubtype(value: unknown): AccountSubtype | null | undefin
   if (value === undefined || value === null) {
     return value;
   }
-  if (typeof value === "string" && (ACCOUNT_SUBTYPES as ReadonlyArray<string>).includes(value)) {
-    return value as AccountSubtype;
+  const match = typeof value === "string" ? ACCOUNT_SUBTYPES.find((t) => t === value) : undefined;
+  if (match !== undefined) {
+    return match;
   }
   throw new BadRequestException(
     `accountSubtype must be one of ${ACCOUNT_SUBTYPES.join(", ")}, or null`,
@@ -141,7 +143,8 @@ function validateAccountSubtype(value: unknown): AccountSubtype | null | undefin
 
 /** True when `type` takes the subtype (`ACCOUNT_SUBTYPES_BY_TYPE`). */
 function subtypeAppliesTo(type: string | undefined, subtype: string): boolean {
-  const allowed = type ? ACCOUNT_SUBTYPES_BY_TYPE[type as AccountType] : undefined;
+  const accountType = ACCOUNT_TYPES.find((t) => t === type);
+  const allowed = accountType ? ACCOUNT_SUBTYPES_BY_TYPE[accountType] : undefined;
   return Boolean(allowed && (allowed as ReadonlyArray<string>).includes(subtype));
 }
 
@@ -202,11 +205,10 @@ function validateRepaymentType(value: unknown): MortgageRepaymentType | null | u
   if (value === undefined || value === null) {
     return value;
   }
-  if (
-    typeof value === "string" &&
-    (MORTGAGE_REPAYMENT_TYPES as ReadonlyArray<string>).includes(value)
-  ) {
-    return value as MortgageRepaymentType;
+  const match =
+    typeof value === "string" ? MORTGAGE_REPAYMENT_TYPES.find((t) => t === value) : undefined;
+  if (match !== undefined) {
+    return match;
   }
   throw new BadRequestException(
     `repaymentType must be one of ${MORTGAGE_REPAYMENT_TYPES.join(", ")}, or null`,
@@ -268,8 +270,9 @@ function validateAccountType(value: unknown): AccountType | undefined {
   if (value === undefined) {
     return undefined;
   }
-  if (typeof value === "string" && (ACCOUNT_TYPES as ReadonlyArray<string>).includes(value)) {
-    return value as AccountType;
+  const match = typeof value === "string" ? ACCOUNT_TYPES.find((t) => t === value) : undefined;
+  if (match !== undefined) {
+    return match;
   }
   throw new BadRequestException(`type must be one of ${ACCOUNT_TYPES.join(", ")}`);
 }
@@ -355,8 +358,9 @@ function validateOwnership(value: unknown): AccountOwnership | undefined {
   if (value === undefined) {
     return undefined;
   }
-  if (typeof value === "string" && (ACCOUNT_OWNERSHIPS as ReadonlyArray<string>).includes(value)) {
-    return value as AccountOwnership;
+  const match = typeof value === "string" ? ACCOUNT_OWNERSHIPS.find((t) => t === value) : undefined;
+  if (match !== undefined) {
+    return match;
   }
   throw new BadRequestException(`ownership must be one of ${ACCOUNT_OWNERSHIPS.join(", ")}`);
 }
@@ -816,7 +820,7 @@ export class AccountIntakeService implements IAccountIntake {
     accountId: string,
     value: number,
     source: "manual" | "backfill" = "manual",
-  ): Promise<unknown> {
+  ): Promise<InsertResult> {
     // One clock reading for year, month and date, so the row always satisfies the month CHECK.
     const asOfDate = londonDate();
     const [year, month] = asOfDate.split("-").map(Number) as [number, number];

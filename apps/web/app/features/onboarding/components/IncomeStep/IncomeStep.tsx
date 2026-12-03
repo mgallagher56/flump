@@ -10,6 +10,7 @@ import {
 import type { FC, ReactNode } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { TaxRegion } from "~/hooks/useUserProfile";
+import { optionValue } from "~/utils/optionValue";
 import { AGE_ERROR, AGE_MAX, AGE_MIN, isInvalidAge } from "../../age";
 import { STEP_LABELS } from "../../types";
 import type { EmploymentType, IncomeMode, OnboardingValues } from "../../types";
@@ -28,7 +29,7 @@ const REGION_OPTIONS = [
   { value: "WALES", label: "Wales" },
   { value: "SCOTLAND", label: "Scotland" },
   { value: "NORTHERN_IRELAND", label: "Northern Ireland" },
-];
+] as const satisfies ReadonlyArray<{ readonly value: TaxRegion; readonly label: string }>;
 
 const STUDENT_LOAN_OPTIONS = [
   { value: "NONE", label: "None" },
@@ -46,12 +47,20 @@ const EMPLOYMENT_OPTIONS = [
     label: "Self-employed",
     description: "You pay tax through Self Assessment",
   },
-];
+] as const satisfies ReadonlyArray<{
+  readonly value: EmploymentType;
+  readonly label: string;
+  readonly description: string;
+}>;
 
 const INCOME_MODE_OPTIONS = [
   { value: "gross", label: "Salary before tax", description: "A year" },
   { value: "net", label: "Take-home pay", description: "A month" },
-];
+] as const satisfies ReadonlyArray<{
+  readonly value: IncomeMode;
+  readonly label: string;
+  readonly description: string;
+}>;
 
 export interface IncomeStepProps {
   values: OnboardingValues;
@@ -112,7 +121,12 @@ export const IncomeStep: FC<IncomeStepProps> = ({
         id="onboarding-employment"
         legend="How you earn"
         name="onboarding-employment"
-        onValueChange={(next) => update({ employmentType: next as EmploymentType })}
+        onValueChange={(next) => {
+          const employmentType = optionValue(EMPLOYMENT_OPTIONS, next);
+          if (employmentType) {
+            update({ employmentType });
+          }
+        }}
         options={EMPLOYMENT_OPTIONS}
         value={values.employmentType}
       />
@@ -121,7 +135,12 @@ export const IncomeStep: FC<IncomeStepProps> = ({
         id="onboarding-income-mode"
         legend="How to enter your income"
         name="onboarding-income-mode"
-        onValueChange={(next) => update({ incomeMode: next as IncomeMode })}
+        onValueChange={(next) => {
+          const incomeMode = optionValue(INCOME_MODE_OPTIONS, next);
+          if (incomeMode) {
+            update({ incomeMode });
+          }
+        }}
         options={INCOME_MODE_OPTIONS}
         value={values.incomeMode}
       />
@@ -186,7 +205,7 @@ export const IncomeStep: FC<IncomeStepProps> = ({
           <Select
             {...controlProps(field)}
             onChange={(event) =>
-              update({ taxRegion: (event.target.value || null) as TaxRegion | null })
+              update({ taxRegion: optionValue(REGION_OPTIONS, event.target.value) ?? null })
             }
             options={REGION_OPTIONS}
             placeholder="Choose where you pay tax"

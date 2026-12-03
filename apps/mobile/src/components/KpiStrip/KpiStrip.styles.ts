@@ -25,7 +25,7 @@ export function skeletonHeights(theme: Theme, fontScale: number) {
   return {
     label: theme.textStyles["label.sm"].lineHeight * scale,
     // The KPI figure's line at web's phone step (Money's `kpiStep`), at this text size.
-    figure: ((kpiStep(theme).lineHeight as number) / theme.textScale) * scale,
+    figure: (kpiStep(theme).lineHeight / theme.textScale) * scale,
     caption: theme.textStyles["body.sm"].lineHeight * scale,
   };
 }

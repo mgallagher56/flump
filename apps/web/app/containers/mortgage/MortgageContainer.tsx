@@ -3,6 +3,7 @@ import {
   CreateAccountResponse,
   UpdateAccountResponse,
 } from "@flump/api-contract";
+import type { UpdateAccountRequest } from "@flump/api-contract";
 import {
   BUY_TO_LET_PROPERTY_LABEL,
   btlAccountTerm as btlAccountTermFrom,
@@ -98,8 +99,6 @@ const AMBIGUOUS_HOME_TEXT =
 const AMBIGUOUS_RENTAL_TEXT =
   "You have more than one rental property on Accounts, so we cannot tell which this mortgage is on.";
 
-type RepaymentType = "repayment" | "interest-only";
-
 /** The account row fields this page reads and the saves write. */
 type PropertyRow = MortgagePageRow;
 
@@ -119,6 +118,9 @@ const CATEGORY_TABS = [
 
 const isScenarioTool = (value: string | null): value is ScenarioTool =>
   SCENARIO_TOOLS.some((tool) => tool.value === value);
+
+const isPropertyCategory = (value: string): value is PropertyCategory =>
+  CATEGORY_TABS.some((tab) => tab.value === value);
 
 const SCENARIO_ZONE_ID = "mortgage-scenario";
 
@@ -207,7 +209,9 @@ const MortgageContainer: FC = () => {
   const [editHomeValue, setEditHomeValue] = useState<number | null>(null);
   // Account fields saved on this page, laid over the loader rows until the next load, so the
   // picture below reads what was just stored.
-  const [accountPatches, setAccountPatches] = useState<Record<string, Record<string, unknown>>>({});
+  const [accountPatches, setAccountPatches] = useState<
+    Record<string, UpdateAccountRequest & { updatedAt?: string }>
+  >({});
   // True while the edit dialog's save is being sent.
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -382,14 +386,7 @@ const MortgageContainer: FC = () => {
         // The proxy adds the session; the browser never holds a token. Term is stored in
         // months, and the balance on a liability account is stored as a negative figure. Only
         // what differs from the saved account is sent.
-        const body: {
-          balance?: number;
-          interestRate?: number;
-          termMonths?: number;
-          fixedRateEndDate?: string | null;
-          monthlyContribution?: number | null;
-          repaymentType?: RepaymentType;
-        } = {};
+        const body: UpdateAccountRequest = {};
         const storedRate = Number(selectedMortgageRow?.interestRate) || 0;
         const storedTermMonths = Number(selectedMortgageRow?.termMonths) || 0;
         if (editLoanAmount > 0 && editLoanAmount !== loanAmount) {
@@ -822,7 +819,11 @@ const MortgageContainer: FC = () => {
           aria-label="Property type"
           items={[...CATEGORY_TABS]}
           value={propertyCategory}
-          onValueChange={(value) => switchToCategory(value as PropertyCategory)}
+          onValueChange={(value) => {
+            if (isPropertyCategory(value)) {
+              switchToCategory(value);
+            }
+          }}
         />
       ) : null}
     </>
@@ -1129,7 +1130,11 @@ const MortgageContainer: FC = () => {
           }}
           size="sm"
           value={scenarioTool}
-          onValueChange={(value) => setScenarioTool(value as ScenarioTool)}
+          onValueChange={(value) => {
+            if (isScenarioTool(value)) {
+              setScenarioTool(value);
+            }
+          }}
         />
         <CollapsibleDrawer title="Starting figures" variant="quiet">
           <MortgageScenarioInputs

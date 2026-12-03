@@ -60,8 +60,8 @@ const signedAmount = (r: TaxRecord) => (r.type === "income" ? recordAmount(r) : 
  * button, the actions menu) or came from the menu's portal, which is not inside the row.
  */
 const isRowClick = (e: MouseEvent<HTMLTableRowElement>) => {
-  const target = e.target as HTMLElement;
-  if (!e.currentTarget.contains(target)) {
+  const target = e.target;
+  if (!(target instanceof Element) || !e.currentTarget.contains(target)) {
     return false;
   }
   if (target.closest("button, a, input, select, textarea, [role='menuitem']")) {

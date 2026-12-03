@@ -43,7 +43,7 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
     const items = rootRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');
     items?.[0]?.focus();
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
+      if (!(event.target instanceof Node) || !rootRef.current?.contains(event.target)) {
         setOpen(false);
       }
     };
@@ -68,7 +68,8 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
     const items = Array.from(
       rootRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [],
     );
-    const index = items.indexOf(document.activeElement as HTMLElement);
+    const active = document.activeElement;
+    const index = active instanceof HTMLElement ? items.indexOf(active) : -1;
     const step = event.key === "ArrowDown" ? 1 : -1;
     items[(index + step + items.length) % items.length]?.focus();
   };

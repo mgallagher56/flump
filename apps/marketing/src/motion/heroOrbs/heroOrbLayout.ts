@@ -27,14 +27,18 @@ export function placesFromBoxes(
   if (stage.width <= 0 || stage.height <= 0) {
     return [];
   }
-  return orbs
-    .filter(({ box }) => box.width > 0)
-    .map(({ box, tone }) => ({
-      x: (box.left + box.width / 2 - stage.left) / stage.width,
-      y: (box.top + box.height / 2 - stage.top) / stage.height,
-      d: box.width,
-      tone,
-    }));
+  return orbs.flatMap(({ box, tone }) =>
+    box.width > 0
+      ? [
+          {
+            x: (box.left + box.width / 2 - stage.left) / stage.width,
+            y: (box.top + box.height / 2 - stage.top) / stage.height,
+            d: box.width,
+            tone,
+          },
+        ]
+      : [],
+  );
 }
 
 /** Reads the still orbs (`[data-glass-orb]`) in a stage. */

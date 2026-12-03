@@ -69,9 +69,15 @@ export const loader = async (args: LoaderFunctionArgs) => {
   };
 };
 
-function parseJsonPayload(formData: FormData): unknown {
+/** A request schema: its `parse` checks the payload and returns the typed request. */
+interface PayloadSchema<T> {
+  parse: (input: unknown) => T;
+}
+
+/** The form's JSON `payload` (an empty object when blank), parsed by the route's request schema. */
+function parsePayload<T>(formData: FormData, schema: PayloadSchema<T>): T {
   const raw = formData.get("payload");
-  return typeof raw === "string" && raw.trim() !== "" ? JSON.parse(raw) : {};
+  return schema.parse(typeof raw === "string" && raw.trim() !== "" ? JSON.parse(raw) : {});
 }
 
 export const action = async (args: ActionFunctionArgs) => {
@@ -84,7 +90,7 @@ export const action = async (args: ActionFunctionArgs) => {
   try {
     switch (intent) {
       case "update-settings": {
-        const parsed = UpdateInvoicingSettingsRequest.parse(parseJsonPayload(formData));
+        const parsed = parsePayload(formData, UpdateInvoicingSettingsRequest);
         const result = await backendFetch("/invoicing/settings", {
           schema: InvoicingSettingsResponse,
           accessToken: token,
@@ -95,7 +101,7 @@ export const action = async (args: ActionFunctionArgs) => {
         return { ok: true as const, settings: result.settings };
       }
       case "create-work-log": {
-        const parsed = CreateWorkLogEntryRequest.parse(parseJsonPayload(formData));
+        const parsed = parsePayload(formData, CreateWorkLogEntryRequest);
         const result = await backendFetch("/work-logs", {
           schema: WorkLogEntryResponse,
           accessToken: token,
@@ -105,7 +111,7 @@ export const action = async (args: ActionFunctionArgs) => {
         return { ok: true as const, entry: result.entry };
       }
       case "update-work-log": {
-        const parsed = UpdateWorkLogEntryRequest.parse(parseJsonPayload(formData));
+        const parsed = parsePayload(formData, UpdateWorkLogEntryRequest);
         const result = await backendFetch(`/work-logs/${encodeURIComponent(id)}`, {
           schema: WorkLogEntryResponse,
           accessToken: token,
@@ -124,7 +130,7 @@ export const action = async (args: ActionFunctionArgs) => {
         return { ok: true as const, deletedId: result.id };
       }
       case "create-invoice": {
-        const parsed = CreateInvoiceRequest.parse(parseJsonPayload(formData));
+        const parsed = parsePayload(formData, CreateInvoiceRequest);
         const result = await backendFetch("/invoices", {
           schema: InvoiceResponse,
           accessToken: token,
@@ -134,7 +140,7 @@ export const action = async (args: ActionFunctionArgs) => {
         return { ok: true as const, invoice: result.invoice };
       }
       case "update-invoice": {
-        const parsed = UpdateInvoiceRequest.parse(parseJsonPayload(formData));
+        const parsed = parsePayload(formData, UpdateInvoiceRequest);
         const result = await backendFetch(`/invoices/${encodeURIComponent(id)}`, {
           schema: InvoiceResponse,
           accessToken: token,
@@ -163,7 +169,7 @@ export const action = async (args: ActionFunctionArgs) => {
         return { ok: true as const, invoice: result.invoice };
       }
       case "mark-invoice-paid": {
-        const parsed = MarkInvoicePaidRequest.parse(parseJsonPayload(formData));
+        const parsed = parsePayload(formData, MarkInvoicePaidRequest);
         const result = await backendFetch(`/invoices/${encodeURIComponent(id)}/mark-paid`, {
           schema: InvoiceResponse,
           accessToken: token,

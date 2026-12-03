@@ -338,6 +338,11 @@ export function isRecordActiveInTaxYear(record: TaxRecordFields, taxYear: string
   return getRecordAnnualTotalForTaxYear(record, taxYear) > 0;
 }
 
+interface RecordedTotals {
+  income: number;
+  expenses: number;
+}
+
 /**
  * Income and costs recorded for one tax year, as entered, before any allowance. Finance costs
  * brought forward are left out: they are not a cost of the year. Optionally for one source.
@@ -346,7 +351,7 @@ export function recordedTotalsForTaxYear(
   records: ReadonlyArray<TaxRecordFields>,
   taxYear: string,
   source?: TaxSource,
-): { income: number; expenses: number } {
+): RecordedTotals {
   let income = 0;
   let expenses = 0;
   for (const r of records) {
@@ -1309,6 +1314,11 @@ function calculateDividendTaxForStack(
   return tax;
 }
 
+interface IncomeOutsidePaye {
+  income: number;
+  costs: number;
+}
+
 /**
  * Income outside PAYE and its costs, as the estimate taxes them: rent and rental costs at the
  * person's share, self-employed income and costs, taxable savings interest and dividends.
@@ -1328,7 +1338,7 @@ export function incomeOutsidePaye(
     | "rentalMortgageInterestShare"
     | "seExpenses"
   >,
-): { income: number; costs: number } {
+): IncomeOutsidePaye {
   return {
     income:
       result.rentalIncomeGrossShare +

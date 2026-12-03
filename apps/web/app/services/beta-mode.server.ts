@@ -14,7 +14,10 @@ let inFlight: Promise<boolean> | null = null;
 async function read(now: number): Promise<boolean> {
   try {
     const { data } = await callBackend(
-      { baseUrl: apiConfig.apiBaseUrl, fetch: (input, init) => fetch(input, init) },
+      {
+        baseUrl: apiConfig.apiBaseUrl,
+        fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
+      },
       "/app/beta",
       { schema: BetaModeResponse, timeoutMs: TIMEOUT_MS },
     );

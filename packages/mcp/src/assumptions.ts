@@ -31,10 +31,12 @@ export function derivedAssumption(field: string, reason: string): Assumption {
 export const TAX_NOTICE =
   "Estimate from published UK tax rules. This is a calculation, not tax advice. Check figures against HMRC or a qualified adviser before acting.";
 
-export function taxVerificationFields(taxYear: string): {
+interface TaxVerificationFields {
   verification: TaxVerification;
   notice: string;
-} {
+}
+
+export function taxVerificationFields(taxYear: string): TaxVerificationFields {
   return { verification: getTaxYearVerification(taxYear), notice: TAX_NOTICE };
 }
 
@@ -56,8 +58,13 @@ export function accountLabels<T extends { type?: string | null; name?: string | 
   return labels;
 }
 
+interface DefaultTaxYear {
+  taxYear: UkTaxYear;
+  assumptions: Array<Assumption>;
+}
+
 /** Current UK tax year, or the latest supported year (with an assumption) once the engine lags. */
-export function defaultTaxYear(): { taxYear: UkTaxYear; assumptions: Array<Assumption> } {
+export function defaultTaxYear(): DefaultTaxYear {
   try {
     return { taxYear: getCurrentUkTaxYear(), assumptions: [] };
   } catch {

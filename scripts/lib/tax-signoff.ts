@@ -129,7 +129,7 @@ export function applySignoff(
 
 /** IDs of vectors with no sign-off (`signedOffBy: null`), sorted and de-duplicated. */
 export function unsignedVectorIds(vectors: ReadonlyArray<Pick<UkTaxVector, "id" | "signedOffBy">>) {
-  return [...new Set(vectors.filter((v) => v.signedOffBy === null).map((v) => v.id))].sort();
+  return [...new Set(vectors.flatMap((v) => (v.signedOffBy === null ? [v.id] : [])))].sort();
 }
 
 export interface UnsignedRatchetResult {

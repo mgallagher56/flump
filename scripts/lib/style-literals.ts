@@ -46,7 +46,7 @@ export function stripComments(source: string): string {
   let out = "";
   let quote: string | null = null;
   for (let i = 0; i < source.length; i++) {
-    const c = source[i] as string;
+    const c = source[i] ?? "";
     const next = source[i + 1];
     if (quote) {
       out += c;
@@ -84,7 +84,7 @@ function valueSpan(source: string, start: number, isAttribute: boolean): string 
   let quote: string | null = null;
   let i = start;
   for (; i < source.length; i++) {
-    const c = source[i] as string;
+    const c = source[i] ?? "";
     if (quote) {
       if (c === "\\") {
         i++;
@@ -119,7 +119,7 @@ function valueSpan(source: string, start: number, isAttribute: boolean): string 
 
 function stringsIn(span: string): Array<string> {
   return [...span.matchAll(/"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g)].map(
-    (m) => (m[1] ?? m[2] ?? m[3]) as string,
+    (m) => m[1] ?? m[2] ?? m[3] ?? "",
   );
 }
 

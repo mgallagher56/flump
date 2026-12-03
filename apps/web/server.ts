@@ -14,7 +14,7 @@ try {
   port = resolvePort(process.env.PORT);
 } catch (error) {
   // oxlint-disable-next-line eslint/no-console -- server start-up: no logger exists before the build loads.
-  console.error(`[web] ${(error as Error).message}`);
+  console.error(`[web] ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 }
 

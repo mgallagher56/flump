@@ -216,14 +216,17 @@ export function rentalShareLines(
       used.add(a.id);
     }
   }
-  return accounts
-    .filter(hasId)
-    .filter((a) => used.has(a.id))
-    .map((a) => ({
-      accountId: a.id,
-      name: a.name?.trim() || "Rental property",
-      sharePercent: shares.byAccountId[a.id],
-    }));
+  const lines: Array<RentalShareLine> = [];
+  for (const a of accounts) {
+    if (hasId(a) && used.has(a.id)) {
+      lines.push({
+        accountId: a.id,
+        name: a.name?.trim() || "Rental property",
+        sharePercent: shares.byAccountId[a.id],
+      });
+    }
+  }
+  return lines;
 }
 
 /**

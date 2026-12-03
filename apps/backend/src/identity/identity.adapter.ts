@@ -36,8 +36,12 @@ export interface UserIdentityAdapter {
  * sign-out treats as done.
  */
 function isIdentityNotFound(err: unknown): boolean {
-  const e = err as { status?: unknown; name?: unknown } | null;
-  return e?.status === 404 || e?.name === "NotFoundException";
+  if (typeof err !== "object" || err === null) {
+    return false;
+  }
+  return (
+    ("status" in err && err.status === 404) || ("name" in err && err.name === "NotFoundException")
+  );
 }
 
 export const USER_IDENTITY_ADAPTER = "USER_IDENTITY_ADAPTER";
@@ -51,8 +55,10 @@ export interface UserContact {
 /** First and last name joined with a space; null when both are blank. */
 export function joinName(first?: string | null, last?: string | null): string | null {
   const name = [first, last]
-    .map((part) => part?.trim() ?? "")
-    .filter(Boolean)
+    .flatMap((part) => {
+      const trimmed = part?.trim() ?? "";
+      return trimmed ? [trimmed] : [];
+    })
     .join(" ");
   return name || null;
 }

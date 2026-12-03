@@ -33,10 +33,12 @@ export class SlowQueryLogger implements TypeOrmLogger {
   log(): void {}
 }
 
-/** The TypeORM options that turn the slow-query log on (merged into the app's options). */
-export function slowQueryOptions(env: Record<string, string | undefined>): {
+export interface SlowQueryOptions {
   maxQueryExecutionTime: number;
   logger: TypeOrmLogger;
-} {
+}
+
+/** The TypeORM options that turn the slow-query log on (merged into the app's options). */
+export function slowQueryOptions(env: Record<string, string | undefined>): SlowQueryOptions {
   return { maxQueryExecutionTime: resolveSlowQueryMs(env), logger: new SlowQueryLogger() };
 }

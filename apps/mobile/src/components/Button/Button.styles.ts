@@ -110,10 +110,9 @@ export function pressedStyle(pressed: boolean, os: string): { opacity: number } 
 }
 
 /** Web's hover look as a pressed style: only the parts the variant changes. */
-export function pressedColours(
-  pressed: VariantColours["pressed"],
-  theme: Theme,
-): { backgroundColor?: string; borderColor?: string } {
+type PressedColours = { backgroundColor?: string; borderColor?: string };
+
+export function pressedColours(pressed: VariantColours["pressed"], theme: Theme): PressedColours {
   return {
     ...(pressed.fill && { backgroundColor: theme.colors[pressed.fill] }),
     ...(pressed.edge && { borderColor: theme.colors[pressed.edge] }),

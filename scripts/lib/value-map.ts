@@ -210,7 +210,7 @@ export function validateMap(map: ValueMap, repo: RepoView): Array<Problem> {
     if (!fn || !path || !isSymbol(fn) || !repo.exists(fileOf(path))) {
       return;
     }
-    const last = fn.split(".").at(-1) as string;
+    const last = fn.split(".").at(-1) ?? "";
     const file = fileOf(path);
     if (!declaredNames(file, repo.read(file) ?? "").has(last)) {
       add(

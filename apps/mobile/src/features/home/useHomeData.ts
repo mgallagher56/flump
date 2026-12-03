@@ -87,10 +87,12 @@ function selectNetWorthHero(
   };
 }
 
-export function useHomeData(now: () => Date = () => new Date()): {
+type HomeData = {
   home: HomeDataState;
   checkIn: CheckInDataState;
-} {
+};
+
+export function useHomeData(now: () => Date = () => new Date()): HomeData {
   const checkIn = useCheckInData(now);
   // The same cached answers the check-in state was built from, typed as the API sends them.
   const { accounts, details, profile } = useCheckInQueries();

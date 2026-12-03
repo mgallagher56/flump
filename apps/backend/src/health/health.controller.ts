@@ -13,12 +13,23 @@ const READINESS_TIMEOUT_MS = 2000;
 // TypeORM's default migrations table (typeorm.options.ts sets no migrationsTableName).
 const MIGRATIONS_COUNT_SQL = "SELECT count(*)::int AS n FROM migrations";
 
+/** `n` from the migrations count row; NaN when the result is not that shape. */
+function executedMigrationCount(rows: unknown): number {
+  const first: unknown = Array.isArray(rows) ? rows[0] : undefined;
+  return typeof first === "object" && first !== null && "n" in first ? Number(first.n) : Number.NaN;
+}
+
 // Read via fs (not a JSON import) because tsconfig rootDir is ./src. The relative path
 // resolves to apps/backend/package.json from both src/health and dist/health.
 function readVersion(): string {
   try {
-    const pkg = JSON.parse(readFileSync(join(__dirname, "../../package.json"), "utf8"));
-    return typeof pkg.version === "string" ? pkg.version : "unknown";
+    const pkg: unknown = JSON.parse(readFileSync(join(__dirname, "../../package.json"), "utf8"));
+    return typeof pkg === "object" &&
+      pkg !== null &&
+      "version" in pkg &&
+      typeof pkg.version === "string"
+      ? pkg.version
+      : "unknown";
   } catch {
     return "unknown";
   }
@@ -65,7 +76,7 @@ export class HealthController {
       const [, rows, retentionAt] = await Promise.race([
         Promise.all([
           this.dataSource.query("SELECT 1"),
-          this.dataSource.query(MIGRATIONS_COUNT_SQL),
+          this.dataSource.query<unknown>(MIGRATIONS_COUNT_SQL),
           // Never makes the service unready: an unreadable record reads as no run.
           readLastRetentionSuccess(this.dataSource).catch(() => null),
         ]),
@@ -73,7 +84,7 @@ export class HealthController {
       ]);
       // Fewer executed than loaded means a migration is pending: not ready. Negated >= so a
       // malformed result (NaN) also reads as not ready.
-      if (!(Number(rows?.[0]?.n) >= this.dataSource.migrations.length)) {
+      if (!(executedMigrationCount(rows) >= this.dataSource.migrations.length)) {
         res.status(HttpStatus.SERVICE_UNAVAILABLE);
         return { status: "unavailable" };
       }

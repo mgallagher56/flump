@@ -2,6 +2,7 @@ import {
   availableStudentLoanPlans,
   getUkTaxYearContext,
   getUkTaxYearRules,
+  isSupportedUkTaxYear,
   marginalRateCurve,
   persistOnboardingSeed,
   ratesContextForYear,
@@ -133,9 +134,7 @@ export const parseStudentLoanPlans = (value: string): Array<UkStudentLoanPlanKey
 };
 
 const resolveYear = (year: string): UkTaxYear =>
-  (SUPPORTED_UK_TAX_YEARS as ReadonlyArray<string>).includes(year)
-    ? (year as UkTaxYear)
-    : getUkTaxYearContext().ratesYear;
+  isSupportedUkTaxYear(year) ? year : getUkTaxYearContext().ratesYear;
 
 /** The engine scenario for a set of explorer values (extra pension excluded). */
 export function explorerScenario(v: MarginalRateExplorerValues): UkIncomeScenario {
@@ -326,9 +325,11 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
 
   const thresholds = useMemo(
     () =>
-      curve.thresholds
-        .filter((t) => t.grossAt !== null && t.grossAt >= 0 && t.grossAt <= CURVE_MAX)
-        .map((t) => ({ gross: t.grossAt as number, label: thresholdLabel(t) })),
+      curve.thresholds.flatMap((t) =>
+        t.grossAt !== null && t.grossAt >= 0 && t.grossAt <= CURVE_MAX
+          ? [{ gross: t.grossAt, label: thresholdLabel(t) }]
+          : [],
+      ),
     [curve],
   );
   const points = useMemo(

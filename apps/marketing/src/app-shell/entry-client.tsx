@@ -12,7 +12,10 @@ export interface ClientEntryConfig {
 export function createClientEntry(config: ClientEntryConfig): void {
   const { App, providers = [] } = config;
 
-  const container = document.getElementById("root") as HTMLElement;
+  const container = document.getElementById("root");
+  if (!container) {
+    throw new Error("The page has no #root element to hydrate.");
+  }
 
   let WrappedApp: React.ReactNode = <App />;
   for (const Provider of [...providers].reverse()) {

@@ -57,9 +57,12 @@ const invalidQuery = (field: "limit" | "cursor", message: string): BadRequestExc
  * enforce mode; it is parsed again here so the limit and cursor rules hold in shadow or off mode.
  */
 export function resolvePage(query: unknown, kind: PageKind): PageRequest {
-  const raw = (query ?? {}) as Record<string, unknown>;
+  const raw: object = typeof query === "object" && query !== null ? query : {};
   const picked = Object.fromEntries(
-    Object.entries({ limit: raw.limit, cursor: raw.cursor }).filter(([, v]) => v !== undefined),
+    Object.entries({
+      limit: "limit" in raw ? raw.limit : undefined,
+      cursor: "cursor" in raw ? raw.cursor : undefined,
+    }).filter(([, v]) => v !== undefined),
   );
   const parsed = pageQuery(kind).safeParse(picked);
   if (!parsed.success) {
@@ -109,7 +112,10 @@ export function decodeCursor(cursor: string, keys: ReadonlyArray<KeyColumn>): Ar
   if (
     !Array.isArray(values) ||
     values.length !== keys.length ||
-    !values.every((value, i) => validKey((keys[i] as KeyColumn).kind, value))
+    !values.every((value, i): value is KeyValue => {
+      const key = keys[i];
+      return key !== undefined && validKey(key.kind, value);
+    })
   ) {
     throw invalidQuery("cursor", "must be a cursor from the X-Next-Cursor header");
   }
@@ -186,7 +192,7 @@ export async function keysetPage<T extends ObjectLiteral>(
 }
 
 interface HeaderSink {
-  setHeader(name: string, value: string): unknown;
+  setHeader(name: string, value: string): void;
 }
 
 /**

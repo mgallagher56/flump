@@ -4,7 +4,6 @@ import { isRouteErrorResponse, useLocation, useRevalidator, useRouteError } from
 import { NotInvitedDataActions } from "~/features/settings/components/NotInvitedDataActions";
 import { forgetRootUserOnAuthError, useRootUser } from "../../../../hooks/useRootUser";
 import { BACKEND_ERROR_KINDS } from "../../../../services/backend-error";
-import type { BackendErrorKind } from "../../../../services/backend-error";
 import { RouteErrorState } from "../RouteErrorState";
 import type { RouteErrorStateProps } from "../RouteErrorState";
 import { boundaryRoot } from "./RouteErrorBoundary.styles";
@@ -68,10 +67,12 @@ function kindFromError(error: unknown): RouteErrorStateProps["kind"] {
   if (!isRouteErrorResponse(error)) {
     return "unknown";
   }
-  const kind = (error.data as { kind?: unknown } | null)?.kind;
-  if (typeof kind === "string" && (BACKEND_ERROR_KINDS as ReadonlyArray<string>).includes(kind)) {
+  const data: unknown = error.data;
+  const kind = typeof data === "object" && data !== null && "kind" in data ? data.kind : undefined;
+  const known = BACKEND_ERROR_KINDS.find((backendKind) => backendKind === kind);
+  if (known) {
     // A page the user may not open looks exactly like a page that does not exist.
-    return kind === "forbidden" ? "not-found" : (kind as BackendErrorKind);
+    return known === "forbidden" ? "not-found" : known;
   }
   // A bare 404 (the catch-all splat route) is a missing page, not an unknown failure.
   return error.status === 404 ? "not-found" : "unknown";
@@ -82,7 +83,12 @@ function offerDownloadFrom(error: unknown): boolean {
   if (!isRouteErrorResponse(error)) {
     return true;
   }
-  return (error.data as { offerDataDownload?: unknown } | null)?.offerDataDownload !== false;
+  const data: unknown = error.data;
+  const offer =
+    typeof data === "object" && data !== null && "offerDataDownload" in data
+      ? data.offerDataDownload
+      : undefined;
+  return offer !== false;
 }
 
 /**

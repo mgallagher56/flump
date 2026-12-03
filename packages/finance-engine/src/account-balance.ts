@@ -121,7 +121,12 @@ const monthKey = (month: number, year: number): string =>
 const keyOf = (row: MonthRow | undefined): string | null =>
   row?.month && row.year ? monthKey(row.month, row.year) : null;
 
-const parseMonth = (currentMonth: string): { cy: number; cm: number } => ({
+interface ParsedMonth {
+  cy: number;
+  cm: number;
+}
+
+const parseMonth = (currentMonth: string): ParsedMonth => ({
   cy: Number(currentMonth.slice(0, 4)),
   cm: Number(currentMonth.slice(5, 7)),
 });

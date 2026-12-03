@@ -25,9 +25,13 @@ import type { FC } from "react";
 import { useFetcher } from "react-router";
 import { PAYE_SALARY_CATEGORY } from "~/features/tax/tax-labels";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { oneOf } from "~/utils/optionValue";
 import { nativeSelect } from "../../select.styles";
 import { FREQUENCY_LABEL, SOURCE_LABEL } from "../../tax-labels";
 import * as s from "./CopyTaxYearModal.styles";
+
+/** The income source filter's options, as its select lists them. */
+const SECTION_FILTERS = ["all", "rental", "self-employed", "paye", "savings"] as const;
 
 const SOURCE_TONE = {
   rental: "warning",
@@ -177,7 +181,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
 
   // Submit bulk create
   const handleSubmit = () => {
-    const selectedRecordsToCopy: Array<any> = [];
+    const selectedRecordsToCopy: Array<ReturnType<typeof buildCopiedRecordForTaxYear>> = [];
     const capList: Array<{ id: string; endDate: string }> = [];
 
     // Source year end date for capping open-ended records: e.g. "2024/25" -> "2025-03-31"
@@ -312,7 +316,12 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
                 aria-describedby={field.describedBy}
                 className={nativeSelect()}
                 value={sectionFilter}
-                onChange={(e) => setSectionFilter(e.target.value as TaxSource | "all")}
+                onChange={(e) => {
+                  const filter = oneOf(SECTION_FILTERS, e.target.value);
+                  if (filter) {
+                    setSectionFilter(filter);
+                  }
+                }}
               >
                 <option value="all">All sources</option>
                 <option value="rental">Rental property only</option>

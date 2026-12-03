@@ -55,7 +55,10 @@ export function isCoveredFile(path: string): boolean {
 }
 
 /** The line with comments and string contents removed: a mention in prose is not a use. */
-function codeOf(line: string, inBlock: boolean): { code: string; inBlock: boolean } {
+/** A line's code outside comments, and whether a block comment is still open after it. */
+type LineCode = { code: string; inBlock: boolean };
+
+function codeOf(line: string, inBlock: boolean): LineCode {
   let code = "";
   let i = 0;
   let block = inBlock;

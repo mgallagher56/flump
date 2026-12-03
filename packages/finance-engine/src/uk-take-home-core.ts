@@ -209,6 +209,12 @@ export function pensionContribution(salary: number, pension?: UkPensionInput): n
   return (nonNeg(salary) * nonNeg(pension.pct)) / 100;
 }
 
+interface StudentLoanRepayments {
+  total: number;
+  byPlan: Partial<Record<UkStudentLoanPlanKey, number>>;
+  multiUg: boolean;
+}
+
 /**
  * Student loan repayment for several plans. One undergraduate plan charges its rate over its threshold.
  * With several undergraduate plans the rate is charged once over the lowest of their thresholds
@@ -220,7 +226,7 @@ function studentLoanRepayments(
   pay: number,
   plans: ReadonlyArray<UkStudentLoanPlanKey>,
   rules: UkTaxYearRules,
-): { total: number; byPlan: Partial<Record<UkStudentLoanPlanKey, number>>; multiUg: boolean } {
+): StudentLoanRepayments {
   const unique = [...new Set(plans)];
   const ug = unique.filter((p) => UNDERGRADUATE_PLANS.has(p));
   const byPlan: Partial<Record<UkStudentLoanPlanKey, number>> = {};
@@ -262,10 +268,13 @@ function studentLoanRepayments(
   return { total, byPlan, multiUg: ug.length > 1 };
 }
 
-function resolveYear(
-  taxYear: string | undefined,
-  now: Date | undefined,
-): { taxYear: string; ratesYear: UkTaxYear; isFallback: boolean } {
+interface ResolvedYear {
+  taxYear: string;
+  ratesYear: UkTaxYear;
+  isFallback: boolean;
+}
+
+function resolveYear(taxYear: string | undefined, now: Date | undefined): ResolvedYear {
   if (taxYear === undefined) {
     const ctx = getUkTaxYearContext(now);
     return { taxYear: ctx.calendarYear, ratesYear: ctx.ratesYear, isFallback: ctx.isFallback };
@@ -502,6 +511,11 @@ export function computeUkTakeHomeCore(
   };
 }
 
+interface SalarySacrificeCapExtraNi {
+  employee: number;
+  employer: number;
+}
+
 /**
  * Extra NI the announced April 2029 cap would add for a salary sacrifice (E25-T7). An illustration at
  * the given year's rates: never applied unless asked for, and always labelled as not yet law.
@@ -510,7 +524,7 @@ export function salarySacrificeCapExtraNi(
   salary: number,
   sacrifice: number,
   rules: UkTaxYearRules,
-): { employee: number; employer: number } {
+): SalarySacrificeCapExtraNi {
   const pay = nonNeg(salary);
   const sac = Math.min(nonNeg(sacrifice), pay);
   const excess = salarySacrificeAboveCap(

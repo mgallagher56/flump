@@ -85,12 +85,15 @@ const FlyoutGroup: FC<FlyoutGroupProps> = ({ item, active, activeKey, renderLink
       return;
     }
     const onPointer = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+      if (
+        rootRef.current &&
+        !(event.target instanceof Node && rootRef.current.contains(event.target))
+      ) {
         setOpen(false);
       }
     };
     const onFlyoutClick = (event: MouseEvent) => {
-      const target = event.target as Element | null;
+      const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("a, button") && panelRef.current?.contains(target)) {
         setOpen(false);
       }

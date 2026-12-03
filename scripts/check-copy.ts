@@ -1,9 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { COPY_OWNERS, copyOwner } from "./lib/copy-owners";
 import { COPY_RULES, findCopyHits } from "./lib/copy-rules";
 import type { CopyHit, CopyRule } from "./lib/copy-rules";
 import { extractCopyStrings, extractJsonStrings } from "./lib/copy-strings";
+import { readCountBaseline } from "./lib/count-baseline";
 import { compareToBaseline } from "./lib/design-tokens";
 import { collectFiles, MOBILE_SCAN_DIRS, readSource, repoRoot } from "./lib/scan";
 
@@ -111,9 +112,7 @@ function main() {
     return;
   }
 
-  const baseline: Record<string, number> = existsSync(baselinePath)
-    ? JSON.parse(readFileSync(baselinePath, "utf8"))
-    : {};
+  const baseline = readCountBaseline(baselinePath);
   const { failures, stale } = compareToBaseline(counts, baseline);
   for (const f of failures) {
     console.error(`FAIL ${f.replace("violation(s)", "copy hit(s)")} (docs/copy/COPY-GUIDE.md)`);

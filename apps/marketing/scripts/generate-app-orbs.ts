@@ -53,11 +53,28 @@ const ORB_TONE_TOKENS = {
   rose: ["violetRose", "shade"],
 } as const;
 export type AppOrbTone = keyof typeof ORB_TONE_TOKENS;
-export const APP_ORB_TONES = Object.keys(ORB_TONE_TOKENS) as Array<AppOrbTone>;
+const isAppOrbTone = (tone: string): tone is AppOrbTone => Object.hasOwn(ORB_TONE_TOKENS, tone);
+export const APP_ORB_TONES = Object.keys(ORB_TONE_TOKENS).filter(isAppOrbTone);
 
 export const orbFileName = (tone: AppOrbTone, theme: OrbTheme) => `${tone}-${theme}.webp`;
 
 type TokenValue = { value: string | { base: string; _dark: string } };
+
+const isTokenValue = (node: unknown): node is TokenValue => {
+  if (typeof node !== "object" || node === null || !("value" in node)) {
+    return false;
+  }
+  const { value } = node;
+  return (
+    typeof value === "string" ||
+    (typeof value === "object" &&
+      value !== null &&
+      "base" in value &&
+      "_dark" in value &&
+      typeof value.base === "string" &&
+      typeof value._dark === "string")
+  );
+};
 
 /** A colour token's value in one theme, with `{colors.x.y}` references followed to the hex. */
 function resolveColour(token: TokenValue, theme: OrbTheme): string {
@@ -71,12 +88,15 @@ function resolveColour(token: TokenValue, theme: OrbTheme): string {
   }
   let node: unknown = colors;
   for (const key of ref.split(".")) {
-    node = (node as Record<string, unknown>)?.[key];
+    node =
+      typeof node === "object" && node !== null
+        ? Object.entries(node).find(([name]) => name === key)?.[1]
+        : undefined;
   }
-  if (!node || typeof node !== "object" || !("value" in node)) {
+  if (!isTokenValue(node)) {
     throw new Error(`Unknown colour reference ${raw}`);
   }
-  return resolveColour(node as TokenValue, theme);
+  return resolveColour(node, theme);
 }
 
 export interface OrbInputs {
@@ -360,8 +380,8 @@ interface OrbPage {
   on(event: "pageerror", listener: (error: Error) => void): void;
   on(event: "console", listener: (message: { type(): string; text(): string }) => void): void;
   route(url: string, handler: (route: OrbRoute) => Promise<void>): Promise<void>;
-  goto(url: string): Promise<unknown>;
-  waitForFunction(expression: string, arg: null, options: { timeout: number }): Promise<unknown>;
+  goto(url: string): Promise<object | null>;
+  waitForFunction(expression: string, arg: null, options: { timeout: number }): Promise<object>;
   evaluate<A, R>(fn: (arg: A) => Promise<R>, arg: A): Promise<R>;
 }
 interface OrbBrowser {
@@ -377,9 +397,16 @@ async function generate() {
     chromium: { launch(options: { args: Array<string> }): Promise<OrbBrowser> };
   };
   const threeDir = dirname(marketingRequire.resolve("three/package.json"));
-  const threeVersion = (
-    JSON.parse(readFileSync(join(threeDir, "package.json"), "utf8")) as { version: string }
-  ).version;
+  const threePackage: unknown = JSON.parse(readFileSync(join(threeDir, "package.json"), "utf8"));
+  if (
+    typeof threePackage !== "object" ||
+    threePackage === null ||
+    !("version" in threePackage) ||
+    typeof threePackage.version !== "string"
+  ) {
+    throw new Error("three's package.json has no version");
+  }
+  const threeVersion = threePackage.version;
   const cwebp = findCwebp();
 
   const browser = await chromium.launch({

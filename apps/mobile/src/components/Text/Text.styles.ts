@@ -51,7 +51,7 @@ export function scaledTextStyle(key: TextStyleKey, theme: Theme): TextStyle {
   }
   return {
     ...base,
-    fontSize: (base.fontSize as number) * theme.textScale,
+    fontSize: base.fontSize * theme.textScale,
     ...(base.lineHeight !== undefined && { lineHeight: base.lineHeight * theme.textScale }),
   };
 }
@@ -63,7 +63,7 @@ export function scaledTextStyle(key: TextStyleKey, theme: Theme): TextStyle {
  * under SHRINK_FLOOR (at 200% text never smaller than at the default size). 1: never shrinks.
  */
 export function wholeWordsFloor(key: TextStyleKey, theme: Theme, drawnSize?: number): number {
-  const size = drawnSize ?? (textStyle(key).fontSize as number);
+  const size = drawnSize ?? textStyle(key).fontSize;
   return Math.max(SHRINK_FLOOR, Math.min(1, theme.fontSizes.sm / size));
 }
 
@@ -77,8 +77,8 @@ export const WHOLE_WORDS_STEP = 0.9;
  */
 export function breaksInsideWord(lines: ReadonlyArray<string>): boolean {
   for (let i = 0; i < lines.length - 1; i += 1) {
-    const end = (lines[i] as string).slice(-1);
-    const start = (lines[i + 1] as string).slice(0, 1);
+    const end = (lines[i] ?? "").slice(-1);
+    const start = (lines[i + 1] ?? "").slice(0, 1);
     if (/[\p{L}\p{N}]/u.test(end) && /[\p{L}\p{N}]/u.test(start)) {
       return true;
     }

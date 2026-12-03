@@ -166,11 +166,16 @@ export const PROPERTY_TAX_REGIME_META: Readonly<
   },
 };
 
+interface SelectedBands {
+  bands: ReadonlyArray<PropertyTaxBand>;
+  firstTimeBuyerReliefApplied: boolean;
+}
+
 function selectBandsForJurisdiction(
   jurisdiction: UkPropertyTaxJurisdiction,
   propertyPriceGbp: number,
   isFirstTimeBuyer: boolean,
-): { bands: ReadonlyArray<PropertyTaxBand>; firstTimeBuyerReliefApplied: boolean } {
+): SelectedBands {
   switch (jurisdiction) {
     case "ENGLAND_NI": {
       const qualifies = isFirstTimeBuyer && propertyPriceGbp <= SDLT_FTB_MAX_PRICE_GBP;
@@ -194,10 +199,15 @@ function selectBandsForJurisdiction(
   }
 }
 
+interface BandedTax {
+  totalTaxGbp: number;
+  breakdown: Array<PropertyTransactionTaxBandBreakdown>;
+}
+
 function calculateBandedTax(
   propertyPriceGbp: number,
   bands: ReadonlyArray<PropertyTaxBand>,
-): { totalTaxGbp: number; breakdown: Array<PropertyTransactionTaxBandBreakdown> } {
+): BandedTax {
   let totalTaxGbp = 0;
   const breakdown: Array<PropertyTransactionTaxBandBreakdown> = [];
 

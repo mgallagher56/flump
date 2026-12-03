@@ -87,9 +87,15 @@ export const createStyles = (theme: Theme) => ({
     md: { width: LOGO_SIZES.md, height: LOGO_SIZES.md },
     lg: { width: LOGO_SIZES.lg, height: LOGO_SIZES.lg },
   }),
-  paint: Object.fromEntries(
-    Object.entries(LOGO_COLOURS).map(([role, key]) => [role, theme.colors[key]]),
-  ) as Record<keyof typeof LOGO_COLOURS, string>,
+  paint: {
+    teal: theme.colors[LOGO_COLOURS.teal],
+    sky: theme.colors[LOGO_COLOURS.sky],
+    violet: theme.colors[LOGO_COLOURS.violet],
+    rose: theme.colors[LOGO_COLOURS.rose],
+    glint: theme.colors[LOGO_COLOURS.glint],
+    backing: theme.colors[LOGO_COLOURS.backing],
+    shadow: theme.colors[LOGO_COLOURS.shadow],
+  } satisfies Record<keyof typeof LOGO_COLOURS, string>,
   opacity: LOGO_OPACITY[theme.scheme],
   dark: theme.scheme === "dark",
 });

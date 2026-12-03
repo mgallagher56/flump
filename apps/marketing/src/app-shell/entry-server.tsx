@@ -1,6 +1,7 @@
 import type React from "react";
 import ReactDOMServer from "react-dom/server";
 import { HelmetProvider } from "react-helmet-async";
+import type { HelmetServerState } from "react-helmet-async";
 import { StaticRouter } from "react-router-dom";
 
 export interface ServerEntryConfig {
@@ -12,15 +13,18 @@ export interface ServerEntryConfig {
 
 export interface RenderResult {
   html: string;
-  helmet: any;
+  helmet: HelmetServerState | null | undefined;
   status: number;
 }
+
+/** What HelmetProvider fills in while the page renders. */
+type HelmetContext = { helmet?: HelmetServerState | null };
 
 export function createServerEntry(config: ServerEntryConfig) {
   const { App, providers = [], resolveStatus } = config;
 
   return function render(url: string): RenderResult {
-    const helmetContext = {};
+    const helmetContext: HelmetContext = {};
 
     let WrappedApp: React.ReactNode = <App />;
     for (const Provider of [...providers].reverse()) {
@@ -35,7 +39,7 @@ export function createServerEntry(config: ServerEntryConfig) {
 
     return {
       html,
-      helmet: (helmetContext as any).helmet,
+      helmet: helmetContext.helmet,
       status: resolveStatus ? resolveStatus(url) : 200,
     };
   };

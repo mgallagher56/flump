@@ -219,7 +219,9 @@ export const ORDERS = [
 export const leftOverLabel = (amount: number) => `Use the ${pounds(amount)} left over`;
 
 /** The result's figure for the engine's outcome, with its lead-in. */
-export function payExtraFigure(outcome: PayExtraOutcome): { leadIn?: string; figure: string } {
+type PayExtraFigure = { leadIn?: string; figure: string };
+
+export function payExtraFigure(outcome: PayExtraOutcome): PayExtraFigure {
   switch (outcome.kind) {
     case "not-paid-off":
       return { figure: PAY_EXTRA.notPaidOff };

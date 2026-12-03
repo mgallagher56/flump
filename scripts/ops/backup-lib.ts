@@ -141,9 +141,10 @@ export function parseBackupEnv(env: Env): BackupConfig {
 
 export function parseRestoreEnv(env: Env): RestoreConfig {
   const targetUrl = postgresUrl(env, "RESTORE_DATABASE_URL");
-  const forbiddenUrls = ["BACKUP_DATABASE_URL", "DATABASE_URL"]
-    .map((name) => env[name]?.trim())
-    .filter((v): v is string => Boolean(v));
+  const forbiddenUrls = ["BACKUP_DATABASE_URL", "DATABASE_URL"].flatMap((name) => {
+    const value = env[name]?.trim();
+    return value ? [value] : [];
+  });
   for (const other of forbiddenUrls) {
     if (sameDatabase(targetUrl, other)) {
       throw new ConfigError(
@@ -185,7 +186,9 @@ export const RESTORE_TARGET_MARKER = "flump-restore-target";
  * Splits the password out of a postgres URL so it reaches the tools through PGPASSWORD in the
  * child's environment instead of argv, where `ps` would show it to other local users.
  */
-export function withoutPassword(url: string): { url: string; env: Record<string, string> } {
+type UrlWithoutPassword = { url: string; env: Record<string, string> };
+
+export function withoutPassword(url: string): UrlWithoutPassword {
   const m = url.match(/^(postgres(?:ql)?:\/\/)([^@/?#]*)@(.*)$/);
   if (!m) {
     return { url, env: {} };
@@ -244,8 +247,9 @@ export const manifestObject = (base: string) => `${base}.manifest.json.age`;
 export function latestBackup(objectNames: Array<string>, label = "prod"): string | undefined {
   const names = new Set(objectNames);
   return objectNames
-    .filter((n) => n.endsWith(".manifest.json.age"))
-    .map((n) => n.slice(0, -".manifest.json.age".length))
+    .flatMap((n) =>
+      n.endsWith(".manifest.json.age") ? [n.slice(0, -".manifest.json.age".length)] : [],
+    )
     .filter((base) => isBaseName(base) && names.has(dumpObject(base)))
     .filter((base) => base.slice("flump-".length, -17) === label)
     .sort((a, b) => a.slice(-16).localeCompare(b.slice(-16)))
@@ -342,10 +346,16 @@ export interface FingerprintDiff {
 
 const key = (t: TableFingerprint) => `${t.schema}.${t.table}`;
 
+type FingerprintComparison = {
+  ok: boolean;
+  diffs: Array<FingerprintDiff>;
+  migrationsMatch: boolean;
+};
+
 export function compareFingerprints(
   expected: Pick<DatabaseFingerprint, "tables" | "migrations">,
   actual: Pick<DatabaseFingerprint, "tables" | "migrations">,
-): { ok: boolean; diffs: Array<FingerprintDiff>; migrationsMatch: boolean } {
+): FingerprintComparison {
   const actualByKey = new Map(actual.tables.map((t) => [key(t), t]));
   const expectedKeys = new Set(expected.tables.map(key));
   const diffs: Array<FingerprintDiff> = [];

@@ -147,7 +147,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       );
       refreshOnce().then(
         (outcome) => finish(() => resolve(outcome)),
-        (error) =>
+        (error: unknown) =>
           finish(() => reject(new BackendError("unavailable", path, undefined, { cause: error }))),
       );
     });

@@ -121,11 +121,15 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
     if (measured.key !== measureKey) {
       return;
     }
-    const widths = items.map((item) => measured.widths[item.key]);
-    if (widths.some((w): w is undefined => w === undefined || w <= 0)) {
-      return;
+    const widths: Array<number> = [];
+    for (const item of items) {
+      const width = measured.widths[item.key];
+      if (width === undefined || width <= 0) {
+        return;
+      }
+      widths.push(width);
     }
-    return widths as Array<number>;
+    return widths;
   }, [items, measureKey, measured]);
 
   const layout = tabLayout({

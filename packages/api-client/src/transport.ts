@@ -387,7 +387,7 @@ export function parseResponse<T>(schema: ContractSchema<T>, body: unknown): Cont
         return parsed;
       }
       for (const key of issue.keys ?? []) {
-        delete (target as Record<string, unknown>)[key];
+        Reflect.deleteProperty(target, key);
       }
     }
     parsed = schema.safeParse(current);

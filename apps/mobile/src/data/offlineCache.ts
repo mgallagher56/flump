@@ -24,6 +24,7 @@
  * - Sealed for the signed-in person (`owner`, a hash of their `sub`): no owner, no cache.
  */
 import { parseResponse } from "@flump/api-client";
+import type { ContractSchema } from "@flump/api-client";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { OWNER_UNAVAILABLE } from "../auth/tokenStore";
 import type { CacheOwner } from "../auth/tokenStore";
@@ -57,7 +58,8 @@ export const CACHED_READS = {
 } satisfies Record<string, CachedRead>;
 
 type ReadName = keyof typeof CACHED_READS;
-const READ_NAMES = Object.keys(CACHED_READS) as Array<ReadName>;
+const isReadName = (name: string): name is ReadName => Object.hasOwn(CACHED_READS, name);
+const READ_NAMES = Object.keys(CACHED_READS).filter(isReadName);
 
 /** What the file holds. */
 interface Envelope {
@@ -111,10 +113,8 @@ function usableReads(
     if (savedAt > now + CLOCK_SKEW_MS || now - savedAt > MAX_AGE_MS) {
       return null;
     }
-    const parsed = parseResponse(CACHED_READS[name].schema as never, saved.data) as {
-      success: boolean;
-      data?: unknown;
-    };
+    const schema: ContractSchema<unknown> = CACHED_READS[name].schema;
+    const parsed = parseResponse(schema, saved.data);
     if (!parsed.success) {
       return null;
     }

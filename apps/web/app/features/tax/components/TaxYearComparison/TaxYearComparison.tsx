@@ -25,7 +25,12 @@ import {
   totalRow,
 } from "./TaxYearComparison.styles";
 
-type Key = keyof TaxCalculationResult;
+/** The result fields that hold an amount, so a line reads a number without a cast. */
+type Key = {
+  [K in keyof TaxCalculationResult]-?: TaxCalculationResult[K] extends number | undefined
+    ? K
+    : never;
+}[keyof TaxCalculationResult];
 
 interface Line {
   label: string;
@@ -40,7 +45,7 @@ const gbp = (value: number | undefined, negate = false) => (
 const field =
   (key: Key, negate = false) =>
   (r: TaxCalculationResult | undefined) =>
-    r ? gbp(r[key] as number | undefined, negate) : "Not set";
+    r ? gbp(r[key], negate) : "Not set";
 
 const GROUPS: Array<{ heading: string; lines: Array<Line> }> = [
   {

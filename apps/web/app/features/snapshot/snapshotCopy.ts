@@ -34,11 +34,12 @@ export function spokenChange(change: number): string {
   return `${rounded > 0 ? "up" : "down"} ${gbp(0).format(Math.abs(rounded))}`;
 }
 
-export function savedToast(
-  month: MonthKey,
-  saved: number,
-  skipped: number,
-): { title: string; description?: string } {
+export interface ToastCopy {
+  title: string;
+  description?: string;
+}
+
+export function savedToast(month: MonthKey, saved: number, skipped: number): ToastCopy {
   const label = formatMonth(month);
   if (skipped === 0) {
     return { title: `Balances saved for ${label}` };

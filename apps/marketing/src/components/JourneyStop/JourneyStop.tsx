@@ -182,7 +182,7 @@ export const JourneyStop: FC<JourneyStopProps> = ({
       if (!frame || !pairEl) {
         return;
       }
-      const next = root.nextElementSibling as HTMLElement | null;
+      const next = root.nextElementSibling instanceof HTMLElement ? root.nextElementSibling : null;
       const nextIsStop = next?.hasAttribute("data-journey-stop") ?? false;
       const nextFrame = nextIsStop ? next?.querySelector("[data-stop-frame]") : null;
       // The span between this stop's top and the next one's.
@@ -191,7 +191,8 @@ export const JourneyStop: FC<JourneyStopProps> = ({
           ? next.offsetTop - root.offsetTop
           : root.offsetHeight - frame.offsetHeight;
       const leaveS = leaveSeconds();
-      const prev = root.previousElementSibling as HTMLElement | null;
+      const prev =
+        root.previousElementSibling instanceof HTMLElement ? root.previousElementSibling : null;
       const prevIsStop = prev?.hasAttribute("data-journey-stop") ?? false;
       const offs: Array<() => void> = [];
       const listen = (target: HTMLElement, type: string, fn: () => void) => {

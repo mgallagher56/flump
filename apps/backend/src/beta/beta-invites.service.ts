@@ -19,6 +19,7 @@ import {
 import { DataSource } from "typeorm";
 import { isBetaAdmin, isBetaInviteOnly, isBetaUserAllowedByEnv } from "../auth/beta-access";
 import type { AuthenticatedUser } from "../auth/token-verifier";
+import type { UserContact } from "../identity/identity.adapter";
 import { BetaPeopleService } from "./beta-people.service";
 import { hashInviteToken, newInviteToken } from "./invite-token";
 
@@ -65,9 +66,11 @@ export class BetaInvitesService {
     @Optional() private readonly people?: BetaPeopleService,
   ) {}
 
-  private async contactsFor(userIds: Array<string | null>) {
+  private async contactsFor(userIds: Array<string | null>): Promise<Map<string, UserContact>> {
     const ids = userIds.filter((id): id is string => !!id);
-    return this.people && ids.length > 0 ? this.people.contactsFor(ids) : new Map();
+    return this.people && ids.length > 0
+      ? this.people.contactsFor(ids)
+      : new Map<string, UserContact>();
   }
 
   /**

@@ -111,7 +111,12 @@ export const evenTicks = (
  * A y axis from £0: the chart stacks two filled areas, and an axis starting near the data would
  * make the growth look larger than it is.
  */
-export const zeroBasedAxis = (max: number): { domain: [number, number]; ticks: Array<number> } => {
+export interface ZeroBasedAxis {
+  domain: [number, number];
+  ticks: Array<number>;
+}
+
+export const zeroBasedAxis = (max: number): ZeroBasedAxis => {
   const top = Number.isFinite(max) && max > 0 ? max : 1;
   let step = niceStep(top / 4);
   while (Math.ceil(top / step) + 1 > MAX_Y_TICKS) {

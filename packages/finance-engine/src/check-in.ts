@@ -345,6 +345,12 @@ export function buildCheckInRows(
     });
 }
 
+interface BuiltSnapshotPayload {
+  payload: SnapshotPayload;
+  saved: number;
+  skipped: number;
+}
+
 /**
  * The `PUT /snapshots/:month` body for the list form. Connected accounts are left to the bank
  * sync; an empty field is skipped (a partial save). Liabilities are sent as the amount owed: the
@@ -355,7 +361,7 @@ export function buildSnapshotPayload(
   rows: ReadonlyArray<CheckInRow>,
   values: Readonly<Record<string, number | null | undefined>>,
   options: { isCurrentMonth: boolean },
-): { payload: SnapshotPayload; saved: number; skipped: number } {
+): BuiltSnapshotPayload {
   const manual = rows.filter((r) => !r.isConnected);
   const out: SnapshotPayload["values"] = [];
   for (const r of manual) {

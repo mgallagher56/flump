@@ -61,11 +61,13 @@ export const accountOption = (name: string | null | undefined, balance: number) 
   `${name ?? MORTGAGE.accountFallback} (${pounds(balance)})`;
 
 /** Web's three empty wordings: buy to let, nothing on record, or a mortgage with no account. */
-export function emptyWords(kind: "btl" | "none" | "noAccount"): {
+type EmptyWords = {
   title: string;
   description: string;
   action: string;
-} {
+};
+
+export function emptyWords(kind: "btl" | "none" | "noAccount"): EmptyWords {
   if (kind === "btl") {
     return {
       title: "No buy to let mortgage added",
@@ -168,13 +170,9 @@ export function savedLine(lastUpdated: MortgageLastUpdated | null): string {
     return DETAILS.saved;
   }
   // A day is read in London, then written from its own date in UTC so it never shifts.
-  const [year, month, day] =
+  const [year = Number.NaN, month = Number.NaN, day = Number.NaN] =
     lastUpdated.kind === "day"
-      ? (getUkCalendarDate(new Date(lastUpdated.iso)).split("-").map(Number) as [
-          number,
-          number,
-          number,
-        ])
+      ? getUkCalendarDate(new Date(lastUpdated.iso)).split("-").map(Number)
       : [lastUpdated.year, lastUpdated.month, 1];
   const options: Intl.DateTimeFormatOptions =
     lastUpdated.kind === "day"

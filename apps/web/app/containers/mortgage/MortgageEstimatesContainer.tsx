@@ -37,6 +37,7 @@ import {
 import type { StampDutyFromEstimate } from "~/features/mortgage/components/StampDutyEstimate";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
+import { optionValue } from "~/utils/optionValue";
 import {
   pageRoot,
   savedSection,
@@ -380,7 +381,12 @@ const MortgageEstimatesContainer: FC = () => {
           }}
           size="sm"
           value={activeTool}
-          onValueChange={(value) => setActiveTool(value as EstimateTool)}
+          onValueChange={(value) => {
+            const tool = optionValue(ESTIMATE_TABS, value);
+            if (tool) {
+              setActiveTool(tool);
+            }
+          }}
         />
 
         <StampDutyEstimate

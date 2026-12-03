@@ -7,8 +7,9 @@
  *   bun scripts/backend-laws/check-explicit-any.ts --write-baseline
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { readCountBaseline } from "../lib/count-baseline";
 import { COUNTED_ROOTS, compareAnyCounts, countExplicitAny } from "../lib/explicit-any";
 import { RATCHET_ENV } from "../lib/lint-ratchet";
 
@@ -43,9 +44,7 @@ if (process.argv.includes("--write-baseline")) {
   process.exit(0);
 }
 
-const baseline: Record<string, number> = existsSync(baselinePath)
-  ? JSON.parse(readFileSync(baselinePath, "utf8"))
-  : {};
+const baseline = readCountBaseline(baselinePath);
 const { increases, decreases } = compareAnyCounts(counts, baseline);
 for (const line of increases) {
   console.error(`FAIL ${line} (use a real type, \`unknown\` or a zod-inferred type)`);

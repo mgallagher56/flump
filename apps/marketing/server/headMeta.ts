@@ -9,7 +9,9 @@ const HOISTED_RUN = /^(?:<(?:title|meta|link)\b[^>]*?(?:\/>|>[^<]*<\/title>))+/;
  * leading run of the app HTML. Splits that run off so it can be emitted in <head>; React 19
  * hoistables hydrate against document.head.
  */
-export function splitHoistables(appHtml: string): { hoisted: string; rest: string } {
+type SplitHtml = { hoisted: string; rest: string };
+
+export function splitHoistables(appHtml: string): SplitHtml {
   const match = HOISTED_RUN.exec(appHtml);
   if (!match) {
     return { hoisted: "", rest: appHtml };

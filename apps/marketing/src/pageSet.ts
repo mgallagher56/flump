@@ -42,7 +42,8 @@ const EVERY_PAGE: Record<PageName, true> = {
   AccessibilityPage: true,
   NotFoundPage: true,
 };
-export const PAGE_NAMES = Object.keys(EVERY_PAGE) as Array<PageName>;
+const isPageName = (name: string): name is PageName => Object.hasOwn(EVERY_PAGE, name);
+export const PAGE_NAMES = Object.keys(EVERY_PAGE).filter(isPageName);
 
 /** Each page's module, relative to the app root: the key Vite's build manifest uses. */
 export const pageSource = (name: PageName) => `src/pages/${name}/index.ts`;
