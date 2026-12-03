@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vitest";
 import type { CheckInSummary as Summary } from "../../checkInModel";
 import { CheckInSummary } from "./CheckInSummary";
 
@@ -23,7 +23,7 @@ const setup = (summary: Partial<Summary> = {}) => {
       onDone={onDone}
       summary={{
         changed: changes(2),
-        netWorth: 231_400,
+        netWorth: 231400,
         change: 1250,
         previousMonth: "2026-10",
         ...summary,
@@ -36,9 +36,22 @@ const setup = (summary: Partial<Summary> = {}) => {
 describe("CheckInSummary", () => {
   it("states it is saved, what changed and net worth against last month", () => {
     setup();
-    expect(screen.getByTestId("checkin-summary-scene").getAttribute("data-scene")).toBe(
-      "check-in-done",
+    const scene = screen.getByTestId("checkin-summary-scene");
+    expect(scene.getAttribute("data-scene")).toBe("check-in-done");
+    expect(scene.getAttribute("data-variant")).toBe("document");
+    const orbs = Array.from(
+      (scene.parentElement as HTMLElement).querySelectorAll("[data-orb-emphasis]"),
     );
+    expect(
+      orbs.map((o) => [
+        o.getAttribute("data-orb-tone"),
+        o.getAttribute("data-orb-emphasis"),
+        o.getAttribute("aria-hidden"),
+      ]),
+    ).toEqual([
+      ["sky", "quiet", "true"],
+      ["violet", "quiet", "true"],
+    ]);
     expect(screen.getByRole("heading", { name: "November is checked in." })).toBeDefined();
     expect(screen.getByRole("heading", { name: "What changed" })).toBeDefined();
     expect(screen.getByText("Account 1")).toBeDefined();
@@ -53,16 +66,15 @@ describe("CheckInSummary", () => {
     expect(screen.getByText("£1,001")).toBeDefined();
   });
 
-  it("makes net worth the summary's largest figure, without verdict words", () => {
+  it("makes net worth the summary's largest figure on a mint card, without verdict words", () => {
     setup();
     const block = screen.getByTestId("checkin-net-worth");
     expect(block.textContent).toBe("Net worth£231,400Up £1,250 on October 2026.");
+    expect(block.className).toContain("bg_surface.hero");
     const figure = screen.getByText("£231,400");
-    expect(figure.className).toContain("textStyle_numeric.lg");
+    expect(figure.className).toContain("textStyle_numeric.kpi");
     for (const el of document.querySelectorAll('[class*="textStyle_numeric"]')) {
-      if (el !== figure) {
-        expect(el.className).not.toContain("numeric.lg");
-      }
+      if (el !== figure) expect(el.className).not.toContain("numeric.kpi");
     }
   });
 
@@ -89,10 +101,15 @@ describe("CheckInSummary", () => {
     expect(screen.getByText("£231,400")).toBeDefined();
   });
 
-  it("closes with Done and goes back with Change a balance", async () => {
+  it("closes with Done and goes back with Change a balance on one row", async () => {
     const { onDone, onChangeBalance } = setup();
-    await userEvent.click(screen.getByRole("button", { name: "Done" }));
-    await userEvent.click(screen.getByRole("button", { name: "Change a balance" }));
+    const done = screen.getByRole("button", { name: "Done" });
+    const change = screen.getByRole("button", { name: "Change a balance" });
+    const actionsRow = done.parentElement as HTMLElement;
+    expect(actionsRow.className).toContain("flex-d_row");
+    expect(actionsRow.className).toContain("jc_space-between");
+    await userEvent.click(done);
+    await userEvent.click(change);
     expect(onDone).toHaveBeenCalled();
     expect(onChangeBalance).toHaveBeenCalled();
   });
@@ -106,9 +123,11 @@ describe("CheckInSummary", () => {
     expect(screen.getAllByText(/£1,250/)).toHaveLength(2);
   });
 
-  it("shows Month in brief with identical neutral wording whichever way figures moved (N4)", () => {
+  it("shows Month in brief on a paper slip with identical neutral wording whichever way figures moved (N4)", () => {
     setup({ change: 1150, debtsChange: -320, accountsAdded: 1 });
     const brief = screen.getByTestId("checkin-month-in-brief");
+    expect(brief.className).toContain("bg_material.paper.fill");
+    expect(brief.className).toContain("bd-c_material.paper.edge");
     expect(brief.textContent).toBe(
       "November in briefNet worth changed by +£1,150. Debts changed by −£320. One account added.",
     );

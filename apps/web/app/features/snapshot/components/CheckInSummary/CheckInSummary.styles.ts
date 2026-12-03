@@ -5,17 +5,52 @@ export const summaryRoot = cva({
 });
 
 export const summaryScene = cva({
-  base: { display: "flex", justifyContent: "center" },
+  base: {
+    position: "relative",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    width: "100%",
+    maxWidth: "360px",
+    marginInline: "auto",
+    py: "1",
+  },
+});
+
+export const summaryOrbLeft = cva({
+  base: {
+    position: "absolute",
+    left: "2",
+    top: "2",
+    pointerEvents: "none",
+  },
+});
+
+export const summaryOrbRight = cva({
+  base: {
+    position: "absolute",
+    right: "3",
+    bottom: "2",
+    pointerEvents: "none",
+  },
 });
 
 export const summaryHeading = cva({
   base: {
     margin: 0,
+    textAlign: "center",
     // Focus moves here by script for screen readers; a heading is not a control, so no ring.
     _focus: { outline: "none" },
     _focusVisible: { outline: "none" },
-    textStyle: "heading.sm",
+    textStyle: "heading.xl",
     color: "text.primary",
+  },
+});
+
+export const changesSection = cva({
+  base: {
+    width: "100%",
+    textAlign: "left",
   },
 });
 
@@ -59,7 +94,25 @@ export const changeFigure = cva({
 
 /** Net worth: the label, the summary's largest figure, then the change against last month. */
 export const netWorthBlock = cva({
-  base: { display: "flex", flexDirection: "column", gap: "0.5", minWidth: 0 },
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    textAlign: "center",
+    gap: "1",
+    minWidth: 0,
+    padding: "5",
+    borderRadius: "xl",
+    bg: "surface.hero",
+    _dark: { bg: "surface.overlay" },
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: "primary.border",
+    _highContrast: {
+      bg: "Canvas",
+      borderColor: "CanvasText",
+    },
+  },
 });
 
 export const netWorthLabel = cva({
@@ -69,8 +122,19 @@ export const netWorthLabel = cva({
 export const netWorthFigure = cva({
   base: {
     margin: 0,
-    textStyle: "numeric.lg",
+    textStyle: "numeric.kpi",
+    fontFamily: "heading",
+    fontWeight: "bold",
     color: "text.primary",
+    fontVariantNumeric: "tabular-nums",
+  },
+});
+
+export const netWorthChange = cva({
+  base: {
+    margin: 0,
+    textStyle: "body.sm",
+    color: "text.secondary",
     fontVariantNumeric: "tabular-nums",
   },
 });
@@ -89,19 +153,27 @@ export const briefBlock = cva({
     display: "flex",
     flexDirection: "column",
     gap: "1",
-    padding: "3",
-    borderRadius: "md",
-    backgroundColor: "surface.subtle",
+    padding: "4",
+    borderRadius: "lg",
+    bg: "material.paper.fill",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: "material.paper.edge",
+    _highContrast: {
+      bg: "Canvas",
+      borderColor: "CanvasText",
+    },
   },
 });
 
 export const summaryActions = cva({
   base: {
     display: "flex",
-    flexDirection: { base: "column-reverse", sm: "row" },
-    alignItems: { base: "stretch", sm: "center" },
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
     justifyContent: "space-between",
-    gap: "2",
-    "& > button": { minHeight: "6" },
+    gap: "3",
+    "& > button": { minHeight: "11" },
   },
 });
