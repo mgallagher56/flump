@@ -12,12 +12,11 @@ export const row = cva({
     paddingX: "4",
     paddingY: "2.5",
     minWidth: 0,
+    // Keep surface.card here: CheckInRow omits data-surface="default" so Midnight does not lift it.
     backgroundColor: "surface.card",
-    borderRadius: "card",
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: "border",
-    boxShadow: "card",
     _motionSafe: {
       transitionProperty: "border-color, box-shadow",
       transitionDuration: "fast",
