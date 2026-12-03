@@ -229,6 +229,36 @@ describe("CheckInStep", () => {
       expect(JSON.stringify(raw["&[data-variant='outline']"])).toContain('"borderRadius":"lg"');
     });
 
+    it("lifts a hovered Update or No change 2px as the prototype does, by transform, only while motion is allowed", async () => {
+      const user = userEvent.setup();
+      render(<Harness accountId={everyday} onAnswer={vi.fn()} />);
+      const same = screen.getByTestId(`checkin-same-${everyday}`);
+      await user.hover(same);
+      // The lift is Button's own: a 2px translate under the device's motion-allowed condition,
+      // so it never moves the layout and the system's reduced motion stops it.
+      expect(same.className.split(" ")).toContain("motionSafe:hover:trf_translateY(-2px)");
+      // Flump's own Pause motion (useMotionPreference, data-motion on <html>) stops it too, for
+      // every check-in button.
+      for (const emphasis of ["update", "secondary"] as const) {
+        for (const isDisabled of [false, true]) {
+          const raw = checkInButton.raw({ emphasis, isDisabled }) as Record<string, unknown>;
+          expect(raw["html[data-motion=reduce] &"], `${emphasis} ${isDisabled}`).toEqual({
+            transform: "none",
+          });
+        }
+      }
+    });
+
+    it("keeps a disabled Update still on hover: no lift, no press", () => {
+      const css = checkInButton.raw({ emphasis: "update", isDisabled: true }) as Record<
+        string,
+        unknown
+      >;
+      const disabledKey = Object.keys(css).find((k) => k.includes(":disabled:hover"));
+      expect(disabledKey).toContain(":disabled:active");
+      expect(css[disabledKey ?? ""]).toMatchObject({ transform: "none", boxShadow: "none" });
+    });
+
     it("draws an enabled Update bold, as the prototype does", () => {
       expect(update).toContain('"fontWeight":"bold"');
     });
