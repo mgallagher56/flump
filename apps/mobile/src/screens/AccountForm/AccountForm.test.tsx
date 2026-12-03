@@ -536,6 +536,9 @@ describe("AccountForm: edit and delete", () => {
   it("an account that is not in the list says so with Back to accounts", async () => {
     const props = await form(fakeApi(routes(household())), { kind: "edit", id: ID });
     expect(screen.getByText("We cannot find that account.")).toBeOnTheScreen();
+    // The account page's not-found card, its one way back outlined.
+    expect(screen.getByTestId("account-form-not-found-card")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Back to accounts" })).toBeOnTheScreen();
     await press("account-form-back");
     expect(props.onBackToAccounts).toHaveBeenCalledTimes(1);
   });
