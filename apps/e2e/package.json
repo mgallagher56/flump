@@ -17,7 +17,7 @@
     "capture:marketing": "bun scripts/capture-marketing-pages.ts",
     "lint": "vp check .",
     "format": "vp fmt .",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsrs --noEmit"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

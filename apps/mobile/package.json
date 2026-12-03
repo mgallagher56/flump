@@ -9,7 +9,7 @@
     "android": "expo run:android",
     "lint": "vp check .",
     "typegen": "expo customize tsconfig.json",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsrs --noEmit",
     "test": "jest",
     "export": "expo export --platform ios --platform android --output-dir dist --source-maps --clear",
     "check:bundle": "bun ../../scripts/check-mobile-bundle.ts dist",
