@@ -156,7 +156,7 @@ export function selectSafeToSpend(
       figureLabel: "safe to spend",
       // No subtraction is written: the engine floors the figure at £0, so the sentence says the
       // commitments are more than money in and that safe to spend stops at £0 (F4).
-      sentence: `Essential bills, debt and savings of ${formatWorkingPounds(totalCommitments, { showPence: floorShowsPence })} are more than money in of ${formatWorkingPounds(incomeMonthly, { showPence: floorShowsPence })}, so safe to spend stops at £0 a month before flexible spending.`,
+      sentence: `Essential bills, debt and savings of ${formatWorkingPounds(totalCommitments, { showPence: floorShowsPence })} are more than money in of ${formatWorkingPounds(incomeMonthly, { showPence: floorShowsPence })}, so safe to spend stops at £0 a month.`,
       total: 0,
       notes: deductionNotes.length > 0 ? deductionNotes : undefined,
     };
