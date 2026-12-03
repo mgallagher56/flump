@@ -40,10 +40,10 @@ export const navDrawerPanel = cva({
     display: "flex",
     flexDirection: "column",
     justifyContent: "space-between",
-    padding: "20px 16px",
+    padding: "20px 14px",
     // Clear the notch and the home indicator on a phone held sideways (phone audit P15).
     paddingTop: "max(20px, env(safe-area-inset-top))",
-    paddingRight: "max(16px, env(safe-area-inset-right))",
+    paddingRight: "max(14px, env(safe-area-inset-right))",
     paddingBottom: "max(20px, env(safe-area-inset-bottom))",
     overscrollBehavior: "contain",
     boxShadow: "overlay",
@@ -86,14 +86,25 @@ const navDrawerInteractive = {
 
 export const navDrawerClose = cva({
   base: {
-    ...navDrawerInteractive,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
     width: "44px",
     height: "44px",
     borderRadius: "lg",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: "primary.border",
+    backgroundColor: "primary.subtle",
+    color: "primary",
     cursor: "pointer",
+    _motionSafe: {
+      transitionProperty: "border-color, background-color, color",
+      transitionDuration: "fast",
+      transitionTimingFunction: "standard",
+    },
+    _hover: { borderColor: "primary", color: "primary" },
+    _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
   },
 });
 
@@ -104,10 +115,10 @@ export const navDrawerBody = cva({
 export const navDrawerFooter = cva({
   base: {
     marginTop: "6",
-    paddingTop: "4",
+    paddingTop: "3",
     borderTopWidth: "1px",
     borderTopStyle: "solid",
-    borderTopColor: "border.subtle",
+    borderTopColor: "border",
     display: "flex",
     flexDirection: "column",
     gap: "3",

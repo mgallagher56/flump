@@ -42,7 +42,7 @@ export const footerGridLink = cva({
     borderColor: "border",
     bg: "surface.canvas",
     textStyle: "body.sm",
-    fontWeight: "semibold",
+    fontWeight: "bold",
     color: "text.primary",
     textDecoration: "none",
     _focusVisible: {
@@ -62,7 +62,7 @@ export const footerGridLink = cva({
 
 /** The sign-out form sits apart at the drawer's foot, below the footer set. */
 export const signOutForm = cva({
-  base: { display: "flex", width: "100%", margin: "0", marginTop: "1" },
+  base: { display: "flex", width: "100%", margin: "0", marginTop: "2" },
 });
 
 /** Sign out: a quiet full-width row with its stamp, 48px tall as before, never drawn as current. */
@@ -78,8 +78,8 @@ export const signOutButton = cva({
     borderRadius: "lg",
     bg: "transparent",
     borderWidth: 0,
-    textStyle: "body.sm",
-    fontWeight: "semibold",
+    textStyle: "body.md",
+    fontWeight: "bold",
     color: "text.primary",
     cursor: "pointer",
     _focusVisible: {
