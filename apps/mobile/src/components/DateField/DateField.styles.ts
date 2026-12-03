@@ -1,9 +1,10 @@
 import { StyleSheet } from "react-native";
+import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
 import type { Theme } from "../../theme/ThemeProvider";
 import { textStyle } from "../../theme/textStyle";
 import { scaledTextStyle } from "../Text/Text.styles";
 
-const BORDER = 1.5;
+const BORDER = CONTROL_BORDER_WIDTH;
 /** A tabular digit's width as a share of the font size, with a little room to spare. */
 const DIGIT_WIDTH = 0.7;
 

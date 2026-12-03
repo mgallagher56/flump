@@ -1,9 +1,10 @@
 import { StyleSheet } from "react-native";
+import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
 import type { Theme } from "../../theme/ThemeProvider";
 import { scaledTextStyle } from "../Text/Text.styles";
 
 /** The box's edge. The text input runs over it, so the input itself is the full 48 high. */
-const INPUT_BORDER = 1.5;
+const INPUT_BORDER = CONTROL_BORDER_WIDTH;
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
