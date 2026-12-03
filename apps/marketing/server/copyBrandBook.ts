@@ -26,5 +26,6 @@ export function copyBrandBook(src: string, dest: string): void {
 
 if (import.meta.main) {
   copyBrandBook(BRAND_BOOK_SOURCE, BRAND_BOOK_BUILD_DIR);
+  // oxlint-disable-next-line eslint/no-console -- CLI entry point: reports what it copied.
   console.log(`Brand book copied to ${path.relative(process.cwd(), BRAND_BOOK_BUILD_DIR)}`);
 }

@@ -90,7 +90,9 @@ const load = async () =>
     /* @vite-ignore */ fileURLToPath(new URL("copy/mortgage.ts", MOBILE_SRC))
   )) as MobileMortgage;
 
-const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+// JSX text may escape an apostrophe as &apos; (react/no-unescaped-entities); it renders the same.
+const source = (path: string) =>
+  readFileSync(new URL(path, import.meta.url), "utf8").replaceAll("&apos;", "'");
 const container = source("../../containers/mortgage/MortgageContainer.tsx");
 const alerts = source("./components/MortgageAlerts/MortgageAlerts.tsx");
 const summary = source("./components/MortgageSummary/MortgageSummary.tsx");

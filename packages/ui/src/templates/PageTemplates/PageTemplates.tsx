@@ -880,7 +880,7 @@ export const ErrorTemplate: FC = () => (
 /* Page building blocks (E16 P12, P13). These are exported for app pages, unlike the templates.  */
 /* -------------------------------------------------------------------------------------------- */
 
-export interface PageBodyProps extends HTMLAttributes<HTMLDivElement> {}
+export type PageBodyProps = HTMLAttributes<HTMLDivElement>;
 
 /**
  * The one page wrapper (plan P13): content at most 1200px wide (`sizes.page.max`), gutters of 16px
@@ -937,6 +937,7 @@ export const PageSkeleton: FC<PageSkeletonProps> = ({
   return (
     <>
       {/* A persistent live region: mounted empty, so the label is announced when it appears. */}
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree. */}
       <VisuallyHidden data-testid="page-skeleton-status" id="page-skeleton-status" role="status">
         {visible ? label : ""}
       </VisuallyHidden>

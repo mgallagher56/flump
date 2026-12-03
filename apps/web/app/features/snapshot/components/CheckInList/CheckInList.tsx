@@ -24,7 +24,6 @@ export const CheckInList: FC<CheckInListProps> = ({ checkIn }) => {
 
   // On open, the first open row's field takes the focus (the sheet keeps focus already inside it).
   // With every row done ("Change a balance" from the summary), the first row's Change button does.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the list opens
   useEffect(() => {
     const first = steps.find((s) => !checkIn.isDone(s.accountId));
     if (first) {

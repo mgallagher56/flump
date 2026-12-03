@@ -15,24 +15,22 @@ const webRequire = createRequire(resolve(REPO_ROOT, "apps/web/package.json"));
 const uiRequire = createRequire(resolve(REPO_ROOT, "packages/ui/package.json"));
 
 /** The slice of React and react-dom this build uses, typed locally so the root workspace needs no React dependency. */
-type ReactElementLike = unknown;
-type LucideIcon = unknown;
 interface ReactLike {
   createElement(
     type: unknown,
     props?: Record<string, unknown> | null,
     ...children: Array<unknown>
-  ): ReactElementLike;
+  ): unknown;
 }
 const React = webRequire("react") as ReactLike;
 const { renderToStaticMarkup } = webRequire("react-dom/server") as {
-  renderToStaticMarkup(element: ReactElementLike): string;
+  renderToStaticMarkup(element: unknown): string;
 };
-const lucide = uiRequire("lucide-react") as Record<string, LucideIcon>;
+const lucide = uiRequire("lucide-react") as Record<string, unknown>;
 
 let cachedUiCss: string | null = null;
 
-function renderStaticClean(element: ReactElementLike): string {
+function renderStaticClean(element: unknown): string {
   return renderToStaticMarkup(element).replaceAll(' xmlns="http://www.w3.org/2000/svg"', "");
 }
 

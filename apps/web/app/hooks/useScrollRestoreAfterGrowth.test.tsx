@@ -153,10 +153,10 @@ describe("useScrollRestoreAfterGrowth", () => {
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    const inputTypes = ["wheel", "touchstart", "pointerdown", "keydown"];
+    const inputTypes = new Set(["wheel", "touchstart", "pointerdown", "keydown"]);
     const ours = added.mock.calls.filter(
       ([type, , options]) =>
-        inputTypes.includes(type as string) && (options as AddEventListenerOptions)?.capture,
+        inputTypes.has(type as string) && (options as AddEventListenerOptions)?.capture,
     );
     expect(ours.length).toBeGreaterThanOrEqual(4);
     for (const [type, listener] of ours) {

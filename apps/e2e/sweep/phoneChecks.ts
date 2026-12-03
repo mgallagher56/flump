@@ -482,7 +482,7 @@ export function readHoverOnly(page: Page): Promise<Array<string>> {
         }
       }
     };
-    for (const sheet of [...document.styleSheets]) {
+    for (const sheet of document.styleSheets) {
       try {
         walk(sheet.cssRules);
       } catch {

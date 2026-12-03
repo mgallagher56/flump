@@ -369,7 +369,7 @@ const StampSheetPage = () => (
       <h1 className={css({ textStyle: "heading.xl" })}>Stamp icons</h1>
       <p className={css({ textStyle: "body.lg", color: "text.secondary" })}>
         Every icon the app uses, 73 in all, as a stamp: a paper seal with a pressed ring. The glyph
-        is pressed in, in its area's colour, and debt is apricot, never rose. Direction glyphs
+        is pressed in, in its area&apos;s colour, and debt is apricot, never rose. Direction glyphs
         inside controls (chevrons, arrows, close, tick, external link and minus) stay plain lines.
       </p>
     </header>

@@ -54,7 +54,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
             <LeaveHouseholdSection
               error={errorOf(leaveFetcher.data, leaveFetcher.state === "idle")}
               pending={leaveFetcher.state !== "idle"}
-              onConfirm={() => submit(leaveFetcher, { intent: HOUSEHOLD_INTENT.leave })}
+              onConfirm={() => void submit(leaveFetcher, { intent: HOUSEHOLD_INTENT.leave })}
             />
           </Card>
         </PageSection>
@@ -63,7 +63,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
           pending={shareFetcher.state !== "idle"}
           sharesJointSummary={sharesJointSummary}
           onChange={(next) =>
-            submit(shareFetcher, {
+            void submit(shareFetcher, {
               intent: HOUSEHOLD_INTENT.sharing,
               sharesJointSummary: String(next),
             })
@@ -100,11 +100,11 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
               ? "cancel"
               : "create"
         }
-        onCancel={() => submit(linkFetcher, { intent: HOUSEHOLD_INTENT.cancelLink })}
-        onCreate={() => submit(linkFetcher, { intent: HOUSEHOLD_INTENT.createLink })}
+        onCancel={() => void submit(linkFetcher, { intent: HOUSEHOLD_INTENT.cancelLink })}
+        onCreate={() => void submit(linkFetcher, { intent: HOUSEHOLD_INTENT.createLink })}
       />
       <p className={householdStatus()}>
-        To join someone else's household, open the link they gave you.
+        To join someone else&apos;s household, open the link they gave you.
       </p>
       <SharingHelpLine />
     </div>

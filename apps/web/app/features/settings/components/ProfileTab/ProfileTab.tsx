@@ -102,8 +102,11 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
 
   let navigate: (to: string) => void;
   try {
-    // biome-ignore lint/correctness/useHookAtTopLevel: fallback when rendered outside Router in unit tests
-    navigate = useNavigate();
+    // oxlint-disable-next-line react-hooks/rules-of-hooks -- fallback when rendered outside Router in unit tests
+    const routerNavigate = useNavigate();
+    navigate = (to: string) => {
+      void routerNavigate(to);
+    };
   } catch {
     navigate = (to: string) => {
       if (typeof window !== "undefined") {
@@ -313,7 +316,7 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
                   data-testid="profile-picture-input"
                   id="profile-picture-input"
                   type="file"
-                  onChange={handleImageUpload}
+                  onChange={(e) => void handleImageUpload(e)}
                 />
                 <Button
                   data-testid="upload-picture-button"
@@ -335,7 +338,7 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
                     size="sm"
                     type="button"
                     variant="dangerSubtle"
-                    onClick={handleRemoveImage}
+                    onClick={() => void handleRemoveImage()}
                   >
                     <Icon icon={Trash2} size="sm" stamp="small" />
                     Delete picture
@@ -509,7 +512,7 @@ export const ProfileTab: FC<ProfileTabProps> = ({ profile, user, netWorthChoices
             hint="Income and expense records by tax year, for self-employed or rental income. Adds a tax page to your menu and dashboard."
             id="self-assessment-module-toggle"
             label="Self Assessment"
-            onChange={(e) => handleToggleSelfAssessment(e.target.checked)}
+            onChange={(e) => void handleToggleSelfAssessment(e.target.checked)}
           />
           <Switch
             checked={form.partnerMode}

@@ -69,11 +69,12 @@ export const DataExportSection: FC<DataExportSectionProps> = ({ download = defau
             type="button"
             variant="outline"
             pending={state === "pending"}
-            onClick={handleDownload}
+            onClick={() => void handleDownload()}
           >
             {state === "pending" ? "Preparing your file" : "Download your data"}
           </Button>
           {/* The status region stays mounted so the success message is announced; errors are alerts. */}
+          {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree. */}
           <div role="status">
             {message && !isError ? (
               <p className={statusText({ tone: "positive" })}>{message}</p>

@@ -39,11 +39,11 @@ const PAGE_KEYS: ReadonlyArray<PageKey> = [
 ];
 
 /** Off until switched on in Profile (web's `OPT_IN_PAGE_KEYS`): Self Assessment. */
-const OPT_IN_PAGE_KEYS: ReadonlyArray<PageKey> = ["tax"];
+const OPT_IN_PAGE_KEYS: ReadonlySet<PageKey> = new Set<PageKey>(["tax"]);
 
 /** What a person with nothing stored has on (web's `DEFAULT_ENABLED_PAGES`). */
 const DEFAULT_ENABLED_PAGES: ReadonlyArray<PageKey> = PAGE_KEYS.filter(
-  (key) => !(key in FOLLOWING_PAGE_KEYS) && !OPT_IN_PAGE_KEYS.includes(key),
+  (key) => !(key in FOLLOWING_PAGE_KEYS) && !OPT_IN_PAGE_KEYS.has(key),
 );
 
 const isPageKey = (key: string): key is PageKey =>

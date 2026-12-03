@@ -29,10 +29,10 @@ const RATE_FIELD =
   /\b(?:mainRate|upperRate|primaryThreshold|upperEarningsLimit|lowerProfitsLimit|upperProfitsLimit|basicRateBandWidth|additionalRateThreshold)\b|\.(?:basicRate|higherRate|additionalRate)\b|\bscotland\.bands\b|\b(?:12_?570|37_?700|50_?270|125_?140)\b/g;
 
 /** The rules: the tables and the functions that apply them. No ceiling. */
-const RULES_FILES: ReadonlyArray<string> = [
+const RULES_FILES: ReadonlySet<string> = new Set([
   "packages/finance-engine/src/tax-rules.ts",
   "packages/finance-engine/src/uk-tax-year.ts",
-];
+]);
 
 /**
  * Files that read a rate or threshold without being a second calculator, each with the most
@@ -90,7 +90,7 @@ export function checkFile(file: string, source: string): Array<OneTaxEngineViola
       });
     }
   }
-  if (RULES_FILES.includes(file)) {
+  if (RULES_FILES.has(file)) {
     return violations;
   }
   const reads = code.match(RATE_FIELD)?.length ?? 0;

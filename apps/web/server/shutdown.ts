@@ -32,6 +32,7 @@ export function installShutdown(
   {
     forceExitMs = FORCE_EXIT_MS,
     exit = process.exit,
+    // oxlint-disable-next-line eslint/no-console -- default sink: shutdown lines are the server's log.
     log = console.log,
     listen = true,
   }: ShutdownOptions = {},

@@ -697,6 +697,7 @@ describe("UserProfileService (Deep Module)", () => {
 
   it("sends the reset to the caller's own email, never a supplied one", async () => {
     identityAdapter.emails.set("user-123", "me@example.com");
+    // oxlint-disable-next-line quality/no-reflect-apply -- passes an email the signature does not take, to prove it is ignored.
     const res = await Reflect.apply(service.sendPasswordReset, service, ["user-123", "victim@x"]);
 
     expect(res).toEqual({ success: true });

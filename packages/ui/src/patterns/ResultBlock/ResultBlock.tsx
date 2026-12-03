@@ -60,13 +60,13 @@ export const ResultBlock: FC<ResultBlockProps> = ({
   const slots = resultBlock();
   const known = figure !== null && figure !== undefined && figure !== false;
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a labelled group of one figure, not a form fieldset
     <div
       aria-labelledby={labelId}
       className={cx(slots.root, className)}
       data-known={known ? "true" : "false"}
       data-testid={id}
       id={id}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled group of one figure, not a form fieldset
       role="group"
     >
       {hideLabel ? (

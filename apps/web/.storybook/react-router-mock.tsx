@@ -86,7 +86,7 @@ export const useSearchParams = () => {
 export const useRevalidator = () => {
   const inDataRouter = useContext(UNSAFE_DataRouterContext) != null;
   if (inDataRouter) {
-    // biome-ignore lint/correctness/useHookAtTopLevel: branch is stable per mounted instance
+    // oxlint-disable-next-line react-hooks/rules-of-hooks -- branch is stable per mounted instance
     return useRealRevalidator();
   }
   return { revalidate: () => {}, state: "idle" as const };

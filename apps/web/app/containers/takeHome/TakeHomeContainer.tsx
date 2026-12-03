@@ -32,7 +32,9 @@ const TakeHomeContainer: FC = () => {
         profile={profile}
         onApplyIncrease={(monthlyIncrease) =>
           // Router state, not the URL: no money values in links or history entries.
-          navigate("/app/savings#forecast", { state: { payRise: Math.round(monthlyIncrease) } })
+          void navigate("/app/savings#forecast", {
+            state: { payRise: Math.round(monthlyIncrease) },
+          })
         }
       />
     </PageBody>

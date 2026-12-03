@@ -25,8 +25,9 @@ export const PrivacyPage: FC = () => (
   >
     <LegalSection id="who" title="Who is responsible for your data">
       <p>
-        Flump is run by {BUSINESS_DETAILS.legalName.value} ("we", "us"). We decide how and why your
-        personal data is used, which makes us the "controller" under UK data protection law.
+        Flump is run by {BUSINESS_DETAILS.legalName.value} (&quot;we&quot;, &quot;us&quot;). We
+        decide how and why your personal data is used, which makes us the &quot;controller&quot;
+        under UK data protection law.
       </p>
       <ul>
         <li>Address: {BUSINESS_DETAILS.registeredOffice.value}</li>
@@ -42,8 +43,8 @@ export const PrivacyPage: FC = () => (
 
     <LegalSection id="what" title="What we hold and why">
       <p>
-        UK GDPR lets us use personal data only with a lawful reason, called a "lawful basis". Each
-        group below names the one we rely on.
+        UK GDPR lets us use personal data only with a lawful reason, called a &quot;lawful
+        basis&quot;. Each group below names the one we rely on.
       </p>
 
       <h3>Your sign-in</h3>
@@ -82,9 +83,9 @@ export const PrivacyPage: FC = () => (
         You can mark an account, a debt or a budget line as joint. You then set your share of it.
         Flump then counts your share in your figures. We hold that it is joint and your share, as a
         percentage. Flump does not ask who the other person is, and it does not link or invite them.
-        The whole balance of a joint account is held on your account only. If you type someone's
-        name into a name or a note, we hold that as part of your figures. Lawful basis: our contract
-        with you.
+        The whole balance of a joint account is held on your account only. If you type
+        someone&apos;s name into a name or a note, we hold that as part of your figures. Lawful
+        basis: our contract with you.
       </p>
 
       <h3>The AI connection (preview)</h3>
@@ -113,7 +114,7 @@ export const PrivacyPage: FC = () => (
       <h3>Server logs and error reports</h3>
       <p>
         Our servers log each request: the page or action, the time and whether it worked. Our
-        hosting provider's network logs may also record your internet address. When something
+        hosting provider&apos;s network logs may also record your internet address. When something
         breaks, an error report goes to our error reporting provider, Sentry. Reports are set up to
         leave out your figures, your name, your email address, cookies and the contents of requests.
         Lawful basis: our legitimate interest in finding and fixing faults.
@@ -147,8 +148,8 @@ export const PrivacyPage: FC = () => (
     <LegalSection id="clients" title="Details about your clients">
       <p>
         If you use invoicing, you can add details about the people or businesses you work for. On an
-        invoice this is the client's name and, if you add them, their email address and postal
-        address. On a work log entry it is the client's name, if you add it.
+        invoice this is the client&apos;s name and, if you add them, their email address and postal
+        address. On a work log entry it is the client&apos;s name, if you add it.
       </p>
       <p>
         These details are about your clients, not you. You decide what goes in, and we store it for
@@ -163,8 +164,8 @@ export const PrivacyPage: FC = () => (
           work logs.
         </li>
         <li>
-          If you add a paid invoice to your tax records, that record's name includes the client's
-          name. The AI connection can read it only if you include names.
+          If you add a paid invoice to your tax records, that record&apos;s name includes the
+          client&apos;s name. The AI connection can read it only if you include names.
         </li>
         <li>They are in the copy of your data that you can download.</li>
         <li>
@@ -268,7 +269,7 @@ export const PrivacyPage: FC = () => (
           backups are running.
         </li>
         <li>
-          <strong>Server logs and error reports:</strong> for the limited period our providers'
+          <strong>Server logs and error reports:</strong> for the limited period our providers&apos;
           plans keep them.
         </li>
         <li>
@@ -282,16 +283,16 @@ export const PrivacyPage: FC = () => (
       <p>You have these rights over your personal data. Using them costs nothing.</p>
       <ul>
         <li>
-          <strong>Get a copy.</strong> In Flump, open Settings, then "Data and export", then
-          "Download your data". You get one file with the data in your account. Your sign-in details
-          are held by WorkOS and are not in the file, so email us for those.
+          <strong>Get a copy.</strong> In Flump, open Settings, then &quot;Data and export&quot;,
+          then &quot;Download your data&quot;. You get one file with the data in your account. Your
+          sign-in details are held by WorkOS and are not in the file, so email us for those.
         </li>
         <li>
           <strong>Correct it.</strong> Change any figure or detail in Flump, or ask us.
         </li>
         <li>
-          <strong>Delete it.</strong> In Settings, under "Data and export", you can delete your
-          financial data or your whole account.
+          <strong>Delete it.</strong> In Settings, under &quot;Data and export&quot;, you can delete
+          your financial data or your whole account.
         </li>
         <li>
           <strong>Take it elsewhere.</strong> The download is a JSON file that other software can
@@ -312,7 +313,7 @@ export const PrivacyPage: FC = () => (
           records, logs, error reports and invite records.
         </strong>{" "}
         Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as
-        keeping other people's accounts secure.
+        keeping other people&apos;s accounts secure.
       </p>
       <p>
         To use a right that Flump has no button for, email <ContactEmail subject={SUBJECT} />. We
@@ -327,7 +328,7 @@ export const PrivacyPage: FC = () => (
         within 30 days, look into it and tell you the outcome without undue delay.
       </p>
       <p>
-        You can also complain to the UK's data protection regulator, the ICO, at any time:{" "}
+        You can also complain to the UK&apos;s data protection regulator, the ICO, at any time:{" "}
         <ExternalLink href="https://ico.org.uk/make-a-complaint/">
           ico.org.uk/make-a-complaint
         </ExternalLink>

@@ -156,7 +156,7 @@ async function cmdCi(args: Array<string>): Promise<void> {
         if (!LOG_JOBS.test(job.name) || job.conclusion === "skipped") {
           continue;
         }
-        let log = "";
+        let log: string;
         try {
           log = await gh(["run", "view", String(r.databaseId), "--log", "--job", String(job.id)]);
         } catch {

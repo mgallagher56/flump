@@ -176,7 +176,7 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
       Object.entries(payload).filter((entry): entry is [string, string] => entry[1] !== undefined),
     );
     saveOutcome.begin();
-    fetcher.submit(formData, { method: "POST" });
+    void fetcher.submit(formData, { method: "POST" });
   };
 
   const save = (values: TaxRecordDraft) => {
@@ -208,7 +208,10 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
       return;
     }
     deleteOutcome.begin();
-    fetcher.submit({ intent: "delete-transaction", id: recordToDelete.id }, { method: "POST" });
+    void fetcher.submit(
+      { intent: "delete-transaction", id: recordToDelete.id },
+      { method: "POST" },
+    );
   };
 
   const dialogs: ReactElement = (

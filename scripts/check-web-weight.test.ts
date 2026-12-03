@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import {
   BASELINE_FILE,
+  bytes,
   compareWeights,
   inlinedImages,
   loweredBaseline,
@@ -309,6 +310,15 @@ describe("the committed baseline file", () => {
         { firstLoadJsGzip: W1_BUDGET.firstLoadJsGzip + raise, cssGzip: W1_BUDGET.cssGzip },
       ]);
     }
+  });
+});
+
+describe("bytes", () => {
+  it("prints the exact measured bytes, the ceiling and the headroom, so CI and local compare", () => {
+    expect(bytes({ measured: 461_047, ceiling: 461_156 })).toBe(
+      "[461047 bytes, ceiling 461156, headroom 109]",
+    );
+    expect(bytes({ measured: 10, ceiling: 4 })).toBe("[10 bytes, ceiling 4, headroom -6]");
   });
 });
 

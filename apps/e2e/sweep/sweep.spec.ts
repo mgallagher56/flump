@@ -245,13 +245,7 @@ for (const set of SWEEP_SETS) {
     if (unreachable.length > 0) {
       writeFileSync(notes, `${JSON.stringify([...new Set(unreachable)], null, 2)}\n`);
     }
-    // Biome's JSON layout, so the repository's lint passes on the committed output.
-    spawnSync("bunx", [
-      "biome",
-      "format",
-      "--write",
-      metrics,
-      ...(unreachable.length ? [notes] : []),
-    ]);
+    // Oxfmt's JSON layout, so the repository's lint passes on the committed output.
+    spawnSync("bunx", ["vp", "fmt", metrics, ...(unreachable.length ? [notes] : [])]);
   });
 }

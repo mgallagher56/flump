@@ -264,7 +264,7 @@ export function useFinishOnboarding(values: OnboardingValues, summary: Onboardin
       clearOnboardingSeed();
       notify(SAVED_MESSAGE);
       // Anything but a known destination (a click event passed by mistake, say) goes home.
-      navigate(FINISH_PATHS[destination] ?? FINISH_PATHS.dashboard);
+      void navigate(FINISH_PATHS[destination] ?? FINISH_PATHS.dashboard);
     } catch (err) {
       console.error("Error saving onboarding settings:", err);
       fail();

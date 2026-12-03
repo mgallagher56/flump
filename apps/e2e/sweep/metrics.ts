@@ -222,7 +222,7 @@ export function readMetrics(page: Page): Promise<DomMetrics> {
       fonts: [...fonts],
       pageHeight: root.scrollHeight,
       hscroll: root.scrollWidth > root.clientWidth,
-      // biome-ignore lint/performance/useDomNodeTextContent: rendered words are the measure, as in the first audit
+      // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- rendered words are the measure, as in the first audit
       words: (document.body.innerText.match(/\S+/g) ?? []).length,
       heroes: document.querySelectorAll('[data-tone="hero"]').length,
       notices: {

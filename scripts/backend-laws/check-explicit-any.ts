@@ -22,6 +22,10 @@ const run = spawnSync("bunx", ["vp", "lint", "-f", "json", ...COUNTED_ROOTS], {
   // The everyday lint leaves explicit any off outside apps/backend; the ratchet switch counts it.
   env: { ...process.env, [RATCHET_ENV]: "1" },
 });
+if (run.error || run.signal) {
+  console.error(`check-explicit-any: Oxlint did not run (${run.error?.message ?? run.signal})`);
+  process.exit(2);
+}
 let report: unknown;
 try {
   report = JSON.parse(run.stdout);

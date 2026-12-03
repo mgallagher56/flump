@@ -206,9 +206,9 @@ export function parseBankCsvContent(
     }
     const dataRow = idx + 1;
 
-    let date = "";
-    let merchant = "";
-    let amount = 0;
+    let date: string;
+    let merchant: string;
+    let amount: number;
     let rawCategory: string | undefined;
 
     if (format === "monzo") {

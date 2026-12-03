@@ -22,6 +22,7 @@ export function useRootUser(): unknown {
     return rootData?.user ?? null;
   }
   if (rootData) {
+    // oxlint-disable-next-line react/globals -- deliberately remembers the last root user for the error page (P17).
     lastBrowserUser = rootData.user ?? null;
   }
   return rootData ? (rootData.user ?? null) : lastBrowserUser;

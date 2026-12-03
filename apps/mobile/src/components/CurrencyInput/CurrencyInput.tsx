@@ -1,6 +1,6 @@
 import { formatCurrency } from "@flump/format";
 import { useEffect, useMemo, useRef, useState } from "react";
-// Raw React Native inputs are allowed inside src/components (biome.json, apps/mobile override).
+// Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
 import { Platform, TextInput, View } from "react-native";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider";

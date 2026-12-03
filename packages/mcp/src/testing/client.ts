@@ -117,6 +117,6 @@ export function detectDefaultLeaks(output: unknown): Array<number | string> {
   walk(output, values);
   const norm = (v: number | string) =>
     typeof v === "string" ? v.toLowerCase().replaceAll("_", "") : v;
-  const seen = values.map(norm);
-  return KNOWN_DEFAULTS.filter((d) => seen.includes(norm(d)));
+  const seen = new Set(values.map(norm));
+  return KNOWN_DEFAULTS.filter((d) => seen.has(norm(d)));
 }

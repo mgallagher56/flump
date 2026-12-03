@@ -73,6 +73,19 @@ describe("AddCategoryModal", () => {
     expect(input.value).toBe("Pets");
   });
 
+  it("disables a suggestion that is already a category, whatever its case", () => {
+    render(
+      <AddCategoryModal
+        open={true}
+        onClose={vi.fn()}
+        onAddCategory={vi.fn()}
+        existingCategories={["PETS"]}
+      />,
+    );
+    expect((screen.getByText("Pets") as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByText("Holidays") as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("words its suggestions in sentence case with no ampersand (P67)", () => {
     render(<AddCategoryModal open={true} onClose={vi.fn()} onAddCategory={vi.fn()} />);
     expect(screen.getByText("Health and fitness")).toBeDefined();

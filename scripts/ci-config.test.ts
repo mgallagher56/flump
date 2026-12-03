@@ -35,17 +35,17 @@ describe("lint configuration", () => {
   test("root lint script never writes", () => {
     const { scripts } = readJson("package.json");
     expect(scripts.lint).not.toMatch(/--write|--apply/);
-    expect(scripts.lint).toBe("biome ci .");
+    expect(scripts.lint).toBe("vp check");
   });
 
   test("a local fixing script is available", () => {
     const { scripts } = readJson("package.json");
-    expect(scripts["lint:fix"]).toBe("biome check --write .");
+    expect(scripts["lint:fix"]).toBe("bun scripts/lint-fix.ts");
   });
 
-  test("biome excludes release-please changelogs", () => {
-    const biome = readJson("biome.json");
-    expect(biome.files.includes).toContain("!**/CHANGELOG.md");
+  test("the formatter excludes release-please changelogs", () => {
+    const config = readFileSync(resolve(repoRoot, "vite.config.ts"), "utf8");
+    expect(config).toContain('"**/CHANGELOG.md"');
   });
 });
 

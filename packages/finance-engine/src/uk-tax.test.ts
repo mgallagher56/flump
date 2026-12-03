@@ -19,13 +19,17 @@ import {
 } from "./uk-tax-year.js";
 import {
   analyzeTaxTrap,
+  calculate100kTaxTrap,
   calculateEmployerNISavings,
   calculateEwniIncomeTax,
   calculatePersonalAllowance,
+  calculateSalarySacrificeSaving,
   calculateScottishIncomeTax,
   calculateStudentLoanDeduction,
   calculateTaxTrapRelief,
   calculateUkTax,
+  estimateSalarySacrificeTaxSaving,
+  getDisplayMarginalRatePct,
   getTaxYearRemainingDays,
   isInTaxTrapAlertBand,
   STUDENT_LOAN_THRESHOLDS,
@@ -621,13 +625,6 @@ describe("uk-tax module", () => {
     });
   });
 });
-
-import {
-  calculate100kTaxTrap,
-  calculateSalarySacrificeSaving,
-  estimateSalarySacrificeTaxSaving,
-  getDisplayMarginalRatePct,
-} from "./uk-tax.js";
 
 describe("display marginal rate (trap-only NI inclusion)", () => {
   it("keeps the income-tax-only rate outside the trap", () => {

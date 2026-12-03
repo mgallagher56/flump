@@ -382,7 +382,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                   size="sm"
                   type="button"
                   variant="outline"
-                  onClick={() => handleCopyToken(newlyCreatedToken)}
+                  onClick={() => void handleCopyToken(newlyCreatedToken)}
                 >
                   <Icon icon={copiedToken ? Check : Copy} size="sm" stamp="small" />
                   {copiedToken ? "Copied" : "Copy"}
@@ -463,7 +463,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                   pending={generating}
                   size="sm"
                   variant="primary"
-                  onClick={handleCreateToken}
+                  onClick={() => void handleCreateToken()}
                 >
                   Create token
                 </Button>
@@ -490,12 +490,13 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                     size="sm"
                     type="button"
                     variant="outline"
-                    onClick={async () => {
+                    onClick={() => {
                       if (!navigator.clipboard) {
                         return;
                       }
-                      await navigator.clipboard.writeText(serverUrl);
-                      notify("Address copied");
+                      void navigator.clipboard
+                        .writeText(serverUrl)
+                        .then(() => notify("Address copied"));
                     }}
                   >
                     <Icon icon={Copy} size="sm" stamp="small" />
@@ -504,6 +505,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                 </div>
               ) : null}
               {guideUrl ? (
+                // oxlint-disable-next-line react/jsx-no-target-blank -- a link to our own marketing site: noopener blocks window.opener, and the origin referrer stays for its analytics.
                 <a className={setupLink()} href={guideUrl} rel="noopener" target="_blank">
                   AI connections on the Flump website
                   <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
@@ -538,7 +540,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
               id="copy-context-pack-btn"
               size="sm"
               variant="secondary"
-              onClick={() => handleExportContextPack("clipboard")}
+              onClick={() => void handleExportContextPack("clipboard")}
             >
               <Icon icon={exportedSuccess ? Check : Copy} size="sm" stamp="small" />
               {exportedSuccess ? "Copied" : "Copy summary"}
@@ -549,7 +551,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
               id="download-md-btn"
               size="sm"
               variant="outline"
-              onClick={() => handleExportContextPack("markdown")}
+              onClick={() => void handleExportContextPack("markdown")}
             >
               <Icon icon={Download} size="sm" stamp="small" />
               Download as Markdown
@@ -560,7 +562,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
               id="download-json-btn"
               size="sm"
               variant="outline"
-              onClick={() => handleExportContextPack("json")}
+              onClick={() => void handleExportContextPack("json")}
             >
               <Icon icon={Download} size="sm" stamp="small" />
               Download as JSON

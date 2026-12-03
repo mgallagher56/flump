@@ -32,7 +32,7 @@ const NOT_INDEXED_ON_PURPOSE: Record<string, string> = {
     "only read together with user_id, which UQ_idempotency_keys_user_route_key leads",
 };
 
-// biome-ignore lint/complexity/noBannedTypes: TypeORM entity classes are typed as Function
+// oxlint-disable-next-line typescript/no-unsafe-function-type -- TypeORM entity classes are typed as Function
 type EntityClass = Function;
 
 function tableName(entity: EntityClass): string {

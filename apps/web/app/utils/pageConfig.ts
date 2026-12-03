@@ -141,9 +141,9 @@ export function isPageEnabled(
  * Module keys that no longer exist. `forecast` was a dashboard module until the growth forecaster
  * became a tab inside Savings (E16 D5-B); stored profiles may still carry it.
  */
-const RETIRED_PAGE_KEYS: ReadonlyArray<string> = ["forecast"];
+const RETIRED_PAGE_KEYS: ReadonlySet<string> = new Set(["forecast"]);
 
 /** Drops retired module keys from a stored key list. */
 export function stripRetiredKeys<T extends string>(keys: ReadonlyArray<T>): Array<T> {
-  return keys.filter((k) => !RETIRED_PAGE_KEYS.includes(k));
+  return keys.filter((k) => !RETIRED_PAGE_KEYS.has(k));
 }

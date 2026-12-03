@@ -237,7 +237,7 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
     },
     async close() {
       // The last test's /mcp audit write may still run: closing the pool under it fails it.
-      await Promise.all([...pendingAuditWrites]);
+      await Promise.all(pendingAuditWrites);
       await app.close();
       warnSpy.mockRestore();
       for (const key of Object.keys(process.env)) {
@@ -282,7 +282,7 @@ export async function truncateAll(dataSource: DataSource): Promise<void> {
   // A /mcp audit row can still be on its way when the previous test ends. Its transaction takes the
   // write fence (reads the tombstone table) and then inserts, while the TRUNCATE locks every table
   // in its own order, so the two would deadlock. recordAudit never rejects (it logs a failure).
-  await Promise.all([...pendingAuditWrites]);
+  await Promise.all(pendingAuditWrites);
   // audit_events refuses TRUNCATE (SEC-F); the helper deletes its rows the allowed way.
   await emptyEntityTables(dataSource);
   await seedTermsAcceptance(dataSource, HARNESS_USERS);

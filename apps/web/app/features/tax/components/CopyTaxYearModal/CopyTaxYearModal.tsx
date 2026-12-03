@@ -203,7 +203,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
       return;
     }
 
-    fetcher.submit(
+    void fetcher.submit(
       {
         intent: "bulk-create-transactions",
         records: JSON.stringify(selectedRecordsToCopy),
@@ -380,7 +380,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
 
         <section
           aria-label="Records to copy"
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users must be able to scroll the wide table
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users must be able to scroll the wide table
           tabIndex={0}
           className={s.tableScroll()}
         >

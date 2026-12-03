@@ -523,7 +523,7 @@ const MortgageContainer: FC = () => {
       // Reload saved data after any stored change (audit slice 8, L63), so loan to value, equity
       // and the next page read what was saved, not this page's copy.
       if (saved.length > 0) {
-        revalidator.revalidate();
+        void revalidator.revalidate();
       }
       setLoanAmount(next.loanAmount);
       setInterestRate(next.interestRate);
@@ -548,7 +548,7 @@ const MortgageContainer: FC = () => {
             return rest;
           });
         }
-        revalidator.revalidate();
+        void revalidator.revalidate();
         // What did save shows at once, so the figures never read as before the save.
         setLoanAmount(next.loanAmount);
         setInterestRate(next.interestRate);
@@ -566,7 +566,7 @@ const MortgageContainer: FC = () => {
             return rest;
           });
         }
-        revalidator.revalidate();
+        void revalidator.revalidate();
         // A refused profile save has already said so in a toast (useUserProfile): once is enough.
         const fromProfile = err instanceof BackendError && err.endpoint === "/user-profile";
         setSaveError(fromProfile ? null : CONFLICT_MESSAGE);
@@ -666,6 +666,7 @@ const MortgageContainer: FC = () => {
 
   // A user with only a buy to let mortgage lands on it, since no tabs are shown.
   const openedBtl = useRef(false);
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- checks after every render until the buy to let tab has opened once.
   useEffect(() => {
     if (openedBtl.current || hasResidential || !hasBtl) {
       return;
@@ -766,7 +767,7 @@ const MortgageContainer: FC = () => {
       propertyCategory={propertyCategory}
       saveError={saveError}
       selectedAccountId={selectedAccountId}
-      onAddAccount={() => navigate("/app/accounts")}
+      onAddAccount={() => void navigate("/app/accounts")}
       onEditFixEndDateChange={(value) => {
         setEditFixEndDate(value);
         setEditFixEndTouched(true);
@@ -784,7 +785,7 @@ const MortgageContainer: FC = () => {
       onEditTermMonthsChange={setEditTermMonths}
       onEditTermYearsChange={setEditTermYears}
       onOpenChange={setIsEditing}
-      onSave={handleSaveMortgageDetails}
+      onSave={() => void handleSaveMortgageDetails()}
       onSelectAccount={selectAccount}
       saving={saving}
     />
@@ -797,7 +798,11 @@ const MortgageContainer: FC = () => {
     <>
       <PageHeader
         actions={
-          <Button size="sm" variant="outline" onClick={() => navigate("/app/mortgage-estimates")}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void navigate("/app/mortgage-estimates")}
+          >
             Mortgage estimates
           </Button>
         }
@@ -861,7 +866,7 @@ const MortgageContainer: FC = () => {
             {header}
             <EmptyState
               action={
-                <Button onClick={() => navigate("/app/accounts")}>
+                <Button onClick={() => void navigate("/app/accounts")}>
                   {isBtl
                     ? "Add a buy to let mortgage"
                     : assumesNoMortgage
@@ -920,6 +925,7 @@ const MortgageContainer: FC = () => {
                 <Button onClick={startEditing}>Add mortgage details</Button>
               </div>
               {saveMessage ? (
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
                 <p className={promptStatus()} role="status">
                   {saveMessage}
                 </p>
@@ -1021,8 +1027,8 @@ const MortgageContainer: FC = () => {
                   Add the property value
                 </Button>
               ) : (
-                <Button size="sm" variant="ghost" onClick={() => navigate("/app/accounts")}>
-                  Add your home's value
+                <Button size="sm" variant="ghost" onClick={() => void navigate("/app/accounts")}>
+                  Add your home&apos;s value
                 </Button>
               )
             }
@@ -1052,7 +1058,7 @@ const MortgageContainer: FC = () => {
       />
 
       {isBtl ? (
-        <BtlOverview properties={btlProperties} onManage={() => navigate("/app/accounts")} />
+        <BtlOverview properties={btlProperties} onManage={() => void navigate("/app/accounts")} />
       ) : null}
 
       <MortgageSummary

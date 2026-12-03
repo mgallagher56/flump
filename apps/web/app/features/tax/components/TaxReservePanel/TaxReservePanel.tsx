@@ -108,8 +108,8 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
           <div className={cardBody()}>
             <h3 className={cardTitle()}>Your figures</h3>
             <p className={cardIntro()}>
-              Change these to see the estimate change. Nothing is saved until you select "Save
-              details".
+              Change these to see the estimate change. Nothing is saved until you select &quot;Save
+              details&quot;.
             </p>
             <FormField
               label="Yearly salary before tax"

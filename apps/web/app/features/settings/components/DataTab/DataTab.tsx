@@ -35,8 +35,11 @@ export const DataTab: FC = () => {
 
   let navigate: (to: string) => void;
   try {
-    // biome-ignore lint/correctness/useHookAtTopLevel: fallback when rendered outside Router in unit tests
-    navigate = useNavigate();
+    // oxlint-disable-next-line react-hooks/rules-of-hooks -- fallback when rendered outside Router in unit tests
+    const routerNavigate = useNavigate();
+    navigate = (to: string) => {
+      void routerNavigate(to);
+    };
   } catch {
     navigate = (to: string) => {
       if (typeof window !== "undefined") {
@@ -154,6 +157,7 @@ export const DataTab: FC = () => {
             </ul>
             <span>This cannot be undone. Your sign-in stays, and you set up Flump again.</span>
             {resetSuccess ? (
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
               <p className={statusText({ tone: "positive" })} role="status">
                 All financial data deleted
               </p>

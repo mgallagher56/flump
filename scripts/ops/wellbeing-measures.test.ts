@@ -20,8 +20,8 @@ describe("wellbeing-measures (static)", () => {
 
   test("no measure prints an id", () => {
     for (const { columns } of MEASURES) {
-      const banned = ["id", "user_id", "account_id", "label", "value"];
-      expect(columns.filter((c) => banned.includes(c))).toEqual([]);
+      const banned = new Set(["id", "user_id", "account_id", "label", "value"]);
+      expect(columns.filter((c) => banned.has(c))).toEqual([]);
     }
   });
 

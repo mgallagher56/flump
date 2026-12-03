@@ -45,7 +45,7 @@ export const CarouselDots: FC<CarouselDotsProps> = ({
   const currentLabel = itemLabels[current] ?? "";
   return (
     <div className={cx(carouselDotsRecipe(), className)} data-testid={id} id={id}>
-      {/* biome-ignore lint/a11y/useSemanticElements: a labelled set of buttons, not a form fieldset. */}
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled set of buttons, not a form fieldset. */}
       <div role="group" aria-label={label} className={carouselDotsGroupRecipe()}>
         {itemLabels.map((itemLabel, index) => {
           const isCurrent = index === current;

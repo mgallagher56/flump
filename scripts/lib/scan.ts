@@ -13,14 +13,15 @@ export const MOBILE_SCAN_DIRS = ["apps/mobile/app", "apps/mobile/src"];
 export const UI_SCAN_DIRS = [...SCAN_DIRS, ...MOBILE_SCAN_DIRS];
 // Files that legitimately define primitives/hex. The token source moved to packages/tokens
 // (outside SCAN_DIRS); packages/ui/src/tokens now only re-exports it.
-const TOKEN_DEFINITION_FILES = ["packages/tokens/src/index.ts", "packages/tokens/src/elevation.ts"];
+const TOKEN_DEFINITION_FILES = new Set([
+  "packages/tokens/src/index.ts",
+  "packages/tokens/src/elevation.ts",
+]);
 const SKIP_DIRS = new Set(["node_modules", "styled-system", "dist", "build", ".storybook"]);
 const SKIP_FILE = /\.(?:test|spec|stories)\.tsx?$|\.d\.ts$/;
 
 export function shouldSkip(relPath: string): boolean {
-  return (
-    !/\.tsx?$/.test(relPath) || SKIP_FILE.test(relPath) || TOKEN_DEFINITION_FILES.includes(relPath)
-  );
+  return !/\.tsx?$/.test(relPath) || SKIP_FILE.test(relPath) || TOKEN_DEFINITION_FILES.has(relPath);
 }
 
 export function collectFiles(root = repoRoot, dirs = SCAN_DIRS): Array<string> {
@@ -43,7 +44,9 @@ export function collectFiles(root = repoRoot, dirs = SCAN_DIRS): Array<string> {
   for (const d of dirs) {
     try {
       walk(join(root, d));
-    } catch {}
+    } catch {
+      // A missing directory has nothing to scan.
+    }
   }
   return out.sort();
 }

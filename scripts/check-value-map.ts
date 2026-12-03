@@ -166,20 +166,20 @@ const problems = [
   ...checkCoverage({ map, entities, registry: readRegistry(REGISTRY, read(REGISTRY)), foundKeys }),
 ];
 
-/** Formats a view with Biome through stdin, as the generator formats the files on disk. */
-const biomeFormat = (name: string, text: string): string => {
-  const fmt = spawnSync("bunx", ["biome", "format", `--stdin-file-path=${VIEWS}/${name}`], {
+/** Formats a view with Oxfmt (`vp fmt`) through stdin, as the generator formats the files on disk. */
+const formatView = (name: string, text: string): string => {
+  const fmt = spawnSync("bunx", ["vp", "fmt", `--stdin-filepath=${VIEWS}/${name}`], {
     cwd: repoRoot,
     input: text,
     encoding: "utf8",
   });
   if (fmt.status !== 0) {
-    console.error(`check-value-map: Biome could not format ${name}.\n${fmt.stderr}`);
+    console.error(`check-value-map: Oxfmt could not format ${name}.\n${fmt.stderr}`);
     process.exit(1);
   }
   return fmt.stdout;
 };
-const stale = staleViews(map, (name) => repo.read(`${VIEWS}/${name}`), biomeFormat);
+const stale = staleViews(map, (name) => repo.read(`${VIEWS}/${name}`), formatView);
 for (const name of stale) {
   problems.push({
     rule: RULES.staleViews,

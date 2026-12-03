@@ -216,6 +216,7 @@ describe("SimulatorSplitLayout Pattern", () => {
         controls={<div>Controls</div>}
         summary="Outcome"
         renderControlsContainer={({ open, id, label, children }) => (
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a stand-in for a dialog component passed through the slot.
           <div aria-label={label} data-open={String(open)} id={id} role="dialog">
             {children}
           </div>
@@ -239,6 +240,7 @@ describe("SimulatorSplitLayout Pattern", () => {
         content={<div>Chart</div>}
         controls={<div>Controls</div>}
         summary="Outcome"
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a stand-in for a dialog component passed through the slot.
         renderControlsContainer={() => <div role="dialog">Sheet</div>}
       />,
     );
@@ -264,6 +266,7 @@ describe("SimulatorSplitLayout layout switching and measuring", () => {
     label: string;
     children: React.ReactNode;
   }) => (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a stand-in for a dialog component passed through the slot.
     <div aria-label={label} data-open={String(open)} id={id} role="dialog">
       {children}
     </div>

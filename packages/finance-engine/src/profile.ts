@@ -508,7 +508,7 @@ export function hydrateBaselineFromSeed(seed: AnySeedPayload, userId = ""): Fina
 
 function utf8ToBase64(str: string): string {
   const g = globalThis as any;
-  if (typeof g.Buffer !== "undefined") {
+  if (g.Buffer !== undefined) {
     return g.Buffer.from(str, "utf8").toString("base64");
   }
   if (typeof btoa === "function") {
@@ -524,7 +524,7 @@ function utf8ToBase64(str: string): string {
 
 function base64ToUtf8(b64: string): string {
   const g = globalThis as any;
-  if (typeof g.Buffer !== "undefined") {
+  if (g.Buffer !== undefined) {
     return g.Buffer.from(b64, "base64").toString("utf8");
   }
   if (typeof atob === "function") {

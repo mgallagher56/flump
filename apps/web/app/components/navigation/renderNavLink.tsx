@@ -30,6 +30,7 @@ export const createRenderNavLink =
     buttonControls,
     onNavigate,
   }: RenderNavLinkOptions = {}): AppNavRenderLink =>
+  // oxlint-disable-next-line react/display-name -- a factory's returned function; a named one would trip flump/no-component-hook-factories
   (item, className, children, ariaCurrent) => {
     if (buttonKey && item.key === buttonKey) {
       return (

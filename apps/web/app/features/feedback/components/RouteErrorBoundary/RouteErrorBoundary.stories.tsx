@@ -5,6 +5,7 @@ import { RouteErrorBoundary } from "./RouteErrorBoundary";
 
 const loaderSpy = fn();
 
+// oxlint-disable-next-line react/display-name -- a factory's returned function; a named one would trip flump/no-component-hook-factories
 const withThrow = (kind: string, status: number) => (): React.ReactElement => {
   const Stub = createRoutesStub([
     {

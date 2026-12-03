@@ -204,6 +204,9 @@ export function routeDrift(measured: Record<string, Weights>, file: WeightFile) 
 }
 
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
+/** The exact bytes behind a row, so a CI run and a local build can be compared byte for byte. */
+export const bytes = (row: Pick<WeightRow, "measured" | "ceiling">) =>
+  `[${row.measured} bytes, ceiling ${row.ceiling}, headroom ${row.ceiling - row.measured}]`;
 
 /**
  * Images a client build has turned into base64 inside a script or stylesheet (W1 limits: orb
@@ -247,7 +250,7 @@ if (import.meta.main) {
     for (const row of compareWeights(measured, entry)) {
       const extra = row.measured - entry.baseline[row.measure];
       console.log(
-        `  ${row.ok ? "ok  " : "FAIL"} ${LABELS[row.measure]}: ${kb(row.measured)} gzip (baseline ${kb(entry.baseline[row.measure])}, ${extra >= 0 ? "+" : ""}${kb(extra)} of the ${kb(entry.budget[row.measure])} budget; ceiling ${kb(row.ceiling)})`,
+        `  ${row.ok ? "ok  " : "FAIL"} ${LABELS[row.measure]}: ${kb(row.measured)} gzip (baseline ${kb(entry.baseline[row.measure])}, ${extra >= 0 ? "+" : ""}${kb(extra)} of the ${kb(entry.budget[row.measure])} budget; ceiling ${kb(row.ceiling)}) ${bytes(row)}`,
       );
       if (!row.ok) {
         over.push(`${id} ${LABELS[row.measure]}`);

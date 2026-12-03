@@ -93,7 +93,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   return (
     <div className={classes.page}>
       <div className={classes.inner}>
-        <OnboardingHeader isSaving={exit.isSaving} onSaveAndExit={exit.saveAndExit} />
+        <OnboardingHeader isSaving={exit.isSaving} onSaveAndExit={() => void exit.saveAndExit()} />
         <Stepper
           current={step}
           label="Setup progress"
@@ -115,7 +115,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
             hasNumbers={seed.seedHasNumbers}
             isSubmitting={isSubmitting}
             missingForFinish={summary.missingForFinish}
-            onLaunch={finish}
+            onLaunch={() => void finish()}
             onReview={reviewNumbers}
             salary={seed.seed.annualIncome ?? seed.seed.annualGrossSalary}
           />
@@ -159,7 +159,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
               modules={modules}
               onBack={back}
               onEdit={goTo}
-              onFinish={finish}
+              onFinish={(destination) => void finish(destination)}
               onFixMissing={goToMissing}
               saveState={saveState}
               stepStates={stepperStates(form.outcomes, REVIEW_STEP)}

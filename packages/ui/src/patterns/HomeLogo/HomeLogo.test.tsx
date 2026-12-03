@@ -20,7 +20,15 @@ describe("HomeLogo", () => {
   });
 
   it("renders through the link slot so each site can use its own router", () => {
-    render(<HomeLogo renderLink={(props) => <a href="/home" data-router="yes" {...props} />} />);
+    render(
+      <HomeLogo
+        renderLink={({ children, ...props }) => (
+          <a href="/home" data-router="yes" {...props}>
+            {children}
+          </a>
+        )}
+      />,
+    );
     const link = screen.getByRole("link", { name: "Flump home" });
     expect(link.getAttribute("href")).toBe("/home");
     expect(link.getAttribute("data-router")).toBe("yes");

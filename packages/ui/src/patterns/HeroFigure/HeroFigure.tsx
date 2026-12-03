@@ -132,7 +132,6 @@ export const HeroFigure: FC<HeroFigureProps> = ({
 
   if (unknown) {
     return (
-      // biome-ignore lint/a11y/useSemanticElements: a labelled group of text, not a form fieldset.
       <div
         aria-labelledby={labelId}
         className={cx(slots.root, className)}
@@ -140,6 +139,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
         data-hero-figure=""
         data-testid={id}
         id={id}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled group of text, not a form fieldset.
         role="group"
       >
         <div className={slots.content}>
@@ -187,7 +187,6 @@ export const HeroFigure: FC<HeroFigureProps> = ({
   );
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a labelled group of text, not a form fieldset.
     <div
       aria-labelledby={labelId}
       className={cx(slots.root, className)}
@@ -196,6 +195,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
       data-testid={id}
       data-tone="hero"
       id={id}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled group of text, not a form fieldset.
       role="group"
     >
       {aside ? (

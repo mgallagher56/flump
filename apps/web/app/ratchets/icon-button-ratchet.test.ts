@@ -5,7 +5,7 @@ import path from "node:path";
 // A button with `title` but no `aria-label` has no reliable accessible name (title is a tooltip,
 // not a label). Buttons with real text children are exempt. Files owned by in-flight E8 work are
 // allowlisted only if they currently violate; remove entries as they are fixed.
-const ALLOWLIST: Array<string> = [];
+const ALLOWLIST: ReadonlySet<string> = new Set<string>([]);
 
 const APP_DIR = path.resolve(__dirname, "..");
 const BUTTON_TAG = /^(button|FLP\w*Button|\w*IconButton)$/;
@@ -87,7 +87,7 @@ const findViolations = (file: string): Array<string> => {
 describe("icon-only button ratchet", () => {
   test("buttons with a title also carry an aria-label", () => {
     const violations = walk(APP_DIR)
-      .filter((f) => !ALLOWLIST.includes(path.relative(APP_DIR, f)))
+      .filter((f) => !ALLOWLIST.has(path.relative(APP_DIR, f)))
       .flatMap(findViolations);
     expect(violations).toEqual([]);
   });

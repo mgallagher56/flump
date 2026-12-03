@@ -310,7 +310,7 @@ const BudgetContainer: FC = () => {
       setActionError(null);
       savedEntriesRef.current = [...savedEntriesRef.current, created];
       setEntries((prev) => [...prev, created]);
-      revalidator.revalidate();
+      void revalidator.revalidate();
     } catch (err) {
       setActionError("We could not add that entry. Nothing has changed. Try again.");
       throw err;
@@ -358,7 +358,7 @@ const BudgetContainer: FC = () => {
       });
       setActionError(null);
       setEntries((prev) => prev.map((e) => (e.id === id ? updated : e)));
-      revalidator.revalidate();
+      void revalidator.revalidate();
     } catch (err) {
       setActionError(
         isConflict(err)
@@ -391,7 +391,7 @@ const BudgetContainer: FC = () => {
     }
     setActionError(null);
     setEntries((prev) => prev.filter((e) => e.id !== id));
-    revalidator.revalidate();
+    void revalidator.revalidate();
     return true;
   };
 
@@ -603,7 +603,7 @@ const BudgetContainer: FC = () => {
             await deleteEntry(id);
           }}
           onCancel={() => setView("budget")}
-          onComplete={handleWizardComplete}
+          onComplete={() => void handleWizardComplete()}
           onUpdateEntry={updateEntry}
         />
       ) : (
@@ -620,7 +620,7 @@ const BudgetContainer: FC = () => {
                 onAdd={addOwnEntry}
                 onAddCategory={() => setIsAddCategoryOpen(true)}
                 onDelete={deleteEntry}
-                onDeleteCategory={handleDeleteCategory}
+                onDeleteCategory={(category) => void handleDeleteCategory(category)}
                 onUpdate={updateEntry}
                 removableCategories={customCategories}
                 linkedEntries={linkedEntries}

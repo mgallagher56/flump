@@ -101,7 +101,7 @@ export const USER_DATA_TABLES = [
  * Public tables that hold no user data and are kept as they are on a reseed: TypeORM's migration
  * history, and the retention purge's one-row last-run record (times and counts only, D5 revised).
  */
-const OPERATIONAL_TABLES: ReadonlyArray<string> = ["migrations", "retention_runs"];
+const OPERATIONAL_TABLES: ReadonlySet<string> = new Set(["migrations", "retention_runs"]);
 
 export type PersonaAssignment = Partial<Record<PersonaKey, string>>;
 export type SeedCounts = Record<(typeof USER_DATA_TABLES)[number], number>;
@@ -239,7 +239,7 @@ export async function seedSynthetic(
       .map((r) => String(r.table_name))
       .filter(
         (name) =>
-          !OPERATIONAL_TABLES.includes(name) &&
+          !OPERATIONAL_TABLES.has(name) &&
           !(USER_DATA_TABLES as ReadonlyArray<string>).includes(name),
       );
     if (unknown.length > 0) {

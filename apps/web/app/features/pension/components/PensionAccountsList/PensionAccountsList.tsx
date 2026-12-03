@@ -51,7 +51,7 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
       return;
     }
     deleteOutcome.begin();
-    fetcher.submit(
+    void fetcher.submit(
       { intent: "deletePensionAccount", accountId: accountToDelete.id },
       { method: "POST", action: "/app/pension" },
     );
@@ -66,7 +66,7 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
               <button
                 className={potLink()}
                 type="button"
-                onClick={() => navigate(`/app/accounts/${acc.id}`)}
+                onClick={() => void navigate(`/app/accounts/${acc.id}`)}
               >
                 {acc.name}
               </button>

@@ -104,7 +104,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({
               size="sm"
               type="button"
               variant="outline"
-              onClick={handleSendResetEmail}
+              onClick={() => void handleSendResetEmail()}
             >
               <Icon icon={KeyRound} size="sm" stamp="small" />
               Change password
@@ -116,6 +116,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({
               className={statusText({ tone: "positive" })}
               data-testid="password-reset-status"
               id="password-reset-status"
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
               role="status"
             >
               {passwordSuccess}

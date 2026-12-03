@@ -1,0 +1,4 @@
+# Vite+ migration (3 Dec 2026): the scripted reformat (bun run format) and the
+# scripted safe autofixes (bun run lint:fix). Re-run, and update these, after a rebase.
+54e3c492af1a0a633f292bf130a0e23b6cca38fc
+3d7f90eca8e1ce3b06f94711e0214326ec8ec049

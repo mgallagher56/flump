@@ -2,7 +2,7 @@ import type { BuildContextPackInput } from "@flump/finance-engine";
 import { inMemoryQueries, withFinancialPicture } from "../provider/in-memory.js";
 import type { McpUserDataProvider } from "../types.js";
 
-// biome-ignore lint/complexity/noBannedTypes: no options yet; kept so call sites stay stable.
+// oxlint-disable-next-line typescript/no-empty-object-type -- no options yet; kept so call sites stay stable.
 export type FakeProviderOptions = {};
 
 interface FakeProviderCall {

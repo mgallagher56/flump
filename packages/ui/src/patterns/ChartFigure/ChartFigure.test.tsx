@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { visuallyHiddenRecipe } from "../../primitives/VisuallyHidden/VisuallyHidden.styles";
 import {
@@ -14,7 +15,10 @@ import type { ChartFigureConfig } from "./ChartFigure";
 let seenConfig: ChartFigureConfig | undefined;
 /** Records what a chart drawn inside a ChartFigure reads from its context. */
 const Probe = () => {
-  seenConfig = useChartFigure();
+  const config = useChartFigure();
+  useEffect(() => {
+    seenConfig = config;
+  }, [config]);
   return null;
 };
 
