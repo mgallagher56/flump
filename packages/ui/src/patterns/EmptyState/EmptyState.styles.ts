@@ -1,15 +1,42 @@
 import { sva } from "../../../styled-system/css";
 
 export const emptyStateRecipe = sva({
-  slots: ["root", "illustration", "icon", "title", "description", "action", "secondaryAction"],
+  slots: [
+    "root",
+    "orbTopRight",
+    "orbBottomLeft",
+    "illustration",
+    "icon",
+    "title",
+    "description",
+    "action",
+    "secondaryAction",
+  ],
   base: {
     root: {
+      position: "relative",
+      isolation: "isolate",
+      overflow: "hidden",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
       justifyContent: "center",
       textAlign: "center",
       borderRadius: "2xl",
+    },
+    orbTopRight: {
+      display: { base: "none", md: "block" },
+      position: "absolute",
+      zIndex: -1,
+      top: "12px",
+      right: "4%",
+    },
+    orbBottomLeft: {
+      display: { base: "none", md: "block" },
+      position: "absolute",
+      zIndex: -1,
+      bottom: "20px",
+      left: "6%",
     },
     illustration: {
       display: "inline-flex",

@@ -1,6 +1,26 @@
 import { createElement } from "react";
 import type { FC, ReactNode } from "react";
+import { useSceneSettle } from "../../hooks/useSceneSettle";
+import { Illustration } from "../../primitives/Illustration/Illustration";
+import type { DocumentScene } from "../../primitives/Illustration/Illustration";
+import { OrbImage } from "../../primitives/OrbImage/OrbImage";
+import { useOrbArea } from "../OrbGroup/OrbGroup";
+import type { OrbArea } from "../OrbGroup/OrbGroup";
 import { emptyStateRecipe } from "./EmptyState.styles";
+
+const EMPTY_SCENE_BY_AREA: Record<OrbArea, DocumentScene> = {
+  home: "empty-goals",
+  accounts: "empty-accounts",
+  budget: "onboarding",
+  pay: "empty-accounts",
+  debt: "empty-debt",
+  mortgage: "empty-accounts",
+  savings: "empty-savings",
+  pension: "empty-pension",
+  settings: "empty-accounts",
+  onboarding: "empty-accounts",
+  other: "empty-accounts",
+};
 
 export interface EmptyStateProps {
   title: string;
@@ -8,6 +28,10 @@ export interface EmptyStateProps {
   icon?: ReactNode;
   /** Decorative artwork, always hidden from assistive technology. */
   illustration?: ReactNode;
+  /** Explicit document scene when outside `OrbAreaProvider`. */
+  scene?: DocumentScene;
+  /** Show quiet corner orbs on desktop beside the picture (defaults to true when an area or scene is active and no icon is shown). */
+  orbs?: boolean;
   action?: ReactNode;
   secondaryAction?: ReactNode;
   /** `h1` only where the empty state replaces the whole page, so it is the page heading. */
@@ -27,6 +51,8 @@ export const EmptyState: FC<EmptyStateProps> = ({
   description,
   icon,
   illustration,
+  scene,
+  orbs,
   action,
   secondaryAction,
   headingLevel = "h2",
@@ -35,17 +61,36 @@ export const EmptyState: FC<EmptyStateProps> = ({
   id = "empty-state",
 }) => {
   const classes = emptyStateRecipe({ tone, size });
+  const area = useOrbArea();
+  const autoScene =
+    !illustration && !icon ? (scene ?? (area ? EMPTY_SCENE_BY_AREA[area] : undefined)) : undefined;
+  const shouldSettle = useSceneSettle(
+    autoScene ? `empty:${autoScene}` : "none",
+    Boolean(autoScene),
+  );
+  const artwork =
+    illustration ??
+    (autoScene ? (
+      <Illustration scene={autoScene} settle={shouldSettle} size="md" variant="document" />
+    ) : null);
+  const showOrbs = Boolean(artwork) && !icon && (orbs ?? (Boolean(area) || Boolean(scene)));
 
   return (
     <section id={id} data-testid={id} className={classes.root} aria-labelledby={`${id}-title`}>
-      {illustration ? (
+      {showOrbs ? (
+        <>
+          <OrbImage className={classes.orbTopRight} emphasis="quiet" size={132} tone="sky" />
+          <OrbImage className={classes.orbBottomLeft} emphasis="quiet" size={64} tone="violet" />
+        </>
+      ) : null}
+      {artwork ? (
         <div
           id={`${id}-illustration`}
           data-testid={`${id}-illustration`}
           className={classes.illustration}
           aria-hidden="true"
         >
-          {illustration}
+          {artwork}
         </div>
       ) : null}
       {icon ? (

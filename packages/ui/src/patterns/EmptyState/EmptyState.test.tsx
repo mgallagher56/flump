@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { clearSceneSettled } from "../../hooks/useSceneSettle";
+import { OrbAreaProvider } from "../OrbGroup/OrbGroup";
 import { EmptyState } from "./EmptyState";
 
 describe("EmptyState Pattern", () => {
@@ -133,5 +135,100 @@ describe("EmptyState title spacing (R2-2)", () => {
     const title = screen.getByRole("heading", { name: "Add your first account" });
     expect(title.className).toContain("ls_normal");
     expect(title.className).toContain(`textStyle_heading.${size}`);
+  });
+});
+
+describe("EmptyState area document pictures and quiet corner orbs (A11)", () => {
+  beforeEach(() => {
+    clearSceneSettled();
+    document.documentElement.removeAttribute("data-motion");
+  });
+
+  afterEach(() => {
+    clearSceneSettled();
+    document.documentElement.removeAttribute("data-motion");
+  });
+
+  it.each([
+    ["home", "empty-goals"],
+    ["accounts", "empty-accounts"],
+    ["savings", "empty-savings"],
+    ["debt", "empty-debt"],
+    ["pension", "empty-pension"],
+    ["budget", "onboarding"],
+  ] as const)(
+    "renders the %s area document picture %s when inside OrbAreaProvider",
+    (area, scene) => {
+      const { container } = render(
+        <OrbAreaProvider value={area}>
+          <EmptyState title="Nothing yet" />
+        </OrbAreaProvider>,
+      );
+      const wrapper = container.querySelector("#empty-state-illustration");
+      expect(wrapper?.getAttribute("aria-hidden")).toBe("true");
+      const svg = wrapper?.querySelector('svg[data-variant="document"]');
+      expect(svg?.getAttribute("data-scene")).toBe(scene);
+      expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    },
+  );
+
+  it("settles the document picture once per visit and stays still on repeat or reduced motion", () => {
+    const { container, unmount } = render(
+      <OrbAreaProvider value="debt">
+        <EmptyState title="No debts added" />
+      </OrbAreaProvider>,
+    );
+    expect(
+      container.querySelector('svg[data-scene="empty-debt"]')?.getAttribute("data-scene-settle"),
+    ).toBe("");
+    unmount();
+
+    const second = render(
+      <OrbAreaProvider value="debt">
+        <EmptyState title="No debts added" />
+      </OrbAreaProvider>,
+    );
+    expect(
+      second.container
+        .querySelector('svg[data-scene="empty-debt"]')
+        ?.hasAttribute("data-scene-settle"),
+    ).toBe(false);
+    second.unmount();
+
+    clearSceneSettled();
+    document.documentElement.setAttribute("data-motion", "reduce");
+    const reduced = render(
+      <OrbAreaProvider value="debt">
+        <EmptyState title="No debts added" />
+      </OrbAreaProvider>,
+    );
+    expect(
+      reduced.container
+        .querySelector('svg[data-scene="empty-debt"]')
+        ?.hasAttribute("data-scene-settle"),
+    ).toBe(false);
+  });
+
+  it("renders two quiet corner orbs when showing the area picture and omits them with an icon", () => {
+    const { container, rerender } = render(
+      <OrbAreaProvider value="savings">
+        <EmptyState title="No savings accounts yet" />
+      </OrbAreaProvider>,
+    );
+    const orbs = [...container.querySelectorAll('[data-orb-emphasis="quiet"]')];
+    expect(orbs).toHaveLength(2);
+    expect(orbs.map((el) => el.getAttribute("data-orb-tone"))).toEqual(["sky", "violet"]);
+    for (const orb of orbs) {
+      expect(orb.getAttribute("aria-hidden")).toBe("true");
+      expect(orb.querySelector("a, button, input, [tabindex]")).toBeNull();
+    }
+
+    rerender(
+      <OrbAreaProvider value="savings">
+        <EmptyState icon={<span>icon</span>} title="No savings accounts yet" />
+      </OrbAreaProvider>,
+    );
+    expect(container.querySelectorAll('[data-orb-emphasis="quiet"]')).toHaveLength(0);
+    expect(container.querySelector('svg[data-variant="document"]')).toBeNull();
   });
 });
