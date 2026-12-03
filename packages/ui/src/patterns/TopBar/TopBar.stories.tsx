@@ -84,3 +84,18 @@ export const TabletMenuOnly: Story = {
 };
 
 export const TabletMenuOnlyDark: Story = { ...TabletMenuOnly, globals: { theme: "dark" } };
+
+/** App redesign 2.11: the standard grain over a top light, the blur kept, a lit lower edge. */
+const surfacePlay =
+  (base: Story, theme: "light" | "dark"): Story["play"] =>
+  async (ctx) => {
+    await base.play?.(ctx);
+    const bar = ctx.canvasElement.querySelector("header") as HTMLElement;
+    const style = getComputedStyle(bar);
+    await expect(style.backgroundImage).toContain(`grain-standard-${theme}`);
+    await expect(style.backdropFilter).toBe("blur(14px)");
+    await expect(style.boxShadow).toContain("inset");
+  };
+
+export const SurfaceLight: Story = { ...Light, play: surfacePlay(Light, "light") };
+export const SurfaceDark: Story = { ...Dark, play: surfacePlay(Dark, "dark") };

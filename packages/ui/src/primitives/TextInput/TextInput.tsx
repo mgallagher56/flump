@@ -32,6 +32,8 @@ export const TextInput: FC<TextInputProps> = ({
       // The wrapper draws the one focus ring (:focus-within). Opting out of the app's global
       // :focus-visible outline stops a second ring being drawn around the inner input.
       data-focus-managed=""
+      // The web app presses the frame in (app-look.css, spec 2.8).
+      data-text-frame=""
       data-invalid={invalid ? "true" : undefined}
     >
       {prefix ? (

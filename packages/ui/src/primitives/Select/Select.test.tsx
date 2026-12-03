@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { controlProps, FormField } from "../FormField/FormField";
 import { Select } from "./Select";
+import { selectRecipe } from "./Select.styles";
 
 const options = [
   { value: "monthly", label: "Monthly" },
@@ -81,5 +82,12 @@ describe("Select default", () => {
   it("is not marked invalid by default", () => {
     render(<Select aria-label="Region" options={[{ value: "uk", label: "UK" }]} />);
     expect(screen.getByRole("combobox").hasAttribute("aria-invalid")).toBe(false);
+  });
+});
+
+describe("Select inset (app redesign 2.8)", () => {
+  it("presses the field in like a text input", () => {
+    const select = (selectRecipe.raw({}) as { select: Record<string, unknown> }).select;
+    expect(select.boxShadow).toBe("inputInset");
   });
 });

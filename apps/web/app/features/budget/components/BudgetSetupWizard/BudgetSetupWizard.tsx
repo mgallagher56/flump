@@ -470,7 +470,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
               variant="outline"
               onClick={() => void addAccountLine(link, account)}
             >
-              <Icon icon={Plus} size="sm" />
+              <Icon icon={Plus} size="sm" stamp="small" />
               Add {account.name}, {formatCurrency(account.monthly, { maximumFractionDigits: 0 })} a
               month
             </Button>
@@ -607,7 +607,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
           })}
       </ol>
 
-      <Card padding="lg">
+      <Card grain="standard" padding="lg">
         <div className={stepBody()}>
           <div>
             <h2 className={stepTitle()}>{headingTitle}</h2>

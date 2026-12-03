@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 
-import { beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import { AppBottomBar } from "~/components/navigation/AppBottomBar";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { ResponsiveProvider } from "~/context/ResponsiveContext";
@@ -12,6 +12,7 @@ import Header from "./Header";
 
 const mocks = vi.hoisted(() => ({
   mockUseLoaderData: vi.fn(),
+  pathname: "/",
 }));
 
 vi.mock("react-router", async () => {
@@ -21,7 +22,7 @@ vi.mock("react-router", async () => {
     useRouteLoaderData: mocks.mockUseLoaderData,
     // No data router here: saved writes reload through an inert stub (audit slice 8).
     useRevalidator: () => ({ revalidate: vi.fn(), state: "idle" }),
-    useLocation: () => ({ pathname: "/" }),
+    useLocation: () => ({ pathname: mocks.pathname }),
     Link: ({ children, to }: any) => <a href={to}>{children}</a>,
     // The drawer's sign-out form; a plain form outside a data router.
     Form: ({ children, action, method }: any) => (
@@ -54,7 +55,10 @@ vi.mock("app/components/navigation/renderHomeLogoLink", () => ({
 
 describe("<Header />", () => {
   // The header remembers the last signed-in user in the browser (P17); each test starts fresh.
-  beforeEach(() => resetRememberedRootUser());
+  beforeEach(() => {
+    resetRememberedRootUser();
+    mocks.pathname = "/";
+  });
   test("renders as expected by default", () => {
     mocks.mockUseLoaderData.mockReturnValue({ user: undefined });
     const { baseElement } = customRender(<Header />);
@@ -180,6 +184,50 @@ describe("<Header />", () => {
 
       fireEvent.click(screen.getByLabelText("Close navigation menu"));
       expect(screen.queryByTestId("mobile-nav-drawer")).toBeNull();
+    });
+  });
+
+  describe("Pause motion (spec 5.4, R5)", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    test.each(["/", "/app/accounts", "/app/debt", "/app/forecast"])(
+      "on %s, where the page header's orbs move, comes first in the top bar's actions",
+      (path) => {
+        mocks.pathname = path;
+        mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
+        customRender(<Header />);
+        const pause = screen.getByRole("button", { name: "Pause motion" });
+        expect(pause.getAttribute("aria-pressed")).toBe("false");
+        const theme = screen.getByTestId("theme-toggle-compact");
+        // Before the theme switch, the first of the actions.
+        expect(
+          pause.compareDocumentPosition(theme) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(pause.parentElement?.firstElementChild).toBe(pause);
+      },
+    );
+
+    test.each(["/app/profile", "/app/onboarding"])(
+      "on %s, where no orb moves, is absent",
+      (path) => {
+        mocks.pathname = path;
+        mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
+        customRender(<Header />);
+        expect(screen.queryByRole("button", { name: "Pause motion" })).toBeNull();
+      },
+    );
+
+    test("is absent when the device already asks for reduced motion", () => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      mocks.pathname = "/app/accounts";
+      mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
+      customRender(<Header />);
+      expect(screen.queryByRole("button", { name: "Pause motion" })).toBeNull();
     });
   });
 });

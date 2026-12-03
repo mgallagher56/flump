@@ -95,7 +95,7 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
                 variant="ghost"
                 onClick={() => setEditingAccount(acc)}
               >
-                <Icon icon={Pencil} size="sm" />
+                <Icon icon={Pencil} size="sm" stamp="small" />
                 {/* Icon only below sm, so names keep one line; the aria-label names it. */}
                 <span className={editLabel()}>Edit</span>
               </Button>
@@ -118,7 +118,7 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
       id="savings-accounts"
       title="Your accounts"
     >
-      <Card padding="none">
+      <Card grain="standard" material="glass" padding="none">
         {renderRows(visible)}
         {rest.length > 0 && (
           <div className={drawerWrap()}>

@@ -98,7 +98,7 @@ export const WizardEntryRow: FC<WizardEntryRowProps> = ({
         variant="dangerSubtle"
         onClick={() => onDelete(entry.id)}
       >
-        <Icon icon={Trash2} size="sm" />
+        <Icon icon={Trash2} size="sm" stamp="small" />
       </Button>
     </div>
   );

@@ -523,3 +523,12 @@ describe("with no callbacks supplied", () => {
     expect(errors).toEqual([]);
   });
 });
+
+describe("CurrencyInput inset (app redesign 2.8)", () => {
+  it("draws the inset on its framed field, not the borderless input inside", () => {
+    render(<CurrencyInput aria-label="Balance" onChange={() => {}} value={null} />);
+    const input = screen.getByRole("textbox", { name: "Balance" });
+    expect(input.hasAttribute("data-text-frame")).toBe(false);
+    expect(input.parentElement?.hasAttribute("data-text-frame")).toBe(true);
+  });
+});

@@ -1,5 +1,8 @@
 import { defineConfig } from "@pandacss/dev";
-import { colorSchemeConditions, flumpPreset } from "@repo/ui/preset";
+import { appLookTheme, colorSchemeConditions, flumpPreset } from "@repo/ui/preset";
+import { orbGroupGlobalCss } from "../../packages/ui/src/patterns/OrbGroup/OrbGroup.styles";
+import { orbImageGlobalCss } from "../../packages/ui/src/primitives/OrbImage/OrbImage.styles";
+import { pauseMotionGlobalCss } from "./app/components/structure/header/PauseMotionButton/PauseMotionButton.styles";
 
 export default defineConfig({
   // File extension for generated javascript files
@@ -31,7 +34,18 @@ export default defineConfig({
     },
   },
   theme: {
-    extend: {},
+    // The web app's look's tokens (stamp, grain, depth, drift, the material gradients), read by
+    // `@repo/ui/app-look.css` and the orbs; never in the marketing site's stylesheet (G11).
+    extend: appLookTheme,
+  },
+
+  // The web app's header orbs and Pause motion button, keyed on their data attributes, so
+  // their styles ship as CSS only, never in a page's script (app redesign G11). Orbs first, then
+  // the group that places them.
+  globalCss: {
+    ...orbImageGlobalCss,
+    ...orbGroupGlobalCss,
+    ...pauseMotionGlobalCss,
   },
 
   // Use a JSX framework

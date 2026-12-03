@@ -23,7 +23,7 @@ export const PrivacyChoicesSection: FC = () => {
       title="Privacy and browser storage"
       tone="neutral"
     >
-      <Card className={cx(sectionCard(), choicesCard())}>
+      <Card grain="standard" className={cx(sectionCard(), choicesCard())}>
         <StoragePreference id="app-storage-preference" />
         <ul aria-label="Legal pages" className={legalList()}>
           {LEGAL_PAGES.map((page) => (

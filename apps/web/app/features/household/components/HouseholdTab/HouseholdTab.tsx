@@ -48,7 +48,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
         data-testid="settings-household-tab"
       >
         <PageSection icon={Users} id="household-membership" title="Your household" tone="neutral">
-          <Card className={householdCard()}>
+          <Card grain="standard" className={householdCard()}>
             <p className={householdStatus()} id="household-with" data-testid="household-with">
               {household.withName
                 ? `You share a household with ${household.withName}.`

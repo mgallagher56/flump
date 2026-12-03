@@ -301,3 +301,21 @@ export const PanelFocus: Story = {
 };
 
 export const PanelFocusDark: Story = { ...PanelFocus, globals: { theme: "dark" } };
+
+/** App redesign 2.6: a sunken track and a raised, lit current tab. */
+const depthPlay =
+  (base: Story): Story["play"] =>
+  async (ctx) => {
+    await base.play?.(ctx);
+    const canvas = within(ctx.canvasElement);
+    await expect(getComputedStyle(canvas.getByRole("tablist")).boxShadow).toContain("inset");
+    const current = canvas
+      .getAllByRole("tab")
+      .find((t) => t.getAttribute("aria-selected") === "true");
+    await expect(getComputedStyle(current as HTMLElement).backgroundImage).toContain(
+      "linear-gradient",
+    );
+  };
+
+export const DepthLight: Story = { ...Default, play: depthPlay(Default) };
+export const DepthDark: Story = { ...DefaultDark, play: depthPlay(DefaultDark) };

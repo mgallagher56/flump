@@ -1,9 +1,19 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { OrbAreaProvider } from "../OrbGroup/OrbGroup";
 import { PageHeader } from "./PageHeader";
 import { SHORT_VIEWPORT } from "./PageHeader.styles";
 
 describe("PageHeader Pattern", () => {
+  it("marks the title gap only on a header that had a page icon, and draws no icon", () => {
+    const { container, rerender } = render(<PageHeader illustration="savings" title="Savings" />);
+    const header = container.querySelector("header");
+    expect(header?.hasAttribute("data-title-gap")).toBe(true);
+    expect(container.querySelector("svg")).toBeNull();
+    rerender(<PageHeader title="Net worth history" />);
+    expect(container.querySelector("header")?.hasAttribute("data-title-gap")).toBe(false);
+  });
+
   it("renders title, subtitle, and action slot", () => {
     render(
       <PageHeader
@@ -64,7 +74,6 @@ describe("PageHeader Pattern", () => {
     expect(aside).toContain("order_6");
     expect(aside).toContain("md:order_2");
     expect(aside).toContain("flex-b_100%");
-    expect(aside).toContain("md:flex-b_auto");
     expect(aside).toContain("max-w_100%");
   });
 
@@ -74,47 +83,110 @@ describe("PageHeader Pattern", () => {
       .className;
     expect(aside).toContain("order_2");
     expect(aside).not.toContain("order_6");
-    expect(aside).not.toContain("flex-b_100%");
+    // Full width only from md, where every header drops its actions under the text.
+    expect(aside).not.toMatch(/(^| )flex-b_100%/);
+    expect(aside).toContain("md:flex-b_100%");
   });
 
-  it("puts the page icon on the description's row, still and decorative, and none unless asked", () => {
-    const { container, rerender } = render(
-      <PageHeader
-        actions={<button type="button">Add</button>}
-        description="Pots"
-        illustration="empty-savings"
-        title="Your savings"
-      />,
+  it("draws no page icon, even when a page still passes one (G10: the page icon goes)", () => {
+    const { container } = render(
+      <PageHeader description="Pots" illustration="empty-savings" title="Your savings" />,
     );
-    const art = screen.getByTestId("page-header-illustration");
-    // A full-width break ends the h1 row, then the icon and the description share the next.
-    expect(container.querySelector("header")?.className).toContain("after:flex-b_100%");
-    expect(art.className).toContain("order_4");
-    expect(screen.getByText("Pots").className).toContain("order_5");
-    expect(screen.getByText("Pots").className).toContain("flex_1_1_0");
-    // The same size on every page: 40px below md, 64px from md.
-    expect(art.className).toContain("w_10");
-    expect(art.className).toContain("md:w_16");
-    // Hidden on a phone at large text, where it would crowd the description (P49): a rem
-    // container query on the header, since an em media query never sees the root text size.
-    expect(art.className).toContain("[@container_page-header_(max-width:_15.99rem)]:d_none");
-    const header = container.querySelector("header") as HTMLElement;
-    expect(header.className).toContain("cq-t_inline-size");
-    expect(header.className).toContain("cq-n_page-header");
-    const svg = art.querySelector("svg");
-    expect(svg?.getAttribute("aria-hidden")).toBe("true");
-    expect(svg?.getAttribute("data-scene")).toBe("empty-savings");
-    expect(svg?.hasAttribute("data-scene-settle")).toBe(false);
-    rerender(<PageHeader title="Your savings" />);
     expect(screen.queryByTestId("page-header-illustration")).toBeNull();
+    expect(container.querySelector("[data-scene]")).toBeNull();
+    expect(container.querySelector("svg")).toBeNull();
   });
 
-  it("with no description, puts the icon before the h1 instead of on a row of its own (P50)", () => {
-    const { container } = render(<PageHeader illustration="empty-savings" title="Debt" />);
-    const art = screen.getByTestId("page-header-illustration");
-    expect(art.className).toContain("order_0");
-    expect(art.className).not.toContain("order_4");
-    expect(container.querySelector("header")?.className).not.toContain("after:");
+  it("shows the orbs for the area the app shell provides, first in the header", () => {
+    const { container } = render(
+      <OrbAreaProvider value="debt">
+        <PageHeader description="What you owe" title="Debt" />
+      </OrbAreaProvider>,
+    );
+    const header = container.querySelector("header") as HTMLElement;
+    const group = header.firstElementChild as HTMLElement;
+    expect(group.hasAttribute("data-orb-group")).toBe(true);
+    expect(group.getAttribute("data-area")).toBe("debt");
+    expect(group.getAttribute("aria-hidden")).toBe("true");
+    expect(header.getAttribute("data-orbs")).toBe("debt");
+  });
+
+  it("lets the orbs prop name the area, over the shell's", () => {
+    const { container } = render(
+      <OrbAreaProvider value="debt">
+        <PageHeader orbs="pension" title="Your pension" />
+      </OrbAreaProvider>,
+    );
+    expect(container.querySelector("[data-orb-group]")?.getAttribute("data-area")).toBe("pension");
+  });
+
+  it("shows no orbs on Settings, whichever way the area arrives", () => {
+    const { container, rerender } = render(
+      <OrbAreaProvider value="settings">
+        <PageHeader title="Settings" />
+      </OrbAreaProvider>,
+    );
+    expect(container.querySelector("[data-orb-group]")).toBeNull();
+    expect(container.querySelector("header")?.hasAttribute("data-orbs")).toBe(false);
+    rerender(<PageHeader orbs="settings" title="Settings" />);
+    expect(container.querySelector("[data-orb-group]")).toBeNull();
+  });
+
+  it("shows no orbs outside the app (no area given)", () => {
+    const { container } = render(<PageHeader title="Home" />);
+    expect(container.querySelector("[data-orb-group]")).toBeNull();
+  });
+
+  it("keeps the title the only h1 and the only heading, with orbs or without", () => {
+    const { container } = render(
+      <OrbAreaProvider value="accounts">
+        <PageHeader
+          actions={<button type="button">Add</button>}
+          description="All"
+          title="Accounts"
+        />
+      </OrbAreaProvider>,
+    );
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Accounts");
+  });
+
+  it("makes room for the orbs: the h1 stops 112px short on a phone, the header 240px from md", () => {
+    const { container } = render(<PageHeader orbs="budget" title="Budget" />);
+    const header = (container.querySelector("header") as HTMLElement).className;
+    expect(header).toContain("md:pr_240px");
+    expect(header).toContain("md:min-h_128px");
+    const h1 = screen.getByRole("heading", { level: 1 }).className;
+    expect(h1).toContain("pr_112px");
+    expect(h1).toContain("md:pr_0");
+  });
+
+  it("without orbs keeps no clearance, and the general 112px height from md", () => {
+    const { container } = render(<PageHeader title="Settings" />);
+    const header = (container.querySelector("header") as HTMLElement).className;
+    expect(header).toContain("md:min-h_112px");
+    expect(header).not.toContain("md:pr_240px");
+    expect(screen.getByRole("heading", { level: 1 }).className).not.toContain("pr_112px");
+  });
+
+  it("sets the title at the page title size and the lead at 18px on 1.6, 44ch wide", () => {
+    render(<PageHeader description="Lead" title="Budget" />);
+    const h1 = screen.getByRole("heading", { level: 1 }).className;
+    expect(h1).toContain("textStyle_pageTitle");
+    expect(h1).toContain("tw_balance");
+    const lead = screen.getByText("Lead").className;
+    expect(lead).toContain("textStyle_body.lg");
+    expect(lead).toContain("max-w_44ch");
+  });
+
+  it("from md drops the actions under the lead, so the orbs sit beside text only", () => {
+    render(<PageHeader actions={<button type="button">Add</button>} orbs="debt" title="Debt" />);
+    const aside = (screen.getByRole("button", { name: "Add" }).parentElement as HTMLElement)
+      .className;
+    expect(aside).toContain("md:flex-b_100%");
+    expect(aside).toContain("jc_flex-start");
+    expect(aside).not.toContain("jc_flex-end");
   });
 
   it("omits the aside when there is no badge or action", () => {
@@ -131,7 +203,6 @@ describe("PageHeader Pattern", () => {
       <PageHeader
         actions={<button type="button">Add</button>}
         description="Everything you own and owe, in one place."
-        illustration="empty-accounts"
         title="Your accounts"
       />,
     );
@@ -146,7 +217,6 @@ describe("PageHeader Pattern", () => {
     expect(description.className).toContain(`${q}:h_1px`);
     expect(description.className).toContain(`${q}:ov_hidden`);
     expect(screen.getByRole("banner").contains(description)).toBe(true);
-    expect(screen.getByTestId("page-header-illustration").className).toContain(`${q}:d_none`);
     expect(screen.getByRole("heading", { level: 1 }).className).toContain(
       `${q}:textStyle_heading.lg`,
     );

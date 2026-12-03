@@ -1,5 +1,5 @@
 import { defineConfig } from "@pandacss/dev";
-import { colorSchemeConditions, flumpPreset } from "./panda.preset";
+import { appLookTheme, colorSchemeConditions, flumpPreset } from "./panda.preset";
 
 export default defineConfig({
   // File extension for generated javascript files
@@ -27,7 +27,8 @@ export default defineConfig({
     },
   },
   theme: {
-    extend: {},
+    // The web app's look's tokens, so this package's generated types and spec know every token.
+    extend: appLookTheme,
   },
 
   // The output directory for your css system

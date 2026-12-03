@@ -79,7 +79,7 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
       title="Delete your account"
       tone="neutral"
     >
-      <Card className={sectionCard()}>
+      <Card grain="standard" className={sectionCard()}>
         {/* Subtle danger at rest (owner item 25); the confirmation dialog carries the full danger button. */}
         <div>
           <Button

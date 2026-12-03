@@ -175,7 +175,7 @@ export const ScenarioZone: FC<ScenarioZoneProps> = ({
                   variant="secondary"
                   onClick={handleReset}
                 >
-                  <Icon icon={RotateCcw} size="sm" />
+                  <Icon icon={RotateCcw} size="sm" stamp="small" />
                   {SCENARIO_RESET_LABEL}
                 </Button>
               ) : null}

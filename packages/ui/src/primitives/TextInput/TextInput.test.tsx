@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { appLookRule } from "../../testing/appLookRules";
 import { TextInput } from "./TextInput";
+import { textInputRecipe } from "./TextInput.styles";
 
 describe("TextInput", () => {
   it("renders an input with the given attributes", () => {
@@ -71,5 +73,17 @@ describe("TextInput default", () => {
   it("is not marked invalid by default", () => {
     render(<TextInput aria-label="Name" />);
     expect(screen.getByRole("textbox").hasAttribute("aria-invalid")).toBe(false);
+  });
+});
+
+describe("TextInput inset (app redesign 2.8)", () => {
+  it("presses the frame in: a shade at the top and a lit lower edge", () => {
+    const root = (textInputRecipe.raw({}) as { root: Record<string, any> }).root;
+    // The web app's look (app-look.css), on the frame's data-text-frame.
+    expect(appLookRule(':where([data-look="app"]) div[data-text-frame] {')).toEqual({
+      "box-shadow": "var(--shadows-input-inset)",
+    });
+    // The marketing site's calculators keep the flat field.
+    expect(root.boxShadow).toBeUndefined();
   });
 });

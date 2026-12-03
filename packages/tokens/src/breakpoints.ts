@@ -17,6 +17,15 @@ export const NAV_BREAKPOINT = "48rem";
  */
 export const NAV_WIDE_BREAKPOINT = "64rem";
 
+/**
+ * Width from which the web app's top bar has room for every group inline beside its widest
+ * controls: the Pause motion button's label and the three-way theme switch. Between
+ * `NAV_WIDE_BREAKPOINT` and this width the groups take the room, so the Pause motion button shows
+ * its icon only and the theme switch is the one 44px button. Equal to Panda's `xl` (80rem =
+ * 1280px). Use it through the `navRoomy` condition (`_navRoomy`).
+ */
+export const NAV_ROOMY_BREAKPOINT = "80rem";
+
 /** Media query that matches when the inline top navigation is shown. */
 export const NAV_INLINE_MEDIA_QUERY = `(min-width: ${NAV_BREAKPOINT})`;
 
@@ -25,4 +34,5 @@ export const navConditions = {
   navInline: `@media screen and (min-width: ${NAV_BREAKPOINT})`,
   navCollapsed: `@media screen and (max-width: calc(${NAV_BREAKPOINT} - 0.02px))`,
   navWide: `@media screen and (min-width: ${NAV_WIDE_BREAKPOINT})`,
+  navRoomy: `@media screen and (min-width: ${NAV_ROOMY_BREAKPOINT})`,
 } as const;

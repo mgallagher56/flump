@@ -3,9 +3,9 @@ import { useSyncExternalStore } from "react";
 const QUERY = "(prefers-reduced-motion: reduce)";
 
 /**
- * Set to `reduce` on `<html>` when the visitor has chosen to reduce motion on the page itself. Only
- * the marketing site sets it (its header's "Reduce motion" button and pre-paint script); the web
- * app never does, so there this hook follows the operating system alone.
+ * Set to `reduce` on `<html>` when the visitor has chosen to reduce motion on the page itself: the
+ * marketing header's "Reduce motion" button, the web app header's "Pause motion" button, and the
+ * pre-paint script that restores either choice (`MOTION_INIT_SCRIPT`).
  */
 export const REDUCE_MOTION_ATTRIBUTE = "data-motion";
 

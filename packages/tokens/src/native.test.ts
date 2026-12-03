@@ -80,14 +80,29 @@ describe("native.generated.ts", () => {
     expect(native.dark.shadows.focus).toBe("0 0 0 2px #1d2128, 0 0 0 4px #6fd0ba");
     expect(native.light.shadows.card).toContain("rgba(15, 42, 42, 0.08)");
     expect(Object.keys(native.light.shadows)).toEqual([
+      "buttonOutline",
+      "buttonPrimary",
       "card",
+      "depth",
       "focus",
       "glass",
+      "heroGlow",
+      "inputInset",
+      "navPill",
       "overlay",
       "paper",
+      "radioChecked",
       "raised",
+      "tabCurrent",
+      "tabTrack",
+      "topBar",
       "xs",
     ]);
+    // W1 medium depth: the hero glow takes each theme's primary (teal light, mint dark).
+    expect(native.light.shadows.heroGlow).toContain(
+      "color-mix(in oklab, #0b6b5d 45%, transparent)",
+    );
+    expect(native.dark.shadows.heroGlow).toContain("color-mix(in oklab, #6fd0ba 45%, transparent)");
     // F2 materials: the glass light and the paper edge resolve per theme.
     expect(native.light.shadows.glass).toBe(
       "inset 0 1px 0 rgba(248, 252, 250, 0.14), 0 1px 2px rgba(15, 42, 42, 0.08), 0 4px 14px rgba(15, 42, 42, 0.07)",
@@ -137,6 +152,7 @@ describe("native.generated.ts", () => {
     expect(native.durations).toEqual({
       base: 200,
       draw: 600,
+      drift: 16000,
       fast: 120,
       instant: 0,
       loop: 800,
@@ -148,6 +164,7 @@ describe("native.generated.ts", () => {
     });
     expect(native.easings.standard).toEqual([0.2, 0.6, 0.2, 1]);
     expect(native.easings.settle).toEqual([0.16, 1, 0.3, 1]);
+    expect(native.easings.drift).toEqual([0.37, 0, 0.63, 1]);
     expect(native.zIndex.modal).toBe(50);
     expect(native.zIndex.hide).toBe(-1);
     expect(native.breakpoints).toMatchObject({ md: 768, lg: 1024, nav: 768 });

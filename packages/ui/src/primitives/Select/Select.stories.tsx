@@ -141,3 +141,16 @@ export const HyphenatedOptionDark: Story = {
   globals: { theme: "dark" },
   play: hyphenPlay,
 };
+
+/** App redesign 2.8: the field is pressed in (a shade at the top, a lit lower edge). */
+const insetPlay =
+  (base: Story): Story["play"] =>
+  async (ctx) => {
+    await base.play?.(ctx);
+    const field = within(ctx.canvasElement).getByRole("combobox");
+    const frame = field;
+    await expect(getComputedStyle(frame).boxShadow.match(/inset/g)?.length).toBe(2);
+  };
+
+export const InsetLight: Story = { ...Light, play: insetPlay(Light) };
+export const InsetDark: Story = { ...Dark, play: insetPlay(Dark) };

@@ -1,0 +1,33 @@
+/*
+ * The stamp's area inks (app redesign W1; STYLE-GUIDE 7, G5): the glyph and ring colour of each
+ * area's icon tile, from the IconTile area map. Tax is violet and budget and pay rose, so this file
+ * is on the orb colour allow-list (scripts/lib/orbColours.ts, STYLE-GUIDE MC1); nothing else in the
+ * web app's stylesheet may name violet or rose. Imported by app-look.css, so only apps/web and
+ * Storybook load it. Token CSS variables only.
+ */
+@layer utilities {
+  [data-tile-tone="teal"] {
+    --stamp-ink: var(--colors-chart-series1);
+  }
+  [data-tile-tone="sage"] {
+    --stamp-ink: var(--colors-chart-series2);
+  }
+  [data-tile-tone="apricot"] {
+    --stamp-ink: var(--colors-chart-series3);
+  }
+  [data-tile-tone="violet"] {
+    --stamp-ink: var(--colors-chart-series4);
+  }
+  [data-tile-tone="rose"] {
+    --stamp-ink: var(--colors-chart-series5);
+  }
+  [data-tile-tone="sky"] {
+    --stamp-ink: var(--colors-chart-series6);
+  }
+  [data-tile-tone="accent"] {
+    --stamp-ink: var(--colors-accent);
+  }
+  [data-tile-tone="neutral"] {
+    --stamp-ink: var(--area-ink, var(--colors-primary));
+  }
+}

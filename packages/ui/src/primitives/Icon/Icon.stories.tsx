@@ -141,3 +141,73 @@ export const Gallery: Story = {
 };
 
 export const Dark: Story = { globals: { theme: "dark" } };
+
+const STAMPED: ReadonlyArray<readonly [string, LucideIcon]> = [
+  ["Info", Info],
+  ["AlertTriangle", AlertTriangle],
+  ["Plus", Plus],
+  ["Trash2", Trash2],
+  ["SlidersHorizontal", SlidersHorizontal],
+  ["Lock", Lock],
+  // Direction glyphs: asked for the stamp, drawn plain (spec 3.5).
+  ["ChevronDown", ChevronDown],
+  ["ArrowRight", ArrowRight],
+  ["X", X],
+  ["Check", Check],
+];
+
+const StampRow = () => (
+  <div
+    className={css({
+      p: "24px",
+      backgroundColor: "surface.card",
+      color: "text.primary",
+      display: "flex",
+      flexWrap: "wrap",
+      gap: "16px",
+      alignItems: "center",
+    })}
+  >
+    {STAMPED.map(([name, icon]) => (
+      <span
+        className={css({ display: "inline-flex", gap: "8px", alignItems: "center" })}
+        key={name}
+      >
+        <Icon icon={icon} size="sm" stamp="small" />
+        <span className={css({ textStyle: "body.sm" })}>{name}</span>
+      </span>
+    ))}
+  </div>
+);
+
+const stampPlay: Story["play"] = async ({ canvasElement }) => {
+  // All ten ask for the stamp; app-look.css skips the direction glyphs by their Lucide class, so
+  // six draw the disc and the four direction glyphs stay plain.
+  const asked = [...canvasElement.querySelectorAll<SVGSVGElement>('svg[data-stamp="small"]')];
+  await expect(asked).toHaveLength(10);
+  const discs = asked.filter((svg) => getComputedStyle(svg).backgroundImage !== "none");
+  const plain = asked.filter((svg) => getComputedStyle(svg).backgroundImage === "none");
+  await expect(discs).toHaveLength(6);
+  await expect(plain).toHaveLength(4);
+  // A 22px disc (16px glyph and 3px padding); its -3px margin keeps the layout at 16px.
+  for (const svg of discs) {
+    await expect(svg.getBoundingClientRect().width).toBe(22);
+  }
+  // A plain direction glyph keeps its 16px box.
+  for (const svg of plain) {
+    await expect(svg.getBoundingClientRect().width).toBe(16);
+  }
+};
+
+/** The small stamp (`stamp="small"`): a paper disc, no ring. Direction glyphs stay plain. */
+export const SmallStamp: Story = {
+  globals: { theme: "light" },
+  render: () => <StampRow />,
+  play: stampPlay,
+};
+
+export const SmallStampDark: Story = {
+  globals: { theme: "dark" },
+  render: () => <StampRow />,
+  play: stampPlay,
+};

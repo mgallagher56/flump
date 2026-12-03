@@ -1,8 +1,31 @@
 import { render, screen } from "@testing-library/react";
-import { TrendingUp } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  ChevronDownIcon,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  ExternalLink,
+  Info,
+  Minus,
+  TrendingUp,
+  X,
+} from "lucide-react";
 import { describe, expect, it } from "vitest";
+import { APP_LOOK_CSS, appLookRule } from "../../testing/appLookRules";
 import { Icon } from "./Icon";
-import { ICON_STROKE_WIDTH } from "./Icon.styles";
+import { ICON_STROKE_WIDTH, STAMP_STROKE_WIDTH } from "./Icon.styles";
+
+/** The small stamp's rules in app-look.css (the web app's look only). */
+const STAMP = 'svg[data-stamp="small"]';
+const DIRECTION_CLASSES = (APP_LOOK_CSS.match(/:where\(:not\(([^)]*)\)\)/)?.[1] ?? "")
+  .split(",")
+  .map((name) => name.trim().slice(1));
 
 describe("Icon", () => {
   it("is aria-hidden when it has no label", () => {
@@ -35,6 +58,97 @@ describe("Icon", () => {
     );
     rerender(<Icon icon={TrendingUp} strokeWidth={2.5} />);
     expect(container.querySelector("svg")?.getAttribute("stroke-width")).toBe("2.5");
+  });
+
+  it("draws no stamp unless asked", () => {
+    const { container } = render(<Icon icon={Info} size="sm" />);
+    const svg = container.querySelector("svg");
+    expect(svg?.getAttribute("data-stamp")).toBeNull();
+    expect(svg?.hasAttribute("data-stamp-stroke")).toBe(false);
+  });
+
+  it("draws the small stamp on opt-in: a disc grown into the padding, stroke 2.2", () => {
+    const { container } = render(<Icon icon={Info} size="sm" stamp="small" />);
+    const svg = container.querySelector("svg");
+    expect(svg?.getAttribute("data-stamp")).toBe("small");
+    // The 2.2 stroke is CSS under the web app's look, outranking the plain 1.75 attribute, so
+    // the marketing site's glyph stays plain.
+    expect(STAMP_STROKE_WIDTH).toBe(2.2);
+    expect(svg?.getAttribute("stroke-width")).toBe("1.75");
+    expect(svg?.hasAttribute("data-stamp-stroke")).toBe(true);
+    expect(appLookRule("svg[data-stamp-stroke]")["stroke-width"]).toBe(String(STAMP_STROKE_WIDTH));
+    // The glyph box stays 16px: 3px of padding and -3px of margin, so the control never grows.
+    expect(svg?.getAttribute("width")).toBe("16");
+    expect(appLookRule(STAMP)).toEqual({
+      "box-sizing": "content-box",
+      padding: "3px",
+      margin: "-3px",
+      "border-radius": "var(--radii-full)",
+      background: "var(--gradients-stamp-disc)",
+      "box-shadow": "var(--shadows-stamp-small)",
+    });
+  });
+
+  it("lets an explicit stroke width win over the stamp's", () => {
+    const { container } = render(<Icon icon={Info} stamp="small" strokeWidth={3} />);
+    const svg = container.querySelector("svg");
+    expect(svg?.getAttribute("stroke-width")).toBe("3");
+    expect(svg?.hasAttribute("data-stamp-stroke")).toBe(false);
+  });
+
+  it.each([
+    ["ChevronDown", ChevronDown],
+    ["ChevronUp", ChevronUp],
+    ["ChevronLeft", ChevronLeft],
+    ["ChevronRight", ChevronRight],
+    ["ArrowRight", ArrowRight],
+    ["ArrowLeft", ArrowLeft],
+    ["ArrowUp", ArrowUp],
+    ["ArrowDown", ArrowDown],
+    ["X", X],
+    ["Check", Check],
+    ["ExternalLink", ExternalLink],
+    ["Minus", Minus],
+  ] as const)("never stamps the direction glyph %s", (_name, glyph) => {
+    const { container } = render(<Icon icon={glyph} stamp="small" />);
+    const svg = container.querySelector("svg") as SVGSVGElement;
+    // The stamp's rules skip the glyph by its Lucide class, so it stays a plain line.
+    const glyphClass = [...svg.classList].find((name) => name.startsWith("lucide-")) ?? "";
+    expect(DIRECTION_CLASSES).toContain(glyphClass);
+    expect(svg.getAttribute("stroke-width")).toBe(String(ICON_STROKE_WIDTH));
+  });
+
+  it("lists exactly the twelve direction glyphs", () => {
+    expect(DIRECTION_CLASSES).toHaveLength(12);
+    const classOf = (glyph: typeof Info) =>
+      [...(render(<Icon icon={glyph} />).container.querySelector("svg")?.classList ?? [])].find(
+        (name) => name.startsWith("lucide-"),
+      ) ?? "";
+    expect(DIRECTION_CLASSES).not.toContain(classOf(Info));
+    // Lucide's own aliases draw the canonical class, so they stay plain too.
+    expect(DIRECTION_CLASSES).toContain(classOf(ChevronDownIcon));
+  });
+
+  it("keeps a stamped icon's accessibility: hidden when decorative, named when labelled", () => {
+    const { container, rerender } = render(<Icon icon={Info} stamp="small" />);
+    expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.queryByRole("img")).toBeNull();
+    rerender(<Icon icon={Info} label="Information" stamp="small" />);
+    expect(screen.getByRole("img", { name: "Information" }).getAttribute("aria-hidden")).toBeNull();
+  });
+
+  it("plain in forced colours: no disc or shadow, glyph CanvasText, ButtonText in a button", () => {
+    const { container } = render(<Icon icon={Info} stamp="small" />);
+    expect(container.querySelector("svg")?.getAttribute("data-stamp")).toBe("small");
+    const forced = "@media (forced-colors: active)";
+    expect(appLookRule(STAMP, forced)).toEqual({
+      background: "none",
+      "box-shadow": "none",
+      color: "CanvasText",
+    });
+    expect(appLookRule("a[data-variant])) svg[data-stamp", forced)).toEqual({
+      color: "ButtonText",
+    });
   });
 
   it("merges a custom className", () => {

@@ -39,7 +39,7 @@ export const JointSummaryList: FC<JointSummaryListProps> = ({ items, otherName }
     title="Household summary"
     tone="neutral"
   >
-    <Card>
+    <Card grain="standard" material="glass">
       {items === null ? (
         <p className={summaryText()} role="status">
           We could not load the household summary. Reload the page to try again.

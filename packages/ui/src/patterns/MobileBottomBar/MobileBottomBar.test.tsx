@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { materialGradients, stampShadows } from "../../tokens";
 import { sampleNavItems } from "../AppShell/AppShell.fixtures";
 import { MobileBottomBar } from "./MobileBottomBar";
 
@@ -25,6 +26,53 @@ describe("MobileBottomBar", () => {
     expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
   });
 
+  it("sets each item's icon in a decorative 32px stamp, the current page's as the seal", () => {
+    render(<MobileBottomBar activeKey="accounts" items={sampleNavItems} />);
+    const stamps = screen
+      .getAllByRole("link")
+      .map((link) => link.querySelector("[data-nav-icon]") as HTMLElement);
+    expect(stamps).toHaveLength(5);
+    for (const stamp of stamps) {
+      expect(stamp.getAttribute("aria-hidden")).toBe("true");
+      expect(stamp.className).toContain("w_32px");
+      expect(stamp.className).toContain("h_32px");
+      expect(stamp.querySelector("svg")).not.toBeNull();
+    }
+    expect(stamps.map((s) => s.getAttribute("data-seal"))).toEqual([
+      null,
+      "current",
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("keeps the labels as they were, and gives no stamp to an item without an icon", () => {
+    const items = [...sampleNavItems.slice(0, 4), { key: "more", label: "More", href: "/more" }];
+    render(<MobileBottomBar items={items} />);
+    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual([
+      "Home",
+      "Accounts",
+      "Plan",
+      "Debt and borrowing",
+      "More",
+    ]);
+    expect(screen.getByRole("link", { name: "More" }).querySelector("[data-nav-icon]")).toBeNull();
+  });
+
+  it("raises the current page's pill (spec 2.11) and keeps the 48px item height", () => {
+    render(<MobileBottomBar activeKey="home" items={sampleNavItems} />);
+    const cls = screen.getByRole("link", { name: "Home" }).className;
+    expect(cls).toContain("min-h_12");
+    expect(cls).toContain('[&[aria-current="page"]]:bg-c_primary.subtle');
+    expect(cls).toContain('[&[aria-current="page"]]:bx-sh_bottomBarPill');
+    expect(cls).toContain("token(gradients.bottomBarPill)");
+    expect(stampShadows.bottomBarPill.value.base).toContain("{colors.material.stamp.edge}");
+    expect(materialGradients.bottomBarPill.value.base).toContain(
+      "{colors.material.stamp.edge} 45%",
+    );
+  });
+
   it("ignores items beyond five slots", () => {
     const extra = [...sampleNavItems, { key: "x", label: "Extra", href: "/x" }];
     render(<MobileBottomBar items={extra} />);
@@ -35,7 +83,7 @@ describe("MobileBottomBar", () => {
     render(<MobileBottomBar items={sampleNavItems} />);
     // A container query on the bar in rem, so a root font-size of 200% triggers it too (phone
     // sweep 4: an em media query never saw it, and the bar ran off the side).
-    const q = "[@container_bottom-bar_(max-width:_19.99rem)]";
+    const q = "[@container_bottom-bar_(max-width:_19.49rem)]";
     const nav = screen.getByRole("navigation", { name: "Primary mobile" }).className;
     expect(nav).toContain("cq-t_inline-size");
     expect(nav).toContain("cq-n_bottom-bar");

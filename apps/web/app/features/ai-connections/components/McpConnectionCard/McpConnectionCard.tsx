@@ -345,7 +345,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
         title="AI connections (preview)"
         tone="neutral"
       >
-        <Card className={sectionCard()}>
+        <Card grain="standard" className={sectionCard()}>
           <ul className={factList()} data-testid="ai-connection-facts" id="ai-connection-facts">
             <li>Flump calculates the figures it sends to the assistant.</li>
             <li>Bank and provider names are always replaced with generic labels.</li>
@@ -373,7 +373,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                   variant="outline"
                   onClick={() => handleCopyToken(newlyCreatedToken)}
                 >
-                  <Icon icon={copiedToken ? Check : Copy} size="sm" />
+                  <Icon icon={copiedToken ? Check : Copy} size="sm" stamp="small" />
                   {copiedToken ? "Copied" : "Copy"}
                 </Button>
               }
@@ -485,7 +485,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                       notify("Address copied");
                     }}
                   >
-                    <Icon icon={Copy} size="sm" />
+                    <Icon icon={Copy} size="sm" stamp="small" />
                     Copy
                   </Button>
                 </div>
@@ -509,7 +509,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
         title="Export a summary for an AI assistant"
         tone="neutral"
       >
-        <Card className={sectionCard()}>
+        <Card grain="standard" className={sectionCard()}>
           <Switch
             checked={anonymizeInstitutions}
             data-testid="mcp-anonymize-toggle"
@@ -527,7 +527,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
               variant="secondary"
               onClick={() => handleExportContextPack("clipboard")}
             >
-              <Icon icon={exportedSuccess ? Check : Copy} size="sm" />
+              <Icon icon={exportedSuccess ? Check : Copy} size="sm" stamp="small" />
               {exportedSuccess ? "Copied" : "Copy summary"}
             </Button>
             <Button
@@ -538,7 +538,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
               variant="outline"
               onClick={() => handleExportContextPack("markdown")}
             >
-              <Icon icon={Download} size="sm" />
+              <Icon icon={Download} size="sm" stamp="small" />
               Download as Markdown
             </Button>
             <Button
@@ -549,7 +549,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
               variant="outline"
               onClick={() => handleExportContextPack("json")}
             >
-              <Icon icon={Download} size="sm" />
+              <Icon icon={Download} size="sm" stamp="small" />
               Download as JSON
             </Button>
           </div>

@@ -50,7 +50,14 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
           const estimateLineId = `${testId}-estimate`;
           return (
             <li key={`${offer.kind}-${offer.accountId}`}>
-              <Card as="article" data-testid={testId} id={testId} padding="lg">
+              <Card
+                grain="standard"
+                material="glass"
+                as="article"
+                data-testid={testId}
+                id={testId}
+                padding="lg"
+              >
                 <div className={body()}>
                   <p className={accountName()}>{offer.accountName}</p>
                   <h3 className={title()}>

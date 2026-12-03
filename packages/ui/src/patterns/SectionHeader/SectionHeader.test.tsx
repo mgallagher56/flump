@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { PiggyBank } from "lucide-react";
 import { describe, expect, it } from "vitest";
+import { appLookRule } from "../../testing/appLookRules";
 import { SectionHeader } from "./SectionHeader";
+import { sectionHeader } from "./SectionHeader.styles";
 
 describe("SectionHeader", () => {
   it("shows a decorative tile, an h2 title and one line of description", () => {
@@ -41,7 +43,8 @@ describe("SectionHeader", () => {
     expect(screen.getByRole("heading", { level: 3 }).id).toBe("s-title");
     const tile = container.querySelector("[data-tile-tone]") as HTMLElement;
     expect(tile.getAttribute("data-tile-tone")).toBe("accent");
-    expect(tile.className).toContain("accent.subtle");
+    // The stamp in the accent ink (G5), no longer the accent tint.
+    expect(appLookRule('[data-tile-tone="accent"] {')["--stamp-ink"]).toBe("var(--colors-accent)");
   });
 
   it("pairs id and data-testid, and renders the addon and one action", () => {
@@ -63,5 +66,22 @@ describe("SectionHeader", () => {
   it("leaves the description out when none is given", () => {
     const { container } = render(<SectionHeader icon={PiggyBank} title="History" />);
     expect(container.querySelector("p")).toBeNull();
+  });
+});
+
+describe("SectionHeader title size (app redesign 2.14)", () => {
+  it("sets a section h2 at 20px, 24px from lg, with the heading tracking", () => {
+    const titleRow = (sectionHeader.raw() as { titleRow: Record<string, any> }).titleRow;
+    expect(titleRow["& h2"]).toEqual({
+      fontSize: { base: "xl", lg: "2xl" },
+      letterSpacing: "heading",
+    });
+  });
+
+  it("puts the size on the h2 a PageSection renders", () => {
+    render(<SectionHeader icon={PiggyBank} title="Savings" />);
+    const heading = screen.getByRole("heading", { level: 2, name: "Savings" });
+    expect(heading.parentElement?.className).toContain("[&_h2]:fs_xl");
+    expect(heading.parentElement?.className).toContain("[&_h2]:lg:fs_2xl");
   });
 });

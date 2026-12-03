@@ -177,9 +177,10 @@ describe("DebtContainer", () => {
           "Add a credit card, loan or overdraft to see when it would be paid off at your minimum payments.",
         ),
       ).toBeDefined();
-      // One illustration in view: the page icon in the header, none in the empty state.
-      expect(container.querySelectorAll("svg[data-scene]")).toHaveLength(1);
-      expect(container.querySelector("header [data-scene=empty-debt]")).not.toBeNull();
+      // No illustration in view: the page icon went with the redesign (G10, the orbs took its
+      // place), and the empty state still draws none.
+      expect(container.querySelectorAll("svg[data-scene]")).toHaveLength(0);
+      expect(container.querySelector("[data-testid=page-header-illustration]")).toBeNull();
       expect(screen.getAllByRole("button", { name: "Add a debt" })).toHaveLength(1);
       expect(screen.queryAllByRole("tab")).toHaveLength(0);
       expect(screen.queryByText("Total you owe")).toBeNull();

@@ -238,3 +238,25 @@ describe("keyboard inset while open", () => {
     unmount();
   });
 });
+
+describe("Sheet panel corners (app redesign 2.9)", () => {
+  type Style = Record<string, any>;
+  const corners = [
+    "borderTopLeftRadius",
+    "borderTopRightRadius",
+    "borderBottomLeftRadius",
+    "borderBottomRightRadius",
+  ];
+
+  it.each(["bottom", "right"] as const)(
+    "a %s sheet rounds all four corners at 24px, flush edges included",
+    (side) => {
+      const style = sheetContentRecipe.raw({ side }) as Style;
+      expect(style.borderRadius).toBe("tray");
+      for (const corner of corners) expect(style[corner], corner).toBeUndefined();
+      const md = style.md ?? {};
+      expect(md.borderRadius).toBeUndefined();
+      for (const corner of corners) expect(md[corner], `md ${corner}`).toBeUndefined();
+    },
+  );
+});

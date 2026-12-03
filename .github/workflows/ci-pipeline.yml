@@ -285,6 +285,11 @@ jobs:
       - name: ⚖️ Marketing page weight
         run: bun scripts/check-marketing-weight.ts apps/marketing/dist/client
 
+      # The app weight ratchet (app redesign PRODUCTION-PLAN G11, W1 performance limits): each page
+      # route's first-load script and CSS, gzipped, against scripts/web-weight-baseline.json.
+      - name: ⚖️ App page weight
+        run: bun scripts/check-web-weight.ts apps/web/build/client
+
       - name: 📜 Generate workspace CycloneDX SBOM
         run: bun scripts/generate-sbom.ts --app workspace --root . --out sboms/sbom-workspace.cdx.json
 

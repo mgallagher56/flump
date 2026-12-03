@@ -190,12 +190,13 @@ export const KpiCard: FC<KpiCardProps> = ({
     <div
       aria-busy={loading || undefined}
       className={cx(kpiCardContainer({ tone: cardTone }), className)}
+      data-grain="figure"
       data-kpi-card=""
       data-tone={cardTone === "hero" ? "hero" : undefined}
       data-unset={isKpiCardUnset({ value, loading, unset }) || undefined}
     >
       <div className={kpiEyebrow()} data-kpi-eyebrow="">
-        <span className={kpiLabel({ tone: cardTone })}>
+        <span className={kpiLabel({ tone: cardTone })} data-kpi-label="">
           <span>{label}</span>
           {explain ? <InfoTip term={label}>{explain}</InfoTip> : null}
         </span>
@@ -242,7 +243,11 @@ export const KpiCard: FC<KpiCardProps> = ({
             </div>
           ) : null}
 
-          {subtext && <div className={kpiSubtext({ tone: cardTone })}>{subtext}</div>}
+          {subtext && (
+            <div className={kpiSubtext({ tone: cardTone })} data-kpi-subtext="">
+              {subtext}
+            </div>
+          )}
         </div>
       ) : null}
     </div>

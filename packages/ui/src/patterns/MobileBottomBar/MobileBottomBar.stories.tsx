@@ -33,6 +33,18 @@ const play: Story["play"] = async ({ canvasElement }) => {
   for (const label of canvasElement.querySelectorAll<HTMLElement>("[data-nav-label]")) {
     await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
   }
+  // Each icon in a decorative 32px stamp; the current page's is the seal (spec 2.12).
+  const stamps = canvasElement.querySelectorAll<HTMLElement>("[data-nav-icon]");
+  await expect(stamps).toHaveLength(5);
+  for (const stamp of stamps) {
+    await expect(stamp).toHaveAttribute("aria-hidden", "true");
+    await expect(stamp.getBoundingClientRect().width).toBe(32);
+  }
+  await expect(canvasElement.querySelectorAll('[data-seal="current"]')).toHaveLength(1);
+  // Every item keeps its 44px target.
+  for (const link of canvas.getAllByRole("link")) {
+    await expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  }
 };
 
 export const Light: Story = {

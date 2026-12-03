@@ -22,6 +22,10 @@ export const durations = {
   // E17: an illustration settling on first view, and the wash behind a figure that was just saved.
   // Plays once per visit, never on a loop and never on a financial event (UX-GUIDELINES M5).
   scene: { value: "900ms" },
+  // G6: one cycle of the orbs' slow drift in page headers, the apps' one ambient motion
+  // (STYLE-GUIDE 11.1, UX-GUIDELINES AT1). Decorative only; still under reduced motion, under the
+  // Pause motion choice, off screen and in a hidden tab (useAmbientMotion).
+  drift: { value: "16000ms" },
 } as const;
 
 export const easings = {
@@ -30,6 +34,8 @@ export const easings = {
   exit: { value: "cubic-bezier(0.4, 0, 1, 1)" },
   // E17: a soft landing with no overshoot, for `durations.scene` motion.
   settle: { value: "cubic-bezier(0.16, 1, 0.3, 1)" },
+  // G6: the drift's sine ease in and out, so an orb slows to a stop at each end of its path.
+  drift: { value: "cubic-bezier(0.37, 0, 0.63, 1)" },
 } as const;
 
 /**
@@ -129,5 +135,12 @@ export const motionKeyframes = {
   sceneRise: {
     from: { transform: "translateY(10px)", opacity: "0" },
     to: { transform: "translateY(0)", opacity: "1" },
+  },
+  // G6: an orb's slow drift (OrbGroup in packages/ui), one cycle over durations.drift with
+  // easings.drift. Each orb sets its own vector (`--orb-dx`, `--orb-dy`) and size change
+  // (`--orb-ds`, 2.5 to 5%). Transform only, so it never moves layout.
+  drift: {
+    "0%, 100%": { transform: "translate3d(0, 0, 0) scale(1)" },
+    "50%": { transform: "translate3d(var(--orb-dx), var(--orb-dy), 0) scale(var(--orb-ds))" },
   },
 } as const;

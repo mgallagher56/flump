@@ -5,6 +5,13 @@ import { cva } from "../../../styled-system/css";
  * `text.primary`, which clears 4.5:1 on every tint and on `surface.subtle` in both themes.
  * The neutral tile sits on `surface.subtle` with a `border` edge: `surface.sunken` was darker than
  * the dark card and read as a hole, so the tile all but vanished in dark mode.
+ *
+ * This is the marketing site's tile. In the web app the tile is the full stamp (A2, G5; spec 3.2):
+ * a round paper seal with a pressed ring and the glyph in the area's ink, drawn by
+ * `@repo/ui/app-look.css` from the tile's data attributes (`data-tile-tone`, `data-size`,
+ * `data-ring`), so none of it ships in either site's script (app redesign G11). The ink per tone
+ * is the chart series (debt apricot, never rose); a neutral tile takes the page's area ink
+ * (IconTile.areaInk.ts) with `primary` as the fallback.
  */
 export const iconTile = cva({
   base: {

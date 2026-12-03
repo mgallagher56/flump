@@ -105,7 +105,12 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
   return (
     <PageBody>
       <div className={screenWrap()} id="terms-acceptance" data-testid="terms-acceptance">
-        <Card as="section" aria-labelledby="terms-acceptance-heading" className={screenCard()}>
+        <Card
+          grain="standard"
+          as="section"
+          aria-labelledby="terms-acceptance-heading"
+          className={screenCard()}
+        >
           <h1 className={heading()} id="terms-acceptance-heading">
             {termsHeading(status)}
           </h1>

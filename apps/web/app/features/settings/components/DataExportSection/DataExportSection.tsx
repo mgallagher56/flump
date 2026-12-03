@@ -57,7 +57,7 @@ export const DataExportSection: FC<DataExportSectionProps> = ({ download = defau
       title="Download your data"
       tone="neutral"
     >
-      <Card className={cx(sectionCard(), exportCard())}>
+      <Card grain="standard" className={cx(sectionCard(), exportCard())}>
         <div className={exportRow()}>
           <Button
             id="export-data-button"

@@ -14,9 +14,17 @@ describe("MarketingTokens Foundation", () => {
     render(<MarketingTokens />);
     const authored = [
       ...paths(semanticTokens.colors.orb as Tree, ["orb"]),
-      ...paths(semanticTokens.colors.material as Tree, ["material"]),
+      // The marketing materials only: grain and stamp (app redesign W1) are the web app's.
+      ...paths((semanticTokens.colors.material as Tree).glass as Tree, ["material", "glass"]),
+      ...paths((semanticTokens.colors.material as Tree).paper as Tree, ["material", "paper"]),
     ];
     expect(authored).toHaveLength(17);
+    expect(Object.keys(semanticTokens.colors.material).sort()).toEqual([
+      "glass",
+      "grain",
+      "paper",
+      "stamp",
+    ]);
     for (const token of authored) {
       expect(screen.getByTestId(`marketing-token-${token}`).textContent).toContain(token);
     }

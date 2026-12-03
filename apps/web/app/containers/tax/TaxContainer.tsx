@@ -433,7 +433,7 @@ const SelfAssessmentPage: FC<{
                   ]}
                   trigger={
                     <IconButton label={`More for ${selectedTaxYear}`} size="sm" variant="outline">
-                      <Icon icon={MoreHorizontal} size="sm" />
+                      <Icon icon={MoreHorizontal} size="sm" stamp="small" />
                     </IconButton>
                   }
                 />

@@ -69,7 +69,8 @@ export const radioCardGroupRecipe = sva({
       "&:has(input:checked)": {
         backgroundColor: "primary.subtle",
         borderColor: "primary.solid",
-        boxShadow: "inset 0 0 0 1px token(colors.primary.solid)",
+        // The 1px selected ring, the lit edge and a soft lift (app redesign 2.6; elevation.ts).
+        boxShadow: "radioChecked",
       },
       "&:has(input:focus-visible)": {
         outlineWidth: "2px",

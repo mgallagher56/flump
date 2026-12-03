@@ -65,38 +65,79 @@ export const PrimaryAndSecondaryDark: Story = {
   play: primaryAndSecondaryPlay,
 };
 
-const withIllustrationArgs = {
+const withOrbsArgs = {
   title: "Your savings",
   description: "Your balances, what you save each month and where it could get to.",
-  illustration: "empty-savings" as const,
+  orbs: "savings" as const,
   actions: <Button size="sm">Add account</Button>,
 };
 
-const withIllustrationPlay: Story["play"] = async ({ canvasElement }) => {
+const withOrbsPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  const art = canvas.getByTestId("page-header-illustration");
-  // Decorative: hidden from assistive technology, and still (no settle animation).
-  await expect(art.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-  await expect(art.querySelector("[data-scene-settle]")).toBeNull();
+  // The page icon is gone (G10); the orbs sit top right, hidden from assistive technology.
+  await expect(canvas.queryByTestId("page-header-illustration")).toBeNull();
+  const group = canvasElement.querySelector("header > [data-orb-group]") as HTMLElement;
+  await expect(group).toHaveAttribute("aria-hidden", "true");
+  await expect(group.querySelectorAll("[tabindex], a, button")).toHaveLength(0);
+  await expect(canvasElement.querySelectorAll("h1")).toHaveLength(1);
+  // Beside text only: the orbs never cover the action.
+  const action = canvas.getByRole("button", { name: "Add account" }).getBoundingClientRect();
+  for (const orb of group.querySelectorAll<HTMLElement>("[data-orb]")) {
+    if (getComputedStyle(orb).display === "none") continue;
+    const box = orb.getBoundingClientRect();
+    const overlaps =
+      box.left < action.right &&
+      box.right > action.left &&
+      box.top < action.bottom &&
+      box.bottom > action.top;
+    await expect(overlaps).toBe(false);
+  }
 };
 
-/** The page icon: the page's own illustration beside the h1, empty or filled in. */
-export const WithIllustration: Story = {
-  args: withIllustrationArgs,
-  play: withIllustrationPlay,
+/** The orbs for the page's area, top right beside the title (A4). Settings has none. */
+export const WithOrbs: Story = {
+  args: withOrbsArgs,
+  play: withOrbsPlay,
 };
 
-export const WithIllustrationDark: Story = {
-  args: withIllustrationArgs,
+export const WithOrbsDark: Story = {
+  args: withOrbsArgs,
   globals: { theme: "dark" },
-  play: withIllustrationPlay,
+  play: withOrbsPlay,
 };
 
-/** At 375 the icon starts the description row, so the h1 keeps its width and nothing moves down. */
-export const WithIllustrationPhone: Story = {
-  args: withIllustrationArgs,
+/** At 375 the orbs sit at the h1's end and the h1 stops short of them. */
+export const WithOrbsPhone: Story = {
+  args: withOrbsArgs,
   parameters: { viewport: { defaultViewport: "mobile1" } },
-  play: withIllustrationPlay,
+  play: withOrbsPlay,
+};
+
+/** Forced colours: the orbs leave; the h1 and lead stay. Chromatic renders it with them on. */
+export const WithOrbsForcedColours: Story = {
+  args: withOrbsArgs,
+  parameters: { chromatic: { forcedColors: "active" } },
+  play: async ({ canvasElement }) => {
+    const forced = window.matchMedia("(forced-colors: active)").matches;
+    const group = canvasElement.querySelector("[data-orb-group]") as HTMLElement;
+    await expect(getComputedStyle(group).display === "none").toBe(forced);
+    await expect(
+      within(canvasElement).getByRole("heading", { level: 1, name: "Your savings" }),
+    ).toBeVisible();
+  },
+};
+
+/** Settings: no orbs and no room kept for them. */
+export const Settings: Story = {
+  args: {
+    title: "Settings",
+    description: "Your details, how you sign in and your data.",
+    orbs: "settings",
+    actions: undefined,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("[data-orb-group]")).toBeNull();
+  },
 };
 
 export const SampleDataBadge: Story = {
@@ -126,7 +167,7 @@ export const LongContent: Story = {
 
 /**
  * Phone sweep 4: on a phone the header reads h1, description, then the actions, so actions never
- * sit between the h1 and its description. From md the actions sit beside the text.
+ * sit between the h1 and its description. From md too the actions sit under the text.
  */
 const phonePlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
@@ -140,9 +181,8 @@ const phonePlay: Story["play"] = async ({ canvasElement }) => {
     await expect(descriptionBox.top >= titleBox.bottom - 1).toBe(true);
     await expect(actionBox.top >= descriptionBox.bottom - 1).toBe(true);
   } else {
-    // From md the action shares the h1's row.
-    const centre = actionBox.top + actionBox.height / 2;
-    await expect(centre < descriptionBox.bottom).toBe(true);
+    // From md the actions drop under the description too (W1 spec 4).
+    await expect(actionBox.top >= descriptionBox.bottom - 1).toBe(true);
   }
 };
 
@@ -198,32 +238,8 @@ export const PhoneLongTitleDark: Story = {
   globals: { theme: "dark" },
 };
 
-/** With no description the icon sits before the h1, not alone on a row of its own (P50). */
-const phoneNoDescriptionPlay: Story["play"] = async ({ canvasElement }) => {
-  const canvas = within(canvasElement);
-  const title = canvas.getByRole("heading", { level: 1 }).getBoundingClientRect();
-  const art = canvas.getByTestId("page-header-illustration").getBoundingClientRect();
-  await expect(art.top < title.bottom && art.bottom > title.top).toBe(true);
-};
-
-export const PhoneIllustrationNoDescription: Story = {
-  args: {
-    title: "Debt",
-    description: undefined,
-    illustration: "empty-savings",
-    actions: <Button size="sm">Add debt</Button>,
-  },
-  parameters: { viewport: { defaultViewport: "mobile1" } },
-  play: phoneNoDescriptionPlay,
-};
-
-export const PhoneIllustrationNoDescriptionDark: Story = {
-  ...PhoneIllustrationNoDescription,
-  globals: { theme: "dark" },
-};
-
 /**
- * A phone in landscape (812x375): under 480px tall the header goes compact, with no icon, the
+ * A phone in landscape (812x375): under 480px tall the header goes compact, the
  * description visually hidden (still read by screen readers) and a smaller h1, so the h1 and the
  * headline figure share the first view (P78).
  * The play checks the rule against the viewport it runs in, so it holds at any size.
@@ -235,11 +251,9 @@ const landscapePlay: Story["play"] = async ({ canvasElement }) => {
   // Storybook's Chromium, which has a fine pointer. The recipe test covers the rule itself.
   const short = window.matchMedia(SHORT_VIEWPORT.replace(/^@media\s+/, "")).matches;
   const description = canvas.getByText("Everything you own and owe, in one place.");
-  const art = canvas.getByTestId("page-header-illustration");
   // The description is visually hidden, never display none, so screen readers still hear it.
   await expect(getComputedStyle(description).display).not.toBe("none");
   await expect(getComputedStyle(description).position === "absolute").toBe(short);
-  await expect(getComputedStyle(art).display === "none").toBe(short);
   await expect(canvas.getByRole("heading", { level: 1, name: "Your accounts" })).toBeVisible();
 };
 
@@ -247,7 +261,6 @@ export const PhoneLandscape: Story = {
   args: {
     title: "Your accounts",
     description: "Everything you own and owe, in one place.",
-    illustration: "empty-accounts",
     actions: <Button size="sm">Add account</Button>,
   },
   parameters: {

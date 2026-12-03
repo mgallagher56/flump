@@ -1,13 +1,13 @@
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { Illustration } from "../../primitives/Illustration/Illustration";
 import type { IllustrationScene } from "../../primitives/Illustration/Illustration.scenes";
+import { type OrbArea, OrbGroup, useOrbArea } from "../OrbGroup/OrbGroup";
 import {
   pageHeaderAside,
   pageHeaderBadge,
   pageHeaderContainer,
   pageHeaderDescription,
-  pageHeaderIcon,
+  pageHeaderOrbs,
   pageHeaderText,
   pageHeaderTitle,
 } from "./PageHeader.styles";
@@ -20,8 +20,8 @@ export interface PageHeaderProps {
   /** @deprecated Use `description`. Kept so existing screens keep working. */
   subtitle?: string;
   /**
-   * The one actions slot, shown top right (on a phone, under the description): one primary button (the page's only primary, E16 P7.4)
-   * and at most one secondary. Anything more belongs in the page body or a menu.
+   * The one actions slot: one primary button (the page's only primary, E16 P7.4) and at most one
+   * secondary, under the description. Anything more belongs in the page body or a menu.
    */
   actions?: ReactNode;
   /**
@@ -30,19 +30,23 @@ export interface PageHeaderProps {
    */
   badge?: ReactNode;
   /**
-   * The page icon: the page's own illustration beside the h1, so the page is recognisable at a
-   * glance, whether it is empty or filled in. Decorative (the h1 names the page), still, and the
-   * same size and place on every page. A page that passes it shows no illustration in its
-   * `EmptyState`, so one is in view.
+   * The area whose orbs sit top right (A4). Omit to use the area the app shell provides; outside
+   * the app (no area) there are none, and Settings never has them.
+   */
+  orbs?: OrbArea;
+  /**
+   * The page icon went with the redesign (G10, Q1 ruled 2 Dec 2026) and nothing is drawn. On a
+   * phone, a header that had one keeps the extra 8px under the title the approved prototype shows
+   * there (its hidden icon still took a row gap), so the pages match the reference.
    */
   illustration?: IllustrationScene;
   className?: string;
 }
 
 /**
- * The page's h1, one-line description and one actions slot. It has no notice slot: the page's one
- * `ProjectionNotice` sits at the foot of the first projection region, never above or beside the h1
- * (E16 P4.1). Nothing but the app header sits above it.
+ * The page's h1, one-line description and one actions slot, with the area's orbs top right. It
+ * has no notice slot: the page's one `ProjectionNotice` sits at the foot of the first projection
+ * region, never above or beside the h1 (E16 P4.1). Nothing but the app header sits above it.
  */
 export const PageHeader: FC<PageHeaderProps> = ({
   title,
@@ -50,25 +54,29 @@ export const PageHeader: FC<PageHeaderProps> = ({
   subtitle,
   actions,
   badge,
+  orbs,
   illustration,
   className,
 }) => {
+  const shellArea = useOrbArea();
+  const area = orbs ?? shellArea;
+  const orbArea = area && area !== "settings" ? area : undefined;
+  const withOrbs = orbArea !== undefined;
   const text = description ?? subtitle;
-  const withIcon = Boolean(illustration);
-  const withText = Boolean(text);
   return (
-    <header className={cx(pageHeaderContainer({ iconRow: withIcon && withText }), className)}>
-      {illustration ? (
-        <div className={pageHeaderIcon({ withText })} data-testid="page-header-illustration">
-          <Illustration scene={illustration} settle={false} size="sm" />
-        </div>
-      ) : null}
+    <header
+      className={cx(pageHeaderContainer({ withOrbs }), className)}
+      data-orbs={orbArea}
+      data-page-header=""
+      data-title-gap={illustration ? "" : undefined}
+    >
+      {orbArea ? <OrbGroup area={orbArea} className={pageHeaderOrbs()} /> : null}
       <div className={pageHeaderText()}>
-        <h1 className={pageHeaderTitle()}>{title}</h1>
-        {text && <p className={pageHeaderDescription({ withIcon })}>{text}</p>}
+        <h1 className={pageHeaderTitle({ withOrbs })}>{title}</h1>
+        {text && <p className={pageHeaderDescription()}>{text}</p>}
       </div>
       {(badge || actions) && (
-        <div className={pageHeaderAside({ afterText: withText })}>
+        <div className={pageHeaderAside({ afterText: Boolean(text) })}>
           {typeof badge === "string" ? <span className={pageHeaderBadge()}>{badge}</span> : badge}
           {actions}
         </div>

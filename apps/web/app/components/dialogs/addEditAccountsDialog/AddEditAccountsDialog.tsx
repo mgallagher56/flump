@@ -372,7 +372,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     <>
       {isIconButton ? (
         <Button aria-label={editLabel} size="icon" variant="ghost" onClick={handleOpenModal}>
-          <Icon icon={Pencil} size="sm" />
+          <Icon icon={Pencil} size="sm" stamp="small" />
         </Button>
       ) : fallbackHref ? (
         // A real link, so a click before hydration still reaches the add flow (#701).

@@ -35,8 +35,8 @@ export const sheetContentRecipe = cva({
     bottom: "var(--keyboard-inset, 0px)",
     // Older browsers without dvh still get the keyboard cap.
     maxHeight: "min(90vh, calc(var(--visual-viewport-height, 100vh) * 0.9))",
-    borderTopLeftRadius: "tray",
-    borderTopRightRadius: "tray",
+    // 24px on all four corners, the edges flush to the screen included (app redesign 2.9).
+    borderRadius: "tray",
     borderBottomWidth: "0",
     // As tall as its content (up to the cap), with no fake grab handle (phone audit P31).
     height: "auto",
@@ -83,9 +83,6 @@ export const sheetContentRecipe = cva({
           width: "100%",
           maxWidth: "420px",
           maxHeight: "none",
-          borderRadius: "0",
-          borderTopLeftRadius: "tray",
-          borderBottomLeftRadius: "tray",
           borderBottomWidth: "1px",
           // Below the notch and clear of it at the right edge, held sideways (phone audit P15).
           paddingTop: "max({spacing.7}, env(safe-area-inset-top, 0px))",

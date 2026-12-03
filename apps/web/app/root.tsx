@@ -1,4 +1,11 @@
-import { THEME_INIT_SCRIPT, ToastProvider, useThemePreference, VisuallyHidden } from "@repo/ui";
+import {
+  MOTION_INIT_SCRIPT,
+  OrbAreaProvider,
+  THEME_INIT_SCRIPT,
+  ToastProvider,
+  useThemePreference,
+  VisuallyHidden,
+} from "@repo/ui";
 import { css, cx } from "@repo/ui/styled-system/css";
 import { type ReactNode, useEffect } from "react";
 import type { LoaderFunctionArgs } from "react-router";
@@ -29,8 +36,14 @@ import { useScrollRestoreAfterGrowth } from "./hooks/useScrollRestoreAfterGrowth
 import type { UserProfile } from "./hooks/useUserProfile";
 import i18n from "./i18n";
 import { registerSavedDataReload, revalidateRootData } from "./services/conflict";
+import { areaFor, hasOrbs } from "./utils/areaFor";
 import { scrollRestorationKey } from "./utils/scrollRestorationKey";
 import "@repo/ui/fonts.css";
+// The grain tiles' variables (app redesign G1). Only the web app loads them: the marketing site
+// never requests a tile.
+import "@repo/ui/grain.css";
+import "@repo/ui/orbs.css";
+import "@repo/ui/app-look.css";
 import { TermsStatusResponse } from "@flump/api-contract";
 import { hasUpcomingAcceptanceChange } from "@flump/business-details";
 import { TermsChangeNotice } from "~/features/legal/components/TermsChangeNotice";
@@ -39,6 +52,7 @@ import { backendFetch } from "~/services/backend-client.server";
 import { getMarketingUrl } from "~/utils/marketingUrl";
 import { offerDataDownload } from "./features/settings/exportSummary.server";
 import styles from "./index.css?url";
+
 import { sentryPublicEnv } from "./observability/env";
 import { securityMiddleware } from "./security/middleware.server";
 import { useNonce } from "./security/nonce";
@@ -56,6 +70,13 @@ import {
 import { ThemeContext } from "./ThemeContext";
 import { getAuthSession } from "./utils/auth.server";
 import { watchLogoutForms } from "./utils/userStorage";
+
+/**
+ * The web app's look (app redesign W1): `data-look="app"` on <html> turns on the shared components'
+ * redesign materials (the Panda `_appLook` condition in @repo/ui's preset). The marketing site
+ * never sets it, so it keeps its approved look.
+ */
+const APP_LOOK = "app";
 
 // Same favicon file as the marketing site (guarded by chrome-parity.laws.test.ts).
 export const links = () => [
@@ -215,6 +236,9 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
   useRouteFocus();
   // Back and Forward keep the saved place while a page that sizes itself late (charts) grows.
   useScrollRestoreAfterGrowth();
+  // The page's area: its header orbs' images (A4), and `data-area` for area styling. Settings and
+  // onboarding provide none, so their headers carry no orbs.
+  const area = areaFor(useLocation().pathname);
   return (
     <>
       <VisuallyHidden as="a" focusable href="#main-content">
@@ -225,6 +249,7 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
           adds the safe-area inset itself) and the sticky header height (SimulatorSplitLayout's
           sticky parts sit below it). */}
       <div
+        data-area={area}
         className={css({
           // Mirrors the TopBar min-height (spacing tokens 14 and 18); keep the two in step. Both
           // switch at the shared nav breakpoint, where the bottom bar gives way to the top nav.
@@ -236,30 +261,32 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
         })}
       >
         <ToastProvider>
-          {!focused && <Header />}
-          <div
-            className={css({
-              maxWidth: "1536px",
-              margin: "0 auto",
-              paddingX: { base: "12px", md: "24px" },
-            })}
-          >
-            <main
-              data-page-shell="web"
-              id="main-content"
-              tabIndex={-1}
+          <OrbAreaProvider value={hasOrbs(area) ? area : undefined}>
+            {!focused && <Header />}
+            <div
               className={css({
-                // One gap between the sticky header and every page's first block, so no
-                // page title or banner sits flush against the header.
-                paddingTop: { base: "4", md: "6" },
-                paddingBottom: "0",
+                maxWidth: "1536px",
+                margin: "0 auto",
+                paddingX: { base: "12px", md: "24px" },
               })}
             >
-              {children}
-            </main>
-            {!focused && <AppBottomBar user={user} />}
-          </div>
-          {hasBottomBarOffset && <AppFooter />}
+              <main
+                data-page-shell="web"
+                id="main-content"
+                tabIndex={-1}
+                className={css({
+                  // One gap between the sticky header and every page's first block, so no
+                  // page title or banner sits flush against the header.
+                  paddingTop: { base: "4", md: "6" },
+                  paddingBottom: "0",
+                })}
+              >
+                {children}
+              </main>
+              {!focused && <AppBottomBar user={user} />}
+            </div>
+            {hasBottomBarOffset && <AppFooter />}
+          </OrbAreaProvider>
         </ToastProvider>
       </div>
     </>
@@ -286,6 +313,7 @@ export default function App() {
   return (
     <html
       className={cx(theme === "dark" ? "dark" : undefined, preHydrationChrome)}
+      data-look={APP_LOOK}
       data-theme={theme}
       lang={DOCUMENT_LANG}
     >
@@ -302,6 +330,8 @@ export default function App() {
           }}
         />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* The Pause motion choice, applied before paint so no orb starts moving (G6, R5). */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
       </head>
       <body
         className={css({
@@ -372,6 +402,7 @@ export function ErrorBoundary() {
   return (
     <html
       className={cx(theme === "dark" ? "dark" : undefined, preHydrationChrome)}
+      data-look={APP_LOOK}
       data-theme={theme}
       lang={DOCUMENT_LANG}
     >
@@ -383,6 +414,8 @@ export function ErrorBoundary() {
         <Meta />
         <Links />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* The Pause motion choice, applied before paint so no orb starts moving (G6, R5). */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
       </head>
       <body
         className={css({

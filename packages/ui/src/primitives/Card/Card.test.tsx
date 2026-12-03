@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { appLookRule } from "../../testing/appLookRules";
+import { materialGradients } from "../../tokens";
 import { Card } from "./Card";
 import { cardRecipe } from "./Card.styles";
 
@@ -188,5 +190,114 @@ describe("Card radius", () => {
     expect(a).toEqual(["bdr_panel"]);
     expect(b).toEqual(["bdr_tray"]);
     expect(c).toEqual(["bdr_showcase"]);
+  });
+});
+
+describe("Card grain (G1; app redesign 2.1)", () => {
+  const CARD = ":is(div, section, article, aside, li)[data-card]";
+
+  it("defaults to none, which renders the same card as before grain existed", () => {
+    const { container } = render(
+      <>
+        <Card>a</Card>
+        <Card grain="none">b</Card>
+      </>,
+    );
+    const [a, b] = Array.from(container.children);
+    expect(b.className).toBe(a.className);
+    expect(a.getAttribute("data-grain")).toBeNull();
+    expect(a.hasAttribute("data-card")).toBe(false);
+  });
+
+  it("names its resolved variants when grained, for app-look.css to read", () => {
+    render(
+      <Card data-testid="g" elevation="interactive" grain="standard" material="glass">
+        g
+      </Card>,
+    );
+    const card = screen.getByTestId("g");
+    expect(card.getAttribute("data-grain")).toBe("standard");
+    expect(card.getAttribute("data-material")).toBe("glass");
+    expect(card.getAttribute("data-elevation")).toBe("interactive");
+    expect(card.getAttribute("data-surface")).toBe("default");
+    expect(card.getAttribute("data-radius")).toBe("card");
+  });
+
+  it.each([
+    ["standard", "var(--grain-standard, none)"],
+    ["figure", "var(--grain-figure, none)"],
+  ] as const)(
+    "%s: the figure and control card (radius 20, Midnight overlay, medium depth)",
+    (grain, tile) => {
+      // The tile is the top layer, over the 160deg sheen: 5% off-white in light, 2% in Midnight.
+      expect(
+        appLookRule(`${CARD}:where([data-grain="${grain}"][data-material="plain"]) {`),
+      ).toEqual({ "background-image": `${tile}, var(--gradients-sheen)` });
+      expect(materialGradients.sheen.value).toEqual({
+        base: "linear-gradient(160deg, color-mix(in oklab, {colors.text.onContrast} 5%, transparent), transparent 50%)",
+        _dark:
+          "linear-gradient(160deg, color-mix(in oklab, {colors.text.onContrast} 2%, transparent), transparent 50%)",
+      });
+    },
+  );
+
+  it("lifts to the overlay in Midnight, keeps the card colour in a dialog, depth and 20px", () => {
+    const plainDefault = '[data-material="plain"][data-surface="default"]) {';
+    expect(
+      appLookRule(`:where(.dark, [data-theme="dark"]) ${CARD}:where([data-grain]${plainDefault}`),
+    ).toEqual({
+      "background-color": "var(--colors-surface-overlay)",
+    });
+    expect(
+      appLookRule(`:where([role="dialog"]) ${CARD}:where([data-grain]${plainDefault}`),
+    ).toEqual({
+      "background-color": "var(--colors-surface-card)",
+    });
+    expect(
+      appLookRule(
+        `${CARD}:where([data-grain][data-material="plain"]):where([data-elevation="resting"]`,
+      ),
+    ).toEqual({ "box-shadow": "var(--shadows-depth)" });
+    expect(appLookRule(`${CARD}:where([data-grain][data-radius="card"]) {`)).toEqual({
+      "border-radius": "var(--radii-panel)",
+    });
+    // Midnight lift (spec 6): secondary text on a grained card reads text.onCard.secondary.
+    expect(appLookRule(`${CARD}:where([data-grain]) {`)).toEqual({
+      "--colors-text-secondary": "var(--colors-text-on-card-secondary)",
+    });
+  });
+
+  it("a glass card keeps its sheen with the tile on top; paper keeps its ruled lines", () => {
+    expect(appLookRule(`${CARD}:where([data-grain="standard"][data-material="glass"]) {`)).toEqual({
+      "background-image":
+        "var(--grain-standard, none), linear-gradient(155deg, var(--colors-material-glass-sheen), transparent 42%)",
+    });
+    expect(appLookRule(`${CARD}:where([data-grain="figure"][data-material="paper"]) {`)).toEqual({
+      "background-image":
+        "var(--grain-figure, none), repeating-linear-gradient(0deg, var(--colors-material-paper-rule) 0 1px, transparent 1px 4px)",
+    });
+  });
+
+  it("marks the element with its strength", () => {
+    render(
+      <>
+        <Card data-testid="s" grain="standard">
+          s
+        </Card>
+        <Card data-testid="f" grain="figure">
+          f
+        </Card>
+      </>,
+    );
+    expect(screen.getByTestId("s").getAttribute("data-grain")).toBe("standard");
+    expect(screen.getByTestId("f").getAttribute("data-grain")).toBe("figure");
+  });
+
+  it("drops every background layer under forced colours and in print", () => {
+    for (const media of ["@media (forced-colors: active)", "@media print"]) {
+      expect(appLookRule(`${CARD}:where([data-grain]),`, media)).toEqual({
+        "background-image": "none",
+      });
+    }
   });
 });

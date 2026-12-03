@@ -488,7 +488,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
             variant="outline"
             onClick={() => setPanelOpen(true)}
           >
-            <Icon icon={SlidersHorizontal} size="sm" />
+            <Icon icon={SlidersHorizontal} size="sm" stamp="small" />
             <span aria-hidden="true" className={showHideText()}>
               {SHOW_HIDE_LABEL}
             </span>

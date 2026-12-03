@@ -84,3 +84,16 @@ export const TonesAndActionDark: Story = {
   render: () => <Variants />,
   play: variantsPlay,
 };
+
+/** App redesign 2.14: a section title is 20px, 24px on a wide screen. */
+const titlePlay =
+  (base: Story): Story["play"] =>
+  async (ctx) => {
+    await base.play?.(ctx);
+    const title = within(ctx.canvasElement).getAllByRole("heading", { level: 2 })[0];
+    const size = getComputedStyle(title).fontSize;
+    await expect(window.innerWidth >= 1024 ? "24px" : "20px").toBe(size);
+  };
+
+export const TitleLight: Story = { ...Default, play: titlePlay(Default) };
+export const TitleDark: Story = { ...Dark, play: titlePlay(Dark) };

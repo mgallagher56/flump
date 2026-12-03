@@ -268,3 +268,40 @@ export const LongLabel: Story = {
     </div>
   ),
 };
+
+/** App redesign 2.5: the lit primary, and the grained outline and secondary buttons. */
+const surfacesRow = flex({ gap: "3", wrap: "wrap" });
+
+const Surfaces = () => (
+  <div className={surfacesRow}>
+    <Button>Add account</Button>
+    <Button variant="secondary">Show all</Button>
+    <Button variant="outline">Start check-in</Button>
+  </div>
+);
+
+const surfacesPlay =
+  (theme: "light" | "dark"): Story["play"] =>
+  async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const image = (name: string) =>
+      getComputedStyle(canvas.getByRole("button", { name })).backgroundImage;
+    await expect(image("Add account")).toContain("linear-gradient");
+    await expect(image("Add account")).not.toContain("grain-");
+    await expect(image("Show all")).toContain(`grain-standard-${theme}`);
+    await expect(image("Start check-in")).toContain(`grain-standard-${theme}`);
+    await expect(
+      getComputedStyle(canvas.getByRole("button", { name: "Add account" })).boxShadow,
+    ).toContain("inset");
+  };
+
+export const SurfacesLight: Story = {
+  globals: { theme: "light" },
+  render: () => <Surfaces />,
+  play: surfacesPlay("light"),
+};
+export const SurfacesDark: Story = {
+  globals: { theme: "dark" },
+  render: () => <Surfaces />,
+  play: surfacesPlay("dark"),
+};
