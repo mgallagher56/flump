@@ -1,6 +1,11 @@
 import { type ComponentRef, type Ref, useMemo } from "react";
 // The one place raw React Native text is allowed (biome.json, apps/mobile override).
-import { Text as NativeText, type TextProps as NativeTextProps } from "react-native";
+import {
+  Text as NativeText,
+  type TextProps as NativeTextProps,
+  StyleSheet,
+  type TextStyle,
+} from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import type { TextStyleKey } from "../../theme/textStyle";
 import { createStyles, scaledTextStyle, type TextColor, wholeWordsFit } from "./Text.styles";
@@ -50,7 +55,13 @@ export function Text({
   const lines = truncate ? 1 : lineClamp;
   // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
   const preview = theme.textScale !== 1;
-  const fit = wholeWords && !lines ? wholeWordsFit(props.children, textStyle, theme) : null;
+  // A style's own size (KpiStrip's words at 24) sets the floor's share, before the preview scale.
+  const ownSize = wholeWords
+    ? (StyleSheet.flatten(style) as TextStyle | undefined)?.fontSize
+    : undefined;
+  const drawnSize = typeof ownSize === "number" ? ownSize / theme.textScale : undefined;
+  const fit =
+    wholeWords && !lines ? wholeWordsFit(props.children, textStyle, theme, drawnSize) : null;
 
   return (
     <NativeText

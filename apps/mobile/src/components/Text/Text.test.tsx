@@ -96,6 +96,26 @@ describe("Text", () => {
     expect(screen.getByTestId("plain").props.adjustsFontSizeToFit).toBeUndefined();
   });
 
+  it("wholeWords takes its floor from the size a style draws it at, not the token's (review S6)", async () => {
+    // A KPI figure in words: numeric.kpi (32) drawn at fontSizes.2xl (24). 14 / 24, not 14 / 32,
+    // so it never shrinks below 14 points at the person's text size. Also under a preview scale.
+    for (const textScale of [1, 2]) {
+      await render(
+        <ThemeProvider scheme="light" textScale={textScale}>
+          <Text
+            testID="words"
+            textStyle="numeric.kpi"
+            wholeWords
+            style={{ fontSize: 24 * textScale }}
+          >
+            Not paid off
+          </Text>
+        </ThemeProvider>,
+      );
+      expect(screen.getByTestId("words").props.minimumFontScale).toBeCloseTo(14 / 24, 10);
+    }
+  });
+
   it("never turns off the system text size", async () => {
     await render(
       <ThemeProvider scheme="light">

@@ -57,17 +57,20 @@ export function scaledTextStyle(key: TextStyleKey, theme: Theme): TextStyle {
  * `wholeWords`: one line per word at most, so a break can only fall between words, and a word too
  * wide for the line shrinks the text instead (React Native's `adjustsFontSizeToFit` shrinks until
  * the text fits that many lines). The floor is `fontSizes.sm` at the person's text size, as a
- * share of the style's size; a style at or under it never shrinks. Null for anything but a string.
+ * share of the size the text is drawn at: `drawnSize` where a style overrides the token's size (a
+ * KPI figure in words at 24, not `numeric.kpi`'s 32), else the token's. A text at or under 14 never
+ * shrinks. Null for anything but a string.
  */
 export function wholeWordsFit(
   children: ReactNode,
   key: TextStyleKey,
   theme: Theme,
+  drawnSize?: number,
 ): { numberOfLines: number; adjustsFontSizeToFit: true; minimumFontScale: number } | null {
   if (typeof children !== "string") return null;
   const words = children.trim().split(/\s+/).filter(Boolean).length;
   if (words === 0) return null;
-  const size = textStyle(key).fontSize as number;
+  const size = drawnSize ?? (textStyle(key).fontSize as number);
   return {
     numberOfLines: words,
     adjustsFontSizeToFit: true,
