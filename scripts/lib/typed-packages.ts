@@ -90,3 +90,27 @@ export const LINT_PREBUILD: PrebuildPlan = {
   packages: ["@flump/tokens", "@flump/format"],
   typegen: ["@flump/mobile", "@flump/web"],
 };
+
+/** What LINT_PREBUILD leaves behind, repo-relative: when all are there it has nothing to add. */
+const LINT_PREBUILD_OUTPUTS = [
+  "packages/tokens/dist",
+  "packages/format/dist",
+  "apps/mobile/.expo/types",
+  "apps/web/.react-router/types",
+] as const;
+
+/** Inside a Turbo task (`turbo run lint`), where a nested Turbo run would race the outer one. */
+export const insideTurboTask = (env: NodeJS.ProcessEnv = process.env) =>
+  env["TURBO_HASH"] !== undefined;
+
+/**
+ * For the editing paths (lint-staged, the edit hook): the pre-build, only when one of its outputs
+ * is missing. A full `bun run lint` always runs it, so changed sources are rebuilt there.
+ */
+export function prebuildIfMissing(
+  repoRoot: string,
+  build: () => PrebuildOutcome = () => buildTypedPackages(repoRoot, LINT_PREBUILD),
+  exists: (path: string) => boolean = (path) => existsSync(resolve(repoRoot, path)),
+): PrebuildOutcome {
+  return LINT_PREBUILD_OUTPUTS.every(exists) ? { ok: true } : build();
+}

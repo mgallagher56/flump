@@ -8,7 +8,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import { buildTypedPackages, LINT_PREBUILD } from "./lib/typed-packages";
+import { buildTypedPackages, insideTurboTask, LINT_PREBUILD } from "./lib/typed-packages";
 import type { PrebuildOutcome, StepResult } from "./lib/typed-packages";
 
 export interface LintSteps {
@@ -36,7 +36,10 @@ if (import.meta.main) {
   const vp = resolve(repoRoot, "node_modules/.bin/vp");
   process.exit(
     lint(process.argv.slice(2), {
-      prebuild: () => buildTypedPackages(repoRoot, LINT_PREBUILD),
+      // Inside `turbo run lint` each package would start its own Turbo run; there the outer run
+      // owns the builds.
+      prebuild: () =>
+        insideTurboTask() ? { ok: true } : buildTypedPackages(repoRoot, LINT_PREBUILD),
       // In the caller's folder, as `vp check` ran from a package script before.
       check: (args) => spawnSync(vp, ["check", ...args], { stdio: "inherit" }),
     }),
