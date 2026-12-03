@@ -146,8 +146,8 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
                 <span className={rowEnd()}>
                   {row.count > 0 ? (
                     <Money
-                      className={rowAmount()}
-                      size="sm"
+                      className={rowAmount({ unset: row.notSet })}
+                      size="md"
                       value={row.notSet ? null : row.total}
                     />
                   ) : null}

@@ -39,7 +39,7 @@ describe("AccountLinkNotice", () => {
     );
   });
 
-  it("keeps its two actions in order with Link outlined, Keep quiet ghost, and 44px touch targets", () => {
+  it("keeps its two actions in order with Link outlined, Keep quiet ghost, and 44px targets on touch screens", () => {
     renderNotice();
     const note = screen.getByRole("note");
     const buttons = Array.from(note.querySelectorAll("button"));
@@ -47,9 +47,32 @@ describe("AccountLinkNotice", () => {
     const [link, keep] = buttons;
     expect(link?.getAttribute("data-variant")).toBe("outline");
     expect(keep?.getAttribute("data-variant")).toBe("ghost");
-    expect(link?.className).toContain("min-h_touch");
-    expect(keep?.className).toContain("min-h_touch");
-    expect(note.className).toContain("bg_surface.subtle");
+    expect(link?.id).toBe("account-link-car-loan-payment-link-btn");
+    expect(link?.getAttribute("data-testid")).toBe("account-link-car-loan-payment-link-btn");
+    expect(keep?.id).toBe("account-link-car-loan-payment-keep-btn");
+    expect(keep?.getAttribute("data-testid")).toBe("account-link-car-loan-payment-keep-btn");
+    expect(link?.className).toContain("[@media_(pointer:_coarse)]:min-h_touch");
+    expect(keep?.className).toContain("[@media_(pointer:_coarse)]:min-h_touch");
+    expect(note.className).toContain("bg_material.paper.fill");
+    expect(note.className).toContain("bd-c_material.paper.edge");
+  });
+
+  it("disables Keep my own figure while linking is pending and re-enables it once settled", async () => {
+    let resolveLink!: () => void;
+    const onLink = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveLink = resolve;
+        }),
+    );
+    renderNotice({ onLink });
+    const link = screen.getByTestId("account-link-car-loan-payment-link-btn") as HTMLButtonElement;
+    const keep = screen.getByTestId("account-link-car-loan-payment-keep-btn") as HTMLButtonElement;
+    expect(keep.disabled).toBe(false);
+    fireEvent.click(link);
+    await waitFor(() => expect(keep.disabled).toBe(true));
+    resolveLink();
+    await waitFor(() => expect(keep.disabled).toBe(false));
   });
 
   it("Link calls onLink", async () => {
