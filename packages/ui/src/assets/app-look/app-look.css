@@ -149,6 +149,8 @@
    * button ends the header row and the footer is the panel's second block. Each still weighs one
    * pseudo-class or attribute and one element (0,1,1). The rows are the web app's own (NavMenu,
    * MobileNavDrawer).
+   * Pinned by the jsdom test in NavDrawer.test.tsx, "finds the panel, the close button and the
+   * footer by the drawer's own structure".
    */
   :where([data-look="app"] #mobile-drawer-backdrop) + div[role="dialog"] {
     padding-left: 14px;
