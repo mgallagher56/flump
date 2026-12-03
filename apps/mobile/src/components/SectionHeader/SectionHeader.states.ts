@@ -13,6 +13,12 @@ export const sectionHeaderStates = {
     tile: { name: "wallet", tone: "accent" },
   },
   noDescription: { title: "Net worth over time", tile: { name: "scale", tone: "accent" } },
+  saidElsewhere: {
+    title: "Balance history",
+    description: "The whole balance each month, as recorded. Your share is 50% of it.",
+    tile: { name: "history", tone: "accent" },
+    descriptionSaidElsewhere: true,
+  },
   noTile: {
     title: "Not counted in net worth",
     description: "Accounts your net worth choices leave out.",

@@ -88,6 +88,22 @@ describe("SectionHeader", () => {
     expect(boxOf("s").borderBottomWidth).toBe(2);
   });
 
+  it("a description said elsewhere is drawn but skipped by a screen reader; by default it is read", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <SectionHeader {...sectionHeaderStates.saidElsewhere} testID="h" />
+        <SectionHeader {...sectionHeaderStates.accounts} testID="a" />
+      </ThemeProvider>,
+    );
+    const joint = "The whole balance each month, as recorded. Your share is 50% of it.";
+    expect(screen.queryByText(joint)).toBeNull();
+    expect(screen.getByTestId("h-description", HIDDEN)).toHaveTextContent(joint);
+    expect(screen.getByRole("header", { name: "Balance history" })).toBeOnTheScreen();
+    expect(screen.getByTestId("a-description")).toHaveTextContent(
+      "Money and property you own, from your saved balances.",
+    );
+  });
+
   it("the description is secondary text on the canvas", async () => {
     await render(
       <ThemeProvider scheme="dark">
