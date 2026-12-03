@@ -31,6 +31,31 @@ const VITE_PLUS_RAISED = new Set([
   "routes/app.self-assessment_.$source",
 ]);
 
+// Signed by the coordinator on 3 Dec 2026 (PR 1024, app redesign W4: the drawer, compact settings,
+// check-in sheet and the shared motion hook): first-load script ceilings, measured plus 100 bytes.
+const W4_CEILINGS = {
+  "routes/_index": 424_120,
+  "routes/app.accounts.$account": 561_645,
+  "routes/app.accounts._index": 434_115,
+  "routes/app.accounts.history": 557_820,
+  "routes/app.budget": 440_531,
+  "routes/app.debt": 570_173,
+  "routes/app.imports.$id": 412_624,
+  "routes/app.imports._index": 392_953,
+  "routes/app.invoicing": 411_905,
+  "routes/app.mortgage": 584_885,
+  "routes/app.mortgage-estimates": 429_916,
+  "routes/app.onboarding": 398_026,
+  "routes/app.pension": 429_522,
+  "routes/app.profile": 434_504,
+  "routes/app.retirement": 553_050,
+  "routes/app.savings": 564_927,
+  "routes/app.self-assessment": 457_769,
+  "routes/app.self-assessment_.$source": 461_963,
+  "routes/app.take-home": 439_707,
+  "routes/tools.$slug": 443_042,
+};
+
 const manifest: RouteManifest = {
   entry: {
     module: "/assets/entry.client-a.js",
@@ -317,7 +342,12 @@ describe("the committed baseline file", () => {
       "routes/app.self-assessment",
       "routes/app.self-assessment_.$source",
     ]);
+    // The W4 routes are held to their signed ceilings instead (below).
     for (const [id, entry] of Object.entries(committed.routes)) {
+      if (id in W4_CEILINGS) {
+        expect([id, entry.budget.cssGzip]).toEqual([id, W1_BUDGET.cssGzip]);
+        continue;
+      }
       const raise = (selfAssessment.has(id) ? 450 : 350) + (VITE_PLUS_RAISED.has(id) ? 100 : 0);
       expect([id, entry.budget]).toEqual([
         id,
@@ -327,19 +357,11 @@ describe("the committed baseline file", () => {
   });
 
   it("records the signed first-load script ceilings", () => {
-    // Signed by the coordinator on 3 Dec 2026 (PR 1022): +100 bytes on seven routes, as the
-    // migration's autofix output is 44 to 115 bytes heavier per route than main.
-    const ceilings = {
-      "routes/app.profile": 433_517,
-      "routes/app.budget": 439_998,
-      "routes/app.debt": 569_844,
-      "routes/app.savings": 564_607,
-      "routes/app.self-assessment_.$source": 461_606,
-      "routes/app.self-assessment": 457_437,
-      "routes/app.mortgage": 584_586,
-    };
-    expect(new Set(Object.keys(ceilings))).toEqual(VITE_PLUS_RAISED);
-    for (const [id, ceiling] of Object.entries(ceilings)) {
+    // PR 1022's seven Vite+ raises (+100 bytes each) were raised again by W4's ceilings.
+    for (const id of VITE_PLUS_RAISED) {
+      expect([id, id in W4_CEILINGS]).toEqual([id, true]);
+    }
+    for (const [id, ceiling] of Object.entries(W4_CEILINGS)) {
       const entry = committed.routes[id];
       expect([
         id,
