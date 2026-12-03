@@ -474,6 +474,11 @@ export const semanticTokens = {
           value: { base: "rgba(0, 0, 0, 0.016)", _dark: "rgba(248, 252, 250, 0.047)" },
         },
       },
+      // Pointer light (G14, app redesign W2; UX-GUIDELINES AT3, STYLE-GUIDE 2.7): peak alpha
+      // over the card and grain on Home's section cards and monthly check-in card only.
+      pointerLight: {
+        value: { base: "rgba(11, 107, 93, 0.08)", _dark: "rgba(111, 208, 186, 0.07)" },
+      },
     },
   },
   shadows: elevationShadows,

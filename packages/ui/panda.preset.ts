@@ -60,7 +60,7 @@ export const appLookTheme = {
   tokens: { durations: { drift: driftDuration }, easings: { drift: driftEasing } },
   semanticTokens: withSystemDark({
     colors: {
-      material: pick(materialColours, ["stamp", "grain"]),
+      material: pick(materialColours, ["stamp", "grain", "pointerLight"]),
       text: pick(textColours, ["onCard"]),
     },
     shadows: { ...pick(semanticShadows, MEDIUM_DEPTH_KEYS), ...stampShadows },
@@ -74,7 +74,7 @@ const sharedSemanticTokens = {
   ...semanticTokens,
   colors: {
     ...colours,
-    material: omit(materialColours, ["stamp", "grain"]),
+    material: omit(materialColours, ["stamp", "grain", "pointerLight"]),
     text: omit(textColours, ["onCard"]),
   },
   shadows: omit(semanticShadows, MEDIUM_DEPTH_KEYS),

@@ -77,6 +77,13 @@ export const materialGradients = {
   },
   /** The small stamp's disc behind an inline glyph. */
   stampDisc: both(stampPaper("72%")),
+  /**
+   * The pointer light (G14, app redesign W2): a 320px radial highlight centred at --light-x /
+   * --light-y on Home's section cards and monthly check-in card only.
+   */
+  pointerLight: both(
+    "radial-gradient(320px circle at var(--light-x, 50%) var(--light-y, 0%), {colors.material.pointerLight}, color-mix(in oklab, {colors.material.pointerLight} 37%, transparent) 40%, transparent 72%)",
+  ),
 };
 
 /**
@@ -107,6 +114,14 @@ export const stampShadows = {
     value: {
       base: `inset 0 1px 0 0 {colors.material.stamp.edge}, inset 0 0 0 1px color-mix(in oklab, {colors.primary} 18%, transparent), 0 2px 6px -2px {colors.material.stamp.shade}`,
       _dark: `inset 0 1px 0 0 {colors.material.stamp.edge}, inset 0 0 0 1px color-mix(in oklab, {colors.primary} 18%, transparent), 0 2px 6px -2px color-mix(in srgb, {colors.material.stamp.shade} 45%, transparent)`,
+    },
+  },
+  /** Deepened card shadow while pointer-lit or keyboard-focused on Home cards (A14, W2). */
+  depthHover: {
+    value: {
+      base: "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 2px 4px 0 rgba(15, 42, 42, 0.07), 0 14px 28px -14px rgba(15, 42, 42, 0.24)",
+      _dark:
+        "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 2px 4px 0 rgba(0, 0, 0, 0.35), 0 18px 34px -16px rgba(0, 0, 0, 0.7)",
     },
   },
 };
