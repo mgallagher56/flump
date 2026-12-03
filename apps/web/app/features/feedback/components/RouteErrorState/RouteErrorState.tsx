@@ -133,7 +133,7 @@ export const RouteErrorState: FC<RouteErrorStateProps> = ({
       padding="none"
       radius="tray"
     >
-      <OrbImage className={errorStateOrb()} emphasis="still" size={44} tone="sky" />
+      <OrbImage className={errorStateOrb()} emphasis="still" tone="sky" />
       <div className={errorStateIllustration()}>
         <Illustration scene={copy.scene} size="sm" variant="document" />
       </div>
