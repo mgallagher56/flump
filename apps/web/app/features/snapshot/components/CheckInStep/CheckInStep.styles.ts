@@ -144,8 +144,9 @@ export const checkInButton = cva({
     },
     isDisabled: {
       true: {
-        // A disabled button never takes focus, so the key names no focus state; unquoted, the
-        // long class name it becomes (eight rules) stays within the app's CSS limit.
+        // Native :disabled only, and a disabled button never takes focus, so the key names no
+        // focus state and resets no outline (nothing draws one on an unfocused button); unquoted,
+        // the long class name it becomes stays within the app's CSS limit.
         "&[data-variant=outline]:disabled, &[data-variant=outline]:disabled:hover, &[data-variant=outline]:disabled:active":
           {
             bg: "transparent",
@@ -154,7 +155,6 @@ export const checkInButton = cva({
             color: "text.secondary",
             opacity: "1",
             transform: "none",
-            outline: "none",
             boxShadow: "none",
           },
         _highContrast: { borderColor: "GrayText", color: "GrayText" },
