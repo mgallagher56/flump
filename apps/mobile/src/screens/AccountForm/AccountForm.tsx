@@ -6,6 +6,7 @@ import {
 } from "@flump/finance-engine/account-form";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../../components/Button";
+import { Card } from "../../components/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { CurrencyInput } from "../../components/CurrencyInput";
 import { DateField } from "../../components/DateField";
@@ -96,13 +97,18 @@ export function AccountFormScreen({ open, onBackToAccounts, ...props }: AccountF
         <>
           {header(title)}
           <Screen edges={EDGES} testID="account-form">
-            <Text testID="account-form-not-found">{ACCOUNT.notFound}</Text>
-            <Button
-              label={ACCOUNT.backToAccounts}
-              variant="secondary"
-              testID="account-form-back"
-              onPress={onBackToAccounts}
-            />
+            {/* The account page's not-found card: the sentence and the one way back. */}
+            <Card variant="glass" testID="account-form-not-found-card">
+              <Text textStyle="heading.sm" testID="account-form-not-found">
+                {ACCOUNT.notFound}
+              </Text>
+              <Button
+                label={ACCOUNT.backToAccounts}
+                variant="outline"
+                testID="account-form-back"
+                onPress={onBackToAccounts}
+              />
+            </Card>
           </Screen>
         </>
       );
