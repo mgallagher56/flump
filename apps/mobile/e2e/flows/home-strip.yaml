@@ -22,6 +22,12 @@ appId: app.flump.mobile
     id: "kpi-strip-first"
 - assertVisible:
     id: "kpi-strip-second"
+# M1's taller cards put it under the fold on CI's 320 x 640 dp emulator: scroll to it.
+- scrollUntilVisible:
+    element:
+      id: "kpi-strip-left-over"
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: "kpi-strip-left-over"
 - assertVisible:

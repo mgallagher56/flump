@@ -56,8 +56,12 @@ appId: app.flump.mobile
     visible:
       id: "accounts-hero"
     timeout: 30000
-- assertVisible:
-    text: "Holiday fund.*"
+# M1's taller cards put it under the fold on CI's 320 x 640 dp emulator: scroll to it.
+- scrollUntilVisible:
+    element:
+      text: "Holiday fund.*"
+    direction: DOWN
+    timeout: 15000
 - takeScreenshot: account-add-saved-${THEME}
 - tapOn:
     id: "tab-home"
