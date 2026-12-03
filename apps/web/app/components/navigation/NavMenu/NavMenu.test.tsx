@@ -117,10 +117,15 @@ describe("<NavMenu />", () => {
       // The fill, and the lit edge of the current pill at a lower strength.
       expect(hover.some((c) => c.includes(":not([aria-current='page']):hover]:bg_"))).toBe(true);
       expect(hover.some((c) => c.includes(":not([aria-current='page']):hover]:bx-sh_"))).toBe(true);
+      // The fill and ink are tokens whose pair is in the contrast matrix (primary on
+      // surface.subtle), never a hand mix.
+      expect(hover.some((c) => c.endsWith(":hover]:bg_surface.subtle"))).toBe(true);
+      expect(hover.some((c) => c.endsWith(":hover]:c_primary"))).toBe(true);
+      expect(el.className).not.toContain("color-mix");
     }
   });
 
-  it("mobile: each group is a labelled section, its rows' icons as small stamps", () => {
+  it("mobile: each group is a labelled group, not a landmark, its rows' icons as small stamps", () => {
     const withIcons: NavRouteItem[] = [
       {
         key: "wealth",
@@ -128,7 +133,9 @@ describe("<NavMenu />", () => {
       },
     ];
     customRender(<NavMenu isMobile routes={withIcons} variant="mobile" />);
-    const group = screen.getByRole("region", { name: "wealth" });
+    // A group, so the dialog does not fill up with one region landmark per group.
+    expect(screen.queryAllByRole("region")).toHaveLength(0);
+    const group = screen.getByRole("group", { name: "wealth" });
     const row = within(group).getByRole("link", { name: "savings" });
     const stamp = row.querySelector("[data-tile-tone]");
     expect(stamp?.getAttribute("data-size")).toBe("24");
@@ -142,6 +149,10 @@ describe("<NavMenu />", () => {
     expect(current).toContain("bg_primary.subtle");
     expect(current).toContain("bg-i_token(gradients.navPill)");
     expect(current).toContain("bx-sh_navPill");
+    // Forced colours drop the fill and the lit edge, so the current row keeps a system outline.
+    expect(
+      current.split(" ").some((c) => c.startsWith("highContrast:") && c.includes("Highlight")),
+    ).toBe(true);
     const other = screen.getByRole("link", { name: "pension" }).className.split(" ");
     expect(
       other.some((c) => c.startsWith("[@media_(hover:_hover)]") && c.includes(":hover]:bg_")),

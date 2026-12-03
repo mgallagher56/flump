@@ -2,7 +2,6 @@ import { fireEvent, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import customRender from "~/testUtils/customRender";
 import MobileNavDrawer, { currentFooterRow } from "./MobileNavDrawer";
-import { footerGridLink, signOutButton } from "./MobileNavDrawer.styles";
 
 const mockLocation = { pathname: "/", search: "" };
 const beta = vi.hoisted(() => ({ inviteOnly: false }));
@@ -16,8 +15,8 @@ vi.mock("react-router", async () => {
     // No data router here: no root data (signed out) and an inert reload (audit slice 8).
     useRouteLoaderData: () => undefined,
     useRevalidator: () => ({ revalidate: vi.fn(), state: "idle" }),
-    Link: ({ children, to, onClick, "aria-current": ariaCurrent }: any) => (
-      <a aria-current={ariaCurrent} href={to} onClick={onClick}>
+    Link: ({ children, to, onClick, className, "aria-current": ariaCurrent }: any) => (
+      <a aria-current={ariaCurrent} className={className} href={to} onClick={onClick}>
         {children}
       </a>
     ),
@@ -83,7 +82,8 @@ describe("<MobileNavDrawer /> keyboard", () => {
   test("signed in, puts footer destinations in a 2-column grid with stamps and keeps Sign out apart at the foot", () => {
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     const grid = screen.getByTestId("mobile-drawer-footer-grid");
-    expect(grid.className).toContain("grid-tc_repeat(2,_minmax(0,_1fr))");
+    // Two columns while a tile fits "Calculators" (8.5rem), one on a 320px phone (240px of room).
+    expect(grid.className).toContain("grid-tc_repeat(auto-fit,_minmax(min(100%,_8.5rem),_1fr))");
     expect(grid.querySelectorAll("[data-tile-tone='teal']").length).toBeGreaterThanOrEqual(3);
     const navMenu = screen.getByTestId("nav-menu-mobile");
     expect(navMenu.querySelectorAll("[data-tile-tone='teal']").length).toBeGreaterThan(0);
@@ -97,21 +97,37 @@ describe("<MobileNavDrawer /> keyboard", () => {
   });
 
   test("footer tiles are bordered canvas tiles with the lighter pill on hover; the current one the mint pill", () => {
-    // The Link mock drops classes, so the recipe's own output is checked (prototype r4 section 2).
-    const tile = footerGridLink({ active: false }).split(" ");
+    mockLocation.pathname = "/tools";
+    customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
+    const links = Array.from(
+      screen.getByTestId("mobile-drawer-footer-grid").querySelectorAll("a"),
+    ) as HTMLElement[];
+    const current = links.find((a) => a.getAttribute("aria-current") === "page");
+    const other = links.find((a) => a !== current);
+    if (!current || !other) throw new Error("Footer tiles missing");
+    const tile = other.className.split(" ");
     expect(tile).toContain("bg_surface.canvas");
     expect(tile).toContain("bd-c_border");
     expect(tile).toContain("min-h_11");
     expect(
       tile.some((c) => c.startsWith("[@media_(hover:_hover)]") && c.includes(":hover]:bg_")),
     ).toBe(true);
-    const current = footerGridLink({ active: true }).split(" ");
-    expect(current).toContain("bg_primary.subtle");
-    expect(current).toContain("bg-i_token(gradients.navPill)");
-    // Sign out is a quiet full-width row, with the same hover, never the current pill.
-    const signOut = signOutButton().split(" ");
+    // The label may wrap inside its tile rather than run past the border.
+    const label = other.querySelector("span:not([data-tile-tone])") as HTMLElement;
+    expect(label.className).toContain("min-w_0");
+    expect(label.className).toContain("break-word");
+    expect(current.className).toContain("bg_primary.subtle");
+    expect(current.className).toContain("bg-i_token(gradients.navPill)");
+    mockLocation.pathname = "/";
+  });
+
+  test("Sign out is a quiet full-width row 48px tall, with the same hover, never the current pill", () => {
+    customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
+    const signOut = screen.getByRole("button", { name: "logOut" }).className.split(" ");
     expect(signOut).toContain("w_100%");
+    expect(signOut).toContain("min-h_12");
     expect(signOut.some((c) => c.startsWith("[@media_(hover:_hover)]"))).toBe(true);
+    expect(signOut).not.toContain("bg_primary.subtle");
   });
 
   test("signed out, the footer keeps the sign-in links", () => {

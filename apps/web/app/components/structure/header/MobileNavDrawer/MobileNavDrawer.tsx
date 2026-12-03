@@ -20,6 +20,7 @@ import { useUserProfile } from "~/hooks/useUserProfile";
 import { isPageEnabled } from "~/utils/pageConfig";
 import {
   footerGrid,
+  footerGridLabel,
   footerGridLink,
   footerRow,
   signOutButton,
@@ -104,7 +105,9 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user, sand
               {DRAWER_FOOTER_ROUTES.map((row) => (
                 <Link key={row.key} {...rowProps(row.key)} to={row.route} onClick={onClose}>
                   <IconTile icon={row.icon} size={24} tone="teal" />
-                  <span>{navLabel(t, "label" in row ? row.label : row.key)}</span>
+                  <span className={footerGridLabel()}>
+                    {navLabel(t, "label" in row ? row.label : row.key)}
+                  </span>
                 </Link>
               ))}
             </div>
