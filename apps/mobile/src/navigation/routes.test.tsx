@@ -239,6 +239,7 @@ describe("the signed-in routes", () => {
 
   it.each([
     ["/accounts", "Your accounts"],
+    ["/budget", "Your budget"],
     ["/page/mortgage", "Your mortgage"],
     ["/page/debt", "Cards and loans"],
   ])("%s carries web's page title in the header, said once", async (url, title) => {

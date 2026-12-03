@@ -151,12 +151,8 @@ export function Budget({
   if (data.status === "notSetUp") return <NotSetUp setUp={links.setUp} edges={TAB_EDGES} />;
   return (
     <Screen edges={TAB_EDGES} testID="budget" onRefresh={onRefresh} ref={screenRef}>
-      <View>
-        <Text accessibilityRole="header" textStyle="heading.md">
-          {BUDGET.title}
-        </Text>
-        <Text color="secondary">{BUDGET.subtitle}</Text>
-      </View>
+      {/* The title is the header's page title (AppHeader); its line opens the page. */}
+      <Text color="secondary">{BUDGET.subtitle}</Text>
       <Body
         data={data}
         skeleton={skeleton}
