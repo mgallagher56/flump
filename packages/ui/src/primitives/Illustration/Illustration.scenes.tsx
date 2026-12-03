@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from "react";
-import { sceneClasses as c } from "./Illustration.styles";
+import { sceneClasses as c } from "./Illustration.scenes.styles";
 
 export type IllustrationScene =
   | "empty-accounts"

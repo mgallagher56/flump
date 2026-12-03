@@ -1,12 +1,10 @@
-import { createElement } from "react";
 import type { FC, ReactNode } from "react";
 import { useSceneSettle } from "../../hooks/useSceneSettle";
-import { Illustration } from "../../primitives/Illustration/Illustration";
-import type { DocumentScene } from "../../primitives/Illustration/Illustration";
-import { OrbImage } from "../../primitives/OrbImage/OrbImage";
+import { DocumentIllustration } from "../../primitives/Illustration/Illustration.documentIllustration";
+import type { DocumentScene } from "../../primitives/Illustration/Illustration.documents";
 import { useOrbArea } from "../OrbGroup/OrbGroup";
 import type { OrbArea } from "../OrbGroup/OrbGroup";
-import { emptyStateRecipe } from "./EmptyState.styles";
+import { EmptyStateFrame } from "./EmptyState.frame";
 
 const EMPTY_SCENE_BY_AREA: Partial<Record<OrbArea, DocumentScene>> = {
   home: "empty-goals",
@@ -55,7 +53,6 @@ export const EmptyState: FC<EmptyStateProps> = ({
   size = "md",
   id = "empty-state",
 }) => {
-  const classes = emptyStateRecipe({ tone, size });
   const area = useOrbArea();
   const autoScene =
     !illustration && !icon
@@ -68,68 +65,25 @@ export const EmptyState: FC<EmptyStateProps> = ({
   const artwork =
     illustration ??
     (autoScene ? (
-      <Illustration scene={autoScene} settle={shouldSettle} size={size} variant="document" />
+      <DocumentIllustration scene={autoScene} settle={shouldSettle} size={size} />
     ) : null);
   const showOrbs =
     size !== "sm" && Boolean(artwork) && !icon && (orbs ?? (Boolean(area) || Boolean(scene)));
 
   return (
-    <section id={id} data-testid={id} className={classes.root} aria-labelledby={`${id}-title`}>
-      {showOrbs ? (
-        <>
-          <OrbImage className={classes.orbTopRight} emphasis="quiet" size={132} tone="sky" />
-          <OrbImage className={classes.orbBottomLeft} emphasis="quiet" size={64} tone="violet" />
-        </>
-      ) : null}
-      {artwork ? (
-        <div
-          id={`${id}-illustration`}
-          data-testid={`${id}-illustration`}
-          className={classes.illustration}
-          aria-hidden="true"
-        >
-          {artwork}
-        </div>
-      ) : null}
-      {icon ? (
-        <div
-          id={`${id}-icon`}
-          data-testid={`${id}-icon`}
-          className={classes.icon}
-          aria-hidden="true"
-        >
-          {icon}
-        </div>
-      ) : null}
-      {createElement(
-        headingLevel,
-        { id: `${id}-title`, "data-testid": `${id}-title`, className: classes.title },
-        title,
-      )}
-      {description ? (
-        <p
-          id={`${id}-description`}
-          data-testid={`${id}-description`}
-          className={classes.description}
-        >
-          {description}
-        </p>
-      ) : null}
-      {action || secondaryAction ? (
-        <div id={`${id}-action`} data-testid={`${id}-action`} className={classes.action}>
-          {action}
-          {secondaryAction ? (
-            <div
-              id={`${id}-secondary-action`}
-              data-testid={`${id}-secondary-action`}
-              className={classes.secondaryAction}
-            >
-              {secondaryAction}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-    </section>
+    <EmptyStateFrame
+      action={action}
+      artwork={artwork}
+      description={description}
+      headingLevel={headingLevel}
+      icon={icon}
+      id={id}
+      secondaryAction={secondaryAction}
+      showOrbs={showOrbs}
+      size={size}
+      title={title}
+      tone={tone}
+    />
   );
 };
 
