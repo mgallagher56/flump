@@ -1,1 +1,1 @@
-export { Icon } from "./Icon";
+export { Icon, PlainIcons } from "./Icon";
