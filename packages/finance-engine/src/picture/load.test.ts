@@ -216,4 +216,11 @@ describe("profileFromFacts: what it writes", () => {
     });
     expect(profileFactsFromProfile(profile)).toEqual(facts);
   });
+
+  it("round-trips a saved employer rate, which the pension rate share reads", () => {
+    const facts: ProfileFacts = { ...unanswered, pensionPercent: 5, pensionEmployerPercent: 4 };
+    const profile = profileFromFacts(facts);
+    expect(profile).toEqual({ pensionPercent: 5, pensionEmployerPercent: 4 });
+    expect(profileFactsFromProfile(profile)).toEqual(facts);
+  });
 });
