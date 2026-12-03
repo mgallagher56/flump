@@ -42,9 +42,16 @@ export const createStyles = (theme: Theme) =>
 /**
  * How far the "i" beside a label reaches back over it: its 48 point target less the glyph's width
  * at this text size (Icon grows the glyph with the text, up to twice), so the row keeps only the
- * glyph's width and the glyph never overlaps the words.
+ * glyph's width and the glyph never overlaps the words. Above and below it reaches out evenly, so
+ * the row is only as tall as the label or the glyph, as web's one-line label row (KpiCard.styles
+ * kpiLabel); the target stays 48 square, reaching into the card's padding and the gap under the
+ * row, where nothing else takes a tap (M1 step 5 round 2, C: the label sat low in a KPI card).
  */
-export function rowTriggerOverlap(theme: Theme, textScale: number): { marginLeft: number } {
+export function rowTriggerOverlap(
+  theme: Theme,
+  textScale: number,
+): { marginLeft: number; marginVertical: number } {
   const glyph = Math.round(ICON_SIZES.sm * Math.min(Math.max(textScale, 1), MAX_ICON_SCALE));
-  return { marginLeft: Math.min(0, glyph - theme.sizes["control.lg"]) };
+  const spare = Math.min(0, glyph - theme.sizes["control.lg"]);
+  return { marginLeft: spare, marginVertical: spare / 2 };
 }

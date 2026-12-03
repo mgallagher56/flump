@@ -161,7 +161,7 @@ function KpiCard({
           <Money value={value} size="kpi" testID={`${testID}-figure`} />
         )}
         {caption ? (
-          <Text textStyle="body.sm" color="onCardSecondary">
+          <Text textStyle="body.sm" color="onCardSecondary" style={styles.caption}>
             {caption}
           </Text>
         ) : null}

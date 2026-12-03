@@ -261,6 +261,18 @@ describe("KpiStrip", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
+  it("content runs from the top and the caption sits at the card's foot, so captions line up (step 5 r2, C)", async () => {
+    // Web's KpiCard: justify flex-start, kpiFoot grows, kpiSubtext has mt auto.
+    await strip(kpiStripStates.debtFigures);
+    const group = screen.getByLabelText("Debt-free date, January 2030, Estimate");
+    expect(StyleSheet.flatten(group.props.style)).toMatchObject({ flexGrow: 1 });
+    for (const caption of ["Estimate", "Minimum payments"]) {
+      expect(StyleSheet.flatten(screen.getByText(caption).props.style)).toMatchObject({
+        marginTop: "auto",
+      });
+    }
+  });
+
   it("a figure in words shrinks no further than 14 points at the person's text size (review S6)", async () => {
     // Drawn at fontSizes.2xl (24), so the floor is 14 / 24; 14 / 32 (numeric.kpi) let it reach 10.5.
     await strip(kpiStripStates.debtFigures);
