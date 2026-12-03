@@ -557,7 +557,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     if (isFigureKnown(thRas) && thRas.value.basis === "worked-out") {
       const third = formatFigureWorking(thRas.value.workings.thirdCard);
       expect(third.text).toBe(
-        "5% employee pension contribution after basic-rate tax relief (£2,400 a year) divided by 12 = £200 a month. Basic-rate tax relief is added into your pension separately.",
+        "Your 5% pension contribution after basic-rate tax relief (£2,400 a year) divided by 12 = £200 a month. Basic-rate tax relief is added into your pension separately.",
       );
       assertPayFormulaArithmetic(third.text, 200);
     }
@@ -580,10 +580,34 @@ describe("all FigureWorking builders beside real engine functions", () => {
     if (isFigureKnown(thNetPay) && thNetPay.value.basis === "worked-out") {
       const third = formatFigureWorking(thNetPay.value.workings.thirdCard);
       expect(third.text).toBe(
-        "5% employee pension contribution before tax (£3,000 a year) divided by 12 = £250 a month.",
+        "Your 5% pension contribution before tax (£3,000 a year) divided by 12 = £250 a month.",
       );
       assertPayFormulaArithmetic(third.text, 250);
     }
+
+    // Case F: self-employed £30,000 profit, 5% pension. The words hold for someone with no
+    // employer: no "employee" (round 5).
+    const thSelfPension = selectTakeHome(
+      {
+        annualSalary: 30000,
+        employmentType: "self-employed",
+        pensionPercent: 5,
+        isSalarySacrifice: false,
+        pensionMethod: null,
+        taxRegion: "ENGLAND_NI_WALES",
+        studentLoanPlans: [],
+        monthlyTakeHome: null,
+      },
+      { taxYear: "2026/27" },
+    );
+    if (!isFigureKnown(thSelfPension) || thSelfPension.value.basis !== "worked-out") {
+      throw new Error("expected a worked-out take-home");
+    }
+    const selfThird = formatFigureWorking(thSelfPension.value.workings.thirdCard);
+    expect(selfThird.text).toBe(
+      "Your 5% pension contribution before tax (£1,500 a year) divided by 12 = £125 a month.",
+    );
+    expect(selfThird.text).not.toMatch(/employee/i);
   });
 
   it("Pay sweep £13,000 to £150,000: every sentence reproduces its shown result and monthly part", () => {
@@ -760,7 +784,13 @@ describe("all FigureWorking builders beside real engine functions", () => {
     expect(minFmt.text).toBe("£100 Rewards credit card + £350 Car finance = £450 a month.");
     const dateFmt = formatFigureWorking(page.workings.debtFreeDate);
     expect(dateFmt.text).toContain(page.debtFreeDate);
-    expect(dateFmt.text).toContain("minimum payments");
+    // Copy law (round 5): at most 25 words in each sentence.
+    expect(dateFmt.text).toBe(
+      `Estimated payoff in ${page.debtFreeDate} at minimum payments of £450 a month. It is worked out month by month from your saved balances, APRs and minimum payments. It assumes no new borrowing, and a cleared debt's payment moves to the next debt.`,
+    );
+    for (const sentence of dateFmt.text.split(/(?<=\.) /)) {
+      expect(sentence.split(" ").length).toBeLessThanOrEqual(25);
+    }
 
     // No working from the calculation that made the total: no working at all (Law 16). The page
     // never rebuilds one from raw accounts or from its own debts.
@@ -1297,7 +1327,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     if (!isFigureKnown(sts)) throw new Error("expected safe to spend");
     expect(sts.value.monthly).toBe(0);
     expect(formatFigureWorking(sts.value.working).text).toBe(
-      "Essential bills, debt and savings of £1,860 are more than money in of £1,800, so safe to spend stops at £0 a month before flexible spending.",
+      "Essential bills, debt and savings of £1,860 are more than money in of £1,800, so safe to spend stops at £0 a month.",
     );
     // Whole pounds that would read the same are shown in pence: 1,800.40 against 1,800.45.
     const close = selectSafeToSpend(
@@ -1310,7 +1340,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     );
     if (!isFigureKnown(close)) throw new Error("expected safe to spend");
     expect(formatFigureWorking(close.value.working).text).toBe(
-      "Essential bills, debt and savings of £1,800.45 are more than money in of £1,800.40, so safe to spend stops at £0 a month before flexible spending.",
+      "Essential bills, debt and savings of £1,800.45 are more than money in of £1,800.40, so safe to spend stops at £0 a month.",
     );
 
     // F5: no savings to draw on (the current account is overdrawn). The figure reads "0 months".

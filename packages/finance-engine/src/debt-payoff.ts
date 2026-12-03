@@ -977,7 +977,7 @@ export function buildDebtFreeDateWorking(input: {
   return {
     kind: "formula",
     figureLabel: "debt-free date",
-    sentence: `Estimated payoff in ${input.debtFreeDate} at minimum payments of ${formatWorkingPounds(input.monthlyMinimumTotal)} a month, worked out month by month from your saved balances, APRs and minimum payments, assuming no new borrowing and moving cleared payments to the next debt.`,
+    sentence: `Estimated payoff in ${input.debtFreeDate} at minimum payments of ${formatWorkingPounds(input.monthlyMinimumTotal)} a month. It is worked out month by month from your saved balances, APRs and minimum payments. It assumes no new borrowing, and a cleared debt's payment moves to the next debt.`,
     notes: notes.length > 0 ? notes : undefined,
   };
 }

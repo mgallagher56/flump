@@ -409,8 +409,8 @@ export function selectTakeHome(
   } else if (parts.pension > 0) {
     const isReliefAtSource = f.pensionMethod === "relief-at-source";
     const pensionLabel = isReliefAtSource
-      ? `${pensionPercent}% employee pension contribution after basic-rate tax relief`
-      : `${pensionPercent}% employee pension contribution before tax`;
+      ? `Your ${pensionPercent}% pension contribution after basic-rate tax relief`
+      : `Your ${pensionPercent}% pension contribution before tax`;
     const pensionFormula = formatAnnualToMonthly(pensionLabel, pension, parts.pension, {
       wrapAnnualInParens: true,
     });
